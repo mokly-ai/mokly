@@ -36,7 +36,7 @@ function shareable(
   publication: Publication | undefined,
   buildPublished: boolean | undefined,
 ): boolean | undefined {
-  if (entry.kind === "loading" || entry.kind === "redirect") return undefined;
+  if (entry.kind === "loading") return undefined;
   if (entry.kind === "build") return entry.route ? buildPublished : false;
   return publication?.state === "ready";
 }

@@ -10,8 +10,8 @@ import { agentEntryFixture, stageOf } from "./agent-entry-fixture";
 /*
  * A branch address while the page's configuration answer is pending, as
  * `viewer-address-state.md` gives it: the address waits, because an agent
- * branch keeps its address where agents run, and an ordinary branch leaves it
- * for its publication.
+ * branch shows its own stage where agents run, and an ordinary branch shows
+ * its newest ready publication.
  */
 
 test("an agent branch's address waits for a pending configuration answer and keeps its stage once agents run", async (t) => {
@@ -37,8 +37,8 @@ test("the same address resolves by the ordinary branch rules once the answer say
   const viewer = await app.mount({ kind: "pending" });
   await app.settle({ kind: "off" });
   assert.deepEqual(viewer.current.entry, {
-    kind: "redirect",
-    publicationId: ready.id,
+    kind: "publication",
+    publication: ready,
   });
   assert.equal(app.state.branchReads, 0);
 });

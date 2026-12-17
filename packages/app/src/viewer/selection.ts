@@ -1,4 +1,4 @@
-import { keepQueryKeys, removeQueryKeys } from "../navigation/query";
+import { keepQueryKeys } from "../navigation/query";
 import type { Query } from "../navigation/query";
 
 import type {
@@ -209,31 +209,6 @@ export function viewerHref(
 }
 
 /**
- * The query keys a resolution leaves behind.
- *
- * `branch` names the reference the address asked for, and the address that
- * replaces it names the publication instead. `screen` is the key React
- * Navigation reserves for navigating into a nested navigator: the application
- * neither reads nor writes it, and this is the one place a query the reader
- * supplied crosses into a router navigation, so it is where that property is
- * enforced rather than only documented.
- */
-const droppedKeys = new Set(["branch", "screen"]);
-
-/**
- * The query a reference alias hands on to the publication it resolved to.
- *
- * The resolution is a router navigation rather than a write, so the query it
- * arrives with is the one built here. Everything the reader's link named
- * travels — the settings pane it asked for, the viewport and scheme it pinned —
- * because a reader who opens a link with the account dialog named expects the
- * dialog. Only the keys above are left behind.
- */
-export function carriedQuery(search: string): string {
-  return removeQueryKeys(search, droppedKeys);
-}
-
-/**
  * The viewer's keys that a start carries to the new branch's address: the
  * screen, the view, the viewport, the scheme, the search and the tags. A
  * removed record's snapshot belongs to the publication that it came from, and
@@ -254,23 +229,4 @@ const startedKeys = new Set([
  */
 export function startedQuery(search: string): string {
   return keepQueryKeys(search, startedKeys);
-}
-
-/**
- * Replace a reference alias with its publication while preserving every query
- * byte the resolution does not own. Invalid viewer state is the one exception:
- * its normal correction deliberately writes canonical values.
- */
-export function referenceResolutionHref(
-  pathname: string,
-  search: string,
-  state: ViewerUrlState,
-  defaults: SelectionDefaults,
-  corrected: boolean,
-): string {
-  const carried = carriedQuery(search);
-  const rawSearch = carried.length > 0 ? `?${carried}` : "";
-  return corrected
-    ? viewerHref(pathname, state, defaults, rawSearch)
-    : pathname + rawSearch;
 }

@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 
-import type { Project } from "../api/types";
 import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
-import { publicationPath } from "../navigation/paths";
 
 import type { ViewerEntry } from "./entry";
 
 /**
- * How often the viewer asks whether this reference has published again. One
- * minute is often enough that a reviewer watching a branch sees the offer
- * without refreshing, and rare enough that an open tab is not a load on the
- * API. The tab is asked only while it is visible, so a backgrounded reader
- * costs nothing at all.
+ * How often the viewer asks whether this reference has published again, after
+ * the first ask when the publication shows. One minute is often enough that a
+ * reviewer watching a branch sees the offer without refreshing, and rare
+ * enough that an open tab is not a load on the API. The tab is asked only
+ * while it is visible, so a backgrounded reader costs nothing at all.
  */
 export const latestPollIntervalMs = 60_000;
 
@@ -73,6 +71,7 @@ export function useLatestPublication(input: {
         })
         .catch(() => undefined);
     };
+    ask();
     const timer = setInterval(ask, latestPollIntervalMs);
     const wake = () => ask();
     document.addEventListener("visibilitychange", wake);
@@ -88,22 +87,22 @@ export function useLatestPublication(input: {
 
 /**
  * What View latest does while a newer publication of the reader's reference
- * has arrived: `open` that publication's address. A pull request's address
- * polls its pull request, and any other address the branch that produced the
+ * has arrived: `show` that publication. A pull request's address polls its
+ * pull request, and any other address the branch that produced the
  * publication.
  */
 export function useViewLatest(
-  project: Pick<Project, "id" | "workspaceSlug" | "slug">,
+  projectId: string,
   entry: ViewerEntry,
   publicationRef: PublicationRef | undefined,
-  open: (href: string) => void,
+  show: (publicationId: string) => void,
 ): (() => void) | undefined {
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
   const pullRequest =
     publicationRef?.kind === "pull-request" ? publicationRef.number : undefined;
   const latest = useLatestPublication({
-    projectId: project.id,
+    projectId,
     currentId: publication?.id,
     branch:
       pullRequest === undefined
@@ -112,7 +111,5 @@ export function useViewLatest(
     pullRequest,
     enabled: entry.kind === "publication",
   });
-  return latest
-    ? () => open(publicationPath(project.workspaceSlug, project.slug, latest))
-    : undefined;
+  return latest ? () => show(latest) : undefined;
 }

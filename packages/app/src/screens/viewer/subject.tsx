@@ -52,12 +52,12 @@ interface NamedPullRequest {
 /**
  * Which pull request produced what the stage is showing.
  *
- * The publication carries its own: the address a check link opens, and the one
- * a reference alias is replaced by, name a publication and no reference at all,
- * so reading the pull request from the address would leave every immutable link
- * unable to say which review it belongs to. An alias that has not resolved to a
- * publication yet — and one whose pull request has never published — has only
- * the reference's own observation, which is what keeps that address named while
+ * The publication carries its own: the address a check link opens names a
+ * publication and no reference at all, so reading the pull request from the
+ * address would leave every immutable link unable to say which review it
+ * belongs to. A pull request address that has not resolved to a publication
+ * yet — and one whose pull request has never published — has only the
+ * reference's own observation, which is what keeps that address named while
  * it waits.
  */
 function namedPullRequest(
@@ -111,7 +111,7 @@ export function chromeSubject(input: {
       : entry.kind === "unpublished"
         ? entry.reference
         : undefined);
-  const resolving = entry.kind === "loading" || entry.kind === "redirect";
+  const resolving = entry.kind === "loading";
   const pull = namedPullRequest(publication, pullRequest);
   const named = pull
     ? "#" + pull.number + " " + pull.title

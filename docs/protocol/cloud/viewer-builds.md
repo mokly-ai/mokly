@@ -134,8 +134,8 @@ Mokly is busy.
 
 Open catalogue opens the publication route, with `view=changes` when the build
 had a comparison base. A terminal transition never navigates on its own at the
-build address; a reference alias still resolves to the new publication as
-[Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
+build address; a reference alias shows the new publication at its own address,
+as [Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
 
 ## Output And Read Ordering
 
@@ -199,7 +199,7 @@ Apply this order:
 1. The reference's `newestBuild` is `queued` or `running`: its build card, at
    the alias address, for every plan, with the slot reading Publishing now.
    An agent branch's card and pill follow its [live stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill).
-   Once the build publishes, the alias resolves to the new publication.
+   Once the build publishes, the alias address shows the new publication.
 2. A closed or merged pull request: its closed card, for every project and
    plan.
 3. An open pull request whose row has `fork: true`: its fork card, for every

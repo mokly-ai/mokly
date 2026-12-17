@@ -11,6 +11,7 @@ import { discoveryLeave } from "../data/agent-fixtures";
 import { agentBranch, agentSession } from "./agent-fixtures";
 import { branchRow } from "./build-fixtures";
 import { noRouteList, reads } from "./entry-resolution-fixture";
+import { publication } from "./fixtures";
 
 /*
  * A branch address that can name an agent branch, as `viewer-address-state.md`
@@ -18,6 +19,10 @@ import { noRouteList, reads } from "./entry-resolution-fixture";
  * the agent branch, which keeps its address; elsewhere the address reads only
  * the ordinary branch row.
  */
+
+/** The ready publication that an ordinary branch's row names as its newest. */
+const ready = publication({ id: "ready", projectId: "project" });
+
 function agentAddress(branch: AgentBranch): ViewerAddress {
   return {
     projectId: branch.projectId,
@@ -69,10 +74,11 @@ test("an agent branch keeps its branch entry and reads the first session's branc
   ]);
 });
 
-test("a not-found session list keeps the branch publication redirect", async () => {
+test("a not-found session list keeps the branch's ready publication", async () => {
   const branch = agentBranch();
   const { double, calls } = reads({
     branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
+    publications: [ready],
   });
   double.listAgentSessions = async () => {
     calls.push("listAgentSessions");
@@ -91,12 +97,13 @@ test("a not-found session list keeps the branch publication redirect", async () 
       noRouteList,
       discoveryLeave(),
     ),
-    {
-      kind: "redirect",
-      publicationId: "ready",
-    },
+    { kind: "publication", publication: ready },
   );
-  assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
+  assert.deepEqual(calls, [
+    "listAgentSessions",
+    "listBranches",
+    "getPublication",
+  ]);
 });
 
 const unavailable = new ApiError({
@@ -110,6 +117,7 @@ const unavailable = new ApiError({
 test("where agents run, a ready branch waits for the session list, and a failed list uses the ordinary branch read that started alongside it", async () => {
   const { double, calls } = reads({
     branches: [branchRow("main", { latestPublicationId: "ready" })],
+    publications: [ready],
   });
   const held = Promise.withResolvers<void>();
   double.listAgentSessions = async () => {
@@ -132,14 +140,15 @@ test("where agents run, a ready branch waits for the session list, and a failed 
   await setImmediate();
   order.push("released");
   held.resolve();
-  assert.deepEqual(await pending, { kind: "redirect", publicationId: "ready" });
+  assert.deepEqual(await pending, { kind: "publication", publication: ready });
   assert.deepEqual(started, ["listAgentSessions", "listBranches"]);
   assert.deepEqual(order, ["released", "resolved"]);
 });
 
-test("where branch sandboxes are off, a ready branch redirects while the agent reads never answer, and starts none", async () => {
+test("where branch sandboxes are off, a ready branch shows its publication while the agent reads never answer, and starts none", async () => {
   const { double, calls } = reads({
     branches: [branchRow("main", { latestPublicationId: "ready" })],
+    publications: [ready],
   });
   // An agent read that starts wins the race below, and never answers.
   const started = Promise.withResolvers<string>();
@@ -161,8 +170,8 @@ test("where branch sandboxes are off, a ready branch redirects while the agent r
     ),
     started.promise,
   ]);
-  assert.deepEqual(first, { kind: "redirect", publicationId: "ready" });
-  assert.deepEqual(calls, ["listBranches"]);
+  assert.deepEqual(first, { kind: "publication", publication: ready });
+  assert.deepEqual(calls, ["listBranches", "getPublication"]);
 });
 
 test("a failed read of the agent branch named by the session list keeps that error", async () => {

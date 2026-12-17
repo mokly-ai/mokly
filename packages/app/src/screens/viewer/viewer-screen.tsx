@@ -8,18 +8,11 @@ import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
 import { writeLastProject } from "../../navigation/last-opened";
-import { openSettingsOver } from "../../settings/dialog-opening";
-import type { SurfaceId } from "../../settings/panes";
-import type { SettingsSection } from "../../settings/routes";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
-import { overlayOpening } from "../../viewer/focus";
-import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
-import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
-import { useAccountActions } from "../../viewer/menus";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
@@ -33,10 +26,11 @@ import { useViewerOverlay } from "./overlay-state";
 import { usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useViewerPresence } from "./presence";
-import { useReferenceRedirect } from "./reference-redirect";
+import { useViewerSettings } from "./settings-opening";
 import { accountLabel } from "./slots";
 import type { SlotInput } from "./slots";
 import { chromeSubject } from "./subject";
+import { useViewerLatest } from "./view-latest";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
@@ -82,7 +76,7 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const configuration = useConfiguration();
-  const { entry, reload, onLatest } = useViewerEntry(
+  const { entry, reload, onLatest, showPublication } = useViewerEntry(
     {
       projectId: project.id,
       publicationId,
@@ -102,10 +96,6 @@ export function ViewerScreen({
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const follow = useCallback((href: string) => router.push(href), [router]);
-  const latest = useViewLatest(project, entry, publicationRef, follow);
-
-  const redirect = entry.kind === "redirect" ? entry.publicationId : undefined;
-  useReferenceRedirect(redirect, project, router, address);
 
   useEffect(() => writeLastProject(project.id), [project.id]);
 
@@ -125,8 +115,19 @@ export function ViewerScreen({
   });
 
   useEffect(() => {
-    if (corrected && !redirect) go(state, false);
-  }, [corrected, go, redirect, state]);
+    if (corrected) go(state, false);
+  }, [corrected, go, state]);
+  const latest = useViewerLatest({
+    project,
+    entry,
+    publicationRef,
+    agentLatest: onLatest,
+    showPublication,
+    selection: state.selection,
+    panel,
+    go,
+    follow,
+  });
 
   const presence = useViewerPresence({
     session,
@@ -143,24 +144,12 @@ export function ViewerScreen({
     open: follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
-  // Settings is one entry over the viewer, and it changes only this page's
-  // query, so it is written rather than routed like every other panel. The
-  // project's name names this page in the way back from the Billing route.
-  const openSettings = useCallback(
-    (pane: SurfaceId, opener: OverlayOpener, section?: SettingsSection) => {
-      closeMenus();
-      overlayOpening(opener);
-      openSettingsOver(
-        pane,
-        { pathname, search, title: project.name },
-        section,
-      );
-    },
-    [closeMenus, pathname, search, project.name],
-  );
-  const account = useAccountActions(closeMenus, (pane) =>
-    openSettings(pane, "account"),
-  );
+  const { openSettings, account } = useViewerSettings({
+    closeMenus,
+    pathname,
+    search,
+    title: project.name,
+  });
 
   const subject = chromeSubject({
     entry,
@@ -224,7 +213,7 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: onLatest ?? latest,
+    onLatest: latest,
     presence: presence.slot,
   };
   const stage = (

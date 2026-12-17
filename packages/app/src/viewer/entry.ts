@@ -45,7 +45,6 @@ export type AgentBranchEntry = {
 /** What the route resolved the address to, before any URL state is read. */
 export type ViewerEntry =
   | { kind: "loading" }
-  | { kind: "redirect"; publicationId: string }
   | UnpublishedEntry
   | PublicationEntry
   | AgentBranchEntry
@@ -108,6 +107,23 @@ function missingOrError(caught: unknown): ViewerEntry {
     return { kind: "missing" };
   }
   return error ? { kind: "error", error } : { kind: "missing" };
+}
+
+/**
+ * The publication one address shows by its ID: the one a publication address
+ * names, or the newest ready one of the reference a short address names.
+ */
+async function openPublication(
+  projectId: string,
+  publicationId: string,
+  reads: EntryReads,
+): Promise<ViewerEntry> {
+  try {
+    const publication = await reads.getPublication(projectId, publicationId);
+    return { kind: "publication", publication };
+  } catch (caught) {
+    return missingOrError(caught);
+  }
 }
 
 /**
@@ -194,12 +210,12 @@ export async function resolveAgentEntry(
 
 /**
  * Turn one viewer address into what the stage shows, through the given reads.
- * An agent branch keeps its address. Other references follow their newest
- * ready publication. A standalone address prefers the default branch.
- * Publication and build addresses open the record they name. A branch
- * address looks for an agent branch only with `discovery`, the leave of a
- * deployment that runs branch sandboxes; without it the address reads only
- * the ordinary branch row.
+ * Every address keeps its own address. An agent branch shows its own stage.
+ * Other references show their newest ready publication. A standalone address
+ * prefers the default branch. Publication and build addresses open the record
+ * they name. A branch address looks for an agent branch only with
+ * `discovery`, the leave of a deployment that runs branch sandboxes; without
+ * it the address reads only the ordinary branch row.
  */
 export async function resolveEntry(
   address: ViewerAddress,
@@ -210,12 +226,7 @@ export async function resolveEntry(
   const { projectId, publicationId, ref, buildId } = address;
   if (buildId !== undefined) return { kind: "build", buildId, route: true };
   if (publicationId !== undefined) {
-    try {
-      const publication = await reads.getPublication(projectId, publicationId);
-      return { kind: "publication", publication };
-    } catch (caught) {
-      return missingOrError(caught);
-    }
+    return openPublication(projectId, publicationId, reads);
   }
   if (ref !== undefined) {
     const agentRead =
@@ -231,13 +242,13 @@ export async function resolveEntry(
     }
     const row = await rowRead;
     if (row && row.latestPublicationId !== null) {
-      return { kind: "redirect", publicationId: row.latestPublicationId };
+      return openPublication(projectId, row.latestPublicationId, reads);
     }
     return withoutReady(address, ref, row, reads);
   }
   const branches = await reads.everyBranch(projectId);
   const ready = standalonePublication(branches.items);
-  if (ready) return { kind: "redirect", publicationId: ready };
+  if (ready) return openPublication(projectId, ready, reads);
   // The default branch is first: with nothing ready anywhere, it is the
   // reference the standalone entry offers to publish.
   const preferred = branches.items[0];

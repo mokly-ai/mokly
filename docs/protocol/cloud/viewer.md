@@ -14,7 +14,10 @@ There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
-Canonical viewer addresses are `/:workspace/:project/publications/:publicationId`.
+A publication address `/:workspace/:project/publications/:publicationId` is
+the fixed address of one publication. The project's own address and the
+branch and pull request aliases keep their address and show the newest ready
+publication of their reference.
 Branch and pull-request routes, share links and project rows use the current
 slugs returned by the API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.

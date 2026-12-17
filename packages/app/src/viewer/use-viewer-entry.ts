@@ -24,6 +24,7 @@ import { useSettled } from "../data/use-settled";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { useAgentStage } from "./use-agent-stage";
+import { referenceIdentity, useHeldPublication } from "./use-held-publication";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -67,11 +68,14 @@ function addressKey(
 /**
  * Resolve one viewer address with the API's reads. `discovery` is what the
  * page's configuration answer says of agent discovery: a branch address waits
- * while it is pending, because an agent branch keeps its address and an
- * ordinary branch leaves it for its publication, and every other address
+ * while it is pending, because an agent branch shows its own stage and an
+ * ordinary branch shows its newest ready publication, and every other address
  * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
  * listing the same rows again.
+ *
+ * A short address keeps the publication that it shows while its reference
+ * resolves again, and `showPublication` shows another one in its place.
  */
 export function useViewerEntry(
   address: ViewerAddress,
@@ -81,6 +85,7 @@ export function useViewerEntry(
   entry: ViewerEntry;
   reload: () => void;
   onLatest?: () => void;
+  showPublication?: (publicationId: string) => void;
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
@@ -98,6 +103,12 @@ export function useViewerEntry(
       : resource.state.status === "error"
         ? { kind: "error", error: resource.state.error }
         : resource.state.value;
+  const held = useHeldPublication(
+    first,
+    referenceIdentity(address),
+    projectId,
+    apiReads,
+  );
   const { entry, refresh, onLatest } = useAgentStage(
     first.kind === "agent-branch" ? first : undefined,
     projectId,
@@ -145,5 +156,10 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
-  return { entry: entry ?? first, reload, onLatest };
+  return {
+    entry: entry ?? held.entry,
+    reload,
+    onLatest,
+    showPublication: held.show,
+  };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { Branch, PullRequest } from "../../api/types";
+import type { Branch, Publication, PullRequest } from "../../api/types";
 import type { PagedItems } from "../../data/publications";
 import type { EntryReads, RoutePullRequests } from "../../viewer/entry";
 
@@ -13,10 +13,16 @@ export function paged<T>(items: T[]): PagedItems<T> {
 
 /**
  * The entry's reads, answered from the rows a test gives, with every read
- * recorded in order so a test sees exactly which lists the entry read.
+ * recorded in order so a test sees exactly which lists the entry read. A
+ * publication read answers the given publication of that ID, and a failed
+ * publication for any other ID.
  */
 export function reads(
-  rows: { branches?: Branch[]; pulls?: PullRequest[] } = {},
+  rows: {
+    branches?: Branch[];
+    pulls?: PullRequest[];
+    publications?: Publication[];
+  } = {},
 ): {
   double: EntryReads;
   calls: string[];
@@ -32,7 +38,10 @@ export function reads(
     },
     getPublication: async (_projectId, id) => {
       calls.push("getPublication");
-      return publication({ id, state: "failed", catalogueUrl: null });
+      return (
+        rows.publications?.find((given) => given.id === id) ??
+        publication({ id, state: "failed", catalogueUrl: null })
+      );
     },
     everyBranch: async () => {
       calls.push("everyBranch");

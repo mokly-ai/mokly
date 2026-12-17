@@ -37,9 +37,9 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                     |
 | `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                          |
 | `/:workspace/:project/setup`                              | Project created; configure publishing                                                 |
-| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                      |
-| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                      |
-| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                          |
+| `/:workspace/:project`                                    | Default branch's latest ready publication viewer; keeps its address                   |
+| `/:workspace/:project/branches?branch=...`                | The branch's latest ready publication; keeps its address                              |
+| `/:workspace/:project/pull-requests/:number`              | The PR's latest ready publication; keeps its address                                  |
 | `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                          |
 | `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                               |
 | `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                    |
@@ -183,9 +183,12 @@ names the project, its workspace or its publications.
 The check's details URL resolves to the immutable publication route with
 `view=changes`. Screen links add `catalogueScreen`, `viewport`, and `scheme` as
 defined in [Viewer address state](./viewer-address-state.md). Share links always pin a publication; they never follow a branch
-silently. Refreshing a branch/PR alias may select a newer ready publication,
-but refreshing a publication URL never does. Failed uploads do not replace
-the latest ready publication. An unpublished branch uses the reference stage
+silently. Refreshing a branch/PR alias or the project's own address may show a
+newer ready publication, but refreshing a publication URL never does. An alias
+and the project's own address stay in the address bar, as
+[Viewer address state](./viewer-address-state.md#entry-and-resolution)
+defines. Failed uploads do not replace the latest ready publication. An
+unpublished branch uses the reference stage
 that [Viewer builds](./viewer-builds.md#references-without-a-ready-publication) defines.
 A build check (`docs/protocol/cloud/changes-check-builds.md`) links its build route
 instead.
