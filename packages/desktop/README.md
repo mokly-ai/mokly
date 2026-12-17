@@ -246,7 +246,7 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 
 - [Composition root](./src/main.ts)
 - [Export handler](./src/export-handler.ts) and [configuration](./src/config.ts):
-  `contentSecurityPolicy` is the policy of `packages/app/scripts/app-server.mjs` with
+  `contentSecurityPolicy` is the web app policy of `packages/app/scripts/app-headers.mjs` with
   `'self'` as the desktop origin, and a contract test holds the two equal.
 - [Desktop origin](./src/origin.ts): `DESKTOP_ORIGIN`, the literal that
   `client_origins::DESKTOP_ORIGIN` of `mkc-domain` owns. A contract test pins it
