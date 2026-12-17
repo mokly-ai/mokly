@@ -1,5 +1,7 @@
 # Cloud Builds
 
+Status: The server does not store Branch builds or start `push` builds of other branches yet. The Branch builds change of the private Mokly Cloud server builds them.
+
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a
 build that checks out the head SHA in a one-shot sandbox, runs the consumer's

@@ -33,13 +33,13 @@ this branch, and compares against the default branch.
 Automatic builds is on for new projects linked to GitHub. An administrator can
 turn it off in project settings when CI already publishes the project. A
 project without a repository link keeps Automatic builds off and publishes with
-the CLI.
+the CLI. Private projects build and publish on Team, as Plans and billing
+describes.
 
 Branch builds is off for every new project. An administrator can turn it on
 beneath Automatic builds, and it works only while Automatic builds is on. A
 push to a branch with an open pull request in the repository builds once, as
-that pull request. Private projects build and publish on Team, as Plans and billing
-describes.
+that pull request.
 
 ## How a build runs
 

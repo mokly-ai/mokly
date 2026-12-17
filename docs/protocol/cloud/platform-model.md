@@ -1,5 +1,7 @@
 # Platform Model
 
+Status: The server does not store Branch builds yet. The Branch builds change of the private Mokly Cloud server stores it.
+
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.
