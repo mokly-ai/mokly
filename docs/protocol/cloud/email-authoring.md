@@ -56,10 +56,11 @@ inventory screens and have no empty, loading or error state: a delivered
 document has one state. The sign-in email is a step of
 `flows/product-onboarding` between the magic-link screen and connecting
 GitHub; `flows/product-invitation` runs `product/settings/members`,
-`design/email/invitation`, `product/account/sign-in`,
-`product/account/invitation-accept`. An email document links only the base
-stylesheet and the email frame stylesheet, because the email depends on
-nothing linked and the frame needs only the canvas and the inbox lines.
+`product/settings/members/invite`, `design/email/invitation`,
+`product/account/sign-in`, `product/account/invitation-accept`. An email
+document links only the base stylesheet and the email frame stylesheet,
+because the email depends on nothing linked and the frame needs only the
+canvas and the inbox lines.
 
 The catalogue's policy tests and browser checks hold the rules of
 [Email](./email.md): every color a rendered subtree carries is one of the

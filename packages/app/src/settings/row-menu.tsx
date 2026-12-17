@@ -113,7 +113,9 @@ export function RowMenu({
           entries={rows}
           align="end"
           highlightVariant="ringFill"
-          minWidth={200}
+          // The row menus' one width, which holds the longest entry, Remove
+          // from workspace…, on one line.
+          minWidth={240}
           maxHeight={320}
           testID={testID && testID + "-popover"}
         />

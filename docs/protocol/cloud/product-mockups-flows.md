@@ -12,7 +12,8 @@ The site's separate tour belongs to Design at
 - `flows/product-browse`: product/viewer/standalone → product/viewer/switcher →
   product/viewer/pull-request → product/viewer/history → product/viewer/share.
 
-- `flows/product-invitation`: product/settings/members → design/email/invitation →
+- `flows/product-invitation`: product/settings/members →
+  product/settings/members/invite → design/email/invitation →
   product/account/sign-in → product/account/invitation-accept.
 - `flows/product-cli-login`: product/account/project-created/empty →
   product/account/oauth-authorize → product/account/oauth-code.

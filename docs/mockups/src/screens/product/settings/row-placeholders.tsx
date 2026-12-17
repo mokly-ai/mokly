@@ -9,26 +9,46 @@ import { ControlPlaceholder } from "../placeholders";
 
 /**
  * The placeholder forms of two parts that a settings pane's rows draw while
- * their list is read: a row's three-dot trigger and a row's status badge. The
+ * their list is read: a row's three-dot trigger and a row's status badge,
+ * and the trigger's empty place on a row that offers no action. The
  * Account pane's GitHub note draws the badge's form too, while the session is
  * read. Each keeps the box that its part draws, read from the package's own
  * scale, so a waiting row and a loaded row keep one height.
  */
 
 /**
+ * The side of a row's three-dot trigger's square box, in px: the package's
+ * compact control on a pointer viewport and the touch target on a touch one,
+ * as the registered menu draws it.
+ */
+function useMenuTriggerSide(): number {
+  const { viewport } = useMockupRenderContext();
+  return viewport === "mobile"
+    ? Math.max(buttonHeight("sm"), touchTarget)
+    : buttonHeight("sm");
+}
+
+/**
  * A row's three-dot trigger, or another compact icon-only control such as the
  * projects panel's Workspace settings cog, whose presence the answer decides:
- * a placeholder in the control's square box, which is the package's compact control on a
- * pointer viewport and the touch target on a touch one, as the registered
- * menu draws it.
+ * a placeholder in the control's square box.
  */
 export function MenuTriggerPlaceholder() {
-  const { viewport } = useMockupRenderContext();
-  const side =
-    viewport === "mobile"
-      ? Math.max(buttonHeight("sm"), touchTarget)
-      : buttonHeight("sm");
-  return <ControlPlaceholder size="sm" width={side} />;
+  return <ControlPlaceholder size="sm" width={useMenuTriggerSide()} />;
+}
+
+/**
+ * The empty place of a three-dot trigger on a row that offers no action, so
+ * the text before it lines up with the rows that have a menu.
+ */
+export function MenuTriggerSpace() {
+  return (
+    <span
+      className="fo-menu-space"
+      style={{ width: useMenuTriggerSide() }}
+      aria-hidden="true"
+    />
+  );
 }
 
 /**

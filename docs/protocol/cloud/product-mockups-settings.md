@@ -28,7 +28,7 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 | `product/settings/workspace-agents` | The workspace's login for Claude, with its kind and row menu                                      | Not connected; Connect                           | Logins couldn't load; retry          |
 | `product/settings/workspace`        | Name, plan, slug/address, GitHub accounts fact and projects overview                              | No projects; the next setup step                 | Projects couldn't load; retry        |
 | `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                          | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
-| `product/settings/members`          | Members/roles, pending invitations, invite form, selected member                                  | No pending invitations; invite                   | Members couldn't load; retry         |
+| `product/settings/members`          | People and pending invitations in one list, Invite, each row's three-dot menu                     | The reader alone; Invite                         | Members couldn't load; retry         |
 | `product/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool             | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
 | `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch                        | No editable changes                              | Save failed; retain values           |
 | `product/settings/project-keys`     | The project's keys: what each may do, its end and last use; Create key and each row's menu        | Create a project API key                         | API keys couldn't load; retry        |
@@ -42,14 +42,11 @@ URL `/view/product/settings/sections/`. Its generated views are
 `product/settings/sections/index.<viewport>[.dark].html`.
 The empty variant shows the You section and the **Create workspace** action.
 
-The invite form and member details with their role are inline states of their
-pane, not separate screens; the members pane renders its inline sub-state in
-the canonical entry with fixture selection. Every row in the members list opens
-that person for management, because the pane selects nobody until the reader
-asks. A confirmation that interrupts a row or a field, and the reveal of a
-secret a write returns once, are modals the pane opens, each with its own
-screen. A row's three-dot menu, open, is its own screen too: a popover anchored
-to the trigger on desktop and a bottom sheet on mobile. The key lists contain
+A confirmation that interrupts a row or a field, a form for one subject, such
+as the Members pane's invite and role forms, and the reveal of a secret a write
+returns once, are modals the pane opens, each with its own screen. A row's
+three-dot menu, open, is its own screen too: a popover anchored to the trigger
+on desktop and a bottom sheet on mobile. The key lists contain
 no secret; the revealed example is explicitly
 nonfunctional fixture data documented outside the screen. Pending/destructive
 forms show their operation while loading and prevent duplicate writes.
@@ -92,12 +89,15 @@ five drawings:
 | `product/settings/signed-in-apps/revoke`             | `product/settings/signed-in-apps`           | Screen   | The revoke confirmation naming the app and its device label, with its working state                |
 | `product/settings/signed-in-apps/revoke/menu`        | `product/settings/signed-in-apps/revoke`    | Variant  | The row's three-dot menu open                                                                      |
 | `product/settings/signed-in-apps/revoke/current`     | `product/settings/signed-in-apps/revoke`    | Variant  | The window revoking its own sign-in, which warns that it signs out                                 |
-| `product/settings/members/identity`                  | `product/settings/members`                  | Variant  | Managing someone whose only name is their email address, longer than the column                    |
-| `product/settings/members/scope-loading`             | `product/settings/members`                  | Screen   | The pane asked for by address while the scope loads: its wait, a bar for the workspace's name      |
-| `product/settings/members/remove`                    | `product/settings/members`                  | Screen   | The removal confirmation over the person it concerns, with its working state                       |
-| `product/settings/members/invitation-sending`        | `product/settings/members`                  | Screen   | Send invitation busy with Sending…, with the address and the role it sends disabled                |
-| `product/settings/members/invitation-revoking`       | `product/settings/members`                  | Screen   | Revoke invitation busy with Revoking… on the invitation's own row                                  |
-| `product/settings/members/role-saving`               | `product/settings/members`                  | Screen   | Save role busy with Saving…, with the chosen role and the removal disabled                         |
+| `product/settings/members/scope-loading`             | `product/settings/members`                  | Screen   | The pane asked for by address while the scope loads: its wait, with the heading People as it is    |
+| `product/settings/members/menu`                      | `product/settings/members`                  | Screen   | A person's row menu open: Change role… and Remove from workspace…                                  |
+| `product/settings/members/invite`                    | `product/settings/members`                  | Screen   | The invite modal: Email, Role with what it can do, the seat it adds on Team                        |
+| `product/settings/members/invitation-sending`        | `product/settings/members`                  | Screen   | Send invitation busy with Sending…, with the address, the role and Cancel disabled                 |
+| `product/settings/members/role`                      | `product/settings/members`                  | Screen   | The role modal that Change role… opens: Role with what it can do, Save role and Cancel             |
+| `product/settings/members/role-saving`               | `product/settings/members`                  | Screen   | Save role busy with Saving…, with the role and Cancel disabled                                     |
+| `product/settings/members/remove`                    | `product/settings/members`                  | Screen   | The removal confirmation over the list, with its working state                                     |
+| `product/settings/members/revoke`                    | `product/settings/members`                  | Screen   | The confirmation that an invitation's Revoke invitation opens over the list                        |
+| `product/settings/members/invitation-revoking`       | `product/settings/members`                  | Screen   | Revoke invitation busy with Revoking…, with Keep invitation disabled                               |
 | `product/settings/workspace/suspended`               | `product/settings/workspace`                | Screen   | The GitHub accounts fact naming its one account as suspended                                       |
 | `product/settings/workspace/absent`                  | `product/settings/workspace`                | Screen   | The GitHub accounts fact reading None, before the first account and after the last is removed      |
 | `product/settings/workspace/accounts-loading`        | `product/settings/workspace`                | Screen   | The GitHub accounts fact while its installation list loads: a placeholder where the names go       |
@@ -171,8 +171,8 @@ starts on Free. Its downgraded owner drawing offers Upgrade; its member drawing
 asks an owner. The Billing pane gives owners its billing action and tells admins
 that an owner manages billing. After a returned Checkout still reads Free for
 the bounded confirmation period, `product/settings/billing/delayed` offers one Check
-again action. On Team, `product/settings/members` names beside Invite the seat kind the
-chosen role adds and its monthly price. The read-only Access pane lists existing
+again action. On Team, `product/settings/members/invite` names the seat kind the chosen
+role adds and its monthly price. The read-only Access pane lists existing
 grants without pricing a write it cannot make.
 
 The two Agents panes, `product/settings/agents` in You and

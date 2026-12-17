@@ -84,8 +84,7 @@
 }
 
 /* The pane's sections, in the dialog and in the layer: compact headings at
-   the interface size, tighter spacing, and the cards and the role chips at
-   the Canvas radii. */
+   the interface size, tighter spacing, and the cards at the Canvas radius. */
 [data-color-scheme] :is(.fo-dialog-body, .fo-layer-body) .fo-stack {
   gap: var(--mk-space-6);
 }
@@ -108,20 +107,6 @@
 }
 [data-color-scheme] :is(.fo-dialog-body, .fo-layer-body) .fo-note {
   border-radius: var(--fo-canvas-radius);
-}
-[data-color-scheme] :is(.fo-dialog-body, .fo-layer-body) .fo-role {
-  border-radius: var(--mk-radius-small);
-}
-/* On a narrow screen a person's role and Manage go under their name, so the
-   avatar's column keeps the avatar's own width. */
-@media (max-width: 767px) {
-  [data-color-scheme]
-    :is(.fo-dialog-body, .fo-layer-body)
-    .fo-member-row
-    > .review-inline {
-    grid-column: 2;
-    justify-self: start;
-  }
 }
 
 /* A phone's layer is a page of its own on the surface, under a bar on the
