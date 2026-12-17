@@ -120,7 +120,12 @@ const server = createServer(async (request, response) => {
 });
 server.requestTimeout = 10_000;
 server.headersTimeout = 10_000;
-server.listen(Number(process.env.PORT ?? "8080"), "0.0.0.0");
+server.listen(Number(process.env.PORT ?? "8080"), "0.0.0.0", () => {
+  // Tests start the server on port 0 and wait for this line.
+  process.stdout.write(
+    `App server listening on port ${server.address().port}\n`,
+  );
+});
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     server.close(() => process.exit(0));

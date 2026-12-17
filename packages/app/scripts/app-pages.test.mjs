@@ -8,11 +8,10 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import test from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
 
 const pagesScript = new URL("./app-pages.mjs", import.meta.url);
 const serverScript = new URL("./app-server.mjs", import.meta.url);
@@ -117,44 +116,60 @@ test("accepts 100 header rules and rejects 101 without writing", (t) => {
   assert.deepEqual(headerLines(site.directory), accepted);
 });
 
-async function freePort() {
-  const probe = createServer().listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const { port } = probe.address();
-  probe.close();
-  await once(probe, "close");
-  return port;
+// The shared start allowance of docs/protocol/ci-test-timing.md.
+const START_ALLOWANCE_MS = 60_000;
+
+/** Starts the app server on a free port and resolves its port when it listens. */
+async function startAppServer(t, { directory, configurationPath }) {
+  // The server refuses to start when an inherited release input differs from
+  // its build configuration, so it gets none of the caller's.
+  const environment = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !/^(EXPO_PUBLIC_MKC_|MKC_)/.test(name),
+    ),
+  );
+  const server = spawn(process.execPath, [serverScript.pathname], {
+    env: {
+      ...environment,
+      MKC_APP_DIRECTORY: directory,
+      MKC_APP_BUILD_CONFIG: configurationPath,
+      PORT: "0",
+    },
+  });
+  t.after(() => server.kill());
+  let output = "";
+  server.stderr.on("data", (chunk) => (output += chunk));
+  const lines = createInterface({ input: server.stdout });
+  const listening = (async () => {
+    for await (const line of lines) {
+      output += `${line}\n`;
+      const port = /^App server listening on port (\d+)$/.exec(line)?.[1];
+      if (port) return Number(port);
+    }
+    await once(server, "close");
+    throw new Error(`The app server exited: ${output}`);
+  })();
+  const allowance = AbortSignal.timeout(START_ALLOWANCE_MS);
+  const expired = once(allowance, "abort").then(() => {
+    throw new Error(
+      `The app server did not listen within ${START_ALLOWANCE_MS} ms: ${output}`,
+    );
+  });
+  return Promise.race([listening, expired]);
 }
 
 test("the static policy equals the app server's policy", async (t) => {
   const site = exportFixture(t, []);
   assert.equal(buildPages(site).status, 0);
-  const port = await freePort();
-  const server = spawn(process.execPath, [serverScript.pathname], {
-    env: {
-      ...process.env,
-      MKC_APP_DIRECTORY: site.directory,
-      MKC_APP_BUILD_CONFIG: site.configurationPath,
-      PORT: String(port),
-    },
-    stdio: "ignore",
-  });
-  t.after(() => server.kill());
+  const port = await startAppServer(t, site);
 
-  let response;
-  for (let attempt = 0; attempt < 250 && !response; attempt += 1) {
-    assert.equal(server.exitCode, null, "the app server exited");
-    response = await fetch(`http://127.0.0.1:${port}/`).catch(() => delay(20));
-  }
+  const response = await fetch(`http://127.0.0.1:${port}/`);
 
-  assert.ok(response, "the app server did not listen");
-  assert.equal(
-    response.headers.get("content-security-policy"),
-    contentSecurityPolicy,
-  );
+  const serverPolicy = response.headers.get("content-security-policy");
+  assert.equal(serverPolicy, contentSecurityPolicy);
   assert.ok(
     headerLines(site.directory).includes(
-      `  Content-Security-Policy: ${response.headers.get("content-security-policy")}`,
+      `  Content-Security-Policy: ${serverPolicy}`,
     ),
   );
 });

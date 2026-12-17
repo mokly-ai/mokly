@@ -1,5 +1,5 @@
-// Turns a verified web export into a static folder that a static host with
-// Cloudflare Pages' `_headers` format serves under the app server's rules.
+// Turns a verified web export into a static folder that a static host which
+// reads a `_headers` file serves under the app server's rules.
 // Usage: node app-pages.mjs {export-directory} {build-config.json}
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -11,7 +11,7 @@ import {
   IMMUTABLE_CACHE_CONTROL,
 } from "./app-headers.mjs";
 
-// Cloudflare Pages reads at most this many rules from `_headers`.
+// The host reads at most this many rules from `_headers`.
 const RULE_LIMIT = 100;
 
 const [directory, configurationPath] = process.argv.slice(2);

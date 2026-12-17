@@ -79,9 +79,9 @@ Frontend server configuration
 (`docs/protocol/cloud/frontend-server-configuration.md#app-server`) gives the
 release-time configuration of the app server.
 
-Every serving of the export meets these rules. Existing files resolve from the
-export root, every extensionless product route falls back to `index.html`,
-and missing assets return 404. `/_health` returns `{"status":"ok"}` and
+The Node static server and the static build meet these rules. Existing files
+resolve from the export root, every extensionless product route falls back to
+`index.html`, and missing assets return 404. `/_health` returns `{"status":"ok"}` and
 `/_config` returns the build configuration, both as `application/json` and
 no-store. Every response carries the Content Security Policy of
 [Viewer](./viewer.md#catalogue-isolation) and `X-Content-Type-Options: nosniff`.
