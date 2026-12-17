@@ -15,22 +15,23 @@ import { publicationTones } from "../viewer/resolution";
  */
 export type CheckoutShows = "local" | "starting" | "failed" | "stopped";
 
-/** What the pill says of a host, by its state and its serve's state. */
+/**
+ * What the pill says for each kind of stage: Local on the live screens, the
+ * stage's own word while it starts or after it failed, and Stopped on each
+ * card of the checkout's CLI.
+ */
+const stageShows = {
+  ready: "local",
+  starting: "starting",
+  failed: "failed",
+  "cli-missing": "stopped",
+  "cli-old": "stopped",
+  "cli-new": "stopped",
+} as const satisfies Record<HostStage["kind"], CheckoutShows>;
+
+/** What the pill says of a host: the word of the stage that it shows. */
 export function checkoutShows(host: HostState): CheckoutShows {
-  switch (host.state) {
-    case "running":
-      if (host.serve.state === "ready") return "local";
-      return host.serve.state === "failed" ? "failed" : "starting";
-    case "starting":
-    case "stopped":
-      return "starting";
-    case "failed":
-      return "failed";
-    case "cli-missing":
-    case "cli-old":
-    case "cli-new":
-      return "stopped";
-  }
+  return stageShows[hostStage(host).kind];
 }
 
 /**

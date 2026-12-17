@@ -1,15 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 
-import {
-  keptDesktopSignIn,
-  openDesktopApproval,
-  startDesktopSignIn,
-} from "./desktop-sign-in";
+import { keptDesktopSignIn, openDesktopSignIn } from "./desktop-sign-in";
 
 /**
  * The desktop window's sign-in: a press opens the approval page in the
- * browser for the flow that this tab keeps, or starts a flow with `returnTo`
- * as the page that the window returns to. The window stays where it is.
+ * browser with `returnTo` as the page that the window returns to. The window
+ * stays where it is. The press reads the flow that the tab keeps at that
+ * moment, so a press keeps the window's one flow and gives it this return.
  * `waiting` says whether the tab keeps a flow.
  */
 export function useDesktopSignIn(returnTo: string) {
@@ -18,22 +15,18 @@ export function useDesktopSignIn(returnTo: string) {
   // the landing takes it when it exchanges a code, and with it the waiting.
   const [kept, setKept] = useState(keptDesktopSignIn);
   // One open at a time: a second press while a challenge is computed would
-  // replace the verifier the first page was opened for.
+  // open a second approval page for the same flow.
   const opening = useRef(false);
 
   const press = useCallback(() => {
     if (opening.current) return;
     opening.current = true;
-    const opened =
-      kept === undefined
-        ? startDesktopSignIn(returnTo)
-        : openDesktopApproval(kept).then(() => kept);
-    void opened
+    void openDesktopSignIn(returnTo)
       .then(setKept, () => undefined)
       .finally(() => {
         opening.current = false;
       });
-  }, [kept, returnTo]);
+  }, [returnTo]);
 
   return { press, waiting: kept !== undefined };
 }

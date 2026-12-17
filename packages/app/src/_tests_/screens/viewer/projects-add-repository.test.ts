@@ -99,12 +99,14 @@ test("the desktop app's Projects adds Add repository, whose step enters local mo
   await act(async () =>
     fireEvent.click(view.getByRole("button", { name: "Add repository" })),
   );
-  assert.deepEqual(seen.pushed, ["/local"]);
+  // The router enters the step's own address, which names the step.
+  assert.equal(seen.pushed.length, 1);
+  const entered = new URL(seen.pushed[0] ?? "", window.location.href);
+  const { addStepKey } = await import("../../../local/add-history");
   const { localStore } = await import("../../../local/store");
-  const store = localStore(bridge);
-  const held = store.held();
+  const key = addStepKey(entered.pathname, entered.search);
   assert.equal(
-    held === undefined ? undefined : store.step(held)?.kind,
+    key === undefined ? undefined : localStore(bridge).step(key)?.kind,
     "configurations",
   );
 });

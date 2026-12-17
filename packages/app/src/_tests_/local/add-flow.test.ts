@@ -141,6 +141,25 @@ test("a refused add keeps the configuration step with the sent path, marked refu
       refused: true,
     },
   });
+  // A path that the reader typed, and the folder does not offer, stays.
+  assert.deepEqual(
+    afterAdd(
+      { status: "unavailable" },
+      { ...sent, configPath: "site/mokly.config.json" },
+    ),
+    {
+      kind: "step",
+      step: {
+        kind: "configurations",
+        folder: "/reader/code/site/docs",
+        repositoryFolder: "/reader/code/site",
+        name: "site",
+        configurations: ["mokly.config.json", "docs/mokly.config.json"],
+        chosen: "site/mokly.config.json",
+        refused: true,
+      },
+    },
+  );
 });
 
 test("a missing configuration offers the configurations that the shell found", () => {

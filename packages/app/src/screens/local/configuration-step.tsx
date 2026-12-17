@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { Action } from "../../components/action";
 import { writeFailure } from "../../components/write-failure";
 import type { AddAttempt, AddStep } from "../../local/add-flow";
@@ -66,19 +64,23 @@ export function ReadingConfiguration({ flow }: { flow: AddFlow }) {
 /**
  * The configuration to open, in the Config path field of the cloud's
  * create-project step: the chosen path, with every path the folder holds
- * offered beneath it. Open adds the repository with the path the field
- * holds, and waits while the add runs. When the app could not save the
- * repository, the cause stands above Open, which adds it again. The app's
- * own bridge answered, not Mokly, so the fragment discloses no reference.
+ * offered beneath it. The field's value is the step's `chosen` path, so each
+ * step keeps its own, and each edit goes to the step through `onChoose`.
+ * Open adds the repository with the path the field holds, and waits while
+ * the add runs. When the app could not save the repository, the cause stands
+ * above Open, which adds it again. The app's own bridge answered, not Mokly,
+ * so the fragment discloses no reference.
  */
 export function ConfigurationChoice({
   step,
+  onChoose,
   flow,
 }: {
   step: Extract<AddStep, { kind: "configurations" }>;
+  onChoose: (chosen: string) => void;
   flow: AddFlow;
 }) {
-  const [value, setValue] = useState(step.chosen);
+  const value = step.chosen;
   const held = value.trim();
   const attempt: AddAttempt = {
     folder: step.folder,
@@ -105,10 +107,10 @@ export function ConfigurationChoice({
         found={step.configurations.length < 2 ? [] : step.configurations}
         selected={step.configurations.find((path) => path === held)}
         reading={false}
-        onChange={setValue}
+        onChange={onChoose}
         onFocus={() => undefined}
         onBlur={() => undefined}
-        onPick={setValue}
+        onPick={onChoose}
         disabled={flow.working.add}
       />
       <div className="fo-account-actions">

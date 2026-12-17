@@ -12,7 +12,8 @@ field of the create-project step, where the reader picks a configuration, as
 The window keeps its last place: the checkout or the cloud project that it
 showed last. In the desktop app, `/dashboard` reads the added repositories
 first. When the last place is a checkout of an added repository, `/dashboard`
-opens that checkout. This start reads no session, so the app opens offline.
+opens that checkout. This start does not wait for the session read, so the app
+opens offline.
 
 In every other case, `/dashboard` waits for the session read. Signed out, and
 after the session read fails, it opens the main worktree of the first
@@ -22,7 +23,9 @@ says. With no repository, it opens Projects over the resolved viewer.
 
 In the desktop app, `/local` with no further segment shows local mode's own
 screens: the first run and the steps of an add. Each step of an add is a history
-entry, so Back returns to the step before. With a repository and no step of an
+entry at `/local?add={key}`, where the key names the step, so Back returns to
+the step before. A reload ends the add: after it, a key shows what `/local`
+shows with no step of an add. With a repository and no step of an
 add, `/local` opens the last checkout that the window showed. When no added
 repository holds that checkout, `/local` opens the main worktree of the first
 repository. Signed in, with no repository and no step of an add, `/local` goes

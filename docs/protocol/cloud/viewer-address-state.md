@@ -69,8 +69,9 @@ History reads one page, as
 
 In the desktop app's [local mode](./desktop-local-mode.md), the address of a
 checkout is `/local/:checkoutId`, with the
-[checkout identity](./desktop-local-mode.md#checkouts). The route reads no
-session and no publication, so it opens signed out and offline. `local` is an
+[checkout identity](./desktop-local-mode.md#checkouts). The route does not
+wait for the session read and reads no publication, so it opens signed out and
+offline. `local` is an
 app first segment, so workspace slug validation reserves it, as
 [Routes and entry](./product-navigation.md#routes-and-entry) says. The address
 carries the viewer selection as a publication address does. A `checkoutId`

@@ -76,39 +76,8 @@ shell read the address with one function.
 
 ## The First Run And The Add
 
-`LocalIndex` shows the step of an add that the current history entry names.
-With no step, it calls `localIndexStart`. With a repository, it opens the last
-checkout, or else the main worktree of the first repository, with no session
-read. With no repository, a signed-in app goes to `/dashboard`, and any other
-app shows the first run after the session read answers.
-
-`FirstRunScreen` draws the first run and each step of an add in the account
-panel. The panel's header names the reader while signed in, the identity's
-waiting form while the session read runs, and nobody otherwise. Each step
-names its folder from `~`.
-
-`useAddFlow` runs an add from the first run, from Repositories, and from the
-Projects footer. **Choose folder** opens the folder dialog, **Try again** reads
-the same folder again, and **Open** adds the repository. Each call waits until
-the call before it answered. `afterRead` and `afterAdd` decide what comes next:
-
-- A cancelled dialog changes nothing.
-- One configuration, or a repository that the app already keeps, adds the
-  repository at once.
-- Several configurations lead to the configuration step, with the first
-  chosen. No configuration, a folder in no Git repository, and a folder that
-  the app could not read each lead to their own step.
-- An added repository opens the checkout of the chosen folder, or else its
-  main worktree, in place of the step.
-- A refused add keeps the configuration step with the sent path, and the
-  write-failure fragment stands above **Open** with no reference.
-
-Each step that a dialog leads to takes one history entry at `/local`, so Back
-returns to the step before. A read again and an add change the step that
-started them. The steps live in the local store for the life of the page, and
-`add-history.ts` keeps the index of each step in the state of its history
-entry. A reload ends the add. From another page, such as Projects, the store
-holds the step until the router's entry for `/local` claims it.
+`LocalIndex` renders `/local` exactly: the first run and the steps of an add.
+[The first run and the add](./local-add.md) describes them.
 
 ## The Local Viewer
 
@@ -118,16 +87,20 @@ identity, or **More** on the compact bar. `useLocalIdentity` gives the
 identity from the session read: the avatar, **Sign in**, the avatar's waiting
 form, or nothing after a failed read. Each **Sign in** calls
 `useDesktopSignIn` with the current address as the return, so the approval page
-opens in the browser and the window stays on the checkout.
+opens in the browser and the window stays on the checkout. A press reads the
+flow that the tab keeps at that moment: it keeps that flow's verifier and makes
+the current address its return, or it starts a flow.
 
-- `CheckoutTrigger` is the pill. `checkoutShows` gives its word from the host
-  state and the serve state: Local, Starting, or Stopped with the failed or
-  the none mark. `checkoutName` gives the running host's branch, else the
-  checkout's branch, else the last segment of its folder.
-- `LocalStage` shows the live screens while serve is ready. In every other
-  state, `hostStage` picks the card that `HostStateCard` draws in the stage:
-  the wait, the Failed card with its message and **Try again**, or a card for
-  each CLI state. Each card action waits while its bridge call runs.
+- `CheckoutTrigger` is the pill. `checkoutShows` gives its word from the kind
+  of the stage that `hostStage` gives: Local, Starting, or Stopped with the
+  failed or the none mark. `checkoutName` gives the running host's branch,
+  else the checkout's branch, else the last segment of its folder.
+- `LocalStage` shows the live screens while serve is ready. It takes the serve
+  URL from the ready stage of `hostStage`, and an unusable URL draws the
+  loading placeholder. In every other state, `hostStage` picks the card that
+  `HostStateCard` draws in the stage: the wait, the Failed card with its
+  message and **Try again**, or a card for each CLI state. Each card action
+  waits while its bridge call runs.
 - A `version` error of the package shows the stage's version-failure card,
   with **Reload**. The failure stays until serve reports another origin. While
   the host is not ready, the stage draws the host's card. When the same origin
@@ -138,7 +111,8 @@ opens in the browser and the window stays on the checkout.
 - `LocalSwitcherPanel` draws the search, the Local group of `checkoutRows`,
   and the cloud part of `useCloudPart`. A Local row says Live, Starting or
   Stopped by `checkoutRowState`. A row of another checkout whose host is
-  stopped says Stopped. The current row says Current and closes the panel.
+  stopped says Stopped. The current row says Current and leads nowhere: a plain
+  Enter on it closes the panel, and Command or Control with Enter does nothing.
 - `RepositoriesPanel` draws `repositoryRows` and **Add repository**. Another
   repository's row opens its last checkout, or else its main worktree.
 - `LocalMoreMenu` and `LocalMoreSheet` hold the repository row, then **Sign
@@ -221,17 +195,18 @@ create-workspace step with no workspace.
   last checkout of each repository, beside the last project.
 - `src/navigation/use-desktop-sign-in.ts` — `useDesktopSignIn`, the window's
   sign-in with a return address, which the desktop entry screen and local
-  mode's **Sign in** share.
+  mode's **Sign in** share. Each press calls `openDesktopSignIn` of
+  `desktop-sign-in.ts`, which keeps the tab's flow or starts one.
 - `src/local/bridge.ts` — `readLocalBridge`, the bridge or `unavailable`.
 - `src/local/store.ts` — `localStore`, the one store of each bridge: the
-  repositories with their hosts, and the steps of the add in progress.
+  repositories with their hosts, and the steps of the add in progress by key.
 - `src/local/start-rule.ts` — `dashboardStart`, `localIndexStart` and
   `repositoryCheckout`, the start rules and the checkout that a repository
   opens.
 - `src/local/add-flow.ts` — `AddStep`, `afterRead` and `afterAdd`, the steps
   of an add and what each answer leads to.
-- `src/local/add-history.ts` — `pushAddStep`, `showAddStep`, `claimHeldStep`
-  and `useAddStep`, one history entry at `/local` for each step.
+- `src/local/add-history.ts` — `pushAddStep`, `showAddStep`, `addStepKey` and
+  `useAddStep`, one history entry at `/local?add={key}` for each step.
 - `src/local/use-add-flow.ts` — `useAddFlow`, the bridge calls of an add and
   the control that waits on each.
 - `src/local/host-view.ts` — `checkoutShows`, `checkoutRowState`, `hostStage`,

@@ -42,12 +42,19 @@ This is the testing guide for the [App package](./README.md).
   the session read. `src/_tests_/screens/local/local-page.ts` puts the page at
   an address, answers the root layout's reads, and mounts the local route.
   `src/_tests_/screens/viewer/app-page.ts` puts the page on the app's origin
-  before any product module loads. `local-first-run.test.ts` covers `/local`:
-  the first run, the way to `/dashboard`, the steps of an add with their
-  history entries and Back, and the folders that do not add.
-  `local-viewer.test.ts` covers the pill, the stage and **Try again**, the
-  switcher, Repositories and More. `src/_tests_/screens/app/desktop-home.test.ts`
-  covers the start of `/dashboard` in the desktop app.
+  before any product module loads. `first-run-page.ts` puts the page at
+  `/local` for the next two files. `local-first-run.test.ts` covers `/local`:
+  the first run, the way to `/dashboard`, and the folders that do not add.
+  `local-add-steps.test.ts` covers the steps of an add: one history entry for
+  each step, Back and Forward between two entries that keep the router's id,
+  a step that stays on its entry after the router writes its own state over
+  it, the Config path of each folder's step, and the step that an add from
+  another page enters by its address. `local-viewer.test.ts` covers the pill,
+  the stage and **Try again**, the switcher with the Enter keys of its Current
+  row, Repositories, More, and **Sign in** at a second checkout, which keeps
+  the window's verifier and returns to that checkout.
+  `src/_tests_/screens/app/desktop-home.test.ts` covers the start of
+  `/dashboard` in the desktop app.
   `src/_tests_/screens/viewer/projects-add-repository.test.ts` proves that
-  only the desktop app's Projects offers **Add repository**, and that its step
-  enters local mode through the router.
+  only the desktop app's Projects offers **Add repository**, and that the
+  router enters local mode at the address that names its step.

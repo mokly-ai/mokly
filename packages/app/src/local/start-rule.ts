@@ -56,11 +56,11 @@ function lastShown(
 
 /**
  * `/dashboard` in the desktop app. The checkout that the window showed last
- * opens with no session read, so the app opens offline. Otherwise the start
- * waits for the session: signed out, or when the read fails, it opens the
- * first repository's main worktree, or the first run with no repository.
- * Signed in, it resolves as in a browser, with Projects open while the app
- * has no repository.
+ * opens at once: the start does not wait for the session read, so the app
+ * opens offline. Otherwise the start waits for the session: signed out, or
+ * when the read fails, it opens the first repository's main worktree, or the
+ * first run with no repository. Signed in, it resolves as in a browser, with
+ * Projects open while the app has no repository.
  */
 export function dashboardStart(
   snapshot: LocalRepositories,
@@ -81,9 +81,9 @@ export function dashboardStart(
 /**
  * `/local` in the desktop app, with no add in progress. With a repository it
  * opens the checkout that the window showed last, else the first
- * repository's main worktree, with no session read. With no repository, a
- * signed-in app goes to `/dashboard`, and any other app shows the first run
- * once the session read has answered.
+ * repository's main worktree, and does not wait for the session read. With
+ * no repository, a signed-in app goes to `/dashboard`, and any other app
+ * shows the first run once the session read has answered.
  */
 export function localIndexStart(
   snapshot: LocalRepositories,

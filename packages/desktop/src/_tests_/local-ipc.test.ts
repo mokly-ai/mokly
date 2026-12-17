@@ -131,6 +131,53 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
   ]);
 });
 
+test("a folder of a kept repository adds with the saved configuration path, also when its worktree lacks that path", async () => {
+  const fixture = bridgeFixture();
+  await fixture.store.add({
+    folder: "/git/main",
+    configPath: "mokly.config.json",
+  });
+  fixture.choose("/git/linked/src");
+  await fixture.invoke("chooseFolder");
+  fixture.configs(["src/mokly.config.json"]);
+  const origin = { host: "github.com", owner: "Owner", name: "Project" };
+  assert.deepEqual(
+    await fixture.invoke(
+      "addRepository",
+      "/git/linked/src",
+      "mokly.config.json",
+    ),
+    {
+      status: "added",
+      repository: {
+        folder: "/git/main",
+        name: "main",
+        configPath: "mokly.config.json",
+        checkouts: [
+          {
+            id: mainId,
+            folder: "/git/main",
+            branch: "main",
+            origin,
+            host: { state: "starting" },
+          },
+          {
+            id: linkedId,
+            folder: "/git/linked",
+            branch: null,
+            origin,
+            host: { state: "stopped" },
+          },
+        ],
+      },
+      checkoutId: linkedId,
+    },
+  );
+  assert.deepEqual(await fixture.store.list(), [
+    { folder: "/git/main", configPath: "mokly.config.json" },
+  ]);
+});
+
 test("the bridge reports no origin without a warning when Git exits with status 2", async () => {
   const fixture = bridgeFixture(
     Object.assign(new Error("missing origin"), { code: 2 }),

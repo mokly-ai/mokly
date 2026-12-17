@@ -143,11 +143,15 @@ export function installLocalBridge(
           return INVALID;
         const found = await repositories.readFolder(folder);
         if (!found) return { status: "not-repository", folder };
-        if (!found.configurations.includes(configPath))
+        // A kept repository keeps its saved path, which a worktree of an
+        // older branch can lack, so only a new repository checks the path.
+        const kept = await repositories.hasFolder(found.repositoryFolder);
+        if (!kept && !found.configurations.includes(configPath))
           return {
             status: "configuration-missing",
             configurations: found.configurations,
           };
+        // The store gives back a kept repository with its saved path.
         const repository = await repositories.add({
           folder: found.repositoryFolder,
           configPath,

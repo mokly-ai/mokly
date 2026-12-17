@@ -11,7 +11,9 @@ import type {
   HostState,
   LocalRepositories,
 } from "../../../../../desktop/src/local-bridge";
+import { desktopVerifierKey } from "../../../navigation/desktop-sign-in";
 import { checkoutId, localBridge } from "../../local/local-fixture";
+import { shellAuth } from "../../page-window";
 
 import { localPage, mountLocal } from "./local-page";
 import type { SessionAnswer } from "./local-page";
@@ -62,7 +64,10 @@ async function checkoutPage(
     repositories: async () => snapshot({ state: "starting" }),
     ...overrides,
   });
-  localPage(t, `/local/${checkoutId}${search}`, fixture.bridge, session);
+  const address = `/local/${checkoutId}${search}`;
+  localPage(t, address, fixture.bridge, session);
+  // The page's own entry, which Back returns to from an entry that it pushed.
+  window.history.replaceState(null, "", address);
   const view = await mountLocal();
   return { view, emit: fixture.emit };
 }
@@ -153,6 +158,26 @@ test("the switcher lists the checkouts, says Current, and opens another checkout
   assert.equal(window.location.pathname, "/local/" + other);
 });
 
+test("a plain Enter on the Current row closes the switcher, and Command or Control with Enter does nothing there", async (t) => {
+  const { view } = await checkoutPage(t);
+  // The pill opens the switcher in an entry of its own, which a close undoes.
+  await act(async () => fireEvent.click(view.getByTestId("local-checkout")));
+  const search = view.getByRole("combobox", {
+    name: "Find a branch or checkout",
+  });
+  const list = () =>
+    view.queryByRole("listbox", { name: "Branches and checkouts" });
+  for (const held of [{ metaKey: true }, { ctrlKey: true }]) {
+    await act(async () => fireEvent.keyDown(search, { key: "Enter", ...held }));
+    const name = Object.keys(held)[0];
+    assert.notEqual(list(), null, name);
+    assert.equal(window.location.search, "?panel=switcher", name);
+  }
+  await act(async () => fireEvent.keyDown(search, { key: "Enter" }));
+  assert.equal(list(), null);
+  assert.equal(window.location.search, "");
+});
+
 test("Repositories opens another repository's checkout and offers Add repository", async (t) => {
   const { view } = await checkoutPage(t, "?panel=repositories");
   assert.equal(
@@ -191,5 +216,38 @@ test("More's repository row opens Repositories", async (t) => {
   assert.equal(
     view.getByRole("button", { name: "Add repository" }).textContent?.trim(),
     "Add repository",
+  );
+});
+
+test("Sign in at a second checkout keeps the window's verifier and returns to that checkout", async (t) => {
+  // The flow that Sign in at the other checkout started, whose page closed.
+  const verifier = "a".repeat(64);
+  sessionStorage.setItem(
+    desktopVerifierKey,
+    JSON.stringify({ verifier, returnTo: "/local/" + other }),
+  );
+  t.after(() => sessionStorage.removeItem(desktopVerifierKey));
+  window.moklyDesktopAuth = shellAuth();
+  t.after(() => delete window.moklyDesktopAuth);
+  const opened = new Promise<string>((resolve) => {
+    t.mock.method(window, "open", (address: string) => {
+      resolve(address);
+      return null;
+    });
+  });
+  const { view } = await checkoutPage(t);
+  await press(view, "More");
+  await act(async () =>
+    fireEvent.click(view.getByRole("menuitem", { name: "Sign in" })),
+  );
+  const approval = new URL(await opened, window.location.href);
+  assert.deepEqual(
+    JSON.parse(sessionStorage.getItem(desktopVerifierKey) ?? "null"),
+    { verifier, returnTo: "/local/" + checkoutId },
+  );
+  // The challenge of the same verifier, as the API's own tests exchange it.
+  assert.equal(
+    approval.searchParams.get("code_challenge"),
+    "_-BU_nrgy23GXDr5th1SCfQ5hR20PQulmXM33xVGaOs",
   );
 });

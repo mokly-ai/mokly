@@ -5,6 +5,7 @@ import type { ViewerError } from "@mokly/viewer";
 
 import type { HostState } from "../../../../desktop/src/local-bridge";
 import { hostStage } from "../../local/host-view";
+import type { HostStage } from "../../local/host-view";
 import { catalogueArtifactOrigin } from "../../viewer/catalogue-source.web";
 import type { ViewerHostProps } from "../../viewer/host";
 import { HostStateCard } from "../../viewer/local/host-states";
@@ -18,11 +19,14 @@ export type LocalViewerProps = Pick<
   "selection" | "theme" | "onSelectionChange" | "slots"
 >;
 
-function serveOrigin(host: HostState): string | undefined {
-  if (host.state !== "running" || host.serve.state !== "ready")
-    return undefined;
+/**
+ * The origin of a ready stage's serve, or none. A serve URL that the viewer
+ * cannot read gives none, so the stage draws its loading placeholder.
+ */
+function readyOrigin(stage: HostStage): string | undefined {
+  if (stage.kind !== "ready") return undefined;
   try {
-    return catalogueArtifactOrigin(host.serve.url).origin;
+    return catalogueArtifactOrigin(stage.url).origin;
   } catch {
     return undefined;
   }
@@ -41,11 +45,11 @@ export function LocalStage({
   viewer: LocalViewerProps;
   actions: HostActions;
 }) {
-  const origin = serveOrigin(host);
+  const stage = hostStage(host);
+  const origin = readyOrigin(stage);
   const [lastOrigin, setLastOrigin] = useState(origin);
   // A stop hides the stage. Only a different ready origin clears its failure.
   if (origin !== undefined && origin !== lastOrigin) setLastOrigin(origin);
-  const stage = hostStage(host);
   const card =
     stage.kind === "ready" ? undefined : (
       <HostStateCard stage={stage} actions={actions} />

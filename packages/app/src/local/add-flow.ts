@@ -112,9 +112,9 @@ export interface AddAttempt {
 
 /**
  * What an add leads to. `added` opens the chosen folder's checkout, else the
- * main worktree. A refused add keeps the configuration step with the chosen
- * path. A missing configuration shows the step for the configurations that
- * the shell found.
+ * main worktree. A refused add keeps the configuration step with the path
+ * that it sent. A missing configuration shows the step for the
+ * configurations that the shell found.
  */
 export function afterAdd(
   result: AddRepositoryResult,
@@ -149,7 +149,9 @@ export function afterAdd(
 
 /**
  * The configuration step of an attempt, refused or open again, or the step
- * that asks for a configuration when none is offered.
+ * that asks for a configuration when none is offered. A refused step holds
+ * the sent path. Another holds the sent path while the folder offers it, else
+ * the first path offered.
  */
 function configurationStep(
   attempt: AddAttempt,
@@ -169,9 +171,10 @@ function configurationStep(
     repositoryFolder: attempt.repositoryFolder,
     name: attempt.name,
     configurations,
-    chosen: configurations.includes(attempt.configPath)
-      ? attempt.configPath
-      : first,
+    chosen:
+      refused || configurations.includes(attempt.configPath)
+        ? attempt.configPath
+        : first,
     refused,
   };
 }

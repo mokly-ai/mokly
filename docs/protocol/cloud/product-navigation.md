@@ -45,7 +45,7 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                                                                         |
 | `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                                                                              |
 | `/local`                                                  | The first run and the steps of an add in the desktop app; see [Desktop local mode](./desktop-local-start.md#opening-the-app); not-found in a browser |
-| `/local/:checkoutId`                                      | A checkout's local screens in the desktop app; reads no session; see [Viewer address state](./viewer-address-state.md#local-route)                   |
+| `/local/:checkoutId`                                      | A checkout's local screens in the desktop app; does not wait for the session read; see [Viewer address state](./viewer-address-state.md#local-route) |
 | `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                                                                   |
 | `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                                                                        |
 | `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                                                                 |

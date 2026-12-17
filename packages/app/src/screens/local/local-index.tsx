@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { DesktopLocalBridge } from "../../../../desktop/src/local-bridge";
-import { claimHeldStep, useAddStep } from "../../local/add-history";
+import { useAddStep } from "../../local/add-history";
 import { localIndexStart } from "../../local/start-rule";
 import { localStore } from "../../local/store";
 import { useAddFlow } from "../../local/use-add-flow";
@@ -18,8 +18,8 @@ import { LocalWait } from "./local-wait";
 const beforeRead = () => undefined;
 
 /**
- * `/local` exactly, in the desktop app: the step of an add that the history
- * entry shows, or else the start of local mode. With a repository it opens
+ * `/local` exactly, in the desktop app: the step of an add that the address
+ * names, or else the start of local mode. With a repository it opens
  * the checkout that the window showed last, else the first repository's main
  * worktree. With no repository a signed-in app goes to `/dashboard`, and any
  * other app shows the first run.
@@ -34,7 +34,6 @@ export function LocalIndex({ bridge }: { bridge: DesktopLocalBridge }) {
   useEffect(() => {
     void store.refresh();
   }, [store]);
-  useEffect(() => claimHeldStep(store), [store]);
   const step = useAddStep(store);
   const flow = useAddFlow(bridge);
   const router = useRouter();
@@ -53,6 +52,13 @@ export function LocalIndex({ bridge }: { bridge: DesktopLocalBridge }) {
 
   const homeFolder = snapshot?.homeFolder ?? "";
   if (step !== undefined || start?.kind === "first-run")
-    return <FirstRunScreen step={step} flow={flow} homeFolder={homeFolder} />;
+    return (
+      <FirstRunScreen
+        shown={step}
+        onChange={(key, next) => store.setStep(key, next)}
+        flow={flow}
+        homeFolder={homeFolder}
+      />
+    );
   return <LocalWait />;
 }

@@ -14,10 +14,8 @@ Before the application is ready, the shell registers the privileged scheme
 origin is `mokly-app://desktop`, the **desktop origin**; the servers, the
 web application and the shell pin the same literal
 through a shared fixture. The shell owns one main window and loads
-`mokly-app://desktop/dashboard` at start, which resolves to the reader's last
-project or to account entry exactly as [Navigation](./product-navigation.md)
-describes. In local mode, `/dashboard` follows the start rule of
-[Desktop local mode](./desktop-local-start.md#opening-the-app).
+`mokly-app://desktop/dashboard` at start, which resolves as the start rule of
+[Desktop local mode](./desktop-local-start.md#opening-the-app) says.
 
 The scheme handler serves the export with the app server's rules: an existing
 file resolves from the export root, an extensionless path falls back to
@@ -54,8 +52,8 @@ frames or same-origin subframes.
 
 Offline, the page loads and renders. The desktop app then opens as the start
 rule of [Desktop local mode](./desktop-local-start.md#opening-the-app) says. The
-[local route](./viewer-address-state.md#local-route) reads no session, so a
-checkout opens offline.
+[local route](./viewer-address-state.md#local-route) does not wait for the
+session read, so a checkout opens offline.
 
 The shell takes the single-instance lock, so a second launch hands its
 arguments to the running instance. It remembers the window's size and

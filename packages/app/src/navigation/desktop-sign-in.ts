@@ -102,9 +102,7 @@ export function takeDesktopSignIn(): DesktopSignIn | undefined {
 }
 
 /** Open the approval page for the flow already held by this window. */
-export async function openDesktopApproval(
-  attempt: DesktopSignIn,
-): Promise<void> {
+async function openDesktopApproval(attempt: DesktopSignIn): Promise<void> {
   const client = knownOAuthClient("mokly-desktop");
   const redirect = client?.redirects.find((rule) => "uri" in rule);
   if (!client || !redirect?.uri)
@@ -126,14 +124,17 @@ export async function openDesktopApproval(
 }
 
 /**
- * Start desktop sign-in from the window's entry screen: create a verifier, keep
- * it and the destination in this tab, then open the approval page.
+ * Open the window's sign-in with `returnTo` as the page that the window
+ * returns to. The window keeps one flow: a flow that this tab keeps keeps its
+ * verifier, so an approval page opened for it earlier still answers, and
+ * gets this return. With no kept flow, a new verifier starts one. Either way
+ * the tab keeps the flow, then the approval page opens.
  */
-export async function startDesktopSignIn(
+export async function openDesktopSignIn(
   returnTo: string,
 ): Promise<DesktopSignIn> {
   const attempt = {
-    verifier: createVerifier(),
+    verifier: keptDesktopSignIn()?.verifier ?? createVerifier(),
     returnTo: validateReturnTo(returnTo),
   };
   storeDesktopSignIn(attempt);

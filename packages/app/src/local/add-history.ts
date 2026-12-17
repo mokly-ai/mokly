@@ -1,5 +1,10 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
+import {
+  useAddressPathname,
+  useAddressSearch,
+  writeAddress,
+} from "../navigation/address";
 import { isLocalAddress } from "../navigation/local-path";
 
 import type { AddStep } from "./add-flow";
@@ -11,108 +16,101 @@ type LocalStore = ReturnType<typeof createLocalStore>;
 export const localRoot = "/local";
 
 /**
- * The key in a history entry's state that names the step of an add that the
- * entry shows. The address of every step is `/local`, so the entry's state is
- * what tells two steps apart, and Back returns to the entry before.
+ * The query key that names the step of an add that an entry at `/local`
+ * shows. The query is the app's own, so the key reaches the address owner on
+ * every move, and a replace by the router keeps it.
  */
-const stepKey = "moklyLocalAdd";
+const addKey = "add";
 
-/** The current entry's state, which the router keeps its own key in. */
-function entryState(): object {
-  const state: unknown = window.history.state;
-  return typeof state === "object" && state !== null ? state : {};
+/**
+ * The start of every key that this page load writes, made at its first step.
+ * No earlier load can have written it, so a key that a reload left in an
+ * older entry names no step that this load keeps: a reload ends the add.
+ */
+let pageLoad: string | undefined;
+let written = 0;
+
+/** A key for a new step, which no other step of any page load has. */
+function newStepKey(): string {
+  pageLoad ??= Array.from(globalThis.crypto.getRandomValues(new Uint8Array(4)))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  written += 1;
+  return `${pageLoad}-${written}`;
 }
 
-/** The step index that the current history entry names, if any. */
-function entryStep(): number | undefined {
-  if (typeof window === "undefined") return undefined;
-  const index: unknown = Reflect.get(entryState(), stepKey);
-  return typeof index === "number" ? index : undefined;
+/** The address of the step with `key`. */
+function stepAddress(key: string): string {
+  return `${localRoot}?${new URLSearchParams({ [addKey]: key }).toString()}`;
 }
 
 /**
- * Hear a traversal of the history entries. A step that this module writes
- * announces itself through the store once its entry exists.
+ * The key of the step that an address names: the `add` key of the query at
+ * `/local` exactly, or none.
  */
-function subscribeEntries(listener: () => void): () => void {
-  window.addEventListener("popstate", listener);
-  return () => window.removeEventListener("popstate", listener);
+export function addStepKey(
+  pathname: string,
+  search: string,
+): string | undefined {
+  if (pathname !== localRoot) return undefined;
+  return new URLSearchParams(search).get(addKey) ?? undefined;
+}
+
+/** The key that the current address names, when the store keeps its step. */
+function shownKey(store: LocalStore): string | undefined {
+  const key = addStepKey(window.location.pathname, window.location.search);
+  return key !== undefined && store.step(key) !== undefined ? key : undefined;
 }
 
 /**
- * Take a new history entry at `/local` for one step of an add, so Back
- * returns to the screen before it. Local mode's own pages are one route, so
- * the step's entry is written there. From another page, `enter` routes to
- * `/local`, and the router's entry takes the step once `/local` shows it.
+ * Take a new history entry for one step of an add, at its own address, so
+ * Back returns to the screen before it. Local mode's own pages are one route,
+ * so there the address is written, and the router's state stays. From
+ * another page, `enter` routes to the step's address.
  */
 export function pushAddStep(
   store: LocalStore,
   step: AddStep,
   enter: (path: string) => void,
 ): void {
-  const index = store.addStep(step);
-  if (!isLocalAddress(window.location.pathname)) {
-    store.hold(index);
-    enter(localRoot);
-    return;
-  }
-  window.history.pushState(
-    { ...entryState(), [stepKey]: index },
-    "",
-    localRoot,
-  );
-  store.setStep(index, step);
+  const key = newStepKey();
+  store.setStep(key, step);
+  const address = stepAddress(key);
+  if (isLocalAddress(window.location.pathname)) writeAddress(address, false);
+  else enter(address);
 }
 
 /**
- * Change the step that the current entry shows, as a read that answers on
- * the step that started it does. Without a step entry, take one.
+ * Change the step that the current address names, as a read that answers on
+ * the step that started it does. With no step in the address, take one.
  */
 export function showAddStep(
   store: LocalStore,
   step: AddStep,
   enter: (path: string) => void,
 ): void {
-  const index = entryStep() ?? store.held();
-  if (index === undefined) pushAddStep(store, step, enter);
-  else store.setStep(index, step);
+  const key = shownKey(store);
+  if (key === undefined) pushAddStep(store, step, enter);
+  else store.setStep(key, step);
+}
+
+/** The step of an add that the address shows, with the key that names it. */
+export interface ShownAddStep {
+  key: string;
+  step: AddStep;
 }
 
 /**
- * At `/local`, give the router's entry the step that waits for it, so Back
- * and Forward find the step there.
+ * The step of the add that the current address names, or none. A key that
+ * names no step that the store keeps shows none: the store lives for the
+ * life of the page, so a reload ends the add.
  */
-export function claimHeldStep(store: LocalStore): void {
-  const index = store.held();
-  if (index === undefined || entryStep() !== undefined) return;
-  store.hold(undefined);
-  window.history.replaceState(
-    { ...entryState(), [stepKey]: index },
-    "",
-    window.location.href,
+export function useAddStep(store: LocalStore): ShownAddStep | undefined {
+  const key = addStepKey(useAddressPathname(), useAddressSearch());
+  const step = useSyncExternalStore(
+    store.subscribe,
+    () => (key === undefined ? undefined : store.step(key)),
+    () => undefined,
   );
-  store.announce();
-}
-
-/**
- * The step of the add that the current history entry shows, or none: a
- * reload ends the add, because the store lives for the life of the page.
- */
-export function useAddStep(store: LocalStore): AddStep | undefined {
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const stopStore = store.subscribe(listener);
-      const stopEntries = subscribeEntries(listener);
-      return () => {
-        stopStore();
-        stopEntries();
-      };
-    },
-    [store],
-  );
-  const read = useCallback(() => {
-    const index = entryStep() ?? store.held();
-    return index === undefined ? undefined : store.step(index);
-  }, [store]);
-  return useSyncExternalStore(subscribe, read, () => undefined);
+  return key === undefined || step === undefined ? undefined : { key, step };
 }

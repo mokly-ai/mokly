@@ -20,10 +20,11 @@ const listName = "Branches and checkouts";
  * The switcher of a checkout: the search, which finds a branch or a
  * checkout, then the Local group of the repository's checkouts, then the
  * matched project's branches and pull requests, or what stands in their
- * place. A local row works in every case: the checkout the reader is on says
- * Current and closes the panel, and every other one opens its checkout. The
- * search's keys move through the local rows and the published rows as one
- * list, as in the cloud switcher.
+ * place. The checkout the reader is on says Current and leads nowhere: a
+ * plain Enter on it closes the panel, and Command or Control with Enter does
+ * nothing, as in the cloud switcher. Every other local row opens its
+ * checkout. The search's keys move through the local rows and the published
+ * rows as one list, as in the cloud switcher.
  */
 export function LocalSwitcherPanel({
   repository,
@@ -65,8 +66,9 @@ export function LocalSwitcherPanel({
   const shownActive = searchFocused ? active : undefined;
   const open = (tab: RowTab) => {
     const row = rows.find((listed) => listed.id === active);
-    if (row?.current) close?.();
-    else if (
+    if (row?.current) {
+      if (tab === "same") close?.();
+    } else if (
       tab === "new" &&
       row?.href !== undefined &&
       !row.id.startsWith(checkoutRowId(""))

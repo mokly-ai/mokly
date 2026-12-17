@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Action } from "../../components/action";
 import type { AddStep } from "../../local/add-flow";
+import type { ShownAddStep } from "../../local/add-history";
 import { homeRelative } from "../../local/host-view";
 import { useDesktopSignIn } from "../../navigation/use-desktop-sign-in";
 import { useSession } from "../../session/context";
@@ -61,8 +62,16 @@ function ReadAgain({ flow, folder }: { flow: AddFlow; folder: string | null }) {
   );
 }
 
-/** What each step of an add draws, with its folder written from `~`. */
-function stepPanel(step: AddStep, flow: AddFlow, home: string): StepPanel {
+/**
+ * What each step of an add draws, with its folder written from `~`. `edit`
+ * changes the step in its own entry, as the Config path field does.
+ */
+function stepPanel(
+  { key, step }: ShownAddStep,
+  edit: (step: AddStep) => void,
+  flow: AddFlow,
+  home: string,
+): StepPanel {
   const folder = (path: string) => homeRelative(path, home);
   switch (step.kind) {
     case "reading":
@@ -75,7 +84,14 @@ function stepPanel(step: AddStep, flow: AddFlow, home: string): StepPanel {
       return {
         title: "Choose a configuration",
         detail: folder(step.repositoryFolder),
-        body: <ConfigurationChoice key={step.chosen} step={step} flow={flow} />,
+        body: (
+          <ConfigurationChoice
+            key={key}
+            step={step}
+            onChoose={(chosen) => edit({ ...step, chosen })}
+            flow={flow}
+          />
+        ),
       };
     case "no-configuration":
       return {
@@ -145,29 +161,32 @@ function firstRunPanel(flow: AddFlow, onSignIn: () => void): StepPanel {
 
 /**
  * `/local` in the desktop app's window: the first run, or the step of an add
- * that the history entry shows, in the account panel on the dotted canvas.
- * Each step names the folder it read from `~`.
+ * that the address names, in the account panel on the dotted canvas. Each
+ * step names the folder it read from `~`. `onChange` changes the step that
+ * the entry with `key` shows.
  */
 export function FirstRunScreen({
-  step,
+  shown,
+  onChange,
   flow,
   homeFolder,
 }: {
-  step: AddStep | undefined;
+  shown: ShownAddStep | undefined;
+  onChange: (key: string, step: AddStep) => void;
   flow: AddFlow;
   homeFolder: string;
 }) {
   const identity = useStepIdentity();
   const signIn = useDesktopSignIn(window.location.pathname);
   const panel =
-    step === undefined
+    shown === undefined
       ? firstRunPanel(flow, signIn.press)
-      : stepPanel(step, flow, homeFolder);
+      : stepPanel(shown, (step) => onChange(shown.key, step), flow, homeFolder);
   return (
     <AccountShell
       screen="local-first-run"
       title={panel.title}
-      identity={step === undefined ? { kind: "none" } : identity}
+      identity={shown === undefined ? { kind: "none" } : identity}
       {...(panel.detail === undefined ? {} : { detail: panel.detail })}
     >
       {panel.body}

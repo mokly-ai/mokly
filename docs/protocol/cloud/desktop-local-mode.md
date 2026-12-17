@@ -162,7 +162,9 @@ wherever the pill says Starting. A card's action shows a wait while it runs.
 
 Each **Sign in** of local mode opens the approval page in the browser at once,
 as **Continue in browser** of [Desktop sign-in](./desktop-sign-in.md#flow) does.
-Its return is the current address. The window stays on its screen.
+Its return is the current address. While the window keeps a sign-in, a press
+keeps it, opens its approval page again and makes the current address its
+return. The window stays on its screen.
 
 ## The Switcher
 
@@ -176,8 +178,10 @@ agrees with the pill. Two words were rejected, because a host that starts has no
 true word among Live and Stopped.
 
 A row with no branch shows its folder's last segment instead. A row shows the
-home folder as `~`. The current checkout's row says Current and closes the
-switcher. The search "Find a branch or checkout" filters every row.
+home folder as `~`. The current checkout's row says Current and leads nowhere. A
+plain Enter on it closes the switcher, as
+[Search and keys](./viewer-chrome-switcher.md#search-and-keys) says. The
+search "Find a branch or checkout" filters every row.
 
 The app matches a checkout to a project that the reader can read when the
 checkout's `origin` remote names the project's repository, by the rules of

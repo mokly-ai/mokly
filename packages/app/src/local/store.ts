@@ -25,13 +25,12 @@ function withHostEvents(
 
 /**
  * One store follows a bridge for the life of the app page: the repositories
- * with their hosts, and the steps of the add in progress, one for each
- * history entry that an add took.
+ * with their hosts, and the steps of the add in progress, each by the key
+ * that the address of its history entry names.
  */
 export function createLocalStore(bridge: DesktopLocalBridge) {
   let snapshot: LocalRepositories | undefined;
-  const steps: AddStep[] = [];
-  let held: number | undefined;
+  const steps = new Map<string, AddStep>();
   let watching = false;
   const listeners = new Set<() => void>();
   const events = new Map<string, HostState>();
@@ -48,30 +47,11 @@ export function createLocalStore(bridge: DesktopLocalBridge) {
 
   return {
     getSnapshot: () => snapshot,
-    /** Tell the store's readers that what they read changed. */
-    announce,
-    /** The step that one history entry of an add shows. */
-    step: (index: number): AddStep | undefined => steps[index],
-    /**
-     * Keep a step for a new history entry, and give the entry's index. The
-     * caller announces it with `setStep` once the entry exists.
-     */
-    addStep(step: AddStep): number {
-      steps.push(step);
-      return steps.length - 1;
-    },
-    /**
-     * The step that waits for the entry the router takes for `/local`, when
-     * an add leads there from outside local mode, or none.
-     */
-    held: () => held,
-    /** Keep a step until `/local` shows its entry, or let it go. */
-    hold(index: number | undefined) {
-      held = index;
-    },
-    /** Change what one history entry of an add shows. */
-    setStep(index: number, step: AddStep) {
-      steps[index] = step;
+    /** The step that the history entry with `key` in its address shows. */
+    step: (key: string): AddStep | undefined => steps.get(key),
+    /** Keep or change what the history entry with `key` shows. */
+    setStep(key: string, step: AddStep) {
+      steps.set(key, step);
       announce();
     },
     subscribe(listener: () => void) {
