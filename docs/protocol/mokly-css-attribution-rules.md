@@ -40,12 +40,17 @@ can match in either document, not just the first match. Reachability on
 either side admits the page; both available documents then participate, even
 when one side has no link. Apply the nesting, pseudo-class, pseudo-element,
 and unevaluated-condition rules of the attribution contract. Matched elements
-are internal evidence, never serialized nodes or new reasons.
+are internal evidence, never serialized nodes or new reasons. The matched
+elements of a token change are the elements that its readers match, under
+[CSS token tracing](./mokly-css-token-tracing.md#evidence). Every rule below
+uses them as the matches of the token change.
 
 An unresolved outcome supplies no proven element set. Never guess component
 matches from a selector string or an owner list. The closed keep list of the
-attribution contract applies: matched custom properties, global selectors, unreadable
-selectors, changed references, and parse failures. Independently resolved
+attribution contract applies: matched custom properties of a rule change that
+also changes another declaration, global selectors outside token changes,
+unreadable selectors, changed references, parse failures, and the conservative
+cases of token tracing. Independently resolved
 rules in the same stylesheet keep their matches.
 
 ## Components Changed By A Rule

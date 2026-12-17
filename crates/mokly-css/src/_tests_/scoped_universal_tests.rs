@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::evidence::EvidenceOwner;
 
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{MatchElement, MatchTree};
 use crate::rule_collection::collect;
 use crate::rule_matching::{DocumentMatching, match_document};
@@ -46,7 +47,9 @@ fn matched(selector: &str) -> (bool, Vec<usize>) {
         &collect(format!("{selector}{{color:red}}").as_bytes()),
         &collect(format!("{selector}{{color:blue}}").as_bytes()),
     );
-    let DocumentMatching::Resolved(rules) = match_document(&changes, None, Some(&tree)) else {
+    let DocumentMatching::Resolved(rules) =
+        match_document(&changes, None, Some(&tree), &DocumentReaders::default())
+    else {
         panic!("selector fixture must parse")
     };
     assert_eq!(rules.len(), 1);
@@ -68,7 +71,9 @@ fn matched_css(css: &str) -> (bool, Vec<usize>) {
         &collect(css.replace("8px", "7px").as_bytes()),
         &collect(css.replace("8px", "9px").as_bytes()),
     );
-    let DocumentMatching::Resolved(rules) = match_document(&changes, None, Some(&tree)) else {
+    let DocumentMatching::Resolved(rules) =
+        match_document(&changes, None, Some(&tree), &DocumentReaders::default())
+    else {
         panic!("selector fixture must parse")
     };
     assert_eq!(rules.len(), 1);

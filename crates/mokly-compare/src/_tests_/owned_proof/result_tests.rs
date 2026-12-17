@@ -2,9 +2,43 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use mokly_html::tree::{self, Node};
 use mokly_model::usage::ComponentInputOwner;
 
 use super::support::{compare, document, expected, hit, instance, own_pages, record, slot};
+
+#[test]
+fn an_owned_token_keeps_the_declared_claim_when_another_style_reads_it() {
+    let side = |color| {
+        let mut reader = tree::element(
+            "style",
+            &[],
+            vec![Node::Text(".hit:focus-visible{color:var(--tone)}".into())],
+        );
+        if let Node::Element(style) = &mut reader {
+            style.style_owners = Some(vec!["different".into()]);
+        }
+        document(
+            vec![instance("owner", "card", vec![hit()]), reader],
+            &format!("black;--tone:{color}"),
+            "owner",
+        )
+    };
+    let changes = compare(&side("red"), &side("blue"), &BTreeMap::new());
+    assert_eq!(changes.rules.len(), 1);
+    let selectors = &changes.rules[0].selectors;
+    assert_eq!(selectors.len(), 1);
+    assert_eq!(selectors[0].selector, ".hit:focus-visible");
+    assert!(!selectors[0].unresolved);
+    assert_eq!(
+        selectors[0].matches[0].trusted_owner.as_deref(),
+        Some("owner")
+    );
+    assert_eq!(
+        changes.instances(&BTreeMap::new()),
+        [("owner".into(), "card".into())]
+    );
+}
 
 #[test]
 fn nested_owner_copies_preserve_both_proofs_in_pair_order_after_a_move() {

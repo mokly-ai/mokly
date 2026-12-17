@@ -2,15 +2,18 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
+use std::sync::Arc;
 
 use mokly_css::attribution::{self, OwnPageMatches, RuleObservation};
-use mokly_css::match_tree::MatchTree;
-use mokly_css::rule_matching::{DocumentMatching, match_document};
+use mokly_css::rule_matching::DocumentMatching;
 use mokly_css::rules::{ParsedCss, RuleDiff};
 use mokly_html::tree::{Node, RegionKind};
 
+use crate::css_documents::matching::DocumentCss;
+use crate::css_documents::{ROOT, RootDocument};
 use crate::error::Result;
 use crate::instance_impact::PairedInstance;
+use crate::matching_tree;
 use crate::material::mapped;
 use crate::owned_style_chain_source::DocumentIndex;
 use crate::owned_style_instances;
@@ -25,13 +28,41 @@ pub(crate) struct Changes {
     candidates: Vec<(String, String)>,
 }
 
+/// Check the owned rules of a move candidate with its own reader sources.
+pub(crate) fn compare_move(
+    nodes: [&[Node]; 2],
+    sources: [&str; 2],
+    paths: &BTreeMap<String, String>,
+    memo: &dyn ResourceMemo,
+    aliases: &BTreeMap<String, String>,
+) -> Result<Changes> {
+    let before = Arc::new(matching_tree::document(nodes[0], paths));
+    let after = Arc::new(matching_tree::document(nodes[1], &BTreeMap::new()));
+    let mut css = DocumentCss::root_pair(
+        memo,
+        [
+            RootDocument {
+                source: sources[0],
+                nodes: nodes[0],
+                tree: Some(&before),
+            },
+            RootDocument {
+                source: sources[1],
+                nodes: nodes[1],
+                tree: Some(&after),
+            },
+        ],
+        aliases,
+    );
+    compare(nodes, paths, sources[1], &mut css, &[])
+}
+
 /// Compare owned rules and retain ancestry only for eligible paired instances.
 pub(crate) fn compare(
     nodes: [&[Node]; 2],
-    trees: [Option<&MatchTree>; 2],
     paths: &BTreeMap<String, String>,
     route: &str,
-    memo: &dyn ResourceMemo,
+    css: &mut DocumentCss<'_>,
     instances: &[PairedInstance],
 ) -> Result<Changes> {
     let before = collect(nodes[0], paths);
@@ -46,13 +77,14 @@ pub(crate) fn compare(
         if left == right {
             continue;
         }
-        let diff = memo.owned_diff(left.as_bytes(), right.as_bytes())?;
+        let diff = css.memo.owned_diff(left.as_bytes(), right.as_bytes())?;
         if matches!(diff.as_ref(), RuleDiff::Resolved { added, removed, changed }
             if added.is_empty() && removed.is_empty() && changed.is_empty())
         {
             continue;
         }
-        let matching = match_document(&diff, trees[0], trees[1]);
+        let matching = css.matching(ROOT, &diff);
+        let trees = css.trees(ROOT);
         let rules = attribution::observe_owned(route, &matching, trees[0], trees[1], Some(owner));
         changes.rules.extend(rules);
         if instances.is_empty() || !matches!(matching, DocumentMatching::Resolved(_)) {

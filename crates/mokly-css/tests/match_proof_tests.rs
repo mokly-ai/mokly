@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_css::attribution;
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::inline_attribution;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect;
@@ -67,6 +68,7 @@ fn detached_inline_and_linked_proof_expose_the_same_physical_regions() {
                 &diff(&collect(b".hit{color:red}"), &collect(b".hit{color:blue}")),
                 Some(&tree),
                 Some(&tree),
+                &DocumentReaders::default(),
             );
             (
                 attribution::observe("sheet.css", &matching, Some(&tree), Some(&tree)),

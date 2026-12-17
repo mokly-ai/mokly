@@ -8,6 +8,7 @@ use mokly_model::evidence::{EvidenceOwner, RuleEvidence, RuleStatus};
 
 use crate::attribution::{self, OwnPageMatches, PageObservation, RuleIdentity, RuleObservation};
 use crate::containment::ContainmentPath;
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{Containment, MatchElement, MatchTree};
 use crate::observation;
 use crate::rule_collection::collect;
@@ -48,6 +49,7 @@ fn observe_view(
         &diff(&collect(b""), &collect(css.as_bytes())),
         None,
         Some(&tree),
+        &DocumentReaders::default(),
     );
     attribution::observe_owned(route, &matching, None, Some(&tree), owner)
 }

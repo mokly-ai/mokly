@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mokly_model::evidence::{EvidenceOwner, RuleStatus};
 
 use crate::attribution::{self, PageObservation};
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{Containment, MatchElement, MatchTree};
 use crate::rule_collection::collect;
 use crate::rule_matching::match_document;
@@ -44,6 +45,7 @@ fn page(
         &diff(&collect(b".hit{color:red}"), &collect(b".hit{color:blue}")),
         Some(&tree),
         Some(&tree),
+        &DocumentReaders::default(),
     );
     PageObservation {
         component: component.map(str::to_owned),

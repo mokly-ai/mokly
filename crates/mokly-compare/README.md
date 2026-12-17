@@ -355,6 +355,11 @@ retain trusted sidecar style owners. Authored owner attributes supply no
 trusted proof. Owned rules enter the same catalogue-wide evidence reducer of
 `mokly-css` as linked and ownerless head CSS, under the
 [CSS attribution contract](../../docs/protocol/mokly-css-attribution.md).
+To trace a changed design token, the comparison gives the matching the style
+sources of each document on both sides: its linked stylesheets, its head
+styles, its owned styles, and its `style` attributes. `mokly-css` finds the
+readers of the token among them under
+[CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
 Registry rule ownership stays separate from delivery style groups. Both the
 shared document codec and the head comparison retain these rule records.
 The head comparison names each viewer face by its artifact path on both
@@ -786,7 +791,8 @@ dependencies, and no test uses the internet.
   and [install processes](../../docs/protocol/mokly-base-install-processes.md).
 - [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Package selection](../../docs/protocol/mokly-comparison-packages.md).
-- [CSS change attribution](../../docs/protocol/mokly-css-attribution.md).
+- [CSS change attribution](../../docs/protocol/mokly-css-attribution.md) and
+  [CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
 - [Moves](../../docs/protocol/mokly-moves.md) and
   [branch-point lookup](../../docs/protocol/mokly-branch-point-lookup.md).
 - [Git runtime](../../docs/protocol/mokly-git.md).

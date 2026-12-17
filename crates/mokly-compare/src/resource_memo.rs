@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use mokly_css::parsed_cache::ParsedCssCache;
+use mokly_css::parsed_cache::{ParsedCssCache, ParsedSheet};
 use mokly_css::rules::RuleDiff;
 use mokly_css::syntax;
 use mokly_graph::error::GraphError;
@@ -41,7 +41,7 @@ pub(crate) struct ResourceFact {
     pub(crate) references: Vec<String>,
 }
 
-#[cfg_attr(test, unimock::unimock(api = [MemoFactMock, MemoReadMock, MemoFingerprintMock, MemoEqualMock, MemoDiffMock, MemoInlineDiffMock, MemoOwnedDiffMock, MemoWorkMock]))]
+#[cfg_attr(test, unimock::unimock(api = [MemoFactMock, MemoReadMock, MemoFingerprintMock, MemoEqualMock, MemoDiffMock, MemoInlineDiffMock, MemoOwnedDiffMock, MemoWorkMock, MemoParseMock]))]
 pub(crate) trait ResourceMemo: Send + Sync {
     fn fact(&self, side: ReviewSide, route: &str) -> Result<ResourceFact>;
     fn read(&self, side: ReviewSide, route: &str) -> Result<Option<Arc<[u8]>>>;
@@ -61,6 +61,7 @@ pub(crate) trait ResourceMemo: Send + Sync {
     fn inline_diff(&self, before: &[u8], after: &[u8]) -> Result<Arc<RuleDiff>>;
     fn owned_diff(&self, before: &[u8], after: &[u8]) -> Result<Arc<RuleDiff>>;
     fn work(&self) -> ResourceWork;
+    fn parse(&self, source: &[u8]) -> Arc<ParsedSheet>;
 }
 
 pub(crate) struct Memo {
@@ -230,6 +231,10 @@ impl ResourceMemo for Memo {
 
     fn owned_diff(&self, before: &[u8], after: &[u8]) -> Result<Arc<RuleDiff>> {
         self.diff_policy(before, after, true)
+    }
+
+    fn parse(&self, source: &[u8]) -> Arc<ParsedSheet> {
+        self.css.parse(source)
     }
 
     fn work(&self) -> ResourceWork {

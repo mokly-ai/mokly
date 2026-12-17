@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mokly_model::canonical;
 use mokly_model::catalogue::EntryContent;
 use mokly_model::material::digest;
+use mokly_model::namespace;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_error::CompareResult;
@@ -13,7 +14,7 @@ use crate::error::Result;
 use crate::material::{self, Projection};
 use crate::move_context::RenderedMoves;
 use crate::move_types::{MoveEvidence, MoveLines, MoveSignature};
-use crate::{instance_inputs, matching_tree, move_fingerprint, owned_styles};
+use crate::{instance_inputs, move_fingerprint, owned_styles};
 use crate::{material_traits, view_material};
 
 impl MoveEvidence for RenderedMoves<'_> {
@@ -169,28 +170,23 @@ impl MoveEvidence for RenderedMoves<'_> {
                 None,
             )?;
             resources.aliases = aliases(&resources.before, &resources.after, self.memo.as_ref())?;
+            let before_source = namespace::generated(&left_plan.route);
+            let after_source = namespace::generated(&right_plan.route);
             let comparison = view_material::compare(
                 left_document,
                 right_document,
-                &format!("static/mokly-generated/{}", left_plan.route),
-                &format!("static/mokly-generated/{}", right_plan.route),
+                &before_source,
+                &after_source,
                 paths,
                 &resources.aliases,
                 &self.transparent,
             );
-            let owned = owned_styles::compare(
+            let owned = owned_styles::compare_move(
                 [&left_document.tree, &right_document.tree],
-                [
-                    Some(&matching_tree::document(&left_document.tree, &style_paths)),
-                    Some(&matching_tree::document(
-                        &right_document.tree,
-                        &BTreeMap::new(),
-                    )),
-                ],
+                [&before_source, &after_source],
                 &style_paths,
-                &format!("static/mokly-generated/{}", right_plan.route),
                 self.memo.as_ref(),
-                &[],
+                &resources.aliases,
             )?;
             let owner = matches!(after.content, EntryContent::Component { .. }).then_some(
                 after

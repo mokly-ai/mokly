@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_css::attribution::{self, PageObservation};
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::inline_attribution;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect;
@@ -43,6 +44,7 @@ fn inline_rules_without_own_page_proof_keep_entry_records() {
             &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
             Some(&tree),
             Some(&tree),
+            &DocumentReaders::default(),
         );
         let observations = inline_attribution::observe(
             "static/document.html",
@@ -117,7 +119,7 @@ fn inline_own_page_proof_joins_rule_identity_across_document_routes() {
         component,
         rules: inline_attribution::observe(
             route,
-            &match_document(&diff, Some(tree), Some(tree)),
+            &match_document(&diff, Some(tree), Some(tree), &DocumentReaders::default()),
             Some(tree),
             Some(tree),
         ),

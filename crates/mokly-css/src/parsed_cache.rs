@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex};
 
 use mokly_model::material::digest;
 
-use crate::rule_collection::collect;
+use crate::reader_index::ReaderIndex;
+use crate::rule_collection;
 use crate::rules::{ParsedCss, Rule};
 
 /// Deterministic cache operation counts.
@@ -23,9 +24,22 @@ pub struct ParsedCacheStats {
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ParsedCssCacheMock))]
 pub trait ParsedCssCache: Send + Sync {
     /// Parse or reuse exact UTF-8 stylesheet bytes.
-    fn parse(&self, source: &[u8]) -> Arc<ParsedCss>;
+    fn parse(&self, source: &[u8]) -> Arc<ParsedSheet>;
     /// Observe byte charges and operation counts.
     fn stats(&self) -> ParsedCacheStats;
+}
+
+/// A complete parsed sheet and its index of authored token references.
+pub struct ParsedSheet {
+    rules: ParsedCss,
+    pub(crate) readers: ReaderIndex,
+}
+
+impl ParsedSheet {
+    /// The parsed rules or whole-sheet failure used for rule diffs.
+    pub fn rules(&self) -> &ParsedCss {
+        &self.rules
+    }
 }
 
 /// Process-memory LRU. Oversized parsed sheets return without retention.
@@ -36,7 +50,7 @@ pub struct MemoryParsedCss {
 
 #[derive(Default)]
 struct State {
-    entries: BTreeMap<String, (u128, usize, Arc<ParsedCss>)>,
+    entries: BTreeMap<String, (u128, usize, Arc<ParsedSheet>)>,
     order: BTreeMap<u128, String>,
     sequence: u128,
     stats: ParsedCacheStats,
@@ -53,7 +67,7 @@ impl MemoryParsedCss {
 }
 
 impl ParsedCssCache for MemoryParsedCss {
-    fn parse(&self, source: &[u8]) -> Arc<ParsedCss> {
+    fn parse(&self, source: &[u8]) -> Arc<ParsedSheet> {
         let key = digest(source);
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state.sequence += 1;
@@ -65,9 +79,14 @@ impl ParsedCssCache for MemoryParsedCss {
             state.stats.hits += 1;
             return parsed;
         }
-        let parsed = Arc::new(collect(source));
+        let mut readers = ReaderIndex::default();
+        let rules = rule_collection::parse(source, &mut readers);
+        if matches!(rules, ParsedCss::Failed(_)) {
+            readers = ReaderIndex::default();
+        }
+        let cost = cost(&rules) + readers.bytes();
+        let parsed = Arc::new(ParsedSheet { rules, readers });
         state.stats.parses += 1;
-        let cost = cost(&parsed);
         if cost <= self.bound {
             while state.stats.bytes > self.bound - cost {
                 let Some((_, key)) = state.order.pop_first() else {

@@ -51,10 +51,7 @@ fn instance(key: &str, children: Vec<Node>) -> Node {
 
 fn matching(element: usize) -> DocumentMatching {
     DocumentMatching::Resolved(vec![MatchedRule {
-        change: RuleChange {
-            before: None,
-            after: None,
-        },
+        change: RuleChange::new(None, None),
         selectors: vec![SelectorMatch {
             selector: "b".into(),
             unresolved: false,

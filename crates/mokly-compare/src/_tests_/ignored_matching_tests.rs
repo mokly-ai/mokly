@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use mokly_css::document_readers::DocumentReaders;
+use mokly_css::parsed_cache::{MemoryParsedCss, ParsedCssCache};
 use mokly_css::rule_collection::collect;
 use mokly_css::rule_matching::{DocumentMatching, match_document};
 use mokly_css::rules::diff;
@@ -13,7 +15,7 @@ use crate::owned_style_chain_source::DocumentIndex;
 use super::document;
 
 /// The CSS before and after, and the expected status and elements.
-type Case<'a> = (&'a str, &'a str, bool, &'a [(ReviewSide, usize)]);
+type Case<'a> = (&'a str, &'a str, Option<&'a [(ReviewSide, usize)]>);
 
 /// A `main` whose first child is an ignored clock and whose second child is a notice.
 fn nodes() -> Vec<Node> {
@@ -48,50 +50,59 @@ fn ignored_siblings_keep_positions_and_supply_no_match() {
     );
     let notice = [(ReviewSide::Before, 2), (ReviewSide::After, 2)];
     let main = [(ReviewSide::Before, 0), (ReviewSide::After, 0)];
+    let cache = MemoryParsedCss::new(4096);
+    let mut readers = DocumentReaders::default();
+    readers.add_sheet(cache.parse(b".notice{color:var(--tone)}"));
     let cases: [Case<'_>; 5] = [
         (
             ".notice:nth-child(2){--tone:red}",
             ".notice:nth-child(2){--tone:blue}",
-            true,
-            &[],
+            Some(&notice),
         ),
         (
             ".notice:nth-child(2){color:red}",
             ".notice:nth-child(2){color:blue}",
-            false,
-            &notice,
+            Some(&notice),
         ),
         (
             ".clock + .notice{color:red}",
             ".clock + .notice{color:blue}",
-            false,
-            &notice,
+            Some(&notice),
         ),
         (
             "main:has(.clock){color:red}",
             "main:has(.clock){color:blue}",
-            false,
-            &main,
+            Some(&main),
         ),
-        (".clock{--tone:red}", ".clock{--tone:blue}", false, &[]),
+        (".clock{--tone:red}", ".clock{--tone:blue}", None),
     ];
-    for (before, after, unresolved, elements) in cases {
+    for (before, after, expected) in cases {
         let DocumentMatching::Resolved(rules) = match_document(
             &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
             Some(&tree),
             Some(&tree),
+            &readers,
         ) else {
             panic!()
         };
-        let selector = &rules[0].selectors[0];
-        let found: Vec<_> = selector
-            .elements
+        let found: Vec<_> = rules[0]
+            .selectors
             .iter()
-            .map(|element| (element.side, element.element))
+            .map(|selector| {
+                let elements: Vec<_> = selector
+                    .elements
+                    .iter()
+                    .map(|element| (element.side, element.element))
+                    .collect();
+                (selector.unresolved, elements)
+            })
             .collect();
         assert_eq!(
-            (selector.unresolved, found.as_slice()),
-            (unresolved, elements),
+            found,
+            expected
+                .into_iter()
+                .map(|elements| (false, elements.to_vec()))
+                .collect::<Vec<_>>(),
             "{before} -> {after}"
         );
     }

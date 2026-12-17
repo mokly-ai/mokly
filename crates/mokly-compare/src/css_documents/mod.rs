@@ -1,5 +1,6 @@
 //! Linked CSS matches in its composed document, including embedded HTML and srcdoc.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
@@ -7,32 +8,62 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::match_tree::MatchTree;
 use mokly_graph::urls::local_target;
 use mokly_html::parse;
+use mokly_html::tree::Node;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
 use crate::matching_tree;
 use crate::resource_memo::ResourceMemo;
 
-pub(crate) struct CssDocument {
+pub(crate) mod matching;
+mod readers;
+
+pub(crate) const ROOT: &str = "root";
+
+pub(crate) struct RootDocument<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) nodes: &'a [Node],
+    pub(crate) tree: Option<&'a Arc<MatchTree>>,
+}
+
+pub(crate) struct CssDocument<'a> {
     pub(crate) id: String,
+    pub(crate) source: String,
     pub(crate) tree: Arc<MatchTree>,
+    pub(crate) nodes: Cow<'a, [Node]>,
     pub(crate) stylesheets: BTreeSet<String>,
 }
 
-pub(crate) fn collect(
+impl<'a> CssDocument<'a> {
+    pub(crate) fn from_root(root: RootDocument<'a>) -> Option<Self> {
+        Some(Self {
+            id: ROOT.into(),
+            source: root.source.into(),
+            tree: root.tree?.clone(),
+            nodes: Cow::Borrowed(root.nodes),
+            stylesheets: BTreeSet::new(),
+        })
+    }
+}
+
+pub(crate) fn collect<'a>(
     memo: &dyn ResourceMemo,
     side: ReviewSide,
-    source: &str,
-    root: Option<&Arc<MatchTree>>,
+    root: RootDocument<'a>,
     aliases: &BTreeMap<String, String>,
-) -> Result<Vec<CssDocument>> {
-    let Some(root) = root else {
+) -> Result<Vec<CssDocument<'a>>> {
+    let Some(tree) = root.tree else {
         return Ok(Vec::new());
     };
-    let mut queue = VecDeque::from([(String::from("root"), source.to_owned(), root.clone())]);
+    let mut queue = VecDeque::from([(
+        ROOT.to_owned(),
+        root.source.to_owned(),
+        tree.clone(),
+        Cow::Borrowed(root.nodes),
+    )]);
     let mut visited = BTreeSet::new();
     let mut documents = Vec::new();
-    while let Some((id, source, tree)) = queue.pop_front() {
+    while let Some((id, source, tree, nodes)) = queue.pop_front() {
         if !visited.insert(id.clone()) {
             continue;
         }
@@ -55,12 +86,18 @@ pub(crate) fn collect(
                 continue;
             }
             if let Some(srcdoc) = element.attributes.get("srcdoc") {
+                let nodes = parse::html(DeliveredHtml::document(srcdoc));
                 let embedded = Arc::new(matching_tree::embedded(
-                    &parse::html(DeliveredHtml::document(srcdoc)),
+                    &nodes,
                     &element.regions,
                     &element.owner,
                 ));
-                queue.push_back((format!("{id}#srcdoc-{index}"), source.clone(), embedded));
+                queue.push_back((
+                    format!("{id}#srcdoc-{index}"),
+                    source.clone(),
+                    embedded,
+                    Cow::Owned(nodes),
+                ));
                 continue;
             }
             let attribute = if element.name == "object" {
@@ -87,11 +124,13 @@ pub(crate) fn collect(
                 &element.owner,
             ));
             let id = aliases.get(&route).unwrap_or(&route).clone();
-            queue.push_back((id, route, embedded));
+            queue.push_back((id, route, embedded, Cow::Owned(nodes)));
         }
         documents.push(CssDocument {
             id,
+            source,
             tree,
+            nodes,
             stylesheets,
         });
     }
