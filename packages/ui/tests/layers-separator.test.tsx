@@ -61,7 +61,7 @@ function size(element: Element, name: string, value: number) {
  */
 function renderSplit(
   calls: unknown[][],
-  { share, tree = 320 }: { share?: number; tree?: number } = {},
+  { share, tree = 400 }: { share?: number; tree?: number } = {},
   separator: LayersSeparator = {},
 ) {
   const { container } = render(
@@ -124,8 +124,8 @@ test("the split holds the tree and then the details, and the tree carries its sh
 
 test("without a host share, the tree writes the starting share, which the separator announces", () => {
   const { layers } = renderSplit([]);
-  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 40%;");
-  assert.equal(separator().getAttribute("aria-valuenow"), "40");
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 50%;");
+  assert.equal(separator().getAttribute("aria-valuenow"), "50");
 });
 
 test("a split or a head that changes its height measures the range again, which the value, Home, and End follow", () => {
@@ -167,27 +167,14 @@ test("Up and Down move the separator by 16px from the drawn tree, and Home and E
   // The head and three rows with the region's end: 60 + 72 + 9; the
   // Selection head: 800 - 32.
   assert.deepEqual(calls, [
-    ["share", 304 / 800],
-    ["commit", 304 / 800],
-    ["share", 336 / 800],
-    ["commit", 336 / 800],
+    ["share", 384 / 800],
+    ["commit", 384 / 800],
+    ["share", 416 / 800],
+    ["commit", 416 / 800],
     ["share", 141 / 800],
     ["commit", 141 / 800],
     ["share", 768 / 800],
     ["commit", 768 / 800],
-  ]);
-});
-
-test("a tree shorter than its share moves up from its drawn height and down only past its share", () => {
-  const calls: unknown[][] = [];
-  renderSplit(calls, { tree: 200 });
-  fireEvent.keyDown(separator(), { key: "ArrowDown" });
-  fireEvent.keyDown(separator(), { key: "ArrowUp" });
-  assert.deepEqual(calls, [
-    ["share", 0.4],
-    ["commit", 0.4],
-    ["share", 184 / 800],
-    ["commit", 184 / 800],
   ]);
 });
 
@@ -207,14 +194,14 @@ test("a key keeps the separator inside its bounds", () => {
   ]);
 });
 
-test("a double click restores two fifths, or asks a host that forgets the share to reset it", () => {
+test("a double click restores one half, or asks a host that forgets the share to reset it", () => {
   const calls: unknown[][] = [];
   const { container } = renderSplit(calls, { share: 0.7 });
   fireEvent.doubleClick(separator());
   container.remove();
   renderSplit(calls, {}, { onShareReset: () => calls.push(["reset"]) });
   fireEvent.doubleClick(screen.getAllByRole("separator").at(-1)!);
-  assert.deepEqual(calls, [["share", 0.4], ["commit", 0.4], ["reset"]]);
+  assert.deepEqual(calls, [["share", 0.5], ["commit", 0.5], ["reset"]]);
 });
 
 test("a primary drag captures the pointer, reports each bounded share, and keeps the last one", () => {
@@ -247,8 +234,8 @@ test("a primary drag captures the pointer, reports each bounded share, and keeps
   assert.equal(separator().hasAttribute("data-layers-dragging"), false);
   assert.deepEqual(calls, [
     ["resizing", true],
-    ["share", 360 / 800],
-    ["share", 220 / 800],
+    ["share", 440 / 800],
+    ["share", 300 / 800],
     ["share", 141 / 800],
     ["resizing", false],
     ["commit", 141 / 800],

@@ -318,10 +318,10 @@ moved the rows, and with the same rows and size it scrolls nothing.
 
 `InspectSplit` sets the tree above the details: Selection, Props, and Usage,
 which scroll apart from the tree in a region that `detailsRef` receives. The
-split fills the panel's body. The tree takes the height of its open rows, up
-to its share of the split. `separator` draws the separator on the tree's
-lower hairline, which a drag, Up and Down by 16px, Home and End, and a double
-click move. Its share is a fraction of the split's height, two fifths
+split fills the panel's body. The tree takes its share of the split,
+whatever the number of its open rows. `separator` draws the separator on the
+tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
+double click move. Its share is a fraction of the split's height, one half
 (`STARTING_SHARE`) by default, and each share that it reports to `onShare`
 and `onShareCommit` keeps the tree's head and three rows above it and the
 Selection head below it. The tree writes its share at each render, the
@@ -332,7 +332,8 @@ as its range in whole percent, rounded inward, with its value clamped into
 the range. Home, End, and a drag stop at the same bounds. The host keeps the
 share. Below the layout
 breakpoint, in the phone's Inspect sheet, the split draws no separator and
-the tree takes up to two fifths of the sheet's body. The resting grip and
+the tree takes the height of its open rows, up to two fifths of the sheet's
+body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,
 and the grip turns accent while hovered, focused, or dragged.
 

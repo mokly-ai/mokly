@@ -39,8 +39,6 @@ interface SplitBounds {
 interface SplitHeights extends SplitBounds {
   /** The tree's drawn height. */
   tree: number;
-  /** The height that the share allows the tree. */
-  cap: number;
 }
 
 /** The bounds of the drawn split, or none while it has no box. */
@@ -111,15 +109,10 @@ function useSplitBounds(
 
 /**
  * The tree height that a move by `delta` pixels from the drawn tree asks
- * for, inside the bounds. A move up starts from the drawn tree. A move down
- * never lowers the share, so a tree whose open rows need less than its
- * share keeps that share until the move passes it.
+ * for, inside the bounds.
  */
 function moved(heights: SplitHeights, delta: number): number {
-  const next =
-    delta < 0
-      ? heights.tree + delta
-      : Math.max(heights.cap, heights.tree + delta);
+  const next = heights.tree + delta;
   return Math.min(heights.maximum, Math.max(heights.minimum, next));
 }
 
@@ -165,7 +158,7 @@ export function LayersSeparatorHandle({
     const current = bounds ?? measure(treeRef.current, headRef.current);
     const tree = treeRef.current;
     if (!current || !tree) return undefined;
-    return { ...current, tree: tree.offsetHeight, cap: share * current.split };
+    return { ...current, tree: tree.offsetHeight };
   };
   const choose = (height: number, split: number) => {
     const next = height / split;
