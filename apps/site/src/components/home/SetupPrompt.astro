@@ -1,0 +1,45 @@
+---
+/**
+ * The setup prompt that follows the open foundation's Docs and View on
+ * GitHub: a code panel whose one tab, with the agent icon, reads `Set up
+ * with an agent`, holding `prompt` unchanged, with Copy. `prompt` is the
+ * setup prompt of the installed package's guide
+ * `start/set-up-with-an-agent.md`, as `docs/protocol/mokly-guides.md`
+ * defines it. No page places this part yet.
+ *
+ * Each line of the prompt is one line of the panel, and a long line wraps
+ * with the hanging indent of `src/styles/home-closing.css`. The copy island
+ * places Copy in the panel's bar and copies the panel's own text, so the page
+ * holds the prompt once. This part mounts the island, so a page places it
+ * once, and a page that mounts the island itself, such as a documentation
+ * page, does not place it: two islands give each panel two Copy controls.
+ * Without script the panel shows the prompt without Copy.
+ *
+ * Use: `<SetupPrompt prompt={prompt} />`.
+ */
+import CodeCopy from "../docs/CodeCopy.tsx";
+import CodePanel from "../CodePanel.astro";
+
+import "../../styles/home-closing.css";
+
+interface Props {
+  /** The setup prompt of the package guide, unchanged. */
+  readonly prompt: string;
+}
+
+const { prompt } = Astro.props;
+
+// Copy hydrates in an idle moment, so it never delays the first paint. A busy
+// page can give the browser no idle moment at all, so it starts a second
+// after the page reaches it at the latest, as on the docs pages.
+const idle = { timeout: 1000 };
+---
+
+<CodePanel
+  class="site-home-prompt"
+  copy
+  icon="agent"
+  language="Set up with an agent"
+  lines={prompt.split("\n").map((line) => [line])}
+/>
+<CodeCopy client:idle={idle} />

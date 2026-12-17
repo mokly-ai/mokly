@@ -1,6 +1,6 @@
 # Repository Layout
 
-Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes. The `skills/` folder does not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds it.
+Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes.
 
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its

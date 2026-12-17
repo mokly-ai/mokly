@@ -15,6 +15,7 @@ import { Action, Facts, SiteLink, StateMessage } from "../page-parts";
 import { factPlaceholder } from "../placeholders";
 
 import { AccountShell } from "./account-shell";
+import { AgentSetup } from "./agent-setup";
 
 /** The default branch the project's first build publishes. */
 const defaultBranch = builds.setup.reference.name;
@@ -84,18 +85,23 @@ function CiGuideLink() {
 /**
  * The finished project: what it publishes from, and the way into it. The route
  * resolves one project and returns a reader who cannot open it to `/dashboard`,
- * and reads the default branch's row. Open project is the one control, whether
- * creation scheduled the branch's first build or nothing is publishing, which
- * is a project that publishes with the CLI, so the page shows no terminal
- * command. While the project and its branch are read, the facts wait, and Open
- * project, which both answers hold, draws itself disabled.
+ * and reads the default branch's row. Open project leads, whether creation
+ * scheduled the branch's first build or nothing is publishing, which is a
+ * project that publishes with the CLI. Set up with an agent follows it with the
+ * setup prompt for the project's config path, the page's one terminal command.
+ * While the project and its branch are read, the facts wait, Open project,
+ * which both answers hold, draws itself disabled, and the prompt waits for the
+ * config path. A copy of the prompt that the browser refused is said above
+ * Copy prompt.
  */
 function ProjectCreatedBody({
   state,
   visibility,
+  refused,
 }: {
   state: ScreenState;
   visibility: Visibility;
+  refused: boolean;
 }) {
   if (state === "error")
     return (
@@ -135,6 +141,14 @@ function ProjectCreatedBody({
           />
         )}
       </div>
+      {state === "loading" ? (
+        <AgentSetup waiting />
+      ) : (
+        <AgentSetup
+          configPath={projectConfig(state !== "empty")}
+          refused={refused}
+        />
+      )}
     </>
   );
 }
@@ -149,10 +163,13 @@ function ProjectCreatedBody({
 function ProjectCreatedPage({
   state,
   visibility = "public",
+  refused = false,
   screen,
 }: {
   state: ScreenState;
   visibility?: Visibility;
+  /** Whether the browser refused the copy of the setup prompt. */
+  refused?: boolean;
   /** A drawing of one of the screen's own situations names that entry. */
   screen?: string;
 }) {
@@ -175,7 +192,11 @@ function ProjectCreatedPage({
       wait={state === "loading" ? "Opening your project" : undefined}
       below={state === "error" ? undefined : <CiGuideLink />}
     >
-      <ProjectCreatedBody state={state} visibility={visibility} />
+      <ProjectCreatedBody
+        state={state}
+        visibility={visibility}
+        refused={refused}
+      />
     </AccountShell>
   );
 }
@@ -223,6 +244,23 @@ export function ProjectCreatedPrivateCliScreen(_props: { viewport: Viewport }) {
       state="empty"
       visibility="private"
       screen="product/account/project-created/private-cli"
+    />
+  );
+}
+
+/**
+ * The finished project after the browser refused the copy of the setup prompt:
+ * the prompt stays on screen, and Copy prompt keeps its label beneath the
+ * sentence that says how to copy it by hand.
+ */
+export function ProjectCreatedCopyRefusedScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ProjectCreatedPage
+      state="default"
+      refused
+      screen="product/account/project-created/copy-refused"
     />
   );
 }

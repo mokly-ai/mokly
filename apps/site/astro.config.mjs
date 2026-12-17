@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 
 import { codePanel } from "./src/docs/code-panel.ts";
+import { servedContentType } from "./src/docs/content-types.mjs";
 import { guideDocument } from "./src/docs/guides.ts";
 import { referenceDocument } from "./src/docs/reference.ts";
 import { sampleFence, sampleTransformer } from "./src/docs/sample-fence.ts";
@@ -40,4 +41,25 @@ export default defineConfig({
   site: settings.origin,
   trailingSlash: "always",
   build: { format: "directory", inlineStylesheets: "auto" },
+  vite: {
+    preview: {
+      // Every preview, from `astro preview` in the foreground or the
+      // background or from the preview API, gives the Markdown twins and
+      // /llms.txt the content types that public/_headers gives them on Pages.
+      // Astro's preview takes no Vite plugin but passes `vite.preview` on to
+      // Vite, which runs the bypass of a proxy entry before its static files.
+      // This entry proxies nothing: its bypass sets the type and keeps the
+      // request URL, and the static handler keeps a type that is already set.
+      proxy: {
+        "/": {
+          bypass(request, response) {
+            const url = request.url ?? "/";
+            const type = servedContentType(url.replace(/[?#].*$/s, ""));
+            if (type) response?.setHeader("Content-Type", type);
+            return url;
+          },
+        },
+      },
+    },
+  },
 });

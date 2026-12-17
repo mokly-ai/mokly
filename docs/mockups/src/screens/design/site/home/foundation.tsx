@@ -1,13 +1,14 @@
 /**
- * The open foundation: the closing copy with Docs and View on GitHub,
- * then the frame where `pricing.mockup.tsx` in the dark code panel
- * is wired to the rendered `pricing` artboard, the build in the terminal,
- * the four facts of the open-source CLI and the three steps as a flow of
- * frames. Cal asked for no outer selection on this frame, so it carries
+ * The open foundation: the closing copy with Docs and View on GitHub, the
+ * setup prompt of the package guide in a code panel with Copy, then the
+ * frame where `pricing.mockup.tsx` in the dark code panel is wired to the
+ * rendered `pricing` artboard, the build in the terminal, the four facts of
+ * the open-source CLI and the three steps as a flow of frames. Cal asked for no outer selection on this frame, so it carries
  * only its label; on a phone the artboard follows the code and the wire
  * leaves.
  */
 
+import { setupPrompt } from "../../../../fixtures/setup-prompt";
 import { SiteActions } from "../parts/actions.js";
 import { CodePanel } from "../parts/code_panel.js";
 import { SiteIcon, type SiteIconName } from "../parts/icons.js";
@@ -91,6 +92,12 @@ export function Foundation({ viewport }: { viewport: "mobile" | "desktop" }) {
           </p>
           <SiteActions secondary="github" />
         </div>
+        <CodePanel
+          className="site-home-prompt"
+          code={setupPrompt}
+          icon="agent"
+          language="Set up with an agent"
+        />
       </div>
       <ModuleFrame className="site-home-source" name="Open foundation">
         <CodePanel

@@ -1,7 +1,5 @@
 # CLI Help And Version Bytes
 
-Status: `mokly init` does not exist yet, so the help lists no `init` command. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds it.
-
 Help and version write UTF-8 to stdout, end with exactly one LF, write no
 stderr, and exit 0. They contain no ANSI sequences or progress. The bytes do
 not depend on output mode, colour, terminal width, or timing mode.

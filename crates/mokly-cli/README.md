@@ -2,8 +2,8 @@
 
 `mokly-cli` provides the `mokly` binary and is the composition root of the
 Mokly Rust core. It owns argument parsing and terminal presentation, and it
-wires the other core crates into the `serve`, `build`, `publish`, `login`, and
-`logout` commands.
+wires the other core crates into the `init`, `serve`, `build`, `publish`,
+`login`, and `logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host,
 and the hidden `mcp` command, which serves the Mokly MCP tools.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
@@ -12,6 +12,7 @@ other crate depends on it.
 ## Responsibilities
 
 - Parse public commands with clap.
+- Set up a JavaScript project with `init` and install the packaged agent skill.
 - Use watched Serve when the command is omitted.
 - Pass the `--host-origin` value of Serve to the server application and to
   each document backend.
@@ -44,6 +45,12 @@ the commands, the options, the exit statuses, and the error categories. The
 [help contract](../../docs/protocol/mokly-terminal-help.md) fixes the help and
 version bytes. `--help` and `--version` write plain stdout in every output
 mode.
+
+[`init`](../../docs/guides/cli/init.md) checks the project's setup paths before
+it writes files. It writes a config and starter screen, updates `package.json`
+and `.gitignore`, and installs the skill and its `AGENTS.md` block. The command
+prints the dependency install and catalogue check steps for the package manager
+it found.
 
 `entry_login` connects the command to [mokly-login](../mokly-login/README.md).
 `login_interaction` opens the platform browser and reports that sign-in is
@@ -563,6 +570,7 @@ requirements.
 ```bash
 cargo run -p mokly-cli --bin mokly -- --help
 cargo run -p mokly-cli --bin mokly -- --version
+cargo run -p mokly-cli --bin mokly -- init --help
 cargo run -p mokly-cli --bin mokly -- build --help
 ```
 
@@ -587,6 +595,9 @@ changed.
 - [`src/main.rs`](./src/main.rs) and [`src/entry.rs`](./src/entry.rs) start
   the binary, select the command and the reporter, and map the result to the
   exit status.
+- [`src/entry_init.rs`](./src/entry_init.rs) selects the packaged skill and
+  presents the setup result. [`Installer`](./src/init/setup.rs) checks and
+  writes the files through the setup filesystem boundary.
 - [`src/publication_target.rs`](./src/publication_target.rs) resolves the
   upload credential and Plan URL. It registers tokens with the redactor
   after each read or rotation and before the command reports errors.

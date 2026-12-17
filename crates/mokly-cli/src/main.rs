@@ -28,11 +28,13 @@ mod diagnostic_lines;
 mod entry;
 mod entry_build;
 mod entry_connect;
+mod entry_init;
 mod entry_login;
 #[cfg(unix)]
 mod entry_mcp;
 mod entry_publish;
 mod entry_serve;
+mod init;
 mod interrupts;
 mod login_interaction;
 mod one_shot;

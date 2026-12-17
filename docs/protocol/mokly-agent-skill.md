@@ -1,7 +1,5 @@
 # Mokly Agent Skill
 
-Status: The skill does not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) writes it, ships it in the package, and has [`init`](./mokly-init.md) install it.
-
 The Mokly agent skill teaches a coding agent the rules of Mokly authoring.
 An agent reads it before each task on a Mokly catalogue, so that it does not
 guess the rules. The skill is one Markdown file in the

@@ -82,3 +82,37 @@ publishing.
 
 The CLI can also publish a project linked to GitHub. The Continuous integration
 section covers the publish action, command and project token.
+
+## Read the check with a coding agent
+
+In a project linked to GitHub, each commit that Mokly builds or publishes gets
+a GitHub check named `Mokly`. A coding agent that opens a pull request can read
+that check. With the GitHub CLI signed in, the agent runs:
+
+```shell
+gh pr checks --json name,state,link --jq '.[] | select(.name == "Mokly")'
+```
+
+`state` is the result of the check, and `link` is its details URL. The
+details URL opens the build in Mokly for a cloud build, and the Changes of the
+publication for a publish from the CLI. The summary of the check gives the
+counts of changed, added and removed screens. When a build fails, the summary
+names the cause and the step and ends with the last lines of the build output,
+so the agent can fix the error:
+
+```shell
+gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs?check_name=Mokly" --jq '.check_runs[0].output.summary'
+```
+
+When `gh` is not signed in, the agent can read the check of a public
+repository from the GitHub REST API without a token. The `details_url` field
+of the check run is the details URL:
+
+```shell
+curl -s "https://api.github.com/repos/OWNER/REPO/commits/$(git rev-parse HEAD)/check-runs?check_name=Mokly"
+```
+
+For a private repository, sign the GitHub CLI in with `gh auth login`, or
+give the agent the details URL. On the pull request, choose **Details** beside
+the `Mokly` check. The check page on GitHub shows the summary and a link to
+Mokly. Copy that link and give it to the agent.

@@ -1,7 +1,5 @@
 # Site Docs
 
-Status: The site serves no `/llms.txt` and no Markdown twin yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-5-agent-readable-docs` in `mokly-ai/mokly-cloud`) adds them. The workspace package ships 37 guides until its Milestone 1 (`plans/agent-first-onboarding.md#milestone-1-public-protocol-and-guides` in `mokly-ai/mokly-cloud`) adds the setup guide and its Milestone 3 (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds the `init` guide.
-
 The `/docs` section is the canonical documentation for the CLI, catalogue and
 Mokly Cloud. The installed `@mokly/mokly` package owns CLI guides and published
 protocol references; this repository owns the Cloud and Review and edit

@@ -163,4 +163,5 @@ export const exampleCode = "example-code-not-a-credential";
 export const copyRefused = {
   key: "Copying didn’t work here. Select the key above and copy it.",
   code: "Copying didn’t work here. Select the code above and copy it.",
+  prompt: "Copying didn’t work here. Select the prompt above and copy it.",
 } as const;

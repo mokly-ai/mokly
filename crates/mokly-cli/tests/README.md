@@ -3,6 +3,22 @@
 The `mokly-cli` tests cover native commands, comparison, and process recovery.
 Run commands from the repository root.
 
+The [`init` tests](./init_tests.rs) run the native command in isolated Git and
+non-Git projects. They check package and screen detection, whole-file writes,
+reruns, conflict diagnostics, and installation from a package fixture.
+The Unix permissions regression compares new files with a normally created
+control file. It checks that the replaced manifest keeps its permissions.
+An already open reader checks whole-file replacement. The test does not change
+the process umask.
+The starter build test runs both generated screen kinds through a strict build
+with the workspace dependencies. Run `npm run build` before this test.
+The [setup boundary test](../src/init/_tests_/setup_tests.rs) injects a failed
+write and checks that the next run keeps the starter screen.
+
+```bash
+cargo nextest run -p mokly-cli --test init_tests
+```
+
 The [login prompt tests](./login_prompt_tests.rs) use an isolated loopback
 receiver on Linux. They check empty terminal input, cancellation, and the
 browser opener's process group, detached output and pasted-code fallback.

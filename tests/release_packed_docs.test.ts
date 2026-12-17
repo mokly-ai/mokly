@@ -9,7 +9,7 @@ import { create } from "tar";
 import { inspectPublishedDocs } from "../scripts/release/packed_docs.mjs";
 
 // Packaging checks exact source bytes. It does not assert protocol prose.
-test("CLI documentation packing keeps the full guide, protocol, fixture and changelog trees", async (t) => {
+test("CLI documentation packing keeps the full guide, protocol, fixture, changelog and skill files", async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-packed-docs-"));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const source = path.join(root, "source");
@@ -20,6 +20,7 @@ test("CLI documentation packing keeps the full guide, protocol, fixture and chan
     "docs/protocol/receiver.md": "fixture protocol",
     "docs/protocol/fixtures/receiver.json": '{"fixture":true}',
     "CHANGELOG.md": "fixture retained history",
+    "skills/mokly/SKILL.md": "fixture packaged skill",
   };
   for (const [file, bytes] of Object.entries(contents)) {
     await fs.mkdir(path.dirname(path.join(source, file)), { recursive: true });

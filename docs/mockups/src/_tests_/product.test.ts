@@ -99,7 +99,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 475 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 476 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -131,7 +131,7 @@ test("all 475 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 475);
+  assert.equal(rendered / 4, 476);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {
@@ -211,20 +211,29 @@ function linksBeneathBody(page: DrawnPage): [string, string | undefined][] {
     .map((link) => [label(link), attribute(link, "href")]);
 }
 
-test("a new project with nothing publishing leads with Open project and shows no command", () => {
+test("a new project with nothing publishing leads with Open project and shows no other command", () => {
   for (const viewport of ["desktop", "mobile"] as const) {
-    // Open project is the one control. It opens the project's viewer, drawn
-    // here as the Set up publishing stage of a project that cannot build.
+    // Open project leads, and Copy prompt follows it. Open project opens the
+    // project's viewer, drawn here as the Set up publishing stage of a
+    // project that cannot build.
     const idle = drawnPage("product/account/project-created/empty", viewport);
     assert.ok(!idle.html.includes("Mokly is publishing"), viewport);
-    assert.deepEqual(actions(idle), [["primary", "Open project"]], viewport);
+    assert.deepEqual(
+      actions(idle),
+      [
+        ["primary", "Open project"],
+        ["secondary", "Copy prompt"],
+      ],
+      viewport,
+    );
     assert.deepEqual(
       links(idle, "Open project").map(destination),
       ["product/viewer/standalone/empty"],
       viewport,
     );
     // The CI setup guide is the link beneath the body, as on the page of a
-    // project whose first build runs, and no terminal command shows.
+    // project whose first build runs, and no terminal command shows outside
+    // the setup prompt.
     assert.deepEqual(
       linksBeneathBody(idle),
       [["Publish from CI", site.publishFromCi]],

@@ -39,7 +39,7 @@ export default defineUseCase({
       screenPath: "product/account/project-created",
       title: "Open the new project",
       description:
-        "Mokly is already publishing the default branch; Open project opens the project's viewer, and the CI setup guide stays the other way to publish.",
+        "Mokly is already publishing the default branch; Open project opens the project's viewer, Set up with an agent gives the setup prompt for a coding agent, and the CI setup guide stays the other way to publish.",
     },
     {
       screenPath: "product/viewer/standalone/publish/publishing",

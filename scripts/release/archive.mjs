@@ -21,11 +21,18 @@ export async function createPackageArchive(
   repositoryRoot,
   destination,
   name = "@mokly/viewer",
+  { ignoreScripts = false } = {},
 ) {
   await fs.promises.mkdir(destination, { recursive: true });
   const { stdout } = await runCommand(
     "npm",
-    ["pack", "--json", "--pack-destination", destination],
+    [
+      "pack",
+      "--json",
+      "--pack-destination",
+      destination,
+      ...(ignoreScripts ? ["--ignore-scripts"] : []),
+    ],
     { cwd: repositoryRoot },
   );
   const reports = JSON.parse(stdout);

@@ -38,6 +38,7 @@ tracing-subscriber = "0.3.23"
 chrono = { version = "0.4.45", features = ["clock"] }
 mimalloc = "0.1.52"
 libmimalloc-sys = { version = "0.1.49", features = ["extended"] }
+node-semver = { version = "2.2.0", default-features = false }
 
 [dev-dependencies]
 mokly-test-support = { workspace = true }

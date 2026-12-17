@@ -50,13 +50,15 @@ test(
     const progress = page
       .getByRole("complementary", { name: "Inspect" })
       .getByText(/^\d+%$/);
-    const first = outline.getByRole("link", { name: "Install the package" });
-    const third = outline.getByRole("link", { name: "Pin a version" });
+    const first = outline.getByRole("link", {
+      name: "Set up with one command",
+    });
+    const fourth = outline.getByRole("link", { name: "Pin a version" });
     await expect(first).toHaveAttribute("aria-current", "location");
     await expect(progress).toHaveText("0%");
 
-    await third.click();
-    await expect(third).toHaveAttribute("aria-current", "location");
+    await fourth.click();
+    await expect(fourth).toHaveAttribute("aria-current", "location");
     await expect(outline.locator('[aria-current="location"]')).toHaveCount(1);
     await expect(progress).not.toHaveText("0%");
     // The index of the section in view takes the signal ink, and the first
@@ -66,7 +68,7 @@ test(
         .getByRole("heading", { level: 2, name })
         .evaluate((heading) => getComputedStyle(heading, "::before").color);
     expect(await index("Pin a version")).not.toBe(
-      await index("Install the package"),
+      await index("Set up with one command"),
     );
 
     await scrollPage(page, 20_000);

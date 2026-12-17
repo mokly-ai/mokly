@@ -2,7 +2,7 @@
 title: "build"
 description: "Validate and render a complete static catalogue."
 section: "cli"
-order: 2
+order: 3
 ---
 
 ## Usage

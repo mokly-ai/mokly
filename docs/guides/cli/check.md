@@ -2,7 +2,7 @@
 title: "Validate a catalogue"
 description: "Check every source and saved view with a strict temporary build."
 section: "cli"
-order: 3
+order: 4
 ---
 
 ## Validate every view

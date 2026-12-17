@@ -1,7 +1,5 @@
 # Mokly Guides Contract
 
-Status: The setup guide and the CLI reference page of `init` do not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-1-public-protocol-and-guides` in `mokly-ai/mokly-cloud`) adds the setup guide, and its Milestone 3 (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds the `init` page with the command.
-
 ## Scope
 
 This contract makes this repository the owner of the versioned

@@ -2,7 +2,7 @@
 title: "login"
 description: "Sign the CLI in to a receiver from the terminal."
 section: "cli"
-order: 5
+order: 6
 ---
 
 ## Sign in

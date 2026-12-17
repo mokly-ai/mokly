@@ -1,10 +1,10 @@
-/* The home's open foundation: the closing copy with its actions, the frame
-   where the dark code panel is wired to the rendered pricing artboard, the
-   terminal under the source, and the four facts. The code panel keeps its
-   shared colours; the terminal's text mixes the signal into the panel's
-   own text, which keeps it above 4.5:1. The copy and the facts are set in
-   rem, so they grow with the reader's text size; the terminal is a
-   depiction and keeps its drawn size. */
+/* The home's open foundation: the closing copy with its actions and the
+   setup prompt, the frame where the dark code panel is wired to the
+   rendered pricing artboard, the terminal under the source, and the four
+   facts. The code panel keeps its shared colours; the terminal's text mixes
+   the signal into the panel's own text, which keeps it above 4.5:1. The
+   copy and the facts are set in rem, so they grow with the reader's text
+   size; the terminal is a depiction and keeps its drawn size. */
 
 .site-closing {
   margin-top: 144px;
@@ -35,6 +35,20 @@
 
 .site-closing .site-actions {
   flex: none;
+}
+
+/* The setup prompt under the actions: the prompt of the package guide in a
+   code panel with Copy. Its long lines wrap with a hanging indent: each
+   line starts at the code's 18px inset, and a wrapped row hangs three
+   characters further, under the text after a step's number. */
+
+.site-home-prompt {
+  margin-top: 40px;
+}
+
+.site-home-prompt .site-code-line {
+  padding-left: calc(18px + 3ch);
+  text-indent: -3ch;
 }
 
 .site-module-detail.site-home-source {

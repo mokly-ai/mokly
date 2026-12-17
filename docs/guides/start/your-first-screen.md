@@ -2,13 +2,15 @@
 title: "Your first screen"
 description: "Author one screen with a mobile view and a desktop view."
 section: "start"
-order: 3
+order: 4
 ---
 
 ## Add one HTML file
 
 Create `specs/welcome.screen.html`. Its file name gives it the catalogue
-path `welcome`.
+path `welcome`. When `init` wrote this file, replace its content. When `init`
+wrote `specs/welcome.mockup.tsx`, delete that file first, because both files
+take the path `welcome`.
 
 ```html sample=specs/welcome.screen.html
 ---

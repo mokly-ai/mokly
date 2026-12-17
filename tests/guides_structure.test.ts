@@ -12,6 +12,7 @@ import {
 import { PUBLISHED_PROTOCOL_DOCUMENTS } from "./helpers/site_routes.js";
 
 const EXPECTED = [
+  "start/set-up-with-an-agent",
   "start/install",
   "start/configure",
   "start/your-first-screen",
@@ -41,6 +42,7 @@ const EXPECTED = [
   "ci/project-tokens",
   "ci/the-upload",
   "ci/the-check-on-a-pull-request",
+  "cli/init",
   "cli/serve",
   "cli/build",
   "cli/check",
@@ -91,7 +93,7 @@ test("the guide tree contains the exact guide reading order", () => {
     readdirSync(guidesRoot, { recursive: true, withFileTypes: true }).filter(
       (entry) => entry.isFile(),
     ).length,
-    37,
+    39,
   );
 });
 

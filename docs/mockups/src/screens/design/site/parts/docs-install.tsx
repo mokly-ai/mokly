@@ -1,6 +1,6 @@
 /**
  * The Install guide, word for word from the workspace package's
- * `docs/guides/start/install.md`: its five sections, with each shell
+ * `docs/guides/start/install.md`: its six sections, with each shell
  * command in a code panel under its fence language and a `$` prompt. The
  * version follows the workspace `@mokly/mokly` package, as the guide's
  * release markers keep it.
@@ -14,6 +14,20 @@ import { PACKAGE_VERSION } from "./version.js";
 function Shell({ line }: { line: CodeLine }) {
   return <CodePanel language="shell" lines={[line]} prompt />;
 }
+
+const RUN_INIT: CodeLine = [
+  ["fn", "npx"],
+  " ",
+  ["string", "@mokly/mokly"],
+  " ",
+  ["keyword", "init"],
+];
+
+const INSTALL_DEPENDENCIES: CodeLine = [
+  ["fn", "npm"],
+  " ",
+  ["keyword", "install"],
+];
 
 const INSTALL_MOKLY: CodeLine = [
   ["fn", "npm"],
@@ -70,7 +84,7 @@ const PIN_VERSION: CodeLine = [
   ["number", `@${PACKAGE_VERSION}`],
 ];
 
-/** The Install page, the first guide of Getting started. */
+/** The Install page, the second guide of Getting started. */
 export const INSTALL_PAGE: DocsPage = {
   description:
     "Add Mokly to the repository that holds the components your screens are made of.",
@@ -82,12 +96,39 @@ export const INSTALL_PAGE: DocsPage = {
   },
   previous: {
     description:
-      "Install Mokly, describe your catalogue and open your screens in the browser.",
-    section: "Documentation",
-    title: "Getting started",
+      "Give a coding agent one prompt that sets Mokly up and writes the first mockups.",
+    section: "Getting started",
+    title: "Set up with an agent",
   },
   section: "Getting started",
   sections: [
+    {
+      body: (
+        <>
+          <p>
+            Run <code>init</code> in the directory that holds your{" "}
+            <code>package.json</code>:
+          </p>
+          <Shell line={RUN_INIT} />
+          <p>
+            <code>init</code> adds <code>@mokly/mokly</code> to your development
+            dependencies and adds the scripts <code>mokly</code> and{" "}
+            <code>mokly:check</code>. It writes <code>mokly.config.json</code>,
+            a first screen and the agent skill. It does not install packages.
+            Install them with the command that it prints, such as:
+          </p>
+          <Shell line={INSTALL_DEPENDENCIES} />
+          <p>
+            The first screen is a React screen when your package uses React 19,
+            otherwise an HTML screen. init lists every file that it writes. To
+            let a coding agent run these steps and write your first mockups, use
+            the prompt of Set up with an agent.
+          </p>
+        </>
+      ),
+      id: "set-up-with-one-command",
+      title: "Set up with one command",
+    },
     {
       body: (
         <>
@@ -109,8 +150,8 @@ export const INSTALL_PAGE: DocsPage = {
           </p>
         </>
       ),
-      id: "install-the-package",
-      title: "Install the package",
+      id: "install-the-package-by-hand",
+      title: "Install the package by hand",
     },
     {
       body: (
@@ -165,11 +206,16 @@ export const INSTALL_PAGE: DocsPage = {
       title: "What you need",
     },
     {
-      body: <p>Configure where Mokly finds your screens.</p>,
+      body: (
+        <p>
+          Configure where Mokly finds your screens. After <code>init</code>, the
+          configuration already uses the <code>specs</code> folder.
+        </p>
+      ),
       id: "next",
       title: "Next",
     },
   ],
-  size: { desktop: "856 × 2718", mobile: "370 × 3195" },
+  size: { desktop: "856 × 3455", mobile: "370 × 4097" },
   title: "Install",
 };

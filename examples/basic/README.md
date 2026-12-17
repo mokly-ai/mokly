@@ -193,8 +193,8 @@ npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.
 warning, and writes the site into the `--out` directory. A `base-dependencies`
 warning still prints when the branch's dependency files differ from the base,
 but it does not fail `--strict`. Without `--out` it
-writes `mokly-static/` at the repository root. No command writes into the
-example. Never commit an output directory. Serve and `build` compare the
+writes `mokly-static/` at the repository root. `build` writes nothing into
+the example. Never commit an output directory. Serve and `build` compare the
 working tree with the merge base of `HEAD` and `origin/main`; `--base` names
 another ref, and `build --no-changes` skips the comparison. The
 [static build contract](../../docs/protocol/mokly-export.md) owns the output.

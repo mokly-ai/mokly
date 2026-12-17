@@ -8,8 +8,11 @@ use crate::login_options::login_help;
 pub use crate::login_options::{Login, Logout};
 use crate::version::VERSION;
 
+mod init;
 mod values;
 
+use self::init::init_help;
+pub use self::init::{Init, ScreenKind};
 pub(crate) use self::values::nonempty;
 use self::values::{host_origin, positive, secret};
 
@@ -181,6 +184,9 @@ pub struct Mcp {}
 /// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
+    /// Set up Mokly in this repository.
+    #[command(defer(init_help))]
+    Init(Init),
     /// Serve the catalogue and comparisons; watch by default.
     Serve(ServeCommand),
     /// Validate, render every view, and write the static site.
@@ -209,6 +215,7 @@ impl Verb {
     /// Stable command name used in unavailable-command diagnostics.
     pub fn name(&self) -> &'static str {
         match self {
+            Self::Init(_) => "init",
             Self::Serve(_) => "serve",
             Self::Build(_) => "build",
             Self::Publish(_) => "publish",
@@ -228,7 +235,9 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &self.common,
+            Some(Verb::Init(_) | Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => {
+                &self.common
+            }
             #[cfg(unix)]
             Some(Verb::Mcp(_)) => &self.common,
         }
@@ -240,7 +249,9 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &mut self.common,
+            Some(Verb::Init(_) | Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => {
+                &mut self.common
+            }
             #[cfg(unix)]
             Some(Verb::Mcp(_)) => &mut self.common,
         }

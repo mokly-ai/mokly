@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 
+import { setupPrompt } from "../fixtures/setup-prompt";
 import { openSource } from "../fixtures/site";
 
 import {
@@ -111,6 +112,30 @@ for (const viewport of ["mobile", "desktop"] as const) {
           "Keep comments and approvals with the pull request.",
         ],
       ],
+    );
+  });
+
+  test(`${viewport}: the setup prompt follows the actions in a code panel with Copy`, () => {
+    const { document } = siteDocument("design/site/home", viewport);
+    const copy = only(only(document, "site-closing"), "site-closing-copy");
+    const order = ["site-closing-panel", "site-home-prompt"];
+    const part = (node: Element) =>
+      order.find((name) =>
+        (attribute(node, "class") ?? "").split(" ").includes(name),
+      );
+    assert.deepEqual(
+      elements(copy, (node) => part(node) !== undefined).map(part),
+      order,
+      "the prompt follows the actions",
+    );
+    const panel = only(copy, "site-home-prompt");
+    assert.deepEqual(byClass(panel, "site-code-tab").map(label), [
+      "Set up with an agent",
+    ]);
+    assert.equal(label(only(panel, "site-code-copy")), "Copy");
+    assert.deepEqual(
+      byClass(panel, "site-code-line").map(textContent),
+      setupPrompt.split("\n"),
     );
   });
 

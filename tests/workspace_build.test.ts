@@ -12,6 +12,7 @@ import {
 } from "../scripts/build/workspace-build.mjs";
 
 const NATIVE = "cargo xtask build-native";
+const SKILL = "skills/mokly/SKILL.md";
 const directories: Record<string, string> = {
   "@mokly/ui": "packages/ui",
   "@mokly/model": "packages/model",
@@ -51,6 +52,7 @@ async function checkout(t: TestContext) {
   }
   await write(root, "docs/guides/a.md", "guide\n");
   await write(root, "docs/protocol/cloud/a.md", "cloud\n");
+  await write(root, SKILL, "skill\n");
   return root;
 }
 
@@ -90,6 +92,7 @@ function builder(root: string, failing?: string) {
     if (name === "@mokly/mokly") {
       await write(root, `${directory}/docs/guides/a.md`, "copy\n");
       await write(root, `${directory}/CHANGELOG.md`, "copy\n");
+      await write(root, `${directory}/${SKILL}`, await read(root, SKILL));
     }
     events.push(`end ${name}`);
     return 0;
@@ -181,6 +184,16 @@ const changes: {
   {
     name: "a changed guide",
     change: (root) => write(root, "docs/guides/a.md", "changed\n"),
+    rebuilt: ["@mokly/mokly"],
+  },
+  {
+    name: "a changed skill",
+    change: (root) => write(root, SKILL, "changed\n"),
+    rebuilt: ["@mokly/mokly"],
+  },
+  {
+    name: "a changed staged skill",
+    change: (root) => write(root, `packages/mokly/${SKILL}`, "changed\n"),
     rebuilt: ["@mokly/mokly"],
   },
   {

@@ -21,6 +21,15 @@ a build to see them. The two hydrated islands, Copy and search, start in the
 browser's first idle moment, and at the latest one second after the page
 reaches them, because a busy page can give the browser no idle moment.
 
+The build writes the Markdown twin of each docs page beside the page, such as
+`docs/start/install.md`, and `docs.md` and `llms.txt` at the root. A file name
+alone gives these files a type without a charset, so the site sets each type:
+`public/_headers` on Pages, each endpoint under `npm run dev`, and the
+`vite.preview` proxy entry of `astro.config.mjs` on every preview. That entry
+proxies nothing. Its bypass sets the type before Vite serves the file, so
+`npm run preview` with each `astro preview` option, its background server and
+the browser suite's preview all send the same types.
+
 ## Brand Assets
 
 Every deployment publishes transparent brand assets for external consumers:

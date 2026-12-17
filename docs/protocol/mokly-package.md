@@ -1,7 +1,5 @@
 # Mokly Package And Authoring Contract
 
-Status: `mokly init` and the agent skill do not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) adds `init`, and its Milestone 4 (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds the skill.
-
 ## Scope
 
 Mokly is shared developer tooling for repositories that keep visual mockups

@@ -7,6 +7,9 @@ binary with `cargo xtask build-native` and the `@mokly/ui`, `@mokly/model`,
 [developer test commands](../../docs/protocol/developer-test-commands.md#public-commands-and-preparation)
 hold the rules of the skip and of the build order.
 
+The `@mokly/mokly` build copies the agent skill to the package. The build
+record tracks the source and the staged copy.
+
 ## Key code
 
 - [`build-steps.mjs`](./build-steps.mjs) lists each package step: the

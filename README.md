@@ -72,19 +72,34 @@ count, and hosts the viewer for the branches and pull requests of each project.
 
 ## Quick start
 
-### 1. Install
+### 1. Set up
 
 Mokly needs Node.js `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0`: 22.15 or newer, excluding Node 23 and Node 24.14 through 24.18. The `mokly` binary ships for Linux x64 and
 arm64 with glibc, macOS x64 and arm64, and Windows x64. React 19 or newer is
 needed only when screens or components are written in React.
 
+Run `init` in the directory of your `package.json`, then install the
+dependencies with the command that it prints:
+
 ```bash
-npm install --save-dev @mokly/mokly
+npx @mokly/mokly init
+npm install
 ```
+
+`init` writes `mokly.config.json`, a first screen under `specs`, the
+`mokly-static/` line of `.gitignore`, the `@mokly/mokly` development
+dependency, the `mokly` and `mokly:check` scripts, the Mokly agent skill, and
+a Mokly block in `AGENTS.md`. It never prompts, does not install packages,
+and never replaces your configuration, a screen, or a script. The
+[`init` reference](./docs/guides/cli/init.md) gives every file and option. To
+let a coding agent set Mokly up and write the first mockups, give it the
+prompt of [Set up with an agent](./docs/guides/start/set-up-with-an-agent.md).
+To set up by hand, run `npm install --save-dev @mokly/mokly` and create the
+configuration below.
 
 ### 2. Configure the catalogue
 
-Create `mokly.config.json` in your repository root:
+`init` writes `mokly.config.json`:
 
 ```json
 { "$schema": "./node_modules/@mokly/mokly/config.schema.json" }
@@ -136,11 +151,14 @@ is a `.mockup.tsx` file that exports `defineScreen({ title, render })`. The
 `account` directory is a folder; a `_folder.json` file gives it a title and
 an order, and a `README.md` gives it an Overview row.
 
-### 4. Open the catalogue
+### 4. Check and open the catalogue
 
 ```bash
+npm run mokly:check
 npx --no-install mokly serve --open
 ```
+
+`mokly:check` builds every view and fails on each error and warning.
 
 The development server prints its URL, renders screens on request, watches
 the sources, and prepares Git change evidence in the background. The default
@@ -158,6 +176,7 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 
 | Command                    | What it does                                                       |
 | -------------------------- | ------------------------------------------------------------------ |
+| `mokly init`               | Write the configuration, a first screen, scripts, and agent files  |
 | `mokly serve`              | Serve the catalogue, render on demand, and watch for changes       |
 | `mokly serve --open`       | Serve and open the local URL in a browser                          |
 | `mokly serve --base <ref>` | Serve with Changes against another Git base                        |
@@ -170,14 +189,16 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 
 The CLI uses stable plain output in CI and a richer interactive display in a
 terminal. Warnings print on standard error without changing the exit status;
-`--strict` turns them into a failed command. No command writes into the
-repository: `build` writes its output directory and the
-`.mokly-export-reservations/` directory, which Git must ignore, and the
-caches live in the operating system's cache directory. `publish` requires
-a clean Git checkout.
+`--strict` turns them into a failed command. Two commands write into the
+repository. `init` writes the setup files of its
+[reference](./docs/guides/cli/init.md#what-init-writes). `build` writes its
+output directory and the `.mokly-export-reservations/` directory, which Git
+must ignore. The caches live in the operating system's cache directory.
+`publish` requires a clean Git checkout.
 
 Detailed command references:
 
+- [`init`](./docs/guides/cli/init.md)
 - [`serve`](./docs/guides/cli/serve.md)
 - [`build`](./docs/guides/cli/build.md)
 - [`publish`](./docs/guides/cli/publish.md)
@@ -291,7 +312,7 @@ and the cloud protocol docs are under `docs/protocol/cloud/`.
 
 ## Documentation
 
-- [Getting started](./docs/guides/start/install.md)
+- [Getting started](./docs/guides/start/set-up-with-an-agent.md)
 - [Browsing the catalogue](./docs/guides/catalogue/browse.md)
 - [Configuration reference](./docs/guides/authoring/config.md)
 - [Protocol and specification index](./docs/protocol/README.md)

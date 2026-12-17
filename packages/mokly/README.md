@@ -19,6 +19,20 @@ Mokly needs Node.js `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0`:
 22.15 or newer, excluding Node 23 and Node 24.14 through 24.18. The binary
 ships for Linux x64 and arm64 with glibc, macOS x64 and arm64, and Windows x64.
 
+Run `init` from the directory that holds your `package.json`.
+
+```bash
+npx @mokly/mokly init
+```
+
+`init` writes a config and starter screen and adds the `mokly` and `mokly:check`
+scripts to your package. It also installs the packaged agent skill at the
+project root and adds a block to `AGENTS.md`. Run the install and check
+commands that `init` prints. The [init guide](../../docs/guides/cli/init.md)
+describes the writes and the options for a custom config or starter screen.
+
+Use npm to install the dependency by hand.
+
 ```bash
 npm install --save-dev @mokly/mokly
 ```
@@ -110,6 +124,7 @@ command, for example `npx --no-install mokly serve --port 0`.
 
 | Command           | What it does                                                     |
 | ----------------- | ---------------------------------------------------------------- |
+| `mokly init`      | Set up Mokly in a JavaScript project                             |
 | `mokly serve`     | Serve the catalogue, render on demand, and watch for changes     |
 | `mokly build`     | Validate, render every view, and write the static site           |
 | `mokly publish`   | Build into a private directory and upload to a catalogue service |
@@ -184,7 +199,8 @@ define this boundary.
 
 ## Documentation
 
-The package ships the guides and the protocol documents as Markdown.
+The package ships the guides, the protocol documents and the
+[agent skill](../../docs/protocol/mokly-agent-skill.md) as Markdown.
 
 - Get started: [install](../../docs/guides/start/install.md),
   [configure](../../docs/guides/start/configure.md), and
@@ -198,7 +214,7 @@ The package ships the guides and the protocol documents as Markdown.
 - Use the catalogue: [browse](../../docs/guides/catalogue/browse.md),
   [Changes](../../docs/guides/catalogue/changes.md), and
   [build and host](../../docs/guides/catalogue/export-and-host.md)
-- Run the commands: [`serve`](../../docs/guides/cli/serve.md),
+- Run the commands: [`init`](../../docs/guides/cli/init.md), [`serve`](../../docs/guides/cli/serve.md),
   [`build`](../../docs/guides/cli/build.md), and
   [`publish`](../../docs/guides/cli/publish.md)
 - Publish from CI: [the guide](../../docs/guides/ci/publish-from-ci.md) and
@@ -243,7 +259,8 @@ the packed contents of the package.
   code of the Node process that compiles catalogue modules with esbuild or
   Vite, describes and renders them, and processes styles.
 - [`scripts/build.mjs`](./scripts/build.mjs) builds `dist/` and copies the
-  guides, the protocol documents, and the root changelog into the package.
+  guides, the protocol documents, the root changelog, and the agent skill
+  into the package. Prepack runs this build before npm creates the archive.
 
 ## License
 

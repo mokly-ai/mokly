@@ -1,7 +1,5 @@
 # Mokly Init
 
-Status: `mokly init` does not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-3-mokly-init` in `mokly-ai/mokly-cloud`) builds it. Its Milestone 4 (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds the skill that `init` installs.
-
 `mokly init` sets Mokly up in a JavaScript project. It writes a
 configuration, a first screen, the ignore rule of the build output, a
 dependency and two scripts in `package.json`, and the

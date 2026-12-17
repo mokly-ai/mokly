@@ -1,7 +1,5 @@
 # npm Release Management
 
-Status: The agent skill and its version stamp do not exist yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-4-agent-skill` in `mokly-ai/mokly-cloud`) adds them.
-
 Continuation of [CI And npm Release Contract](./npm-release.md).
 
 ## Release Management

@@ -11,6 +11,7 @@ export function createPackageArchive(
   repositoryRoot: string,
   destination: string,
   name?: string,
+  options?: { ignoreScripts?: boolean },
 ): Promise<{ archivePath: string; report: PackageReport }>;
 
 export function inspectDryRun(

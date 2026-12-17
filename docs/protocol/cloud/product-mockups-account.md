@@ -1,7 +1,5 @@
 # Product Mockups: Account
 
-Status: The finished project does not draw the setup prompt yet. Agent-first onboarding (`plans/agent-first-onboarding.md#milestone-2-public-mockups` in `mokly-ai/mokly-cloud`) draws it.
-
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
@@ -118,6 +116,9 @@ In its `private` variant,
 `product/account/project-created/private-cli` beside it draws the private
 project that the CLI form creates, which cannot build: nothing is publishing,
 as in the empty state, and the Visibility fact reads Private.
+The screen `product/account/project-created/copy-refused` beside it draws a
+copy of the setup prompt that the browser refused: the prompt stays, **Copy
+prompt** keeps its label, and no reference is shown.
 
 Every data-backed screen's loading variant keeps the shell and draws the wait
 that its screen reaches. A form whose write runs — sending the link,

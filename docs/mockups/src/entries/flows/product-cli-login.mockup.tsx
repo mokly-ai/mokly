@@ -15,7 +15,7 @@ export default defineUseCase({
       screenPath: "product/account/project-created/empty",
       title: "Create the project",
       description:
-        "The new project leads with Open project, and the CI setup guide sits beneath the body. To publish from his own computer, Cal runs npx mokly login in his terminal.",
+        "The new project leads with Open project, the setup prompt for a coding agent follows it, and the CI setup guide sits beneath the body. To publish from his own computer, Cal runs npx mokly login in his terminal.",
     },
     {
       screenPath: "product/account/oauth-authorize",

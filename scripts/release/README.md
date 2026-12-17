@@ -26,6 +26,8 @@ defines version selection and publication requirements.
 
 The root Release Please component owns the CLI, UI, model, frame, and viewer
 versions. The UI, model, and frame packages have no tag of their own.
+Release Please also updates the version stamp of `skills/mokly/SKILL.md`.
+The publish archive contains the same bytes as the tagged source.
 The `release-tags` job creates `viewer-vX.Y.Z` at the root `vX.Y.Z` commit
 before native builds or preparation. It uses only the GitHub API with contents
 write permission, without a checkout or dependency builds. Reruns accept the

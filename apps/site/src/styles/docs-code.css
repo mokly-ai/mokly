@@ -1,7 +1,8 @@
 /* The docs' own rules for the code panels that src/docs/code-panel.ts draws
    around Shiki's highlighted blocks. code.css and code-tokens.css draw the
-   panel itself: the fill, the bar, the tabs, Copy, the lines, the prompt and
-   the numbers. These rules add only what a Shiki block needs. */
+   panel itself: the fill, the bar, the tabs, the copy slot and Copy, the
+   lines, the prompt and the numbers. These rules add only what a Shiki block
+   needs. */
 
 /* Shiki gives each token span its colour in both themes. The panel is dark
    in both schemes, so each token takes the dark theme's colour. The dimmed
@@ -29,11 +30,4 @@
   box-shadow: inset 0 0 0 4px
     color-mix(in srgb, var(--mk-color-signal) 75%, transparent);
   outline-offset: -2px;
-}
-
-/* The copy island places Copy after this empty marker, so the marker draws
-   no box and adds no gap to the bar. */
-
-.site-code-copy-slot {
-  display: none;
 }

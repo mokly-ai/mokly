@@ -1,8 +1,8 @@
 /* The open foundation that closes the home, around its frame: the copy with
-   its actions, the four facts as pills, and the three steps as a flow of
-   frames, where each white frame holds its number, its icon, its heading
-   and its line, and a green arrow runs from each frame to the next.
-   home-foundation.css holds the frame.
+   its actions and the setup prompt, the four facts as pills, and the three
+   steps as a flow of frames, where each white frame holds its number, its
+   icon, its heading and its line, and a green arrow runs from each frame to
+   the next. home-foundation.css holds the frame.
 
    The class names and the rules match docs/mockups/styles/site/closing.css
    and the closing rules of home-foundation.css and home-responsive.css. The
@@ -43,6 +43,20 @@
 
 .site-closing .site-actions {
   flex: none;
+}
+
+/* The setup prompt under the actions, in the code panel of code.css. Its
+   long lines wrap with a hanging indent: each line starts at the code's 18px
+   inset, and a wrapped row hangs three characters further, under the text
+   after a step's number. */
+
+.site-home-prompt {
+  margin-top: 40px;
+}
+
+.site-home-prompt .site-code-line {
+  padding-left: calc(18px + 3ch);
+  text-indent: -3ch;
 }
 
 /* The facts of the open-source CLI, which a phone sets closer to the frame.
