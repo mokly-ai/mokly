@@ -362,6 +362,15 @@ input, and checks the `goodbye` line, the end of stdout, and status 0.
 holds `set_nonblocking` and `assert_blocking`, which the `mcp`, the `host` and
 the Serve lifeline process tests share.
 
+[`host/full_output_tests.rs`](./host/full_output_tests.rs) fills the standard
+output and standard error pipes of `mokly host` before the start, and reads
+neither pipe while the host runs. A first write of 64 KiB lets a macOS pipe
+grow to its largest size. The `--state` path is an existing file, so the host
+also has a warning for standard error. The test closes standard input. It
+expects status 0 within `HANG_GUARD` before it reads either pipe. Then it
+checks that each pipe holds only the fill bytes, so a pipe that had room fails
+the test.
+
 Unit tests in
 [`standard_streams_tests.rs`](../src/_tests_/standard_streams_tests.rs) drive
 the startup step of every command through `StatusFlagsMock`. They check that

@@ -101,7 +101,7 @@ status 0. It writes no line after `goodbye`. The end of standard input, and
 the end at the answer limit of [Unread Output](#unread-output), count as the
 first signal when no signal came before. A signal within one second after the
 first signal is a copy of it. A later signal kills each agent process and ends
-serve at once, and the command then does not wait for its output streams.
+serve at once.
 
 The lines that still wait after that wait are lost, and the last line can stop
 before its LF. So output that ends without `goodbye` lost lines. A program

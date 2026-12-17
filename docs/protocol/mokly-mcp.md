@@ -168,6 +168,6 @@ The `render_entry` tool makes a PNG picture of one view of the catalogue.
 
 ## Build Errors
 
-The `build_errors` tool waits until serve settles, and then gives the build
-errors of serve. The other tools add a rebuild line to their answer.
-[Mokly MCP Build Errors](./mokly-mcp-build-errors.md) gives the rules of both.
+The `build_errors` tool gives the build errors of serve.
+[Mokly MCP Build Errors](./mokly-mcp-build-errors.md) gives its rules and the
+rules of the rebuild line.

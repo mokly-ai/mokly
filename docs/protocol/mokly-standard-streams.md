@@ -47,10 +47,18 @@ step that all commands share, not from the output of one command.
 
 ## Shared Mode
 
-The mode belongs to the open pipe, socket or terminal, not to the descriptor
-of one process. So each other process that holds the same pipe end or the
-same terminal also sees blocking mode after the command starts. This cost is
-accepted. Node makes the same change for each child process that it starts.
+The mode belongs to the open file description, which is one open instance of a
+pipe end, a socket or a terminal. A descriptor that a process inherits or
+duplicates shares the open file description of its source, as
+[POSIX `fcntl`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fcntl.html)
+says. So each other process that holds such a shared descriptor also sees
+blocking mode after the command starts. An example is the shell that gave the
+command its terminal. A separate open of the same terminal or pipe keeps its
+own mode. The end of a pipe or socket pair that the launcher keeps for itself
+also keeps its own mode.
+
+This cost is accepted. Node makes the same change for each child process that
+it starts.
 
 Decision 9 E of the desktop local mode plan
 (`plans/desktop-local-mode.md#9-nonblocking-standard-streams-of-mokly-e`), by

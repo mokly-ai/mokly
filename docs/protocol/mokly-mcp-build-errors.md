@@ -2,7 +2,7 @@
 
 This page gives the rules of the `build_errors` tool of the
 [Mokly MCP server](./mokly-mcp.md), and the rebuild line that its other tools
-add to their answers.
+can add to their answers.
 
 ## Wait
 

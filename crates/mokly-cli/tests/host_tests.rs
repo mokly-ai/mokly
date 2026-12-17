@@ -5,6 +5,8 @@
 
 #[path = "process_support/checkout.rs"]
 mod checkout_fixture;
+#[path = "host/full_output_tests.rs"]
+mod full_output_tests;
 #[cfg(target_os = "linux")]
 #[path = "connect/linux_processes.rs"]
 mod linux_processes;
