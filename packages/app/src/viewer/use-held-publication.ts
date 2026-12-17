@@ -38,7 +38,8 @@ export function referenceIdentity(address: ViewerAddress): string | undefined {
  * reference shows it instead, so a reload or a new plan never moves the
  * reader. An agent branch's answer is always shown, because its stage has
  * rules of its own. Another reference shows its own answer and holds its own
- * first ready publication.
+ * first ready publication. A move to another reference drops the hold, so a
+ * reader who comes back resolves the reference again.
  *
  * `show` reads one publication and holds it for the reference that was shown
  * at the press, when that reference is still shown at the answer. A failed
@@ -60,6 +61,10 @@ export function useHeldPublication(
     first.publication.state === "ready"
       ? first
       : undefined;
+
+  useEffect(() => {
+    setHeld((last) => (last?.identity === identity ? last : undefined));
+  }, [identity]);
 
   useEffect(() => {
     if (identity !== undefined && adopt) setHeld({ identity, entry: adopt });
