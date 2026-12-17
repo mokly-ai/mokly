@@ -77,7 +77,7 @@ fn proofs(rules: &[RuleObservation]) -> Vec<(&str, Vec<KeptProof<'_>>)> {
         .flat_map(|rule| &rule.selectors)
         .map(|selector| {
             let proofs = selector
-                .matches
+                .matches()
                 .iter()
                 .map(|proof| {
                     (
@@ -101,11 +101,15 @@ fn kept(rules: &[RuleObservation]) -> Vec<(&str, &RuleIdentity, Vec<KeptSelector
                 .iter()
                 .map(|selector| {
                     let matches = selector
-                        .matches
+                        .matches()
                         .iter()
                         .map(|proof| proof.regions().map(|region| region.path.as_str()).collect())
                         .collect();
-                    (selector.selector.as_str(), selector.unresolved, matches)
+                    (
+                        selector.selector.as_str(),
+                        selector.is_unresolved(),
+                        matches,
+                    )
                 })
                 .collect();
             (&*rule.stylesheet, &*rule.identity, selectors)

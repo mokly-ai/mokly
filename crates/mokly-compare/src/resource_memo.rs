@@ -33,11 +33,12 @@ pub struct ResourceWork {
     pub retained_diff_bytes: usize,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub(crate) struct ResourceFact {
     pub(crate) unavailable: bool,
     pub(crate) digest: Option<String>,
     pub(crate) imports: Vec<String>,
+    pub(crate) unresolved_import: bool,
     pub(crate) references: Vec<String>,
 }
 
@@ -112,8 +113,7 @@ impl ResourceMemo for Memo {
             let fact = ResourceFact {
                 unavailable,
                 digest,
-                imports: Vec::new(),
-                references: Vec::new(),
+                ..ResourceFact::default()
             };
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
             state.work.reads += 1;
@@ -133,19 +133,18 @@ impl ResourceMemo for Memo {
 
     fn read(&self, side: ReviewSide, route: &str) -> Result<Option<Arc<[u8]>>> {
         let key = (side, route.to_owned());
-        {
+        let needs_fact = {
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-            if state
-                .facts
-                .get(&key)
-                .is_some_and(|fact| fact.digest.is_none())
-            {
+            let fact = state.facts.get(&key);
+            if fact.is_some_and(|fact| fact.digest.is_none()) {
                 return Ok(None);
             }
+            let needs_fact = fact.is_none();
             if let Some(bytes) = state.bytes.get(&key) {
                 return Ok(Some(bytes));
             }
-        }
+            needs_fact
+        };
         let generation = if side == ReviewSide::Before {
             &self.before
         } else {
@@ -155,31 +154,13 @@ impl ResourceMemo for Memo {
             Err(GraphError::ResourceUnavailable { .. }) => (None, true),
             other => (other.compare()?.map(Arc::<[u8]>::from), false),
         };
-        let references = bytes
-            .as_deref()
-            .filter(|_| route.ends_with(".css"))
-            .map_or_else(Vec::new, |bytes| {
-                syntax::references(&String::from_utf8_lossy(bytes))
-            });
-        let imports = references
-            .iter()
-            .filter(|reference| reference.import)
-            .filter_map(|reference| local_target(route, &reference.value).ok().flatten())
-            .collect();
-        let references = references
-            .iter()
-            .filter_map(|reference| local_target(route, &reference.value).ok().flatten())
-            .collect();
-        let fact = ResourceFact {
-            unavailable,
-            digest: bytes.as_deref().map(digest),
-            imports,
-            references,
-        };
+        let fact = needs_fact.then(|| resource_fact(route, bytes.as_deref(), unavailable));
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state.work.reads += 1;
         state.work.read_bytes += bytes.as_ref().map_or(0, |bytes| bytes.len());
-        state.facts.entry(key.clone()).or_insert(fact);
+        if let Some(fact) = fact {
+            state.facts.entry(key.clone()).or_insert(fact);
+        }
         if let Some(bytes) = &bytes {
             state
                 .bytes
@@ -243,6 +224,28 @@ impl ResourceMemo for Memo {
             .unwrap_or_else(|error| error.into_inner())
             .work
     }
+}
+
+fn resource_fact(route: &str, bytes: Option<&[u8]>, unavailable: bool) -> ResourceFact {
+    let mut fact = ResourceFact {
+        unavailable,
+        digest: bytes.map(digest),
+        ..ResourceFact::default()
+    };
+    if let Some(bytes) = bytes.filter(|_| route.ends_with(".css")) {
+        for reference in syntax::references(&String::from_utf8_lossy(bytes)) {
+            match local_target(route, &reference.value) {
+                Ok(Some(target)) => {
+                    if reference.import {
+                        fact.imports.push(target.clone());
+                    }
+                    fact.references.push(target);
+                }
+                _ => fact.unresolved_import |= reference.import,
+            }
+        }
+    }
+    fact
 }
 
 #[cfg(test)]

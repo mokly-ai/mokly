@@ -113,11 +113,11 @@ fn analyse(selector: &str, tree: &MatchTree) -> (bool, usize) {
         rules
             .iter()
             .flat_map(|rule| &rule.selectors)
-            .any(|selector| selector.unresolved),
+            .any(|selector| selector.is_unresolved()),
         rules
             .iter()
             .flat_map(|rule| &rule.selectors)
-            .map(|selector| selector.elements.len())
+            .map(|selector| selector.matches().len())
             .sum(),
     )
 }
@@ -181,8 +181,8 @@ fn literal_ampersands_in_nested_attributes_do_not_replace_nesting_tokens() {
     else {
         panic!()
     };
-    assert!(!rules[0].selectors[0].unresolved);
-    assert_eq!(rules[0].selectors[0].elements.len(), 1);
+    assert!(!rules[0].selectors[0].is_unresolved());
+    assert_eq!(rules[0].selectors[0].matches().len(), 1);
 }
 
 #[test]
@@ -221,5 +221,5 @@ fn malformed_document_arenas_keep_rules_unresolved_without_partial_matching() {
     ) else {
         panic!()
     };
-    assert!(rules[0].selectors[0].unresolved);
+    assert!(rules[0].selectors[0].is_unresolved());
 }

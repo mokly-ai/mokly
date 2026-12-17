@@ -29,15 +29,48 @@ fn an_owned_token_keeps_the_declared_claim_when_another_style_reads_it() {
     let selectors = &changes.rules[0].selectors;
     assert_eq!(selectors.len(), 1);
     assert_eq!(selectors[0].selector, ".hit:focus-visible");
-    assert!(!selectors[0].unresolved);
+    assert!(!selectors[0].is_unresolved());
     assert_eq!(
-        selectors[0].matches[0].trusted_owner.as_deref(),
+        selectors[0].matches()[0].trusted_owner.as_deref(),
         Some("owner")
     );
     assert_eq!(
         changes.instances(&BTreeMap::new()),
         [("owner".into(), "card".into())]
     );
+}
+
+#[test]
+fn an_unresolved_owned_token_reader_preserves_the_exact_instance_match() {
+    let side = |color| {
+        document(
+            vec![
+                instance("owner", "card", vec![tree::element("div", &[("class", "scope")], vec![hit()])]),
+                tree::element("style", &[], vec![Node::Text(
+                    ".scope { & .hit { color:var(--tone) } } body { & .hit { color:var(--tone) } }".into(),
+                )]),
+            ],
+            &format!("black;--tone:{color}"),
+            "owner",
+        )
+    };
+    let changes = compare(&side("red"), &side("blue"), &BTreeMap::new());
+    assert_eq!(
+        changes.instances(&BTreeMap::new()),
+        [("owner".into(), "card".into())]
+    );
+    let proofs: Vec<_> = changes.rules[0]
+        .selectors
+        .iter()
+        .map(|selector| {
+            (
+                selector.selector.as_str(),
+                selector.is_unresolved(),
+                selector.matches().len(),
+            )
+        })
+        .collect();
+    assert_eq!(proofs, [("& .hit", false, 2), ("& .hit", true, 0)]);
 }
 
 #[test]

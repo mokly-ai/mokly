@@ -56,9 +56,9 @@ fn matched(selector: &str) -> (bool, Vec<usize>) {
     assert_eq!(rules[0].selectors.len(), 1);
     let result = &rules[0].selectors[0];
     (
-        result.unresolved,
+        result.is_unresolved(),
         result
-            .elements
+            .matches()
             .iter()
             .map(|element| element.element)
             .collect(),
@@ -80,9 +80,9 @@ fn matched_css(css: &str) -> (bool, Vec<usize>) {
     assert_eq!(rules[0].selectors.len(), 1);
     let result = &rules[0].selectors[0];
     (
-        result.unresolved,
+        result.is_unresolved(),
         result
-            .elements
+            .matches()
             .iter()
             .map(|element| element.element)
             .collect(),

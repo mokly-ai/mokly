@@ -59,12 +59,15 @@ analysis fills it.
   content on either side, `unresolved` for a kept construct, a
   parse failure, or an analysis failure, and `excluded` on the one record of
   a stylesheet whose changed rules all match nothing. For one selector of one
-  rule on one view, `unresolved` takes precedence over `matched`.
+  rule and one owner on one view, `unresolved` takes precedence over
+  `matched`. Records with equal selector text and different owners stay
+  separate, so a component keeps its `matched` record when the entry gets an
+  `unresolved` record.
 - Each linked-CSS or ownerless head match belongs to the innermost physically containing component
   changed by that rule. Emit one `{ kind: "component", path }` record for
   each such owner. Emit `{ kind: "entry" }` only for matches outside every
   changed component. A selector can have component and entry records on the
-  same view. Unresolved rules, parse failures, and excluded records have
+  same view. Unresolved records, parse failures, and excluded records have
   only the entry owner. Both sources use the shared own-page proof and nested test under
   [style ownership](./mokly-comparison.md#style-ownership).
   A receiver can claim supplied slot content when its own pages prove the

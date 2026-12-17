@@ -64,6 +64,7 @@ pub mod document_readers;
 pub mod match_tree;
 pub mod rule_matching;
 mod selector_element;
+pub mod selector_evidence;
 mod selector_impl;
 mod selector_matching;
 mod selector_scope;

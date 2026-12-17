@@ -90,11 +90,11 @@ fn ignored_siblings_keep_positions_and_supply_no_match() {
             .iter()
             .map(|selector| {
                 let elements: Vec<_> = selector
-                    .elements
+                    .matches()
                     .iter()
                     .map(|element| (element.side, element.element))
                     .collect();
-                (selector.unresolved, elements)
+                (selector.is_unresolved(), elements)
             })
             .collect();
         assert_eq!(

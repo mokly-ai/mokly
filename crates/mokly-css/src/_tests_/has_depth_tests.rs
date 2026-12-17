@@ -62,9 +62,13 @@ fn has_is_unresolved_only_above_the_matching_tree_limit_on_either_side() {
                 panic!("expected per-rule matching")
             };
             assert_eq!(rules.len(), 1);
-            assert_eq!(rules[0].selectors[0].unresolved, unresolved, "{selector}");
+            assert_eq!(
+                rules[0].selectors[0].is_unresolved(),
+                unresolved,
+                "{selector}"
+            );
             if unresolved {
-                assert!(rules[0].selectors[0].elements.is_empty());
+                assert!(rules[0].selectors[0].matches().is_empty());
             }
         }
     }
@@ -85,8 +89,8 @@ fn has_text_in_attribute_values_does_not_trigger_the_depth_fallback() {
     ) else {
         panic!()
     };
-    assert!(!rules[0].selectors[0].unresolved);
-    assert!(rules[0].selectors[0].elements.is_empty());
+    assert!(!rules[0].selectors[0].is_unresolved());
+    assert!(rules[0].selectors[0].matches().is_empty());
 }
 
 #[test]
@@ -105,10 +109,10 @@ fn very_deep_pages_keep_relational_evidence_and_match_other_selectors() {
         ) else {
             panic!()
         };
-        assert!(rules[0].selectors[0].unresolved);
-        assert!(rules[0].selectors[0].elements.is_empty());
-        assert!(!rules[0].selectors[1].unresolved);
-        assert_eq!(rules[0].selectors[1].elements.len(), 2);
+        assert!(rules[0].selectors[0].is_unresolved());
+        assert!(rules[0].selectors[0].matches().is_empty());
+        assert!(!rules[0].selectors[1].is_unresolved());
+        assert_eq!(rules[0].selectors[1].matches().len(), 2);
     })
     .join()
     .unwrap();

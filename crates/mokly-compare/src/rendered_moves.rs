@@ -186,7 +186,6 @@ impl MoveEvidence for RenderedMoves<'_> {
                 [&before_source, &after_source],
                 &style_paths,
                 self.memo.as_ref(),
-                &resources.aliases,
             )?;
             let owner = matches!(after.content, EntryContent::Component { .. }).then_some(
                 after

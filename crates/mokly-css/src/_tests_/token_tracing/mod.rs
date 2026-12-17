@@ -74,17 +74,15 @@ fn proofs(matching: DocumentMatching) -> Vec<Proof> {
     rules
         .into_iter()
         .flat_map(|rule| rule.selectors)
-        .filter(|selector| selector.unresolved || !selector.elements.is_empty())
+        .filter(|selector| selector.is_unresolved() || !selector.matches().is_empty())
         .map(|selector| {
-            (
-                selector.selector,
-                selector.unresolved,
-                selector
-                    .elements
-                    .into_iter()
-                    .map(|element| (element.side, element.element))
-                    .collect(),
-            )
+            let unresolved = selector.is_unresolved();
+            let matches = selector
+                .matches()
+                .iter()
+                .map(|element| (element.side, element.element))
+                .collect();
+            (selector.selector, unresolved, matches)
         })
         .collect()
 }

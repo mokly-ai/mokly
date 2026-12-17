@@ -6,6 +6,7 @@ use std::thread;
 
 use mokly_css::rule_matching::{DocumentMatching, ElementMatch, MatchedRule, SelectorMatch};
 use mokly_css::rules::RuleChange;
+use mokly_css::selector_evidence::SelectorOutcome;
 use mokly_html::tree::{self, Node, Region, RegionKind};
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::usage::ComponentInputOwner;
@@ -54,11 +55,10 @@ fn matching(element: usize) -> DocumentMatching {
         change: RuleChange::new(None, None),
         selectors: vec![SelectorMatch {
             selector: "b".into(),
-            unresolved: false,
-            elements: vec![ElementMatch {
+            outcome: SelectorOutcome::Matched(vec![ElementMatch {
                 side: ReviewSide::Before,
                 element,
-            }],
+            }]),
         }],
     }])
 }
@@ -107,7 +107,7 @@ fn shared_chains_keep_selector_matches_and_exclude_inert_or_empty_instances() {
     assert!(matched(&chains, "new", &BTreeMap::new()).is_empty());
     let mut unresolved = matching(1);
     if let DocumentMatching::Resolved(rules) = &mut unresolved {
-        rules[0].selectors[0].unresolved = true;
+        rules[0].selectors[0].outcome = SelectorOutcome::Unresolved;
     }
     let chains = compact([&nodes, &[]], &paths, &unresolved, "new");
     assert!(matched(&chains, "new", &BTreeMap::new()).is_empty());
@@ -124,7 +124,10 @@ fn duplicate_selector_matches_share_one_chain_start() {
     )];
     let mut matching = matching(0);
     if let DocumentMatching::Resolved(rules) = &mut matching {
-        rules[0].selectors[0].elements.push(ElementMatch {
+        let SelectorOutcome::Matched(matches) = &mut rules[0].selectors[0].outcome else {
+            panic!("expected a resolved selector");
+        };
+        matches.push(ElementMatch {
             side: ReviewSide::Before,
             element: 1,
         });

@@ -12,6 +12,9 @@ mod engine_support;
 
 use engine_support::{Fixture, entry};
 
+#[path = "token_engine_tests/review_tests.rs"]
+mod review_tests;
+
 fn page(head: &str, body: &str) -> String {
     format!(
         "---\ntitle: Page\n---\n<!doctype html><html><head>{head}</head><body>{body}</body></html>"

@@ -132,3 +132,26 @@ fn nested_readers_match_with_their_parent_scope_and_skip_ignored_elements() {
         [("& > .control".into(), false, vec![(After, 3)])]
     );
 }
+
+#[test]
+fn a_malformed_style_declaration_leaves_a_later_reader_available() {
+    let mut tree = tree();
+    let definitions = [":root{--x:red}", ":root{--x:blue}"];
+    for (value, expected) in [
+        ("color red", vec![]),
+        (
+            "color red;background:var(--x)",
+            vec![("[style]".into(), false, vec![(After, 3)])],
+        ),
+    ] {
+        tree.elements[3]
+            .attributes
+            .insert("style".into(), value.into());
+        let trees = [None, Some(&tree)];
+        assert_eq!(
+            proofs(matching(definitions, trees, &readers(trees, &[]))),
+            expected,
+            "{value}"
+        );
+    }
+}

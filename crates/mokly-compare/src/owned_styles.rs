@@ -34,7 +34,6 @@ pub(crate) fn compare_move(
     sources: [&str; 2],
     paths: &BTreeMap<String, String>,
     memo: &dyn ResourceMemo,
-    aliases: &BTreeMap<String, String>,
 ) -> Result<Changes> {
     let before = Arc::new(matching_tree::document(nodes[0], paths));
     let after = Arc::new(matching_tree::document(nodes[1], &BTreeMap::new()));
@@ -52,7 +51,6 @@ pub(crate) fn compare_move(
                 tree: Some(&after),
             },
         ],
-        aliases,
     );
     compare(nodes, paths, sources[1], &mut css, &[])
 }
@@ -142,8 +140,8 @@ impl Changes {
             .iter()
             .flat_map(|rule| &rule.selectors)
             .any(|selector| {
-                selector.unresolved
-                    || selector.matches.iter().any(|matched| {
+                selector.is_unresolved()
+                    || selector.matches().iter().any(|matched| {
                         if matched.trusted_owner.as_deref() != Some(owner) {
                             return false;
                         }

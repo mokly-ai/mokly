@@ -17,21 +17,15 @@ use super::readers;
 pub(crate) struct DocumentCss<'a> {
     pub(crate) memo: &'a dyn ResourceMemo,
     documents: [Vec<CssDocument<'a>>; 2],
-    aliases: &'a BTreeMap<String, String>,
     readers: BTreeMap<String, DocumentReaders>,
 }
 
 impl<'a> DocumentCss<'a> {
     /// Moves only inspect owned rules in the root document.
-    pub(crate) fn root_pair(
-        memo: &'a dyn ResourceMemo,
-        roots: [RootDocument<'a>; 2],
-        aliases: &'a BTreeMap<String, String>,
-    ) -> Self {
+    pub(crate) fn root_pair(memo: &'a dyn ResourceMemo, roots: [RootDocument<'a>; 2]) -> Self {
         Self {
             memo,
             documents: roots.map(|root| CssDocument::from_root(root).into_iter().collect()),
-            aliases,
             readers: BTreeMap::new(),
         }
     }
@@ -39,7 +33,7 @@ impl<'a> DocumentCss<'a> {
     pub(crate) fn collect(
         memo: &'a dyn ResourceMemo,
         [before, after]: [RootDocument<'a>; 2],
-        aliases: &'a BTreeMap<String, String>,
+        aliases: &BTreeMap<String, String>,
     ) -> Result<Self> {
         Ok(Self {
             memo,
@@ -47,7 +41,6 @@ impl<'a> DocumentCss<'a> {
                 css_documents::collect(memo, ReviewSide::Before, before, aliases)?,
                 css_documents::collect(memo, ReviewSide::After, after, &BTreeMap::new())?,
             ],
-            aliases,
             readers: BTreeMap::new(),
         })
     }
@@ -70,12 +63,9 @@ impl<'a> DocumentCss<'a> {
         if diff.has_token_changes() && !self.readers.contains_key(id) {
             let mut readers = DocumentReaders::new(self.trees(id));
             let [before, after] = self.pair(id);
-            for (side, document, aliases) in [
-                (ReviewSide::Before, before, self.aliases),
-                (ReviewSide::After, after, &BTreeMap::new()),
-            ] {
+            for (side, document) in [(ReviewSide::Before, before), (ReviewSide::After, after)] {
                 if let Some(document) = document {
-                    readers::add(&mut readers, document, self.memo, side, aliases);
+                    readers::add(&mut readers, document, self.memo, side);
                 }
             }
             self.readers.insert(id.to_owned(), readers);

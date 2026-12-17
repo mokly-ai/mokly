@@ -30,7 +30,9 @@ in the right panel even when no Changes row exists.
 
 The same rule applies to configured stylesheets, component declarations,
 imports from another stylesheet and CSS imported by JavaScript. Mokly checks
-the elements that each changed rule matches before or after the change.
+the elements that each changed rule matches before or after the change. A rule
+with a state such as `:hover` or `:focus-visible` matches the elements that
+the rest of its selector matches.
 
 Mokly first finds each component's matches on its own saved pages, across
 variants, viewports and color schemes. A component then keeps only matches
@@ -50,12 +52,13 @@ changed by that rule. This page test includes all nested output inside each
 changed component's occurrence. It also gets a row when Mokly cannot resolve the rule,
 such as a global style. When a rule changes only custom properties, such as
 design tokens in `:root`, Mokly follows each changed property to the rules and
-`style` attributes that read it through `var()`. The screen then gets a row
-only when such a reader matches an element on it, and the evidence names the
-reader's selector. Mokly does not evaluate states such as `:hover` or
-`:focus-visible`, so a focus rule matches every element that could take focus.
-Otherwise the screen is
-under the changed components' Affected screens. Those links show usage, not
+`style` attributes that read it through `var()`. The matches of these readers
+count as the matches of the changed rule for the tests above, and the evidence
+names the reader's selector. A reader match inside a component on its own
+pages can therefore change that component, as a match of any rule can. A
+source or a reader that Mokly cannot resolve gives the screen a row, as an
+unresolved rule does. Otherwise the screen is under the changed components'
+Affected screens. Those links show usage, not
 proof that every use looks different. In Serve and in a static build, each one
 opens that screen's comparison in Side by side when the linked view has a base
 side, also when Changes lists the screen for another reason, such as a move.

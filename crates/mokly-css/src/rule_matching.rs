@@ -1,6 +1,6 @@
 //! Changed rule matching and proof from each applicable token's readers.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 use mokly_model::review_affected::ReviewSide;
@@ -8,6 +8,7 @@ use mokly_model::review_affected::ReviewSide;
 use crate::document_readers::DocumentReaders;
 use crate::match_tree::MatchTree;
 use crate::rules::{Rule, RuleChange, RuleDiff, RuleFailure};
+use crate::selector_evidence::{SelectorEvidence, SelectorOutcome, SelectorSet};
 use crate::selector_matching::SelectorMatcher;
 
 /// Bound recursive :has() subtree matching with margin on a 2 MiB worker stack.
@@ -28,16 +29,7 @@ pub struct ElementMatch {
 }
 
 /// One serialized selector and its conservative matching outcome.
-#[derive(Clone, Debug)]
-pub struct SelectorMatch {
-    /// Authored selector before substitution or broadening, or `[style]` for an attribute.
-    pub selector: String,
-    /// An unsupported or conservative construct prevented proof.
-    pub unresolved: bool,
-    /// Every potential matching element on both available sides of a resolved selector.
-    /// An unresolved selector keeps none.
-    pub elements: Vec<ElementMatch>,
-}
+pub type SelectorMatch = SelectorEvidence<ElementMatch>;
 
 /// Complete changed rule and retained match sets.
 #[derive(Clone, Debug)]
@@ -83,8 +75,9 @@ pub fn match_document(
                 selectors: match change.token_names() {
                     Some(names) => trace(change, names, readers, &matcher),
                     None => {
-                        let mut records = Records::default();
-                        records.add(
+                        let mut records = SelectorSet::default();
+                        add_selectors(
+                            &mut records,
                             change.before.iter().chain(&change.after),
                             &matcher,
                             Mode::Change {
@@ -92,7 +85,7 @@ pub fn match_document(
                                 custom: change.custom_changed(),
                             },
                         );
-                        records.selectors
+                        records.into_vec()
                     }
                 },
             })
@@ -106,50 +99,47 @@ fn trace(
     readers: &DocumentReaders,
     matcher: &SelectorMatcher<'_>,
 ) -> Vec<SelectorMatch> {
-    let mut definitions = Records::default();
-    definitions.add(
+    let mut definitions = SelectorSet::default();
+    add_selectors(
+        &mut definitions,
         change.before.iter().chain(&change.after),
         matcher,
         Mode::Definition,
     );
+    let definitions = definitions.into_vec();
     let applicable = definitions
-        .selectors
         .iter()
-        .any(|selector| !selector.elements.is_empty());
+        .any(|selector| !selector.matches().is_empty());
     if !applicable {
         return definitions
-            .selectors
             .into_iter()
-            .filter(|selector| selector.unresolved)
+            .filter(SelectorMatch::is_unresolved)
             .collect();
     }
     let Some(trace) = readers.trace(names) else {
-        return definitions
-            .selectors
-            .into_iter()
-            .filter_map(|mut selector| {
-                if selector.elements.is_empty() && !selector.unresolved {
-                    return None;
-                }
-                selector.unresolved = true;
-                selector.elements.clear();
-                Some(selector)
-            })
-            .collect();
+        let mut unresolved = SelectorSet::default();
+        for mut selector in definitions.into_iter().filter(kept) {
+            selector.outcome = SelectorOutcome::Unresolved;
+            unresolved.insert(selector);
+        }
+        return unresolved.into_vec();
     };
-    let mut records = Records::default();
-    for selector in definitions
-        .selectors
-        .into_iter()
-        .filter(|selector| selector.unresolved)
-    {
-        records.entry(&selector.selector).unresolved = true;
+    let mut records = SelectorSet::default();
+    for selector in definitions.into_iter().filter(SelectorMatch::is_unresolved) {
+        records.insert(selector);
     }
-    records.add(trace.rules.into_iter(), matcher, Mode::Reader);
+    add_selectors(&mut records, trace.rules.into_iter(), matcher, Mode::Reader);
     if !trace.attributes.is_empty() {
-        records.entry("[style]").elements.extend(trace.attributes);
+        records.insert(SelectorMatch {
+            selector: "[style]".into(),
+            outcome: SelectorOutcome::Matched(trace.attributes),
+        });
     }
-    records.selectors
+    records.into_vec()
+}
+
+fn kept(selector: &SelectorMatch) -> bool {
+    selector.is_unresolved() || !selector.matches().is_empty()
 }
 
 #[derive(Clone, Copy)]
@@ -159,76 +149,58 @@ enum Mode {
     Reader,
 }
 
-/// Preserve the first occurrence of each authored selector and share equal match work.
-#[derive(Default)]
-struct Records {
-    selectors: Vec<SelectorMatch>,
-    by_text: BTreeMap<String, usize>,
+fn add_selectors<'a>(
+    records: &mut SelectorSet<ElementMatch>,
+    rules: impl Iterator<Item = &'a Rule>,
+    matcher: &SelectorMatcher<'_>,
+    mode: Mode,
+) {
+    let mut seen = BTreeSet::new();
+    let references = matches!(
+        mode,
+        Mode::Change {
+            references: true,
+            ..
+        }
+    );
+    for rule in rules {
+        for selector in selector_text(rule) {
+            let outcome = if !references
+                && let Some(text) =
+                    matcher.resolve(rule, &selector, matches!(mode, Mode::Definition))
+            {
+                if !seen.insert((selector.clone(), text.clone())) {
+                    continue;
+                }
+                match_selector(matcher, &text, mode)
+            } else {
+                SelectorOutcome::Unresolved
+            };
+            records.insert(SelectorMatch { selector, outcome });
+        }
+    }
 }
 
-impl Records {
-    fn entry(&mut self, text: &str) -> &mut SelectorMatch {
-        let index = *self.by_text.entry(text.to_owned()).or_insert_with(|| {
-            let index = self.selectors.len();
-            self.selectors.push(SelectorMatch {
-                selector: text.to_owned(),
-                elements: Vec::new(),
-                unresolved: false,
-            });
-            index
-        });
-        &mut self.selectors[index]
-    }
-
-    fn add<'a>(
-        &mut self,
-        rules: impl Iterator<Item = &'a Rule>,
-        matcher: &SelectorMatcher<'_>,
-        mode: Mode,
-    ) {
-        let mut seen = BTreeSet::new();
-        for rule in rules {
-            for original in selector_text(rule) {
-                let record = self.entry(&original);
-                if matches!(
-                    mode,
-                    Mode::Change {
-                        references: true,
-                        ..
-                    }
-                ) {
-                    record.unresolved = true;
-                    continue;
-                }
-                let Some(text) = matcher.resolve(rule, &original, matches!(mode, Mode::Definition))
-                else {
-                    record.unresolved = true;
-                    continue;
-                };
-                if !seen.insert((original, text.clone())) {
-                    continue;
-                }
-                if matcher
-                    .visit(&text, |element| match mode {
-                        Mode::Change { custom: true, .. } => {
-                            record.unresolved = true;
-                            ControlFlow::Break(())
-                        }
-                        Mode::Definition => {
-                            record.elements.push(element);
-                            ControlFlow::Break(())
-                        }
-                        _ => {
-                            record.elements.push(element);
-                            ControlFlow::Continue(())
-                        }
-                    })
-                    .is_none()
-                {
-                    record.unresolved = true;
-                }
-            }
+fn match_selector(
+    matcher: &SelectorMatcher<'_>,
+    text: &str,
+    mode: Mode,
+) -> SelectorOutcome<ElementMatch> {
+    let custom = matches!(mode, Mode::Change { custom: true, .. });
+    let first_only = custom || matches!(mode, Mode::Definition);
+    let mut matches = Vec::new();
+    let outcome = matcher.visit(text, |element| {
+        matches.push(element);
+        if first_only {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
+    });
+    if outcome.is_none() || (custom && !matches.is_empty()) {
+        SelectorOutcome::Unresolved
+    } else {
+        SelectorOutcome::Matched(matches)
     }
 }
 

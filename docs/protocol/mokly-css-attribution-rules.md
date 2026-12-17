@@ -27,7 +27,10 @@ that contain it: an element inside a nested instance region lies within each
 enclosing instance region too, and this inclusive containment decides the
 entry's own evidence. Ignored content shapes sibling, position, and
 relational selectors as the browser sees it, but an ignored element is never
-a match target, and its own links and styles stay ignored. Decision: keep
+a match target, and its own links and styles stay ignored. Such a link or
+style keeps a token change unresolved, under the
+[conservative cases](./mokly-css-token-tracing.md#conservative-cases) of
+token tracing. Decision: keep
 ignored content in the matched trees. Rejected: removing it before matching,
 because then a selector such as `.notice:nth-child(2)` after an ignored clock
 matched nothing, and Changes missed a visible change. Implied `html`, `head`, and `body` elements, formatting clones, and every

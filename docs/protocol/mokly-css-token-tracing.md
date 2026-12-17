@@ -27,7 +27,9 @@ decision.
   body `<style>` elements outside `template`, and the `style` attributes of
   its elements. Each side of the document has its own style sources. A body
   `<style>` element is read only for readers: its own changes reach the view
-  through the view's content.
+  through the view's content. A `<style>` element or a stylesheet link inside
+  a [Review-ignore region](./mokly-changes-serving.md#review-ignore) is not a
+  style source.
 - **Reader:** a style rule of a style source of the same document, on either
   side, changed or unchanged, with a declaration that is not a custom
   declaration and that uses a changed name through `var()`. A `var()`
@@ -78,7 +80,10 @@ The records keep the `RuleEvidence` fields of the
 - The `selector` of a traced record is a reader selector, as the parser wrote
   it, with the match proof of that reader. A `style` attribute reader has the
   selector `[style]`. Readers with equal selector text give one record for
-  each owner.
+  each owner. An `unresolved` reader takes precedence over a `matched` reader
+  with equal selector text only within one owner. A component therefore keeps
+  its `matched` record when the entry gets an `unresolved` record for the
+  same selector text.
 - The reader matches are the matches of the token change. They decide the
   components that the token change changes on their own pages, the page rows,
   and the owner of each record, under the
@@ -104,7 +109,13 @@ Each case keeps the token change `unresolved` on that document. The cases
 extend the closed list of
 [kept constructs](./mokly-css-attribution.md#kept-constructs).
 
-- A style source of the document cannot be read or parsed on either side.
+- A stylesheet or a `<style>` element of the document cannot be read or
+  parsed on either side. A syntax error in a `style` attribute does not keep
+  the token change `unresolved`. Decision: read each `var()` name of the
+  attribute without a parse, because a browser drops the malformed
+  declaration and the attribute can hide no reader. Rejected: an
+  `unresolved` record for the attribute, because it adds a row for a change
+  that cannot show.
 - A changed name appears in a selector-less at-rule, such as `@keyframes`,
   `@font-face`, `@property`, or `@page`.
 - A changed name appears in a condition prelude, such as
@@ -114,6 +125,10 @@ extend the closed list of
 - The document holds a style element or a stylesheet outside its style
   sources, such as a `<style>` element inside a `template`, for example a
   declarative shadow root.
+- The document holds a `<style>` element or a stylesheet link inside a
+  Review-ignore region on either side. Tracing does not read ignored CSS, so
+  its readers stay unknown. Rejected: no record for such a document, because
+  ignored CSS can style elements outside the region.
 
 ## Limits
 

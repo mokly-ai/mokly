@@ -132,7 +132,6 @@ pub(super) fn compare_views(
         )),
         _ => None,
     };
-    let aliases = BTreeMap::new();
     let mut css = DocumentCss::root_pair(
         &memo,
         [
@@ -147,7 +146,6 @@ pub(super) fn compare_views(
                 tree: after_tree.as_ref(),
             },
         ],
-        &aliases,
     );
     let mut changes = owned_styles::compare(
         [before_nodes, after_nodes],

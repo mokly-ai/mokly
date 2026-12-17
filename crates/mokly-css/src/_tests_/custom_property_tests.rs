@@ -170,11 +170,11 @@ fn changed_custom_properties_are_kept_only_where_a_side_matches() {
                 .iter()
                 .map(|selector| {
                     let elements: Vec<_> = selector
-                        .elements
+                        .matches()
                         .iter()
                         .map(|element| (element.side, element.element))
                         .collect();
-                    (selector.unresolved, elements)
+                    (selector.is_unresolved(), elements)
                 })
                 .collect();
             assert_eq!(
