@@ -6,11 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_catalogue::config_typescript;
-use mokly_model::typescript;
+use mokly_host_protocol::visit_typescript_types;
+use mokly_model::{type_modules::TypeModules, typescript};
 use mokly_sidecar::typescript::generate;
 
 use crate::command::{CommandRunner, CommandSpec};
 use crate::error::{Error, FilesystemResult, Result};
+
+const DESKTOP_HOST_TYPES: &str = "packages/desktop/src/generated/host";
 
 /// Artifact operations composed by the CLI.
 #[cfg_attr(test, unimock::unimock(api = [BuildNativeMock, GenerateTypesMock, CheckGeneratedTypesMock]))]
@@ -197,6 +200,7 @@ impl Artifacts for DefaultArtifacts {
             "packages/model/src/generated/catalogue",
             "packages/mokly/src/generated/config",
             "packages/mokly/src/generated/sidecar",
+            DESKTOP_HOST_TYPES,
         ] {
             for path in self.files.entries(&self.workspace.join(directory))? {
                 if !sources
@@ -241,6 +245,14 @@ fn generated_sources(workspace: &Path) -> Vec<(PathBuf, String)> {
             text,
         )
     }));
+    let mut host_modules = TypeModules::default();
+    visit_typescript_types(&mut host_modules);
+    sources.extend(
+        host_modules
+            .finish()
+            .into_iter()
+            .map(|(name, text)| (workspace.join(DESKTOP_HOST_TYPES).join(name), text)),
+    );
     sources
 }
 

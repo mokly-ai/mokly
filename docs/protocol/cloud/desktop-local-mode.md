@@ -15,7 +15,9 @@ The reader adds one folder of a repository. The app lists the checkouts of
 that repository from `git worktree list --porcelain`, the main worktree first,
 so the worktrees that other tools made show too. The app names a repository by
 the name of its folder. The shell keeps the added repositories across
-restarts.
+restarts, in the order of adding. Two folders of one repository add one
+repository, its main worktree. The checkout list leaves out a bare entry and
+an entry whose folder does not exist.
 
 Decision: the reader adds the repository, and the app lists its checkouts.
 A pick of each folder by hand, and a watch of the folders of other tools, were
@@ -24,8 +26,11 @@ rejected.
 The app finds the configurations of a repository with `git ls-files`. With one
 configuration, the app uses it. With more than one, the reader picks one in the
 Config path field of the create-project step. With none, the app says "Add a
-Mokly configuration", with **Try again** and **Choose another folder**. Each
-repository keeps one configuration path, and every checkout uses it.
+Mokly configuration", with **Try again** and **Choose another folder**. The
+configurations come with the shallowest path first. Each repository keeps one
+configuration path, and every checkout uses it. When the reader adds a
+repository that the shell already keeps, the repository keeps its
+configuration path.
 
 The repository control of the bar opens the Repositories panel, as the cloud's
 project control opens Projects. The panel lists each added repository with its
@@ -46,7 +51,8 @@ the configuration path, each followed by LF. The app opens a checkout at
 
 Opening a checkout starts its host when the host is not running. Decision: no
 Start action, because a host starts in a few seconds, so the action adds a
-step and no information.
+step and no information. Opening a checkout whose host is stopping starts its
+host again after the stop.
 
 No program outside the app opens a checkout, as
 [Desktop application](./desktop-app.md#local-mode) says.
@@ -61,7 +67,8 @@ checkout:
   Decision: the CLI of the checkout, because the Linux package installs the
   app itself as `mokly`, and the checkout pins its own version.
 - It starts the host with the `PATH` of the reader's login shell, so that a
-  Node of a version manager works.
+  Node of a version manager works. When the login shell fails, or gives no
+  `PATH` within 10 seconds, the shell uses its own `PATH`.
 - It passes the configuration, the desktop origin as the host origin, and a
   folder of the checkout under the shell's own data folder as `--state`. The
   record of the checkout stays across restarts.
@@ -70,9 +77,14 @@ checkout:
 - It stops a host after 10 minutes in which the window does not show its
   checkout and no turn of it runs. It stops every host when the app quits.
 
+The window shows a checkout while the address of its main frame is
+`/local/{checkoutId}`, also while the window is hidden or minimized. A closed
+window shows no checkout.
+
 The version floor is the first `@mokly/mokly` release with the host command.
 Before a start, the shell reads the version of the checkout's
-`@mokly/mokly`:
+`@mokly/mokly`. When the shell cannot read that version, it starts the host,
+and the `hostVersion` of `hello` decides:
 
 | State       | When                                                                         | The stage says                                |
 | ----------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
@@ -85,9 +97,15 @@ Before a start, the shell reads the version of the checkout's
 CLI missing says "Run npm install in this checkout, then try again." CLI too
 old names the floor and the checkout's version. A `hostVersion` older than the
 app knows also shows CLI too old. **Try again** in the Failed state starts the
-host again, or sends `start-serve` to a running host. The shell gives the
-state of every checkout's host, not only of the open one, for the rows of the
-switcher.
+host again, or sends `start-serve` to a running host. **Try again** in the CLI
+missing and CLI too old states checks the CLI again and starts the host.
+
+An end of the host that the shell did not ask for is Failed. Before `hello`,
+its message is the text that the host wrote to standard error. A host that
+cannot start has the error of the operating system as its message. After
+`hello`, an end has no message. An end that the shell asked for, at the idle
+stop or at quit, is Stopped. The shell gives the state of every checkout's
+host, not only of the open one, for the rows of the switcher.
 
 ## The Local Viewer
 
@@ -121,6 +139,12 @@ project's branches below the Local group. In their place it shows:
 - while the app cannot reach Mokly, "You’re offline" with **Try again**,
 - with no matched project, "Create a project to publish this repository’s
   branches." with **Create project**, which opens the create-project step.
+
+The app cannot reach Mokly when its own read of the Mokly API gets no
+response. The shell watches no network and sends no probe. Decision: the
+app's own API read decides, because the switcher needs that read. A network
+watch or a probe of the shell was rejected, because it can disagree with the
+read.
 
 ## In A Browser
 

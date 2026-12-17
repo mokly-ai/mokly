@@ -5,6 +5,7 @@ use std::pin::pin;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use mokly_host_protocol::{RequestError, ServeState};
 use tokio::sync::{Notify, mpsc};
 use tokio_util::sync::CancellationToken;
 
@@ -23,7 +24,6 @@ use super::lines::Lines;
 use super::requests::{Action, Request};
 use super::settings::Settings;
 use super::stdout::{Enqueued, ProtocolOutput};
-use super::wire::{RequestError, ServeState};
 
 /// Checked inputs to the host lifecycle.
 pub struct Prepared {

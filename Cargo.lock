@@ -2617,6 +2617,7 @@ dependencies = [
  "mokly-css",
  "mokly-git",
  "mokly-graph",
+ "mokly-host-protocol",
  "mokly-html",
  "mokly-link",
  "mokly-login",
@@ -2758,6 +2759,15 @@ dependencies = [
  "tracing",
  "unimock",
  "url",
+]
+
+[[package]]
+name = "mokly-host-protocol"
+version = "0.14.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ts-rs",
 ]
 
 [[package]]
@@ -6265,6 +6275,7 @@ dependencies = [
  "internal-error",
  "mokly-catalogue",
  "mokly-git",
+ "mokly-host-protocol",
  "mokly-model",
  "mokly-platform",
  "mokly-sidecar",

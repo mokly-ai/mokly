@@ -1,6 +1,20 @@
 //! Check which lines get an answer and which action they request.
 
+use mokly_host_protocol::HostRequest;
+
 use super::{Action, Request};
+
+#[test]
+fn generated_shell_request_serializes_to_a_readable_start_serve() {
+    let bytes = serde_json::to_vec(&HostRequest::StartServe { id: "retry-1" }).unwrap();
+    assert_eq!(
+        Request::parse(&bytes),
+        Some(Request {
+            id: "retry-1".into(),
+            action: Action::StartServe,
+        }),
+    );
+}
 
 #[test]
 fn host_requests_need_a_string_id_and_a_known_type() {

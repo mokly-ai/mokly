@@ -96,3 +96,25 @@ failed close never replaces the first error of the run.
   and the printout of a kept profile.
 - [Frame record](./frame-record.ts): the init script and the binding that
   write the record.
+- [Host double](./host-double.ts): `HostDouble`, a fake host child with
+  standard streams, a signal record and a close event. `hostFixture` builds
+  the host supervisor over it with a fake CLI lookup and mock timers.
+- [Repository store tests](./repository-store.test.ts): the order of adding,
+  the kept configuration path, a damaged file and a failed rename.
+- [Git reader tests](./git-reader.test.ts): the main worktree first, the
+  checkout list, the configurations, the fallback to LF records when Git
+  exits with status 129, and the result outside a repository.
+- [Login PATH tests](./login-path.test.ts): the one shared read and the
+  fallback to the app's own `PATH`.
+- [Host CLI tests](./host-cli.test.ts): the upward lookup inside the checkout
+  and the version floor.
+- [Host state tests](./host-states.test.ts): each host state from the CLI
+  lookup, `hello`, the lines and the ends of the host. `open` looks up the CLI
+  again after a missing CLI, starts a new host after a failure, and gives a
+  running host with no new lookup or start.
+- [Host lifecycle tests](./host-lifecycle.test.ts): **Try again**, the idle
+  stop with its signals, the stop at quit, and the host states that reach the
+  window. `open` waits for the close after an idle stop or an exit, then
+  starts one new host.
+- [Local IPC tests](./local-ipc.test.ts): the frame guard of each handler,
+  the folder checks, the checkout ID check and the update check.

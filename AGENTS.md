@@ -107,7 +107,7 @@ skill at that moment instead of guessing the rule.
 - Markdown check: `npm run format:check` and
   `npm test -- tests/markdown_links.test.ts`.
 - Generate types: `cargo xtask generate-types` writes the TypeScript types of
-  the Rust catalogue, model, and sidecar crates, such as
+  the Rust catalogue, model, sidecar, and host protocol crates, such as
   `packages/model/src/generated/`. `cargo xtask openapi` writes the cloud API
   document `docs/api/openapi.json` and the app client under
   `packages/app/src/api/generated/`. Never hand-edit their output.

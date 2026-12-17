@@ -1,22 +1,13 @@
 import { hostname } from "node:os";
 
-import type { IpcMain, IpcMainInvokeEvent } from "electron";
+import type { IpcMain } from "electron";
 
 import type { DesktopAuthResult } from "./auth-bridge.js";
 import type { createDesktopAuth } from "./desktop-auth.js";
+import { requireDesktopFrame } from "./desktop-frame.js";
 import { DESKTOP_LANDING, oauthCodeForm } from "./handoff.js";
 import type { HandoffExchange } from "./handoff.js";
 import { accessTokenForm, DesktopOAuthError } from "./oauth.js";
-import { isDesktopAddress } from "./origin.js";
-
-function requireDesktopFrame(event: IpcMainInvokeEvent): URL {
-  const frame = event.senderFrame;
-  if (frame && frame === event.sender.mainFrame) {
-    const address = URL.parse(frame.url);
-    if (address && isDesktopAddress(address)) return address;
-  }
-  throw new Error("Desktop IPC requires the main desktop frame");
-}
 
 async function report<T>(
   run: () => Promise<T>,

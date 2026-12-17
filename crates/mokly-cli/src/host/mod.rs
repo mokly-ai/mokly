@@ -11,7 +11,6 @@ pub mod writers;
 mod checkout;
 mod lines;
 mod requests;
-mod wire;
 
 pub use self::checkout::checkout_detail;
 

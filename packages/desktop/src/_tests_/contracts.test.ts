@@ -23,7 +23,7 @@ test("the shell uses the domain's generated site segments and domain-owned origi
   );
 });
 
-test("the production policy stays byte-identical to the app server's policy", () => {
+test("the shell adds loopback to exactly five app-server directives", () => {
   const appServer = source("../../../app/scripts/app-server.mjs");
   const policy = appServer.slice(
     appServer.indexOf("const catalogueSource"),
@@ -35,9 +35,26 @@ test("the production policy stays byte-identical to the app server's policy", ()
     catalogueBaseDomain: "catalogue.example",
     revision: "a".repeat(40),
   };
-  const actual = runInNewContext(policy + "contentSecurityPolicy", { config });
+  const appPolicy: string = runInNewContext(policy + "contentSecurityPolicy", {
+    config,
+  });
+  const loopbackDirectives = [
+    "frame-src",
+    "connect-src",
+    "img-src",
+    "font-src",
+    "style-src",
+  ];
+  const expected = appPolicy
+    .split("; ")
+    .map((directive) =>
+      loopbackDirectives.includes(directive.split(" ")[0])
+        ? directive + " http://127.0.0.1:*"
+        : directive,
+    )
+    .join("; ");
   assert.equal(
     contentSecurityPolicy(config, "https://*.catalogue.example"),
-    actual,
+    expected,
   );
 });

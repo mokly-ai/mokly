@@ -1152,16 +1152,18 @@ changed.
   first. `Action::Unknown` is a string `type` that the command does not know,
   and `Action::Invalid` is a request whose `id` the command reads but whose
   `type` it cannot read as one string.
-  [`wire.rs`](./src/host/wire.rs) defines `Line`, `ServeState`, and
-  `RequestError`, the JSON of version 1 of the protocol. `ServeState::Stopped`
-  has no message, and `ServeState::Failed` has an optional message.
-  `RequestError::invalid` and `RequestError::unknown` give the two request
-  errors. `Line::rule` selects the waiting `Rule` of each line type, so a new
-  line type does not compile without a rule.
+  The command writes the `HostLine`, `ServeState`, and `RequestError` types
+  of [`mokly-host-protocol`](../mokly-host-protocol/README.md), the JSON of
+  version 1 of the protocol. `ServeState::Stopped` has no message, and
+  `ServeState::Failed` has an optional message. `RequestError::invalid` and
+  `RequestError::unknown` give the two request errors. A test serializes the
+  `HostRequest` of that crate and reads it with `Request::parse`.
   [`lines.rs`](./src/host/lines.rs) defines `Lines`, which serializes each
   line with its LF and sends it with its rule to the `ProtocolOutput`. It
   skips a repeated state and writes no line after `goodbye`. `Lines::answer`
-  returns the `Enqueued` result of the answer.
+  returns the `Enqueued` result of the answer. `waiting_rule` selects the
+  waiting `Rule` of each line kind in a `match` with no wildcard arm, so a new
+  line kind does not compile without a rule.
   [`writers.rs`](./src/host/writers.rs) defines `Pending`, `Queue`, `Drain`,
   and `spawn`. `spawn` starts one named writer thread. The thread takes the
   next unit from its `Pending` data under the queue lock, and writes it after
