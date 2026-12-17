@@ -33,7 +33,9 @@ use crate::{entry_connect, entry_login, entry_publish, entry_serve};
 #[cfg(unix)]
 use crate::{entry_host, entry_mcp};
 
-pub(super) fn main() -> ExitCode {
+/// Run the command line. `stream_warnings` holds the warning lines of the
+/// blocking step, which ran before this call.
+pub(super) fn main(stream_warnings: Vec<SafeText>) -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
     let raw_arguments: Vec<OsString> = env::args_os().collect();
     let arguments: Vec<_> = raw_arguments
@@ -48,9 +50,18 @@ pub(super) fn main() -> ExitCode {
     );
     #[cfg(unix)]
     if let Some(helper) = Helper::parse(&raw_arguments) {
+        stream_warnings
+            .iter()
+            .for_each(|line| terminal.stderr(line));
         return run_helper(helper, &redactor, terminal.as_ref());
     }
     let parsed = parse(&arguments);
+    // Help and version write no standard error.
+    if !matches!(parsed, Err(ParseError::Help(_) | ParseError::Version)) {
+        stream_warnings
+            .iter()
+            .for_each(|line| terminal.stderr(line));
+    }
     let reporter = select(
         arguments
             .iter()

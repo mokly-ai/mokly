@@ -77,6 +77,14 @@ belongs to the shared pipe end, so the clones show that the child cleared
 `O_NONBLOCK`. The test then closes standard input, and expects exit 0 and an
 empty standard error.
 
+[`command_streams/blocking_warning_tests.rs`](./command_streams/blocking_warning_tests.rs)
+runs only on Unix. It sets the `stream-flags` value of
+`MOKLY_TEST_STATIC_FAULTS`, so each flag call of the blocking step fails with
+`EPERM`. It checks that `--version` and `build --help` write their stdout, no
+stderr, and status 0. It checks that `serve --strict` writes the three warnings
+and then its `cli-invalid` line, with status 1. It checks that a Connect runner
+helper writes the three warnings before its own error.
+
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets
 `HOME`, `XDG_CACHE_HOME`, and `LOCALAPPDATA` on the child command only, outside
@@ -105,9 +113,10 @@ checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 
 [`serve_process/lifeline_tests.rs`](./serve_process/lifeline_tests.rs) runs
 JSON Serve with `MOKLY_LIFELINE=stdin`. Like the other tests of the
-`serve_process_tests` binary, it runs only on Unix. One test gives Serve a pipe
-as stdin. It waits for `ready` and checks that the catalogue index answers 200.
-It then drops the write end of the pipe. It checks that Serve writes
+`serve_process_tests` binary, it runs only on Unix. One test gives Serve a
+nonblocking pipe as stdin and keeps a clone of the read end. It waits for
+`ready`, checks through the clone that Serve made the pipe blocking, and checks
+that the catalogue index answers 200. It then drops the write end of the pipe. It checks that Serve writes
 `{"state":"stopped"}`, exits with status 0, and writes no lifeline warning. The
 other test keeps `/dev/null` as stdin. It checks that Serve writes the
 `MOKLY_LIFELINE=stdin needs a pipe` warning once, before its listening line. It
@@ -350,16 +359,17 @@ whole answer of 300,053 bytes. Kept clones of the three ends that the child
 gets show that the three ends are blocking. The test then closes standard
 input, and checks the `goodbye` line, the end of stdout, and status 0.
 [`process_support/nonblocking_pipe.rs`](./process_support/nonblocking_pipe.rs)
-holds `set_nonblocking` and `assert_blocking`, which the `mcp` and the `host`
-process tests share.
+holds `set_nonblocking` and `assert_blocking`, which the `mcp`, the `host` and
+the Serve lifeline process tests share.
 
 Unit tests in
 [`standard_streams_tests.rs`](../src/_tests_/standard_streams_tests.rs) drive
 the startup step of every command through `StatusFlagsMock`. They check that
 only a nonblocking descriptor gets a set, and that the set clears only
 `O_NONBLOCK` and keeps the other flags. They check that `EBADF` gives no
-warning. They also check that a failed get or set writes the exact warning
-and that the loop goes on, in the order input, output, error.
+warning. They also check that a failed get or set gives the exact warning line
+and that the loop goes on, in the order input, output, error. The step returns
+the lines and writes none.
 
 Unit tests under [`src/host/_tests_/`](../src/host/_tests_/) check the exact
 JSON of each line: `stopped` with no `message`, `failed` with a message or

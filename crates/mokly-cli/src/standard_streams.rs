@@ -8,8 +8,6 @@ use mokly_cli::redaction::{Computed, Fixed, SafeText};
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::io::{Errno, Result};
 
-use crate::terminal::{SystemTerminal, Terminal};
-
 /// The descriptors inherited by every command.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StandardStream {
@@ -33,9 +31,11 @@ impl StandardStream {
 
 /// Read and write the file status flags of one standard stream.
 ///
-/// `Errno::BADF` from either call means that the descriptor is closed.
+/// `Errno::BADF` from either call means that the descriptor is closed. On
+/// Linux and macOS, the Rust runtime opens `/dev/null` on a closed descriptor
+/// 0, 1 or 2 before `main`, so these calls see the null device there.
 #[cfg_attr(test, unimock::unimock(api = StatusFlagsMock))]
-trait StatusFlags {
+pub(super) trait StatusFlags {
     /// Read the current file status flags.
     fn get(&self, stream: StandardStream) -> Result<OFlags>;
     /// Replace the file status flags.
@@ -64,25 +64,35 @@ impl StatusFlags for SystemFlags {
 }
 
 /// Make each open standard stream blocking before the command starts.
-pub(super) fn make_blocking() {
-    make_streams_blocking(&SystemFlags, &SystemTerminal::default());
+///
+/// Return the warning lines and write none of them, so that a warning can
+/// wait until standard error is blocking too. The dispatcher writes them once
+/// it knows that the command line asks for neither help nor the version.
+#[must_use]
+pub(super) fn make_blocking() -> Vec<SafeText> {
+    #[cfg(debug_assertions)]
+    if let Some(flags) = crate::test_faults::stream_flags::failing() {
+        return make_streams_blocking(&flags);
+    }
+    make_streams_blocking(&SystemFlags)
 }
 
 /// Clear `O_NONBLOCK` on standard input, output and error, in that order.
 ///
-/// A closed descriptor gets no warning. Each other failure writes one warning
-/// line and the loop goes on with the next stream.
-fn make_streams_blocking(flags: &dyn StatusFlags, terminal: &dyn Terminal) {
-    for stream in [
+/// A closed descriptor gets no warning. Each other failure adds one warning
+/// line, and the loop goes on with the next stream.
+fn make_streams_blocking(flags: &dyn StatusFlags) -> Vec<SafeText> {
+    [
         StandardStream::Input,
         StandardStream::Output,
         StandardStream::Error,
-    ] {
-        match clear_nonblock(flags, stream) {
-            Ok(()) | Err(Errno::BADF) => {}
-            Err(error) => terminal.stderr(&warning(stream, error)),
-        }
-    }
+    ]
+    .into_iter()
+    .filter_map(|stream| match clear_nonblock(flags, stream) {
+        Ok(()) | Err(Errno::BADF) => None,
+        Err(error) => Some(warning(stream, error)),
+    })
+    .collect()
 }
 
 fn clear_nonblock(flags: &dyn StatusFlags, stream: StandardStream) -> Result<()> {

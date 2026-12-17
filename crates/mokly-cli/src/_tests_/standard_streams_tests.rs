@@ -2,12 +2,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use mokly_cli::redaction::SafeText;
 use rustix::fs::OFlags;
 use rustix::io::Errno;
 use unimock::{MockFn, Unimock, matching};
-
-use crate::terminal::TerminalMock;
 
 use super::{StandardStream, StatusFlagsMock, make_streams_blocking};
 
@@ -33,48 +30,39 @@ fn standard_streams_clear_nonblock_only_on_nonblocking_descriptors() {
             })),
     ));
 
-    make_streams_blocking(&flags, &Unimock::new(()));
+    let warnings = make_streams_blocking(&flags);
 
     assert_eq!(
         sets.lock().unwrap().as_slice(),
         [(StandardStream::Output, OFlags::APPEND | OFlags::WRONLY)],
     );
+    assert!(warnings.is_empty());
 }
 
 #[test]
 fn standard_streams_warn_then_continue_after_each_flag_error() {
-    let warnings = Arc::new(Mutex::new(Vec::new()));
-    let messages = Arc::clone(&warnings);
-    let mock = Unimock::new((
+    let flags = Unimock::new((
         StatusFlagsMock::get
             .next_call(matching!(StandardStream::Input))
             .returns(Err(Errno::PERM)),
-        TerminalMock::stderr
-            .next_call(matching!(_))
-            .answers_arc(Arc::new(move |_, text: &SafeText| {
-                messages.lock().unwrap().push(text.to_string());
-            })),
         StatusFlagsMock::get
             .next_call(matching!(StandardStream::Output))
             .returns(Ok(OFlags::NONBLOCK)),
         StatusFlagsMock::set
             .next_call(matching!(StandardStream::Output, _))
             .returns(Err(Errno::IO)),
-        TerminalMock::stderr
-            .next_call(matching!(_))
-            .answers_arc(Arc::new({
-                let warnings = Arc::clone(&warnings);
-                move |_, text: &SafeText| warnings.lock().unwrap().push(text.to_string())
-            })),
         StatusFlagsMock::get
             .next_call(matching!(StandardStream::Error))
             .returns(Ok(OFlags::WRONLY)),
     ));
 
-    make_streams_blocking(&mock, &mock);
+    let warnings: Vec<_> = make_streams_blocking(&flags)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
 
     assert_eq!(
-        warnings.lock().unwrap().as_slice(),
+        warnings,
         [
             "! Mokly could not make standard input blocking: Operation not permitted (os error 1).\n",
             "! Mokly could not make standard output blocking: Input/output error (os error 5).\n",

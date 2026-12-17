@@ -24,17 +24,19 @@ A pick of each folder by hand, and a watch of the folders of other tools, were
 rejected.
 
 Reading a folder runs no program that the folder holds or that its Git
-settings name. It reads the repository of that folder only. No variable that
-the app inherits changes what a read finds, except the variables that locate
-the reader's own Git settings files. Decision: only opening a checkout runs
-its code, because a reader can pick a folder of unknown origin, such as an
-extracted archive. A rule that picking a folder trusts it was rejected for
-that reason.
+settings name, except as the accepted risk below says. It reads the repository
+of that folder only. No variable that the app inherits changes what a read
+finds, except the variables that locate the reader's own Git settings files.
+Decision: only opening a checkout runs its code, because a reader can pick a
+folder of unknown origin, such as an extracted archive. A rule that picking a
+folder trusts it was rejected for that reason.
 
-A read uses the system Git. The guards of its launcher are named lists of Git
-settings and variables. A Git setting or variable that nobody has found yet
-can still start a program of an added folder. Each such case that someone
-finds gets a new guard. Decision 10 A of the desktop local mode plan
+Each read runs the system Git. For each read, the app sets named Git settings
+and passes Git only named variables, so that Git starts no program of the
+folder. Accepted risk: a Git setting or variable that the app does not guard
+yet can still make a read start a program of a folder that the reader picks.
+Each such case that someone finds is a defect, and its fix adds a guard.
+Decision 10 A of the desktop local mode plan
 (`plans/desktop-local-mode.md#10-folder-reads-of-the-desktop-a`), by Cal on
 2026-12-17: the app keeps the system Git and its guards, with this risk
 accepted, because the guards cost nothing now. Rejected, each as a large

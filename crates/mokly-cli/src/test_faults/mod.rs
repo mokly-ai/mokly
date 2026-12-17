@@ -26,6 +26,8 @@ use crate::interrupts::Interrupts;
 pub(super) mod allocator_probe;
 mod files;
 mod rename;
+#[cfg(unix)]
+pub(super) mod stream_flags;
 
 #[derive(Clone)]
 struct Faults {

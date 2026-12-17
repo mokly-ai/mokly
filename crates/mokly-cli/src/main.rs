@@ -120,7 +120,9 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
     #[cfg(unix)]
-    standard_streams::make_blocking();
+    let stream_warnings = standard_streams::make_blocking();
+    #[cfg(not(unix))]
+    let stream_warnings = Vec::new();
 
     #[cfg(target_os = "linux")]
     ProcessHugePages.turn_off_by_default();
@@ -139,7 +141,7 @@ fn main() -> std::process::ExitCode {
     if let Some(result) = test_faults::signal_lifecycle() {
         return result;
     }
-    entry::main()
+    entry::main(stream_warnings)
 }
 
 mod phase_format;

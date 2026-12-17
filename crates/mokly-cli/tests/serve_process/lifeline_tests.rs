@@ -1,5 +1,6 @@
 //! A host's lifeline on standard input stops JSON Serve, and only a pipe can carry one.
 
+use std::io::pipe;
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -13,6 +14,11 @@ use tokio::process::{Child, ChildStdout};
 use super::cache::Cache;
 use super::fixture;
 
+#[path = "../process_support/nonblocking_pipe.rs"]
+mod nonblocking_pipe;
+
+use self::nonblocking_pipe::{assert_blocking, set_nonblocking};
+
 /// The hang guard of each awaited Serve event. It is no speed contract.
 const GUARD: Duration = Duration::from_secs(30);
 
@@ -20,16 +26,19 @@ const GUARD: Duration = Duration::from_secs(30);
 const NO_PIPE: &str = "[mokly/warning] MOKLY_LIFELINE=stdin needs a pipe as standard input. Serve runs without a lifeline.";
 
 #[tokio::test]
-async fn json_serve_with_a_lifeline_stops_when_the_pipe_ends() {
+async fn json_serve_with_a_nonblocking_lifeline_stops_when_the_pipe_ends() {
     let root = TempDir::new().unwrap();
     let cache = Cache::new();
+    let (child_stdin, lifeline) = pipe().unwrap();
+    set_nonblocking(&child_stdin);
+    let stdin_probe = child_stdin.try_clone().unwrap();
     let mut child = lifeline_serve(root.path(), &cache)
-        .stdin(Stdio::piped())
+        .stdin(Stdio::from(child_stdin))
         .spawn()
         .unwrap();
-    let lifeline = child.stdin.take().unwrap();
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
     let url = ready(&mut stdout).await;
+    assert_blocking(&stdin_probe, "standard input");
     assert_eq!(
         index_status(&url).await,
         Some(200),

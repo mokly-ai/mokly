@@ -75,9 +75,10 @@ line forms and intervals.
 
 On Linux and macOS, every command first makes its standard input, output and
 error blocking, before it reads or writes them and before any thread starts. A
-closed stream gets no warning. Each other failure writes one plain warning line
-on stderr, and the command goes on. On Windows, the binary does not change
-these streams. The
+closed stream gets no warning. Each other failure gives one plain warning line
+on stderr, and the command goes on. The binary writes these lines after it
+reads the command line, and help and version write none. On Windows, the
+binary does not change these streams. The
 [standard streams contract](../../docs/protocol/mokly-standard-streams.md)
 gives the rule, the warning, and the shared mode of the open pipe.
 
@@ -735,8 +736,15 @@ changed.
   the `fcntl_getfl` and `fcntl_setfl` calls of `rustix`. `make_blocking` is
   the first call of `main`. It clears only `O_NONBLOCK` on standard input,
   output and error, in that order. `Errno::BADF` means a closed descriptor and
-  gives no warning. Each other error writes the warning through
-  `SystemTerminal`, and the loop goes on.
+  gives no warning. On Linux and macOS, the Rust runtime opens `/dev/null` on
+  a closed descriptor 0, 1 or 2 before `main`, so the step sees the null
+  device there. Each other error adds one warning line, and the loop goes on.
+  `make_blocking` returns the lines and writes none. `entry::main` writes them
+  through `SystemTerminal` after it parses the command line, unless the
+  command line asks for help or the version. A Connect runner helper gets them
+  before it starts. In debug builds, the `stream-flags` value of
+  `MOKLY_TEST_STATIC_FAULTS` makes each flag call fail with `EPERM`, through
+  [`src/test_faults/stream_flags.rs`](./src/test_faults/stream_flags.rs).
 - [`src/grammar.rs`](./src/grammar.rs) defines `Cli`, `Verb`, and `Common`,
   the clap grammar, and [`src/options.rs`](./src/options.rs) normalizes
   options and environment fallbacks. `Publish.token` and `Environment.token`

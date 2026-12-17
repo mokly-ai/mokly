@@ -12,8 +12,8 @@ this rule.
 On Linux and macOS, every `mokly` command sets descriptors 0, 1 and 2 to
 blocking mode at its start. These descriptors are standard input, standard
 output and standard error. The command clears the `O_NONBLOCK` status flag of
-each one before it reads or writes any standard stream. A closed descriptor
-stays closed, and the command gives no warning for it.
+each one before it reads or writes any standard stream. A descriptor that is
+closed when the command starts gets no warning.
 
 A read in blocking mode waits for data or for the end of the stream. A write
 in blocking mode waits until the stream takes the data. So an empty input pipe
@@ -35,12 +35,15 @@ warning line on standard error for that descriptor, and runs on:
 ! Mokly could not make standard error blocking: <reason>.
 ```
 
-`<reason>` is the error of the operating system. The line has the plain
+`<reason>` is the error of the operating system. The command tries all three
+descriptors first. It writes the warning lines after it reads its command
+line, before each other line of standard error. Help and version write no
+warning, because they
+[write no standard error](./mokly-terminal-help.md). The line has the plain
 warning form of the
 [terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width)
-in every output mode, because the command writes it before it selects an
-output mode. So this warning can come before each other line of standard
-error.
+in every output mode and for every command, because it comes from the start
+step that all commands share, not from the output of one command.
 
 ## Shared Mode
 
