@@ -265,8 +265,11 @@
   min-height: 0;
 }
 
+/* A kept share from a taller window never covers the Selection head: the
+   tree leaves the 32px that the separator keeps below itself. */
 .mbk-inspect-split > .mbk-layers {
   height: var(--mbk-layers-share, auto);
+  max-height: calc(100% - 32px);
 }
 
 .mbk-inspect-details {

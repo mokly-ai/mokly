@@ -61,7 +61,7 @@ function size(element: Element, name: string, value: number) {
  */
 function renderSplit(
   calls: unknown[][],
-  { share, tree = 320 }: { share?: number; tree?: number } = {},
+  { share, tree = 400 }: { share?: number; tree?: number } = {},
   separator: LayersSeparator = {},
 ) {
   const { container } = render(
@@ -167,10 +167,10 @@ test("Up and Down move the separator by 16px from the drawn tree, and Home and E
   // The head and three rows with the region's end: 60 + 72 + 9; the
   // Selection head: 800 - 32.
   assert.deepEqual(calls, [
-    ["share", 304 / 800],
-    ["commit", 304 / 800],
-    ["share", 336 / 800],
-    ["commit", 336 / 800],
+    ["share", 384 / 800],
+    ["commit", 384 / 800],
+    ["share", 416 / 800],
+    ["commit", 416 / 800],
     ["share", 141 / 800],
     ["commit", 141 / 800],
     ["share", 768 / 800],
@@ -234,8 +234,8 @@ test("a primary drag captures the pointer, reports each bounded share, and keeps
   assert.equal(separator().hasAttribute("data-layers-dragging"), false);
   assert.deepEqual(calls, [
     ["resizing", true],
-    ["share", 360 / 800],
-    ["share", 220 / 800],
+    ["share", 440 / 800],
+    ["share", 300 / 800],
     ["share", 141 / 800],
     ["resizing", false],
     ["commit", 141 / 800],

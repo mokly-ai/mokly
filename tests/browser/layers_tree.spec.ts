@@ -100,13 +100,14 @@ test("the tree takes its share whatever its rows, the separator moves by drag an
   const tree = page.getByRole("region", { name: "Layers" });
   const split = page.locator(".mbk-inspect-split");
   const before = (await tree.boundingBox())!.height;
-  // The tree takes one half of the split, also where its rows need less.
+  // The tree takes one half of the split.
   expect(
     Math.abs(before - (await split.boundingBox())!.height / 2),
   ).toBeLessThan(1);
   await separator(page).focus();
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => share(page)).toBeGreaterThan(50);
+  const stepped = await share(page);
   // A drag down by 120px lengthens the tree by as much, past its rows.
   const grip = (await separator(page).boundingBox())!;
   const start = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
@@ -114,6 +115,7 @@ test("the tree takes its share whatever its rows, the separator moves by drag an
   await page.mouse.down();
   await page.mouse.move(start.x, start.y + 120, { steps: 6 });
   await page.mouse.up();
+  await expect.poll(() => share(page)).toBeGreaterThan(stepped + 10);
   const kept = await share(page);
   const height = (await tree.boundingBox())!.height;
   expect(Math.abs(before + 16 + 120 - height)).toBeLessThan(1);
