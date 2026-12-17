@@ -28,7 +28,7 @@ import type { PresenceSlotInput } from "../../viewer/presence-control";
 import { usePresenceMenu } from "../../viewer/presence-controls";
 import { PresenceMenuBody, menuPeople } from "../../viewer/presence-menu";
 import type { BarPerson, OpenMenu } from "../../viewer/presence-menu";
-import { viewerHref } from "../../viewer/selection";
+import { cloudPanels, viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
 
 import type { ViewerAddressState } from "./address-state";
@@ -118,7 +118,7 @@ function placeOpener(input: ViewerPresenceInput, publication?: string) {
     if (same) return input.go({ selection, panel }, false);
     const { workspaceSlug, slug } = input.project;
     const path = publicationPath(workspaceSlug, slug, location.publication);
-    input.open(viewerHref(path, { selection }, defaults));
+    input.open(viewerHref(path, { selection }, defaults, cloudPanels));
   };
 }
 

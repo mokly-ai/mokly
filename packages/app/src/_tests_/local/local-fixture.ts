@@ -17,9 +17,14 @@ export function localSnapshot(
         folder: "/git/main",
         name: "My repository",
         configPath: "mokly.config.json",
-        origin: null,
         checkouts: [
-          { id: checkoutId, folder: "/git/main", branch: "main", host },
+          {
+            id: checkoutId,
+            folder: "/git/main",
+            branch: "main",
+            origin: null,
+            host,
+          },
         ],
       },
     ],

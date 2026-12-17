@@ -7,7 +7,7 @@ import { usePreviewScheme } from "../../theme/scheme";
 import { readBuildAddressState } from "../../viewer/build-address";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { ViewerScheme, ViewerSelection } from "../../viewer/host";
-import { readViewerState } from "../../viewer/selection";
+import { cloudPanels, readViewerState } from "../../viewer/selection";
 import type { SelectionDefaults, ViewerUrlState } from "../../viewer/selection";
 
 /** The viewer's state, as the address and the resolved publication decide it. */
@@ -83,7 +83,7 @@ export function useViewerAddressState(
     () =>
       buildRoute
         ? readBuildAddressState(query, defaults)
-        : readViewerState(query, defaults),
+        : readViewerState(query, defaults, cloudPanels),
     [query, defaults, buildRoute],
   );
   return {

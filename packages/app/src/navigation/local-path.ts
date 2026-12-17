@@ -1,7 +1,13 @@
 // The desktop shell compiles this module into its own bundle and reads the
 // main frame's address with it, so it imports nothing.
 
-const prefix = "/local/";
+const root = "/local";
+const prefix = root + "/";
+
+/** Whether this path belongs to the app's local routes. */
+export function isLocalAddress(pathname: string): boolean {
+  return pathname === root || pathname.startsWith(prefix);
+}
 
 /** Whether a value is a checkout identity: 16 lowercase hex digits. */
 export function isCheckoutId(value: unknown): value is string {

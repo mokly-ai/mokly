@@ -16,9 +16,13 @@ source of the screens.
 ## The Local Route
 
 `/local/{checkoutId}` opens one checkout. A catch-all route and an index route
-under `app/local/` send every address under `/local` to `LocalRoute`. The
-route reads the path with `localCheckoutId`. It shows the not-found screen in
-these cases:
+under `app/local/` take the addresses under `/local` and render `LocalRoute`.
+Expo Router ranks a route with more static segments first, so a cloud route
+under `app/[workspace]/` can match an address under `/local` first, such as
+`/local/{checkoutId}/settings/access`. For such an address,
+`app/[workspace]/_layout.tsx` shows the not-found screen before any workspace
+screen mounts. `LocalRoute` reads the path with `localCheckoutId`. It shows the
+not-found screen in these cases:
 
 - The page has no bridge, as on the web.
 - The path is not exactly `/local/{checkoutId}`, such as `/local` or
@@ -38,9 +42,12 @@ version-failure card, with **Reload**. The failure stays until serve reports
 another origin. While the host is not ready, the stage draws the loading
 viewer. When the same origin is ready again, the card comes back.
 
-The selection lives in the query, as on the publication route. The route
-writes a corrected selection back to the address. The document title and the
-screen-reader heading are the name of the repository.
+The selection lives in the query, as on the publication route. The `panel`
+key takes `repositories` or `switcher`, and the route corrects every other
+panel away. Each route passes its own panel list to `readViewerState` and
+`viewerHref`, so the writer writes only a panel that the reader keeps. The
+route writes a corrected selection back to the address. The document title and
+the screen-reader heading are the name of the repository.
 
 `src/navigation/local-path.ts` imports nothing. The desktop shell compiles it
 into its own bundle, as `dist/app/src/navigation/local-path.js`, and decides
@@ -75,8 +82,10 @@ mounts a new viewer for each new origin.
 ## The Project Match
 
 The switcher of the local viewer shows the branches of the cloud project that
-matches a repository. The bridge gives each repository its `origin`, the
-host, owner and name of its `origin` remote, or null.
+matches the open checkout. The bridge gives each checkout its `origin`, the
+host, owner and name of the `origin` remote of that checkout, or null. The
+match takes the origin of the open checkout and the configuration path of its
+repository.
 
 - `canonicalRepository` gives the spelling that a cloud project stores: the
   identity in lowercase, `owner/name` for `github.com`, and `host/owner/name`
@@ -87,7 +96,7 @@ host, owner and name of its `origin` remote, or null.
 - `readProjectMatch` lists the account's projects. It reads at most 4
   projects at a time, in the order of the list, and skips a project whose read
   gives `not-found`. It stops after the batch that holds the first match, and
-  gives that match. A repository with no spelling reads no project.
+  gives that match. A checkout with no spelling reads no project.
 - `useProjectMatch` gives the switcher one of these states: `signed-out`,
   `reading`, `offline`, `failed`, `none` and `matched`. A read that gets no
   response is `offline`. Both `offline` and `failed` give a retry, of the
@@ -99,8 +108,13 @@ No screen uses `useProjectMatch` yet.
 
 - `app/local/[...rest].tsx` and `app/local/index.tsx` — the two routes that
   render `LocalRoute`.
-- `src/navigation/local-path.ts` — `isCheckoutId`, `localCheckoutId` and
-  `localPath`, shared with the desktop shell.
+- `app/[workspace]/_layout.tsx` — the workspace layout, which shows the
+  not-found screen for an address under `/local` before any workspace screen
+  mounts.
+- `src/navigation/local-path.ts` — `isLocalAddress`, `isCheckoutId`,
+  `localCheckoutId` and `localPath`, shared with the desktop shell.
+  `isLocalAddress` is true for `/local` and every path under it, not for
+  `/local-team`.
 - `src/local/bridge.ts` — `readLocalBridge`, the bridge or `unavailable`.
 - `src/local/store.ts` — `localStore`, the one store of each bridge.
 - `src/local/project-match.ts`, `src/local/project-match-read.ts` and
@@ -110,6 +124,8 @@ No screen uses `useProjectMatch` yet.
   repository read, the `open` call, the title and the selection.
 - `src/screens/local/local-stage.tsx` — `LocalStage`: the serve origin, the
   loading viewer, the version-failure card and the `local` viewer mount.
+- `src/viewer/selection.ts` — `localPanels`, the panels of the local route:
+  `repositories` and `switcher`.
 - `src/viewer/host.ts` and `src/viewer/published.web.tsx` — the `local`
   catalogue kind and its mount.
 

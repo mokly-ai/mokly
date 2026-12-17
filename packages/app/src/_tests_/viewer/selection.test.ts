@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readViewerState, viewerHref } from "../../viewer/selection";
+import {
+  cloudPanels,
+  readViewerState,
+  viewerHref,
+} from "../../viewer/selection";
 
 import { defaults, removed } from "./fixtures";
 import { selection } from "./selection-fixture";
 
 test("an address with no state reads the defaults and corrects nothing", () => {
-  const { state, corrected } = readViewerState({}, defaults);
+  const { state, corrected } = readViewerState({}, defaults, cloudPanels);
   assert.deepEqual(state, {
     selection: {
       view: "all",
@@ -23,13 +27,17 @@ test("an address with no state reads the defaults and corrects nothing", () => {
 });
 
 test("the check link lands on Changes without being corrected", () => {
-  const { state, corrected } = readViewerState({ view: "changes" }, defaults);
+  const { state, corrected } = readViewerState(
+    { view: "changes" },
+    defaults,
+    cloudPanels,
+  );
   assert.equal(state.selection.view, "changes");
   assert.equal(corrected, false);
 });
 
 test("the signed-in preference supplies the scheme the address omits", () => {
-  const { state } = readViewerState({}, { scheme: "dark" });
+  const { state } = readViewerState({}, { scheme: "dark" }, cloudPanels);
   assert.equal(state.selection.scheme, "dark");
 });
 
@@ -42,7 +50,7 @@ test("a value this publication cannot honour falls back and says so", () => {
     { view: "" },
     { viewport: ["desktop", "mobile"] },
   ]) {
-    const { state, corrected } = readViewerState(query, defaults);
+    const { state, corrected } = readViewerState(query, defaults, cloudPanels);
     assert.equal(corrected, true, JSON.stringify(query));
     assert.equal(state.selection.view, "all");
     assert.equal(state.selection.viewport, "both");
@@ -55,13 +63,18 @@ test("a routed entry stays package-owned", () => {
   const { state, corrected } = readViewerState(
     { catalogueScreen: "start" },
     defaults,
+    cloudPanels,
   );
   assert.equal(state.selection.screen, "start");
   assert.equal(corrected, false);
 });
 
 test("a component variant is selected by its own entry path", () => {
-  const result = readViewerState({ catalogueScreen: "notice/draft" }, defaults);
+  const result = readViewerState(
+    { catalogueScreen: "notice/draft" },
+    defaults,
+    cloudPanels,
+  );
   assert.equal(result.state.selection.screen, "notice/draft");
   assert.equal("snapshotId" in result.state.selection, false);
   assert.equal(result.corrected, false);
@@ -79,6 +92,7 @@ test("the complete package selection is preserved in address state", () => {
       tag: ["forms", "critical"],
     },
     defaults,
+    cloudPanels,
   );
   assert.deepEqual(
     state.selection,
@@ -96,12 +110,16 @@ test("the complete package selection is preserved in address state", () => {
 });
 
 test("tags normalize once and malformed tag addresses are corrected", () => {
-  const normalized = readViewerState({ tag: ["Forms", "CRITICAL"] }, defaults);
+  const normalized = readViewerState(
+    { tag: ["Forms", "CRITICAL"] },
+    defaults,
+    cloudPanels,
+  );
   assert.deepEqual(normalized.state.selection.tags, ["forms", "critical"]);
   assert.equal(normalized.corrected, true);
 
   for (const tag of ["", "two words", ["forms", "forms"]]) {
-    const result = readViewerState({ tag }, defaults);
+    const result = readViewerState({ tag }, defaults, cloudPanels);
     assert.deepEqual(result.state.selection.tags, []);
     assert.equal(result.corrected, true, JSON.stringify(tag));
   }
@@ -109,7 +127,10 @@ test("tags normalize once and malformed tag addresses are corrected", () => {
 
 test("the address names the reader's own choices and nothing else", () => {
   const path = "/acme/website/publications/p1";
-  assert.equal(viewerHref(path, { selection: selection() }, defaults), path);
+  assert.equal(
+    viewerHref(path, { selection: selection() }, defaults, cloudPanels),
+    path,
+  );
   assert.equal(
     viewerHref(
       path,
@@ -126,6 +147,7 @@ test("the address names the reader's own choices and nothing else", () => {
         panel: "history",
       },
       defaults,
+      cloudPanels,
     ),
     path +
       `?view=changes&catalogueScreen=${encodeURIComponent(removed.screen)}` +
@@ -140,6 +162,7 @@ test("the address names the reader's own choices and nothing else", () => {
       path,
       { selection: selection({ scheme: "dark" }) },
       { scheme: "dark" },
+      cloudPanels,
     ),
     path,
   );
@@ -157,10 +180,10 @@ test("an address round-trips through the state it describes", () => {
     tag: ["forms", "critical"],
     panel: "share",
   };
-  const { state, corrected } = readViewerState(query, defaults);
+  const { state, corrected } = readViewerState(query, defaults, cloudPanels);
   assert.equal(corrected, false);
   assert.equal(
-    viewerHref(path, state, defaults),
+    viewerHref(path, state, defaults, cloudPanels),
     path +
       `?view=changes&catalogueScreen=${encodeURIComponent(removed.screen)}` +
       `&catalogueSnapshot=${removed.snapshotId}&viewport=desktop&scheme=dark` +
@@ -171,30 +194,33 @@ test("an address round-trips through the state it describes", () => {
 test("a single viewport is written and Both, the default, is left out", () => {
   const path = "/acme/website/publications/p1";
   for (const viewport of ["desktop", "mobile"] as const) {
-    const read = readViewerState({ viewport }, defaults);
+    const read = readViewerState({ viewport }, defaults, cloudPanels);
     assert.equal(read.state.selection.viewport, viewport);
     assert.equal(read.corrected, false, viewport);
     assert.equal(
-      viewerHref(path, read.state, defaults),
+      viewerHref(path, read.state, defaults, cloudPanels),
       `${path}?viewport=${viewport}`,
     );
   }
   // A link that names the default is still valid, so the route keeps it as it
   // is, and the next address the viewer writes over it leaves Both out.
-  const both = readViewerState({ viewport: "both" }, defaults);
+  const both = readViewerState({ viewport: "both" }, defaults, cloudPanels);
   assert.equal(both.state.selection.viewport, "both");
   assert.equal(both.corrected, false);
-  assert.equal(viewerHref(path, both.state, defaults, "?viewport=both"), path);
+  assert.equal(
+    viewerHref(path, both.state, defaults, cloudPanels, "?viewport=both"),
+    path,
+  );
 });
 
 test("a panel that needs a publication is not opened over nothing", () => {
   const nothing = { ...defaults, publication: false };
-  const share = readViewerState({ panel: "share" }, nothing);
+  const share = readViewerState({ panel: "share" }, nothing, cloudPanels);
   assert.equal(share.state.panel, undefined);
   assert.equal(share.corrected, true);
   // The switcher is how a reader finds a reference that has published, so it
   // stays open on a project that has not.
-  const switcher = readViewerState({ panel: "switcher" }, nothing);
+  const switcher = readViewerState({ panel: "switcher" }, nothing, cloudPanels);
   assert.equal(switcher.state.panel, "switcher");
   assert.equal(switcher.corrected, false);
   // With a publication, sharing is exactly what the panel is for.
@@ -204,6 +230,7 @@ test("a panel that needs a publication is not opened over nothing", () => {
       ...defaults,
       publication: true,
     },
+    cloudPanels,
   );
   assert.equal(ready.state.panel, "share");
   assert.equal(ready.corrected, false);
@@ -217,11 +244,23 @@ test("an address keeps the keys the viewer does not own", () => {
   // A corrected viewer value must not take the settings dialog down with it:
   // each surface edits only the keys it owns, in both directions.
   assert.equal(
-    viewerHref(path, state, defaults, "?scheme=blue&settings=account"),
+    viewerHref(
+      path,
+      state,
+      defaults,
+      cloudPanels,
+      "?scheme=blue&settings=account",
+    ),
     path + "?settings=account",
   );
   assert.equal(
-    viewerHref(path, { ...state, panel: "history" }, defaults, "?settings="),
+    viewerHref(
+      path,
+      { ...state, panel: "history" },
+      defaults,
+      cloudPanels,
+      "?settings=",
+    ),
     path + "?settings=&panel=history",
   );
 });

@@ -9,11 +9,12 @@ import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
 import { transportError, unexpectedError } from "../../api/errors";
+import type { ProjectMatchRepository } from "../../local/project-match";
 import { useProjectMatch } from "../../local/use-project-match";
 import { SessionProvider } from "../../session/context";
 import { signedIn } from "../session/signed-in-doubles";
 
-const repository = {
+const checkout: ProjectMatchRepository = {
   origin: { host: "github.com", owner: "Owner", name: "Project" },
   configPath: "mokly.config.json",
 };
@@ -28,7 +29,7 @@ function stubApi(
 }
 
 async function mountMatch() {
-  const view = renderHook(() => useProjectMatch(repository), {
+  const view = renderHook(() => useProjectMatch(checkout), {
     wrapper: SessionProvider,
   });
   await act(async () => undefined);

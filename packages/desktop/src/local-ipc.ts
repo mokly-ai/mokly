@@ -72,11 +72,13 @@ export function installLocalBridge(
   const picked = new Set<string>();
   const view = async (repository: Repository): Promise<LocalRepository> => ({
     ...repository,
-    origin: await repositories.origin(repository.folder),
-    checkouts: repository.checkouts.map((checkout) => ({
-      ...checkout,
-      host: hosts.state(checkout.id),
-    })),
+    checkouts: await Promise.all(
+      repository.checkouts.map(async (checkout) => ({
+        ...checkout,
+        origin: await repositories.origin(checkout.folder),
+        host: hosts.state(checkout.id),
+      })),
+    ),
   });
   const allowed = (folder: string) =>
     picked.has(folder) || repositories.hasFolder(folder);

@@ -28,10 +28,10 @@ async function readProject(
  * the next starts, so a batch with a match ends the reads.
  */
 export async function readProjectMatch(
-  repository: ProjectMatchRepository,
+  checkout: ProjectMatchRepository,
   reads: ProjectReads = { listAccountProjects, getProject },
 ): Promise<Project | null> {
-  const { origin } = repository;
+  const { origin } = checkout;
   if (origin === null || canonicalRepository(origin) === null) return null;
   const listed = await reads.listAccountProjects();
   const limit = 4;
@@ -41,7 +41,7 @@ export async function readProjectMatch(
       batch.map(({ id }) => readProject(reads, id)),
     );
     const match = projects.find(
-      (project) => project !== null && matchesProject(repository, project),
+      (project) => project !== null && matchesProject(checkout, project),
     );
     if (match) return match;
   }

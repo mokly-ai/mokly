@@ -140,12 +140,10 @@ opens its checkout, which starts its host.
 The app matches a checkout to a project that the reader can read when the
 checkout's `origin` remote names the project's repository, by the rules of
 [repository identity](../mokly-upload-manifest.md#repository-and-revision-identity),
-and the configuration path is the project's. The app reads the `origin` remote
-of a repository in its main worktree, and every checkout of the repository
-uses that remote. The switcher then lists that project's branches below the
-Local group. When more than one project matches, the switcher lists the
-branches of the first match in the order of the reader's project list. In
-their place it shows:
+and the configuration path is the project's. The switcher then lists that
+project's branches below the Local group. When more than one project
+matches, the switcher lists the branches of the first match in the order of
+the reader's project list. In their place it shows:
 
 - while signed out, "Sign in to open this project’s published branches." with
   **Sign in**,

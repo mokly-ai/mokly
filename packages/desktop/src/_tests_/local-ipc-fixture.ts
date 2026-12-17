@@ -23,7 +23,13 @@ export function sender(url: string, subframe = false) {
 
 export function bridgeFixture(
   originOutput:
-    string | Error = "https://reader:secret@GitHub.com/Owner/Project.git\n",
+    | string
+    | Error
+    | ((
+        folder: string,
+      ) =>
+        | string
+        | Promise<string>) = "https://reader:secret@GitHub.com/Owner/Project.git\n",
 ) {
   type Listener = Parameters<IpcMain["handle"]>[1];
   const handlers = new Map<string, Listener>();
@@ -42,7 +48,9 @@ export function bridgeFixture(
     async run(folder, args) {
       gitCalls.push([folder, args]);
       if (originOutput instanceof Error) throw originOutput;
-      return originOutput;
+      return typeof originOutput === "function"
+        ? originOutput(folder)
+        : originOutput;
     },
     directory: () => assert.fail("unexpected directory read"),
     warn: (error) => warnings.push(error),

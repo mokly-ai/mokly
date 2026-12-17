@@ -196,7 +196,7 @@ uploads, the promotion, the reruns and the release secrets.
 - [Repository store](./src/repository-store.ts): `repositories.json`, one
   configuration path per repository, in the order of adding.
 - [Git reader](./src/git-reader.ts): the main worktree, the checkouts, the
-  configurations, `checkoutId`, and `origin`, the identity of a repository's
+  configurations, `checkoutId`, and `origin`, the identity of a checkout's
   `origin` remote.
 - [Remote identity](./src/remote-identity.ts): `remoteIdentity` turns a remote
   URL into its host, owner and name, with the rules of `Repository::remote` of

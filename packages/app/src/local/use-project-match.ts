@@ -19,18 +19,18 @@ function failure(error: ApiError, retry: () => void): ProjectMatch {
     : { status: "failed", error, retry };
 }
 
-/** Read a repository's cloud project while the local switcher needs it. */
+/** Read a checkout's cloud project while the local switcher needs it. */
 export function useProjectMatch(
-  repository: ProjectMatchRepository,
+  checkout: ProjectMatchRepository,
   enabled = true,
 ): ProjectMatch {
   const { state: session, reload: reloadSession } = useSession();
   const reader =
     session.status === "signed-in" ? session.session.user.id : null;
-  const identity = repository.origin && canonicalRepository(repository.origin);
-  const key = JSON.stringify([reader, identity, repository.configPath]);
+  const identity = checkout.origin && canonicalRepository(checkout.origin);
+  const key = JSON.stringify([reader, identity, checkout.configPath]);
   const { state, reload } = useResource(
-    () => readProjectMatch(repository),
+    () => readProjectMatch(checkout),
     key,
     enabled && reader !== null && identity !== null,
   );

@@ -9,7 +9,7 @@ import { readProjectMatch } from "../../local/project-match-read";
 import { project } from "../viewer/stage-view-fixtures";
 
 const configPath = "Mokly/mokly.config.json";
-const github: ProjectMatchRepository = {
+const githubCheckout: ProjectMatchRepository = {
   origin: { host: "github.com", owner: "Owner", name: "Project" },
   configPath,
 };
@@ -30,7 +30,7 @@ function accountProject(id: string): AccountProject {
 }
 
 test("the project match uses GitHub's two segments and keeps nested owners on other hosts", () => {
-  assert.equal(matchesProject(github, matched), true);
+  assert.equal(matchesProject(githubCheckout, matched), true);
   assert.equal(
     matchesProject(
       {
@@ -42,7 +42,7 @@ test("the project match uses GitHub's two segments and keeps nested owners on ot
     true,
   );
   assert.equal(
-    matchesProject(github, {
+    matchesProject(githubCheckout, {
       ...matched,
       configPath: "mokly/mokly.config.json",
     }),
@@ -80,7 +80,7 @@ test("a GitHub remote with a nested owner matches no project", () => {
   );
 });
 
-test("a repository with no origin does not read account projects", async (t) => {
+test("a checkout with no origin does not read account projects", async (t) => {
   const read = t.mock.fn(async () => []);
   const result = await readProjectMatch(
     { origin: null, configPath },
@@ -99,7 +99,7 @@ test("project reads run up to four at a time and stop after the batch with the f
     ids.map((id) => [id, Promise.withResolvers<Project>()]),
   );
   const calls: string[] = [];
-  const result = readProjectMatch(github, {
+  const result = readProjectMatch(githubCheckout, {
     listAccountProjects: async () => ids.map(accountProject),
     getProject(id) {
       calls.push(id);
@@ -123,7 +123,7 @@ test("project reads run up to four at a time and stop after the batch with the f
 test("a match in a later batch follows an earlier batch with no match", async () => {
   const ids = ["first", "second", "third", "fourth", "fifth"];
   const calls: string[] = [];
-  const result = await readProjectMatch(github, {
+  const result = await readProjectMatch(githubCheckout, {
     listAccountProjects: async () => ids.map(accountProject),
     async getProject(id) {
       calls.push(id);
@@ -135,7 +135,7 @@ test("a match in a later batch follows an earlier batch with no match", async ()
 });
 
 test("a project detail that returns not-found is skipped", async () => {
-  const result = await readProjectMatch(github, {
+  const result = await readProjectMatch(githubCheckout, {
     listAccountProjects: async () => [
       accountProject("gone"),
       accountProject("kept"),

@@ -1,6 +1,6 @@
 import type { Query } from "../navigation/query";
 
-import { readViewerState } from "./selection";
+import { cloudPanels, readViewerState } from "./selection";
 import type { SelectionDefaults, ViewerUrlState } from "./selection";
 
 /**
@@ -30,6 +30,7 @@ export function readBuildAddressState(
   const { state, corrected } = readViewerState(
     query.panel === undefined ? {} : { panel: query.panel },
     defaults,
+    cloudPanels,
   );
   const carried = selectionKeys.some((key) => query[key] !== undefined);
   return { state, corrected: corrected || carried };

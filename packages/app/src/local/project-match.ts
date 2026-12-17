@@ -1,13 +1,14 @@
 import type {
+  LocalCheckout,
   LocalRepository,
   RepositoryIdentity,
 } from "../../../desktop/src/local-bridge";
 import type { Project } from "../api/types";
 
-export type ProjectMatchRepository = Pick<
-  LocalRepository,
-  "origin" | "configPath"
->;
+export interface ProjectMatchRepository {
+  origin: LocalCheckout["origin"];
+  configPath: LocalRepository["configPath"];
+}
 
 function asciiLowercase(value: string): string {
   return value.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
@@ -27,14 +28,14 @@ export function canonicalRepository(origin: RepositoryIdentity): string | null {
 
 /** Whether the checkout's origin and configuration name this project. */
 export function matchesProject(
-  repository: ProjectMatchRepository,
+  checkout: ProjectMatchRepository,
   project: Pick<Project, "repository" | "configPath">,
 ): boolean {
   const canonical =
-    repository.origin === null ? null : canonicalRepository(repository.origin);
+    checkout.origin === null ? null : canonicalRepository(checkout.origin);
   return (
     canonical !== null &&
-    repository.configPath === project.configPath &&
+    checkout.configPath === project.configPath &&
     canonical === asciiLowercase(project.repository)
   );
 }

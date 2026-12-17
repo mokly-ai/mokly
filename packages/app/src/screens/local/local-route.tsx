@@ -24,7 +24,11 @@ import { readQuery } from "../../navigation/query";
 import { usePreviewScheme, useReaderScheme } from "../../theme/scheme";
 import type { ViewerSelection } from "../../viewer/host";
 import { PlaceholderViewer } from "../../viewer/placeholder";
-import { readViewerState, viewerHref } from "../../viewer/selection";
+import {
+  localPanels,
+  readViewerState,
+  viewerHref,
+} from "../../viewer/selection";
 import { NotFoundScreen } from "../app/not-found-screen";
 import { ViewerBody, ViewerMain } from "../viewer/body";
 
@@ -64,7 +68,7 @@ function LocalAddress({
   const search = useAddressSearch();
   const defaults = useMemo(() => ({ scheme, publication: false }), [scheme]);
   const { state, corrected } = useMemo(
-    () => readViewerState(readQuery(search), defaults),
+    () => readViewerState(readQuery(search), defaults, localPanels),
     [search, defaults],
   );
   const change = useCallback(
@@ -74,6 +78,7 @@ function LocalAddress({
           localPath(checkoutId),
           { ...state, selection },
           defaults,
+          localPanels,
           search,
         ),
         true,

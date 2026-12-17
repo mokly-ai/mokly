@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readViewerState, viewerHref } from "../../viewer/selection";
+import {
+  cloudPanels,
+  readViewerState,
+  viewerHref,
+} from "../../viewer/selection";
 import { shareSelection } from "../../viewer/share-selection";
 
 import { defaults } from "./fixtures";
@@ -13,7 +17,11 @@ test("valid entry paths keep their case and share identity", () => {
     "a".repeat(2048),
     "_pages/node_modules/start",
   ]) {
-    const { state, corrected } = readViewerState({ catalogueScreen }, defaults);
+    const { state, corrected } = readViewerState(
+      { catalogueScreen },
+      defaults,
+      cloudPanels,
+    );
     assert.equal(corrected, false, catalogueScreen);
     assert.equal(state.selection.screen, catalogueScreen);
     assert.equal(
@@ -24,7 +32,7 @@ test("valid entry paths keep their case and share identity", () => {
       catalogueScreen,
     );
     const url = new URL(
-      viewerHref("/org/project", state, defaults),
+      viewerHref("/org/project", state, defaults, cloudPanels),
       "https://app.example",
     );
     assert.equal(url.searchParams.get("catalogueScreen"), catalogueScreen);
@@ -58,7 +66,7 @@ test("invalid paths clear their snapshots and preserve other address state", () 
       viewport: "mobile",
       search: "checkout",
     };
-    const { state, corrected } = readViewerState(query, defaults);
+    const { state, corrected } = readViewerState(query, defaults, cloudPanels);
     assert.equal(corrected, true, JSON.stringify(catalogueScreen));
     assert.equal(state.selection.screen, undefined);
     assert.equal(state.selection.snapshotId, undefined);
@@ -73,7 +81,13 @@ test("invalid paths clear their snapshots and preserve other address state", () 
       );
     }
     const url = new URL(
-      viewerHref("/org/project", state, defaults, "?settings=account"),
+      viewerHref(
+        "/org/project",
+        state,
+        defaults,
+        cloudPanels,
+        "?settings=account",
+      ),
       "https://app.example",
     );
     assert.equal(url.searchParams.get("settings"), "account");

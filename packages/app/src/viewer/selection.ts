@@ -11,11 +11,23 @@ import { isScreenPath } from "./screen-path";
 
 /** The overlays a viewer slot opens; an absent value means every one is shut. */
 export type PanelId = "projects" | "switcher" | "history" | "share";
+export type LocalPanelId = "repositories" | "switcher";
+
+export const cloudPanels: readonly PanelId[] = [
+  "projects",
+  "switcher",
+  "history",
+  "share",
+];
+export const localPanels: readonly LocalPanelId[] = [
+  "repositories",
+  "switcher",
+];
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
-export interface ViewerUrlState {
+export interface ViewerUrlState<Panel extends string = PanelId> {
   selection: ViewerSelection;
-  panel?: PanelId;
+  panel?: Panel;
 }
 
 /** What the reader's own preference supplies when the URL names no scheme. */
@@ -32,10 +44,6 @@ export interface SelectionDefaults {
 const views: readonly ViewerView[] = ["all", "changes"];
 const viewports: readonly ViewerViewport[] = ["desktop", "mobile", "both"];
 const schemes: readonly ViewerScheme[] = ["light", "dark"];
-const panels: readonly PanelId[] = ["projects", "switcher", "history", "share"];
-
-/** The panels that can only act on a publication the address resolved. */
-const publicationPanels: readonly PanelId[] = ["share"];
 
 /** The grammar of a package snapshot identity: 64 lowercase hex digits. */
 const snapshotIdentity = /^[0-9a-f]{64}$/;
@@ -46,10 +54,6 @@ const snapshotIdentity = /^[0-9a-f]{64}$/;
  * so an old `variantId` is dropped rather than turned into a guessed path.
  */
 const retiredKeys = ["variantId"] as const;
-
-function needsPublication(panel: PanelId, defaults: SelectionDefaults) {
-  return publicationPanels.includes(panel) && defaults.publication === false;
-}
 
 /** The one value a key carries, or nothing when it is absent or repeated. */
 function single(value: string | string[] | undefined): string | undefined {
@@ -62,6 +66,23 @@ function member<T extends string>(
   value: string | undefined,
 ): T | undefined {
   return allowed.find((candidate) => candidate === value);
+}
+
+/** The panels that can only act on a publication the address resolved. */
+const publicationPanels: readonly string[] = ["share"];
+
+function allowedPanel<Panel extends string>(
+  panels: readonly Panel[],
+  value: string | undefined,
+  defaults: SelectionDefaults,
+): Panel | undefined {
+  if (
+    value !== undefined &&
+    publicationPanels.includes(value) &&
+    defaults.publication === false
+  )
+    return undefined;
+  return member(panels, value);
 }
 
 /**
@@ -118,20 +139,17 @@ function readSnapshot(
  * replace the address. Routed-entry and snapshot membership belong to the
  * package: cloud screen metadata covers only the narrower Share capability.
  */
-export function readViewerState(
+export function readViewerState<Panel extends string>(
   query: Query,
   defaults: SelectionDefaults,
-): { state: ViewerUrlState; corrected: boolean } {
+  panels: readonly Panel[],
+): { state: ViewerUrlState<Panel>; corrected: boolean } {
   const view = member(views, single(query.view)) ?? "all";
   const viewport = member(viewports, single(query.viewport)) ?? "both";
   const scheme = member(schemes, single(query.scheme)) ?? defaults.scheme;
   const search = single(query.search) ?? "";
   const read = readTags(query.tag);
-  const named = member(panels, single(query.panel));
-  const panel =
-    named !== undefined && !needsPublication(named, defaults)
-      ? named
-      : undefined;
+  const panel = allowedPanel(panels, single(query.panel), defaults);
   const namedScreen = single(query.catalogueScreen);
   const screen =
     namedScreen !== undefined && isScreenPath(namedScreen)
@@ -172,10 +190,11 @@ export function readViewerState(
  * the scheme default is their preference, which is theirs rather than a value
  * to write into a link somebody else opens.
  */
-export function viewerHref(
+export function viewerHref<Panel extends string>(
   pathname: string,
-  state: ViewerUrlState,
+  state: ViewerUrlState<NoInfer<Panel>>,
   defaults: SelectionDefaults,
+  panels: readonly Panel[],
   search = "",
 ): string {
   // Each surface edits only the keys it owns when it writes a query over the
@@ -203,7 +222,7 @@ export function viewerHref(
   put("search", selection.search.length === 0 ? undefined : selection.search);
   query.delete("tag");
   for (const tag of selection.tags) query.append("tag", tag);
-  put("panel", state.panel);
+  put("panel", allowedPanel(panels, state.panel, defaults));
   const written = query.toString();
   return written.length > 0 ? `${pathname}?${written}` : pathname;
 }
@@ -271,6 +290,6 @@ export function referenceResolutionHref(
   const carried = carriedQuery(search);
   const rawSearch = carried.length > 0 ? `?${carried}` : "";
   return corrected
-    ? viewerHref(pathname, state, defaults, rawSearch)
+    ? viewerHref(pathname, state, defaults, cloudPanels, rawSearch)
     : pathname + rawSearch;
 }

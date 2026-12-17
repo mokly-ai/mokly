@@ -5,6 +5,7 @@ import { readQuery } from "../../navigation/query";
 import type { ViewerSelection } from "../../viewer/host";
 import {
   carriedQuery,
+  cloudPanels,
   readViewerState,
   referenceResolutionHref,
   viewerHref,
@@ -29,6 +30,7 @@ test("a snapshot names one previous version of its screen", () => {
   const { state, corrected } = readViewerState(
     { catalogueScreen: removed.screen, catalogueSnapshot: removed.snapshotId },
     defaults,
+    cloudPanels,
   );
   assert.equal(state.selection.screen, removed.screen);
   assert.equal(state.selection.snapshotId, removed.snapshotId);
@@ -48,6 +50,7 @@ test("a snapshot that is not one 64-hex identity is corrected away", () => {
     const { state, corrected } = readViewerState(
       { catalogueScreen: removed.screen, catalogueSnapshot },
       defaults,
+      cloudPanels,
     );
     assert.equal(corrected, true, label);
     // The screen the reader named is still theirs; only the value the package
@@ -67,7 +70,7 @@ test("a snapshot without a screen is corrected away", () => {
     },
   ]) {
     const label = JSON.stringify(query);
-    const { state, corrected } = readViewerState(query, defaults);
+    const { state, corrected } = readViewerState(query, defaults, cloudPanels);
     assert.equal(corrected, true, label);
     assert.equal(state.selection.screen, undefined, label);
     assert.equal("snapshotId" in state.selection, false, label);
@@ -82,6 +85,7 @@ test("a snapshot's membership stays the package's", () => {
   const { state, corrected } = readViewerState(
     { catalogueScreen: "start", catalogueSnapshot: unknown },
     defaults,
+    cloudPanels,
   );
   assert.equal(state.selection.snapshotId, unknown);
   assert.equal(corrected, false);
@@ -91,10 +95,14 @@ test("a correction drops the malformed snapshot and keeps everything else", () =
   const search =
     "?settings=account&catalogueScreen=product%2Fbrowse%2Fhome%2Fretired" +
     "&catalogueSnapshot=ABC&viewport=mobile";
-  const { state, corrected } = readViewerState(readQuery(search), defaults);
+  const { state, corrected } = readViewerState(
+    readQuery(search),
+    defaults,
+    cloudPanels,
+  );
   assert.equal(corrected, true);
   assert.equal(
-    viewerHref(path, state, defaults, search),
+    viewerHref(path, state, defaults, cloudPanels, search),
     path +
       "?settings=account&catalogueScreen=product%2Fbrowse%2Fhome%2Fretired&viewport=mobile",
   );
@@ -106,7 +114,12 @@ test("a snapshot is written beside its screen and round-trips", () => {
     snapshotId: removed.snapshotId,
     viewport: "mobile",
   });
-  const written = viewerHref(path, { selection: selected }, defaults);
+  const written = viewerHref(
+    path,
+    { selection: selected },
+    defaults,
+    cloudPanels,
+  );
   assert.equal(
     written,
     path +
@@ -116,6 +129,7 @@ test("a snapshot is written beside its screen and round-trips", () => {
   const read = readViewerState(
     readQuery(new URL(written, "https://app.example.com").search),
     defaults,
+    cloudPanels,
   );
   assert.equal(read.corrected, false);
   assert.deepEqual(read.state.selection, selected);
@@ -130,6 +144,7 @@ test("returning to current content takes the snapshot off the address", () => {
       path,
       { selection: selection({ screen: "start" }) },
       defaults,
+      cloudPanels,
       search,
     ),
     path + "?catalogueScreen=start",
@@ -138,18 +153,22 @@ test("returning to current content takes the snapshot off the address", () => {
 
 test("an old variant link drops its key and invents no entry", () => {
   const search = "?catalogueScreen=notice&variantId=draft&viewport=mobile";
-  const { state, corrected } = readViewerState(readQuery(search), defaults);
+  const { state, corrected } = readViewerState(
+    readQuery(search),
+    defaults,
+    cloudPanels,
+  );
   // Variants are entries with paths of their own, which only the catalogue
   // knows: the parent stays selected and the retired key goes.
   assert.equal(corrected, true);
   assert.equal(state.selection.screen, "notice");
   assert.equal("snapshotId" in state.selection, false);
-  const written = viewerHref(path, state, defaults, search);
+  const written = viewerHref(path, state, defaults, cloudPanels, search);
   assert.equal(written, path + "?catalogueScreen=notice&viewport=mobile");
   assert.doesNotMatch(written, /notice%2Fdraft|variantId/);
 
   for (const query of [{ variantId: "draft" }, { variantId: "" }]) {
-    assert.equal(readViewerState(query, defaults).corrected, true);
+    assert.equal(readViewerState(query, defaults, cloudPanels).corrected, true);
   }
 });
 
@@ -168,7 +187,11 @@ test("a resolution carries the snapshot with its screen", () => {
 test("a resolution corrects an old variant key away", () => {
   const search =
     "?branch=main&catalogueScreen=notice&variantId=draft&settings=project-keys";
-  const { state, corrected } = readViewerState(readQuery(search), defaults);
+  const { state, corrected } = readViewerState(
+    readQuery(search),
+    defaults,
+    cloudPanels,
+  );
   assert.equal(corrected, true);
   assert.equal(
     referenceResolutionHref(

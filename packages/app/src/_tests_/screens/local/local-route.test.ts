@@ -110,6 +110,54 @@ test("a checkout that disappeared before open shows not-found", async (t) => {
   assert.equal(open.mock.callCount(), 1);
 });
 
+async function mountWithPanel(t: TestContext, panel: string) {
+  page(t, `${local}?panel=${panel}`, localBridge().bridge);
+  await import("../../../navigation/address");
+  const replace = t.mock.method(window.history, "replaceState");
+  await mount();
+  return replace;
+}
+
+async function visitPanel(panel: string) {
+  await act(async () => {
+    window.history.pushState(
+      window.history.state,
+      "",
+      `${local}?panel=${panel}`,
+    );
+  });
+}
+
+test("the local route keeps Repositories and Switcher without a correction", async (t) => {
+  const replace = await mountWithPanel(t, "repositories");
+  assert.equal(window.location.search, "?panel=repositories");
+  assert.equal(replace.mock.callCount(), 0);
+
+  await visitPanel("switcher");
+  assert.equal(window.location.search, "?panel=switcher");
+  assert.equal(replace.mock.callCount(), 0);
+});
+
+test("the local route corrects Projects, History, and Share by replacing the address", async (t) => {
+  const replace = await mountWithPanel(t, "projects");
+  assert.equal(window.location.search, "", "projects");
+  assert.deepEqual(
+    replace.mock.calls.map(({ arguments: args }) => args[2]),
+    [local],
+  );
+
+  for (const panel of ["history", "share"]) {
+    replace.mock.resetCalls();
+    await visitPanel(panel);
+    assert.equal(window.location.search, "", panel);
+    assert.deepEqual(
+      replace.mock.calls.map(({ arguments: args }) => args[2]),
+      [local],
+      panel,
+    );
+  }
+});
+
 test("the route opens once without an API read and mounts a new viewer for a new Serve origin", async (t) => {
   const open = t.mock.fn(async (_id: string): Promise<HostState> => ({
     state: "starting",

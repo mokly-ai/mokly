@@ -55,16 +55,17 @@ whose folder does not exist.
 
 ## Repository Origin
 
-The bridge gives each repository its `origin`: the host, owner and name of its
-`origin` remote, or null. The main process runs
-`git remote get-url -- origin` in the folder of the main worktree, with the
-same Git launcher as the other reads. Every checkout of the repository uses
-that one read, because all worktrees share the remotes of the repository. The
-shell reads the origin once for each repository in each `repositories()`
-answer and in the `added` answer of `addRepository()`. The host start does not
-read it.
+The bridge gives each checkout its `origin`: the host, owner and name of the
+`origin` remote of that checkout, or null. The main process runs
+`git remote get-url -- origin` in the folder of each checkout, with the same
+Git launcher as the other reads. Git reads settings for each worktree, so a
+linked checkout can have its own `origin`, for example through
+`config.worktree` with `extensions.worktreeConfig`. The reads of the checkouts
+of one repository start together. The shell reads the origin of each checkout
+in each `repositories()` answer and in the `added` answer of
+`addRepository()`. The host start does not read it.
 
-- Git status 2, which means that the repository has no `origin` remote, gives
+- Git status 2, which means that the checkout has no `origin` remote, gives
   null with no diagnostic.
 - Another failure, or an output that is not exactly one line, gives null and
   the diagnostic `GIT_ORIGIN_READ_FAILED`.
@@ -162,20 +163,19 @@ uses the IPC channel `desktop-local:{method}`, such as
 `desktop-local:host-state`.
 
 - `repositories()` gives the home folder and the repositories. Each
-  repository holds its folder, name, configuration path,
-  [origin](#repository-origin) and checkouts. Each
-  checkout holds its ID, folder, branch and host state. A failed read gives
-  no repository.
+  repository holds its folder, name, configuration path and checkouts. Each
+  checkout holds its ID, folder, branch, [origin](#repository-origin) and host
+  state. A failed read gives no repository.
 - `chooseFolder()` opens the folder dialog. It gives `cancelled`,
   `not-repository`, or `read` with the main worktree, the name and the
   configurations.
 - `readFolder(folder)` reads a folder that the reader chose in this app run,
   or the folder of an added repository. Another folder gives
   `invalid-arguments`.
-- `addRepository(folder, configPath)` gives `added` with the repository, its
-  origin included, and the ID of the chosen folder's checkout, or
-  `configuration-missing` with the current configurations. It can also give
-  `not-repository` or `invalid-arguments`.
+- `addRepository(folder, configPath)` gives `added` with the repository, the
+  origin of each checkout included, and the ID of the chosen folder's
+  checkout, or `configuration-missing` with the current configurations. It can
+  also give `not-repository` or `invalid-arguments`.
 - `open(checkoutId)` shares a start in progress. It gives the state of a host
   whose process runs and whose stop has not begun. In every other case, it
   waits for the old process to close, checks the CLI again and starts the

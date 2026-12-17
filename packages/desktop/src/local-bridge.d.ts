@@ -18,6 +18,7 @@ export interface LocalCheckout {
   id: string;
   folder: string;
   branch: string | null;
+  origin: RepositoryIdentity | null;
   host: HostState;
 }
 
@@ -31,7 +32,6 @@ export interface LocalRepository {
   folder: string;
   name: string;
   configPath: string;
-  origin: RepositoryIdentity | null;
   checkouts: LocalCheckout[];
 }
 

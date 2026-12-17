@@ -1,4 +1,5 @@
 import type { Button as PackageButton } from "@firna/ui/button";
+import { createElement } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
@@ -30,16 +31,18 @@ export interface DrawnButton {
   onPress?: () => void;
 }
 
-/** Every Button drawn and every route pushed since the last `forget()`. */
+/** The buttons, route pushes, and workspace slot renders since `forget()`. */
 export const seen = {
   buttons: [] as DrawnButton[],
   pushed: [] as string[],
+  slots: 0,
 };
 
 /** Start again before the next render. */
 export function forget(): void {
   seen.buttons.length = 0;
   seen.pushed.length = 0;
+  seen.slots = 0;
 }
 
 /**
@@ -66,4 +69,10 @@ export function Button(props: {
 /** Expo Router's hook, reduced to the one operation `follow()` uses. */
 export function useRouter(): { push: (href: string) => void } {
   return { push: (href) => void seen.pushed.push(href) };
+}
+
+/** A child route the layout permits the router to render. */
+export function Slot() {
+  seen.slots += 1;
+  return createElement("p", null, "Workspace child");
 }

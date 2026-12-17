@@ -66,18 +66,19 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     folder: "/git/main",
     name: "main",
     configPath: "mokly.config.json",
-    origin: { host: "github.com", owner: "Owner", name: "Project" },
     checkouts: [
       {
         id: "2d6cbe8765c6bb02",
         folder: "/git/main",
         branch: "main",
+        origin: { host: "github.com", owner: "Owner", name: "Project" },
         host: { state: "starting" },
       },
       {
         id: "175e25e48e15c2b1",
         folder: "/git/linked",
         branch: null,
+        origin: { host: "github.com", owner: "Owner", name: "Project" },
         host: { state: "stopped" },
       },
     ],
@@ -122,8 +123,11 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
   );
   assert.deepEqual(fixture.gitCalls, [
     ["/git/main", ["remote", "get-url", "--", "origin"]],
+    ["/git/linked", ["remote", "get-url", "--", "origin"]],
     ["/git/main", ["remote", "get-url", "--", "origin"]],
+    ["/git/linked", ["remote", "get-url", "--", "origin"]],
     ["/git/main", ["remote", "get-url", "--", "origin"]],
+    ["/git/linked", ["remote", "get-url", "--", "origin"]],
   ]);
 });
 
@@ -151,7 +155,10 @@ test("the bridge warns with a safe code when Git fails or returns more than one 
       configPath: "mokly.config.json",
     });
     assert.deepEqual(await fixture.invoke("repositories"), noOriginAnswer());
-    assert.deepEqual(fixture.warnings, [{ code: "GIT_ORIGIN_READ_FAILED" }]);
+    assert.deepEqual(fixture.warnings, [
+      { code: "GIT_ORIGIN_READ_FAILED" },
+      { code: "GIT_ORIGIN_READ_FAILED" },
+    ]);
   }
 });
 
@@ -163,18 +170,19 @@ function noOriginAnswer() {
         folder: "/git/main",
         name: "main",
         configPath: "mokly.config.json",
-        origin: null,
         checkouts: [
           {
             id: mainId,
             folder: "/git/main",
             branch: "main",
+            origin: null,
             host: { state: "starting" },
           },
           {
             id: linkedId,
             folder: "/git/linked",
             branch: null,
+            origin: null,
             host: { state: "stopped" },
           },
         ],
