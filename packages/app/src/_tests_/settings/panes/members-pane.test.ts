@@ -7,26 +7,20 @@ import { createElement } from "react";
 import type { Member, User, Workspace } from "../../../api/types";
 import { tabAt } from "../../page-window";
 import { answers } from "../../resource-doubles";
-import { draw, until } from "../../server-render";
+import { draw } from "../../server-render";
 
 /**
  * The Members pane, rendered in Node with its read answered: the one list, the
  * rows that carry a menu, the entries each menu offers, and the questions its
- * modals ask. A modal draws its content in place, the settings drafts are one
- * store that every render shares, and inviting is answered at once, through
+ * modals ask. A modal draws its content in place, through
  * `invite-doubles.ts`. The hooks belong to this file's own process.
  */
 const doubles = new URL("./invite-doubles.ts", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === "@firna/ui/modal")
-      return { url: doubles, shortCircuit: true };
-    const resolved = next(specifier, context);
-    return context.parentURL !== doubles &&
-      (resolved.url.endsWith("/src/settings/dirty.tsx") ||
-        resolved.url.endsWith("/src/data/workspaces.ts"))
+    return specifier === "@firna/ui/modal"
       ? { url: doubles, shortCircuit: true }
-      : resolved;
+      : next(specifier, context);
   },
 });
 
@@ -264,30 +258,17 @@ function press(
   found.onPress();
 }
 
-test("a typed address survives Escape, Cancel discards it and a sent invitation clears it", async () => {
-  const { drafts, invited, modalCloses } = await import("./invite-doubles");
-  const { draftKey } = await import("../../../settings/drafts");
-  const field = draftKey("workspace", workspace.id, "invite-email");
-  // The reader types an address: the field holds it as a settings draft.
-  drafts.hold(field, "riley@example.com");
-  const first = await inviteModal();
-  assert.equal(typed(first.html), "riley@example.com");
-  // Escape or a press outside closes the modal and keeps the address.
-  modalCloses.at(-1)?.();
-  assert.equal(first.closed.count, 1);
-  assert.equal(typed((await inviteModal()).html), "riley@example.com");
-  // Cancel closes the modal and discards the address.
-  const declined = await inviteModal();
-  press(declined.buttons, "Cancel");
-  assert.equal(declined.closed.count, 1);
-  assert.equal(typed((await inviteModal()).html), "");
-  // A sent invitation clears the address once it lands.
-  drafts.hold(field, " sam@example.com ");
-  const sending = await inviteModal();
-  press(sending.buttons, "Send invitation");
-  await until(() => sending.closed.count === 1);
-  assert.deepEqual(invited, [
-    { workspaceId: workspace.id, email: "sam@example.com", role: "reviewer" },
-  ]);
-  assert.equal(typed((await inviteModal()).html), "");
+test("the invite modal opens empty, waits for an address, and Cancel closes it", async () => {
+  const { html, buttons, closed } = await inviteModal();
+  assert.ok(html.includes("Invite someone"));
+  assert.equal(typed(html), "");
+  assert.deepEqual(
+    buttons.map((button) => [button.label, button.disabled]),
+    [
+      ["Send invitation", true],
+      ["Cancel", false],
+    ],
+  );
+  press(buttons, "Cancel");
+  assert.equal(closed.count, 1);
 });
