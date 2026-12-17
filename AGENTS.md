@@ -160,6 +160,16 @@ skill at that moment instead of guessing the rule.
   (`docs/protocol/cloud/auth-sessions-server.md#magic-links`).
 - Every merge to `main` is public. A sensitive backend feature goes to the
   private `mokly-ai/mokly-cloud`, never to this repository.
+- A change often needs work in both repositories. Before you plan or make a
+  change, find what it needs in this repository and in the private
+  `mokly-ai/mokly-cloud`. Check the private consumers of each public crate,
+  package, contract, and page that the change touches, and the private half of
+  a cloud feature. Open a pull request in each repository that needs a change.
+  Each pull request gets its own workspace, so open the private pull request
+  from a new workspace of `mokly-ai/mokly-cloud`, nested under the current
+  workspace. The public pull request merges first, and the private pull
+  request moves the pin past it. When you cannot reach the other repository,
+  name the change that it needs in the final report.
 - The follow-up items of both repositories live under `plans/follow-ups/` of
   the private `mokly-ai/mokly-cloud`. Each item names the repository that
   holds each path that it changes. An older item can name no repository. For

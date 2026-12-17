@@ -30,10 +30,10 @@ preserves byte for byte.
   and between 700px and 90dvh tall, with the page beneath inert.
 - A confirmation that interrupts a row or a field renders as a modal over the
   pane: the visibility change, the project deletion, a key revoke, a member
-  removal. The reader is answering a question about one subject, so the
-  question is drawn over that subject rather than displacing the list around
-  it. The dialog beneath stays open and inert, one confirmation modal is open
-  at a time, and a modal opens no layer of its own.
+  removal, an invitation revoke. The reader is answering a question about one
+  subject, so the question is drawn over that subject rather than displacing
+  the list around it. The dialog beneath stays open and inert, one
+  confirmation modal is open at a time, and a modal opens no layer of its own.
 - A secret a write returns once is revealed in the modal that made it rather
   than in a section of the pane beneath, because the value exists for a single
   render and a modal has to be dismissed rather than scrolled past. Only its
@@ -112,7 +112,7 @@ preserves byte for byte.
 | You       | `agents`           | The member's own Claude login                                                                |
 | Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
 | Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
-| Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
+| Workspace | `members`          | People and pending invitations in one list, Invite, a three-dot row menu, modal forms        |
 | Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
 | Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
 | Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds, Delete project |
@@ -133,6 +133,8 @@ assistive technology tells the two Agents panes apart.
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
+The `members` pane's list, row menus and modals follow the rules in
+[Members](./settings-mockups.md#members).
 
 Every signed-in reader sees the You section's key and app panes.
 [API keys](./api-keys.md#panes) defines the two key panes. The
@@ -151,7 +153,7 @@ panes without destructive or credential actions. The `billing` pane is shown
 to owners and admins only, and only owners see its Upgrade
 to Team and Manage billing actions; members and reviewers read the plan name
 as a fact on the Workspace pane instead. Its states, the Checkout return
-and the seat consequence the invite form shows on Team are defined
+and the seat consequence the invite modal shows on Team are defined
 in [Billing](./billing.md). Roles are defined in
 [Product accounts and roles](./product-accounts-and-roles.md#roles-and-settings).
 Workspace panes appear only when the settings scope resolved an authorized

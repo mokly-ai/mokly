@@ -1190,14 +1190,6 @@
     "slug": "error"
   },
   {
-    "oldId": "settings-members-identity",
-    "path": "product/settings/members/identity",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/members/index.mockup.tsx",
-    "parent": "product/settings/members",
-    "slug": "identity"
-  },
-  {
     "oldId": "settings-members-remove",
     "path": "product/settings/members/remove",
     "kind": "screen",

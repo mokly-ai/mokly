@@ -122,19 +122,18 @@ generator emits; only the content differs.
   the empty state is the untouched form, so the two states stay distinct.
   Email-sent pages carry only the submitted address, without claiming an
   authenticated identity or an existing workspace.
-- In the members pane, Cal and Alex have accepted membership and Sam has a
-  pending invitation. The no-pending-invitations state shows the pane without
-  one. Never show the same address as both active and pending. The invite form
-  and the selected member's role are inline parts of the same pane; the removal
-  confirmation is a modal screen of its own beside the pane. Pending role updates keep that
-  member's name visible. While Send invitation runs, the form holds
+- In the members pane, Cal reads the pane as its owner, Cal and Alex have
+  accepted membership and Sam has a pending invitation, all in one list. The
+  empty state shows Cal alone. Never show the same address as both active and
+  pending. Alex, `membership.managed`, is the person whose row menu, role modal
+  and removal confirmation the screens draw; each modal is its own screen over
+  the list. While Send invitation runs, the invite modal holds
   `membership.inviting`, an address neither active nor pending; while Save
-  role runs, Sam's role reads `membership.askedRole`, Member, the role the
+  role runs, Alex's role reads `membership.askedRole`, Member, the role the
   reader chose.
-- `unnamedMember` has set no name, so they are listed and managed by their
-  address. It is deliberately longer than the panel's column, because short
-  names hide what a real identity costs the layout; the members pane's
-  identity variant manages them.
+- `unnamedMember` has set no name, so the list shows their address alone. It is
+  deliberately long, because short names hide what a real identity costs the
+  layout.
 - `placeholders` are what an untouched field shows: the account's own name,
   copied from the running product, and the shape of the repository the CLI form
   asks for, which the product writes when it draws that form. A field the

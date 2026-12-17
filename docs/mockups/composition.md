@@ -86,7 +86,7 @@ section, `preview-password`, with its empty state, its refused password and
 its failure as variants and its write as a screen beside it, the populated
 workspace and repository forms while their address suggestions load,
 Create workspace's write, the workspace and project address editors,
-`product/settings/project/visibility`, `product/settings/members/identity`,
+`product/settings/project/visibility`, the Members pane's row menu and modals,
 the install step's member, reviewer and connect drawings, its write and its
 suspension while its link is read or after that read failed, in the
 `product/account/install-app` folder, the repository step's open select, its

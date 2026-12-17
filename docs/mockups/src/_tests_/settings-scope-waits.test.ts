@@ -64,7 +64,7 @@ test("the settings index waits with every section and pane an owner sees", () =>
   }
 });
 
-test("a pane asked for by its address waits with the scope's text as bars", () => {
+test("a pane asked for by its address draws its own wait and names the scope read once", () => {
   const id = "product/settings/members/scope-loading";
   for (const viewport of viewports) {
     const where = id + " " + viewport;
@@ -76,46 +76,27 @@ test("a pane asked for by its address waits with the scope's text as bars", () =
       where,
     );
     const held = waitRegion(page, where);
-    // The pane draws its own wait: the same rows, controls and field as while
-    // it reads its members.
+    // The pane draws its own wait: the same heading, row and controls as
+    // while it reads its members.
     const own = waitRegion(
       drawnPage("product/settings/members/loading", viewport),
       where,
     );
-    assert.equal(placeholderRows(held).length, 2, where);
+    assert.equal(placeholderRows(held).length, 1, where);
     assert.equal(
       placeholderRows(held).length,
       placeholderRows(own).length,
       where,
     );
-    assert.deepEqual(
-      buttonsIn(held).map(label),
-      ["Manage", "Send invitation"],
-      where,
-    );
+    assert.deepEqual(buttonsIn(held).map(label), ["Invite"], where);
     assert.deepEqual(
       buttonsIn(held).map(label),
       buttonsIn(own).map(label),
       where,
     );
-    assert.equal(byClass(held, "fo-wait-input").length, 1, where);
-    // The scope supplies the workspace's name, so each heading that names it
-    // keeps its known words beside a bar and waits hidden from assistive
-    // technology, like every placeholder.
-    assert.deepEqual(
-      elements(held, (element) => element.tagName === "h2").map((title) => [
-        label(title),
-        attribute(title, "aria-hidden"),
-        byClass(title, "fo-wait-text").length,
-      ]),
-      [
-        ["People in", "true", 1],
-        ["Invitations", undefined, 0],
-        ["Invite to", "true", 1],
-      ],
-      where,
-    );
-    assert.deepEqual(sectionHeadings(held), ["", "Invitations", ""], where);
+    assert.equal(byClass(held, "fo-wait-control").length, 1, where);
+    // The heading names no scope text, so it stays as it is.
+    assert.deepEqual(sectionHeadings(held), ["People"], where);
     assert.ok(!label(held).includes("Mokly"), where + " shows the workspace");
   }
   // The rail draws the sections that the address's scope gives an owner, with

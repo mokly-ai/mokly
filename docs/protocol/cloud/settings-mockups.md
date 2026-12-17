@@ -23,8 +23,7 @@ own entry, so no state is asked to mean two things. It is a variant of its pane
 while the pane stays within four variants, and otherwise a screen beside the
 pane in the pane's folder: `product/settings/project/visibility` is the visibility
 confirmation in flight over the pane, a write apart from the name's,
-`product/settings/members/identity` manages someone whose only name is their email
-address, and `product/settings/workspace/suspended` and
+and `product/settings/workspace/suspended` and
 `product/settings/workspace/absent` are the GitHub accounts fact's own two
 situations. The GitHub accounts pane, `product/settings/github`, has three such
 situations: `product/settings/github/suspended` draws a suspended account with
@@ -89,6 +88,51 @@ page says **No GitHub accounts yet**, with **Add
 GitHub account** for owners and admins. The pane's three state variants and its
 four single situations do not fit four variants, so the suspended, member,
 menu and adding drawings are screens beside the pane.
+
+## Members
+
+The Members pane lists everyone in the workspace, then each pending
+invitation, in one list under the heading **People**. **Invite** sits in that
+heading. A row shows the avatar, the name over the email address, the role as
+muted text, and the row's three-dot menu. A person with no name set, and an
+invitation, show the address alone. A name or an address stays on one line
+and ends in an ellipsis where the row is too narrow, so it never breaks
+mid-word. The reader's own row carries a **You** badge, and an invitation
+carries an **Invited** badge. On a phone the role goes under the name and the
+address, so that the address keeps the row's width beside its badge. A
+workspace with only its reader shows the reader's row and **Invite**, with no
+other text. While the list is read, the heading stays, **Invite** waits
+disabled, and one placeholder row stands for the list.
+
+A person's menu offers **Change role…** and **Remove from workspace…**. An
+invitation's menu offers **Revoke invitation**. A menu offers no entry that
+the API always refuses: the row of the only owner has no
+**Remove from workspace…**, and an admin reader gets no menu on an owner's
+row, because only owners manage owners. An owner's row has no
+**Change role…**, because the role choice offers no Owner. A row with no entry
+keeps the empty place of the trigger.
+
+**Invite** opens the modal **Invite someone**, with **Email**, **Role**,
+**Send invitation** and **Cancel**. On Team it names the seat that the chosen
+role adds and its monthly price, as [Seats](./billing.md#seats) requires.
+**Change role…** opens **Change {name}’s role**, with **Role**, **Save role**
+and **Cancel**. **Role** is a segmented choice of Reviewer, Member and Admin.
+One line under it says what the chosen role can do: Reviewer "Opens and reads
+the workspace’s projects.", Member "Opens projects and creates new ones." and
+Admin "Manages projects, people and invitations." **Remove from workspace…** asks
+**Remove {name}?**, says "{name} loses access to this workspace’s projects.",
+and offers **Remove {name}** and **Keep access**. **Revoke invitation** asks
+**Revoke the invitation to {email}?**, says "The link in the invitation email
+stops working.", and offers **Revoke invitation** and **Keep invitation**.
+While a modal's write runs, its control is busy with **Sending…**,
+**Saving…**, **Removing…** or **Revoking…**, and its fields and its other
+control wait disabled.
+
+Decision: one list, with each change made in a modal that the heading or the
+row's menu opens. Rejected: a role form that opens under the row, a role
+select in each row that saves at once, and a page for each person inside the
+pane. A modal keeps the list in place and asks before each write, as the
+other settings rows do.
 
 ## API Keys And Signed-in Apps
 

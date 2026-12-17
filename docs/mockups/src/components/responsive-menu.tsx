@@ -39,13 +39,15 @@ export interface RowMenuContent {
 
 /**
  * Where the live portal places the surface for an end-aligned menu: below the
- * trigger by the package's 6px gutter, its end edge on the trigger's.
+ * trigger by the package's 6px gutter, its end edge on the trigger's, at the
+ * row menus' one width, which holds the longest entry, Remove from
+ * workspace…, on one line.
  */
 const popoverPlacement: ViewStyle = {
   top: "100%",
   right: 0,
   marginTop: 6,
-  minWidth: 200,
+  minWidth: 240,
 };
 
 /**

@@ -157,27 +157,31 @@ for (const viewport of productViewports)
     );
 
     test(
-      "member management preserves the selected identity: " + label,
+      "member management keeps each person's actions on their row: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("product/settings/members"));
         await expect(page.getByText("sam@example.com")).toBeVisible();
         await expect(
-          page.getByRole("heading", { name: "Manage Sam" }),
+          page.getByRole("heading", { name: "People", exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("link", { name: "Remove Sam", exact: true }),
+          page.getByRole("link", { name: "Invite", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Actions for Alex", exact: true }),
         ).toBeVisible();
         await page.goto(url("product/settings/members/remove"));
         await expect(
-          page.getByText("Remove Sam?", { exact: true }),
+          page.getByText("Remove Alex?", { exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Remove Sam", exact: true }),
+          page.getByRole("button", { name: "Remove Alex", exact: true }),
         ).toBeEnabled();
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
         await page.goto(url("product/settings/members/empty"));
-        await expect(page.getByText("No pending invitations.")).toBeVisible();
+        await expect(page.getByText("cal@example.com")).toBeVisible();
+        await expect(page.getByText("sam@example.com")).toHaveCount(0);
         await page.goto(url("product/settings/members/loading"));
         await expect(page.locator("[aria-busy=true]").first()).toBeVisible();
         await page.goto(url("product/settings/members/error"));

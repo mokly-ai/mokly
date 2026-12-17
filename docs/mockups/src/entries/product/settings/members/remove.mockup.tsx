@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Remove a member",
   description:
-    "Remove a member — the question asked over the person it concerns. Static controls depict the documented action; no live writes occur.",
+    "Remove a member — the question that Remove from workspace… asks over the list. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
