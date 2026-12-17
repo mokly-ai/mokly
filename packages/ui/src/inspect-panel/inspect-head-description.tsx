@@ -7,12 +7,15 @@
  * The line and the description are different elements, each with its own
  * key, so the description mounts as a new element when it replaces the line.
  * The line then leaves the page, and the host's content ref can move focus
- * to the description.
+ * to the description. A description of more than three lines folds, as
+ * `inspect-description-text.tsx` says.
  */
 
 import type { Ref, RefCallback } from "react";
 
 import { TextButton } from "../text-button/text-button.js";
+
+import { InspectDescriptionText } from "./inspect-description-text.js";
 
 /** The state of the entry's text while its detail has not arrived. */
 export type InspectHeadPending = "failed" | "loading";
@@ -62,13 +65,10 @@ export function InspectHeadDescription({
     );
   if (!description) return null;
   return (
-    <p
-      className="mbk-inspect-description mbk-reset"
+    <InspectDescriptionText
+      contentRef={contentRef}
+      description={description}
       key="description"
-      ref={contentRef}
-      tabIndex={contentRef === undefined ? undefined : -1}
-    >
-      {description}
-    </p>
+    />
   );
 }

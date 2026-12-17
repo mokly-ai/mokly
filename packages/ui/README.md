@@ -251,7 +251,11 @@ goes: `Loading description…` as a status that `focusRef` receives, or after a
 failed load `Description couldn’t be loaded.` as an alert, with Try again,
 which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
 text shows, `contentRef` receives the description, or the title of an entry
-without one, so that the host can focus it after Try again.
+without one, so that the host can focus it after Try again. A description of
+more than three lines shows its first three, which fade out, with a down
+arrow, Show more, that unfolds the rest and then folds it again as Show less.
+The head measures the text in the browser at each change of its size, so a
+static render shows the whole text.
 `InspectVariants` draws the list of an entry's variants. Its rows are links,
 or buttons where the host handles the choice. `MetadataPath` draws a path in
 a code chip whose folder segments are breadcrumbs: a link to
@@ -958,7 +962,9 @@ override the desktop layout rules.
   Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
   — `InspectHead`, the title, tag, status, and description. The component in
-  `inspect-head-description.tsx` shows the description or its load status.
+  `inspect-head-description.tsx` shows the description or its load status,
+  and the component in `inspect-description-text.tsx` folds a long
+  description to three lines.
 - [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
   — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)

@@ -89,6 +89,49 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
   text-wrap: pretty;
 }
 
+/* A description of more than three lines folds to its first three, whose
+   last line fades out, with a down arrow centred under them. The open
+   description shows whole, and its arrow points up. The fold's height is
+   three of the description's 1.5 lines. */
+.mbk-inspect-description-text {
+  display: grid;
+}
+
+.mbk-inspect-description[data-folded] {
+  max-height: 4.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black calc(100% - 1.5em), transparent);
+}
+
+.mbk-inspect-description-toggle {
+  display: flex;
+  justify-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 18px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cv-text-muted);
+  cursor: pointer;
+}
+
+.mbk-inspect-description-toggle:hover {
+  background: var(--chrome-hover);
+  color: var(--cv-text);
+}
+
+.mbk-inspect-description-toggle > svg {
+  transition: transform 120ms ease;
+}
+
+.mbk-inspect-description-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
 /* Until the entry's detail arrives, the description's place holds its
    state: a quiet status line while it loads, and after a failed load the
    failure, with Try again on its own line. */
