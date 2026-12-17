@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one. The [local screens](#local-screens) source is not built. Milestone 6 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) builds it.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`

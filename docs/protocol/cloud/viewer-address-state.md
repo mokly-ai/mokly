@@ -1,7 +1,5 @@
 # Viewer Address State
 
-Status: The [local route](#local-route) is not built. Milestone 6 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) builds it.
-
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 immutable publication addresses, reference alias resolution, URL round trips,
