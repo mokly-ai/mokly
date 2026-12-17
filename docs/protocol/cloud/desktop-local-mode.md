@@ -24,11 +24,12 @@ A pick of each folder by hand, and a watch of the folders of other tools, were
 rejected.
 
 Reading a folder runs no program that the folder holds or that its Git
-settings name. It reads the repository of that folder only, also when the app
-inherits the Git variables of another repository. Decision: only opening a
-checkout runs its code, because a reader can pick a folder of unknown origin,
-such as an extracted archive. A rule that picking a folder trusts it was
-rejected for that reason.
+settings name. It reads the repository of that folder only. No variable that
+the app inherits changes what a read finds, except the variables that locate
+the reader's own Git settings files. Decision: only opening a checkout runs
+its code, because a reader can pick a folder of unknown origin, such as an
+extracted archive. A rule that picking a folder trusts it was rejected for
+that reason.
 
 The app finds the configurations of a repository with `git ls-files`. With one
 configuration, the app uses it. With more than one, the reader picks one in the

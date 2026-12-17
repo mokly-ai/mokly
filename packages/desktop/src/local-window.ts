@@ -1,6 +1,7 @@
 import type { BrowserWindow } from "electron";
 
 import type { createHostSupervisor } from "./host-supervisor.js";
+import type { LocalChannel } from "./local-bridge.js";
 import { isCheckoutId } from "./local-ipc.js";
 import { isDesktopAddress } from "./origin.js";
 
@@ -34,7 +35,11 @@ export function wireLocalWindow(
     const url = URL.parse(contents.getURL());
     if (url && isDesktopAddress(url)) {
       try {
-        contents.send("desktop-local:host-state", id, state);
+        contents.send(
+          "desktop-local:host-state" satisfies LocalChannel<"host-state">,
+          id,
+          state,
+        );
       } catch (error) {
         warn(error);
       }

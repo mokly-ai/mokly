@@ -1,7 +1,11 @@
 # Local Mode
 
-This is the local mode guide for the [Desktop package](./README.md). Local
-mode shows the live screens of a checkout on the reader's computer.
+This is the local mode guide for the [Desktop package](./README.md). For
+local mode, the shell keeps the repositories that the reader adds, reads their
+checkouts and configurations with Git, starts and stops one `mokly host` for
+each opened checkout, and gives the page the `window.moklyDesktop` bridge.
+[Desktop application](../../docs/protocol/cloud/desktop-app.md#local-mode)
+says what local mode shows.
 [Desktop local mode](../../docs/protocol/cloud/desktop-local-mode.md) holds
 its rules.
 [Desktop bundle](../../docs/protocol/cloud/desktop-bundle.md#local-mode)
@@ -20,17 +24,31 @@ file holds keeps its configuration path.
 
 The shell reads checkouts and configurations with Git. Each read runs the
 first executable `git` file in an absolute folder of the login `PATH`, never a
-program of the picked folder. The read gets only the absolute folders of that
-`PATH`. It loses the Git variables that point to another repository, such as
-`GIT_DIR` and `GIT_WORK_TREE`, as the list of
-[`system_command.rs`](../../crates/mokly-git/src/system_command.rs) gives
-them. It runs with `core.fsmonitor=false`, `GIT_NO_LAZY_FETCH=1` and
-`GIT_ALLOW_PROTOCOL=:`, so no monitor hook, no lazy fetch and no transport
-runs. So reading a folder starts no program of that folder.
+program of the picked folder. Each read gets only these environment
+variables:
+
+- `PATH`, with the absolute folders of the login `PATH`.
+- `LC_ALL=C`, `GIT_NO_LAZY_FETCH=1` and `GIT_ALLOW_PROTOCOL=:`.
+- `HOME`, `XDG_CONFIG_HOME`, `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` of
+  the app, each only when its value is an absolute path.
+- `GIT_CONFIG_NOSYSTEM` of the app, unchanged.
+- `LD_LIBRARY_PATH` of the app with its absolute folders only, split on colons
+  and semicolons as the Linux loader does. A value with no absolute folder is
+  left out.
+
+The read also runs with `core.fsmonitor=false`. So no monitor hook, no lazy
+fetch and no transport runs, and reading a folder starts no program of that
+folder.
 
 `git worktree list --porcelain -z` gives the main worktree and the checkouts.
 Git before 2.36 rejects `-z`, so the shell then reads the list without `-z`.
-With that Git, a worktree folder whose path holds a line feed does not show.
+It then reads `git rev-parse --git-common-dir` in the same folder, takes the
+real path of that folder, and removes a final `.git` folder name. The result
+replaces the folder of the main worktree, as Git itself computes it, so the
+main worktree is exact also when its path holds a line feed. When the real
+path cannot be read, the first row stays as Git gave it. With that Git, a
+linked worktree whose path holds a line feed can show at a wrong folder, or
+not show.
 `git ls-files` gives the `mokly.config.json` files of the chosen worktree, the
 shallowest path first. The checkout list leaves out a bare entry and an entry
 whose folder does not exist.
@@ -38,8 +56,11 @@ whose folder does not exist.
 ## Login Shell PATH
 
 The shell reads the `PATH` of the login shell once in each app run, at its
-first use. It runs the login shell detached from the terminal, and reads the
-`PATH` between two random markers. A marked value with no absolute folder,
+first use. It starts the login shell detached from the terminal, in the
+login convention: the `argv0` is `-` and the base name of the shell, such as
+`-zsh`, and the arguments are `-i`, `-c` and one command. That command runs
+`/bin/sh` with a script that prints the `PATH` between two random markers, so
+the read does not depend on the syntax of the login shell. A marked value with no absolute folder,
 such as an empty value, `.` or the literal `$PATH`, counts as missing. When
 the login shell fails, gives no `PATH` within 10 seconds, or gives a `PATH`
 with no absolute folder, the shell warns `LOGIN_PATH_UNAVAILABLE` and uses its
@@ -107,7 +128,10 @@ The preload script gives `window.moklyDesktop` to the main frame on
 call from another frame. [`src/local-bridge.d.ts`](./src/local-bridge.d.ts)
 declares the bridge and its result types for the app. Each method gives a
 value, not a thrown error. A failed operation gives a fallback value, such as
-`unavailable` or null, and the main process logs a diagnostic.
+`unavailable` or null, and the main process logs a diagnostic. Each method
+uses the IPC channel `desktop-local:{method}`, such as
+`desktop-local:readFolder`, and the host states come on
+`desktop-local:host-state`.
 
 - `repositories()` gives the home folder and the repositories. Each
   repository holds its folder, name, configuration path and checkouts. Each

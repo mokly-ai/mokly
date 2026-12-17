@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { realpath, stat } from "node:fs/promises";
-import { basename, isAbsolute } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 
 import { createGitCommand } from "./git-command.js";
 import { missingFile, type StoredRepository } from "./repository-store.js";
@@ -82,6 +82,25 @@ function configurations(output: string): string[] {
 export function createGitReader(dependencies: GitDependencies) {
   const { run, directory, warn } = dependencies;
 
+  async function legacyWorktrees(folder: string): Promise<Worktree[]> {
+    const rows = worktrees(await run(folder, worktreeArgs), "\n");
+    const [main] = rows;
+    if (!main) return rows;
+    try {
+      const common = (
+        await run(folder, ["rev-parse", "--git-common-dir"])
+      ).replace(/\n$/, "");
+      if (common) {
+        const real = await directory(resolve(folder, common));
+        if (real !== null)
+          main.folder = basename(real) === ".git" ? dirname(real) : real;
+      }
+    } catch {
+      // Keep the first row when Git's common directory cannot be read.
+    }
+    return rows;
+  }
+
   async function listWorktrees(folder: string): Promise<Worktree[]> {
     try {
       return worktrees(await run(folder, [...worktreeArgs, "-z"]), "\0");
@@ -94,7 +113,7 @@ export function createGitReader(dependencies: GitDependencies) {
         error.code !== 129
       )
         throw error;
-      return worktrees(await run(folder, worktreeArgs), "\n");
+      return legacyWorktrees(folder);
     }
   }
 

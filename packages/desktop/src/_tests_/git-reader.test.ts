@@ -93,49 +93,60 @@ test("a picked subfolder uses the main repository name and lists configs at its 
   ]);
 });
 
-test("Git status 129 falls back to LF worktree records", async () => {
-  const worktreeCalls: [string, string[]][] = [];
+test("Git status 129 uses LF worktree records and recovers the exact main folder", async () => {
+  const mainFolder = "/git/main\ncheckout";
+  const picked = "/git/linked/src";
+  const calls: [string, string[]][] = [];
   const reader = createGitReader({
     run: async (folder, args) => {
-      if (args[0] === "rev-parse") return "/git/linked\n";
+      calls.push([folder, args]);
+      if (args[1] === "--git-common-dir")
+        return (
+          (folder === picked ? "../../gitdir-link" : "../gitdir-link") + "\n\n"
+        );
+      if (args[1] === "--show-toplevel") return "/git/linked\n";
       if (args[0] === "ls-files") return "apps/a/mokly.config.json\0";
-      worktreeCalls.push([folder, args]);
       if (args.includes("-z"))
         throw Object.assign(new Error("unknown switch `z'"), { code: 129 });
       return (
-        "worktree /git/main\nHEAD 123abc\nbranch refs/heads/main\n\n" +
+        `worktree ${mainFolder}\nHEAD 123abc\nbranch refs/heads/main\n\n` +
         "worktree /git/linked\nHEAD 123abc\ndetached\n\n" +
         "worktree /git/other\ncheckout\nHEAD 123abc\ndetached\n\n"
       );
     },
     directory: async (folder) => {
-      if (folder === "/git/main") return "/real/main";
+      if (folder === "/git/gitdir-link\n") return `${mainFolder}/.git`;
+      if (folder === mainFolder) return "/real/main";
       if (folder === "/git/linked") return "/real/linked";
       return null;
     },
     warn: assert.fail,
   });
-  assert.deepEqual(await reader.readFolder("/git/linked/src"), {
-    repositoryFolder: "/git/main",
-    name: "main",
+  assert.deepEqual(await reader.readFolder(picked), {
+    repositoryFolder: mainFolder,
+    name: "main\ncheckout",
     realRoot: "/real/linked",
     configurations: ["apps/a/mokly.config.json"],
   });
   assert.deepEqual(
     await reader.checkouts({
-      folder: "/git/main",
+      folder: mainFolder,
       configPath: "apps/a/mokly.config.json",
     }),
     [
-      { id: "888cb91e513e124e", folder: "/git/main", branch: "main" },
+      { id: "888cb91e513e124e", folder: mainFolder, branch: "main" },
       { id: "2f3014d7ef9a98e4", folder: "/git/linked", branch: null },
     ],
   );
-  assert.deepEqual(worktreeCalls, [
-    ["/git/linked/src", ["worktree", "list", "--porcelain", "-z"]],
-    ["/git/linked/src", ["worktree", "list", "--porcelain"]],
-    ["/git/main", ["worktree", "list", "--porcelain", "-z"]],
-    ["/git/main", ["worktree", "list", "--porcelain"]],
+  assert.deepEqual(calls, [
+    [picked, ["worktree", "list", "--porcelain", "-z"]],
+    [picked, ["worktree", "list", "--porcelain"]],
+    [picked, ["rev-parse", "--git-common-dir"]],
+    [picked, ["rev-parse", "--show-toplevel"]],
+    ["/git/linked", ["ls-files", "-z", "--", ":(glob)**/mokly.config.json"]],
+    [mainFolder, ["worktree", "list", "--porcelain", "-z"]],
+    [mainFolder, ["worktree", "list", "--porcelain"]],
+    [mainFolder, ["rev-parse", "--git-common-dir"]],
   ]);
 });
 

@@ -68,6 +68,10 @@ export interface DesktopLocalBridge {
   ): () => void;
 }
 
+export type LocalCallMethod = Exclude<keyof DesktopLocalBridge, "onHostState">;
+export type LocalChannel<Method extends LocalCallMethod | "host-state"> =
+  `desktop-local:${Method}`;
+
 declare global {
   interface Window {
     moklyDesktop?: DesktopLocalBridge;

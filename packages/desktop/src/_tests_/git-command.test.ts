@@ -29,8 +29,20 @@ test("Git reads use the first executable regular file on the absolute login PATH
   const run = createGitCommand(
     {
       HOME: "/reader",
+      XDG_CONFIG_HOME: "relative/config",
       PATH: "/desktop/bin",
       LC_ALL: "en_US.UTF-8",
+      LD_LIBRARY_PATH: ":relative:/desktop/lib;another-relative:/other/lib",
+      LD_PRELOAD: "/desktop/preload.so",
+      DYLD_INSERT_LIBRARIES: "/desktop/insert.dylib",
+      GIT_CONFIG_GLOBAL: "/reader/gitconfig",
+      GIT_CONFIG_SYSTEM: "/desktop/gitconfig",
+      GIT_CONFIG_NOSYSTEM: "0",
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "core.quotePath",
+      GIT_CONFIG_VALUE_0: "false",
+      GIT_LITERAL_PATHSPECS: "1",
+      GIT_CEILING_DIRECTORIES: "/other",
       GIT_DIR: "/other/.git",
       GIT_WORK_TREE: "/other",
       GIT_INDEX_FILE: "/other/index",
@@ -55,6 +67,10 @@ test("Git reads use the first executable regular file on the absolute login PATH
         cwd: root,
         env: {
           HOME: "/reader",
+          GIT_CONFIG_GLOBAL: "/reader/gitconfig",
+          GIT_CONFIG_SYSTEM: "/desktop/gitconfig",
+          GIT_CONFIG_NOSYSTEM: "0",
+          LD_LIBRARY_PATH: "/desktop/lib:/other/lib",
           PATH: entries.join(delimiter),
           LC_ALL: "C",
           GIT_NO_LAZY_FETCH: "1",
@@ -102,24 +118,33 @@ async function gitFixture(context: TestContext) {
   return { environment, setup, repository };
 }
 
-test("real Git lists configs in the selected repository with a mixed login PATH and inherited GIT_DIR", async (context) => {
+test("real Git lists configs from a repository and its subfolder despite inherited Git settings", async (context) => {
   const { environment, repository, setup } = await gitFixture(context);
   const selected = await repository("selected");
   const other = await repository("other");
+  const subfolder = join(selected, "src");
+  await mkdir(subfolder);
   await writeFile(join(selected, "mokly.config.json"), "{}");
   await setup(selected, ["add", "mokly.config.json"]);
 
   const reader = systemGitReader(
-    { ...environment, GIT_DIR: join(other, ".git") },
+    {
+      ...environment,
+      GIT_DIR: join(other, ".git"),
+      GIT_LITERAL_PATHSPECS: "1",
+      GIT_CEILING_DIRECTORIES: selected,
+    },
     async () => ["", ".", environment.PATH].join(delimiter),
     assert.fail,
   );
-  assert.deepEqual(await reader.readFolder(selected), {
+  const expected = {
     repositoryFolder: selected,
     name: basename(selected),
     realRoot: selected,
     configurations: ["mokly.config.json"],
-  });
+  };
+  assert.deepEqual(await reader.readFolder(selected), expected);
+  assert.deepEqual(await reader.readFolder(subfolder), expected);
 });
 
 test("the nonempty Git allowlist denies a fetch even when the desktop allows local transport", async (context) => {

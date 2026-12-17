@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { userInfo } from "node:os";
-import { delimiter, isAbsolute } from "node:path";
+import { basename, delimiter, isAbsolute } from "node:path";
 
 interface LoginPathDependencies {
   environment: NodeJS.ProcessEnv;
   shell(): string | null;
   marker(): string;
-  run(shell: string, args: string[]): Promise<string>;
+  run(shell: string, args: string[], argv0: string): Promise<string>;
   warn(error: unknown): void;
 }
 
@@ -25,12 +25,12 @@ export function createLoginPath(dependencies: LoginPathDependencies) {
     const begin = `__MOKLY_PATH_START_${marker}__`;
     const end = `__MOKLY_PATH_END_${marker}__`;
     try {
-      const output = await dependencies.run(shell, [
-        "-i",
-        "-l",
-        "-c",
-        `printf '%s%s%s' '${begin}' "$PATH" '${end}'`,
-      ]);
+      const command = `/bin/sh -c 'set -f; IFS=; printf %s%s%s ${begin} $PATH ${end}'`;
+      const output = await dependencies.run(
+        shell,
+        ["-i", "-c", command],
+        "-" + basename(shell),
+      );
       const start = output.indexOf(begin);
       const finish = output.indexOf(end, start + begin.length);
       if (start !== -1 && finish !== -1) {
@@ -57,10 +57,12 @@ function loginShell(): string | null {
 function runShell(
   shell: string,
   args: string[],
+  argv0: string,
   env: NodeJS.ProcessEnv,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(shell, args, {
+      argv0,
       detached: true,
       env,
       stdio: ["ignore", "pipe", "ignore"],
@@ -89,12 +91,13 @@ function runShell(
 export function systemLoginPath(
   environment: NodeJS.ProcessEnv,
   warn: LoginPathDependencies["warn"],
+  shell = loginShell,
 ) {
   return createLoginPath({
     environment,
-    shell: loginShell,
+    shell,
     marker: randomUUID,
-    run: (shell, args) => runShell(shell, args, environment),
+    run: (file, args, argv0) => runShell(file, args, argv0, environment),
     warn,
   });
 }

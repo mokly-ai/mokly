@@ -49,11 +49,13 @@ and it mounts the screen frames of a publication. The desktop proof in
 screen frame. It separately proves that catalogue CORS and framing admission
 work.
 
-Local mode shows the live screens of a checkout on the reader's computer,
-with no Mokly sign-in. The shell keeps the repositories that the reader adds,
-starts one `mokly host` for each opened checkout, and gives the page the
-`window.moklyDesktop` bridge. The [local mode guide](./local-mode.md) gives
-the repositories, the hosts, their states and the bridge.
+For local mode, the shell keeps the repositories that the reader adds, reads
+their checkouts and configurations with Git, starts and stops one
+`mokly host` for each opened checkout, and gives the page the
+`window.moklyDesktop` bridge.
+[Desktop application](../../docs/protocol/cloud/desktop-app.md#local-mode)
+says what local mode shows. The [local mode guide](./local-mode.md) gives the
+details of each part.
 
 ## Quick Start
 
@@ -196,8 +198,8 @@ uploads, the promotion, the reruns and the release secrets.
 - [Git reader](./src/git-reader.ts): the main worktree, the checkouts, the
   configurations and `checkoutId`.
 - [Git launcher](./src/git-command.ts): `createGitCommand` runs each Git read
-  with the `git` of the login `PATH`, without the repository variables, the
-  monitor hook, lazy fetch or a transport.
+  with the `git` of the login `PATH`, in an environment that it builds from
+  nothing, and without the monitor hook, lazy fetch or a transport.
 - [Local repositories](./src/local-repositories.ts): joins the store and the
   Git reader into the repositories with their checkouts.
 - [Login shell PATH](./src/login-path.ts): the one read of the login shell's
@@ -217,8 +219,9 @@ uploads, the promotion, the reruns and the release secrets.
   `stopAll`.
 - [Local bridge declaration](./src/local-bridge.d.ts),
   [local IPC](./src/local-ipc.ts) and [local window](./src/local-window.ts):
-  the types of `window.moklyDesktop`, its IPC handlers, and the checkout that
-  the window shows with the host states that it receives.
+  the types of `window.moklyDesktop` with one typed definition of its
+  channels, one IPC handler for each method, which the typecheck checks, and
+  the checkout that the window shows with the host states that it receives.
 - [Generated host types](./src/generated/host/): `cargo xtask generate-types`
   writes them from the types of
   [`crates/mokly-host-protocol`](../../crates/mokly-host-protocol/). Never

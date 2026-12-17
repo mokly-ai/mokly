@@ -7,7 +7,10 @@ import { checkoutId } from "./git-reader.js";
 import type { createHostSupervisor } from "./host-supervisor.js";
 import type {
   AddRepositoryResult,
+  DesktopLocalBridge,
   FolderRead,
+  LocalCallMethod,
+  LocalChannel,
   LocalFailure,
   LocalRepositories,
   LocalRepository,
@@ -43,6 +46,26 @@ interface LocalBridgeDependencies {
   warn(error: unknown): void;
 }
 
+type LocalHandlers<Method extends LocalCallMethod = LocalCallMethod> = {
+  [Name in Method]: (
+    ...args: unknown[]
+  ) => ReturnType<DesktopLocalBridge[Name]>;
+};
+
+function registerHandlers<Method extends LocalCallMethod>(
+  ipc: Pick<IpcMain, "handle">,
+  handlers: LocalHandlers<Method>,
+) {
+  for (const method in handlers) {
+    if (!Object.hasOwn(handlers, method)) continue;
+    const channel: LocalChannel<Method> = `desktop-local:${method}`;
+    ipc.handle(channel, (event, ...args: unknown[]) => {
+      requireDesktopFrame(event);
+      return handlers[method](...args);
+    });
+  }
+}
+
 export function installLocalBridge(
   ipc: Pick<IpcMain, "handle">,
   dependencies: LocalBridgeDependencies,
@@ -71,16 +94,6 @@ export function installLocalBridge(
     }
   }
 
-  function handle(
-    channel: string,
-    run: (...args: unknown[]) => Promise<unknown>,
-  ) {
-    ipc.handle(`desktop-local:${channel}`, (event, ...args: unknown[]) => {
-      requireDesktopFrame(event);
-      return run(...args);
-    });
-  }
-
   async function read(folder: string): Promise<FolderRead> {
     const result = await repositories.readFolder(folder);
     return result === null
@@ -94,82 +107,74 @@ export function installLocalBridge(
         };
   }
 
-  handle("repositories", async (): Promise<LocalRepositories> =>
-    report(
-      async () => ({
-        homeFolder,
-        repositories: (await repositories.list()).map(view),
-      }),
-      { homeFolder, repositories: [] },
-    ),
-  );
-
-  handle("choose-folder", () =>
-    report(async (): Promise<FolderRead> => {
-      const folder = await dependencies.chooseFolder();
-      if (folder === null) return { status: "cancelled" };
-      if (!absoluteFolder(folder))
-        throw new Error("The folder dialog did not return an absolute path");
-      picked.add(folder);
-      return read(folder);
-    }, UNAVAILABLE),
-  );
-
-  handle("read-folder", (folder) =>
-    report(async () => {
-      if (!absoluteFolder(folder) || !(await allowed(folder))) return INVALID;
-      return read(folder);
-    }, UNAVAILABLE),
-  );
-
-  handle("add-repository", (folder, configPath) =>
-    report(async (): Promise<AddRepositoryResult> => {
-      if (
-        !absoluteFolder(folder) ||
-        typeof configPath !== "string" ||
-        !(await allowed(folder))
-      )
-        return INVALID;
-      const found = await repositories.readFolder(folder);
-      if (!found) return { status: "not-repository", folder };
-      if (!found.configurations.includes(configPath))
+  const handlers: LocalHandlers = {
+    repositories: (): Promise<LocalRepositories> =>
+      report(
+        async () => ({
+          homeFolder,
+          repositories: (await repositories.list()).map(view),
+        }),
+        { homeFolder, repositories: [] },
+      ),
+    chooseFolder: () =>
+      report(async (): Promise<FolderRead> => {
+        const folder = await dependencies.chooseFolder();
+        if (folder === null) return { status: "cancelled" };
+        if (!absoluteFolder(folder))
+          throw new Error("The folder dialog did not return an absolute path");
+        picked.add(folder);
+        return read(folder);
+      }, UNAVAILABLE),
+    readFolder: (folder) =>
+      report(async () => {
+        if (!absoluteFolder(folder) || !(await allowed(folder))) return INVALID;
+        return read(folder);
+      }, UNAVAILABLE),
+    addRepository: (folder, configPath) =>
+      report(async (): Promise<AddRepositoryResult> => {
+        if (
+          !absoluteFolder(folder) ||
+          typeof configPath !== "string" ||
+          !(await allowed(folder))
+        )
+          return INVALID;
+        const found = await repositories.readFolder(folder);
+        if (!found) return { status: "not-repository", folder };
+        if (!found.configurations.includes(configPath))
+          return {
+            status: "configuration-missing",
+            configurations: found.configurations,
+          };
+        const repository = await repositories.add({
+          folder: found.repositoryFolder,
+          configPath,
+        });
+        const id = checkoutId(found.realRoot, repository.configPath);
         return {
-          status: "configuration-missing",
-          configurations: found.configurations,
+          status: "added",
+          repository: view(repository),
+          checkoutId:
+            repository.checkouts.find((checkout) => checkout.id === id)?.id ??
+            null,
         };
-      const repository = await repositories.add({
-        folder: found.repositoryFolder,
-        configPath,
-      });
-      const id = checkoutId(found.realRoot, repository.configPath);
-      return {
-        status: "added",
-        repository: view(repository),
-        checkoutId:
-          repository.checkouts.find((checkout) => checkout.id === id)?.id ??
-          null,
-      };
-    }, UNAVAILABLE),
-  );
-
-  handle("open", (id) =>
-    report(
-      () => (isCheckoutId(id) ? hosts.open(id) : Promise.resolve(null)),
-      null,
-    ),
-  );
-  handle("retry", (id) =>
-    report(
-      () => (isCheckoutId(id) ? hosts.retry(id) : Promise.resolve(null)),
-      null,
-    ),
-  );
-  handle("check-for-updates", () =>
-    report(async () => {
-      const updates = dependencies.updates();
-      if (!updates?.available) return false;
-      await updates.check();
-      return true;
-    }, false),
-  );
+      }, UNAVAILABLE),
+    open: (id) =>
+      report(
+        () => (isCheckoutId(id) ? hosts.open(id) : Promise.resolve(null)),
+        null,
+      ),
+    retry: (id) =>
+      report(
+        () => (isCheckoutId(id) ? hosts.retry(id) : Promise.resolve(null)),
+        null,
+      ),
+    checkForUpdates: () =>
+      report(async () => {
+        const updates = dependencies.updates();
+        if (!updates?.available) return false;
+        await updates.check();
+        return true;
+      }, false),
+  };
+  registerHandlers(ipc, handlers);
 }
