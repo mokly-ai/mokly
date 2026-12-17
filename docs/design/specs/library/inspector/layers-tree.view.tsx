@@ -91,7 +91,7 @@ function FrameName({ frames }: { frames: LayersTreeProps["frames"] }) {
  * as a static depiction: each row opens the artboard of its selection, or
  * is a picture of itself, and the separator is a picture of its grip. The
  * wrapper is the tree's part of the mockups' own split of Inspect: where
- * the reader dragged the separator, the tree takes up to that share of the
+ * the reader dragged the separator, the tree takes that share of the
  * height.
  */
 export function LayersTreeView({

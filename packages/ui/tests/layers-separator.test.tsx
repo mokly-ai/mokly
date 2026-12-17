@@ -124,8 +124,8 @@ test("the split holds the tree and then the details, and the tree carries its sh
 
 test("without a host share, the tree writes the starting share, which the separator announces", () => {
   const { layers } = renderSplit([]);
-  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 40%;");
-  assert.equal(separator().getAttribute("aria-valuenow"), "40");
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 50%;");
+  assert.equal(separator().getAttribute("aria-valuenow"), "50");
 });
 
 test("a split or a head that changes its height measures the range again, which the value, Home, and End follow", () => {
@@ -178,19 +178,6 @@ test("Up and Down move the separator by 16px from the drawn tree, and Home and E
   ]);
 });
 
-test("a tree shorter than its share moves up from its drawn height and down only past its share", () => {
-  const calls: unknown[][] = [];
-  renderSplit(calls, { tree: 200 });
-  fireEvent.keyDown(separator(), { key: "ArrowDown" });
-  fireEvent.keyDown(separator(), { key: "ArrowUp" });
-  assert.deepEqual(calls, [
-    ["share", 0.4],
-    ["commit", 0.4],
-    ["share", 184 / 800],
-    ["commit", 184 / 800],
-  ]);
-});
-
 test("a key keeps the separator inside its bounds", () => {
   const calls: unknown[][] = [];
   renderSplit(calls, { tree: 150 });
@@ -207,14 +194,14 @@ test("a key keeps the separator inside its bounds", () => {
   ]);
 });
 
-test("a double click restores two fifths, or asks a host that forgets the share to reset it", () => {
+test("a double click restores one half, or asks a host that forgets the share to reset it", () => {
   const calls: unknown[][] = [];
   const { container } = renderSplit(calls, { share: 0.7 });
   fireEvent.doubleClick(separator());
   container.remove();
   renderSplit(calls, {}, { onShareReset: () => calls.push(["reset"]) });
   fireEvent.doubleClick(screen.getAllByRole("separator").at(-1)!);
-  assert.deepEqual(calls, [["share", 0.4], ["commit", 0.4], ["reset"]]);
+  assert.deepEqual(calls, [["share", 0.5], ["commit", 0.5], ["reset"]]);
 });
 
 test("a primary drag captures the pointer, reports each bounded share, and keeps the last one", () => {
