@@ -15,7 +15,7 @@ const screens = {
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups-mac-app.md",
-  "docs/protocol/cloud/desktop-local-mode.md",
+  "docs/protocol/cloud/desktop-local-start.md",
 ];
 
 export default defineScreen({

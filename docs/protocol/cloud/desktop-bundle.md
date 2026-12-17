@@ -17,7 +17,7 @@ through a shared fixture. The shell owns one main window and loads
 `mokly-app://desktop/dashboard` at start, which resolves to the reader's last
 project or to account entry exactly as [Navigation](./product-navigation.md)
 describes. In local mode, `/dashboard` follows the start rule of
-[Desktop local mode](./desktop-local-mode.md#opening-the-app).
+[Desktop local mode](./desktop-local-start.md#opening-the-app).
 
 The scheme handler serves the export with the app server's rules: an existing
 file resolves from the export root, an extensionless path falls back to
@@ -53,7 +53,7 @@ frames or same-origin subframes.
 ## Window Lifecycle
 
 Offline, the page loads and renders. The desktop app then opens as the start
-rule of [Desktop local mode](./desktop-local-mode.md#opening-the-app) says. The
+rule of [Desktop local mode](./desktop-local-start.md#opening-the-app) says. The
 [local route](./viewer-address-state.md#local-route) reads no session, so a
 checkout opens offline.
 

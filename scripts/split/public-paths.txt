@@ -143,6 +143,7 @@ docs/protocol/cloud/desktop-app.md
 docs/protocol/cloud/desktop-bundle.md
 docs/protocol/cloud/desktop-distribution.md
 docs/protocol/cloud/desktop-local-mode.md
+docs/protocol/cloud/desktop-local-start.md
 docs/protocol/cloud/desktop-sign-in.md
 docs/protocol/cloud/email-authoring.md
 docs/protocol/cloud/email.md

@@ -16,7 +16,7 @@ source of the screens.
 ## The Start
 
 In the desktop app, `HomeRedirect` renders `DesktopHome` at `/dashboard`, as
-[Opening the app](../../docs/protocol/cloud/desktop-local-mode.md#opening-the-app)
+[Opening the app](../../docs/protocol/cloud/desktop-local-start.md#opening-the-app)
 says. `DesktopHome` reads the repositories and gives them, the last checkout
 and the session state to `dashboardStart`.
 
