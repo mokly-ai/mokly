@@ -1,5 +1,7 @@
 # Upload Identity And Manifest
 
+Status: `mokly publish` and `mokly connect` still read some local paths as repository identities, such as `github.com/team:catalogue`, until the local remote paths item (`plans/follow-ups/repository-remote-reads-local-paths.md`) refuses them.
+
 This is the identity and manifest sub-contract of
 [Catalogue Upload v3](./mokly-upload.md): the repository and revision identity
 that `publish` reads from the checkout, and the `mokly-upload.json` envelope
