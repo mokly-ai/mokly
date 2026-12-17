@@ -8,5 +8,7 @@ mod fixture;
 mod links;
 #[path = "init/path_tests.rs"]
 mod path_tests;
+#[path = "init/schema_tests.rs"]
+mod schema_tests;
 #[path = "init/setup_tests.rs"]
 mod setup_tests;

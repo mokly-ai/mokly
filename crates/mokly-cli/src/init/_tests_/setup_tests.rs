@@ -108,6 +108,7 @@ fn places() -> Places {
         config: target(CONFIG, false),
         package: target(MANIFEST, true),
         manager: PackageManager::Npm,
+        schema_package: ROOT.into(),
     }
 }
 

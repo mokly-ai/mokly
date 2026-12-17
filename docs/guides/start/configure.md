@@ -7,7 +7,8 @@ order: 3
 
 ## Start from the init configuration
 
-`npx @mokly/mokly init` writes `mokly.config.json` in the current directory:
+For a single package, `npx @mokly/mokly init` writes `mokly.config.json` in
+the current directory:
 
 ```json
 {

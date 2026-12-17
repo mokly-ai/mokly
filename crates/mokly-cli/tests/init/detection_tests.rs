@@ -10,7 +10,10 @@ use super::fixture::{CONFIG, Fixture, HTML, MANIFEST, REACT, failure, stderr, su
 fn init_walks_from_a_new_config_directory_and_names_the_package_in_its_steps() {
     let fixture = Fixture::new();
     fixture.git();
-    fixture.write(MANIFEST, b"{\"name\":\"workspace\"}");
+    fixture.write(
+        MANIFEST,
+        b"{\"name\":\"workspace\",\"workspaces\":[\"apps/*\"]}",
+    );
     fixture.write(CONFIG, b"another configuration");
     fixture.write("apps/web app/package.json", b"{\"name\":\"web\"}\n");
     fixture.write("pnpm-lock.yaml", b"");
@@ -33,7 +36,10 @@ fn init_walks_from_a_new_config_directory_and_names_the_package_in_its_steps() {
         "mokly build --strict --no-changes --config \"setup/my config.json\""
     );
     assert_eq!(fixture.read(CONFIG), b"another configuration");
-    assert_eq!(fixture.read(MANIFEST), b"{\"name\":\"workspace\"}");
+    assert_eq!(
+        fixture.read(MANIFEST),
+        b"{\"name\":\"workspace\",\"workspaces\":[\"apps/*\"]}"
+    );
     assert_eq!(
         fixture.read(".gitignore"),
         b"mokly-static/\n.mokly-export-reservations/\n"

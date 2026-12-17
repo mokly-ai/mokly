@@ -35,6 +35,11 @@ impl<'a> Object<'a> {
         serde_json::from_str(self.get(key)?.raw).ok()
     }
 
+    /// Read a string list when the property's JSON shape matches.
+    pub(super) fn strings(&self, key: &str) -> Option<Vec<String>> {
+        serde_json::from_str(self.get(key)?.raw).ok()
+    }
+
     pub(super) fn section(&self, key: &'static str) -> Result<Option<Self>, ManifestError> {
         self.get(key)
             .map(|value| Self::read(value.raw, value.value_offset, key))

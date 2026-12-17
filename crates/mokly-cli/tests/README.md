@@ -9,6 +9,10 @@ reruns, conflict diagnostics, and installation from a package fixture.
 Failure checks require exact path spelling from the invocation directory.
 The [error tests](../src/init/_tests_/error_tests.rs) cover all three failure
 codes, overlap paths, and absolute spelling when no relative path exists.
+The [schema tests](./init/schema_tests.rs) read each generated link through a
+fixture schema. They cover workspace hoisting, isolated Bun, the nearest lockfile
+or workspace manifest, excluded packages, and unchanged configuration on rerun.
+The config-search test keeps the pnpm workspace schema beside the package.
 The setup and rerun test checks both `.gitignore` lines and their append order.
 It covers slash-prefixed lines, LF and CRLF, a missing final newline, and
 preservation of existing bytes.

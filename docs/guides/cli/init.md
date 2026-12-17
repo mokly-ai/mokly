@@ -51,6 +51,10 @@ root of your Git repository. Without Git, the package is the `package.json` in
 the configuration folder. The skill copies and `AGENTS.md` lie at the root of
 your Git repository, or in the configuration folder without Git.
 
+`$schema` names the schema in the default install folder of your package
+manager, so when it installs `@mokly/mokly` elsewhere, point `$schema` at the
+installed `config.schema.json`.
+
 ## How init chooses
 
 - The first screen is a React screen when the package lists `react` and

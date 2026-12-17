@@ -93,8 +93,18 @@ The configuration is JSON with two-space indentation and a final newline:
 ```
 
 `$schema` is the relative path from the config directory to
-`node_modules/@mokly/mokly/config.schema.json` in the directory of the
-package. It starts with `./` or `../`. When the config directory lies below
+`node_modules/@mokly/mokly/config.schema.json` in the install directory. It
+starts with `./` or `../`. The install directory is where the detected
+package manager installs a direct dependency of the package by default. For
+npm and yarn, it is the workspace root when the `workspaces` of its
+`package.json` include the package, and the directory of the package
+otherwise. The workspace root is the directory of the detected lockfile, or,
+with no lockfile, the nearest directory above the package, up to the project
+root, whose `package.json` has such `workspaces`. For pnpm, it is the
+directory of the package. For bun, a lockfile with `configVersion` 1 uses the
+package directory for isolated workspace installs. A lockfile with
+`configVersion` 0 or no version uses the rule of npm and yarn for hoisted
+workspace installs. When the config directory lies below
 the top level of its Git work tree, the configuration also holds `repoRoot`:
 the relative path from the config directory to that top level, such as
 `../..`. Otherwise the repository root of the configuration is the config

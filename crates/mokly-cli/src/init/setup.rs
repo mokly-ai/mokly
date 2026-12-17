@@ -62,7 +62,11 @@ impl Setup for Installer<'_> {
                 .destination
                 .parent()
                 .unwrap_or(&places.directory);
-            Some(contents::config(directory, package_dir, &places.root)?)
+            Some(contents::config(
+                directory,
+                &places.schema_package,
+                &places.root,
+            )?)
         };
         plan.add(places.config.clone(), None, config_bytes, true)?;
         if !existing_config {

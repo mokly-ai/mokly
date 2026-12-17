@@ -86,6 +86,8 @@ fn init_rejects_a_write_path_conflict_without_partial_setup() {
         assert!(fixture.root.join(conflict).is_dir());
         assert_eq!(fixture.root.join(CONFIG).exists(), existing_config);
         fixture.absent(HTML);
+        fixture.absent("subdir/mokly.config.json");
+        fixture.absent("subdir/specs/welcome.screen.html");
         fixture.absent(".gitignore");
         fixture.absent(AGENT);
         fixture.absent("AGENTS.md");

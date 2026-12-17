@@ -9,5 +9,6 @@ mod manifest;
 mod manifest_edit;
 mod paths;
 mod react_version;
+mod schema;
 
 pub(super) mod error;

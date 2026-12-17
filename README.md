@@ -100,7 +100,7 @@ configuration below.
 
 ### 2. Configure the catalogue
 
-`init` writes `mokly.config.json`:
+For a single package, `init` writes `mokly.config.json`:
 
 ```json
 { "$schema": "./node_modules/@mokly/mokly/config.schema.json" }

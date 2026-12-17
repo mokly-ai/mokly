@@ -15,7 +15,8 @@ use super::error::{InitError, PathProblem};
 use super::files::{Files, Target};
 
 pub(super) const DEFAULT_CONFIG: &str = "mokly.config.json";
-const MANIFEST: &str = "package.json";
+/// Package manifest name shared by discovery and workspace metadata.
+pub(super) const MANIFEST: &str = "package.json";
 
 /// Places used by the setup plan.
 pub struct Places {
@@ -24,6 +25,8 @@ pub struct Places {
     pub(super) config: Target,
     pub(super) package: Target,
     pub(super) manager: PackageManager,
+    /// Default direct-dependency installation directory for the generated schema.
+    pub(super) schema_package: PathBuf,
 }
 
 /// Workspace and package discovery boundary.
@@ -56,13 +59,19 @@ impl Locate for Project<'_> {
         };
         let config = self.files.check(&root, &config)?;
         let package = self.package(directory, &root)?;
-        let manager = PackageManager::detect(self.files, &package.path, &root);
+        let (manager, lockfile) = PackageManager::detect(self.files, &package.path, &root);
+        let schema_package = if config.exists {
+            package.path.parent().unwrap_or(&root).to_owned()
+        } else {
+            self.schema_package(manager, lockfile.as_deref(), &package.path, &root)
+        };
         Ok(Places {
             root,
             directory: directory.into(),
             config,
             package,
             manager,
+            schema_package,
         })
     }
 }
@@ -124,7 +133,7 @@ pub(crate) enum PackageManager {
 }
 
 impl PackageManager {
-    fn detect(files: &dyn Files, package: &Path, root: &Path) -> Self {
+    fn detect(files: &dyn Files, package: &Path, root: &Path) -> (Self, Option<PathBuf>) {
         for directory in package
             .ancestors()
             .skip(1)
@@ -136,15 +145,16 @@ impl PackageManager {
                 (Self::Yarn, &["yarn.lock"][..]),
                 (Self::Npm, &["package-lock.json", "npm-shrinkwrap.json"][..]),
             ] {
-                if lockfiles
+                if let Some(lockfile) = lockfiles
                     .iter()
-                    .any(|file| files.is_file(&directory.join(file)))
+                    .map(|file| directory.join(file))
+                    .find(|file| files.is_file(file))
                 {
-                    return manager;
+                    return (manager, Some(lockfile));
                 }
             }
         }
-        Self::Npm
+        (Self::Npm, None)
     }
 
     pub(crate) fn name(self) -> Fixed {

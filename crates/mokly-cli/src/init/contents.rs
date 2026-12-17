@@ -28,8 +28,12 @@ script and fix every error until it passes.
 <!-- mokly:end -->
 ";
 
-pub(super) fn config(directory: &Path, package: &Path, root: &Path) -> Result<Vec<u8>, InitError> {
-    let schema = package.join("node_modules/@mokly/mokly/config.schema.json");
+pub(super) fn config(
+    directory: &Path,
+    installation: &Path,
+    root: &Path,
+) -> Result<Vec<u8>, InitError> {
+    let schema = installation.join("node_modules/@mokly/mokly/config.schema.json");
     let schema = between(&schema, directory)?;
     let schema = if schema.starts_with("../") {
         schema
