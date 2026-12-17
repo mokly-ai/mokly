@@ -70,23 +70,31 @@ row's + draws the start place picker under the composer, and its menu opens
 above the picker. No credit line, spent notice, Team card, sign-in notice or
 sandbox step shows.
 
-| Path                                             | Draws                                                                   | Variants                                                           |
-| ------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `product/viewer/standalone/local`                | A checkout's live screens, signed in                                    | `signed-out`, `repositories`, `more`                               |
-| `product/viewer/standalone/local/switcher`       | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `no-project`                              |
-| `product/viewer/standalone/local/first-run`      | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
-| `product/viewer/standalone/local/host`           | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |
-| `product/viewer/standalone/local/agent`          | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`, `claude-missing`                   |
-| `product/viewer/standalone/local/start`          | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed`, `cloud-no-project` |
-| `product/viewer/standalone/local/start/cloud`    | The picker open with Cloud disabled: GitHub is not connected            | `github-again`, `no-plan`, `not-on-github`                         |
-| `product/viewer/standalone/local/start/worktree` | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                                           |
+| Path                                               | Draws                                                                   | Variants                                                           |
+| -------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `product/viewer/standalone/local`                  | A checkout's live screens, signed in                                    | `signed-out`, `repositories`, `more`                               |
+| `product/viewer/standalone/local/switcher`         | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `failed`, `no-project`                    |
+| `product/viewer/standalone/local/first-run`        | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
+| `product/viewer/standalone/local/first-run/folder` | A folder in no Git repository: Choose another folder                    | `unreadable`, `add-refused`                                        |
+| `product/viewer/standalone/local/host`             | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |
+| `product/viewer/standalone/local/agent`            | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`, `claude-missing`                   |
+| `product/viewer/standalone/local/start`            | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed`, `cloud-no-project` |
+| `product/viewer/standalone/local/start/cloud`      | The picker open with Cloud disabled: GitHub is not connected            | `github-again`, `no-plan`, `not-on-github`                         |
+| `product/viewer/standalone/local/start/worktree`   | The new worktree's setup runs, over the start checkout's dimmed screens | `failed`                                                           |
 
-The switcher's Local group lists each checkout with its branch, whether its
-host runs or stopped while idle, and its folder. A stopped checkout's row
-leads to the host's start, because opening a checkout starts its host. The
-`signed-out`, `offline` and `no-project` variants keep the Local group. In
-place of the published branches, they draw Sign in, the offline line with Try
+The switcher's Local group lists each checkout with its branch, Live, Starting
+or Stopped, and its folder. A Starting or Stopped row leads to the host's
+start, because opening a checkout starts its host. The
+`signed-out`, `offline`, `failed` and `no-project` variants keep the Local
+group. In place of the published branches, they draw Sign in, the offline line
+with Try again, the cloud switcher's failure with the request reference and Try
 again, or Create project, which opens the create-project step.
+
+`first-run/folder` draws the folders that do not add, in the account panel of
+an add. A folder in no Git repository names the folder and offers Choose
+another folder. `unreadable` offers Try again and Choose another folder.
+`add-refused` keeps the configuration step and draws the write-failure fragment
+on Open, with no reference, because Mokly did not answer.
 
 The start place picker disables Cloud while a start there would fail, and the
 row's one line says what makes Cloud available. The start place's drawing

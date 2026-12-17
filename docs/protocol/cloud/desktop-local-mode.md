@@ -40,15 +40,70 @@ configuration path, and every checkout uses it. When the reader adds a
 repository that the shell already keeps, the repository keeps its
 configuration path.
 
+A cancelled folder dialog changes nothing. With one configuration, the app adds
+the repository at once. A folder of a repository that the shell already keeps
+opens its checkout at once, because the repository keeps its configuration path.
+After an add, the app opens the checkout of the chosen folder. When no checkout
+holds that folder, the app opens the main worktree.
+
+A folder in no Git repository gets "Choose a folder in a Git repository" in the
+place of the configuration step. The panel names the folder and offers
+**Choose another folder**. Decision: this answer takes the place of the
+configuration step, as the answers of the other folder reads do. A line under
+the action that opened the folder dialog was rejected, because it answers in
+another place. Opening the dialog again with no text was rejected, because it
+does not say why.
+
+When the app cannot read the folder, it says "Mokly couldn’t read this
+folder", with **Try again** and **Choose another folder**. **Try again** reads
+the same folder again, or opens the folder dialog when the app has no folder to
+read. When the app cannot save the repository, the configuration step shows the
+chosen configuration, and "Mokly couldn’t add this repository." stands above
+**Open**, which adds the repository again. This failure shows no reference,
+because Mokly did not answer.
+
 The repository control of the bar opens the Repositories panel, as the cloud's
 project control opens Projects. The panel lists each added repository with its
 folder, marks the current one, and offers **Add repository**. On the compact
 bar, **More** holds a repository row in place of the project row, and the row
 opens Repositories.
 
+The row of the current repository says Current. The row of another repository
+opens the checkout of that repository that the window showed last, or else its
+main worktree. A repository with no checkout has a row that opens nothing.
+Signed in, **More** holds the repository row and the account rows. Signed out,
+it holds the repository row and **Sign in**. While the session read runs, and
+after it fails, **More** holds the repository row only.
+
 With no repository, a signed-out app opens on the account panel, titled "Add a
 repository", with **Choose folder** and **Sign in**. A signed-in app with no
-repository opens on Projects, whose footer offers **Add repository**.
+repository opens on Projects, whose footer offers **Add repository**. In the
+desktop app, the footer of Projects always offers **Add repository**.
+
+The account panel of an add names the signed-in reader, as the other account
+pages do. While the session read runs, it shows the waiting form of the
+identity. Signed out, and after the session read fails, it shows no identity.
+
+## Opening The App
+
+The window keeps its last place: the checkout or the cloud project that it
+showed last. In the desktop app, `/dashboard` reads the added repositories
+first. When the last place is a checkout of an added repository, `/dashboard`
+opens that checkout. This start reads no session, so the app opens offline.
+
+In every other case, `/dashboard` waits for the session read. Signed out, and
+after the session read fails, it opens the main worktree of the first
+repository. With no repository, it opens the first run. Signed in, it resolves
+as [Resolution and fallbacks](./product-navigation.md#resolution-and-fallbacks)
+says. With no repository, it opens Projects over the resolved viewer.
+
+In the desktop app, `/local` with no further segment shows local mode's own
+screens: the first run and the steps of an add. Each step of an add is a history
+entry, so Back returns to the step before. With a repository and no step of an
+add, `/local` opens the last checkout that the window showed. When no added
+repository holds that checkout, `/local` opens the main worktree of the first
+repository. Signed in, with no repository and no step of an add, `/local` goes
+to `/dashboard`. In a browser, `/local` shows the app's not-found screen.
 
 ## Checkouts
 
@@ -125,17 +180,40 @@ out. The pill names the checkout's branch with the Local mark, or with
 Starting or Stopped while its screens are not live. It shows no short SHA. The
 bar has no History, no Share, no + of New branch and no check, because a
 checkout has no publication and its sessions start on the Agent tab. The
-compact bar keeps the pill and **More**.
+compact bar keeps the pill and **More**. While the session read runs, the bar
+ends with the waiting form of the avatar. After the session read fails, the bar
+shows no identity.
+
+The pill says "Local" with the Local mark while serve is ready. It says Starting
+while the host starts or is stopped, or while serve starts or is stopped. It
+says Stopped with the failed state's mark after the host or serve fails. It says
+Stopped with the none state's mark in the three CLI states. The pill names the
+branch of the running host, else the branch of the checkout, else the last
+segment of the checkout's folder.
 
 While the screens are not live, the stage shows the card of the host's state
 under the same bar. [Viewer host](./viewer-host.md#local-screens) gives the
-source of the screens and their Changes.
+source of the screens and their Changes. The stage shows "Starting Mokly"
+wherever the pill says Starting. A card's action shows a wait while it runs.
+
+Each **Sign in** of local mode opens the approval page in the browser at once,
+as **Continue in browser** of [Desktop sign-in](./desktop-sign-in.md#flow) does.
+Its return is the current address. The window stays on its screen.
 
 ## The Switcher
 
-The checkout pill opens the switcher. Its Local group lists each checkout of
-the repository with its branch, Live or Stopped, and its folder. A Stopped row
-opens its checkout, which starts its host.
+The checkout pill opens the switcher. Its Local group lists each checkout of the
+repository with its branch, Live, Starting or Stopped, and its folder. A row
+says the pill's word for its host, with Live in place of the pill's Local. Only
+the current checkout's row says Starting for a stopped host. The row of another
+checkout says Stopped while its host is stopped. A Stopped row opens its
+checkout, which starts its host. Decision: a row says Starting too, so that it
+agrees with the pill. Two words were rejected, because a host that starts has no
+true word among Live and Stopped.
+
+A row with no branch shows its folder's last segment instead. A row shows the
+home folder as `~`. The current checkout's row says Current and closes the
+switcher. The search "Find a branch or checkout" filters every row.
 
 The app matches a checkout to a project that the reader can read when the
 checkout's `origin` remote names the project's repository, by the rules of
@@ -149,7 +227,15 @@ the reader's project list. In their place it shows:
   **Sign in**,
 - while the app cannot reach Mokly, "You’re offline" with **Try again**,
 - with no matched project, "Create a project to publish this repository’s
-  branches." with **Create project**, which opens the create-project step.
+  branches." with **Create project**, which opens the create-project step,
+- when Mokly answers the read of the session or of the projects with a
+  failure, the cloud switcher's failure, "Branches couldn’t load", with the
+  request reference and **Try again**, which repeats the read that failed.
+
+While the app reads the session or the matching project, the switcher shows the
+waiting groups of the cloud switcher below the Local group. **Create project**
+opens the create-project step of the reader's first workspace. With no
+workspace, it opens the create-workspace step.
 
 The app cannot reach Mokly when its own read of the Mokly API gets no
 response. The shell watches no network and sends no probe. Decision: the

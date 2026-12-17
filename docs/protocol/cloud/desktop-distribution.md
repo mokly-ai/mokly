@@ -217,7 +217,8 @@ Repository suite lints and formats it.
   errors test the shared diagnostic formatter.
 - The Electron smoke test (`src/_tests_/*.spec.ts`, Playwright's Electron
   launcher) launches the main process with no API reachable and proves the
-  session error state with **Try again**. Linux runs it under `xvfb-run`.
+  [start rule](./desktop-local-mode.md#opening-the-app): the first run, "Add a
+  repository", at `/local`. Linux runs it under `xvfb-run`.
 - The private desktop proof (`apps/app-browser-tests/desktop`, Playwright's
   Electron launcher) runs the main process against the export and the real API
   that the application harness starts. It presses the entry
@@ -240,10 +241,10 @@ Repository suite lints and formats it.
   Linux runs it under `xvfb-run`.
 
 The pull-request packaging job also extracts the macOS arm64 ZIP or Linux
-AppImage and launches that executable with Playwright's Electron launcher.
-It requires `app.isPackaged`, an `app.asar` application path and the bundled
-`mokly-app://desktop/dashboard` session error with **Try again**. A local
-connection-closing proxy prevents renderer API access. Linux uses `xvfb-run`.
-Each platform uploads the packages and its launch evidence as separate
-artifacts. Screenshots and JSON evidence live under
+AppImage and launches that executable with Playwright's Electron launcher. It
+requires `app.isPackaged`, an `app.asar` application path and the
+[first run](./desktop-local-mode.md#opening-the-app), "Add a repository", at
+`mokly-app://desktop/local`. A local connection-closing proxy prevents renderer
+API access. Linux uses `xvfb-run`. Each platform uploads the packages and its
+launch evidence as separate artifacts. Screenshots and JSON evidence live under
 `.context/desktop-app-shell/`.

@@ -1,13 +1,9 @@
-import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Action } from "../../components/action";
 import { Pending } from "../../components/page-parts";
-import {
-  keptDesktopSignIn,
-  openDesktopApproval,
-  startDesktopSignIn,
-} from "../../navigation/desktop-sign-in";
+import { keptDesktopSignIn } from "../../navigation/desktop-sign-in";
+import { useDesktopSignIn } from "../../navigation/use-desktop-sign-in";
 
 import { AccountShell } from "./account-shell";
 import type { ShellWait } from "./account-shell";
@@ -68,29 +64,7 @@ export function DesktopEntryScreen({
   mode: EntryMode;
   returnTo: string;
 }) {
-  // The flow is read from the tab, so
-  // a reload keeps waiting, because the page opened for it can still answer;
-  // the landing takes it when it exchanges a code, and with it the waiting.
-  const [kept, setKept] = useState(keptDesktopSignIn);
-  // One open at a time: a second press while a challenge is computed would
-  // replace the verifier the first page was opened for.
-  const opening = useRef(false);
-
-  const press = useCallback(() => {
-    if (opening.current) return;
-    opening.current = true;
-    const opened =
-      kept === undefined
-        ? startDesktopSignIn(returnTo)
-        : openDesktopApproval(kept).then(() => kept);
-    void opened
-      .then(setKept, () => undefined)
-      .finally(() => {
-        opening.current = false;
-      });
-  }, [kept, returnTo]);
-
-  const waiting = kept !== undefined;
+  const { press, waiting } = useDesktopSignIn(returnTo);
   return (
     <DesktopEntryLayout mode={mode} waiting={waiting}>
       <Action

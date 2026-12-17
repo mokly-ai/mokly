@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import type { Workspace, Project } from "../../api/types";
 import { site } from "../../config";
 import type { PublicationRef } from "../../data/publications";
+import { readLocalBridge } from "../../local/bridge";
 import {
   createWorkspacePath,
   workspaceNewProjectPath,
@@ -10,6 +11,7 @@ import {
   settingsPath,
 } from "../../navigation/paths";
 import type { ViewerSelection } from "../../viewer/host";
+import { BridgeAddRepository } from "../../viewer/local/repositories-panel";
 import { ViewerPanel } from "../../viewer/panel";
 import { HistoryPanel } from "../../viewer/panels/history";
 import { ProjectsPanel } from "../../viewer/panels/projects";
@@ -65,6 +67,9 @@ export function ViewerPanelHost(input: PanelInput) {
   // Setting up publishing is an administrator's action, so only an
   // administrator is offered it.
   const setUpPublishing = project.canAdmin ? site.publishFromCi : undefined;
+  // The desktop app's bridge, which decides whether Projects adds a
+  // repository too.
+  const local = readLocalBridge();
   const onWorkspaceSettings = (workspace: Workspace) =>
     router.push(
       settingsPath({
@@ -91,6 +96,11 @@ export function ViewerPanelHost(input: PanelInput) {
             input.onFollow(workspaceNewProjectPath(project.workspaceSlug))
           }
           onCreateWorkspace={() => input.onFollow(createWorkspacePath)}
+          extra={
+            local.status === "available" ? (
+              <BridgeAddRepository bridge={local.bridge} />
+            ) : undefined
+          }
         />
       )}
       {panel === "switcher" && (

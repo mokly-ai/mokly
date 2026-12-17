@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import {
   configurations,
   defaultConfiguration,
@@ -30,18 +31,23 @@ import { ProjectsPage } from "./projects-screen";
 const copy = localCopy.firstRun;
 
 /** The first run's drawing. */
-const firstRunPath = localPath + "/first-run";
+export const firstRunPath = localPath + "/first-run";
 
-/** The window's first run, with its own entry path. */
-function FirstRunPanel({
+/**
+ * The window's first run, with its own entry path under the first run's,
+ * and the local links of the page that `page` names.
+ */
+export function FirstRunPanel({
   name,
   title,
   detail,
+  page = firstRunPath,
   children,
 }: {
   name?: string;
   title: string;
   detail?: string;
+  page?: string;
   children: ReactNode;
 }) {
   const screen = name === undefined ? firstRunPath : firstRunPath + "/" + name;
@@ -56,19 +62,26 @@ function FirstRunPanel({
       >
         {children}
       </AccountShell>
-      <LocalLinks current={firstRunPath} />
+      <LocalLinks current={page} />
     </>
   );
 }
 
-/** Choose another folder, which opens the folder dialog again. */
-function AnotherFolder() {
+/**
+ * Choose another folder, which opens the folder dialog again: secondary
+ * beside a step's own action, and primary where it is the one way on.
+ */
+export function AnotherFolder({
+  tone = "secondary",
+}: {
+  tone?: "primary" | "secondary";
+}) {
   return (
     <Action
       instance="local-choose-another"
       label={copy.another}
       to={firstRunPath + "/adding"}
-      tone="secondary"
+      tone={tone}
       block
     />
   );
@@ -103,9 +116,28 @@ export function FirstRunScreen(_props: { viewport: Viewport }) {
  * The configuration to open, in the Config path field of the cloud's
  * create-project step: the default name with the field's spinner while the
  * app reads the folder, then the first path found, with every path offered
- * beneath it. Open opens the checkout once the read has answered.
+ * beneath it. Open opens the checkout once the read has answered. When the
+ * app could not save the repository, the cause stands above Open, which adds
+ * it again, in the write-failure fragment. The app's own bridge answered, not
+ * Mokly, so the fragment discloses no reference.
  */
-function ConfigurationChoice({ reading }: { reading: boolean }) {
+export function ConfigurationChoice({
+  reading,
+  refused = false,
+}: {
+  reading: boolean;
+  refused?: boolean;
+}) {
+  const open = (
+    <Action
+      instance="local-open-configuration"
+      label={copy.open}
+      tone="primary"
+      block
+      disabled={reading}
+      {...(reading ? {} : { to: localPath })}
+    />
+  );
   return (
     <>
       <ConfigPathField
@@ -115,14 +147,15 @@ function ConfigurationChoice({ reading }: { reading: boolean }) {
         disabled={false}
       />
       <div className="fo-account-actions">
-        <Action
-          instance="local-open-configuration"
-          label={copy.open}
-          tone="primary"
-          block
-          disabled={reading}
-          {...(reading ? {} : { to: localPath })}
-        />
+        {refused ? (
+          <WriteFailure
+            moklyInstance="local-add-failure"
+            cause={copy.addRefused}
+            control={open}
+          />
+        ) : (
+          open
+        )}
         <AnotherFolder />
       </div>
     </>

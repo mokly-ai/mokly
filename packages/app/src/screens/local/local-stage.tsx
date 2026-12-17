@@ -1,17 +1,21 @@
 import { useCallback, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { ViewerError } from "@mokly/viewer";
 
 import type { HostState } from "../../../../desktop/src/local-bridge";
+import { hostStage } from "../../local/host-view";
 import { catalogueArtifactOrigin } from "../../viewer/catalogue-source.web";
 import type { ViewerHostProps } from "../../viewer/host";
+import { HostStateCard } from "../../viewer/local/host-states";
+import type { HostActions } from "../../viewer/local/host-states";
 import { PlaceholderViewer } from "../../viewer/placeholder";
 import { ViewerHost } from "../../viewer/published";
 import { VersionFailure } from "../../viewer/version-failure";
 
 export type LocalViewerProps = Pick<
   ViewerHostProps,
-  "selection" | "theme" | "onSelectionChange"
+  "selection" | "theme" | "onSelectionChange" | "slots"
 >;
 
 function serveOrigin(host: HostState): string | undefined {
@@ -24,25 +28,44 @@ function serveOrigin(host: HostState): string | undefined {
   }
 }
 
+/**
+ * The stage of a checkout: its live screens while the host's serve is ready,
+ * else the card of the host's state under the bar, with its one way on.
+ */
 export function LocalStage({
   host,
   viewer,
+  actions,
 }: {
   host: HostState;
   viewer: LocalViewerProps;
+  actions: HostActions;
 }) {
   const origin = serveOrigin(host);
   const [lastOrigin, setLastOrigin] = useState(origin);
   // A stop hides the stage. Only a different ready origin clears its failure.
   if (origin !== undefined && origin !== lastOrigin) setLastOrigin(origin);
-  return <LocalSource key={lastOrigin} origin={origin} viewer={viewer} />;
+  const stage = hostStage(host);
+  const card =
+    stage.kind === "ready" ? undefined : (
+      <HostStateCard stage={stage} actions={actions} />
+    );
+  return (
+    <LocalSource key={lastOrigin} origin={origin} card={card} viewer={viewer} />
+  );
 }
 
+/**
+ * The screens of one ready origin, which keeps its version failure while the
+ * host stops and starts again, or the host's card while serve is not ready.
+ */
 function LocalSource({
   origin,
+  card,
   viewer,
 }: {
   origin: string | undefined;
+  card: ReactNode;
   viewer: LocalViewerProps;
 }) {
   const [failure, setFailure] = useState<ViewerError>();
@@ -51,7 +74,11 @@ function LocalSource({
   }, []);
 
   if (origin === undefined)
-    return <PlaceholderViewer {...viewer} status="loading" />;
+    return card === undefined ? (
+      <PlaceholderViewer {...viewer} status="loading" />
+    ) : (
+      <PlaceholderViewer {...viewer} status="unavailable" stageMessage={card} />
+    );
   if (failure)
     return (
       <PlaceholderViewer

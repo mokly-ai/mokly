@@ -39,6 +39,7 @@ function localVariant<const Parent extends string, const Name extends string>(
 
 const switcher = localScreen("switcher");
 const firstRun = localScreen("first-run");
+const folder = localVariant(firstRun.path, "folder");
 const host = localScreen("host", true);
 const agent = localScreen("agent");
 const start = localScreen("start");
@@ -47,18 +48,19 @@ const worktree = localVariant(start.path, "worktree", true);
 
 /**
  * Local mode of the Mac app: a checkout's live screens, signed in, as the
- * folder's canonical drawing, with the app signed out, the Repositories
- * panel and the open More as its variants. Beside it stand the switcher with
- * its Local group, signed out, offline and with no matched project; the
+ * folder's canonical drawing, with the app signed out, the Repositories panel
+ * and the open More as its variants. Beside it stand the switcher with its
+ * Local group, signed out, offline, failed and with no matched project; the
  * first run with no repository, its read of the configurations, several
- * configurations, none, and Projects while signed in; the host's start, with
- * its failure and the three states of the checkout's CLI; the local Agent
- * tab with a running turn, `claude` signed out, an API key and `claude`
- * missing; and the start place picker, with New worktree chosen, Cloud
- * while signed out, unpushed commits and Cloud with no matched project, and
- * beneath it Cloud disabled for a missing start right, a GitHub token to
- * renew, a plan with no agent branches and a branch not on GitHub, and the new worktree's setup, which runs
- * and which failed.
+ * configurations, none, and Projects while signed in, and beneath it a folder
+ * in no Git repository, a folder that the app could not read and a refused
+ * add; the host's start, with its failure and the three states of the
+ * checkout's CLI; the local Agent tab with a running turn, `claude` signed
+ * out, an API key and `claude` missing; and the start place picker, with New
+ * worktree chosen, Cloud while signed out, unpushed commits and Cloud with no
+ * matched project, and beneath it Cloud disabled for a missing start right, a
+ * GitHub token to renew, a plan with no agent branches and a branch not on
+ * GitHub, and the new worktree's setup, which runs and which failed.
  */
 export const localModeSituations = [
   {
@@ -74,12 +76,16 @@ export const localModeSituations = [
   switcher,
   localVariant(switcher.path, "signed-out"),
   localVariant(switcher.path, "offline"),
+  localVariant(switcher.path, "failed"),
   localVariant(switcher.path, "no-project"),
   firstRun,
   localVariant(firstRun.path, "adding", true),
   localVariant(firstRun.path, "configurations"),
   localVariant(firstRun.path, "no-configuration"),
   localVariant(firstRun.path, "signed-in"),
+  folder,
+  localVariant(folder.path, "unreadable"),
+  localVariant(folder.path, "add-refused"),
   host,
   localVariant(host.path, "failed"),
   localVariant(host.path, "cli-missing"),

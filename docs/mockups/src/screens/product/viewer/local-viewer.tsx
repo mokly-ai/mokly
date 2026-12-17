@@ -34,6 +34,7 @@ const localDrawings = [
   { path: localPath + "/repositories", label: "Repositories" },
   { path: localPath + "/more", label: "More" },
   { path: localPath + "/first-run", label: "First run" },
+  { path: localPath + "/first-run/folder", label: "Folder outside Git" },
   { path: localPath + "/host", label: "Host states" },
   { path: localPath + "/agent", label: "Agent tab" },
   { path: localPath + "/start", label: "Start place" },

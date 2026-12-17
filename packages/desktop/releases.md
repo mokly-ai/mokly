@@ -27,7 +27,8 @@ hardened runtime and notarization disabled. The launch check first requires
 that the platform built exactly the fixed release file names that the promotion
 checks, and it names each missing or extra file. Each runner then extracts the
 arm64 ZIP or Linux AppImage and runs `scripts/packaged-smoke.mjs` with
-Playwright. It proves the asar bundle renders **Try again** when the API is unreachable.
+Playwright. It proves the asar bundle renders the first run, "Add a repository",
+at `/local` when the API is unreachable.
 It checks the window overlay and the app's inset on both platforms. On macOS
 it also attempts a native window screenshot that includes the buttons. The
 proof JSON records a capture failure without failing the smoke. The page

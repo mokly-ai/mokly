@@ -1,155 +1,74 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { agentBranches } from "../../../fixtures/agent-session";
+import { sandboxTones } from "../../../fixtures/agent-session";
 import {
   checkouts,
   localCopy,
   shownCheckout,
 } from "../../../fixtures/local-mode";
 import type { LocalCheckout } from "../../../fixtures/local-mode";
-import {
-  branches,
-  listBranches,
-  pullRequests,
-} from "../../../fixtures/publications";
-import { Action, StateMessage } from "../page-parts";
+import { publicationTones } from "../../../fixtures/publications";
 
 import type { LocalSignIn } from "./local-bar";
+import {
+  CloudGroups,
+  CloudMessage,
+  switcherPath,
+} from "./local-switcher-cloud";
+import type { CloudRows } from "./local-switcher-cloud";
 import { LocalLinks, LocalViewer, localPath } from "./local-viewer";
 import { PanelList } from "./panel-rows";
 import type { PanelRow } from "./panel-rows";
-import { RefGroup } from "./rows";
 import { ViewerPanelScreen } from "./screen";
 import { SwitcherSearch } from "./switcher-screen";
 
 // status: "ahead" (local mode)
 
-/** The switcher's drawing in local mode. */
-const switcherPath = localPath + "/switcher";
-
-/** What the switcher can read of the matched project's branches. */
-type CloudRows = "listed" | "signed-out" | "offline" | "no-project";
-
 /**
- * Where a checkout's row leads: a running checkout's live screens, and a
- * stopped one's start, because opening a checkout starts its host.
+ * Where a checkout's row leads: a running checkout's live screens, and the
+ * start of one that starts or stopped, because the window shows the start
+ * until the host runs.
  */
 function checkoutDestination(checkout: LocalCheckout): string {
   return checkout.host === "running" ? localPath : localPath + "/host";
 }
 
 /**
+ * What each host state's row says, with the dot in the tone of the pill's
+ * mark for that state: Live as the Local mark, Starting as the Starting mark,
+ * and Stopped as the none mark.
+ */
+const hostRows = {
+  running: { word: localCopy.states.live, tone: sandboxTones.live },
+  starting: { word: localCopy.states.starting, tone: sandboxTones.starting },
+  stopped: { word: localCopy.states.stopped, tone: publicationTones.none },
+} as const satisfies Record<
+  LocalCheckout["host"],
+  { word: string; tone: PanelRow["status"] }
+>;
+
+/**
  * The rows of the Local group: one for each checkout, with its branch in
- * mono, and under it whether its host runs and its folder. The checkout that
- * Cal reads says Current, and the desktop search's keys start on it.
+ * mono, and under it the pill's word for its host and its folder. The
+ * checkout that Cal reads says Current, and the desktop search's keys start
+ * on it.
  */
 function checkoutRows(viewport: Viewport): PanelRow[] {
   return checkouts.map((checkout) => {
     const current = checkout.id === shownCheckout.id;
-    const running = checkout.host === "running";
+    const host = hostRows[checkout.host];
     return {
       id: "local-" + checkout.id,
       title: checkout.branch,
       form: "reference",
-      detail:
-        (running ? localCopy.states.live : localCopy.states.stopped) +
-        " · " +
-        checkout.folder,
-      status: running ? "success" : "neutral",
+      detail: host.word + " · " + checkout.folder,
+      status: host.tone,
       active: current && viewport === "desktop",
       ...(current
         ? { current: true, mark: "Current" }
         : { to: checkoutDestination(checkout) }),
     };
   });
-}
-
-/** The matched project's published branches and pull requests. */
-function CloudGroups() {
-  return (
-    <>
-      <RefGroup
-        kind="branch"
-        label="Branches"
-        refs={listBranches([...branches, ...agentBranches])}
-        destination="product/viewer/standalone/mac-app"
-        building="product/viewer/standalone/publish/publishing"
-        unpublished="product/viewer/standalone/publish"
-        agent="product/viewer/standalone/agent"
-      />
-      <RefGroup
-        kind="pullRequest"
-        label="Pull requests"
-        refs={pullRequests}
-        destination="product/viewer/pull-request"
-        building="product/viewer/pull-request/publishing"
-        unpublished="product/viewer/standalone/publish/pull-request"
-      />
-    </>
-  );
-}
-
-/** The create-project step, which Create project opens. */
-const createProjectPath = "product/account/choose-repository";
-
-/**
- * In place of the published branches: Sign in while the app is signed out,
- * Create project while the checkout matches no project, and the offline line
- * with Try again while the read cannot reach Mokly.
- */
-function CloudMessage({ rows }: { rows: Exclude<CloudRows, "listed"> }) {
-  if (rows === "no-project")
-    return (
-      <StateMessage
-        icon="project"
-        action={
-          <Action
-            instance="local-switcher-create-project"
-            label={localCopy.switcher.createProject}
-            to={createProjectPath}
-            tone="secondary"
-            size="md"
-            icon="start"
-          />
-        }
-      >
-        {localCopy.switcher.noProject}
-      </StateMessage>
-    );
-  if (rows === "signed-out")
-    return (
-      <StateMessage
-        icon="branch"
-        action={
-          <Action
-            instance="local-switcher-sign-in"
-            label={localCopy.signIn}
-            to="product/account/sign-in/mac-app"
-            tone="secondary"
-            size="md"
-            icon="external"
-          />
-        }
-      >
-        {localCopy.switcher.signedOut}
-      </StateMessage>
-    );
-  return (
-    <StateMessage
-      title={localCopy.switcher.offline}
-      error
-      action={
-        <Action
-          instance="local-switcher-retry"
-          label={localCopy.host.retry}
-          to={switcherPath}
-          tone="secondary"
-          size="md"
-          icon="retry"
-        />
-      }
-    />
-  );
 }
 
 /**
@@ -255,6 +174,24 @@ export function LocalSwitcherOfflineScreen({
       viewport={viewport}
       screen={switcherPath + "/offline"}
       rows="offline"
+    />
+  );
+}
+
+/**
+ * Mokly answers the read of the session or of the matched project with a
+ * failure: the checkouts, and the cloud switcher's failure with Try again.
+ */
+export function LocalSwitcherFailedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <LocalSwitcherPage
+      viewport={viewport}
+      screen={switcherPath + "/failed"}
+      rows="failed"
     />
   );
 }

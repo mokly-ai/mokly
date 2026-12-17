@@ -19,8 +19,10 @@ export default async function setup(): Promise<void> {
     expect(versions.electron).toBe(packageJson.devDependencies.electron);
     expect(versions.chrome?.split(".")[0]).toBe("152");
     const page = await electron.firstWindow();
-    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-    expect(page.url()).toBe(DESKTOP_ORIGIN + "/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Add a repository" }),
+    ).toBeVisible();
+    expect(page.url()).toBe(DESKTOP_ORIGIN + "/local");
     await screenshot(page, "offline-launch");
     await expectShellSettings(electron);
   });

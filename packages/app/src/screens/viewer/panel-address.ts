@@ -2,48 +2,72 @@ import { useCallback } from "react";
 
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
+import type { OverlayOpener } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
 import { cloudPanels, viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
-/**
- * The viewer's writes of its own address: a change of the selection or of
- * the open panel, the opening of a panel and its close.
- */
-export function usePanelAddress(input: {
+/** What a route's panel writes read: the address and the route's panels. */
+interface PanelWriteInput<Panel extends string> {
   pathname: string;
   search: string;
   defaults: SelectionDefaults;
   selection: ViewerSelection;
-  panel: PanelId | undefined;
+  panel: Panel | undefined;
   closeMenus: () => void;
-}) {
+  /** The panels that the route keeps, which the writer writes. */
+  panels: readonly Panel[];
+  /** The bar's action that opens a panel, to which its close returns focus. */
+  opener: (panel: Panel) => OverlayOpener;
+}
+
+/**
+ * The cloud viewer's writes of its own address: a change of the selection or
+ * of the open panel, the opening of a panel and its close.
+ */
+export function usePanelAddress(
+  input: Omit<PanelWriteInput<PanelId>, "panels" | "opener">,
+) {
+  return usePanelWrites({ ...input, panels: cloudPanels, opener: cloudOpener });
+}
+
+/** Each cloud panel opens from the bar's action of the same name. */
+function cloudOpener(panel: PanelId): OverlayOpener {
+  return panel;
+}
+
+/**
+ * A viewer route's writes of its own address, for the panels that the route
+ * keeps: a change of the selection or of the open panel, the opening of a
+ * panel and its close.
+ */
+export function usePanelWrites<Panel extends string>(
+  input: PanelWriteInput<Panel>,
+) {
   const { pathname, search, defaults, selection, panel, closeMenus } = input;
+  const { panels, opener } = input;
   const go = useCallback(
-    (next: { selection: ViewerSelection; panel?: PanelId }, push: boolean) => {
+    (next: { selection: ViewerSelection; panel?: Panel }, push: boolean) => {
       // Every viewer change is a change to this page's own query, so it is
       // written rather than routed; `src/navigation/address.ts` says why that
       // is not the router's to do.
       // The address the reader is at, with only the viewer's keys changed:
       // `?settings=` is the page's, and a correction must not discard it.
-      writeAddress(
-        viewerHref(pathname, next, defaults, cloudPanels, search),
-        !push,
-      );
+      writeAddress(viewerHref(pathname, next, defaults, panels, search), !push);
     },
-    [pathname, defaults, search],
+    [pathname, defaults, search, panels],
   );
 
   // One overlay is one entry: reaching another panel from the one that is open
   // replaces it, so closing either lands on the publication rather than on the
   // panel the reader came through.
   const openPanel = useCallback(
-    (next: PanelId) => {
+    (next: Panel) => {
       closeMenus();
-      overlayOpening(next);
+      overlayOpening(opener(next));
       go({ selection, panel: next }, panel === undefined);
     },
-    [closeMenus, go, selection, panel],
+    [closeMenus, go, selection, panel, opener],
   );
   // Undo the entry the trigger pushed rather than writing another over it, so
   // one press of Back leaves the publication instead of retracing a step that

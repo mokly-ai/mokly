@@ -6,7 +6,7 @@ import {
   FirstRunNoConfigurationScreen,
   FirstRunScreen,
   FirstRunSignedInScreen,
-} from "../../../../../screens/product/viewer/local-first-run-screens";
+} from "../../../../../../screens/product/viewer/local-first-run-screens";
 
 /** The named screen component that each state draws. */
 const screens = {

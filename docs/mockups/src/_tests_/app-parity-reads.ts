@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import {
+  checkouts,
+  configurations,
+  repositories,
+} from "../fixtures/local-mode";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -147,6 +152,18 @@ const interpolated = [
   pullRequest.sha,
   ...presenceValues,
   ...onboarding.configPaths,
+  // Local mode's checkouts and repositories, folders before the names that
+  // they hold. The branch `main` stays out, because words such as "domain"
+  // hold it.
+  ...checkouts.map((checkout) => checkout.folder),
+  ...checkouts
+    .map((checkout) => checkout.branch)
+    .filter((branch) => branch !== "main"),
+  ...repositories.map((repository) => repository.folder),
+  ...repositories.map((repository) => repository.name),
+  // The configurations that an add offers, longest first, so that a path
+  // goes before the name at its end.
+  ...[...configurations].sort((one, other) => other.length - one.length),
 ];
 
 /**

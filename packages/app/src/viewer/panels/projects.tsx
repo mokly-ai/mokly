@@ -188,6 +188,7 @@ export function ProjectsPanel({
   onWorkspaceSettings,
   onCreateProject,
   onCreateWorkspace,
+  extra,
 }: {
   workspaceId: string;
   currentProjectId: string;
@@ -195,6 +196,8 @@ export function ProjectsPanel({
   onWorkspaceSettings: (workspace: Workspace) => void;
   onCreateProject: (workspaceId: string) => void;
   onCreateWorkspace: () => void;
+  /** A host's own action after the footer's two, such as Add repository. */
+  extra?: ReactNode;
 }) {
   const groups = useResource(readWorkspaceProjects, "viewer-projects");
   // A failed read removes the footer, so the footer is in the read's region:
@@ -219,6 +222,7 @@ export function ProjectsPanel({
         onPress={onCreateWorkspace}
         testID="projects-create-workspace"
       />
+      {extra}
     </div>
   );
   return (

@@ -29,3 +29,25 @@ This is the testing guide for the [App package](./README.md).
   mounts the `local` catalogue kind on a fake serve. It proves that the
   viewer reads serve with no credentials and addresses the frame at the serve
   origin.
+- The rules of the local screens have logic tests under `src/_tests_/local/`.
+  `start-rule.test.ts` covers the start of `/dashboard` and of `/local`, and
+  the checkout that a repository opens. `add-flow.test.ts` covers what each
+  folder read and each add leads to. `host-view.test.ts` covers the words of
+  the pill and of a Local row, also the Stopped row of another checkout, and
+  the name and folder of a checkout. `local-rows.test.ts` covers the rows of
+  the Local group and of Repositories.
+  `src/_tests_/navigation/last-checkout.test.ts` covers the last checkout and
+  the last checkout of each repository, until a project opens.
+- The local screens are mounted in a DOM with a double of the bridge and of
+  the session read. `src/_tests_/screens/local/local-page.ts` puts the page at
+  an address, answers the root layout's reads, and mounts the local route.
+  `src/_tests_/screens/viewer/app-page.ts` puts the page on the app's origin
+  before any product module loads. `local-first-run.test.ts` covers `/local`:
+  the first run, the way to `/dashboard`, the steps of an add with their
+  history entries and Back, and the folders that do not add.
+  `local-viewer.test.ts` covers the pill, the stage and **Try again**, the
+  switcher, Repositories and More. `src/_tests_/screens/app/desktop-home.test.ts`
+  covers the start of `/dashboard` in the desktop app.
+  `src/_tests_/screens/viewer/projects-add-repository.test.ts` proves that
+  only the desktop app's Projects offers **Add repository**, and that its step
+  enters local mode through the router.
