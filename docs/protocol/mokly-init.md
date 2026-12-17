@@ -221,7 +221,8 @@ warning goes to stderr: rich mode prefixes it with `!`, and plain mode with
 | `init-package-invalid` | The `package.json` is not a JSON object, or its `dependencies`, `devDependencies` or `scripts` value is not an object |
 | `init-path-conflict`   | A path fails the [path rules](#paths-and-writes), or a write fails                                                    |
 
-Each detail names the path.
+Each detail names its paths relative to the current directory with `/`, or as
+absolute paths with `/` when no relative path exists.
 [Terminal errors](./mokly-terminal-errors.md#init-failures) gives the
 headline and the hint of each code. Every failure exits `1`.
 

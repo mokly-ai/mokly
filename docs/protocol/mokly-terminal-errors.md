@@ -131,8 +131,10 @@ new messages, because each code would then have two meanings.
 ## Init Failures
 
 `init-package-missing`, `init-package-invalid` and `init-path-conflict` cover
-the [failures of `init`](./mokly-init.md#failures). Each detail names the
-path. Decision: each init failure has its own code, because automation
+the [failures of `init`](./mokly-init.md#failures).
+Each detail names its paths relative to the current directory with `/`, or as
+absolute paths with `/` when no relative path exists.
+Decision: each init failure has its own code, because automation
 branches on the code. Rejected: `cli-invalid` and `config-invalid` with new
 messages, because each code would then have two meanings.
 

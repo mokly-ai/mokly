@@ -4,7 +4,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::str::Utf8Error;
 
+use mokly_catalogue::config::relative;
 use thiserror::Error;
+
+use super::paths::between;
 
 /// An invalid package document or one of its setup sections.
 #[derive(Debug, Error)]
@@ -74,6 +77,22 @@ pub enum InitError {
 }
 
 impl InitError {
+    /// Spell failure paths from the invocation, with an absolute POSIX fallback.
+    pub(crate) fn for_output(mut self, cwd: &Path) -> Self {
+        match &mut self {
+            Self::PackageMissing { path } | Self::PackageInvalid { path, .. } => {
+                *path = output_path(path, cwd);
+            }
+            Self::PathConflict { path, source } => {
+                *path = output_path(path, cwd);
+                if let PathProblem::Overlap(other) = source {
+                    *other = output_path(other, cwd);
+                }
+            }
+        }
+        self
+    }
+
     pub(super) fn path(path: &Path, source: PathProblem) -> Self {
         Self::PathConflict {
             path: path.into(),
@@ -85,3 +104,14 @@ impl InitError {
         Self::path(path, PathProblem::Io(source))
     }
 }
+
+fn output_path(path: &Path, cwd: &Path) -> PathBuf {
+    match between(path, cwd) {
+        Ok(path) => path.into(),
+        Err(_) => relative(path, Path::new("")).into(),
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/error_tests.rs"]
+mod error_tests;

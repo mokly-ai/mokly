@@ -61,13 +61,27 @@ fn init_rejects_invalid_package_objects_before_writing() {
 
 #[test]
 fn init_rejects_a_write_path_conflict_without_partial_setup() {
-    for (conflict, existing_config) in [(CONFIG, true), (CLAUDE, false)] {
+    for (conflict, existing_config, cwd, reported) in [
+        (CONFIG, true, ".", CONFIG.to_owned()),
+        (CLAUDE, false, ".", CLAUDE.to_owned()),
+        (CLAUDE, false, "subdir", format!("../{CLAUDE}")),
+    ] {
         let fixture = Fixture::new();
         fixture.write(MANIFEST, b"{}\n");
+        if cwd != "." {
+            fixture.git();
+            fs::create_dir(fixture.root.join(cwd)).unwrap();
+        }
         fs::create_dir_all(fixture.root.join(conflict)).unwrap();
-        let result = fixture.init(".", "plain", &[]);
-        failure(&result, "init-path-conflict", "expected a regular file");
-        assert!(stderr(&result).contains(&conflict.replace('/', std::path::MAIN_SEPARATOR_STR)));
+        let result = fixture.init(cwd, "plain", &[]);
+        let message = failure(&result, "init-path-conflict", "expected a regular file");
+        assert_eq!(
+            message,
+            format!(
+                "[mokly/init-path-conflict] {reported}: expected a regular file or a missing path\n"
+            ),
+            "{message}"
+        );
         assert_eq!(fixture.read(MANIFEST), b"{}\n");
         assert!(fixture.root.join(conflict).is_dir());
         assert_eq!(fixture.root.join(CONFIG).exists(), existing_config);

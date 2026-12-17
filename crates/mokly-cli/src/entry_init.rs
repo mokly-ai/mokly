@@ -42,9 +42,12 @@ pub(super) fn run(
         files,
         locate: &project,
     };
-    let result = match env::current_dir() {
-        Ok(cwd) => setup.run(&cwd, options, &packaged_skill()),
-        Err(source) => Err(InitError::io(Path::new("."), source)),
+    let (cwd, result) = match env::current_dir() {
+        Ok(cwd) => {
+            let result = setup.run(&cwd, options, &packaged_skill());
+            (cwd, result)
+        }
+        Err(source) => (PathBuf::new(), Err(InitError::io(Path::new("."), source))),
     };
     match result {
         Ok(outcome) => {
@@ -59,6 +62,7 @@ pub(super) fn run(
             ExitCode::SUCCESS
         }
         Err(error) => {
+            let error = error.for_output(&cwd);
             terminal.stderr(&failure(&error, style, redactor));
             command_diagnostics::emit(&error, terminal, redactor);
             ExitCode::FAILURE
