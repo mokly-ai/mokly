@@ -13,8 +13,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import test from "node:test";
 
-const pagesScript = new URL("./app-pages.mjs", import.meta.url);
-const serverScript = new URL("./app-server.mjs", import.meta.url);
+const pagesScript = join(import.meta.dirname, "app-pages.mjs");
+const serverScript = join(import.meta.dirname, "app-server.mjs");
 const configurationJson = `${JSON.stringify({
   apiOrigin: "https://api.example.com",
   appOrigin: "https://example.com",
@@ -51,9 +51,14 @@ function exportFixture(t, files) {
 function buildPages({ directory, configurationPath }) {
   return spawnSync(
     process.execPath,
-    [pagesScript.pathname, directory, configurationPath],
+    [pagesScript, directory, configurationPath],
     { encoding: "utf8" },
   );
+}
+
+function assertBuilt(site) {
+  const result = buildPages(site);
+  assert.equal(result.status, 0, result.stderr);
 }
 
 const headerLines = (directory) =>
@@ -66,7 +71,7 @@ test("writes the fixed rules, then one detached immutable rule per hashed file",
     "assets/short.0123456789.png",
   ]);
 
-  assert.equal(buildPages(site).status, 0);
+  assertBuilt(site);
 
   assert.deepEqual(headerLines(site.directory), [
     "/*",
@@ -101,7 +106,7 @@ test("accepts 100 header rules and rejects 101 without writing", (t) => {
     (_, index) => `asset-${index.toString(16).padStart(16, "0")}.js`,
   );
   const site = exportFixture(t, hashed);
-  assert.equal(buildPages(site).status, 0);
+  assertBuilt(site);
   const accepted = headerLines(site.directory);
   assert.equal(accepted.filter((line) => line.startsWith("/")).length, 100);
 
@@ -128,7 +133,7 @@ async function startAppServer(t, { directory, configurationPath }) {
       ([name]) => !/^(EXPO_PUBLIC_MKC_|MKC_)/.test(name),
     ),
   );
-  const server = spawn(process.execPath, [serverScript.pathname], {
+  const server = spawn(process.execPath, [serverScript], {
     env: {
       ...environment,
       MKC_APP_DIRECTORY: directory,
@@ -158,18 +163,46 @@ async function startAppServer(t, { directory, configurationPath }) {
   return Promise.race([listening, expired]);
 }
 
-test("the static policy equals the app server's policy", async (t) => {
-  const site = exportFixture(t, []);
-  assert.equal(buildPages(site).status, 0);
+test("the app server sends the headers that the static build writes", async (t) => {
+  const site = exportFixture(t, ["assets/logo.0123456789abcdef.png"]);
+  assertBuilt(site);
   const port = await startAppServer(t, site);
 
-  const response = await fetch(`http://127.0.0.1:${port}/`);
+  const headers = async (path) => {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`);
+    await response.arrayBuffer();
+    return [
+      path,
+      response.headers.get("content-security-policy"),
+      response.headers.get("x-content-type-options"),
+      response.headers.get("cache-control"),
+      response.headers.get("content-type"),
+    ];
+  };
+  const served = [];
+  for (const path of [
+    "/",
+    "/_health",
+    "/_config",
+    "/assets/logo.0123456789abcdef.png",
+    "/favicon.ico",
+  ]) {
+    served.push(await headers(path));
+  }
 
-  const serverPolicy = response.headers.get("content-security-policy");
-  assert.equal(serverPolicy, contentSecurityPolicy);
-  assert.ok(
-    headerLines(site.directory).includes(
-      `  Content-Security-Policy: ${serverPolicy}`,
-    ),
-  );
+  const policy = contentSecurityPolicy;
+  const immutable = "public, max-age=31536000, immutable";
+  assert.deepEqual(served, [
+    ["/", policy, "nosniff", "no-cache", "text/html; charset=utf-8"],
+    ["/_health", policy, "nosniff", "no-store", "application/json"],
+    ["/_config", policy, "nosniff", "no-store", "application/json"],
+    [
+      "/assets/logo.0123456789abcdef.png",
+      policy,
+      "nosniff",
+      immutable,
+      "image/png",
+    ],
+    ["/favicon.ico", policy, "nosniff", "no-cache", "image/x-icon"],
+  ]);
 });
