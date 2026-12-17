@@ -66,6 +66,7 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     folder: "/git/main",
     name: "main",
     configPath: "mokly.config.json",
+    origin: { host: "github.com", owner: "Owner", name: "Project" },
     checkouts: [
       {
         id: "2d6cbe8765c6bb02",
@@ -97,6 +98,12 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     homeFolder: "/reader",
     repositories: [expected],
   });
+  assert.deepEqual(await fixture.lookupCheckout(linkedId), {
+    id: linkedId,
+    folder: "/git/linked",
+    branch: null,
+    configPath: "mokly.config.json",
+  });
   assert.deepEqual(await fixture.invoke("readFolder", "/git/main"), {
     status: "read",
     folder: "/git/main",
@@ -113,7 +120,68 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     ),
     { status: "added", repository: expected, checkoutId: linkedId },
   );
+  assert.deepEqual(fixture.gitCalls, [
+    ["/git/main", ["remote", "get-url", "--", "origin"]],
+    ["/git/main", ["remote", "get-url", "--", "origin"]],
+    ["/git/main", ["remote", "get-url", "--", "origin"]],
+  ]);
 });
+
+test("the bridge reports no origin without a warning when Git exits with status 2", async () => {
+  const fixture = bridgeFixture(
+    Object.assign(new Error("missing origin"), { code: 2 }),
+  );
+  await fixture.store.add({
+    folder: "/git/main",
+    configPath: "mokly.config.json",
+  });
+  assert.deepEqual(await fixture.invoke("repositories"), noOriginAnswer());
+  assert.deepEqual(fixture.warnings, []);
+});
+
+test("the bridge warns with a safe code when Git fails or returns more than one line", async () => {
+  const remote = "https://reader:secret@github.com/owner/project.git";
+  for (const output of [
+    Object.assign(new Error(remote), { code: 128, stderr: remote }),
+    `${remote}\n${remote}\n`,
+  ]) {
+    const fixture = bridgeFixture(output);
+    await fixture.store.add({
+      folder: "/git/main",
+      configPath: "mokly.config.json",
+    });
+    assert.deepEqual(await fixture.invoke("repositories"), noOriginAnswer());
+    assert.deepEqual(fixture.warnings, [{ code: "GIT_ORIGIN_READ_FAILED" }]);
+  }
+});
+
+function noOriginAnswer() {
+  return {
+    homeFolder: "/reader",
+    repositories: [
+      {
+        folder: "/git/main",
+        name: "main",
+        configPath: "mokly.config.json",
+        origin: null,
+        checkouts: [
+          {
+            id: mainId,
+            folder: "/git/main",
+            branch: "main",
+            host: { state: "starting" },
+          },
+          {
+            id: linkedId,
+            folder: "/git/linked",
+            branch: null,
+            host: { state: "stopped" },
+          },
+        ],
+      },
+    ],
+  };
+}
 
 test("folder choice returns cancellation, outside Git and an empty config list as values", async () => {
   const fixture = bridgeFixture();

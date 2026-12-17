@@ -118,7 +118,15 @@ fn assert_slug_invariants(value: &str, max_length: usize) {
 
 #[test]
 fn route_and_policy_names_are_reserved_only_for_workspaces() {
-    for value in ["docs", "dashboard", "api", "mokly", "www9", ".well-known"] {
+    for value in [
+        "docs",
+        "dashboard",
+        "api",
+        "local",
+        "mokly",
+        "www9",
+        ".well-known",
+    ] {
         assert!(is_reserved(value), "{value}");
     }
     assert!(!is_reserved("customer-team"));

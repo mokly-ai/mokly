@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import type { IpcMain, IpcMainInvokeEvent } from "electron";
 
-import { checkoutId } from "../git-reader.js";
+import { checkoutId, createGitReader } from "../git-reader.js";
 import type { LocalCallMethod, LocalChannel } from "../local-bridge.js";
 import { installLocalBridge } from "../local-ipc.js";
 import { createLocalRepositories } from "../local-repositories.js";
@@ -21,21 +21,36 @@ export function sender(url: string, subframe = false) {
   } as unknown as IpcMainInvokeEvent;
 }
 
-export function bridgeFixture() {
+export function bridgeFixture(
+  originOutput:
+    string | Error = "https://reader:secret@GitHub.com/Owner/Project.git\n",
+) {
   type Listener = Parameters<IpcMain["handle"]>[1];
   const handlers = new Map<string, Listener>();
   const store = createRepositoryStore("/data", memoryFiles(), (error) =>
     assert.fail(String(error)),
   );
   const folders: string[] = [];
+  const gitCalls: [string, string[]][] = [];
+  const warnings: unknown[] = [];
   const hostCalls: [string, string][] = [];
   let chosen: string | null = "/git/linked/src";
   let configurations = ["mokly.config.json", "src/mokly.config.json"];
   let updatesAvailable = false;
   let updateChecks = 0;
+  const gitReader = createGitReader({
+    async run(folder, args) {
+      gitCalls.push([folder, args]);
+      if (originOutput instanceof Error) throw originOutput;
+      return originOutput;
+    },
+    directory: () => assert.fail("unexpected directory read"),
+    warn: (error) => warnings.push(error),
+  });
   const repositories = createLocalRepositories({
     store,
     git: {
+      ...gitReader,
       async readFolder(folder) {
         folders.push(folder);
         if (folder === "/outside") return null;
@@ -96,6 +111,9 @@ export function bridgeFixture() {
     handlers,
     store,
     folders,
+    gitCalls,
+    warnings,
+    lookupCheckout: repositories.checkout,
     hostCalls,
     choose: (folder: typeof chosen) => {
       chosen = folder;

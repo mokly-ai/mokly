@@ -3,6 +3,8 @@ import { realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 
 import { createGitCommand } from "./git-command.js";
+import type { RepositoryIdentity } from "./local-bridge.js";
+import { remoteIdentity } from "./remote-identity.js";
 import { missingFile, type StoredRepository } from "./repository-store.js";
 
 const worktreeArgs = ["worktree", "list", "--porcelain"];
@@ -118,6 +120,28 @@ export function createGitReader(dependencies: GitDependencies) {
   }
 
   return {
+    async origin(folder: string): Promise<RepositoryIdentity | null> {
+      const warning = { code: "GIT_ORIGIN_READ_FAILED" };
+      let output: string;
+      try {
+        output = await run(folder, ["remote", "get-url", "--", "origin"]);
+      } catch (error) {
+        if (
+          typeof error !== "object" ||
+          error === null ||
+          !("code" in error) ||
+          error.code !== 2
+        )
+          warn(warning);
+        return null;
+      }
+      const line = output.endsWith("\n") ? output.slice(0, -1) : output;
+      if (line === "" || /[\r\n]/.test(line)) {
+        warn(warning);
+        return null;
+      }
+      return remoteIdentity(line);
+    },
     async readFolder(folder: string) {
       try {
         const [main] = await listWorktrees(folder);

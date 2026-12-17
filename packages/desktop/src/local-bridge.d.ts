@@ -21,10 +21,17 @@ export interface LocalCheckout {
   host: HostState;
 }
 
+export interface RepositoryIdentity {
+  host: string;
+  owner: string;
+  name: string;
+}
+
 export interface LocalRepository {
   folder: string;
   name: string;
   configPath: string;
+  origin: RepositoryIdentity | null;
   checkouts: LocalCheckout[];
 }
 

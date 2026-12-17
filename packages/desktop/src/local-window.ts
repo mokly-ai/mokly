@@ -1,8 +1,9 @@
 import type { BrowserWindow } from "electron";
 
+import { localCheckoutId } from "../../app/src/navigation/local-path.js";
+
 import type { createHostSupervisor } from "./host-supervisor.js";
 import type { LocalChannel } from "./local-bridge.js";
-import { isCheckoutId } from "./local-ipc.js";
 import { isDesktopAddress } from "./origin.js";
 
 type WindowHosts = Pick<
@@ -19,11 +20,8 @@ export function wireLocalWindow(
   const contents = window.webContents;
   const show = (address: string) => {
     const url = URL.parse(address);
-    const [, route, id] = url?.pathname.split("/") ?? [];
     hosts.show(
-      url && isDesktopAddress(url) && route === "local" && isCheckoutId(id)
-        ? id
-        : null,
+      url && isDesktopAddress(url) ? localCheckoutId(url.pathname) : null,
     );
   };
   contents.on("did-navigate", (_event, address) => show(address));

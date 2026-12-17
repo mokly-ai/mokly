@@ -40,9 +40,9 @@ const noOne = () => nobody;
 /**
  * Mount the viewer with the source the stage has opened.
  *
- * A publication uses the host's index, detail reader and transport. Live
- * screens use the session host's URLs and Serve source. The adapter follows
- * the origin. The stage receives version errors from both sources.
+ * A publication uses the host's index, detail reader and transport.
+ * Live and local screens read from Serve. The frame adapter follows its
+ * origin, and the stage receives the package's errors.
  * Presence supplies remote cursors and selections and receives local stage updates.
  */
 export function ViewerHost(props: ViewerHostProps) {
@@ -65,25 +65,29 @@ export function ViewerHost(props: ViewerHostProps) {
   }
   const source =
     catalogue?.kind === "publication" ? catalogue.source : undefined;
-  const live = catalogue?.kind === "live" ? catalogue : undefined;
-  const origin = live?.origin ?? source?.origin;
+  const serve =
+    catalogue?.kind === "live" || catalogue?.kind === "local"
+      ? catalogue
+      : undefined;
+  const origin = serve?.origin ?? source?.origin;
   const root = useMemo(
     () => (origin === undefined ? undefined : catalogueArtifactOrigin(origin)),
     [origin],
   );
-  const liveTransport = live?.transport;
+  const liveTransport = serve?.kind === "live" ? serve.transport : undefined;
+  const usesServe = serve !== undefined;
   const liveSources = useMemo<
     Pick<MoklyLiveViewerProps, "index" | "live" | "transport"> | undefined
   >(
     () =>
-      root && liveTransport
+      root && usesServe
         ? {
             index: catalogueIndexUrl(root),
             live: serveLiveSource({ origin: root.origin }),
-            transport: liveTransport,
+            ...(liveTransport ? { transport: liveTransport } : {}),
           }
         : undefined,
-    [root, liveTransport],
+    [root, usesServe, liveTransport],
   );
   const frameOrigin = root?.origin;
   const frameAdapter = useMemo(
@@ -124,14 +128,14 @@ export function ViewerHost(props: ViewerHostProps) {
     },
     [onSelectionChange],
   );
-  const onLiveError = live?.onError;
+  const onServeError = serve?.onError;
   const error = useCallback(
     (reported: ViewerError) => {
-      onLiveError?.(reported);
+      onServeError?.(reported);
       if (source === undefined) return;
       sources?.report(source, reported);
     },
-    [onLiveError, source, sources],
+    [onServeError, source, sources],
   );
 
   const sourceProps =
@@ -161,7 +165,11 @@ export function ViewerHost(props: ViewerHostProps) {
   return (
     <div className="fo-published-viewer" {...viewerHostProps}>
       <MoklyViewer
-        key={live && `${live.origin}:${live.mountKey}`}
+        key={
+          serve?.kind === "live"
+            ? `${serve.origin}:${serve.mountKey}`
+            : serve?.origin
+        }
         {...sourceProps}
         frameAdapter={frameAdapter}
         theme={theme}

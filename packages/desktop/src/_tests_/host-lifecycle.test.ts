@@ -181,7 +181,7 @@ test("ten idle minutes end the hidden host and main-frame navigation cancels its
   const { hosts, children, clock } = hostFixture(context);
   const window = windowDouble();
   wireLocalWindow(window.window, hosts, unexpectedWarning);
-  const local = `mokly-app://desktop/local/${firstId}/screens?panel=switcher`;
+  const local = `mokly-app://desktop/local/${firstId}?panel=switcher`;
   window.navigate(local);
   await hosts.open(firstId);
   await hosts.open(secondId);
@@ -214,6 +214,20 @@ test("ten idle minutes end the hidden host and main-frame navigation cancels its
   assert.equal(children[0].stdin.writableEnded, true);
   children[0].close();
   assert.deepEqual(hosts.state(firstId), { state: "stopped" });
+});
+
+test("a descendant address does not keep its checkout shown", async (context) => {
+  const { hosts, children, clock } = hostFixture(context);
+  const window = windowDouble();
+  wireLocalWindow(window.window, hosts, unexpectedWarning);
+  window.navigate(`mokly-app://desktop/local/${firstId}`);
+  await hosts.open(firstId);
+  const child = children[0];
+  child.hello();
+  window.navigate(`mokly-app://desktop/local/${firstId}/screens`, true);
+  clock.tick(600_000);
+  assert.equal(child.stdin.writableEnded, true);
+  child.close();
 });
 
 test("a checkout that never sends hello stops after ten unseen minutes", async (context) => {
