@@ -164,11 +164,12 @@ included. Neither is a value the host silently resets.
 ## Panels, Settings And History
 
 `panel` is `projects`, `switcher`, `history` or `share`; absent means closed.
-`settings` is owned by the settings dialog. Opening a panel or settings pushes
-one entry. Moving between overlays replaces that entry. Close undoes it, so one
-Back press restores the underlying viewer with its full screen, snapshot, view,
-viewport, scheme, search and tags. Back and Forward re-read the complete
-selection. A correction replaces the invalid address and preserves every key
+`settings` is owned by the settings dialog. For a signed-out reader, a
+`settings` query sends the reader to sign-in with the whole address as
+`returnTo`. Opening a panel or settings pushes one entry. Moving between
+overlays replaces that entry. Close undoes it, so one Back press restores
+the underlying viewer with its full screen, snapshot, view, viewport, scheme,
+search and tags. Back and Forward re-read the complete selection. A correction replaces the invalid address and preserves every key
 owned by another surface.
 
 Package selection proposals replace the current entry so typing search does not
@@ -187,7 +188,9 @@ URLs never contain email addresses, sessions, access cookies, API keys or OAuth
 tokens.
 Sharing changes no visibility and grants no access. Private sharing says
 “Project members can open this link.” Public sharing says “Anyone with the link
-can view.”
+can view.” This holds for a reader who is not signed in: that reader opens the
+link of a public project in the viewer, as
+[Navigation](./product-navigation.md#signed-out-readers) says.
 
 The API mints a link with the workspace and project slugs current at that
 moment. Renaming either subject retains its old claim, so an already-copied

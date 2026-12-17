@@ -43,10 +43,12 @@ stylesheet carries, and the build state's generated types of the workspace
 ## What This Package Does
 
 The viewer is the application. Once signed in with a project, the reader is
-inside the hosted viewer; workspace and project switching, branch and pull
-request selection, publication history, share, settings and the account menu
-are the cloud chrome in its slots, and project and workspace lists are
-panels opened from that chrome. The account and settings surfaces are DOM
+inside the hosted viewer, and so is a signed-out reader of a public project, as
+[Product navigation](../../docs/protocol/cloud/product-navigation.md#signed-out-readers)
+says. Workspace and project switching, branch and pull request selection,
+publication history, share, settings and the account menu are the cloud
+chrome in its slots, and project and workspace lists are panels opened from
+that chrome. The account and settings surfaces are DOM
 compositions over the exact-pinned `@firna/ui` controls, rendered through the
 same theme mapping and the same Folio stylesheets as the mockup catalogue.
 
