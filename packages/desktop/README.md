@@ -196,7 +196,11 @@ uploads, the promotion, the reruns and the release secrets.
 - [Repository store](./src/repository-store.ts): `repositories.json`, one
   configuration path per repository, in the order of adding.
 - [Git reader](./src/git-reader.ts): the main worktree, the checkouts, the
-  configurations and `checkoutId`.
+  configurations, `checkoutId`, and `origin`, the identity of a repository's
+  `origin` remote.
+- [Remote identity](./src/remote-identity.ts): `remoteIdentity` turns a remote
+  URL into its host, owner and name, with the rules of `Repository::remote` of
+  `mokly-model`, and drops the credentials.
 - [Git launcher](./src/git-command.ts): `createGitCommand` runs each Git read
   with the `git` of the login `PATH`, in an environment that it builds from
   nothing, and without the monitor hook, lazy fetch or a transport.
@@ -222,6 +226,9 @@ uploads, the promotion, the reruns and the release secrets.
   the types of `window.moklyDesktop` with one typed definition of its
   channels, one IPC handler for each method, which the typecheck checks, and
   the checkout that the window shows with the host states that it receives.
+  The IPC handlers check a checkout ID, and the window reads its address,
+  with the app's [local path module](../app/src/navigation/local-path.ts),
+  which the build compiles into the shell's bundle.
 - [Generated host types](./src/generated/host/): `cargo xtask generate-types`
   writes them from the types of
   [`crates/mokly-host-protocol`](../../crates/mokly-host-protocol/). Never

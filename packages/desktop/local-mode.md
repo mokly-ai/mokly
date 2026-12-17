@@ -53,6 +53,29 @@ not show.
 shallowest path first. The checkout list leaves out a bare entry and an entry
 whose folder does not exist.
 
+## Repository Origin
+
+The bridge gives each repository its `origin`: the host, owner and name of its
+`origin` remote, or null. The main process runs
+`git remote get-url -- origin` in the folder of the main worktree, with the
+same Git launcher as the other reads. Every checkout of the repository uses
+that one read, because all worktrees share the remotes of the repository. The
+shell reads the origin once for each repository in each `repositories()`
+answer and in the `added` answer of `addRepository()`. The host start does not
+read it.
+
+- Git status 2, which means that the repository has no `origin` remote, gives
+  null with no diagnostic.
+- Another failure, or an output that is not exactly one line, gives null and
+  the diagnostic `GIT_ORIGIN_READ_FAILED`.
+- [`src/remote-identity.ts`](./src/remote-identity.ts) normalizes the URL with
+  the rules of `Repository::remote` of `mokly-model`: an `https`, `http` or
+  `ssh` URL, or the `host:path` form of SSH. It drops the user, the password
+  and the port, writes the host in lowercase, and removes a final `.git`. A
+  URL that the rules refuse gives null.
+
+The page never gets the raw URL, because it can hold credentials.
+
 ## Login Shell PATH
 
 The shell reads the `PATH` of the login shell once in each app run, at its
@@ -118,8 +141,13 @@ exits.
   streams stay open, the shell ends the standard input and stops the group
   with the idle times. This end gives Failed.
 
-The window shows a checkout while its main frame is on `/local/{checkoutId}`,
-also while it is hidden or minimized.
+The window shows a checkout while the path of its main frame is exactly
+`/local/{checkoutId}`, also while the window is hidden or minimized. The shell
+reads the path with `localCheckoutId` of the app's
+[local path module](../app/src/navigation/local-path.ts), which the build
+compiles into the shell's bundle. So the shell and the app route read the
+address in one way. A descendant path, such as `/local/{checkoutId}/screens`,
+shows no checkout, so it does not keep the host from the idle stop.
 
 ## The Local Bridge
 
@@ -134,7 +162,8 @@ uses the IPC channel `desktop-local:{method}`, such as
 `desktop-local:host-state`.
 
 - `repositories()` gives the home folder and the repositories. Each
-  repository holds its folder, name, configuration path and checkouts. Each
+  repository holds its folder, name, configuration path,
+  [origin](#repository-origin) and checkouts. Each
   checkout holds its ID, folder, branch and host state. A failed read gives
   no repository.
 - `chooseFolder()` opens the folder dialog. It gives `cancelled`,
@@ -143,10 +172,10 @@ uses the IPC channel `desktop-local:{method}`, such as
 - `readFolder(folder)` reads a folder that the reader chose in this app run,
   or the folder of an added repository. Another folder gives
   `invalid-arguments`.
-- `addRepository(folder, configPath)` gives `added` with the repository and
-  the ID of the chosen folder's checkout, or `configuration-missing` with the
-  current configurations. It can also give `not-repository` or
-  `invalid-arguments`.
+- `addRepository(folder, configPath)` gives `added` with the repository, its
+  origin included, and the ID of the chosen folder's checkout, or
+  `configuration-missing` with the current configurations. It can also give
+  `not-repository` or `invalid-arguments`.
 - `open(checkoutId)` shares a start in progress. It gives the state of a host
   whose process runs and whose stop has not begun. In every other case, it
   waits for the old process to close, checks the CLI again and starts the
