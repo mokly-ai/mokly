@@ -1,6 +1,6 @@
 # Desktop Local Mode
 
-Status: Not built. Milestone 5 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-5-desktop-repository-store-host-supervisor-and-bridge`) builds the repositories and the host supervisor. Milestones 6 (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) and 7 (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) build the local viewer.
+Status: The local viewer is not built. Milestones 6 (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) and 7 (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) of the desktop local mode plan build it. **Try again** does nothing while a host that the shell stops still closes, until the retry item (`plans/follow-ups/desktop-retry-during-host-stop.md`) starts the host after the close.
 
 This is the local mode sub-contract of
 [Desktop application](./desktop-app.md#local-mode): the repositories that the
