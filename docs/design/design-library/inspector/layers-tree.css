@@ -3,13 +3,18 @@
    are mockup-only. */
 @import "../../../../packages/ui/src/layers-tree/layers-tree.css";
 
-/* The tree's part of the mockups' own split of Inspect, which takes up to
-   the share where the reader dragged the separator. The shipped tree fills
-   it, and its rows scroll inside it. */
+/* The tree's part of the mockups' own split of Inspect, which takes the
+   share where the reader dragged the separator. The shipped tree fills it,
+   so its hairline and its grip lie at the part's lower edge, and its rows
+   scroll inside it. */
 .cv-layers {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.cv-layers > .mbk-layers {
+  flex: 1 1 auto;
 }
 
 /* A head that holds a label for each frame of the compact picker names the

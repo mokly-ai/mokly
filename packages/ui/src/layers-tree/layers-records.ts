@@ -66,8 +66,8 @@ export interface LayersTreeHead {
  */
 export interface LayersSeparator {
   /**
-   * The share of the split's height that the tree may take, from 0 to 1.
-   * Without it the tree takes up to the starting share of two fifths.
+   * The share of the split's height that the tree takes, from 0 to 1.
+   * Without it the tree takes the starting share of one half.
    */
   share?: number | undefined;
   /**
@@ -88,7 +88,7 @@ export interface LayersSeparator {
 }
 
 /** The share of the split's height that the tree starts with. */
-export const STARTING_SHARE = 0.4;
+export const STARTING_SHARE = 0.5;
 
 /** Whether the head's usage line lets the tree list rows. */
 export function usageListsRows(usage: LayersUsageLine): boolean {
