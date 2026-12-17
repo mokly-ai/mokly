@@ -32,6 +32,7 @@ fn help_and_version_work_in_every_mode_and_subcommand() {
     for mode in ["plain", "rich"] {
         for command in [
             None,
+            Some("init"),
             Some("serve"),
             Some("build"),
             Some("publish"),

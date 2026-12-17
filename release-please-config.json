@@ -231,6 +231,10 @@
         },
         {
           "type": "generic",
+          "path": "/skills/mokly/SKILL.md"
+        },
+        {
+          "type": "generic",
           "path": "/packages/ui/CHANGELOG.md"
         },
         {

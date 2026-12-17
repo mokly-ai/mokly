@@ -68,7 +68,7 @@ Please gate must catch it before versions, tags, or npm artifacts can be
 published. Release Please normally updates its pull request after a releasable
 merge, so that feedback stays close to the originating change.
 
-The [package contract](./mokly-package.md#node-support) defines supported Node
+The [Node support contract](./mokly-node-support.md) defines supported Node
 versions and exclusions. CI runtime representatives do not change that range.
 
 Local verification uses the supported floor at 22.15.0 and Node 24.21.0. These

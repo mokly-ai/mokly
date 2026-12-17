@@ -47,7 +47,10 @@ The `@mokly/mokly` component also owns the literal documentation version in
 `generic` `extra-files`. Each version-bearing region is bounded by the Release
 Please HTML markers defined in the
 [guides contract](./mokly-guides.md#versions-and-releases). Release PRs update
-those literals with the `@mokly/mokly` package version.
+those literals with the `@mokly/mokly` package version. The component also
+owns the [version stamp](./mokly-agent-skill.md#version-stamp) of the agent
+skill in `skills/mokly/SKILL.md`, through a `generic` extra file and the
+inline marker `x-release-please-version`.
 
 The root release manifest entry owns the shared release version. The historical
 viewer entry retains its independent release baseline. Runtime and packaging

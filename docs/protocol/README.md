@@ -26,7 +26,7 @@ and change snapshot, and the rule for an unsupported version.
 
 ## Authoring
 
-How a catalogue is written: paths and roots, entry modules, HTML screens and components, props and variants, pages, documents, configuration, links, and the guides.
+How a catalogue is written: paths and roots, entry modules, HTML screens and components, props and variants, pages, documents, configuration, links, the guides, and the agent skill.
 
 - [Component Instance Identity](./mokly-instances.md) and the [recorded props of story component uses](./mokly-story-component-recorded-props.md)
 - [Component Prop Schema](./mokly-component-props.md)
@@ -40,9 +40,10 @@ How a catalogue is written: paths and roots, entry modules, HTML screens and com
 - [HTML Screens, Pages, And Use Cases](./mokly-html-screens.md)
 - [Imported CSS Configuration](./mokly-configuration-imported-styles.md)
 - [Markdown Documents](./mokly-documents.md)
+- [Mokly Agent Skill](./mokly-agent-skill.md)
 - [Mokly Configuration Contract](./mokly-configuration.md)
 - [Mokly Guides Contract](./mokly-guides.md)
-- [Mokly Package And Authoring Contract](./mokly-package.md)
+- [Mokly Package And Authoring Contract](./mokly-package.md) and its [Node support](./mokly-node-support.md)
 - [Mokly Public Authoring Contract](./mokly-authoring.md)
 - [Pages In The Catalogue](./mokly-pages.md)
 - [Paths, Roots, And Identity](./mokly-paths.md)
@@ -131,6 +132,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
 - [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md)
+- [Mokly Init](./mokly-init.md)
 - [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) and its [build state](./mokly-serve-build-state.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)

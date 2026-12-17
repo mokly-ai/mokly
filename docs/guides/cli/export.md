@@ -2,7 +2,7 @@
 title: "Build for static hosting"
 description: "Write the files that a static HTTP host needs."
 section: "cli"
-order: 4
+order: 5
 ---
 
 ## Create the site

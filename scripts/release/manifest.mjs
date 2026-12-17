@@ -260,6 +260,7 @@ function validateCliOrNative(metadata, name) {
       "README.md",
       "docs/guides",
       "docs/protocol",
+      "skills/mokly/SKILL.md",
       "!docs/protocol/cloud/**",
     ].sort(),
   );

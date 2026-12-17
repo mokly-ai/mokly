@@ -2,7 +2,7 @@
 title: "Serve"
 description: "Open the catalogue in your browser while you work."
 section: "start"
-order: 5
+order: 6
 ---
 
 ## Start the server

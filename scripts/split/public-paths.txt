@@ -62,6 +62,9 @@ fixtures/**
 # projects. sgconfig.yml, which configures ast-grep, is under Root files.
 rules/**
 
+# Agent skills
+skills/**
+
 # Docs folders that are public as a whole
 docs/api/**
 docs/assets/**

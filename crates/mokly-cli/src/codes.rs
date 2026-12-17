@@ -28,6 +28,12 @@ pub enum Code {
     GitFailed,
     /// Dirty publication checkout.
     GitUncommitted,
+    /// Setup found no package manifest.
+    InitPackageMissing,
+    /// Setup found an invalid package manifest.
+    InitPackageInvalid,
+    /// A setup path cannot be read or written safely.
+    InitPathConflict,
     /// An OAuth sign-in or a stored login failed.
     LoginFailed,
     /// The receiver did not identify a project and Plan URL.
@@ -116,6 +122,21 @@ impl Code {
                 fixed!("git-uncommitted"),
                 fixed!("The checkout has uncommitted changes."),
                 fixed!("Commit, stash or ignore these files, then publish again."),
+            ),
+            Self::InitPackageMissing => (
+                fixed!("init-package-missing"),
+                fixed!("No package.json was found."),
+                fixed!("Run `npm init -y`, or pass `--config` inside a package."),
+            ),
+            Self::InitPackageInvalid => (
+                fixed!("init-package-invalid"),
+                fixed!("The package.json file is invalid."),
+                fixed!("Fix the reported package.json and retry."),
+            ),
+            Self::InitPathConflict => (
+                fixed!("init-path-conflict"),
+                fixed!("A setup file could not be written."),
+                fixed!("Move or fix the reported path and retry."),
             ),
             Self::LoginFailed => (
                 fixed!("login-failed"),

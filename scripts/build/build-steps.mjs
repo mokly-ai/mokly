@@ -34,15 +34,17 @@ export const PACKAGE_STEPS = [
     inputs: [
       {
         path: "packages/mokly",
-        exclude: [...NOT_BUILD_INPUTS, "docs", "CHANGELOG.md"],
+        exclude: [...NOT_BUILD_INPUTS, "docs", "skills", "CHANGELOG.md"],
       },
       { path: "docs/guides" },
       { path: "docs/protocol", exclude: ["cloud"] },
+      { path: "skills/mokly/SKILL.md" },
       { path: "CHANGELOG.md" },
     ],
     outputs: [
       { path: "packages/mokly/dist" },
       { path: "packages/mokly/docs" },
+      { path: "packages/mokly/skills" },
       { path: "packages/mokly/CHANGELOG.md" },
     ],
     manifest: "packages/mokly/package.json",

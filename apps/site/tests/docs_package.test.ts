@@ -16,6 +16,7 @@ import { samplePath } from "../src/docs/sample-path.js";
 import { MOKLY_PACKAGE_VERSION } from "../src/mokly-package.js";
 
 const EXPECTED = [
+  "start/set-up-with-an-agent",
   "start/install",
   "start/configure",
   "start/your-first-screen",
@@ -45,6 +46,7 @@ const EXPECTED = [
   "ci/project-tokens",
   "ci/the-upload",
   "ci/the-check-on-a-pull-request",
+  "cli/init",
   "cli/serve",
   "cli/build",
   "cli/check",
@@ -107,7 +109,7 @@ async function markdownLinks(source: string): Promise<readonly string[]> {
   return links;
 }
 
-test("the installed package supplies the exact 37-guide reading order", () => {
+test("the installed package supplies the exact 39-guide reading order", () => {
   assert.deepEqual(
     guides.map((guide) => guide.id),
     EXPECTED,

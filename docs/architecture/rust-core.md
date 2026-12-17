@@ -22,9 +22,10 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 - The shim resolves the platform package, checks that its version equals the
   CLI package version, and runs the binary with inherited standard streams.
   It never falls back to a JavaScript implementation.
-- The binary owns the terminal, every command, and every file write. No
-  command writes into the repository except `build`, which writes its output
-  directory and the `.mokly-export-reservations/` directory beside it. The
+- The binary owns the terminal, every command, and every file write. Two
+  commands write into the repository. `build` writes its output directory and
+  the `.mokly-export-reservations/` directory beside it. `init` writes the
+  [setup files](../protocol/mokly-init.md#write-set). The
   binary starts sidecars only when a catalogue needs JavaScript: a
   `.mockup.tsx` entry, a registered JavaScript component, a Storybook story, a
   configured renderer, a consumer PostCSS module, or a local stylesheet under the

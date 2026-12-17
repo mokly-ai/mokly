@@ -120,7 +120,7 @@ test(
     await page.goto(DOCS_OVERVIEW.route);
     const pager = page.locator("nav[aria-label='Pagination']");
     await pager.getByRole("link", { name: /Next/ }).click();
-    await expect(page).toHaveURL(/\/docs\/start\/install\/$/);
+    await expect(page).toHaveURL(/\/docs\/start\/set-up-with-an-agent\/$/);
   },
 );
 
@@ -136,7 +136,7 @@ test(
     await copy.click();
     await expect(copy).toHaveText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      "npm install --save-dev @mokly/mokly",
+      "npx @mokly/mokly init",
     );
     await expect(copy).toHaveText("Copy", { timeout: 5000 });
   },

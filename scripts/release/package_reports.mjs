@@ -4,6 +4,7 @@ import { nativeTarget, THIRD_PARTY_NOTICES } from "./targets.mjs";
 
 const METADATA = ["package.json", "LICENSE", "README.md"];
 const POSTCSS_PRELOAD = "dist/sidecar/postcss-preload.cjs";
+const CLI_SKILL = "skills/mokly/SKILL.md";
 export function validateNativeReport(report, name) {
   const { executable, hasThirdPartyNotices } = nativeTarget(name);
   const required = [...METADATA, `bin/${executable}`];
@@ -81,6 +82,7 @@ export function validateCliReport(report) {
     "docs/protocol/fixtures/upload-plan-v1.json",
     "docs/protocol/fixtures/export-ownership-v3.json",
     "docs/guides/start/install.md",
+    CLI_SKILL,
   ])
     assert.ok(files.includes(file), `CLI package is missing ${file}`);
   for (const file of files) {
@@ -94,6 +96,7 @@ export function validateCliReport(report) {
         file === "config.schema.json" ||
         file === "bin/mokly.mjs" ||
         file === POSTCSS_PRELOAD ||
+        file === CLI_SKILL ||
         /^dist\/.+\.(?:js|mjs|ts)$/.test(file) ||
         /^docs\/(?:guides|protocol)\/.+/.test(file),
       `CLI contains non-allowlisted path ${file}`,

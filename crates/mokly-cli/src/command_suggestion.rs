@@ -7,6 +7,7 @@ use crate::redaction::Fixed;
 /// single-character edits away and no other command is as close.
 pub(crate) fn closest_command(candidate: &str) -> Option<Fixed> {
     let mut distances: Vec<_> = [
+        fixed!("init"),
         fixed!("serve"),
         fixed!("build"),
         fixed!("publish"),
