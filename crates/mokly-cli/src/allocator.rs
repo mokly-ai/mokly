@@ -42,7 +42,7 @@ pub(super) trait TransparentHugePages {
 
 /// Process-wide THP policy backed by mimalloc and the Linux process flag.
 ///
-/// Call this first in `main`, before starting threads. A valid
+/// Call this during startup, before starting threads. A valid
 /// `MIMALLOC_ALLOW_THP` value keeps priority over the default.
 #[cfg(target_os = "linux")]
 pub(super) struct ProcessHugePages;
@@ -51,8 +51,8 @@ pub(super) struct ProcessHugePages;
 impl TransparentHugePages for ProcessHugePages {
     fn turn_off_by_default(&self) {
         // SAFETY: The option index matches the mimalloc v3.3.2 header. This runs
-        // first in main, while the process is single-threaded, so the option
-        // write has no reader on another thread. Both calls use a valid option.
+        // during single-threaded startup, so no other thread reads the option.
+        // Both calls use a valid option.
         let allow_thp = unsafe {
             mi_option_set_default(ALLOW_THP_OPTION, 0);
             mi_option_get(ALLOW_THP_OPTION)

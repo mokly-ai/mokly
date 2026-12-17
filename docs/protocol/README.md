@@ -123,16 +123,16 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 
 The development server, on-demand rendering, the watcher, live controls, terminal output, and diagnostics.
 
-- [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md)
+- [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md) and [Mokly Standard Streams](./mokly-standard-streams.md)
 - [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Component Control Requests](./mokly-component-control-requests.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
-- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md)
-- [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) and its [build state](./mokly-serve-build-state.md)
-- [Mokly Local Host](./mokly-local-host.md) and its [agents](./mokly-local-host-agents.md)
+- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md) and its [build errors](./mokly-mcp-build-errors.md)
+- [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) with its [lifeline](./mokly-serve-lifeline.md), and its [build state](./mokly-serve-build-state.md)
+- [Mokly Local Host](./mokly-local-host.md), its [streams](./mokly-local-host-streams.md) and its [agents](./mokly-local-host-agents.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
 - [Watched Catalogue Development](./mokly-watch.md) and its [denial rules](./mokly-watch-denial.md)

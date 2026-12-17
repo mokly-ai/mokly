@@ -9,6 +9,8 @@ command in JSON lines over its standard streams. The program can then show the
 live screens of the checkout and run agent sessions in it, with no account and
 no network service. [Local host agents](./mokly-local-host-agents.md) gives the
 runner, the login, the record and the session requests.
+[Local host streams](./mokly-local-host-streams.md) gives the unread output,
+the standard error text and the ends of the command.
 
 Decision: one command hosts serve, the runner and the record of a checkout, so
 that a host program in any language gets live screens and agent sessions. A
@@ -43,9 +45,9 @@ not absolute fails with `cli-invalid`. `--config` follows
 The command creates the `--state` folder when it is missing.
 
 When the command cannot create the `--state` folder, it writes the state
-folder warning of [Standard Error](#standard-error) and runs on. Serve and the
-lines and requests of this page keep working. Only the features that use the
-folder stop, each with a typed cause, as
+folder warning of [Standard Error](./mokly-local-host-streams.md#standard-error)
+and runs on. Serve and the lines and requests of this page keep working. Only
+the features that use the folder stop, each with a typed cause, as
 [Local host agents](./mokly-local-host-agents.md#state-folder) gives.
 Decision: only these features stop, so that the live screens stay, as
 [connect](./mokly-connect-agents.md#runner) stops only its agent features when
@@ -82,8 +84,9 @@ for that reason.
 
 The program writes requests to the standard input of the command. The command
 writes its lines to its standard output. Standard error carries the plain text
-that [Standard Error](#standard-error) gives. Each line is one JSON object in
-UTF-8, ended by LF. The command flushes its standard output after each line.
+that [Standard Error](./mokly-local-host-streams.md#standard-error) gives.
+Each line is one JSON object in UTF-8, ended by LF. The command flushes its
+standard output after each line.
 
 The first line is `hello`. Its `hostVersion` is the version of this protocol,
 an integer that starts at 1. A change that a program of an earlier version
@@ -113,7 +116,8 @@ field. A failure is a launch of serve that fails, or an exit of serve with a
 status other than 0: a failed exit, a crash or a kill. `M` is as follows:
 
 - After a failed launch, `M` is the error of the operating system that stopped
-  the launch, the `<reason>` of the [`could not start`](#standard-error) warning.
+  the launch, the `<reason>` of the
+  [`could not start`](./mokly-local-host-streams.md#standard-error) warning.
 - After an exit, `M` is the last error that serve wrote to standard error in
   the [plain error form](./mokly-terminal-errors.md#plain-compatibility)
   before the exit. This rule applies only when serve wrote the `failed` line
@@ -152,93 +156,15 @@ tells a newer program to hide a feature that the command does not have.
 
 A request line holds at most 1 MiB (1,048,576 bytes) before its LF. The
 command skips a longer line, gives it no answer, writes the request line
-warning of [Standard Error](#standard-error), and reads on. Bytes after the
-last LF at the end of the input are no request. Decision: a limit, so that one
-line cannot grow the memory of the command with no bound. The
-[Mokly MCP server](./mokly-mcp.md#protocol) has the same limit.
+warning of [Standard Error](./mokly-local-host-streams.md#standard-error),
+and reads on. Bytes after the last LF at the end of the input are no request.
+Decision: a limit, so that one line cannot grow the memory of the command with
+no bound. The [Mokly MCP server](./mokly-mcp.md#protocol) has the same limit.
 
 | Request                                                       | Result                                           |
 | ------------------------------------------------------------- | ------------------------------------------------ |
 | `{"type":"start-serve","id":I}`                               | null. A stopped or a failed serve starts at once |
 | The [session requests](./mokly-local-host-agents.md#requests) | As that section gives                            |
-
-## Unread Output
-
-While the program does not read the standard output of the command, the lines
-of the command wait. The waiting lines follow the rule of their type:
-
-- A new `serve`, `branch` or `agent` line replaces the waiting line of its
-  type, and goes after the other waiting lines. A program can so miss values
-  between two lines of a type. A line can repeat the value of the line before
-  it.
-- Answers stay in order, and the command keeps each answer. When the waiting
-  answers pass 16 MiB, the command ends as at the end of its standard input.
-- `hello` and `goodbye` stay, as the first line and the last line.
-- The command can drop a waiting `event` line. A program reads the missed
-  events as [Local host agents](./mokly-local-host-agents.md#requests) gives.
-
-While the program does not read the standard error of the command, the command
-keeps at most 1 MiB of waiting text there, and drops the text above that
-limit. When the command can write again, it writes the dropped lines warning
-of [Standard Error](#standard-error) with the count of the dropped lines.
-
-Each new type of line chooses one of these rules. Decision: each type of line
-has its own rule, so that the memory of the command stays bounded while the
-program does not read, and a program that reads again still gets each answer
-and the current state. One byte limit for all output was rejected, because it
-would end the command for a program that only pauses or never reads standard
-error. A slower read of requests was rejected, because standard input is also
-the lifeline.
-
-## Standard Error
-
-The command writes standard error in plain mode. Each warning is
-`! {message}`, the plain warning form of the
-[terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width):
-
-```text
-! Serve could not start: <reason>. Retrying in <seconds> s.
-! A child process could not be ended: <reason>.
-! Serve output could not be read: <reason>.
-! A serve output line was too long to show.
-! A serve report line was too long to read.
-! The host command could not create its state folder: <reason>.
-! A request line was too long to read.
-! The host command dropped <count> stderr lines, because standard error was not read.
-```
-
-The first five warnings come in the cases of
-[connect's warnings](./mokly-connect-output.md#warnings), with the same
-meanings. The `<seconds>` of `could not start` is the `retryInSeconds` of the
-`failed` line. `could not create its state folder` comes when the command
-cannot create the `--state` folder, and its `<reason>` is the error of the
-operating system. `A request line was too long` comes once for each request
-line that [Requests](#requests) skips. `dropped` comes as
-[Unread Output](#unread-output) says. With a count of 1, its text is
-`dropped 1 stderr line,`. The command redacts the input of each warning as
-[Secrets](./mokly-connect.md#secrets) says, and escapes the control characters
-of that input.
-
-The command writes each standard error line of serve to its own standard
-error, and each warning of Mokly's own libraries as a warning line, each
-redacted as [Secrets](./mokly-connect.md#secrets) says. A serve line above
-64 KiB becomes the `too long to show` warning. Before `hello`, standard error
-also carries the error of a failure, as [Failures](#failures) says.
-
-## Lifeline And Ends
-
-Standard input is the lifeline of the command. When a read from it returns
-end-of-file or fails, the command ends as on `SIGTERM`. The command needs no
-`MOKLY_LIFELINE` for this. Decision: standard input always ends the command,
-because it carries the requests, so a program that ends can send no more.
-
-On `SIGINT`, `SIGTERM`, `SIGHUP` or the end of its standard input, the command
-writes `goodbye`, stops each running turn, stops serve, and exits with status 0. It
-writes no line after `goodbye`. The end of standard input, and the end at the
-answer limit of [Unread Output](#unread-output), count as the first signal
-when no signal came before. A signal within one second after the first signal
-is a copy of it. A later signal kills each agent process and ends serve at
-once.
 
 ## Failures
 

@@ -3,6 +3,7 @@
 use std::io::{self, Write};
 use std::pin::pin;
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
 use std::task::Poll;
 use std::thread;
 use std::time::Duration;
@@ -82,7 +83,8 @@ async fn host_answer_budget_shuts_down_while_stdout_is_blocked() {
         output: output.clone(),
     })
     .unwrap();
-    let (fixture, mut starts) = Fixture::new(&output);
+    let stderr = Arc::new(Mutex::new(Vec::new()));
+    let (fixture, mut starts) = Fixture::with_stderr(&output, Some(stderr.clone()));
     let (send, input) = mpsc::channel(1);
     let stop = Stop::default();
     let services = fixture.services();
@@ -101,6 +103,7 @@ async fn host_answer_budget_shuts_down_while_stdout_is_blocked() {
         assert_eq!(poll!(&mut run), Poll::Pending);
     }
     assert!(!stop.requested.is_cancelled());
+    assert!(stderr.lock().unwrap().is_empty());
     send.try_send(request.into_bytes()).unwrap();
     assert_eq!(poll!(&mut run), Poll::Pending);
     assert!(
@@ -126,6 +129,12 @@ async fn host_answer_budget_shuts_down_while_stdout_is_blocked() {
     assert_eq!(
         lines.last().map(String::as_str),
         Some("{\"type\":\"goodbye\"}\n")
+    );
+    assert_eq!(
+        stderr.lock().unwrap().as_slice(),
+        [
+            "! The host command stops, because standard output was not read and the waiting answers passed 16 MiB.\n"
+        ],
     );
 }
 

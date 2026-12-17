@@ -23,8 +23,9 @@ file holds keeps its configuration path.
 ## Checkouts and Configurations
 
 The shell reads checkouts and configurations with Git. Each read runs the
-first executable `git` file in an absolute folder of the login `PATH`, never a
-program of the picked folder. Each read gets only these environment
+first executable `git` file in an absolute folder of the login `PATH`. A
+relative folder of the login `PATH` is left out, because it would name a folder
+relative to the picked folder. Each read gets only these environment
 variables:
 
 - `PATH`, with the absolute folders of the login `PATH`.
@@ -37,8 +38,9 @@ variables:
   left out.
 
 The read also runs with `core.fsmonitor=false`. So no monitor hook, no lazy
-fetch and no transport runs, and reading a folder starts no program of that
-folder.
+fetch and no transport runs.
+[Desktop local mode](../../docs/protocol/cloud/desktop-local-mode.md#repositories)
+gives the rule that these guards keep, and its accepted risk.
 
 `git worktree list --porcelain -z` gives the main worktree and the checkouts.
 Git before 2.36 rejects `-z`, so the shell then reads the list without `-z`.

@@ -45,6 +45,15 @@ fn host_requests_need_a_string_id_and_a_known_type() {
             r#"{"id":"a","type":"sessions"}"#,
             Some(("a", Action::Unknown)),
         ),
+        (
+            r#"{"type":"x","id":"1","\uDEAD":0}"#,
+            Some(("1", Action::Unknown)),
+        ),
+        (
+            r#"{"type":"start-serve","id":"1","\uDEAD":0}"#,
+            Some(("1", Action::StartServe)),
+        ),
+        ("{\"type\":\"start-serve\",\"id\":\"1\",\"\x01\":0}", None),
     ] {
         let request = Request::parse(line.as_bytes());
         assert_eq!(
@@ -53,7 +62,7 @@ fn host_requests_need_a_string_id_and_a_known_type() {
                 id: id.into(),
                 action
             }),
-            "{line}",
+            "{line:?}",
         );
     }
     assert_eq!(Request::parse(b"{\"id\":\"\xff\"}"), None);
