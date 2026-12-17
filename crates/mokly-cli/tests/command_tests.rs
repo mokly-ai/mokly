@@ -1,6 +1,9 @@
 //! End-to-end binary exit statuses and stream contracts.
 
 #[cfg(unix)]
+#[path = "command_streams/blocking_warning_tests.rs"]
+mod blocking_warning_tests;
+#[cfg(unix)]
 mod mcp_command;
 
 use std::fs;

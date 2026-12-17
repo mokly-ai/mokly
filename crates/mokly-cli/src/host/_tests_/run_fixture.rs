@@ -2,7 +2,7 @@
 
 use std::future::pending;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -32,6 +32,13 @@ pub(super) struct Fixture {
 
 impl Fixture {
     pub(super) fn new(output: &Capture) -> (Self, mpsc::UnboundedReceiver<Started>) {
+        Self::with_stderr(output, None)
+    }
+
+    pub(super) fn with_stderr(
+        output: &Capture,
+        stderr: Option<Arc<Mutex<Vec<String>>>>,
+    ) -> (Self, mpsc::UnboundedReceiver<Started>) {
         let (starts, started) = mpsc::unbounded_channel();
         let fixture = Self {
             launcher: Launcher {
@@ -44,7 +51,7 @@ impl Fixture {
                     .returns(None::<PathBuf>),
             ),
             reporter: Arc::new(Reporter::new(
-                Arc::new(Terminal),
+                Arc::new(Terminal { stderr }),
                 Style {
                     mode: Mode::Plain,
                     color: false,
@@ -95,7 +102,9 @@ pub(super) fn start_request(send: &mpsc::Sender<Vec<u8>>) {
         .unwrap();
 }
 
-struct Terminal;
+struct Terminal {
+    stderr: Option<Arc<Mutex<Vec<String>>>>,
+}
 
 impl Output for Terminal {
     fn stdout(&self, text: &SafeText) {
@@ -103,7 +112,11 @@ impl Output for Terminal {
     }
 
     fn stderr(&self, text: &SafeText) {
-        panic!("unexpected terminal stderr: {text}");
+        let capture = self
+            .stderr
+            .as_ref()
+            .unwrap_or_else(|| panic!("unexpected terminal stderr: {text}"));
+        capture.lock().unwrap().push(text.to_string());
     }
 }
 

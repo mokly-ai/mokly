@@ -28,7 +28,8 @@ line follows the picture:
   comes after the cut part.
 
 When the newest rebuild of serve failed or has not finished, one more text
-follows the line: the [rebuild line](./mokly-mcp.md#rebuild-line).
+follows the line: the
+[rebuild line](./mokly-mcp-build-errors.md#rebuild-line).
 
 ## View Choice
 

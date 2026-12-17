@@ -108,6 +108,8 @@ mod serve_watch;
 mod serve_watch_events;
 mod serve_watch_files;
 mod serve_watch_plan;
+#[cfg(unix)]
+mod standard_streams;
 mod static_runtime;
 mod static_setup;
 mod terminal;
@@ -117,6 +119,11 @@ mod viewer_assets;
 static GLOBAL: MiMalloc = MiMalloc;
 
 fn main() -> std::process::ExitCode {
+    #[cfg(unix)]
+    let stream_warnings = standard_streams::make_blocking();
+    #[cfg(not(unix))]
+    let stream_warnings = Vec::new();
+
     #[cfg(target_os = "linux")]
     ProcessHugePages.turn_off_by_default();
 
@@ -134,7 +141,7 @@ fn main() -> std::process::ExitCode {
     if let Some(result) = test_faults::signal_lifecycle() {
         return result;
     }
-    entry::main()
+    entry::main(stream_warnings)
 }
 
 mod phase_format;
