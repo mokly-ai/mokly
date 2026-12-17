@@ -23,6 +23,13 @@ Decision: the reader adds the repository, and the app lists its checkouts.
 A pick of each folder by hand, and a watch of the folders of other tools, were
 rejected.
 
+Reading a folder runs no program that the folder holds or that its Git
+settings name. It reads the repository of that folder only, also when the app
+inherits the Git variables of another repository. Decision: only opening a
+checkout runs its code, because a reader can pick a folder of unknown origin,
+such as an extracted archive. A rule that picking a folder trusts it was
+rejected for that reason.
+
 The app finds the configurations of a repository with `git ls-files`. With one
 configuration, the app uses it. With more than one, the reader picks one in the
 Config path field of the create-project step. With none, the app says "Add a
@@ -67,8 +74,9 @@ checkout:
   Decision: the CLI of the checkout, because the Linux package installs the
   app itself as `mokly`, and the checkout pins its own version.
 - It starts the host with the `PATH` of the reader's login shell, so that a
-  Node of a version manager works. When the login shell fails, or gives no
-  `PATH` within 10 seconds, the shell uses its own `PATH`.
+  Node of a version manager works. When the login shell fails, gives no
+  `PATH` within 10 seconds, or gives a `PATH` with no absolute folder, the
+  shell uses its own `PATH`.
 - It passes the configuration, the desktop origin as the host origin, and a
   folder of the checkout under the shell's own data folder as `--state`. The
   record of the checkout stays across restarts.

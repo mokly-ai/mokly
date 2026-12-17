@@ -3,9 +3,12 @@ import test from "node:test";
 
 import type { IpcMain, IpcMainInvokeEvent } from "electron";
 
+import { checkoutId } from "../git-reader.js";
 import { installLocalBridge } from "../local-ipc.js";
 import { createLocalRepositories } from "../local-repositories.js";
-import type { StoredRepository } from "../repository-store.js";
+import { createRepositoryStore } from "../repository-store.js";
+
+import { memoryFiles } from "./repository-files.js";
 
 const mainId = "2d6cbe8765c6bb02";
 const linkedId = "175e25e48e15c2b1";
@@ -21,7 +24,9 @@ function sender(url: string, subframe = false) {
 function bridgeFixture() {
   type Listener = Parameters<IpcMain["handle"]>[1];
   const handlers = new Map<string, Listener>();
-  const store: StoredRepository[] = [];
+  const store = createRepositoryStore("/data", memoryFiles(), (error) =>
+    assert.fail(String(error)),
+  );
   const folders: string[] = [];
   const hostCalls: [string, string][] = [];
   let chosen: string | null = "/git/linked/src";
@@ -29,13 +34,7 @@ function bridgeFixture() {
   let updatesAvailable = false;
   let updateChecks = 0;
   const repositories = createLocalRepositories({
-    store: {
-      list: async () => store,
-      add: async (entry) => {
-        store.push(entry);
-        return entry;
-      },
-    },
+    store,
     git: {
       async readFolder(folder) {
         folders.push(folder);
@@ -47,9 +46,17 @@ function bridgeFixture() {
           configurations,
         };
       },
-      checkouts: async () => [
-        { id: mainId, folder: "/git/main", branch: "main" },
-        { id: linkedId, folder: "/git/linked", branch: null },
+      checkouts: async ({ configPath }) => [
+        {
+          id: checkoutId("/git/main", configPath),
+          folder: "/git/main",
+          branch: "main",
+        },
+        {
+          id: checkoutId("/git/linked", configPath),
+          folder: "/git/linked",
+          branch: null,
+        },
       ],
     },
     warn: assert.fail,
@@ -160,7 +167,7 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
       configurations: ["mokly.config.json"],
     },
   );
-  assert.deepEqual(fixture.store, []);
+  assert.deepEqual(await fixture.store.list(), []);
 
   const expected = {
     folder: "/git/main",
@@ -190,7 +197,7 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     {
       status: "added",
       repository: expected,
-      checkoutId: "175e25e48e15c2b1",
+      checkoutId: linkedId,
     },
   );
   assert.deepEqual(await fixture.invoke("repositories"), {
@@ -204,6 +211,15 @@ test("folder calls admit picked or added absolute paths and validate a fresh con
     name: "main",
     configurations: ["mokly.config.json"],
   });
+  fixture.configs(["mokly.config.json", "src/mokly.config.json"]);
+  assert.deepEqual(
+    await fixture.invoke(
+      "add-repository",
+      "/git/linked/src",
+      "src/mokly.config.json",
+    ),
+    { status: "added", repository: expected, checkoutId: linkedId },
+  );
 });
 
 test("folder choice returns cancellation, outside Git and an empty config list as values", async () => {

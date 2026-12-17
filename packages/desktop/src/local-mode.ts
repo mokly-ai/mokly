@@ -5,6 +5,7 @@ import type { BrowserWindow, Dialog, IpcMain } from "electron";
 
 import { systemGitReader } from "./git-reader.js";
 import { findHostCli } from "./host-cli.js";
+import { signalHostGroup } from "./host-stop.js";
 import { createHostSupervisor } from "./host-supervisor.js";
 import { installLocalBridge } from "./local-ipc.js";
 import { createLocalRepositories } from "./local-repositories.js";
@@ -36,6 +37,7 @@ export function prepareLocalMode(dependencies: LocalModeDependencies) {
     findCli: findHostCli,
     environment: async () => ({ ...environment, PATH: await loginPath() }),
     spawn,
+    signalGroup: signalHostGroup,
     schedule(callback, delay) {
       const timer = setTimeout(callback, delay);
       return () => clearTimeout(timer);

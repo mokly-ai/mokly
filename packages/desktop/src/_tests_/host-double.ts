@@ -3,6 +3,7 @@ import { PassThrough } from "node:stream";
 import type { TestContext } from "node:test";
 
 import { findHostCli } from "../host-cli.js";
+import type { HostSignal } from "../host-stop.js";
 import {
   createHostSupervisor,
   type SupervisorDependencies,
@@ -15,10 +16,9 @@ export class HostDouble extends EventEmitter {
   readonly stdin = new PassThrough();
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
-  readonly signals: string[] = [];
   requests = "";
 
-  constructor() {
+  constructor(readonly pid: number | undefined = undefined) {
     super();
     this.stdin.setEncoding("utf8").on("data", (line: string) => {
       this.requests += line;
@@ -31,11 +31,6 @@ export class HostDouble extends EventEmitter {
 
   hello() {
     this.line({ type: "hello", hostVersion: 1, version: "0.31.2" });
-  }
-
-  kill(signal: string) {
-    this.signals.push(signal);
-    return true;
   }
 
   close() {
@@ -53,6 +48,7 @@ export function hostFixture(
   const children: HostDouble[] = [];
   const warnings: unknown[] = [];
   const spawns: Parameters<SupervisorDependencies["spawn"]>[] = [];
+  const signals: [pid: number, signal: HostSignal][] = [];
   const lookedUp: string[] = [];
   const install = { executable: true, version: "0.31.2" };
   const hosts = createHostSupervisor({
@@ -82,10 +78,11 @@ export function hostFixture(
     }),
     spawn: (...args) => {
       spawns.push(args);
-      const child = new HostDouble();
+      const child = new HostDouble(1000 + children.length);
       children.push(child);
       return child;
     },
+    signalGroup: (pid, signal) => signals.push([pid, signal]),
     warn: (error) => warnings.push(error),
     schedule: (callback, delay) => {
       const timer = setTimeout(callback, delay);
@@ -97,6 +94,7 @@ export function hostFixture(
     children,
     warnings,
     spawns,
+    signals,
     lookedUp,
     hosts,
     install,

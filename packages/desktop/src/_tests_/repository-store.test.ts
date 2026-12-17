@@ -1,39 +1,21 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
-import { createRepositoryStore } from "../repository-store.js";
+import {
+  createRepositoryStore,
+  systemRepositoryStore,
+} from "../repository-store.js";
 
 import { settled } from "./lifecycle-fixture.js";
+import { memoryFiles } from "./repository-files.js";
 
 const first = { folder: "/first", configPath: "mokly.config.json" };
 const second = { folder: "/second", configPath: "source/mokly.config.json" };
 const storePath = "/data/repositories.json";
 const unexpectedWarning = (error: unknown) => assert.fail(String(error));
-
-function memoryFiles() {
-  const contents = new Map<string, string>();
-  return {
-    contents,
-    async read(path: string) {
-      const text = contents.get(path);
-      if (text === undefined)
-        throw Object.assign(new Error("missing"), { code: "ENOENT" });
-      return text;
-    },
-    async write(path: string, text: string) {
-      contents.set(path, text);
-    },
-    async rename(from: string, to: string) {
-      const text = contents.get(from);
-      assert.ok(text !== undefined);
-      contents.set(to, text);
-      contents.delete(from);
-    },
-    async remove(path: string) {
-      contents.delete(path);
-    },
-  };
-}
 
 test("a fresh store reads empty and serialized atomic writes survive restart in adding order", async () => {
   const disk = memoryFiles();
@@ -78,13 +60,19 @@ test("a fresh store reads empty and serialized atomic writes survive restart in 
   ]);
 });
 
-test("a second add keeps the repository's original configuration and order", async () => {
-  const disk = memoryFiles();
-  const store = createRepositoryStore("/data", disk, unexpectedWarning);
-  await store.add(first);
-  await store.add(second);
+test("a second add after reopening the disk store keeps the original configuration and order", async (context) => {
+  const root = await mkdtemp(join(tmpdir(), "mokly-repositories-"));
+  context.after(() => rm(root, { recursive: true, force: true }));
+  const profile = join(root, "profile");
+  const store = systemRepositoryStore(profile, unexpectedWarning);
+  await assert.doesNotReject(store.add(first));
+  const reopened = systemRepositoryStore(profile, unexpectedWarning);
+  assert.deepEqual(await reopened.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+  ]);
+  await reopened.add(second);
   assert.deepEqual(
-    await store.add({
+    await reopened.add({
       folder: "/first",
       configPath: "different/mokly.config.json",
     }),
@@ -93,7 +81,7 @@ test("a second add keeps the repository's original configuration and order", asy
       configPath: "mokly.config.json",
     },
   );
-  assert.deepEqual(await store.list(), [
+  assert.deepEqual(await reopened.list(), [
     { folder: "/first", configPath: "mokly.config.json" },
     { folder: "/second", configPath: "source/mokly.config.json" },
   ]);

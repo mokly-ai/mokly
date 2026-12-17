@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { userInfo } from "node:os";
+import { delimiter, isAbsolute } from "node:path";
 
 interface LoginPathDependencies {
   environment: NodeJS.ProcessEnv;
@@ -8,6 +9,10 @@ interface LoginPathDependencies {
   marker(): string;
   run(shell: string, args: string[]): Promise<string>;
   warn(error: unknown): void;
+}
+
+export function absolutePathEntries(path: string | undefined): string[] {
+  return path?.split(delimiter).filter(isAbsolute) ?? [];
 }
 
 /** Resolve the login shell's PATH lazily and share the read among all callers. */
@@ -28,8 +33,10 @@ export function createLoginPath(dependencies: LoginPathDependencies) {
       ]);
       const start = output.indexOf(begin);
       const finish = output.indexOf(end, start + begin.length);
-      if (start !== -1 && finish !== -1)
-        return output.slice(start + begin.length, finish);
+      if (start !== -1 && finish !== -1) {
+        const path = output.slice(start + begin.length, finish);
+        if (absolutePathEntries(path).length > 0) return path;
+      }
     } catch {
       // Shell startup can fail before the markers reach stdout.
     }

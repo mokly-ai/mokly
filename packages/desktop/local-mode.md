@@ -18,7 +18,16 @@ file holds keeps its configuration path.
 
 ## Checkouts and Configurations
 
-The shell reads checkouts and configurations with Git.
+The shell reads checkouts and configurations with Git. Each read runs the
+first executable `git` file in an absolute folder of the login `PATH`, never a
+program of the picked folder. The read gets only the absolute folders of that
+`PATH`. It loses the Git variables that point to another repository, such as
+`GIT_DIR` and `GIT_WORK_TREE`, as the list of
+[`system_command.rs`](../../crates/mokly-git/src/system_command.rs) gives
+them. It runs with `core.fsmonitor=false`, `GIT_NO_LAZY_FETCH=1` and
+`GIT_ALLOW_PROTOCOL=:`, so no monitor hook, no lazy fetch and no transport
+runs. So reading a folder starts no program of that folder.
+
 `git worktree list --porcelain -z` gives the main worktree and the checkouts.
 Git before 2.36 rejects `-z`, so the shell then reads the list without `-z`.
 With that Git, a worktree folder whose path holds a line feed does not show.
@@ -30,9 +39,12 @@ whose folder does not exist.
 
 The shell reads the `PATH` of the login shell once in each app run, at its
 first use. It runs the login shell detached from the terminal, and reads the
-`PATH` between two random markers. When the login shell fails, or gives no
-`PATH` within 10 seconds, the shell uses its own `PATH`. Git and every host
-use this `PATH`.
+`PATH` between two random markers. A marked value with no absolute folder,
+such as an empty value, `.` or the literal `$PATH`, counts as missing. When
+the login shell fails, gives no `PATH` within 10 seconds, or gives a `PATH`
+with no absolute folder, the shell warns `LOGIN_PATH_UNAVAILABLE` and uses its
+own `PATH`. A `PATH` with absolute and relative folders goes to each host
+unchanged. Git uses only its absolute folders.
 
 ## Host CLI
 
@@ -63,13 +75,30 @@ and an error answer each log a diagnostic, such as `HOST_INVALID_REQUEST` or
 | `failed`      | The host ended without a stop of the shell, its first line was not `hello`, or it could not start |
 
 A `failed` state holds the standard error of the host before `hello`, the
-error of the operating system, or no message. The shell ends the standard
-input of a host after 10 minutes in which the window does not show its
-checkout. When the host still runs, it sends `SIGTERM` 10 seconds later, and
-then `SIGKILL` after 10 more seconds. The window shows a checkout while its
-main frame is on `/local/{checkoutId}`, also while it is hidden or minimized.
-At quit, the shell ends the standard input of every host, sends no signal,
-and waits for each host to close.
+error of the operating system, or no message.
+
+Each host starts in its own process group. Each stop signal goes to that
+group, so it also reaches the native host behind the npm launcher. The
+signals go on until the streams of the host close, also after the launcher
+exits.
+
+- Idle stop: the idle time of a host counts from its spawn, also before
+  `hello`, until its stop begins or its streams close. After 10 minutes in
+  which the window does not show its checkout, the shell ends the standard
+  input of the host. It sends `SIGTERM` to the group 10 seconds later, and
+  `SIGKILL` 10 seconds after that.
+- Quit: the shell ends the standard input of every host. For each host that
+  is still open, it sends `SIGTERM` to the group after 2 seconds and
+  `SIGKILL` after 4 seconds, inside the 5-second quit limit. The host counts a
+  signal more than one second after the end of its input as a second signal,
+  so it ends its agents and serve at once. A quit during an idle stop moves
+  that host to the quit times. The idle stop and the quit both give Stopped.
+- Launcher exit: when the launcher exits without a stop of the shell and the
+  streams stay open, the shell ends the standard input and stops the group
+  with the idle times. This end gives Failed.
+
+The window shows a checkout while its main frame is on `/local/{checkoutId}`,
+also while it is hidden or minimized.
 
 ## The Local Bridge
 
@@ -94,10 +123,10 @@ value, not a thrown error. A failed operation gives a fallback value, such as
   the ID of the chosen folder's checkout, or `configuration-missing` with the
   current configurations. It can also give `not-repository` or
   `invalid-arguments`.
-- `open(checkoutId)` gives the current state of a starting host, or of a
-  running host whose stop has not begun. When the stop of a running host has
-  begun, it waits for the end and starts the host again. In each other state,
-  it checks the CLI again and starts the host.
+- `open(checkoutId)` shares a start in progress. It gives the state of a host
+  whose process runs and whose stop has not begun. In every other case, it
+  waits for the old process to close, checks the CLI again and starts the
+  host.
 - `retry(checkoutId)` is **Try again** of each stage card. It sends
   `start-serve` to a running host whose serve failed or stopped. In the
   failed and CLI states, it checks the CLI again and starts the host.

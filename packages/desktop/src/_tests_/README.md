@@ -96,25 +96,47 @@ failed close never replaces the first error of the run.
   and the printout of a kept profile.
 - [Frame record](./frame-record.ts): the init script and the binding that
   write the record.
-- [Host double](./host-double.ts): `HostDouble`, a fake host child with
-  standard streams, a signal record and a close event. `hostFixture` builds
-  the host supervisor over it with a fake CLI lookup and mock timers.
+- [Host double](./host-double.ts): `HostDouble`, a fake host child with a
+  process ID, standard streams and a close event. `hostFixture` builds the
+  host supervisor over it with a fake CLI lookup and mock timers, and records
+  each group signal with its process ID.
+- [Repository files](./repository-files.ts): `memoryFiles`, the file double of
+  the repository store, which the store tests and the IPC tests share.
 - [Repository store tests](./repository-store.test.ts): the order of adding,
-  the kept configuration path, a damaged file and a failed rename.
+  the kept configuration path, a damaged file and a failed rename. One test
+  writes a temporary profile on disk, opens the store again, and checks the
+  kept configuration and order.
+- [Git launcher tests](./git-command.test.ts): the choice of the `git` file on
+  the absolute login `PATH`, the arguments and the environment of each read,
+  and a missing Git. Two tests run the real `git` in a temporary folder: a
+  read with an inherited `GIT_DIR` of another repository, and a fetch that
+  the empty protocol list refuses.
 - [Git reader tests](./git-reader.test.ts): the main worktree first, the
   checkout list, the configurations, the fallback to LF records when Git
   exits with status 129, and the result outside a repository.
-- [Login PATH tests](./login-path.test.ts): the one shared read and the
-  fallback to the app's own `PATH`.
+- [Login PATH tests](./login-path.test.ts): the one shared read, a mixed
+  `PATH` that stays unchanged, and the fallback to the app's own `PATH`, also
+  for a value with no absolute folder.
 - [Host CLI tests](./host-cli.test.ts): the upward lookup inside the checkout
   and the version floor.
 - [Host state tests](./host-states.test.ts): each host state from the CLI
-  lookup, `hello`, the lines and the ends of the host. `open` looks up the CLI
-  again after a missing CLI, starts a new host after a failure, and gives a
-  running host with no new lookup or start.
+  lookup, `hello`, the lines and the ends of the host, the detached spawn, and
+  a spawn error with no process ID, which sends no group signal. `open` looks
+  up the CLI again after a missing CLI, starts a new host after a failure,
+  and gives a running host with no new lookup or start.
 - [Host lifecycle tests](./host-lifecycle.test.ts): **Try again**, the idle
-  stop with its signals, the stop at quit, and the host states that reach the
-  window. `open` waits for the close after an idle stop or an exit, then
-  starts one new host.
+  stop, also of a host that never writes `hello`, and the host states that
+  reach the window. `open` waits for the close after an idle stop, or after an
+  exit before or after `hello`, then starts one new host. A second `open`
+  shares the CLI lookup in progress, which starts no host after quit.
+- [Host shutdown tests](./host-shutdown.test.ts): the group signals of the
+  idle stop and of quit at their times, the signals after the launcher exits,
+  a launcher exit that the shell did not ask for, and a quit during an idle
+  stop.
+- [Host process test](./host-process.test.ts): a real Node launcher with a
+  child that holds its streams open, in its own process group. The group
+  signals stop both. It needs macOS or Linux.
 - [Local IPC tests](./local-ipc.test.ts): the frame guard of each handler,
-  the folder checks, the checkout ID check and the update check.
+  the folder checks, the checkout ID check and the update check. They use the
+  real repository store over `memoryFiles`, so a second add of a repository
+  keeps its first configuration and checkout ID.

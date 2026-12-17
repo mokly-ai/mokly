@@ -195,6 +195,9 @@ uploads, the promotion, the reruns and the release secrets.
   configuration path per repository, in the order of adding.
 - [Git reader](./src/git-reader.ts): the main worktree, the checkouts, the
   configurations and `checkoutId`.
+- [Git launcher](./src/git-command.ts): `createGitCommand` runs each Git read
+  with the `git` of the login `PATH`, without the repository variables, the
+  monitor hook, lazy fetch or a transport.
 - [Local repositories](./src/local-repositories.ts): joins the store and the
   Git reader into the repositories with their checkouts.
 - [Login shell PATH](./src/login-path.ts): the one read of the login shell's
@@ -204,7 +207,11 @@ uploads, the promotion, the reruns and the release secrets.
 - [Host lines](./src/host-lines.ts): frames and reads the JSON lines of the
   host.
 - [Host process](./src/host-process.ts): `followHost` follows one host child,
-  gives its states, ends its standard input and sends `start-serve`.
+  gives its states, ends its standard input, signals its process group until
+  its streams close, and sends `start-serve`.
+- [Host stop rules](./src/host-stop.ts): `scheduleHostStop` sets the signal
+  times of the idle stop and of quit, and `signalHostGroup` signals a process
+  group.
 - [Host supervisor](./src/host-supervisor.ts): `createHostSupervisor` starts
   one host per checkout, and owns `open`, `retry`, the idle stop and
   `stopAll`.

@@ -74,21 +74,36 @@ test("retry waits for a rejected host to close before a new spawn", async (conte
   assert.equal(children.length, 2);
 });
 
-for (const reason of ["an idle stop", "process exit"] as const) {
+for (const reason of [
+  "an idle stop",
+  "exit after hello",
+  "exit before hello",
+]) {
   test(`open waits for close after ${reason} before starting one new host`, async (context) => {
     const { hosts, children, clock, lookedUp } = hostFixture(context);
     await hosts.open(firstId);
     const child = children[0];
-    child.hello();
+    if (reason !== "exit before hello") child.hello();
     if (reason === "an idle stop") {
       clock.tick(600_000);
       assert.equal(child.stdin.writableEnded, true);
     } else child.emit("exit", 1);
-    assert.equal(hosts.state(firstId).state, "running");
+    assert.equal(
+      hosts.state(firstId).state,
+      reason === "exit before hello" ? "starting" : "running",
+    );
 
-    const opening = hosts.open(firstId);
-    const secondOpen = hosts.open(firstId);
+    const completed: unknown[] = [];
+    const opening = hosts.open(firstId).then((state) => {
+      completed.push(state);
+      return state;
+    });
+    const secondOpen = hosts.open(firstId).then((state) => {
+      completed.push(state);
+      return state;
+    });
     await setImmediate();
+    assert.deepEqual(completed, []);
     assert.deepEqual(lookedUp, [firstId]);
     assert.equal(children.length, 1);
 
@@ -102,32 +117,7 @@ for (const reason of ["an idle stop", "process exit"] as const) {
   });
 }
 
-test("quit ends every stdin and waits for every close without sending signals", async (context) => {
-  const { hosts, children, clock } = hostFixture(context);
-  await hosts.open(firstId);
-  await hosts.open(secondId);
-  const events: string[] = [];
-  const stopped = hosts.stopAll().then(() => events.push("quit complete"));
-  assert.deepEqual(
-    children.map((child) => child.stdin.writableEnded),
-    [true, true],
-  );
-  children[0].close();
-  clock.tick(20_000);
-  assert.deepEqual(
-    children.map((child) => child.signals),
-    [[], []],
-  );
-  await setImmediate();
-  events.push("second host still open");
-  children[1].close();
-  await stopped;
-  assert.deepEqual(events, ["second host still open", "quit complete"]);
-  assert.deepEqual(hosts.state(firstId), { state: "stopped" });
-  assert.deepEqual(hosts.state(secondId), { state: "stopped" });
-});
-
-test("a CLI lookup in progress cannot start a child after quit", async (context) => {
+test("a second open waits for the same CLI lookup, which cannot start a child after quit", async (context) => {
   const checking = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const { hosts, children } = hostFixture(context, {
@@ -142,9 +132,15 @@ test("a CLI lookup in progress cannot start a child after quit", async (context)
   });
   const opening = hosts.open(firstId);
   await checking.promise;
+  const completed: unknown[] = [];
+  const reopening = hosts.open(firstId).then((state) => completed.push(state));
+  await setImmediate();
+  assert.deepEqual(completed, []);
   await hosts.stopAll();
   release.resolve();
   assert.deepEqual(await opening, { state: "stopped" });
+  await reopening;
+  assert.deepEqual(completed, [{ state: "stopped" }]);
   assert.equal(children.length, 0);
 });
 
@@ -220,22 +216,26 @@ test("ten idle minutes end the hidden host and main-frame navigation cancels its
   assert.deepEqual(hosts.state(firstId), { state: "stopped" });
 });
 
-test("a host that keeps running after its idle stop receives TERM and then KILL", async (context) => {
+test("a checkout that never sends hello stops after ten unseen minutes", async (context) => {
   const { hosts, children, clock } = hostFixture(context);
+  const window = windowDouble();
+  wireLocalWindow(window.window, hosts, unexpectedWarning);
+  const local = `mokly-app://desktop/local/${firstId}`;
+  window.navigate(local);
   await hosts.open(firstId);
   const child = children[0];
-  child.hello();
   clock.tick(600_000);
+  assert.equal(child.stdin.writableEnded, false);
+  assert.deepEqual(await hosts.open(firstId), { state: "starting" });
+  assert.equal(children.length, 1);
+
+  window.navigate("mokly-app://desktop/dashboard");
+  clock.tick(599_999);
+  assert.equal(child.stdin.writableEnded, false);
+  clock.tick(1);
   assert.equal(child.stdin.writableEnded, true);
-  clock.tick(9_999);
-  assert.deepEqual(child.signals, []);
-  clock.tick(1);
-  assert.deepEqual(child.signals, ["SIGTERM"]);
-  clock.tick(9_999);
-  assert.deepEqual(child.signals, ["SIGTERM"]);
-  clock.tick(1);
-  assert.deepEqual(child.signals, ["SIGTERM", "SIGKILL"]);
   child.close();
+  assert.deepEqual(hosts.state(firstId), { state: "stopped" });
 });
 
 test("host events go to the desktop page while its window remains attached", async (context) => {

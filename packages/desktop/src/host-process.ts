@@ -5,31 +5,36 @@ import type { HostRequest } from "./generated/host/HostRequest.js";
 import type { RequestErrorCode } from "./generated/host/RequestErrorCode.js";
 import { CLI_VERSION_FLOOR } from "./host-cli.js";
 import { hostLineReader, parseHostLine } from "./host-lines.js";
+import {
+  scheduleHostStop,
+  type Schedule,
+  type SignalGroup,
+  type StopMode,
+} from "./host-stop.js";
 import type { HostState } from "./local-bridge.js";
 
 export const HOST_PROTOCOL_VERSION = 1;
 const STDERR_LIMIT = 64 * 1024;
-const STOP_DELAY = 10_000;
 const REQUEST_ERROR_DIAGNOSTICS: Record<RequestErrorCode, string> = {
   "invalid-request": "HOST_INVALID_REQUEST",
   "unknown-request": "HOST_UNKNOWN_REQUEST",
 };
 
 export interface HostChild {
+  pid?: number | undefined;
   stdin: Writable;
   stdout: Readable;
   stderr: Readable;
-  once(event: "spawn" | "exit" | "close", listener: () => void): unknown;
+  once(event: "exit" | "close", listener: () => void): unknown;
   on(event: "error", listener: (error: Error) => void): unknown;
-  kill(signal: "SIGTERM" | "SIGKILL"): boolean;
 }
-
-export type Schedule = (callback: () => void, delay: number) => () => void;
 
 interface HostProcessDependencies {
   schedule: Schedule;
+  signalGroup: SignalGroup;
   warn(error: unknown): void;
   publish(state: HostState): void;
+  onInactive(): void;
 }
 
 type Running = Extract<HostState, { state: "running" }>;
@@ -39,23 +44,20 @@ export function followHost(
   child: HostChild,
   dependencies: HostProcessDependencies,
 ) {
-  const { schedule, warn, publish } = dependencies;
+  const { schedule, signalGroup, warn, publish, onInactive } = dependencies;
   const closed = Promise.withResolvers<void>();
   let stderr = Buffer.alloc(0);
   let running: Running | undefined;
   let rejection: "invalid" | "version" | undefined;
-  let spawned = false;
   let spawnError: string | null = null;
-  let exited = false;
-  let inputEnded = false;
+  let streamsClosed = false;
+  let stopMode: StopMode | undefined;
   let requested = false;
-  let cancelSignal: (() => void) | undefined;
+  let cancelSignals: (() => void) | undefined;
   let requestId = 0;
 
-  const cancelSignals = () => {
-    cancelSignal?.();
-    cancelSignal = undefined;
-  };
+  const active = () =>
+    child.pid !== undefined && !streamsClosed && stopMode === undefined;
 
   function startupMessage() {
     let start = 0;
@@ -63,29 +65,36 @@ export function followHost(
     return stderr.toString("utf8", start).trim() || null;
   }
 
-  function endInput(escalate: boolean, expected: boolean) {
-    if (!escalate) cancelSignals();
-    if (inputEnded || exited) return;
-    inputEnded = true;
-    requested = expected;
-    child.stdin.end();
-    if (escalate) {
-      cancelSignal = schedule(() => {
-        child.kill("SIGTERM");
-        if (!exited)
-          cancelSignal = schedule(() => child.kill("SIGKILL"), STOP_DELAY);
-      }, STOP_DELAY);
+  function stop(mode: StopMode, expected: boolean) {
+    if (streamsClosed || stopMode === mode || stopMode === "quit") return;
+    const firstStop = stopMode === undefined;
+    stopMode = mode;
+    cancelSignals?.();
+    const pid = child.pid;
+    if (pid !== undefined) {
+      cancelSignals = scheduleHostStop(mode, schedule, (signal) => {
+        try {
+          signalGroup(pid, signal);
+        } catch (error) {
+          warn(error);
+        }
+      });
+    }
+    if (firstStop) {
+      requested = expected;
+      onInactive();
+      child.stdin.end();
     }
   }
 
   function hello(line: HostLine | null | undefined) {
     if (line?.type !== "hello") {
       rejection = "invalid";
-      endInput(true, false);
+      stop("idle", false);
       publish({ state: "failed", message: startupMessage() });
     } else if (line.hostVersion !== HOST_PROTOCOL_VERSION) {
       rejection = "version";
-      endInput(true, false);
+      stop("idle", false);
       publish(
         line.hostVersion > HOST_PROTOCOL_VERSION
           ? { state: "cli-new", version: line.version }
@@ -155,22 +164,18 @@ export function followHost(
   });
   for (const stream of [child.stdin, child.stdout, child.stderr])
     stream.on("error", warn);
-  child.once("spawn", () => {
-    spawned = true;
-  });
   child.on("error", (error) => {
-    if (spawned) warn(error);
+    if (child.pid !== undefined) warn(error);
     else spawnError = error.message;
   });
   child.once("exit", () => {
-    exited = true;
-    cancelSignals();
+    stop("idle", false);
   });
   child.once("close", () => {
-    exited = true;
-    cancelSignals();
-    if (requested && !rejection && spawnError === null)
-      publish({ state: "stopped" });
+    streamsClosed = true;
+    cancelSignals?.();
+    onInactive();
+    if (requested && spawnError === null) publish({ state: "stopped" });
     else if (rejection !== "version") {
       const message = spawnError ?? (running ? null : startupMessage());
       publish({ state: "failed", message });
@@ -180,12 +185,12 @@ export function followHost(
 
   return {
     closed: closed.promise,
-    get stopping() {
-      return inputEnded || exited;
+    get active() {
+      return active();
     },
-    stop: (escalate: boolean) => endInput(escalate, true),
+    stop: (mode: StopMode) => stop(mode, true),
     startServe() {
-      if (inputEnded || exited || !child.stdin.writable) return;
+      if (!active() || !child.stdin.writable) return;
       const request: HostRequest = {
         type: "start-serve",
         id: String(++requestId),

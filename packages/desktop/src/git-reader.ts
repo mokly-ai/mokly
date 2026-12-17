@@ -1,9 +1,8 @@
-import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute } from "node:path";
-import { promisify } from "node:util";
 
+import { createGitCommand } from "./git-command.js";
 import { missingFile, type StoredRepository } from "./repository-store.js";
 
 const worktreeArgs = ["worktree", "list", "--porcelain"];
@@ -141,24 +140,13 @@ export function createGitReader(dependencies: GitDependencies) {
   };
 }
 
-const execute = promisify(execFile);
-
 export function systemGitReader(
   environment: NodeJS.ProcessEnv,
   loginPath: () => Promise<string | undefined>,
   warn: GitDependencies["warn"],
 ) {
   return createGitReader({
-    async run(cwd, args) {
-      const { stdout } = await execute("git", args, {
-        cwd,
-        env: { ...environment, PATH: await loginPath(), LC_ALL: "C" },
-        timeout: 10_000,
-        maxBuffer: 8 * 1024 * 1024,
-        killSignal: "SIGKILL",
-      });
-      return stdout;
-    },
+    run: createGitCommand(environment, loginPath),
     async directory(folder) {
       try {
         const real = await realpath(folder);
