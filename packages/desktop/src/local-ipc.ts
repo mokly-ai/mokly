@@ -2,6 +2,8 @@ import { isAbsolute } from "node:path";
 
 import type { IpcMain } from "electron";
 
+import { isCheckoutId } from "../../app/src/navigation/local-path.js";
+
 import { requireDesktopFrame } from "./desktop-frame.js";
 import { checkoutId } from "./git-reader.js";
 import type { createHostSupervisor } from "./host-supervisor.js";
@@ -23,10 +25,6 @@ import type { Updates } from "./updates.js";
 
 const INVALID: LocalFailure = { status: "invalid-arguments" };
 const UNAVAILABLE: LocalFailure = { status: "unavailable" };
-
-export function isCheckoutId(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9a-f]{16}$/.test(value);
-}
 
 function absoluteFolder(value: unknown): value is string {
   return (
@@ -72,12 +70,15 @@ export function installLocalBridge(
 ) {
   const { repositories, hosts, homeFolder, warn } = dependencies;
   const picked = new Set<string>();
-  const view = (repository: Repository): LocalRepository => ({
+  const view = async (repository: Repository): Promise<LocalRepository> => ({
     ...repository,
-    checkouts: repository.checkouts.map((checkout) => ({
-      ...checkout,
-      host: hosts.state(checkout.id),
-    })),
+    checkouts: await Promise.all(
+      repository.checkouts.map(async (checkout) => ({
+        ...checkout,
+        origin: await repositories.origin(checkout.folder),
+        host: hosts.state(checkout.id),
+      })),
+    ),
   });
   const allowed = (folder: string) =>
     picked.has(folder) || repositories.hasFolder(folder);
@@ -112,7 +113,9 @@ export function installLocalBridge(
       report(
         async () => ({
           homeFolder,
-          repositories: (await repositories.list()).map(view),
+          repositories: await Promise.all(
+            (await repositories.list()).map(view),
+          ),
         }),
         { homeFolder, repositories: [] },
       ),
@@ -152,7 +155,7 @@ export function installLocalBridge(
         const id = checkoutId(found.realRoot, repository.configPath);
         return {
           status: "added",
-          repository: view(repository),
+          repository: await view(repository),
           checkoutId:
             repository.checkouts.find((checkout) => checkout.id === id)?.id ??
             null,

@@ -18,7 +18,14 @@ export interface LocalCheckout {
   id: string;
   folder: string;
   branch: string | null;
+  origin: RepositoryIdentity | null;
   host: HostState;
+}
+
+export interface RepositoryIdentity {
+  host: string;
+  owner: string;
+  name: string;
 }
 
 export interface LocalRepository {

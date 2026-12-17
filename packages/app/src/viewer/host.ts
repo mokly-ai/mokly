@@ -145,8 +145,15 @@ interface HostedLiveScreens {
   onError: (error: ViewerError) => void;
 }
 
+interface HostedLocalScreens {
+  kind: "local";
+  origin: string;
+  onError: (error: ViewerError) => void;
+}
+
 /** The catalogue the package may mount after the stage confirms access. */
-export type HostedCatalogue = HostedPublication | HostedLiveScreens;
+export type HostedCatalogue =
+  HostedPublication | HostedLiveScreens | HostedLocalScreens;
 
 /**
  * The boundary between the cloud and `@mokly/viewer`. It is controlled: the

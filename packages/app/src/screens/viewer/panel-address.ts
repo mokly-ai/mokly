@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
-import { viewerHref } from "../../viewer/selection";
+import { cloudPanels, viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
 /**
@@ -26,7 +26,10 @@ export function usePanelAddress(input: {
       // is not the router's to do.
       // The address the reader is at, with only the viewer's keys changed:
       // `?settings=` is the page's, and a correction must not discard it.
-      writeAddress(viewerHref(pathname, next, defaults, search), !push);
+      writeAddress(
+        viewerHref(pathname, next, defaults, cloudPanels, search),
+        !push,
+      );
     },
     [pathname, defaults, search],
   );

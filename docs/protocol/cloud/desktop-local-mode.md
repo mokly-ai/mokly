@@ -1,6 +1,6 @@
 # Desktop Local Mode
 
-Status: The local viewer is not built. Milestones 6 (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) and 7 (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) of the desktop local mode plan build it. Until the shown checkout item (`plans/follow-ups/desktop-shown-checkout-follows-app-route.md`) lands, any address under `/local/{id}` counts as showing that checkout. The idle stop does not wait for a running turn yet, until the idle stop item (`plans/follow-ups/desktop-idle-stop-ignores-running-turns.md`) adds it. Adding a submodule or a work tree with a separate Git folder saves the Git folder, until the submodule item (`plans/follow-ups/desktop-submodule-saves-git-folder.md`) saves the work tree. With Git before 2.36, a line feed in the path of a linked checkout can list a wrong folder, until the worktree rows item (`plans/follow-ups/desktop-worktree-rows-check-git-records.md`) checks each row. **Try again** does nothing while a host that the shell stops still closes, until the retry item (`plans/follow-ups/desktop-retry-during-host-stop.md`) starts the host after the close.
+Status: The local viewer is not built. Milestones 6 (`plans/desktop-local-mode.md#milestone-6-local-source-in-the-app`) and 7 (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) of the desktop local mode plan build it. The idle stop does not wait for a running turn yet, until the idle stop item (`plans/follow-ups/desktop-idle-stop-ignores-running-turns.md`) adds it. Adding a submodule or a work tree with a separate Git folder saves the Git folder, until the submodule item (`plans/follow-ups/desktop-submodule-saves-git-folder.md`) saves the work tree. With Git before 2.36, a line feed in the path of a linked checkout can list a wrong folder, until the worktree rows item (`plans/follow-ups/desktop-worktree-rows-check-git-records.md`) checks each row. **Try again** does nothing while a host that the shell stops still closes, until the retry item (`plans/follow-ups/desktop-retry-during-host-stop.md`) starts the host after the close.
 
 This is the local mode sub-contract of
 [Desktop application](./desktop-app.md#local-mode): the repositories that the
@@ -141,7 +141,9 @@ The app matches a checkout to a project that the reader can read when the
 checkout's `origin` remote names the project's repository, by the rules of
 [repository identity](../mokly-upload-manifest.md#repository-and-revision-identity),
 and the configuration path is the project's. The switcher then lists that
-project's branches below the Local group. In their place it shows:
+project's branches below the Local group. When more than one project
+matches, the switcher lists the branches of the first match in the order of
+the reader's project list. In their place it shows:
 
 - while signed out, "Sign in to open this project’s published branches." with
   **Sign in**,

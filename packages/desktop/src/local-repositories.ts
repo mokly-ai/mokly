@@ -46,6 +46,7 @@ export function createLocalRepositories({
       );
     },
     readFolder: git.readFolder,
+    origin: git.origin,
     add: async (repository: StoredRepository) =>
       view(await store.add(repository)),
     async checkout(id: string): Promise<CheckoutTarget | null> {
