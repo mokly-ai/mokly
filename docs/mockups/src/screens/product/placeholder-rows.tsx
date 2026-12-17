@@ -16,8 +16,8 @@ import { TextBar } from "./placeholders";
 
 /**
  * A person in the members list: the avatar at its own size, the name over the
- * address, and the role. `control` is the row's control in its own placeholder
- * form: a control whose label is known draws itself, disabled.
+ * address, and the role before the row's control. `control` is that control in
+ * its own placeholder form, such as the three-dot trigger's placeholder.
  */
 export function MemberRowPlaceholder({
   avatar,
@@ -36,7 +36,7 @@ export function MemberRowPlaceholder({
         <TextBar className="fo-person-name" width="7em" />
         <TextBar className="fo-person-detail" width="12em" />
       </div>
-      <span className="review-inline">
+      <span className="fo-member-end">
         <span className="fo-role" aria-hidden="true">
           <TextBar width="3.5em" />
         </span>

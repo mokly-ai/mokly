@@ -84,7 +84,7 @@ export const writes = [
   {
     resting: "members/remove",
     running: "members/remove/loading",
-    control: "Remove Sam",
+    control: "Remove " + membership.managed.name,
     working: "Removing…",
     heard: "Removing member…",
     fields: [],
@@ -122,7 +122,7 @@ export const writes = [
     fields: [],
   },
   {
-    resting: "members",
+    resting: "members/invite",
     running: "members/invitation-sending",
     control: "Send invitation",
     working: "Sending…",
@@ -130,7 +130,7 @@ export const writes = [
     fields: [["invitation-email", membership.inviting]],
   },
   {
-    resting: "members",
+    resting: "members/revoke",
     running: "members/invitation-revoking",
     control: "Revoke invitation",
     working: "Revoking…",
@@ -138,7 +138,7 @@ export const writes = [
     fields: [],
   },
   {
-    resting: "members",
+    resting: "members/role",
     running: "members/role-saving",
     control: "Save role",
     working: "Saving…",

@@ -188,6 +188,7 @@ test("both email screens are tagged and reached by the journeys that show them",
     invitation.steps.map((step) => step.screenPath),
     [
       "product/settings/members",
+      "product/settings/members/invite",
       "design/email/invitation",
       "product/account/sign-in",
       "product/account/invitation-accept",

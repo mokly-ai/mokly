@@ -74,21 +74,14 @@ const waits = [
   {
     wait: "product/settings/members/loading",
     heard: ["Loading members…", "screen-reader-only"],
-    headings: ["People in Mokly", "Invitations", "Invite to Mokly"],
-    rows: 2,
-    // Only an invitation's row shows its badge and Revoke invitation, and the
-    // list is often empty, so both wait as placeholders in their own boxes.
-    disabled: ["Manage", "Send invitation"],
-    placeholders: 2,
-    fields: 1,
-    hidden: [
-      ...people,
-      membership.invited.email,
-      billing.collaborators.seat,
-      "Manage Sam",
-      "Invited",
-      "Revoke invitation",
-    ],
+    headings: ["People"],
+    rows: 1,
+    // Invite's label is known, so it waits disabled. Which rows have a menu
+    // is the answer's, so the row's trigger waits as a placeholder.
+    disabled: ["Invite"],
+    placeholders: 1,
+    fields: 0,
+    hidden: [...people, membership.invited.email, "Invited", "You"],
   },
   {
     wait: "product/settings/billing/loading",

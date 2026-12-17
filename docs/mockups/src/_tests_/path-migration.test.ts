@@ -14,10 +14,11 @@ test("every earlier entry has its exact file-derived path and variant slug", () 
   // `design/skeleton/comments` drew the three bars that the placeholder forms
   // replaced, so it left the catalogue with them. `design/site/pricing` left
   // with the site's pricing page, `product/account/callback/preview-invalid`
-  // and its failure left with the preview's sign-in link, and
+  // and its failure left with the preview's sign-in link,
   // `product/viewer/standalone/catalogue/comparison` left with the private
-  // comparison overlay.
-  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 272);
+  // comparison overlay, and `product/settings/members/identity` left when the
+  // Members list began to show an address-only person on its canonical page.
+  assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 271);
   for (const expected of mapping) {
     assert.ok(isEntryPath(expected.path), expected.path);
     const entry = entries.get(expected.path);

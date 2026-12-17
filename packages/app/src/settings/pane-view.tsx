@@ -53,7 +53,7 @@ export function PaneView({ pane }: { pane: SurfaceId }) {
       return <WorkspaceAgentsPane workspace={workspace} />;
     }
     return pane === "members" ? (
-      <MembersPane workspace={workspace} />
+      <MembersPane workspace={workspace} reader={session.user} />
     ) : (
       <BillingPane
         workspace={workspace}

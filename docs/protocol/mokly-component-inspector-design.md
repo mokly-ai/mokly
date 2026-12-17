@@ -112,7 +112,9 @@ the detail failed to load, the line reads `Description couldn’t be loaded.`,
 with an action that loads the route's details again. The Related docs row
 shows only when the detail arrives and has related docs. Decision: one line
 in the head shows the detail status, because the index cannot say whether
-the entry has related docs.
+the entry has related docs. A description of more than three lines shows its
+first three, which fade out, and a down arrow, Show more, shows the rest. The
+arrow then points up, as Show less, and folds the text again.
 
 A document's Browse tab holds its head alone.
 
