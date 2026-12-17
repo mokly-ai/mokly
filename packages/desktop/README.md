@@ -200,7 +200,8 @@ uploads, the promotion, the reruns and the release secrets.
   `origin` remote.
 - [Remote identity](./src/remote-identity.ts): `remoteIdentity` turns a remote
   URL into its host, owner and name, with the rules of `Repository::remote` of
-  `mokly-model`, and drops the credentials.
+  `mokly-model`, and drops the credentials. An address that Git reads as a
+  local path gives no identity.
 - [Git launcher](./src/git-command.ts): `createGitCommand` runs each Git read
   with the `git` of the login `PATH`, in an environment that it builds from
   nothing, and without the monitor hook, lazy fetch or a transport.

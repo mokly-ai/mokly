@@ -74,6 +74,10 @@ in each `repositories()` answer and in the `added` answer of
   `ssh` URL, or the `host:path` form of SSH. It drops the user, the password
   and the port, writes the host in lowercase, and removes a final `.git`. A
   URL that the rules refuse gives null.
+- An address that Git reads as a local path gives null, also where
+  `Repository::remote` gives an identity. Git reads the `host:path` form only
+  when no `/` comes before the first `:`, so `github.com/team:catalogue` is a
+  local path.
 
 The page never gets the raw URL, because it can hold credentials.
 

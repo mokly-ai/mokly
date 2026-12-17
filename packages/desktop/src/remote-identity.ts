@@ -20,18 +20,16 @@ function validSegment(segment: string): boolean {
   );
 }
 
-/** Read host/owner/name with the grammar of mokly-model's Repository::parse. */
-export function parseRepositoryIdentity(
-  value: string,
+/** Validate a remote's host and path with the grammar of Repository::parse. */
+function parseRepositoryIdentity(
+  hostname: string,
+  path: string,
 ): RepositoryIdentity | null {
-  const first = value.indexOf("/");
-  const last = value.lastIndexOf("/");
-  if (first === last) return null;
-  const host = value
-    .slice(0, first)
-    .replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-  const owner = value.slice(first + 1, last);
-  const tail = value.slice(last + 1);
+  const last = path.lastIndexOf("/");
+  if (last === -1) return null;
+  const host = hostname.toLowerCase();
+  const owner = path.slice(0, last);
+  const tail = path.slice(last + 1);
   const name = tail.endsWith(".git") ? tail.slice(0, -4) : tail;
   // Valid segments are ASCII, so their string length is also their byte length.
   return validHost(host) &&
@@ -43,7 +41,10 @@ export function parseRepositoryIdentity(
     : null;
 }
 
-/** Follow Repository::remote and discard authentication and transport data. */
+/**
+ * Follow Repository::remote and discard authentication and transport data.
+ * Return null for an address that Git reads as a local path.
+ */
 export function remoteIdentity(value: string): RepositoryIdentity | null {
   const scheme = value.indexOf("://");
   if (scheme !== -1) {
@@ -58,14 +59,14 @@ export function remoteIdentity(value: string): RepositoryIdentity | null {
     // Use the raw path so URL normalization cannot hide invalid segments.
     const start = value.indexOf("/", scheme + 3);
     if (start === -1) return null;
-    return parseRepositoryIdentity(
-      url.hostname.toLowerCase() + value.slice(start),
-    );
+    return parseRepositoryIdentity(url.hostname, value.slice(start + 1));
   }
 
   const colon = value.indexOf(":");
   if (colon === -1) return null;
   const authority = value.slice(0, colon);
-  const host = authority.slice(authority.lastIndexOf("@") + 1).toLowerCase();
-  return parseRepositoryIdentity(`${host}/${value.slice(colon + 1)}`);
+  // Git checks for a slash before stripping the user part of an scp address.
+  if (authority.includes("/")) return null;
+  const host = authority.slice(authority.lastIndexOf("@") + 1);
+  return parseRepositoryIdentity(host, value.slice(colon + 1));
 }
