@@ -169,6 +169,7 @@ export async function expectShellSettings(
     ).getLastWebPreferences();
     return {
       settings,
+      homeFolder: process.getBuiltinModule("node:os").homedir(),
       help: Menu.getApplicationMenu()
         ?.items.find((item) => item.role === "help")
         ?.submenu?.items.map(({ label, enabled }) => ({ label, enabled })),
@@ -188,6 +189,9 @@ export async function expectShellSettings(
       Object.keys(window.moklyDesktopAuth ?? {}).sort(),
     ),
   ).toEqual(["accessToken", "deviceLabel", "exchangeCode", "signOut"]);
+  expect(
+    await page.evaluate(() => window.moklyDesktop?.repositories()),
+  ).toEqual({ homeFolder: preferences.homeFolder, repositories: [] });
   // A development launch keeps the updater off, so its item is disabled.
   expect(preferences.help).toContainEqual({
     label: "Check for updates",

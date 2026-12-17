@@ -21,6 +21,7 @@ mokly-compare = { path = "crates/mokly-compare" }
 mokly-publish = { path = "crates/mokly-publish" }
 mokly-login = { path = "crates/mokly-login" }
 mokly-link = { path = "crates/mokly-link" }
+mokly-host-protocol = { path = "crates/mokly-host-protocol" }
 mokly-mcp = { path = "crates/mokly-mcp" }
 mokly-source-interface = { path = "crates/mokly-source-interface" }
 mokly-catalogue = { path = "crates/mokly-catalogue" }

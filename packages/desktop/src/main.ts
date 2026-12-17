@@ -26,12 +26,13 @@ import { safeDiagnostic } from "./diagnostics.js";
 import { exportHandler, registerScheme } from "./export-handler.js";
 import { offerApplicationsMove, readOnlyFolder } from "./install-location.js";
 import { installQuitCleanup, startDesktop } from "./lifecycle.js";
+import { prepareLocalMode } from "./local-mode.js";
 import { installMenu } from "./menu.js";
 import { installNavigation } from "./navigation.js";
 import { desktopOAuth } from "./oauth.js";
 import { installPermissions } from "./permissions.js";
 import { refreshStore } from "./refresh-store.js";
-import { startUpdates, updateMode } from "./updates.js";
+import { startUpdates, updateMode, type Updates } from "./updates.js";
 import { installWindowButtons } from "./window-buttons.js";
 import { createWindow } from "./window.js";
 
@@ -41,6 +42,8 @@ registerScheme(protocol);
 const profile = app.commandLine.getSwitchValue("user-data-dir");
 if (profile) app.setPath("userData", profile);
 let configuration: ReturnType<typeof readConfiguration>;
+let local: ReturnType<typeof prepareLocalMode>;
+let updates: Updates | undefined;
 
 startDesktop({
   app,
@@ -85,7 +88,21 @@ startDesktop({
       warn,
     });
     installAuthBridge(ipcMain, auth, handoff, warn);
-    installQuitCleanup(app, auth.revokeOnQuit, warn);
+    local = prepareLocalMode({
+      ipc: ipcMain,
+      dialog,
+      userData: app.getPath("userData"),
+      environment: process.env,
+      updates: () => updates,
+      warn,
+    });
+    installQuitCleanup(
+      app,
+      async () => {
+        await Promise.all([auth.revokeOnQuit().catch(warn), local.stopAll()]);
+      },
+      warn,
+    );
   },
   createWindow: () => {
     const statePath = resolve(app.getPath("userData"), "window.json");
@@ -110,6 +127,7 @@ startDesktop({
     );
   },
   wireWindow: (active) => {
+    local.wireWindow(active);
     if (process.platform === "darwin") installWindowButtons(active);
     installNavigation(active.webContents, configuration.config.appOrigin, {
       openExternal: (url) => shell.openExternal(url),
@@ -136,7 +154,7 @@ startDesktop({
       move: () => app.moveToApplicationsFolder(),
       warn,
     });
-    return startUpdates(
+    updates = startUpdates(
       {
         updater:
           process.platform === "linux" && !process.env.APPIMAGE
@@ -154,6 +172,7 @@ startDesktop({
       },
       mode,
     );
+    return updates;
   },
   menu: (updates) =>
     installMenu(

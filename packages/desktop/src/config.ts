@@ -60,20 +60,21 @@ export function readConfiguration(
   };
 }
 
-/** Match app-server.mjs exactly; 'self' resolves to the desktop scheme origin. */
+/** Use the app server's policy with loopback sources for local serve. */
 export function contentSecurityPolicy(
   config: BuildConfig,
   catalogueSource: string,
 ): string {
   // The live channel opens its WebSocket on the API origin: https maps to wss.
   const apiWebSocketOrigin = config.apiOrigin.replace(/^http/, "ws");
+  const loopback = "http://127.0.0.1:*";
   return [
     "default-src 'self'",
-    `frame-src 'self' ${config.appOrigin} ${config.apiOrigin} ${catalogueSource}`,
-    `connect-src 'self' ${config.appOrigin} ${config.apiOrigin} ${apiWebSocketOrigin} ${catalogueSource}`,
-    `img-src 'self' data: ${catalogueSource}`,
-    `font-src 'self' ${catalogueSource}`,
-    `style-src 'self' 'unsafe-inline' ${catalogueSource}`,
+    `frame-src 'self' ${config.appOrigin} ${config.apiOrigin} ${catalogueSource} ${loopback}`,
+    `connect-src 'self' ${config.appOrigin} ${config.apiOrigin} ${apiWebSocketOrigin} ${catalogueSource} ${loopback}`,
+    `img-src 'self' data: ${catalogueSource} ${loopback}`,
+    `font-src 'self' ${catalogueSource} ${loopback}`,
+    `style-src 'self' 'unsafe-inline' ${catalogueSource} ${loopback}`,
     "frame-ancestors 'none'",
   ].join("; ");
 }

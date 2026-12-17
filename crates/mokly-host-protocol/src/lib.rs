@@ -1,13 +1,12 @@
-//! Output of version 1 of the line-delimited Host protocol.
+//! Wire types of version 1 of the line-delimited Host protocol.
 
 use serde::Serialize;
-
-use super::stdout::Rule;
+use ts_rs::{TS, TypeVisitor};
 
 /// One object on the command's standard output.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(tag = "type", rename_all = "kebab-case")]
-pub(super) enum Line<'a> {
+pub enum HostLine<'a> {
     /// The protocol version and CLI version.
     Hello {
         /// Version of the host protocol.
@@ -32,6 +31,7 @@ pub(super) enum Line<'a> {
         /// The request ID, unchanged.
         id: &'a str,
         /// Requests in this milestone have no result value.
+        #[ts(type = "null")]
         result: Option<()>,
         /// Rejection details, or null on success.
         error: Option<RequestError>,
@@ -40,22 +40,10 @@ pub(super) enum Line<'a> {
     Goodbye,
 }
 
-impl Line<'_> {
-    /// Select the waiting rule for every protocol line kind.
-    pub(super) fn rule(&self) -> Rule {
-        match self {
-            Self::Hello { .. } | Self::Goodbye => Rule::Keep,
-            Self::Serve { .. } => Rule::Serve,
-            Self::Branch { .. } => Rule::Branch,
-            Self::Answer { .. } => Rule::Answer,
-        }
-    }
-}
-
 /// Current state of the checkout's serve process.
-#[derive(Eq, PartialEq, Serialize)]
+#[derive(Eq, PartialEq, Serialize, TS)]
 #[serde(tag = "state", rename_all = "kebab-case")]
-pub(super) enum ServeState {
+pub enum ServeState {
     /// Serve is starting.
     Starting,
     /// Serve is ready at its loopback URL.
@@ -80,22 +68,25 @@ pub(super) enum ServeState {
 }
 
 /// An error in a request with a readable ID.
-#[derive(Serialize)]
-pub(super) struct RequestError {
+#[derive(Serialize, TS)]
+pub struct RequestError {
     code: RequestErrorCode,
     message: &'static str,
 }
 
-#[derive(Serialize)]
+/// The cause of a request rejection.
+#[derive(Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
-enum RequestErrorCode {
+pub enum RequestErrorCode {
+    /// The command could not read the request.
     InvalidRequest,
+    /// The command does not support the request type.
     UnknownRequest,
 }
 
 impl RequestError {
     /// Report that the command could not read this request.
-    pub(super) fn invalid() -> Self {
+    pub fn invalid() -> Self {
         Self {
             code: RequestErrorCode::InvalidRequest,
             message: "The request could not be read.",
@@ -103,12 +94,30 @@ impl RequestError {
     }
 
     /// Report a readable request whose type is unknown.
-    pub(super) fn unknown() -> Self {
+    pub fn unknown() -> Self {
         Self {
             code: RequestErrorCode::UnknownRequest,
             message: "The request type is not known.",
         }
     }
+}
+
+/// A request to version 1 of the host.
+#[derive(Serialize, TS)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum HostRequest<'a> {
+    /// Start serve during a retry delay. The reply carries the same request ID.
+    StartServe {
+        /// The request ID, which the answer repeats.
+        id: &'a str,
+    },
+}
+
+/// Visit the root types of the host's TypeScript declarations.
+pub fn visit_typescript_types(visitor: &mut impl TypeVisitor) {
+    visitor.visit::<HostLine<'static>>();
+    visitor.visit::<ServeState>();
+    visitor.visit::<HostRequest<'static>>();
 }
 
 #[cfg(test)]

@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+
+import {
+  createRepositoryStore,
+  systemRepositoryStore,
+} from "../repository-store.js";
+
+import { settled } from "./lifecycle-fixture.js";
+import { memoryFiles } from "./repository-files.js";
+
+const first = { folder: "/first", configPath: "mokly.config.json" };
+const second = { folder: "/second", configPath: "source/mokly.config.json" };
+const storePath = "/data/repositories.json";
+const unexpectedWarning = (error: unknown) => assert.fail(String(error));
+
+test("a fresh store reads empty and serialized atomic writes survive restart in adding order", async () => {
+  const disk = memoryFiles();
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const events: string[] = [];
+  let saves = 0;
+  const store = createRepositoryStore(
+    "/data",
+    {
+      ...disk,
+      async rename(from, to) {
+        events.push(`rename ${from} ${to}`);
+        if (saves++ === 0) {
+          entered.resolve();
+          await release.promise;
+        }
+        await disk.rename(from, to);
+      },
+    },
+    unexpectedWarning,
+  );
+
+  assert.deepEqual(await store.list(), []);
+  const savingFirst = store.add(first);
+  const savingSecond = store.add(second);
+  await entered.promise;
+  await settled();
+  events.push("release first save");
+  assert.deepEqual([...disk.contents.keys()], ["/data/repositories.json.tmp"]);
+  release.resolve();
+  await Promise.all([savingFirst, savingSecond]);
+  assert.deepEqual(events, [
+    "rename /data/repositories.json.tmp /data/repositories.json",
+    "release first save",
+    "rename /data/repositories.json.tmp /data/repositories.json",
+  ]);
+  const reopened = createRepositoryStore("/data", disk, unexpectedWarning);
+  assert.deepEqual(await reopened.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+    { folder: "/second", configPath: "source/mokly.config.json" },
+  ]);
+});
+
+test("a second add after reopening the disk store keeps the original configuration and order", async (context) => {
+  const root = await mkdtemp(join(tmpdir(), "mokly-repositories-"));
+  context.after(() => rm(root, { recursive: true, force: true }));
+  const profile = join(root, "profile");
+  const store = systemRepositoryStore(profile, unexpectedWarning);
+  await assert.doesNotReject(store.add(first));
+  const reopened = systemRepositoryStore(profile, unexpectedWarning);
+  assert.deepEqual(await reopened.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+  ]);
+  await reopened.add(second);
+  assert.deepEqual(
+    await reopened.add({
+      folder: "/first",
+      configPath: "different/mokly.config.json",
+    }),
+    {
+      folder: "/first",
+      configPath: "mokly.config.json",
+    },
+  );
+  assert.deepEqual(await reopened.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+    { folder: "/second", configPath: "source/mokly.config.json" },
+  ]);
+});
+
+test("a damaged store warns and the next save replaces it", async () => {
+  const disk = memoryFiles();
+  const warnings: unknown[] = [];
+  disk.contents.set(storePath, '{"folder":"/discarded"}');
+  const store = createRepositoryStore("/data", disk, (warning) =>
+    warnings.push(warning),
+  );
+  assert.deepEqual(await store.list(), []);
+  assert.deepEqual(warnings, [{ code: "REPOSITORY_STORE_DAMAGED" }]);
+  await store.add(second);
+  assert.equal(
+    disk.contents.get(storePath),
+    '[{"folder":"/second","configPath":"source/mokly.config.json"}]',
+  );
+});
+
+test("a failed rename preserves saved entries and releases the queue for the next add", async () => {
+  const disk = memoryFiles();
+  disk.contents.set(
+    storePath,
+    '[{"folder":"/first","configPath":"mokly.config.json"}]',
+  );
+  const failed = new Error("rename failed");
+  let fail = true;
+  const store = createRepositoryStore(
+    "/data",
+    {
+      ...disk,
+      async rename(from, to) {
+        if (fail) throw failed;
+        return disk.rename(from, to);
+      },
+    },
+    unexpectedWarning,
+  );
+  await assert.rejects(store.add(second), failed);
+  assert.deepEqual([...disk.contents.keys()], ["/data/repositories.json"]);
+  assert.deepEqual(await store.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+  ]);
+  fail = false;
+  await store.add(second);
+  assert.deepEqual(await store.list(), [
+    { folder: "/first", configPath: "mokly.config.json" },
+    { folder: "/second", configPath: "source/mokly.config.json" },
+  ]);
+});

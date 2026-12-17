@@ -85,7 +85,10 @@ failed close never replaces the first error of the run.
 
 - [Profile test](./profiles.spec.ts): a fresh scratch parent holds an
   isolated Electron profile.
-- [Global setup](./global-setup.ts): the offline check, with no API.
+- [Global setup](./global-setup.ts): the offline check, with no API. It also
+  reads `window.moklyDesktop.repositories()` from the real page of a fresh
+  profile, and checks that it gives no repository and the home folder of the
+  Electron main process.
 - The desktop proof, `desktop.spec.ts` with its viewer proof `viewer.ts`, is
   in `apps/app-browser-tests/desktop`. It waits for the screen frames and
   proves the catalogue admission.
@@ -96,3 +99,59 @@ failed close never replaces the first error of the run.
   and the printout of a kept profile.
 - [Frame record](./frame-record.ts): the init script and the binding that
   write the record.
+- [Host double](./host-double.ts): `HostDouble`, a fake host child with a
+  process ID, standard streams and a close event. `hostFixture` builds the
+  host supervisor over it with a fake CLI lookup and mock timers, and records
+  each group signal with its process ID.
+- [Repository files](./repository-files.ts): `memoryFiles`, the file double of
+  the repository store, which the store tests and the IPC tests share.
+- [Local IPC fixture](./local-ipc-fixture.ts): `bridgeFixture`, `sender` and
+  the two checkout IDs of the IPC tests. Its `invoke` takes a method name.
+- [Repository store tests](./repository-store.test.ts): the order of adding,
+  the kept configuration path, a damaged file and a failed rename. One test
+  writes a temporary profile on disk, opens the store again, and checks the
+  kept configuration and order.
+- [Git launcher tests](./git-command.test.ts): the choice of the `git` file on
+  the absolute login `PATH`, the arguments, and a missing Git. One test gives
+  inherited loader and Git values that must not reach Git, and checks the
+  exact environment of the read. Two tests run the real `git` in a temporary
+  folder. One reads a repository and a picked subfolder with an inherited
+  `GIT_DIR` of another repository, `GIT_LITERAL_PATHSPECS=1`, and
+  `GIT_CEILING_DIRECTORIES` set to the repository root, and finds the
+  configurations. The other runs a fetch that the empty protocol list
+  refuses.
+- [Git reader tests](./git-reader.test.ts): the main worktree first, the
+  checkout list, the configurations, the fallback to LF records when Git
+  exits with status 129, and the result outside a repository. The fallback
+  test has a line feed in the main worktree path, and checks the saved
+  repository folder and the folder of the main checkout.
+- [Login PATH tests](./login-path.test.ts): the one shared read with its
+  `argv0` and arguments, a mixed `PATH` that stays unchanged, and the
+  fallback to the app's own `PATH`, also for a value with no absolute folder.
+  One test runs the real `/bin/sh` through the production runner, with a
+  temporary `HOME` whose `.profile` adds a folder, and finds that folder in
+  the `PATH`.
+- [Host CLI tests](./host-cli.test.ts): the upward lookup inside the checkout
+  and the version floor.
+- [Host state tests](./host-states.test.ts): each host state from the CLI
+  lookup, `hello`, the lines and the ends of the host, the detached spawn, and
+  a spawn error with no process ID, which sends no group signal. `open` looks
+  up the CLI again after a missing CLI, starts a new host after a failure,
+  and gives a running host with no new lookup or start.
+- [Host lifecycle tests](./host-lifecycle.test.ts): **Try again**, the idle
+  stop, also of a host that never writes `hello`, and the host states that
+  reach the window. `open` waits for the close after an idle stop, or after an
+  exit before or after `hello`, then starts one new host. A second `open`
+  shares the CLI lookup in progress, which starts no host after quit.
+- [Host shutdown tests](./host-shutdown.test.ts): the group signals of the
+  idle stop and of quit at their times, the signals after the launcher exits,
+  a launcher exit that the shell did not ask for, and a quit during an idle
+  stop.
+- [Host process test](./host-process.test.ts): a real Node launcher with a
+  child that holds its streams open, in its own process group. The group
+  signals stop both. It needs macOS or Linux.
+- [Local IPC tests](./local-ipc.test.ts): the frame guard of each handler,
+  the folder checks, the checkout ID check and the update check, through the
+  `desktop-local:{method}` channels. They use the real repository store over
+  `memoryFiles`, so a second add of a repository keeps its first
+  configuration and checkout ID.
