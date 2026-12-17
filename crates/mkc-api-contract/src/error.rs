@@ -23,7 +23,7 @@ pub enum ApiError {
     #[error("[mkc-api-contract/error] agent session: {0}")]
     #[delegate]
     AgentSession(AgentSessionError),
-    /// Cloud build and Automatic builds refusals.
+    /// Cloud build, Automatic builds and Branch builds refusals.
     #[error("[mkc-api-contract/error] build: {0}")]
     #[delegate]
     Build(BuildError),

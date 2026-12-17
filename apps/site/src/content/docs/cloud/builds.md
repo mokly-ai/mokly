@@ -18,11 +18,12 @@ the result exactly as an upload from CI would be published.
 
 ## What builds automatically
 
-| Event                                      | What is published                            |
-| ------------------------------------------ | -------------------------------------------- |
-| A push to the default branch               | The current catalogue                        |
-| A pull request opened, reopened or updated | The catalogue, with Changes against its base |
-| A new project linked to GitHub             | The default branch, once                     |
+| Event                                           | What is published                                      |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| A push to the default branch                    | The current catalogue                                  |
+| A pull request opened, reopened or updated      | The catalogue, with Changes against its base           |
+| A push to another branch, with Branch builds on | The catalogue, with Changes against the default branch |
+| A new project linked to GitHub                  | The default branch, once                               |
 
 Mokly builds pull requests whose branch is in the repository. Review a fork’s
 screens locally, as [The check on a pull request](/docs/ci/the-check-on-a-pull-request/#forks)
@@ -32,7 +33,12 @@ this branch, and compares against the default branch.
 Automatic builds is on for new projects linked to GitHub. An administrator can
 turn it off in project settings when CI already publishes the project. A
 project without a repository link keeps Automatic builds off and publishes with
-the CLI. Private projects build and publish on Team, as Plans and billing
+the CLI.
+
+Branch builds is off for every new project. An administrator can turn it on
+beneath Automatic builds, and it works only while Automatic builds is on. A
+push to a branch with an open pull request in the repository builds once, as
+that pull request. Private projects build and publish on Team, as Plans and billing
 describes.
 
 ## How a build runs
@@ -57,7 +63,7 @@ members can cancel a running build or try a failed one again. The `Mokly`
 check on the commit moves from queued to in progress to the result, and its
 details link opens the build.
 
-A newer push to the default branch, or a new commit on a pull request, replaces
+A newer push to a branch, or a new commit on a pull request, replaces
 that branch's or pull request's build while it is still waiting or running,
 and the check on the older commit reads as cancelled.
 

@@ -25,7 +25,7 @@ Requesting and cancelling require an effective project role of at least
 `member` for a user credential. A reviewer gets `permission-denied`. A browser
 session needs CSRF. A bearer needs `builds:write`. A project key can perform
 these operations in its own project. See [Scopes](./scopes.md#the-check-point).
-Changing Automatic builds requires project administration.
+Changing Automatic builds or Branch builds requires project administration.
 
 ## Operations
 
@@ -88,12 +88,14 @@ binds the operation, project, filters and last key.
 
 ## Project And Rows
 
-`Project` gains `automaticBuilds`, `buildsAvailable` (the lifecycle's
+`Project` gains `automaticBuilds`, `branchBuilds`, `buildsAvailable` (the lifecycle's
 can-build predicate) and `canRequestBuilds` (available, `publishingAllowed`
 and a caller who may request). `UpdateProject` gains optional
-`automaticBuilds`: present sets the setting and absent keeps it, so clients
-that predate the field keep working; turning it on for a project that cannot
-build is refused with `builds-unavailable`. `Publication` gains nullable
+`automaticBuilds` and `branchBuilds`: present sets each setting and absent
+keeps it, so clients that predate a field keep working; turning either on for
+a project that cannot build is refused with `builds-unavailable`. The API
+stores `branchBuilds` true while `automaticBuilds` is false, and the setting
+then has no effect. `Publication` gains nullable
 `buildId`. The project read also carries `canStartAgents` for
 [agent starts](./agent-sessions.md#roles).
 

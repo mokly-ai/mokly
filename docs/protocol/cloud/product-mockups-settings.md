@@ -30,7 +30,7 @@ beneath is rendered inert with `aria-hidden` and keeps no landmark of its own.
 | `product/settings/github`           | Connected GitHub accounts, each row's three-dot menu, Add GitHub account                          | No GitHub accounts yet; add one                  | GitHub accounts couldn't load; retry |
 | `product/settings/members`          | People and pending invitations in one list, Invite, each row's three-dot menu                     | The reader alone; Invite                         | Members couldn't load; retry         |
 | `product/settings/billing`          | Plan, Editors and Collaborators in use, monthly total, Manage billing, the agent pool             | Free plan; Upgrade to Team with prices and trial | Billing couldn't load; retry         |
-| `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic builds switch                        | No editable changes                              | Save failed; retain values           |
+| `product/settings/project`          | Name, slug/address, repository/config, visibility, Automatic and Branch builds switches           | No editable changes                              | Save failed; retain values           |
 | `product/settings/project-keys`     | The project's keys: what each may do, its end and last use; Create key and each row's menu        | Create a project API key                         | API keys couldn't load; retry        |
 | `product/settings/access`           | Inherited workspace access and project grants                                                     | No additional project grants                     | Access couldn't load; retry          |
 | `product/settings/danger`           | Consequences, name confirmation and Delete project                                                | Empty confirmation; disabled delete              | Deletion failed; retain name         |
@@ -70,8 +70,10 @@ five drawings:
 | `product/settings/project/visibility/plan-admin`     | `product/settings/project/visibility`       | Variant  | The same modal refusal for an admin, whose way on is asking an owner                               |
 | `product/settings/project/visibility/private`        | `product/settings/project/visibility`       | Variant  | The modal in flight for a public project: Making private…, with Keep public disabled               |
 | `product/settings/project/slug`                      | `product/settings/project`                  | Screen   | Project slug edit with address preview, validation and suggested recovery                          |
-| `product/settings/project/no-builds`                 | `product/settings/project`                  | Variant  | A project that cannot build, with one sentence where the Automatic builds switch would be          |
-| `product/settings/project/builds-saving`             | `product/settings/project`                  | Screen   | The Automatic builds switch saving: "Saving…" beside its label, the switch disabled                |
+| `product/settings/project/no-builds`                 | `product/settings/project`                  | Variant  | A project that cannot build, with one sentence where the build switches would be                   |
+| `product/settings/project/builds-saving`             | `product/settings/project`                  | Screen   | The Automatic builds switch saving: "Saving…" beside its label, Branch builds disabled             |
+| `product/settings/project/builds-saving/branch`      | `product/settings/project/builds-saving`    | Variant  | The Branch builds switch saving: "Saving…" beside its label, Automatic builds live                 |
+| `product/settings/project/builds-off`                | `product/settings/project`                  | Screen   | Automatic builds off, with the Branch builds switch disabled at its stored value                   |
 | `product/settings/project/scope-loading`             | `product/settings/project`                  | Screen   | The pane asked for by address while the scope loads: bars for its facts, controls waiting          |
 | `product/settings/project-keys/member`               | `product/settings/project-keys`             | Screen   | The keys read by a member or a reviewer, with no Create key and no row menu                        |
 | `product/settings/project-keys/member/empty`         | `product/settings/project-keys/member`      | Variant  | A project with no key, read by a member or a reviewer: who makes one, with no Create key           |
@@ -160,12 +162,15 @@ the window.
 
 The Project folder holds the pane with its three states and
 `product/settings/project/no-builds`, `product/settings/project/builds-saving`
-for the Automatic builds switch while it saves,
+for the Automatic builds switch while it saves, with the Branch builds switch
+saving as its variant, `product/settings/project/builds-off` for Automatic
+builds off,
 `product/settings/project/visibility` with both free-plan refusals and the
 Make private write as its variants, `product/settings/project/scope-loading`
 for the pane asked for by address while the settings scope loads, and
-`product/settings/project/slug` with its states and the conflict. The pane draws the administrator's Automatic builds switch beneath
-the project's facts, in a section of its own because it writes without Save. The Workspace pane carries the plan as a fact in
+`product/settings/project/slug` with its states and the conflict. The pane draws the administrator's Automatic builds and Branch builds
+switches beneath the project's facts, in a section of their own because each
+writes without Save. The Workspace pane carries the plan as a fact in
 every drawing; its empty state is still the workspace with no project, which
 starts on Free. Its downgraded owner drawing offers Upgrade; its member drawing
 asks an owner. The Billing pane gives owners its billing action and tells admins

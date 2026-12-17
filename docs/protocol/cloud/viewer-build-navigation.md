@@ -86,14 +86,20 @@ The project pane's Automatic builds switch, beneath the project's facts with
 the line “Publish each push to the default branch and to pull requests.”, is
 an administrator control that writes `automaticBuilds` through the full
 project update on its own, sending the project's current name, slug,
-visibility, approval policy and version beside it. While it saves, the switch
-holds the requested value, is disabled and shows “Saving…” in its own row
-beside its label, and a screen reader hears Saving automatic builds, as
+visibility, approval policy and version beside it. The Branch builds switch
+beneath it, with the line “Also publish each push to other branches.”, writes
+`branchBuilds` the same way. While a switch saves, it holds the requested
+value, is disabled and shows “Saving…” in its own row beside its label, and a
+screen reader hears Saving automatic builds or Saving branch builds, as
 [write in progress](./folio-chrome.md#compositions) defines; a refusal is
 reported beside the switch through the write-failure fragment, and the switch
-returns to the stored value. Other readers see its state on a disabled switch.
-A project that cannot build shows “This project publishes from CI.” in its
-place, which `product/settings/project/no-builds` draws.
+returns to the stored value. The Branch builds switch is disabled at its
+stored value while the stored Automatic builds is off and while the Automatic
+builds write runs, because it has effect only while Automatic builds is on.
+The Automatic builds switch stays live while the Branch builds write runs.
+Other readers see the state of each on a disabled switch. A project that
+cannot build shows “This project publishes from CI.” in place of both, which
+`product/settings/project/no-builds` draws.
 
 The project-created screen reads the default branch row, the first row of
 `listBranches`, and keeps its loading state while it does. When the row's
@@ -109,7 +115,7 @@ no terminal commands.
 
 The [viewer inventory](./product-mockups-viewer.md#builds) owns the build,
 publishing, closed and fork drawings. The settings and account inventories
-cover Automatic builds and project-created. `docs/mockups/src/fixtures/builds.ts` holds the drawn states,
+cover Automatic builds, Branch builds and project-created. `docs/mockups/src/fixtures/builds.ts` holds the drawn states,
 causes and refusals. The
 [application parity rule](./mockup-verification.md#application-parity) extends
 the card mapping to every reachable build-card body.

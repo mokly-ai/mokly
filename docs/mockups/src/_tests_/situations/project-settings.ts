@@ -101,6 +101,28 @@ export const projectSettingsSituations = [
     states: ["default"],
     pending: true,
   },
+  // The Branch builds switch's own write, a variant of the build switches'
+  // writes, while Automatic builds stays live.
+  {
+    path: "product/settings/project/builds-saving/branch",
+    family: "settings",
+    screen: "project",
+    name: "branch",
+    parent: "product/settings/project/builds-saving",
+    states: ["default"],
+    pending: true,
+  },
+  // A project whose Automatic builds is off, where Branch builds waits
+  // disabled. The pane's page already draws its four variants, so the state
+  // is a screen beside it.
+  {
+    path: "product/settings/project/builds-off",
+    family: "settings",
+    screen: "project",
+    name: "builds-off",
+    sibling: true,
+    states: ["default"],
+  },
   // The pane asked for by its address while the settings scope loads. The
   // pane's page already draws its four variants, so the wait is a screen
   // beside it, and its controls wait as placeholders.

@@ -50,6 +50,9 @@ pub struct ProjectView {
     /// capability does not grant access to workspace or billing data.
     pub publishing_allowed: bool,
     pub automatic_builds: bool,
+    /// Pushes to branches other than the default branch build too. It has effect only while
+    /// `automaticBuilds` is on.
+    pub branch_builds: bool,
     /// The repository access rule holds: an installation still selects the linked repository,
     /// and that installation is connected, not suspended and bound to this workspace.
     pub repository_connected: bool,

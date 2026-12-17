@@ -6,17 +6,18 @@ import { billing } from "../../../fixtures/product-states";
 import type { Visibility } from "../../../fixtures/project-visibility";
 import { Pending } from "../page-parts";
 
-import { AutomaticBuilds } from "./project-builds";
+import type { BuildsSaving } from "./project-builds";
+import { ProjectBuilds } from "./project-builds";
 import { ProjectForm } from "./project-form";
 import { VisibilityModal } from "./project-visibility";
 import { SettingsSurface } from "./surface";
 
 /**
  * The pane's layout, which its loaded drawings and its waits all draw: the
- * name with the project's facts and Save, then its Automatic builds setting,
- * and the visibility question when the pane asked it over itself.
+ * name with the project's facts and Save, then its Automatic builds and Branch
+ * builds settings, and the visibility question when the pane asked it over itself.
  */
-function ProjectPane({
+export function ProjectPane({
   state,
   viewport,
   publicProject = false,
@@ -24,7 +25,8 @@ function ProjectPane({
   planRefused = false,
   role = "owner",
   builds = true,
-  buildsSaving = false,
+  automatic = true,
+  buildsSaving,
   scopeLoading = false,
   screen,
 }: {
@@ -40,8 +42,10 @@ function ProjectPane({
   role?: "owner" | "admin";
   /** Whether the project can build, which decides what its setting draws. */
   builds?: boolean;
-  /** The Automatic builds switch's own write is running. */
-  buildsSaving?: boolean;
+  /** The stored Automatic builds value. */
+  automatic?: boolean;
+  /** The build switch whose own write is running. */
+  buildsSaving?: BuildsSaving;
   /** The pane was asked for by its address while the settings scope loads. */
   scopeLoading?: boolean;
   screen?: string;
@@ -70,8 +74,9 @@ function ProjectPane({
       />
       <section className="fo-section">
         <div className="fo-form">
-          <AutomaticBuilds
+          <ProjectBuilds
             available={builds}
+            automatic={automatic}
             saving={buildsSaving}
             waiting={scopeLoading}
           />
@@ -239,30 +244,10 @@ export function SettingsProjectNoBuildsScreen({
 }
 
 /**
- * The Automatic builds switch's own write: the switch shows the value asked
- * for, disabled, with "Saving…" beside its label, and the pane around it stays
- * as it was, because the switch writes without the pane's Save.
- */
-export function SettingsProjectBuildsSavingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <ProjectPane
-      viewport={viewport}
-      state="default"
-      buildsSaving
-      screen="product/settings/project/builds-saving"
-    />
-  );
-}
-
-/**
  * The pane asked for by its address while the settings scope loads: the rail
  * draws the sections that the address's scope gives an owner, and the pane
  * draws its own layout with each text that the project supplies as a bar and
- * the Automatic builds switch, whose value the project decides, as a
+ * the two build switches, whose values the project decides, each as a
  * placeholder in its own box.
  */
 export function SettingsProjectScopeLoadingScreen({

@@ -45,7 +45,8 @@ entry that the stage shows when the page of `listHistory` does not hold it.
 ready whose newest build failed opens that build's address, Details on a
 failed publication opens its own details, and every other row opens the
 reference. The project
-pane's Automatic builds switch writes on its own through `settings/write.ts`,
+pane's Automatic builds and Branch builds switches each write on their own
+through `settings/write.ts`,
 and the finished project reads the default branch's row to say whether Mokly
 is publishing it.
 

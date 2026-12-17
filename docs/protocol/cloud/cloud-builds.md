@@ -44,6 +44,10 @@ Automatic builds starts on for new projects linked to GitHub. A project without
 a repository link starts with it off and cannot turn it on. Requested builds
 and Re-run require build availability but do not depend on Automatic builds.
 
+Branch builds starts off for every project, also for new projects linked to
+GitHub. An administrator turns it on. It has effect only while Automatic builds
+is on, and a project that cannot build cannot turn it on.
+
 A **reference** is a branch of the bound repository, or an open pull request
 whose head and base repositories are both the project's bound repository.
 A pull request with either repository elsewhere, or whose head repository
@@ -59,7 +63,8 @@ request does not cancel or supersede it.
 
 | Trigger (`trigger`)   | Reference and head                                | Comparison base               |
 | --------------------- | ------------------------------------------------- | ----------------------------- |
-| `push`                | Default branch; reconciled current tip            | None (current-only)           |
+| `push` (default)      | Default branch; reconciled current tip            | None (current-only)           |
+| `push` (branch)       | Other branch; reconciled current tip              | Default branch                |
 | `pull-request`        | Pull request; reconciled head SHA and head branch | Pull request base branch      |
 | `setup`               | Default branch at project creation; stored tip    | None                          |
 | `request` (branch)    | Named branch; stored tip                          | Default branch, or none on it |
@@ -67,7 +72,11 @@ request does not cancel or supersede it.
 | `rerun`               | The re-run build's reference, head and base       | As that build                 |
 
 `push` fires for a push to the repository's stored default branch that leaves
-a tip (tag refs and deletions never build). `pull-request` fires only for the
+a tip (tag refs and deletions never build). While Branch builds is on, `push`
+also fires for a push to any other branch that leaves a tip. It does not fire
+when an open pull request whose head and base repositories are both the bound
+repository has that branch as its head branch, because that pull request's
+`pull-request` build covers the same head against its base. `pull-request` fires only for the
 `opened`, `reopened` and `synchronize` actions. Both use the head the handler
 has just reconciled from GitHub, never the payload's, so a delayed delivery
 cannot build an old head. Both require automatic builds on. `setup` runs when

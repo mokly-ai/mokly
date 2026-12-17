@@ -102,8 +102,9 @@ export function getProjectBySlug(
 }
 
 /**
- * Save a project's name, visibility and approval policy. `automaticBuilds` is
- * sent only by the control that changes it; absent, the API keeps the setting.
+ * Save a project's name, visibility and approval policy. `automaticBuilds` and
+ * `branchBuilds` are each sent only by the control that changes it; absent, the
+ * API keeps the setting.
  */
 export function updateProject(
   projectId: string,
@@ -114,6 +115,7 @@ export function updateProject(
     requireApproval: boolean;
     version: number;
     automaticBuilds?: boolean;
+    branchBuilds?: boolean;
   },
 ): Promise<Project> {
   return expectBody((id) =>

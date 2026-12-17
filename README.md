@@ -267,7 +267,7 @@ Mokly Cloud is the hosted companion of the packages above:
   each branch gets an alias to its latest publication.
 - **Cloud builds.** With the GitHub App installed and Automatic builds on, the
   cloud builds and publishes the default branch and same-repository pull
-  requests in a one-shot sandbox.
+  requests in a one-shot sandbox. Branch builds adds pushes to other branches.
 - **Changes check.** A `Mokly` check on each pull request counts the changed,
   added, and removed entries and links into the hosted Changes view.
 - **Hosted viewer and desktop app.** The app hosts the viewer with branch and

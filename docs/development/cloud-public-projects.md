@@ -20,7 +20,7 @@ describes the public components and their boundaries.
   association. In the viewer, members publish a branch or pull request with
   one press, watch its build's steps and live output, cancel or retry it, and
   see builds in history and the switcher; administrators turn Automatic builds
-  on or off in the project pane. The contract is
+  and Branch builds on or off in the project pane. The contract is
   [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require the Mokly
   version that the
   [CLI floor](../protocol/cloud/cloud-build-runner.md#steps) of the runner
@@ -59,8 +59,9 @@ first in the Mokly protocol docs.
   Publication upload (`docs/protocol/cloud/publication-upload.md`) defines the receiver.
 - **Cloud builds.** With the GitHub App installed and Automatic builds on, a
   push to the default branch or a same-repository pull request builds and
-  publishes in a one-shot sandbox, and the viewer can publish a branch or pull
-  request by hand. [Cloud builds](../protocol/cloud/cloud-builds.md) defines the
+  publishes in a one-shot sandbox. With Branch builds also on, a push to
+  another branch builds too. The viewer can publish a branch or pull request
+  by hand. [Cloud builds](../protocol/cloud/cloud-builds.md) defines the
   lifecycle and [Cloud build API](../protocol/cloud/cloud-build-api.md) the
   build operations.
 - **Changes check.** A `Mokly` check run on the pull request reports the

@@ -72,7 +72,7 @@ host. A two-segment `<owner>/<name>` uses `github.com`. Config path starts as
 The project has no repository link. Publish with the Mokly CLI by hand or from
 CI, using a project token. Mokly hosts the catalogue, compares versions and
 keeps history. The project has no builds, GitHub check or pull request details.
-Automatic builds stays off.
+Automatic builds and Branch builds stay off.
 
 ## Start publishing
 

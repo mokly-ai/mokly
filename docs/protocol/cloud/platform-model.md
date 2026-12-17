@@ -135,7 +135,7 @@ safe candidate so a race has a useful recovery.
 | Request a build                                  | Yes   | Yes   | Yes    | No       |
 | Cancel a build                                   | Yes   | Yes   | Yes    | No       |
 | Publish with a login or a personal key           | Yes   | Yes   | Yes    | No       |
-| Change Automatic builds                          | Yes   | Yes   | No     | No       |
+| Change Automatic builds or Branch builds         | Yes   | Yes   | No     | No       |
 | Read billing status, seats and renewal facts     | Yes   | Yes   | No     | No       |
 | Start Checkout, open the Customer Portal         | Yes   | No    | No     | No       |
 
@@ -207,7 +207,7 @@ removal preserves project history.
 
 The API stores the canonical identity in lowercase. It stores `<owner>/<name>`
 for `github.com`, and `<host>/<owner>/<name>` for other hosts. This form creates
-no repository link and starts with `automaticBuilds` false. A workspace allows
+no repository link and starts with `automaticBuilds` and `branchBuilds` false. A workspace allows
 one project per stored identity and config path. A duplicate returns
 `duplicate-project` with the existing project ID, whether either project has a link.
 
@@ -225,11 +225,12 @@ workspace still require membership. Approval policy is persisted as false;
 enabling it returns `operation-unavailable` because there is no review
 feature. Repository and config path are immutable after creation.
 
-Cloud builds add the Automatic builds setting of
+Cloud builds add the Automatic builds and Branch builds settings of
 [cloud builds](./cloud-builds.md#availability-and-eligibility) to projects linked
-to GitHub. It is on for new projects linked to GitHub. Effective project admins
-change it through the full project update. A project without a repository link
-starts with it off and cannot turn it on. Builds and their logs follow member access, not public
+to GitHub. Automatic builds is on for new projects linked to GitHub, and Branch
+builds is off for every new project. Effective project admins change each
+through the full project update. A project without a repository link starts
+with both off and cannot turn either on. Builds and their logs follow member access, not public
 visibility. Effective project admins and members may request and cancel builds,
 and a build publishes only while the project's `publishingAllowed` capability
 holds; reviewers may read builds.

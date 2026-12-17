@@ -145,7 +145,8 @@ Deferred to the review phase with [Comments](./screen-comments.md) and
 [Approvals](./approvals.md). The registered `comment-thread` and
 `review-illustration` Design components stay registered, along with the
 registered `textarea` wrapper whose owning screen arrives with that phase. The
-registered `switch` draws the project pane's Automatic builds setting.
+registered `switch` draws the project pane's Automatic builds and Branch builds
+settings.
 
 ## Flows
 

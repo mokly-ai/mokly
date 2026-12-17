@@ -66,10 +66,10 @@ export const paneWaits = [
       ["Visibility", ""],
     ],
     disabled: [],
-    // Change, the visibility change, Save changes and the builds switch.
-    placeholders: 4,
+    // Change, the visibility change, Save changes and the two build switches.
+    placeholders: 5,
     frames: 0,
-    shown: ["Automatic builds"],
+    shown: ["Automatic builds", "Branch builds"],
     hidden: [
       sample.project,
       project.slug,

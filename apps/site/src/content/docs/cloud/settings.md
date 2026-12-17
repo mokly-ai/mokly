@@ -16,19 +16,19 @@ sections; the panes themselves are the same on both.
 
 ## The panes
 
-| Section   | Pane             | What it holds                                                       |
-| --------- | ---------------- | ------------------------------------------------------------------- |
-| You       | `account`        | Name, email, GitHub connection, sign out                            |
-| You       | `personal-keys`  | Personal API keys, create, reveal once, revoke                      |
-| You       | `signed-in-apps` | The CLI and apps you allowed, revoke                                |
-| Workspace | `workspace`      | Name, GitHub accounts, projects overview                            |
-| Workspace | `github`         | GitHub accounts and connection actions                              |
-| Workspace | `members`        | People and pending invitations in one list, invite, each row's menu |
-| Workspace | `billing`        | Plan, seats in use, renewal and trial facts, upgrade and payment    |
-| Project   | `project`        | Name, repository and config path, visibility, Automatic builds      |
-| Project   | `project-keys`   | Project API keys, create, reveal once, revoke                       |
-| Project   | `access`         | Inherited workspace access and project grants                       |
-| Project   | `danger`         | Delete the project                                                  |
+| Section   | Pane             | What it holds                                                             |
+| --------- | ---------------- | ------------------------------------------------------------------------- |
+| You       | `account`        | Name, email, GitHub connection, sign out                                  |
+| You       | `personal-keys`  | Personal API keys, create, reveal once, revoke                            |
+| You       | `signed-in-apps` | The CLI and apps you allowed, revoke                                      |
+| Workspace | `workspace`      | Name, GitHub accounts, projects overview                                  |
+| Workspace | `github`         | GitHub accounts and connection actions                                    |
+| Workspace | `members`        | People and pending invitations in one list, invite, each row's menu       |
+| Workspace | `billing`        | Plan, seats in use, renewal and trial facts, upgrade and payment          |
+| Project   | `project`        | Name, repository and config path, visibility, Automatic and Branch builds |
+| Project   | `project-keys`   | Project API keys, create, reveal once, revoke                             |
+| Project   | `access`         | Inherited workspace access and project grants                             |
+| Project   | `danger`         | Delete the project                                                        |
 
 The project panes appear when a project is in scope. Administrators see every
 pane; members and reviewers see the You section and read-only workspace and
@@ -43,7 +43,8 @@ and reviewers can read the list.
 The repository and config path are fixed once the project exists. Visibility is
 private or public, and changing it asks you to confirm what the change does to
 who can read the project's publications. Automatic builds turns builds of
-pushes and pull requests on or off.
+pushes and pull requests on or off. Branch builds, beneath it, also builds
+pushes to other branches while Automatic builds is on.
 
 ## API keys
 

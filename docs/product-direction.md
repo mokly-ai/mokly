@@ -47,7 +47,8 @@ is the historical record of that scope.
 **Cloud builds** are the implemented onboarding change between phases 1 and 2.
 When builds are configured and automatic builds are on, Mokly Cloud publishes
 the default branch and open same-repository pull requests for eligible
-installation-linked projects. A team can publish without a CI workflow or
+installation-linked projects, and every other branch when branch builds are
+also on. A team can publish without a CI workflow or
 project token; the CI upload stays fully supported. Their one-shot sandbox is
 the substrate phase 3's live sessions build on. The contract is
 [Cloud builds](./protocol/cloud/cloud-builds.md).

@@ -21,7 +21,7 @@ import { useDraft } from "../dirty";
 import { draftKey } from "../drafts";
 import { useWrite } from "../write";
 
-import { AutomaticBuilds, AutomaticBuildsLayout } from "./project-builds";
+import { ProjectBuilds, ProjectBuildsLayout } from "./project-builds";
 import { ChangeVisibility } from "./project-visibility";
 import { SlugEditor } from "./slug-editor";
 
@@ -32,7 +32,7 @@ const saveWidth = 123;
 
 /**
  * The Project pane's layout, which the pane and its wait both draw: the name,
- * the project's facts and Save, then its Automatic builds setting.
+ * the project's facts and Save, then its Automatic and Branch builds settings.
  */
 function ProjectLayout({
   name,
@@ -66,8 +66,8 @@ function ProjectLayout({
 
 /**
  * Name, the immutable repository identity, and visibility, whose change is
- * asked in a modal over the pane, then the Automatic builds setting — or, for
- * a project that cannot build, the one sentence that says how it publishes.
+ * asked in a modal over the pane, then the Automatic builds and Branch builds
+ * settings — or, for a project that cannot build, the one sentence that says how it publishes.
  */
 export function ProjectPane({ project }: { project: Project }) {
   const { reload, paneView, openPaneView } = useSettings();
@@ -210,7 +210,7 @@ export function ProjectPane({ project }: { project: Project }) {
       }
       builds={
         project.buildsAvailable ? (
-          <AutomaticBuilds project={project} />
+          <ProjectBuilds project={project} />
         ) : (
           <p className="fo-copy">{publishesFromCi}</p>
         )
@@ -233,8 +233,7 @@ export function ProjectPane({ project }: { project: Project }) {
  * supplies waits as a bar in its own line box, and the field waits in its
  * frame. Change, the visibility change and Save show for the readers who
  * administer the project, the most common form, as placeholders in their own
- * boxes, and so does the Automatic builds switch, whose value the project
- * decides.
+ * boxes, and so does each build switch, whose value the project decides.
  */
 export function ProjectWait() {
   return (
@@ -273,8 +272,9 @@ export function ProjectWait() {
         </div>
       }
       builds={
-        <AutomaticBuildsLayout
-          control={<ToggleWait label="Automatic builds" />}
+        <ProjectBuildsLayout
+          automatic={<ToggleWait label="Automatic builds" />}
+          branch={<ToggleWait label="Branch builds" />}
         />
       }
     />

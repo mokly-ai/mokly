@@ -202,7 +202,8 @@ Project settings are the `project`, `project-keys`, `access` and `danger` panes 
 the [settings dialog](./settings-dialog.md). The project pane includes name,
 repository/config (read-only after creation), visibility (`private` default on
 Team, `public` on the free plan) and the administrator-only Automatic builds
-switch, which a project that cannot build replaces with one sentence; the
+and Branch builds switches, which a project that cannot build replaces with one
+sentence; the
 approval policy is part of the [Approvals](./approvals.md) draft. A visibility
 change requires a confirmation naming its access consequence. Making a project
 private on the free plan is refused with `plan-required` inside that

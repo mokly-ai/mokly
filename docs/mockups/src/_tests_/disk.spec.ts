@@ -72,7 +72,9 @@ test("the complete generated catalogue is present", () => {
   ).toEqual(
     [
       "product/settings/project",
+      "product/settings/project/builds-off",
       "product/settings/project/builds-saving",
+      "product/settings/project/builds-saving/branch",
       "product/settings/project/empty",
       "product/settings/project/error",
       "product/settings/project/loading",
