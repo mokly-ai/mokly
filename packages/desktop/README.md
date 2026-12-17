@@ -49,7 +49,7 @@ work.
 
 ## Quick Start
 
-From the repository root, install with Node 24.21.0 and npm 11.21.0, then
+From the repository root, install with Node 24.24.0 and npm 11.21.0, then
 build and start the shell:
 
 ```sh

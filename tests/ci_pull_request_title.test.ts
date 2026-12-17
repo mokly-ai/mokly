@@ -57,7 +57,7 @@ test("pull request title workflow passes untrusted titles only through env", asy
     step.uses?.startsWith("actions/setup-node@"),
   );
   assert.ok(checkout);
-  assert.equal(setup?.with?.["node-version"], "24.21.0");
+  assert.equal(setup?.with?.["node-version"], "24.24.0");
   assert.equal(setup?.with?.["package-manager-cache"], false);
   const validation = job.steps.find((step) =>
     step.run?.includes("scripts/verification/pull-request-title.mjs"),
