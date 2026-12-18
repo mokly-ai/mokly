@@ -16,16 +16,32 @@ const testPaths = extensions.flatMap((extension) => [
   `packages/model/tests/nested/example.${extension}`,
   `packages/frame/tests/example.test.${extension}`,
   `packages/frame/tests/nested/example.${extension}`,
+  `packages/app/scripts/example.test.${extension}`,
+  `packages/app/scripts/nested/example.test.${extension}`,
 ]);
 const elapsedExpressions = [
   "performance.now() - started",
   "Date.now() - started",
   "process.hrtime.bigint() - started",
+  "window.performance.now() - started",
+  "globalThis.performance.now() - started",
+  "globalThis.Date.now() - started",
+  "window.Date.now() - started",
+  "new Date().getTime() - started",
+  "new globalThis.Date().getTime() - started",
+  "performance.timeOrigin + performance.now() - started",
+  "Date.now() + offset - started",
+  "new Date().getTime() + offset - started",
+  "process.hrtime.bigint() + offset - started",
 ];
 const rejectedExpressions = [
   ...elapsedExpressions,
   "Date.now() + 5_000",
   "performance.now() + 2000",
+  "window.performance.now() + 2000",
+  "globalThis.Date.now() + 5_000",
+  "new Date().getTime() + 9_999",
+  "new globalThis.Date().getTime() + 9_999",
 ];
 const allowedExpressions = [
   "performance.now() + 20_000",
@@ -34,6 +50,21 @@ const allowedExpressions = [
   "Date.now() + timeoutMs",
   "new Date(Date.now() - 10_000)",
   "clock() - started",
+  "new Date(value).getTime() - started",
+  "new Date(0).getTime() - started",
+  "new globalThis.Date(value).getTime() - started",
+  "window.performance.now() + 10_000",
+  "globalThis.Date.now() + 10_000",
+  "new Date().getTime() + 10_000",
+  "performance.timeOrigin + performance.now()",
+  "performance.timeOrigin + performance.now() - 10_000",
+  "performance.timeOrigin - started",
+  "timer.now() - started",
+  "first + second - started",
+  'Date.now() + ""',
+  'new Date().getTime() + "0"',
+  "process.hrtime.bigint() + 5_000n",
+  "process.hrtime.bigint() + 5_000",
 ];
 
 for (const filePath of testPaths) {
@@ -68,6 +99,8 @@ for (const filePath of [
   "packages/model/src/example.ts",
   "packages/frame/src/example.ts",
   "scripts/verification/example.mjs",
+  "packages/app/scripts/example.mjs",
+  "packages/app/src/example.test.ts",
 ]) {
   test(`timing lint allows clock subtraction outside its scope in ${filePath}`, async () => {
     for (const expression of elapsedExpressions) {

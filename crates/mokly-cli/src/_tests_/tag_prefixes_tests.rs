@@ -1,6 +1,8 @@
 //! Removing the implementation tags of a library text gives the text of the
-//! string rule, and the fixed words that the rule keeps whole stay fixed.
+//! string rule, and the fixed words that the rule keeps whole stay fixed. What
+//! the rule keeps of an escaped value stays raw and keeps its escape.
 
+use mokly_model::escaped_input::{Escape, EscapedInput};
 use mokly_model::fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
@@ -47,6 +49,15 @@ fn removing_tags_keeps_whole_fixed_parts_and_cuts_the_text_as_the_string_rule_do
                 .input("[mokly-open")
                 .fixed(fixed!(" words")),
             vec![input("[mokly-open"), MessagePart::Fixed(fixed!(" words"))],
+        ),
+        (
+            "a tag inside an escaped value",
+            MessageText::from(fixed!("[mokly-static] "))
+                .escaped_input("a[mokly-x] \"b\n", Escape::Json),
+            vec![MessagePart::Escaped(Box::new(EscapedInput::new(
+                "a\"b\n",
+                Escape::Json,
+            )))],
         ),
     ];
     for (case, text, expected) in cases {

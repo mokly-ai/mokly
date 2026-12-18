@@ -5,6 +5,7 @@
 use std::fmt::{self, Display};
 use std::net::SocketAddr;
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 
@@ -48,6 +49,11 @@ pub(super) enum Part {
     /// spans it. The redactor writes it as the text `\u000a`, and hides it
     /// only inside a secret that also reaches into input.
     EscapedLineFeed,
+    /// A value of another Mokly crate that prints in an escaped form, such as
+    /// the body of a JSON string. Its text is the raw value, so the redactor
+    /// matches the value itself. Redacted, and each character written in the
+    /// escaped form.
+    Escaped(String, Escape),
 }
 
 impl Message {
@@ -112,6 +118,14 @@ impl Message {
         }
     }
 
+    /// Add the raw value of another Mokly crate that prints in an escaped
+    /// form. The redactor hides each secret in the raw value, then writes
+    /// the value in the escaped form in each layout.
+    pub(super) fn escaped_input(mut self, value: &str, escape: Escape) -> Self {
+        self.parts.push(Part::Escaped(value.to_owned(), escape));
+        self
+    }
+
     /// Add the parts of another message after the parts of this one.
     pub fn append(mut self, other: Message) -> Self {
         self.parts.extend(other.parts);
@@ -144,7 +158,10 @@ impl Part {
     pub(super) fn text(&self) -> &str {
         match self {
             Self::Fixed(text) => text.as_str(),
-            Self::Computed(text) | Self::Input(text) | Self::InputLines(text) => text,
+            Self::Computed(text)
+            | Self::Input(text)
+            | Self::InputLines(text)
+            | Self::Escaped(text, _) => text,
             Self::EscapedLineFeed => "\n",
         }
     }
@@ -152,16 +169,24 @@ impl Part {
     /// Return true when the redactor hides each secret that reaches into the
     /// part.
     pub(super) fn is_input(&self) -> bool {
-        matches!(self, Self::Input(_) | Self::InputLines(_))
+        matches!(
+            self,
+            Self::Input(_) | Self::InputLines(_) | Self::Escaped(..)
+        )
     }
 
-    /// Return true when the redactor escapes the character in this part.
-    pub(super) fn escapes(&self, character: char) -> bool {
+    /// Write one character of the part's text as the redactor prints it.
+    /// Fixed and computed text is unchanged. Input escapes each control
+    /// character, input lines keep their line feeds, and an escaped value
+    /// takes its own form.
+    pub(super) fn write(&self, character: char, output: &mut String) {
         match self {
-            Self::Fixed(_) | Self::Computed(_) => false,
-            Self::Input(_) => character.is_control(),
-            Self::InputLines(_) => character.is_control() && character != '\n',
-            Self::EscapedLineFeed => character == '\n',
+            Self::Fixed(_) | Self::Computed(_) => output.push(character),
+            Self::InputLines(_) if character == '\n' => output.push(character),
+            Self::Input(_) | Self::InputLines(_) | Self::EscapedLineFeed => {
+                Escape::Controls.write(character, output);
+            }
+            Self::Escaped(_, escape) => escape.write(character, output),
         }
     }
 }
@@ -183,6 +208,7 @@ impl fmt::Debug for Part {
             Self::Input(_) => formatter.write_str("Input(..)"),
             Self::InputLines(_) => formatter.write_str("InputLines(..)"),
             Self::EscapedLineFeed => formatter.write_str("EscapedLineFeed"),
+            Self::Escaped(..) => formatter.write_str("Escaped(..)"),
         }
     }
 }

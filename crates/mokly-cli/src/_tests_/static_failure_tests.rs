@@ -1,6 +1,7 @@
 //! New static failure arms and combined recovery have exact plain and rich
 //! output. A short secret hides only the values of a static failure, so
-//! Mokly's words print unchanged, and each path keeps its bytes.
+//! Mokly's words print unchanged, and each path keeps its bytes. A secret
+//! matches each value before the value prints escaped.
 
 use std::path::{Path, PathBuf};
 
@@ -160,6 +161,11 @@ fn shutdown_uses_one_block_and_retains_the_primary_error_category() {
 
 /// The plain failure lines of a static output failure, with the secret `e`.
 fn secret_lines(source: Error) -> SafeText {
+    lines_with_secret(source, "e")
+}
+
+/// The plain failure lines of a static output failure, with the secret.
+fn lines_with_secret(source: Error, secret: &str) -> SafeText {
     let style = Style {
         mode: Mode::Plain,
         color: false,
@@ -169,8 +175,32 @@ fn secret_lines(source: Error) -> SafeText {
     failure_diagnostics(
         &style,
         &BuildError::Static { source },
-        &Redactor::collect(&[], Some("e")),
+        &Redactor::collect(&[], Some(secret)),
     )
+}
+
+#[test]
+fn secret_with_a_control_character_is_hidden_in_an_entry_and_a_portable_path() {
+    let cases = [
+        (
+            "an entry",
+            Error::Unowned {
+                path: "/repo/site".into(),
+                entries: vec!["docs/to\tken.html".into()],
+            },
+            "[mokly/export-invalid] Output is not owned by Mokly: /repo/site.\n  - docs/[redacted].html\n",
+        ),
+        (
+            "a portable path",
+            Error::Portable {
+                path: "a\"b/to\tken\n".into(),
+            },
+            "[mokly/export-invalid] The output path \"a\\\"b/[redacted]\\n\" is not portable. Rename that file or folder, then build again.\n",
+        ),
+    ];
+    for (case, source, expected) in cases {
+        assert_eq!(lines_with_secret(source, "to\tken"), expected, "{case}");
+    }
 }
 
 #[test]
