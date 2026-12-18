@@ -74,9 +74,11 @@ pub enum Failure {
     /// Invalid bearer credential.
     #[error("[mokly/cli-invalid] publish token must use the bearer-token grammar")]
     TokenInvalid,
-    /// The Connect exchange endpoint is empty.
-    #[error("[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT")]
-    ConnectEndpointRequired,
+    /// The Connect endpoint variable is set to an empty value.
+    #[error(
+        "[mokly/cli-invalid] MOKLY_ENDPOINT is empty; unset it to use Mokly Cloud or set an exchange URL"
+    )]
+    ConnectEndpointEmpty,
     /// The exchange endpoint is not permitted.
     #[error(
         "[mokly/cli-invalid] connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment"
@@ -184,8 +186,10 @@ impl Failure {
                 None,
                 fixed!(""),
             ),
-            Self::ConnectEndpointRequired => (
-                fixed!("connect requires --endpoint or MOKLY_ENDPOINT"),
+            Self::ConnectEndpointEmpty => (
+                fixed!(
+                    "MOKLY_ENDPOINT is empty; unset it to use Mokly Cloud or set an exchange URL"
+                ),
                 None,
                 fixed!(""),
             ),

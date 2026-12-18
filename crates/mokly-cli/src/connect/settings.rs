@@ -1,5 +1,7 @@
 //! Check the exchange inputs before loading the checkout.
 
+use std::ffi::OsStr;
+
 use mokly_link::wire::exchange::{ConnectCode, ExchangeEndpoint};
 use rustix::system::uname;
 
@@ -40,19 +42,22 @@ impl HostName for SystemHostName {
 
 impl Settings {
     /// Apply option precedence and check values in the order the command uses.
+    ///
+    /// The endpoint variable stays raw, so that a value that is not Unicode
+    /// fails and never selects the default host.
     pub fn new(
         options: &Connect,
-        endpoint_env: Option<&str>,
+        endpoint_env: Option<&OsStr>,
         code_env: Option<&str>,
         host: &dyn HostName,
     ) -> Result<Self, Failure> {
-        let endpoint = options
-            .endpoint
-            .as_deref()
-            .or(endpoint_env)
-            .unwrap_or(DEFAULT_ENDPOINT);
+        let endpoint = match (options.endpoint.as_deref(), endpoint_env) {
+            (Some(option), _) => option,
+            (None, Some(variable)) => variable.to_str().ok_or(Failure::ConnectEndpointInvalid)?,
+            (None, None) => DEFAULT_ENDPOINT,
+        };
         if endpoint.is_empty() {
-            return Err(Failure::ConnectEndpointRequired);
+            return Err(Failure::ConnectEndpointEmpty);
         }
         let Ok(endpoint) = ExchangeEndpoint::new(endpoint) else {
             return Err(Failure::ConnectEndpointInvalid);
