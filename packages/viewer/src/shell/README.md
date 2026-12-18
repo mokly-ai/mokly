@@ -911,7 +911,10 @@ components is on, a click selects components only. A click that follows a
 link selects nothing, and the canvas draws every selection. The Browse tab
 draws only a selected frame, and it keeps a component or element selection
 that Inspect made without a drawing. Changes draws no selection. A host pick
-takes the click in every tab. On a variant set, a frame's label selects its
+takes the click in every tab, also when the pick ends during the click,
+because the canvas reads the inspection's claim from the click's arrival. Each
+listener of the registry hears a frame event once, and a listener that throws
+stops no other listener. On a variant set, a frame's label selects its
 frame in the Browse tab and in Inspect. The empty canvas and Escape act only
 on the selection that the canvas draws. The empty canvas clears it. Escape
 steps it up one level under the
@@ -1213,7 +1216,8 @@ top elements. One table for each list gives each layer's index among its
 siblings, its path length, and each owner's top elements. Each marker,
 highlight, and scroll request takes a copy of the host's description with
 only the fields that the contract names, so that a field that a host keeps
-in a stored description changes no result. `element_match.ts`
+in a stored description changes no result. A stored description that is not
+an object, such as null, names no frame. `element_match.ts`
 matches a description against a list: exact at its path, else the best
 scored layer of the owner region as a guess. A guess scores every path in one
 pass in tree order, because each layer carries its parent's count of indexes

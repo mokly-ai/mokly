@@ -140,7 +140,7 @@ test("a reference of an earlier release matches no element", () => {
   });
 });
 
-test("a candidate one level above or below the described path loses one path point", () => {
+test("a candidate loses one path point for each level above or below the described path, down to 0", () => {
   const ranges: readonly ComponentRangeRecord[] = [
     { id: "r-0", target: { kind: "root" } },
   ];
@@ -167,6 +167,8 @@ test("a candidate one level above or below the described path loses one path poi
     });
   // A `p` with the description's `id` and `class`, and other text.
   const styled = { id: "intro", className: "lead", text: 301 };
+  // A `p` with each of the description's details.
+  const equal = { id: "intro", className: "lead" };
   const below = (fields?: Partial<ElementLayer>) => [
     node(1, "div", null),
     node(2, "div", 1),
@@ -185,6 +187,21 @@ test("a candidate one level above or below the described path loses one path poi
     [
       "above, at the path [1]",
       [node(1, "div", null), node(2, "p", null)],
+      null,
+    ],
+    // The details give each `p` 9. The `p` at [0, 0] differs at one index
+    // for 1 path point, and the `p` at [0, 1, 0, 0, 0] three levels below
+    // for no path point, never fewer, so it trails by 1.
+    [
+      "at the path [0, 0], with an equal `p` three levels below",
+      [
+        node(1, "div", null),
+        node(2, "p", 1, equal),
+        node(3, "div", 1),
+        node(4, "div", 3),
+        node(5, "div", 4),
+        node(6, "p", 5, equal),
+      ],
       null,
     ],
   ];

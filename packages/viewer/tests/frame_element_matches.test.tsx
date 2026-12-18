@@ -154,7 +154,7 @@ test("an element marker measures only its match after each list", async (t) => {
 
 test("an element marker follows each new target, whatever other fields its stored description holds", async (t) => {
   let layers = list(102);
-  const { mounted } = measuring(() => layers);
+  const { mounted, reads } = measuring(() => layers);
   const host = await elementHost(t, { mounted });
   mounted.listInstanceBoundaries = async () => [
     { key: host.instance.key, ranges: [{ id: "r-0", boxes: [visibleBox] }] },
@@ -206,6 +206,18 @@ test("an element marker follows each new target, whatever other fields its store
     { id: "note", status: "visible", match: "guess" },
   ]);
   assert.deepEqual(place(), ["20px", "70px"]);
+
+  // After a text change, Pears scores 6 against 5. The stored `position`,
+  // Pears' offset in the `main`, decides nothing and measures nothing.
+  const textReads = reads.length;
+  layers = list(104);
+  host.emit({ type: "layers" });
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "note", status: "unavailable" },
+  ]);
+  assert.deepEqual(reads.slice(textReads), []);
+  assert.equal(host.rendered.queryByText("Note"), null);
   assert.deepEqual(host.errors, []);
 });
 

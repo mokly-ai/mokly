@@ -180,3 +180,50 @@ test("a click inside the host's click listener selects nothing, and a listener t
   ]);
   assert.deepEqual(host.errors, []);
 });
+
+test("a click that ends a host pick in Inspect keeps the reader's selection, and the next click selects", async (t) => {
+  const host = await elementHost(t, { tab: "Inspect" });
+  const handle = host.handle();
+  // The row of the selection, which Inspect's Layers tree marks, after each
+  // click.
+  const rows: (string | undefined)[] = [];
+  const click = async () => {
+    host.emit({
+      type: "click",
+      key: host.instance.key,
+      boxes: [visibleBox],
+      element: 1,
+    });
+    await act(flush);
+    const row = host.rendered.queryByRole("treeitem", { selected: true });
+    rows.push(row?.textContent ?? undefined);
+  };
+  // The host bridge hears each click before the canvas, and each pick ends
+  // in its click: by the selection without a click listener, by the
+  // selection after the listener, and by a cancel inside the listener.
+  await act(() => handle.startPick());
+  await click();
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => handle.startPick("element"));
+  await click();
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    handle.cancelPick();
+    return record(...events);
+  };
+  await act(() => handle.startPick());
+  await click();
+  await click();
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", instance: host.instance },
+    "start",
+    { reason: "selected", element: host.element },
+    "start",
+    { reason: "cancelled" },
+  ]);
+  // Without a pick, the click selects the Action, whose id is `action`.
+  assert.deepEqual(rows, [undefined, undefined, undefined, "Action · action"]);
+  assert.deepEqual(host.errors, []);
+});

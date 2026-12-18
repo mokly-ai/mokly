@@ -300,8 +300,8 @@ describes an element without its place on the page.
 - Remove each read of `position` from an `ElementRef`.
 - Remove `position` from each `ElementRef` that you write, such as a test
   double.
-- Keep the references that you stored. A stored reference that holds
-  `position` still matches its element, and the viewer ignores the field.
+- Keep the references that you stored. The viewer ignores their `position`
+  and matches them by the rules of this release.
 - Expect the same description of an element after a scroll, or when other
   content covers the element. The viewer gave a different description in
   these cases before.
