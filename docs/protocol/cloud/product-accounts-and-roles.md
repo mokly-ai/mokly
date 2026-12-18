@@ -1,6 +1,6 @@
 # Product Accounts And Roles
 
-Status: The viewer's Projects panel does not list a project that the reader reaches only through a direct grant yet. The granted projects item (`plans/follow-ups/projects-panel-omits-directly-granted-projects.md`) adds it.
+Status: The viewer's Projects panel does not list a project that the reader reaches only through a direct grant yet. The granted projects item (`plans/follow-ups/projects-panel-omits-directly-granted-projects.md`) adds it. A found configuration path with a leading space is selected and sent without that space, until the found path item (`plans/follow-ups/cloud-config-path-keeps-found-path.md`) keeps the path as shown.
 
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live

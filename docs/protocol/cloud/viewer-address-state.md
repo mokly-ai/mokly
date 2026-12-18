@@ -1,5 +1,7 @@
 # Viewer Address State
 
+Status: The local switcher of the desktop app does not yet say that a capped list was cut, until the local switcher cap item (`plans/follow-ups/desktop-local-switcher-reference-cap.md`) decides its notice.
+
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 immutable publication addresses, reference alias resolution, URL round trips,

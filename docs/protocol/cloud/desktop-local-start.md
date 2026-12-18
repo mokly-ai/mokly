@@ -1,6 +1,6 @@
 # Desktop Local Mode: Start And Add
 
-Status: Projects drops **Add repository** when its cloud read fails, and a signed-in start that opens the cloud onboarding or fails its cloud read offers no way into local work. The open review items of Milestone 7 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) fix both.
+Status: Projects drops **Add repository** when its cloud read fails, and a signed-in start that opens the cloud onboarding or fails its cloud read offers no way into local work. The open review items of Milestone 7 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) fix both. After a visit to a cloud project, `/local` opens the first checkout, not the last one, until the last checkout item (`plans/follow-ups/desktop-local-index-forgets-last-checkout.md`) keeps it.
 
 This page is part of [Desktop local mode](./desktop-local-mode.md). It owns
 the start of the desktop app, the first run and the steps of an add: the add of
