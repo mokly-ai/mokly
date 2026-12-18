@@ -123,8 +123,14 @@ extend the closed list of
 - A style source holds a `var()` reference whose name cannot be read, such
   as an escaped name or a name built from other tokens.
 - The document holds a style element or a stylesheet outside its style
-  sources, such as a `<style>` element inside a `template`, for example a
-  declarative shadow root.
+  sources, such as a `<style>` element inside a `template`.
+- The document holds a declarative shadow root, a `template` whose
+  `shadowrootmode` is `open` or `closed`, outside Review-ignore content on
+  either side. Tracing does not read shadow content, so its `style`
+  attributes and frames stay unknown readers.
+- An SVG `use` element outside Review-ignore content references another file
+  that holds `var(` or cannot be read. Tracing does not read the elements
+  that `use` copies from that file.
 - The document holds a `<style>` element or a stylesheet link inside a
   Review-ignore region on either side. Tracing does not read ignored CSS, so
   its readers stay unknown. Rejected: no record for such a document, because

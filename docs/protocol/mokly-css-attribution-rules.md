@@ -13,7 +13,9 @@ component page adds no document beside those views.
 For each changed public stylesheet, use every page that reaches it on either
 side through a stylesheet link, a transitive `@import`, or an embedded
 document. Match in the document where the stylesheet applies; a stylesheet
-inside an embedded document does not style its host document. Resource
+inside an embedded document does not style its host document. Frames that
+load one document under different owners or component regions match it
+separately, so each frame keeps its own owner in any frame order. Resource
 confinement and changed-byte eligibility stay in force. Configuration,
 declarations, JavaScript imports, and owner records cannot widen this scope.
 The decision is the same however the stylesheet reaches the page: through

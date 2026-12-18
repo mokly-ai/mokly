@@ -19,13 +19,20 @@ pub(crate) fn add(
     side: ReviewSide,
 ) {
     let mut linked = BTreeSet::new();
-    for (mut text, ownerless_head) in elements(document, readers, &mut linked) {
+    let mut uses = BTreeSet::new();
+    for (mut text, ownerless_head) in elements(document, readers, &mut linked, &mut uses) {
         let references = syntax::references(&text);
         imports(&references, &document.source, readers, &mut linked);
         if ownerless_head {
             name_faces(&mut text, &document.source, &references);
         }
         readers.add_sheet(memo.parse(text.as_bytes()));
+    }
+    if uses
+        .into_iter()
+        .any(|route| reads_tokens(memo, side, &route))
+    {
+        readers.mark_incomplete();
     }
     let mut visited = BTreeSet::new();
     while let Some(route) = linked.pop_first() {
@@ -60,11 +67,24 @@ struct Position {
     ignored: bool,
 }
 
-/// Collect inline sources and local links from the same document walk.
+/// Whether an SVG file that a `use` element copies into the document can read a token. Tracing
+/// does not read its elements, so any `var(` in its text, or an unreadable file, leaves its
+/// readers unknown.
+fn reads_tokens(memo: &dyn ResourceMemo, side: ReviewSide, route: &str) -> bool {
+    let Ok(Some(bytes)) = memo.read(side, route) else {
+        return true;
+    };
+    bytes
+        .windows(4)
+        .any(|window| window.eq_ignore_ascii_case(b"var("))
+}
+
+/// Collect inline sources, local links, and external `use` files from the same document walk.
 fn elements(
     document: &CssDocument<'_>,
     readers: &mut DocumentReaders,
     linked: &mut BTreeSet<String>,
+    uses: &mut BTreeSet<String>,
 ) -> BTreeSet<(String, bool)> {
     let mut sources = BTreeSet::new();
     let mut pending: Vec<_> = document
@@ -116,6 +136,9 @@ fn elements(
                 }
             }
             Node::Element(element) => {
+                if !position.ignored && !position.template {
+                    live_content_outside_the_tree(element, &document.source, readers, uses);
+                }
                 let position = Position {
                     head: position.head || element.name == "head",
                     template: position.template || element.name == "template",
@@ -127,6 +150,35 @@ fn elements(
         }
     }
     sources
+}
+
+/// A declarative shadow root renders content that the match tree leaves out, and an SVG `use`
+/// element can copy elements from another file. Keep their readers unknown.
+fn live_content_outside_the_tree(
+    element: &Element,
+    source: &str,
+    readers: &mut DocumentReaders,
+    uses: &mut BTreeSet<String>,
+) {
+    if element.name == "template"
+        && element.get("shadowrootmode").is_some_and(|mode| {
+            mode.eq_ignore_ascii_case("open") || mode.eq_ignore_ascii_case("closed")
+        })
+    {
+        readers.mark_incomplete();
+    }
+    if element.name == "use"
+        && let Some(href) = element.get("href").or_else(|| element.get("xlink:href"))
+        && !href.is_empty()
+        && !href.starts_with('#')
+    {
+        match local_target(source, href) {
+            Ok(Some(route)) => {
+                uses.insert(route);
+            }
+            _ => readers.mark_incomplete(),
+        }
+    }
 }
 
 fn stylesheet_link(element: &Element) -> bool {
