@@ -114,10 +114,10 @@ pub(crate) fn warnings(
                 && matches!(kind, ImportKind::Package | ImportKind::NodePackage))
             .then(|| resolution.workspace_override_hint(imports.tree, root, &root.join(named)))
             .flatten();
-            Some(Warning {
+            message(path, status, hint.as_deref()).map(|message| Warning {
                 code: "ignored-module",
                 subject: subject.clone(),
-                message: message(path, status, hint.as_deref())?,
+                message,
             })
         })
         .collect())
