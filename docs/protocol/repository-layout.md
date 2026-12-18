@@ -60,6 +60,7 @@ the site public, and a hand-written API document were rejected.
 | `scripts/cloud/`          | Private    | The cloud developer and smoke scripts                                                                                 |
 | `rules/`                  | Public     | The ast-grep rules and their cases, `sgconfig.yml`, which configures them, and the ESLint rules of the cloud projects |
 | `fixtures/`               | Public     | The shared inputs of the cloud tests and smokes, which public tests read                                              |
+| `skills/`                 | Public     | The Mokly agent skill, which skills.sh lists and the `mokly` binary embeds                                            |
 | `plans/`                  | Private    | The plans and follow-up items                                                                                         |
 | `.github/`                | Public     | The actions and the workflows, except the private workflows                                                           |
 | `mokly.config.json`       | Public     | The catalogue of every product design: the cloud mockups and the Mokly design mockups                                 |

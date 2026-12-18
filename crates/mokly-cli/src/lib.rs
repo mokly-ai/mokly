@@ -1,6 +1,7 @@
 //! Mokly command grammar and pure terminal presentation.
 
 #![warn(unreachable_pub)]
+mod agents_options;
 
 pub mod build;
 pub mod build_output;

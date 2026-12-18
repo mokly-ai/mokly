@@ -27,6 +27,7 @@ Commands:
   publish  Build into a private directory and upload
   login    Sign the CLI in to a receiver
   logout   Sign the CLI out of a receiver
+  agents   Set up coding agents to work with Mokly
 
 Options:
   -v, --version                  Show the installed package version
@@ -157,4 +158,34 @@ Options:
   -v, --version              Show the installed package version
       --endpoint <ENDPOINT>  Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
   -h, --help                 Print help
+```
+
+## mokly agents
+
+```text
+Set up coding agents to work with Mokly
+
+Usage: mokly agents <COMMAND>
+
+Commands:
+  install  Add the Mokly skill to Claude Code and Codex
+
+Options:
+  -v, --version  Show the installed package version
+  -h, --help     Print help
+```
+
+## mokly agents install
+
+```text
+Add the Mokly skill to Claude Code and Codex
+
+Usage: mokly agents install [OPTIONS]
+
+Options:
+  -v, --version        Show the installed package version
+      --global         Install in your home folder instead of this repository
+      --agent <AGENT>  Install for one agent: claude or codex (default both)
+      --force          Replace a SKILL.md that holds another skill
+  -h, --help           Print help
 ```

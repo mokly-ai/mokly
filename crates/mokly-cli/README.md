@@ -6,6 +6,8 @@ wires the other core crates into the `serve`, `build`, `publish`, `login`, and
 `logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host,
 and the hidden `mcp` command, which serves the Mokly MCP tools.
+The `agents install` command copies the embedded Mokly skill into the skill
+folders of Claude Code and Codex.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -564,6 +566,7 @@ requirements.
 cargo run -p mokly-cli --bin mokly -- --help
 cargo run -p mokly-cli --bin mokly -- --version
 cargo run -p mokly-cli --bin mokly -- build --help
+cargo run -p mokly-cli --bin mokly -- agents install --help
 ```
 
 The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
@@ -608,6 +611,12 @@ changed.
   token. `Serve.host_origin` holds the `HostHeaders` of `mokly-server` that
   the grammar builds from the `HostOrigin` of `mokly-model` for
   `--host-origin`.
+- [`src/agents_options.rs`](./src/agents_options.rs) defines the `agents`
+  command group and the options of `agents install`.
+- [`src/entry_agents.rs`](./src/entry_agents.rs) selects the install scope
+  and reports each agent's result. [`src/agents_install.rs`](./src/agents_install.rs)
+  finds the repository root, checks the existing skill, and installs the
+  embedded file.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -1172,7 +1181,8 @@ changed.
   [comparison steps](../../docs/protocol/mokly-terminal-steps.md).
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries)
   and the [render store](../../docs/protocol/mokly-render-store.md).
-- [Terminal errors](../../docs/protocol/mokly-terminal-errors.md).
+- [Terminal errors](../../docs/protocol/mokly-terminal-errors.md) and the
+  [agent skill installer](../../docs/protocol/mokly-agents-install.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md),
   [watch runtime](../../docs/protocol/mokly-watch-runtime.md), and the
   [serve host origin](../../docs/protocol/mokly-serve-host.md).

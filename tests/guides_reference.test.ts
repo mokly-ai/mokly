@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  type GuideCommandLine,
   type GuideTable,
   guideContent,
   guideImports,
@@ -51,6 +52,10 @@ function label(table: GuideTable): string {
   return `${table.id} "${table.heading}"`;
 }
 
+function commandGuideId(command: string): string {
+  return `cli/${command.replaceAll(" ", "-")}`;
+}
+
 /** The option of each row's first cell, such as `--config {path}` or `--help`, `-h`. */
 function documentedOptions(table: GuideTable): CliOption[] {
   return table.rows.map((row) => {
@@ -82,20 +87,20 @@ function assertOptions(
 
 test("each command reference lists exactly the options of its command", () => {
   const { commands, options } = cli();
+  const optionTables = tables("Option");
   assert.ok(commands.length > 0, "the CLI help lists no commands");
-  for (const command of commands)
+  for (const command of commands) {
+    const guide = commandGuideId(command);
     assert.equal(
-      tables("Option").filter(({ id }) => id === `cli/${command}`).length,
+      optionTables.filter(({ id }) => id === guide).length,
       1,
-      `cli/${command} must have one option table`,
+      `${guide} must have one option table`,
     );
-  for (const table of tables("Option")) {
+  }
+  for (const table of optionTables) {
     if (column(table, "Commands") >= 0) continue;
-    const command = table.id.slice("cli/".length);
-    assert.ok(
-      table.id.startsWith("cli/") && commands.includes(command),
-      `${label(table)} documents the options of no command`,
-    );
+    const command = commands.find((name) => commandGuideId(name) === table.id);
+    assert.ok(command, `${label(table)} documents the options of no command`);
     assertOptions(
       table,
       (options.get(command) ?? []).filter(
@@ -137,13 +142,11 @@ test("the options table names the commands that accept each option", () => {
 });
 
 /** The arguments that the selected command, or command-less Serve, rejects. */
-function rejectedArguments(words: readonly string[]): string[] {
-  const { commands, options } = cli();
-  const command = commands.includes(words[0] ?? "") ? (words[0] ?? "") : "";
-  const accepted = options.get(command) ?? [];
+function rejectedArguments({ command, args }: GuideCommandLine): string[] {
+  const accepted = cli().options.get(command) ?? [];
   const rejected: string[] = [];
   let value = false;
-  for (const word of command ? words.slice(1) : words) {
+  for (const word of args) {
     if (value) {
       value = false;
       continue;
@@ -163,7 +166,7 @@ test("guide command lines use only the options of their command", () => {
   assert.ok(lines.length > 0, "no guide shows a mokly command line");
   for (const line of lines)
     assert.deepEqual(
-      rejectedArguments(line.words),
+      rejectedArguments(line),
       [],
       `${line.id}: "${line.text}" passes arguments that its command help does not list`,
     );

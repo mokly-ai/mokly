@@ -128,6 +128,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
+- [Agents Install And The Mokly Skill](./mokly-agents-install.md)
 - [Component Control Requests](./mokly-component-control-requests.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)

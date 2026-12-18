@@ -166,6 +166,7 @@ follow the command, for example `mokly build --config tools/mokly.config.json`.
 | `mokly build --strict`     | Fail on warnings as well as on errors                              |
 | `mokly build --base <ref>` | Compare against another Git base; `--no-changes` writes no Changes |
 | `mokly publish`            | Build into a private directory and upload to a catalogue service   |
+| `mokly agents install`     | Add the Mokly agent skill to Claude Code and Codex                 |
 | `mokly --help`             | Show every command and option                                      |
 
 The CLI uses stable plain output in CI and a richer interactive display in a
@@ -181,6 +182,9 @@ Detailed command references:
 - [`serve`](./docs/guides/cli/serve.md)
 - [`build`](./docs/guides/cli/build.md)
 - [`publish`](./docs/guides/cli/publish.md)
+- [`agents install`](./docs/guides/cli/agents-install.md), which adds the
+  [Mokly skill](./skills/mokly/SKILL.md) for coding agents. Other agents get
+  it with `npx skills add mokly-ai/mokly --skill mokly`.
 - [Options and exit status](./docs/guides/cli/options-and-exit-status.md)
 
 ## Authoring

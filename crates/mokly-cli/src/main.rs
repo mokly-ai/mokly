@@ -5,6 +5,7 @@ use mimalloc::MiMalloc;
 #[cfg(target_os = "linux")]
 use crate::allocator::{ProcessHugePages, TransparentHugePages};
 
+mod agents_install;
 mod allocator;
 mod base_dependencies;
 mod base_dependency_selection;
@@ -26,6 +27,7 @@ mod command_diagnostics;
 mod dependency_source_support;
 mod diagnostic_lines;
 mod entry;
+mod entry_agents;
 mod entry_build;
 mod entry_connect;
 mod entry_login;

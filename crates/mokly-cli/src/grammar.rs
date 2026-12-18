@@ -1,10 +1,10 @@
 //! Complete end-state command grammar.
 
-use clap::{ArgAction, Args, Parser, Subcommand};
+use clap::{ArgAction, Args, Command, Parser, Subcommand};
 use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::HostHeaders;
 
-use crate::login_options::login_help;
+pub use crate::agents_options::{Agent, Agents, AgentsInstall};
 pub use crate::login_options::{Login, Logout};
 use crate::version::VERSION;
 
@@ -188,11 +188,18 @@ pub enum Verb {
     /// Build into a private directory and upload.
     Publish(Publish),
     /// Sign the CLI in to a receiver.
-    #[command(defer(login_help))]
+    #[command(defer(standalone_help))]
     Login(Login),
     /// Sign the CLI out of a receiver.
-    #[command(defer(login_help))]
+    #[command(defer(standalone_help))]
     Logout(Logout),
+    /// Set up coding agents to work with Mokly.
+    #[command(
+        subcommand,
+        about = "Set up coding agents to work with Mokly",
+        defer(standalone_help)
+    )]
+    Agents(Agents),
     #[command(hide = true, about = "Link this checkout to a host")]
     /// Link this checkout to a host.
     Connect(Connect),
@@ -214,6 +221,7 @@ impl Verb {
             Self::Publish(_) => "publish",
             Self::Login(_) => "login",
             Self::Logout(_) => "logout",
+            Self::Agents(_) => "agents",
             Self::Connect(_) => "connect",
             #[cfg(unix)]
             Self::Mcp(_) => "mcp",
@@ -228,7 +236,9 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &self.common,
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Agents(_)) | None => {
+                &self.common
+            }
             #[cfg(unix)]
             Some(Verb::Mcp(_)) => &self.common,
         }
@@ -240,7 +250,9 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_)) | None => &mut self.common,
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Agents(_)) | None => {
+                &mut self.common
+            }
             #[cfg(unix)]
             Some(Verb::Mcp(_)) => &mut self.common,
         }
@@ -260,9 +272,20 @@ impl Common {
     }
 }
 
+/// List the version first and hide timing diagnostics from standalone commands.
+pub(crate) fn standalone_help(command: Command) -> Command {
+    command
+        .mut_arg("version", |argument| argument.display_order(0))
+        .mut_arg("debug_timings", |argument| argument.hide(true))
+}
+
 #[cfg(test)]
 #[path = "_tests_/grammar_tests.rs"]
 mod grammar_tests;
+
+#[cfg(test)]
+#[path = "_tests_/agents_grammar_tests.rs"]
+mod agents_grammar_tests;
 
 #[cfg(test)]
 #[path = "_tests_/connect_grammar_tests.rs"]

@@ -30,10 +30,13 @@ export interface GuideContent {
   tables: readonly GuideTable[];
 }
 
-/** A `mokly` command line of a guide, split into its arguments. */
-export interface GuideCommandLine extends GuideCode {
-  words: readonly string[];
+interface CommandArguments {
+  command: string;
+  args: readonly string[];
 }
+
+/** A `mokly` command line of a guide, with its command and remaining arguments. */
+export type GuideCommandLine = GuideCode & CommandArguments;
 
 /** One import declaration of a guide's code example. */
 export interface GuideImport {
@@ -89,19 +92,34 @@ export function guideContent(): GuideContent {
   return { fences, spans, tables };
 }
 
-/** The arguments of a `mokly` command line, or nothing for another program. */
+/** Pick the longest command prefix, with an empty command for default Serve. */
+function splitCommand(
+  words: readonly string[],
+  commands: readonly string[],
+): CommandArguments {
+  for (let length = words.length; length > 0; length -= 1) {
+    const command = words.slice(0, length).join(" ");
+    if (commands.includes(command))
+      return { command, args: words.slice(length) };
+  }
+  return { command: "", args: words };
+}
+
+/** A `mokly` invocation, or nothing for another program. */
 function moklyArguments(
   line: string,
   commands: readonly string[],
-): string[] | undefined {
+): CommandArguments | undefined {
   const words = line.trim().split(/\s+/u);
   if (words[0] === "npx") {
     const program = words.indexOf("mokly");
-    return program < 0 ? undefined : words.slice(program + 1);
+    return program < 0
+      ? undefined
+      : splitCommand(words.slice(program + 1), commands);
   }
-  if (words[0] === "mokly") return words.slice(1);
-  if (commands.includes(words[0] ?? "") && words[1]?.startsWith("-"))
-    return words;
+  if (words[0] === "mokly") return splitCommand(words.slice(1), commands);
+  const match = splitCommand(words, commands);
+  if (match.command && match.args[0]?.startsWith("-")) return match;
   return undefined;
 }
 
@@ -122,8 +140,8 @@ export function moklyCommandLines(
     ...content.spans,
   ];
   return lines.flatMap((line) => {
-    const words = moklyArguments(line.text, commands);
-    return words ? [{ ...line, words }] : [];
+    const match = moklyArguments(line.text, commands);
+    return match ? [{ ...line, ...match }] : [];
   });
 }
 

@@ -6,6 +6,8 @@ use crate::redaction::Fixed;
 /// Stable terminal categories, independent of process exit status.
 #[derive(Clone, Copy, Debug)]
 pub enum Code {
+    /// The embedded agent skill could not be installed.
+    AgentsInstallFailed,
     /// Catalogue validation or rendering failure.
     BuildInvalid,
     /// Command parsing failure.
@@ -60,6 +62,11 @@ impl Code {
     /// Protocol code, headline and recovery hint in that order.
     pub fn presentation(self) -> (Fixed, Fixed, Fixed) {
         match self {
+            Self::AgentsInstallFailed => (
+                fixed!("agents-install-failed"),
+                fixed!("The Mokly skill could not be installed."),
+                fixed!("Check the reported cause and retry."),
+            ),
             Self::BuildInvalid => (
                 fixed!("build-invalid"),
                 fixed!("The catalogue could not be built."),

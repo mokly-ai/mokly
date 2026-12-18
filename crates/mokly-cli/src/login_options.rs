@@ -1,6 +1,6 @@
 //! CLI options for sign-in, status, and sign-out.
 
-use clap::{Args, Command};
+use clap::Args;
 
 use crate::grammar::nonempty;
 
@@ -27,10 +27,4 @@ pub struct Logout {
     /// Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai).
     #[arg(long, value_parser = nonempty, display_order = 1)]
     pub endpoint: Option<String>,
-}
-
-pub(crate) fn login_help(command: Command) -> Command {
-    command
-        .mut_arg("version", |argument| argument.display_order(0))
-        .mut_arg("debug_timings", |argument| argument.hide(true))
 }

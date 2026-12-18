@@ -58,6 +58,9 @@ tests/**
 # The shared fixtures that public tests read
 fixtures/**
 
+# The Mokly agent skill, which skills.sh lists and the mokly binary embeds
+skills/**
+
 # The ast-grep rules with their cases, and the ESLint rules of the cloud
 # projects. sgconfig.yml, which configures ast-grep, is under Root files.
 rules/**

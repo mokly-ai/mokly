@@ -34,25 +34,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function help(command: string): string {
+function help(command: readonly string[]): string {
   const shim = path.join(moklyPackage, "bin", "mokly.mjs");
-  const result = spawnSync(
-    process.execPath,
-    [shim, command, "--help"].filter(Boolean),
-    { encoding: "utf8" },
-  );
+  const result = spawnSync(process.execPath, [shim, ...command, "--help"], {
+    encoding: "utf8",
+  });
   if (result.status !== 0)
     throw new Error(
-      `mokly ${command} --help failed. Run npm run build first.\n${result.stderr}`,
+      `${["mokly", ...command, "--help"].join(" ")} failed. Run npm run build first.\n${result.stderr}`,
     );
   return result.stdout;
 }
 
 /** The indented lines of one help section, such as `Options:`. */
-function helpSection(text: string, title: string): string[] {
+function helpSection(text: string, title: string): string[] | undefined {
   const lines = text.split("\n");
   const start = lines.indexOf(title);
-  if (start < 0) throw new Error(`The help has no ${title} section`);
+  if (start < 0) return undefined;
   const end = lines.findIndex(
     (line, index) => index > start && line !== "" && !line.startsWith(" "),
   );
@@ -77,21 +75,33 @@ export function helpOption(line: string): CliOption | undefined {
   return option;
 }
 
-/** Read the commands and the options of each command from the built CLI. */
+function helpOptions(text: string): CliOption[] {
+  const lines = helpSection(text, "Options:");
+  if (!lines) throw new Error("The help has no Options: section");
+  return lines.flatMap((line) => helpOption(line) ?? []);
+}
+
+/** Read the leaf commands and their options from the built CLI. */
 export function cliSurface(): CliSurface {
-  const root = help("");
-  const commands = helpSection(root, "Commands:")
-    .map((line) => line.trim().split(" ")[0] ?? "")
-    .filter(Boolean);
-  const options = new Map<string, readonly CliOption[]>();
-  for (const command of ["", ...commands])
-    options.set(
-      command,
-      helpSection(command ? help(command) : root, "Options:").flatMap(
-        (line) => helpOption(line) ?? [],
-      ),
-    );
-  return { commands, options };
+  const root = help([]);
+  const rootCommands = helpSection(root, "Commands:");
+  if (!rootCommands) throw new Error("The help has no Commands: section");
+  const options = new Map<string, readonly CliOption[]>([
+    ["", helpOptions(root)],
+  ]);
+  const visit = (parent: readonly string[], lines: readonly string[]) => {
+    for (const line of lines) {
+      const name = line.trim().split(/\s+/u)[0];
+      if (!name) continue;
+      const command = [...parent, name];
+      const text = help(command);
+      const children = helpSection(text, "Commands:");
+      if (children) visit(command, children);
+      else options.set(command.join(" "), helpOptions(text));
+    }
+  };
+  visit([], rootCommands);
+  return { commands: [...options.keys()].filter(Boolean), options };
 }
 
 /** Every object with declared properties in the configuration schema. */

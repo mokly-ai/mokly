@@ -23,6 +23,24 @@ const VALUE_OPTIONS: &[&str] = &[
     "--name",
     "--repository",
     "--upload-concurrency",
+    "--agent",
+];
+
+const BOOLEAN_OPTIONS: &[&str] = &[
+    "--watch",
+    "--no-watch",
+    "--open",
+    "--strict",
+    "--no-changes",
+    "--no-browser",
+    "--status",
+    "--debug-timings",
+    "--base-install-scripts",
+    "--no-base-install-scripts",
+    "--global",
+    "--force",
+    "--help",
+    "--version",
 ];
 
 /// A successful immediate response or typed invalid invocation.
@@ -36,7 +54,7 @@ pub enum ParseError {
     Invalid(Failure),
 }
 
-/// Parse the CLI with one command level and strict short-flag syntax.
+/// Parse the CLI with strict short-flag syntax.
 pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
     if let Err(failure) = preflight(arguments) {
         return Err(ParseError::Invalid(failure));
@@ -79,43 +97,12 @@ fn preflight(arguments: &[String]) -> Result<(), Failure> {
             "-v" => "--version",
             option => option,
         };
-        if assigned
-            && [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical)
-        {
+        if assigned && BOOLEAN_OPTIONS.contains(&canonical) {
             return Err(Failure::BooleanAssignment {
                 option: canonical.to_owned(),
             });
         }
-        if (VALUE_OPTIONS.contains(&canonical)
-            || [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical))
+        if (VALUE_OPTIONS.contains(&canonical) || BOOLEAN_OPTIONS.contains(&canonical))
             && !seen.insert(canonical)
         {
             return Err(Failure::RepeatedOption {

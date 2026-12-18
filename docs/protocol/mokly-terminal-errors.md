@@ -4,9 +4,9 @@ Status: Serve does not show the issues of a base catalogue that fails validation
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
-statuses of `serve`, `build`, `publish`, `connect`, `login`, and `logout`. The
-[connect output contract](./mokly-connect-output.md) gives the stdout lines and
-the warnings of `connect`.
+statuses of `serve`, `build`, `publish`, `connect`, `login`, `logout`, and
+`agents install`. The [connect output contract](./mokly-connect-output.md)
+gives the stdout lines and the warnings of `connect`.
 
 ## Plain Compatibility
 
@@ -151,6 +151,7 @@ repeat the same sentence.
 
 | Code                           | Headline                                      | Hint                                                     |
 | ------------------------------ | --------------------------------------------- | -------------------------------------------------------- |
+| `agents-install-failed`        | The Mokly skill could not be installed.       | Check the reported cause and retry.                      |
 | `build-invalid`                | The catalogue could not be built.             | Fix the reported catalogue source and retry.             |
 | `cli-invalid`                  | The command could not be understood.          | Run `mokly --help` to see commands.                      |
 | `config-invalid`               | The Mokly configuration is invalid.           | Fix the reported configuration value and retry.          |
@@ -173,6 +174,12 @@ repeat the same sentence.
 
 When the upload uses a stored login, `upload-unauthorized` gives the hint
 `Run mokly login and check repository access.`
+
+For `agents install`, a Mokly name line must be between an opening `---` on
+the first line and the next `---` line. Both delimiters accept CRLF. The
+trimmed name line must be `name: mokly`, `name: "mokly"`, or `name: 'mokly'`,
+with optional spaces after the colon. If the existing bytes differ from the
+embedded skill, a file with no match or with invalid UTF-8 requires `--force`.
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
