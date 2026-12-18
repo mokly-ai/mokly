@@ -117,7 +117,7 @@ export function EntryRightPanel({
  * a missing route: the host's tabs alone, and no panel without them. It
  * shows the stored tab where it is a host tab, and the first host tab
  * otherwise, which the store then keeps, so that a host hears the tab that
- * shows.
+ * shows. When the host drops its last tab, the panel's sheet closes.
  */
 export function HostRightPanel() {
   const store = useShellStore();
@@ -127,6 +127,11 @@ export function HostRightPanel() {
   useEffect(() => {
     if (tab !== undefined && stored !== tab) store.setPanelTab(tab);
   }, [stored, tab]);
+  // Without a tab there is no panel, so its sheet closes and the dock shows.
+  const sheetOpen = store.state.sheet === "panel";
+  useLayoutEffect(() => {
+    if (tab === undefined && sheetOpen) store.setSheet(undefined);
+  }, [sheetOpen, tab]);
   return tab === undefined ? null : (
     <RightPanelFrame shellTabs={[]} tab={tab} />
   );

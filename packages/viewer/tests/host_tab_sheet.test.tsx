@@ -230,3 +230,17 @@ test("showPanel opens no sheet while no entry shows and the host gives no tab, s
   });
   assert.deepEqual(dock(viewer.container), ["Catalogue"]);
 });
+
+test("with no entry, a host that drops its tabs while the panel's sheet is open closes the sheet, so the dock shows again", async (t) => {
+  const handle = createRef<MoklyViewerHandle>();
+  const viewer = await renderHostedViewer(
+    t,
+    { ref: handle, slots: { hostTabs: [agentTab] } },
+    "compact",
+  );
+  await act(async () => {
+    handle.current?.showPanel();
+  });
+  await viewer.rerender({ ref: handle, slots: {} });
+  assert.deepEqual(dock(viewer.container), ["Catalogue"]);
+});
