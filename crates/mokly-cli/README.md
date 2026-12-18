@@ -613,6 +613,8 @@ changed.
   `--host-origin`.
 - [`src/agents_options.rs`](./src/agents_options.rs) defines the `agents`
   command group and the options of `agents install`.
+- [`src/command_suggestion.rs`](./src/command_suggestion.rs) selects recovery
+  commands from the public clap definitions.
 - [`src/entry_agents.rs`](./src/entry_agents.rs) selects the install scope
   and reports each agent's result. [`src/agents_install.rs`](./src/agents_install.rs)
   finds the repository root, checks the existing skill, and installs the

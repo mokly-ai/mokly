@@ -162,7 +162,7 @@ function rejectedArguments({ command, args }: GuideCommandLine): string[] {
 }
 
 test("guide command lines use only the options of their command", () => {
-  const lines = moklyCommandLines(content, cli().commands);
+  const lines = moklyCommandLines(content, [...cli().options.keys()]);
   assert.ok(lines.length > 0, "no guide shows a mokly command line");
   for (const line of lines)
     assert.deepEqual(

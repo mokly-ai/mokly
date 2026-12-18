@@ -13,7 +13,7 @@ export interface CliOption {
   value: boolean;
 }
 
-/** Commands and options of the built CLI. The key "" is the command-less form. */
+/** Leaf commands and options of the built CLI. Options also includes groups and the command-less form at "". */
 export interface CliSurface {
   commands: readonly string[];
   options: ReadonlyMap<string, readonly CliOption[]>;
@@ -81,7 +81,7 @@ function helpOptions(text: string): CliOption[] {
   return lines.flatMap((line) => helpOption(line) ?? []);
 }
 
-/** Read the leaf commands and their options from the built CLI. */
+/** Read the leaf commands and the options of each command and group. */
 export function cliSurface(): CliSurface {
   const root = help([]);
   const rootCommands = helpSection(root, "Commands:");
@@ -89,19 +89,22 @@ export function cliSurface(): CliSurface {
   const options = new Map<string, readonly CliOption[]>([
     ["", helpOptions(root)],
   ]);
+  const commands: string[] = [];
   const visit = (parent: readonly string[], lines: readonly string[]) => {
     for (const line of lines) {
       const name = line.trim().split(/\s+/u)[0];
       if (!name) continue;
       const command = [...parent, name];
       const text = help(command);
+      const path = command.join(" ");
+      options.set(path, helpOptions(text));
       const children = helpSection(text, "Commands:");
       if (children) visit(command, children);
-      else options.set(command.join(" "), helpOptions(text));
+      else commands.push(path);
     }
   };
   visit([], rootCommands);
-  return { commands: [...options.keys()].filter(Boolean), options };
+  return { commands, options };
 }
 
 /** Every object with declared properties in the configuration schema. */

@@ -48,6 +48,7 @@ export interface GuideImport {
 const parser = new Marked({ gfm: true });
 const SHELL_LANGUAGES = new Set(["bash", "console", "sh", "shell"]);
 const SCRIPT_LANGUAGES = new Set(["js", "jsx", "mjs", "ts", "tsx"]);
+const NPX_SWITCHES = new Set(["--no-install", "-y", "--yes"]);
 
 function isToken<K extends MarkedToken["type"]>(
   token: Token,
@@ -92,7 +93,7 @@ export function guideContent(): GuideContent {
   return { fences, spans, tables };
 }
 
-/** Pick the longest command prefix, with an empty command for default Serve. */
+/** Pick the longest command or group prefix, or use default Serve. */
 function splitCommand(
   words: readonly string[],
   commands: readonly string[],
@@ -105,6 +106,25 @@ function splitCommand(
   return { command: "", args: words };
 }
 
+/** Find the executable after the `npx` options and their values. */
+function npxExecutable(words: readonly string[]): number {
+  let index = 1;
+  for (;;) {
+    const option = words[index];
+    if (option === "--") return index + 1;
+    if (!option?.startsWith("-")) return index;
+    index += 1;
+    const value = words[index];
+    if (
+      !NPX_SWITCHES.has(option) &&
+      !option.includes("=") &&
+      value &&
+      !value.startsWith("-")
+    )
+      index += 1;
+  }
+}
+
 /** A `mokly` invocation, or nothing for another program. */
 function moklyArguments(
   line: string,
@@ -112,10 +132,10 @@ function moklyArguments(
 ): CommandArguments | undefined {
   const words = line.trim().split(/\s+/u);
   if (words[0] === "npx") {
-    const program = words.indexOf("mokly");
-    return program < 0
-      ? undefined
-      : splitCommand(words.slice(program + 1), commands);
+    const program = npxExecutable(words);
+    return words[program] === "mokly"
+      ? splitCommand(words.slice(program + 1), commands)
+      : undefined;
   }
   if (words[0] === "mokly") return splitCommand(words.slice(1), commands);
   const match = splitCommand(words, commands);

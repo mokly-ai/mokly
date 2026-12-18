@@ -175,11 +175,8 @@ repeat the same sentence.
 When the upload uses a stored login, `upload-unauthorized` gives the hint
 `Run mokly login and check repository access.`
 
-For `agents install`, a Mokly name line must be between an opening `---` on
-the first line and the next `---` line. Both delimiters accept CRLF. The
-trimmed name line must be `name: mokly`, `name: "mokly"`, or `name: 'mokly'`,
-with optional spaces after the colon. If the existing bytes differ from the
-embedded skill, a file with no match or with invalid UTF-8 requires `--force`.
+The [agent skill target rules](./mokly-agents-install.md#targets) define when
+`agents install` can replace a skill and when a destination fails.
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
@@ -220,11 +217,18 @@ Git pattern characters escaped so it matches the literal directory. Changes
 found after the build say `Changes appeared during the build.`
 
 For `unknown command: <candidate>`, the headline is
-`Unknown command "<candidate>".` and the hint names the closest public command
-when its edit distance is unambiguous; otherwise it uses the standard help
-hint. Unknown options likewise quote the option in the headline. Argument
-values and the original typed error are unchanged outside this presentation
-layer.
+`Unknown command "<candidate>".` The hint searches public commands in the
+selected group or at the root. It suggests the unique closest name within
+three single-character edits. If the suggestion names a group, the hint
+uses the next typed word to choose a subcommand by the same rule. With no
+close match, the hint names the selected or suggested group with `--help`.
+At the root, a miss uses the standard help hint. Unknown options quote the
+option in the headline.
+
+A group that requires a command gives `cli-invalid` when run bare. Its
+detail names the group and the available commands, as in
+`mokly agents needs a command: install.` The rich hint names the command
+when there is one public choice, or the group with `--help` otherwise.
 
 Private publication-directory allocation failures use `export-invalid`. The
 plain line names the system temporary directory, the last directory that

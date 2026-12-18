@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use clap::Error;
 use thiserror::Error;
 
+use crate::command_suggestion::CommandText;
 use crate::fixed;
 use crate::redaction::{Fixed, Message};
 
@@ -16,6 +17,16 @@ pub enum Failure {
     UnknownCommand {
         /// Typed command candidate.
         candidate: String,
+        /// A public command or group help selected by the parser.
+        suggestion: Option<CommandText>,
+    },
+    /// A public group needs a subcommand.
+    #[error("[mokly/cli-invalid] {detail}")]
+    MissingCommand {
+        /// The group and its available commands.
+        detail: CommandText,
+        /// A public command or group help.
+        suggestion: CommandText,
     },
     /// Unknown option for this command.
     #[error("[mokly/cli-invalid] unknown option: {option}")]
@@ -107,24 +118,13 @@ impl Failure {
     /// fixed copy, and as input the typed command or option, or the clap text
     /// of a syntax failure, which echoes the raw input.
     pub fn message(&self) -> Message {
-        let (before, input, after) = self.parts();
-        let message = Message::new().fixed(before);
-        match input {
-            Some(input) => message.input(input),
-            None => message,
-        }
-        .fixed(after)
-    }
-
-    /// Return the fixed copy before the input, the input, and the fixed copy
-    /// after it.
-    fn parts(&self) -> (Fixed, Option<Cow<'_, str>>, Fixed) {
-        match self {
-            Self::UnknownCommand { candidate } => (
+        let (before, input, after): (Fixed, Option<Cow<'_, str>>, Fixed) = match self {
+            Self::UnknownCommand { candidate, .. } => (
                 fixed!("unknown command: "),
                 Some(candidate.into()),
                 fixed!(""),
             ),
+            Self::MissingCommand { detail, .. } => return Message::new().computed(detail),
             Self::UnknownOption { option } => {
                 (fixed!("unknown option: "), Some(option.into()), fixed!(""))
             }
@@ -216,7 +216,13 @@ impl Failure {
                 None,
                 fixed!(""),
             ),
+        };
+        let message = Message::new().fixed(before);
+        match input {
+            Some(input) => message.input(input),
+            None => message,
         }
+        .fixed(after)
     }
 }
 

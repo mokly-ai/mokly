@@ -79,12 +79,19 @@ Each target has one outcome:
 - `SKILL.md` holds the same bytes as the skill of the binary: the target is
   current, and the command writes nothing.
 - No `SKILL.md`: the command writes it.
-- A `SKILL.md` whose frontmatter `name` is `mokly`: the command replaces it.
-- Any other `SKILL.md`: the target fails, and the file stays. With `--force`,
-  the command replaces it.
+- A `SKILL.md` whose top-level YAML `name` is `mokly`: the command replaces it.
+- A folder at the `SKILL.md` path fails with a write error, also with `--force`.
+- Any other `SKILL.md` file stays, and the target fails. With `--force`, the
+  command replaces it.
+
+The name comes from a closed front matter block at the start of the file.
+LF and CRLF line endings are accepted. Invalid YAML, including duplicate
+keys, leaves the name unknown.
 
 The command writes only `SKILL.md`. Other files in the skill folder stay. A
 reader of `SKILL.md` sees the old file or the new file, never part of one.
+On Unix, a new file uses the normal file mode under the process umask. A
+replacement keeps the permissions of the existing regular file.
 A failed target does not stop the run. The command goes on with the next
 target.
 
@@ -123,8 +130,9 @@ Each failed target, and a missing home folder, writes one error with the code
 | A folder or the file cannot be written | `Mokly could not write {path}: {cause}`                       |
 | `--global` and no home folder          | `Mokly could not find your home folder.`                      |
 
-`{path}` has the form of the output lines. `{cause}` is the message of the
-operating system.
+`{path}` has the form of the output lines. `{cause}` is `it is a folder` for
+a folder at the file path. Other write failures show the operating system's
+message.
 
 Decision: one code for each failure of the command, because automation
 branches on the code, and the detail names the cause. Rejected: `cli-invalid`

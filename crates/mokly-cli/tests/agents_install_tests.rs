@@ -6,13 +6,17 @@ use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
+#[cfg(unix)]
+#[path = "agents_install/permissions_tests.rs"]
+mod permissions_tests;
+
 const CLAUDE: &str = ".claude/skills/mokly/SKILL.md";
 const CODEX: &str = ".agents/skills/mokly/SKILL.md";
 const INSTALLED_CLAUDE: &str =
     "Installed the Mokly skill for Claude Code: .claude/skills/mokly/SKILL.md\n";
 const INSTALLED_CODEX: &str =
     "Installed the Mokly skill for Codex: .agents/skills/mokly/SKILL.md\n";
-const FOREIGN: &[u8] = b"---\nname: custom\ndescription: A different skill.\n---\n";
+const FOREIGN: &[u8] = b"---\nname: custom\nmetadata:\n  name: mokly\n---\n";
 
 #[test]
 fn installs_both_skills_at_the_nearest_git_entry_without_loading_configuration() {
@@ -102,23 +106,32 @@ fn refuses_a_foreign_skill_and_installs_the_next_target() {
 }
 
 #[test]
-fn refuses_a_mokly_name_without_a_closing_delimiter() {
-    let temp = checkout();
-    let malformed = b"---\nname: mokly\nThe closing delimiter is missing.\n";
-    let skill = write_skill(temp.path(), CODEX, malformed);
+fn refuses_a_mokly_name_in_invalid_front_matter() {
+    let cases: &[(&str, &[u8])] = &[
+        (
+            "unclosed",
+            b"---\nname: mokly\nThe closing delimiter is missing.\n",
+        ),
+        ("duplicate name", b"---\nname: custom\nname: mokly\n---\n"),
+        ("invalid UTF-8", b"---\nname: mokly\n---\n\xff"),
+    ];
+    for &(case, malformed) in cases {
+        let temp = checkout();
+        let skill = write_skill(temp.path(), CODEX, malformed);
+        let output = command(temp.path())
+            .args(["--agent", "codex"])
+            .output()
+            .unwrap();
 
-    let output = command(temp.path())
-        .args(["--agent", "codex"])
-        .output()
-        .unwrap();
-
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(output.stdout, b"");
-    assert_eq!(
-        output.stderr,
-        b"[mokly/agents-install-failed] .agents/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n"
-    );
-    assert_eq!(fs::read(skill).unwrap(), malformed);
+        assert_eq!(output.status.code(), Some(1), "{case}");
+        assert_eq!(output.stdout, b"", "{case}");
+        assert_eq!(
+            output.stderr,
+            b"[mokly/agents-install-failed] .agents/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n",
+            "{case}"
+        );
+        assert_eq!(fs::read(skill).unwrap(), malformed, "{case}");
+    }
 }
 
 #[test]
@@ -182,25 +195,24 @@ fn installs_under_home_and_shows_global_paths() {
 
 #[test]
 fn keeps_an_unwritable_target_and_installs_the_next_target() {
-    let temp = checkout();
-    let blocked = temp.path().join(CLAUDE);
-    fs::create_dir_all(&blocked).unwrap();
+    for flags in [&[][..], &["--force"][..]] {
+        let temp = checkout();
+        let blocked = temp.path().join(CLAUDE);
+        fs::create_dir_all(&blocked).unwrap();
 
-    let output = command(temp.path()).arg("--force").output().unwrap();
+        let output = command(temp.path()).args(flags).output().unwrap();
 
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(output.stdout, INSTALLED_CODEX.as_bytes());
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    let prefix =
-        "[mokly/agents-install-failed] Mokly could not write .claude/skills/mokly/SKILL.md: ";
-    let cause = stderr
-        .strip_prefix(prefix)
-        .unwrap_or_else(|| panic!("{stderr}"));
-    assert!(!cause.trim_end().is_empty());
-    assert_eq!(stderr.lines().count(), 1);
-    assert!(blocked.is_dir());
-    assert_eq!(fs::read_dir(blocked.parent().unwrap()).unwrap().count(), 1);
-    installed_skill(&temp.path().join(CODEX));
+        assert_eq!(output.status.code(), Some(1), "{flags:?}");
+        assert_eq!(output.stdout, INSTALLED_CODEX.as_bytes(), "{flags:?}");
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap(),
+            "[mokly/agents-install-failed] Mokly could not write .claude/skills/mokly/SKILL.md: it is a folder\n",
+            "{flags:?}"
+        );
+        assert!(blocked.is_dir());
+        assert_eq!(fs::read_dir(blocked.parent().unwrap()).unwrap().count(), 1);
+        installed_skill(&temp.path().join(CODEX));
+    }
 }
 
 fn checkout() -> TempDir {
@@ -229,6 +241,13 @@ fn write_skill(root: &Path, relative: &str, bytes: &[u8]) -> PathBuf {
 
 fn installed_skill(path: &Path) -> String {
     let text = fs::read_to_string(path).unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/mokly/SKILL.md");
+    assert_eq!(
+        text.as_bytes(),
+        fs::read(source).unwrap(),
+        "{}",
+        path.display()
+    );
     let mut lines = text.lines();
     assert_eq!(lines.next(), Some("---"));
     assert!(

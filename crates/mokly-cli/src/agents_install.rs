@@ -2,8 +2,11 @@
 
 use std::fs;
 use std::io::{self, ErrorKind, Write};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
+use mokly_catalogue::front_matter_name;
 use mokly_cli::fixed;
 use mokly_cli::grammar::Agent;
 use mokly_cli::redaction::Fixed;
@@ -36,14 +39,18 @@ pub(super) const TARGETS: [Target; 2] = [
     },
 ];
 
-/// State of the skill path before the install.
-pub(super) enum ExistingSkill {
-    /// The path does not exist.
-    Missing,
-    /// The file was read.
-    Bytes(Vec<u8>),
-    /// An entry exists but its contents could not be read.
-    Unreadable,
+/// An existing skill path with its readable contents and regular-file permissions.
+pub(super) struct ExistingSkill {
+    bytes: Option<Vec<u8>>,
+    permissions: Option<fs::Permissions>,
+}
+
+/// Install into an absent path or replace the inspected entry.
+pub(super) enum WriteMode {
+    /// Create under the normal file permissions of the process.
+    Create,
+    /// Replace while preserving the permissions of a regular file.
+    Replace(Option<fs::Permissions>),
 }
 
 /// File operations used to find the root and install a skill.
@@ -51,9 +58,9 @@ pub(super) trait Files {
     /// Check for a `.git` entry without opening the repository.
     fn has_git_entry(&self, folder: &Path) -> bool;
     /// Read the current skill or report an absent or unreadable entry.
-    fn inspect_skill(&self, path: &Path) -> io::Result<ExistingSkill>;
-    /// Install the bytes atomically. Overwrite only when `replace` permits it.
-    fn write_skill(&self, path: &Path, bytes: &[u8], replace: bool) -> io::Result<()>;
+    fn inspect_skill(&self, path: &Path) -> io::Result<Option<ExistingSkill>>;
+    /// Install the bytes atomically using the selected write mode.
+    fn write_skill(&self, path: &Path, bytes: &[u8], mode: WriteMode) -> io::Result<()>;
 }
 
 /// File operations on the local machine.
@@ -64,37 +71,61 @@ impl Files for SystemFiles {
         fs::symlink_metadata(folder.join(".git")).is_ok()
     }
 
-    fn inspect_skill(&self, path: &Path) -> io::Result<ExistingSkill> {
+    fn inspect_skill(&self, path: &Path) -> io::Result<Option<ExistingSkill>> {
         let metadata = match fs::symlink_metadata(path) {
             Ok(metadata) => metadata,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(ExistingSkill::Missing),
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        if (metadata.is_file() || (metadata.is_symlink() && path.is_file()))
-            && let Ok(bytes) = fs::read(path)
-        {
-            return Ok(ExistingSkill::Bytes(bytes));
+        if metadata.is_dir() {
+            return Err(io::Error::new(ErrorKind::IsADirectory, "it is a folder"));
         }
-        Ok(ExistingSkill::Unreadable)
+        let regular = metadata.is_file();
+        let bytes = if regular || (metadata.is_symlink() && path.is_file()) {
+            fs::read(path).ok()
+        } else {
+            None
+        };
+        let permissions = regular.then(|| metadata.permissions());
+        Ok(Some(ExistingSkill { bytes, permissions }))
     }
 
-    fn write_skill(&self, path: &Path, bytes: &[u8], replace: bool) -> io::Result<()> {
+    fn write_skill(&self, path: &Path, bytes: &[u8], mode: WriteMode) -> io::Result<()> {
         let folder = path
             .parent()
             .ok_or_else(|| io::Error::other("the skill path has no parent folder"))?;
         fs::create_dir_all(folder)?;
-        let mut temporary = NamedTempFile::new_in(folder)?;
+        let mut temporary = match mode {
+            WriteMode::Create => fresh_tempfile(folder)?,
+            WriteMode::Replace(_) => NamedTempFile::new_in(folder)?,
+        };
         temporary.write_all(bytes)?;
-        let result = if replace {
-            temporary.persist(path)
-        } else {
-            temporary.persist_noclobber(path)
+        let result = match mode {
+            WriteMode::Create => temporary.persist_noclobber(path),
+            WriteMode::Replace(permissions) => {
+                if let Some(permissions) = permissions {
+                    temporary.as_file().set_permissions(permissions)?;
+                }
+                temporary.persist(path)
+            }
         };
         match result {
             Ok(_) => Ok(()),
             Err(error) => Err(error.error),
         }
     }
+}
+
+#[cfg(unix)]
+fn fresh_tempfile(folder: &Path) -> io::Result<NamedTempFile> {
+    tempfile::Builder::new()
+        .permissions(fs::Permissions::from_mode(0o666))
+        .tempfile_in(folder)
+}
+
+#[cfg(not(unix))]
+fn fresh_tempfile(folder: &Path) -> io::Result<NamedTempFile> {
+    NamedTempFile::new_in(folder)
 }
 
 /// A successful installation or an existing copy of the same bytes.
@@ -134,47 +165,27 @@ pub(super) fn install(
         Ok(existing) => existing,
         Err(source) => return Err(InstallError::Write { source }),
     };
-    let replace = match existing {
-        ExistingSkill::Missing => false,
-        ExistingSkill::Bytes(bytes) if bytes == SKILL.as_bytes() => return Ok(Outcome::Current),
-        ExistingSkill::Bytes(bytes) if force || has_mokly_name(&bytes) => true,
-        ExistingSkill::Unreadable if force => true,
-        ExistingSkill::Bytes(_) | ExistingSkill::Unreadable => {
-            return Err(InstallError::OtherSkill);
+    let mode = match existing {
+        None => WriteMode::Create,
+        Some(existing) => {
+            let bytes = existing.bytes.as_deref();
+            if bytes == Some(SKILL.as_bytes()) {
+                return Ok(Outcome::Current);
+            }
+            if !force
+                && bytes
+                    .and_then(|bytes| str::from_utf8(bytes).ok())
+                    .and_then(front_matter_name)
+                    .as_deref()
+                    != Some("mokly")
+            {
+                return Err(InstallError::OtherSkill);
+            }
+            WriteMode::Replace(existing.permissions)
         }
     };
-    match files.write_skill(path, SKILL.as_bytes(), replace) {
+    match files.write_skill(path, SKILL.as_bytes(), mode) {
         Ok(()) => Ok(Outcome::Installed),
         Err(source) => Err(InstallError::Write { source }),
     }
 }
-
-/// Look for an exact name line in the first closed front matter block.
-fn has_mokly_name(bytes: &[u8]) -> bool {
-    let Ok(text) = str::from_utf8(bytes) else {
-        return false;
-    };
-    let mut lines = text
-        .split('\n')
-        .map(|line| line.strip_suffix('\r').unwrap_or(line));
-    if lines.next() != Some("---") {
-        return false;
-    }
-    let mut found = false;
-    for line in lines {
-        if line == "---" {
-            return found;
-        }
-        if let Some(name) = line.trim().strip_prefix("name:") {
-            found |= matches!(
-                name.trim_start_matches(' '),
-                "mokly" | "\"mokly\"" | "'mokly'"
-            );
-        }
-    }
-    false
-}
-
-#[cfg(test)]
-#[path = "_tests_/agents_install_tests.rs"]
-mod agents_install_tests;
