@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { ApiError } from "../../api/errors";
 import { resolveEntry } from "../../viewer/entry";
 import type { RoutePullRequests, ViewerAddress } from "../../viewer/entry";
 import { discoveryLeave } from "../data/agent-fixtures";
@@ -12,6 +13,7 @@ import {
   reads,
   routeList,
 } from "./entry-resolution-fixture";
+import { publication } from "./fixtures";
 
 function pullAddress(publishingAllowed = true): ViewerAddress {
   return {
@@ -21,13 +23,17 @@ function pullAddress(publishingAllowed = true): ViewerAddress {
   };
 }
 
+/** The ready publication that a reference's row names as its newest. */
+const target = publication({ id: "ready", projectId: "project" });
+
 for (const kind of ["branch", "pull-request"] as const) {
-  test(`a ${kind} alias opens its ready target after newer attempts fail`, async () => {
+  test(`a ${kind} alias shows its ready target after newer attempts fail`, async () => {
     const newestPublication = attempt({ state: "failed" });
     const { double, calls } = reads({
       branches: [
         branchRow("topic", { latestPublicationId: "ready", newestPublication }),
       ],
+      publications: [target],
     });
     let routeReads = 0;
     const route: RoutePullRequests = async () => {
@@ -46,18 +52,46 @@ for (const kind of ["branch", "pull-request"] as const) {
     };
     assert.deepEqual(
       await resolveEntry(address, double, route, discoveryLeave()),
-      {
-        kind: "redirect",
-        publicationId: "ready",
-      },
+      { kind: "publication", publication: target },
     );
     assert.deepEqual(
       calls,
-      kind === "branch" ? ["listAgentSessions", "listBranches"] : [],
+      kind === "branch"
+        ? ["listAgentSessions", "listBranches", "getPublication"]
+        : ["getPublication"],
     );
     assert.equal(routeReads, kind === "branch" ? 0 : 1);
   });
 }
+
+test("the standalone address shows the newest ready publication, and a target it cannot read is missing", async () => {
+  const standalone: ViewerAddress = {
+    projectId: "project",
+    publishingAllowed: true,
+  };
+  const branches = [branchRow("main", { latestPublicationId: "ready" })];
+  const shown = reads({ branches, publications: [target] });
+  assert.deepEqual(
+    await resolveEntry(standalone, shown.double, noRouteList, undefined),
+    { kind: "publication", publication: target },
+  );
+  assert.deepEqual(shown.calls, ["everyBranch", "getPublication"]);
+
+  const gone = reads({ branches });
+  gone.double.getPublication = async () => {
+    throw new ApiError({
+      code: "not-found",
+      reason: "not-found",
+      message: "Not found.",
+      requestId: "request",
+      status: 404,
+    });
+  };
+  assert.deepEqual(
+    await resolveEntry(standalone, gone.double, noRouteList, undefined),
+    { kind: "missing" },
+  );
+});
 
 test("a pull request alias takes its row from the route's list and lists none again", async () => {
   const running = summary({ state: "running" });

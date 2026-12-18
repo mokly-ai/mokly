@@ -146,6 +146,11 @@ export function currentSearch(): string {
   return read().search;
 }
 
+/** The current path outside a component, for a handler writing the address. */
+export function currentPathname(): string {
+  return read().pathname;
+}
+
 /**
  * Write one address on the path the reader is already on. A step the reader can
  * take back is an entry of its own; a correction replaces the entry it corrects,

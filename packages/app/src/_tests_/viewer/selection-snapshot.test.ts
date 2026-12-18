@@ -3,12 +3,7 @@ import { test } from "node:test";
 
 import { readQuery } from "../../navigation/query";
 import type { ViewerSelection } from "../../viewer/host";
-import {
-  carriedQuery,
-  readViewerState,
-  referenceResolutionHref,
-  viewerHref,
-} from "../../viewer/selection";
+import { readViewerState, viewerHref } from "../../viewer/selection";
 
 import { defaults, removed } from "./fixtures";
 
@@ -151,33 +146,4 @@ test("an old variant link drops its key and invents no entry", () => {
   for (const query of [{ variantId: "draft" }, { variantId: "" }]) {
     assert.equal(readViewerState(query, defaults).corrected, true);
   }
-});
-
-test("a resolution carries the snapshot with its screen", () => {
-  const carried = new URLSearchParams(
-    carriedQuery(
-      `?branch=main&catalogueScreen=${encodeURIComponent(removed.screen)}` +
-        `&catalogueSnapshot=${removed.snapshotId}`,
-    ),
-  );
-  assert.equal(carried.has("branch"), false);
-  assert.equal(carried.get("catalogueScreen"), removed.screen);
-  assert.equal(carried.get("catalogueSnapshot"), removed.snapshotId);
-});
-
-test("a resolution corrects an old variant key away", () => {
-  const search =
-    "?branch=main&catalogueScreen=notice&variantId=draft&settings=project-keys";
-  const { state, corrected } = readViewerState(readQuery(search), defaults);
-  assert.equal(corrected, true);
-  assert.equal(
-    referenceResolutionHref(
-      "/acme/site/publications/p1",
-      search,
-      state,
-      defaults,
-      corrected,
-    ),
-    "/acme/site/publications/p1?catalogueScreen=notice&settings=project-keys",
-  );
 });

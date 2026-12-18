@@ -51,31 +51,31 @@ and the router has no equivalent of it. The address the reader is at is the
 value every surface reads, however it came to be the address: a component
 never guesses which effect ran first.
 
-A router navigation is a move to another address, and it starts from the query
-the reader is on rather than from nothing: resolving a reference alias hands
-the alias's whole query to the publication it resolved to, minus the keys
-naming the reference the address has stopped describing. A reader who opens a
-shared link with the account dialog named gets the dialog.
+A router navigation is a move to another address. Resolving a reference alias
+or the project's own address is not one: the address stays, with its whole
+query, so a reader who opens a link with the account dialog named gets the
+dialog.
 
 The catalogue screen key is `catalogueScreen` — the name the API mints, the
 check run links and the application writes back. The key `screen` was
 rejected because React Navigation reserves it for navigating into a nested
 navigator, and a key the router claims is not a key this contract can own. The
-application neither reads nor writes `screen`, and the one navigation that
-carries a reader's own query into the router drops it, so the property is the
+application neither reads nor writes `screen`, so the property is the
 application's own rather than a borrowed one.
 
 What each surface costs the history stack:
 
-| Action                                                                  | Operation                  |
-| ----------------------------------------------------------------------- | -------------------------- |
-| Open a viewer panel, or open the settings dialog                        | push one entry             |
-| Close an overlay the application opened                                 | undo that entry (`back()`) |
-| Go back from a compact Billing route to the page that it replaced       | undo that entry (`back()`) |
-| Switch pane, correct a value, change the selection, move between panels | replace                    |
-| Clear the Checkout return parameter from the billing pane's address     | replace                    |
-| Return a compact Checkout landing to the page the tab recorded          | replace                    |
-| Resolve a reference alias, open another publication or project          | router navigation          |
+| Action                                                                     | Operation                                      |
+| -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Open a viewer panel, or open the settings dialog                           | push one entry                                 |
+| Close an overlay the application opened                                    | undo that entry (`back()`)                     |
+| Go back from a compact Billing route to the page that it replaced          | undo that entry (`back()`)                     |
+| Switch pane, correct a value, change the selection, move between panels    | replace                                        |
+| Clear the Checkout return parameter from the billing pane's address        | replace                                        |
+| Return a compact Checkout landing to the page the tab recorded             | replace                                        |
+| Resolve a reference alias or the project's own address                     | none                                           |
+| Show a newer publication on a reference alias or the project's own address | none, or replace to remove `catalogueSnapshot` |
+| Open another publication, reference or project                             | router navigation                              |
 
 Closing an overlay undoes the entry rather than writing another over it, so
 the stack stays exactly as deep as the reader's own steps made it and one press

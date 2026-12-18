@@ -8,7 +8,8 @@ panels and browser history. See
 
 ## Entry And Resolution
 
-Canonical path: `/:workspaceSlug/:projectSlug/publications/:publicationId`.
+Publication path: `/:workspaceSlug/:projectSlug/publications/:publicationId`.
+A publication address always shows its one publication.
 
 | Entry          | Resolution                                                        | Retained publication context                                                           |
 | -------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -19,19 +20,29 @@ Canonical path: `/:workspaceSlug/:projectSlug/publications/:publicationId`.
 
 Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
 contain slashes) and
-`/:workspaceSlug/:projectSlug/pull-requests/:number`. Resolution replaces
-an alias with the publication address using both current slugs. It carries the
-complete viewer selection, an open cloud `panel` and any settings pane. It
-drops only `branch` and the router-reserved `screen`. The replacement address
-names the publication. For example, `?branch=main&panel=history` becomes
-`?panel=history` and opens History. Without a ready target the alias remains and
-shows the reference's build, its failed newest publication or the publishing
-card, as [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
+`/:workspaceSlug/:projectSlug/pull-requests/:number`. This doc calls an alias
+or the project's own address `/:workspaceSlug/:projectSlug` a short address.
+A short address keeps its address when it resolves: the stage shows the
+publication that the table gives, and the address keeps every query key that it
+has. These are the complete viewer selection, an open cloud `panel`, any
+settings pane, `branch` and any key that the app does not own. Decision: a
+short address keeps its address rather than being replaced with the
+publication's address, so that a reader can bookmark or copy from the address
+bar a link that follows its branch or pull request; a publication address pins
+one publication. A short address resolves when the reader opens it, reloads it
+or comes back to it with Back or Forward from another path or reference, so
+each of these can show a newer ready publication. Refreshing a publication
+address never changes its publication. A short address that resolves again on
+the same page, such as after a plan change, shows its wait and then its answer,
+as when the reader opens it. An older answer never replaces a newer one.
+
+Without a ready target a short address shows the reference's build, its
+failed newest publication or the publishing card, as
+[Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
 orders them; a project that
-cannot build keeps Set up publishing. An alias that shows its running build
-resolves again once that build has published, which replaces it with the new
-publication like any alias that gains a ready target. An agent branch alias
-stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
+cannot build keeps Set up publishing. When a build that a short address shows
+publishes, the address shows the new publication and stays as it is. An agent
+branch alias follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
 when the session list names an agent branch for the reader. The list requires
 [member access](./agent-sessions.md#roles). Otherwise the ordinary branch alias
 rules apply. If the list names an agent branch and its branch read fails, the
@@ -44,9 +55,9 @@ The app reads the session list of a branch alias only where the
 the session read, and gives it to every surface that uses it, Sign in
 included. While the last read of the answer failed, a surface that uses it
 reads it again when it mounts. While the answer is pending, a branch alias
-waits, because the alias of an agent branch must not be replaced. Where the
-answer says false, has no such field, or its read failed, the branch alias
-makes only the reads of the ordinary rules. Reason: ordinary branch
+waits, because an agent branch must not show the ordinary branch stage first.
+Where the answer says false, has no such field, or its read failed, the branch
+alias makes only the reads of the ordinary rules. Reason: ordinary branch
 navigation then depends on no agent read in a deployment that runs no branch
 sandboxes.
 
@@ -136,11 +147,10 @@ while the visible filter hides it. Cloud does not guess package membership,
 deep-import its normalizer or rewrite that address.
 
 `catalogueScreen` is the only screen key because React Navigation reserves
-`screen`. Cloud neither reads nor writes `screen`, and alias resolution drops
-it. A copied address and the package's controlled state therefore agree.
-`catalogueSnapshot` takes the same prefix rather than the package's own
-`snapshot`, so the two halves of one catalogue record read as a pair beside the
-app's own keys.
+`screen`. Cloud neither reads nor writes `screen`, so a copied address and the
+package's controlled state agree. `catalogueSnapshot` takes the same prefix
+rather than the package's own `snapshot`, so the two halves of one catalogue
+record read as a pair beside the app's own keys.
 
 ## Validation And Screen Knowledge
 
@@ -173,13 +183,27 @@ owned by another surface.
 
 Package selection proposals replace the current entry so typing search does not
 create one history entry per keystroke. Opening and closing cloud overlays does
-not reset package state. Alias resolution and settings query writes carry every
-selection key unchanged.
+not reset package state. Settings query writes carry every selection key
+unchanged, and a resolution writes no key.
 
-On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. The visible tab polls its current
-reference every sixty seconds; a hidden tab does not. Never move a reader to a
-new head silently.
+While the stage shows a publication, a visible tab asks for a newer ready
+publication of its reference at once, then every sixty seconds, and again when
+the tab becomes visible; a hidden tab does not ask. A pull request alias asks
+its pull request. Any other address asks the branch of the shown publication.
+
+On a short address other than an agent branch alias, when a check finds a newer
+ready publication, the stage keeps the shown publication while the app reads
+the newer one, and then shows it in place in one step. A failed read keeps the
+shown publication without a message, and the next check tries again. The change
+replaces the address without `catalogueSnapshot`, keeps every other query key
+as written and adds no history entry. Reason: a newer publication can compare
+against another base commit and so lack the removed record that the snapshot
+names. Decision: a short address follows its reference rather than offering
+View latest, because its reader asked for the newest one.
+
+On a publication address, keep the current publication and complete selection
+mounted and offer **View latest**, which opens the newer publication's address
+as a new history entry. The app never moves it to a new head without that offer.
 
 ## Sharing
 
@@ -201,8 +225,12 @@ comparison-backed publication, Share may offer an API-validated screen and its
 single viewport/scheme view. Share requests `viewport=desktop` or
 `viewport=mobile` for a single viewport and no viewport for Both, which the
 operation does not support. The host copies the canonical app URL that the API
-returns unchanged. The recipient therefore opens the sender's viewport: a link
-without a viewport opens on Both, the default.
+returns unchanged, on every address. The recipient therefore opens the
+sender's viewport: a link without a viewport opens on Both, the default.
+On a short address, the copied link names the publication and the address bar
+names the reference. Decision: Share copies the pinned publication link rather
+than the short address, because the address bar already holds the short
+address and a shared link shows the recipient what the sender saw.
 
 Under the dark scheme, the package shows the light view of a screen that
 has no dark view. This doc calls that the light fallback. When the selected
@@ -212,8 +240,8 @@ Share still offers that screen. Its link names the light view with
 screen or requiring the sender to switch to the light scheme, because the
 viewer already shows that screen. The copied link and the sender's address
 differ only by transient panel state, working-state fields that Share does not
-carry and, for a light fallback, `scheme=light` in place of the sender's dark
-scheme.
+carry, the path and any `branch` key of a short address and, for a light
+fallback, `scheme=light` in place of the sender's dark scheme.
 
 For a current-only publication, `listScreens` and screen-specific
 `getShareLink` return `operation-unavailable`. Share must therefore omit the

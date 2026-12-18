@@ -158,13 +158,8 @@ test("a reference showing its build keeps the reference's own name", () => {
 
 test("an entry that nothing names yet leaves its trigger to the placeholder", () => {
   // The standalone address names no reference: nothing names one while its
-  // entry resolves, while it redirects to the publication it found, or while
-  // the build it found is read.
-  for (const entry of [
-    { kind: "loading" as const },
-    { kind: "redirect" as const, publicationId: "p1" },
-  ])
-    assert.equal(chromeSubject({ entry }).label, undefined, entry.kind);
+  // entry resolves, or while the build it found is read.
+  assert.equal(chromeSubject({ entry: { kind: "loading" } }).label, undefined);
   assert.equal(
     chromeSubject({
       entry: { kind: "build", buildId: "b1", route: false },
@@ -182,7 +177,7 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
   );
   assert.equal(
     chromeSubject({
-      entry: { kind: "redirect", publicationId: "p1" },
+      entry: { kind: "loading" },
       publicationRef: { kind: "pull-request", number: 4 },
     }).label,
     "#4",

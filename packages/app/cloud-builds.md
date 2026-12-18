@@ -28,9 +28,11 @@ failed newest publication and the publishing card. While the plan refuses
 publishing, `stage-view-decision.ts` gives an open pull request of the
 project's repository the Team card a branch gets, under the workspace-role
 rule; the pull request waiting card shows only while the plan allows
-publishing. `entry.ts` reads an alias's reference row once. It redirects to the
-row's `latestPublicationId` when it has one. Otherwise it gives the same row, or
-none, to the stage order above. A pull request alias takes its row from the list
+publishing. `entry.ts` reads an alias's reference row once. When the row has a
+`latestPublicationId`, the alias shows that publication at its own address, as
+[Entry and resolution](../../docs/protocol/cloud/viewer-address-state.md#entry-and-resolution)
+defines. Otherwise `entry.ts` gives the same row, or none, to the stage order
+above. A pull request alias takes its row from the list
 the route already read for the chrome, waiting for that read through
 `data/use-settled.ts`, also when that list holds no row for it. A branch alias
 reads its row through `readReferenceRow` in `data/publications.ts`, which stops

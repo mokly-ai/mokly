@@ -214,7 +214,7 @@ export function stageView(input: {
     if (failure) return unreadableWorkspace(failure, actions);
     return buildStageView({ watch: input.build, project, role, actions });
   }
-  if (entry.kind === "loading" || entry.kind === "redirect") {
+  if (entry.kind === "loading") {
     return {
       status: "loading",
       message: <StageWait label="Loading publication" />,

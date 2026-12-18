@@ -23,3 +23,8 @@ export function fixtureIndex(): object {
 export function fixtureDetail(path: string): unknown {
   return member(member(fixture("entry-details.json"), "current"), path);
 }
+
+/** The historical file of one removed record, by its snapshot identity. */
+export function fixtureRemovedDetail(snapshotId: string): unknown {
+  return member(member(fixture("entry-details.json"), "removed"), snapshotId);
+}

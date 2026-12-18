@@ -152,12 +152,13 @@ successful return stays in confirming or delayed confirmation until a billing
 read reports Team; it never falls through to a second Upgrade offer while the
 webhook catches up.
 
-Branch and pull-request aliases resolve publications through the viewer. Every
-matched route above is registered and terminal. The unmatched-address route
-and the reserved `/_sitemap` route render the same recovery screen with no
-framework copy, raw URL or sitemap link and read no product data. It shows one
-recovery action to `/dashboard`; the dashboard resolver then chooses an
-authorized project or onboarding.
+Branch and pull-request aliases and the project's own address show the
+newest ready publication of their reference through the viewer and keep their
+address. Every matched route above is registered and terminal. The
+unmatched-address route and the reserved `/_sitemap` route render the same
+recovery screen with no framework copy, raw URL or sitemap link and read no
+product data. It shows one recovery action to `/dashboard`; the dashboard
+resolver then chooses an authorized project or onboarding.
 
 `/dashboard` reads the reader's workspaces and projects and replaces itself with
 the terminal destination; it never renders a product page of its own. The

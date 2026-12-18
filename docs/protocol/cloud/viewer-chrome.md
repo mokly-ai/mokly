@@ -177,9 +177,9 @@ The cloud read operations, ordering and share validation are defined in
 Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number, title, author and a link to GitHub, read from the
-publication's own `pullRequest` rather than from the address: the check link and
-every resolved alias name a publication and no reference, so only the
-publication can say which review produced it. An alias with nothing published
+publication's own `pullRequest` rather than from the address: the check link
+names a publication and no reference, so only the publication can say which
+review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The publication's
 head SHA stays secondary to the branch or pull request that produced it.

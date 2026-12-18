@@ -127,11 +127,11 @@ already names the read. `product/viewer/standalone/project-loading` is the
 route's project read: its heading names the read for screen readers, its
 card's title is a bar, and its bar draws its controls in their waiting forms.
 `product/viewer/standalone/publication-loading` is the read of a
-publication's address, which every alias and the project's own address open
-once they resolve: the address names no reference, so the reference trigger
-is a placeholder in its own frame beside Loading, and the heading names the
-project alone. The `loading` variant of `product/viewer/standalone` is a
-branch alias's own read, which names its branch.
+publication's address or of the project's own address: neither address names
+a reference, so the reference trigger is a placeholder in its own frame beside
+Loading, and the heading names the project alone. The `loading` variant of
+`product/viewer/standalone` is a branch alias's own read, which keeps naming
+its branch while it resolves.
 `product/viewer/standalone/plan-loading` is the workspace read that decides
 the Team card. `product/viewer/standalone/uploading` is a publication that CI
 still uploads.
@@ -145,10 +145,10 @@ failed publication; a failed attempt over an earlier ready publication opens
 that publication instead, because a catalogue the reader can read beats an old
 failure.
 
-When a newer publication arrives on the reference the reader is inside, the
-chrome offers View latest beside the publication it is already showing and
-moves nobody; `product/viewer/standalone/latest` draws that offer as a screen beside
-`product/viewer/standalone`.
+When the reader is at a publication address and a newer publication arrives on
+its branch, the chrome offers View latest beside the publication it is already
+showing and moves nobody; `product/viewer/standalone/latest` draws that offer as
+a screen beside `product/viewer/standalone`.
 
 A ready publication is still behind its own host's credential, so the stage has
 three more cards before a catalogue mounts: the exchange in flight, the refusal

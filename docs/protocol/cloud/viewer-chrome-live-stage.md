@@ -27,11 +27,9 @@ the stage and the publication pill show on an agent branch.
   notice socket is down or live screens are absent. Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
-  and offer **View latest**, as
-  [Viewer address state](./viewer-address-state.md#panels-settings-and-history)
-  says. **View latest** resolves the stage again at the branch address and
-  keeps the selection. A card switches when a publication is ready. Live
-  screens replace the current stage as soon as they are ready.
+  and offer **View latest**. **View latest** resolves the stage again at the
+  branch address and keeps the selection. A card switches when a publication
+  is ready. Live screens replace the current stage as soon as they are ready.
 - A failed background read keeps the last good stage and its notice
   subscription. While the tab is visible, retry after one second and double
   the delay after each failure, up to 60 seconds. A failed first branch read

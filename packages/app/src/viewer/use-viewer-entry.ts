@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
-import type { PullRequest } from "../api/types";
+import type { Publication, PullRequest } from "../api/types";
 import { getAgentBranch } from "../data/agent-branches";
 import { grantedDiscovery } from "../data/agent-discovery";
 import type { DiscoveryAnswer } from "../data/agent-discovery";
@@ -67,11 +67,14 @@ function addressKey(
 /**
  * Resolve one viewer address with the API's reads. `discovery` is what the
  * page's configuration answer says of agent discovery: a branch address waits
- * while it is pending, because an agent branch keeps its address and an
- * ordinary branch leaves it for its publication, and every other address
+ * while it is pending, because an agent branch shows its own stage and an
+ * ordinary branch shows its newest ready publication, and every other address
  * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
  * listing the same rows again.
+ *
+ * A settled publication at a short address accepts a newer publication from
+ * the reference check. A resolution in progress owns the entry until it settles.
  */
 export function useViewerEntry(
   address: ViewerAddress,
@@ -81,6 +84,7 @@ export function useViewerEntry(
   entry: ViewerEntry;
   reload: () => void;
   onLatest?: () => void;
+  showNewer?: (publication: Publication) => void;
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
@@ -91,13 +95,21 @@ export function useViewerEntry(
     key,
     !(namesBranch(address) && discovery.kind === "pending"),
   );
-  const { reload: reloadEntry } = resource;
+  const { state, reload: reloadEntry, set } = resource;
   const first: ViewerEntry =
-    resource.state.status === "loading"
+    state.status === "loading"
       ? { kind: "loading" }
-      : resource.state.status === "error"
-        ? { kind: "error", error: resource.state.error }
-        : resource.state.value;
+      : state.status === "error"
+        ? { kind: "error", error: state.error }
+        : state.value;
+  const showNewer =
+    address.publicationId === undefined &&
+    address.buildId === undefined &&
+    state.status === "ready" &&
+    !state.refreshing &&
+    state.value.kind === "publication"
+      ? (publication: Publication) => set({ kind: "publication", publication })
+      : undefined;
   const { entry, refresh, onLatest } = useAgentStage(
     first.kind === "agent-branch" ? first : undefined,
     projectId,
@@ -145,5 +157,10 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
-  return { entry: entry ?? first, reload, onLatest };
+  return {
+    entry: entry ?? first,
+    reload,
+    onLatest,
+    showNewer,
+  };
 }

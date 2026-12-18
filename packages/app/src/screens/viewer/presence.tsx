@@ -80,7 +80,7 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
   const agentBranch = kind === "agent-branch" ? entry.branch.name : undefined;
   const { screen, viewport, scheme } = input.address.state.selection;
   return useMemo(() => {
-    if (kind === "loading" || kind === "redirect") return undefined;
+    if (kind === "loading") return undefined;
     if (!publication) return { publication: undefined, location: null };
     return {
       publication: publication.id,
