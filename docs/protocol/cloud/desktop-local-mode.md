@@ -7,7 +7,8 @@ This is the local mode sub-contract of
 reader adds, their checkouts, the host of each checkout, and the local viewer.
 [Agent sessions: local](./agent-sessions-local.md) owns the sessions of a
 checkout. [Desktop bundle](./desktop-bundle.md#local-mode) owns the bridge and
-the page policy.
+the page policy. [Start and add](./desktop-local-start.md) owns the start of the
+app, the first run and the steps of an add.
 
 ## Repositories
 
@@ -61,9 +62,12 @@ folder, marks the current one, and offers **Add repository**. On the compact
 bar, **More** holds a repository row in place of the project row, and the row
 opens Repositories.
 
-With no repository, a signed-out app opens on the account panel, titled "Add a
-repository", with **Choose folder** and **Sign in**. A signed-in app with no
-repository opens on Projects, whose footer offers **Add repository**.
+The row of the current repository says Current. The row of another repository
+opens the checkout of that repository that the window showed last, or else its
+main worktree. A repository with no checkout has a row that opens nothing.
+Signed in, **More** holds the repository row and the account rows. Signed out,
+it holds the repository row and **Sign in**. While the session read runs, and
+after it fails, **More** holds the repository row only.
 
 ## Checkouts
 
@@ -140,17 +144,44 @@ out. The pill names the checkout's branch with the Local mark, or with
 Starting or Stopped while its screens are not live. It shows no short SHA. The
 bar has no History, no Share, no + of New branch and no check, because a
 checkout has no publication and its sessions start on the Agent tab. The
-compact bar keeps the pill and **More**.
+compact bar keeps the pill and **More**. While the session read runs, the bar
+ends with the waiting form of the avatar. After the session read fails, the bar
+shows no identity.
+
+The pill says "Local" with the Local mark while serve is ready. It says Starting
+while the host starts or is stopped, or while serve starts or is stopped. It
+says Stopped with the failed state's mark after the host or serve fails. It says
+Stopped with the none state's mark in the three CLI states. The pill names the
+branch of the running host, else the branch of the checkout, else the last
+segment of the checkout's folder.
 
 While the screens are not live, the stage shows the card of the host's state
 under the same bar. [Viewer host](./viewer-host.md#local-screens) gives the
-source of the screens and their Changes.
+source of the screens and their Changes. The stage shows "Starting Mokly"
+wherever the pill says Starting. A card's action shows a wait while it runs.
+
+Each **Sign in** of local mode opens the approval page in the browser at once,
+as **Continue in browser** of [Desktop sign-in](./desktop-sign-in.md#flow) does.
+Its return is the current address. While the window keeps a sign-in, a press
+keeps it, opens its approval page again and makes the current address its
+return. The window stays on its screen.
 
 ## The Switcher
 
-The checkout pill opens the switcher. Its Local group lists each checkout of
-the repository with its branch, Live or Stopped, and its folder. A Stopped row
-opens its checkout, which starts its host.
+The checkout pill opens the switcher. Its Local group lists each checkout of the
+repository with its branch, Live, Starting or Stopped, and its folder. A row
+says the pill's word for its host, with Live in place of the pill's Local. Only
+the current checkout's row says Starting for a stopped host. The row of another
+checkout says Stopped while its host is stopped. A Stopped row opens its
+checkout, which starts its host. Decision: a row says Starting too, so that it
+agrees with the pill. Two words were rejected, because a host that starts has no
+true word among Live and Stopped.
+
+A row with no branch shows its folder's last segment instead. A row shows the
+home folder as `~`. The current checkout's row says Current and leads nowhere. A
+plain Enter on it closes the switcher, as
+[Search and keys](./viewer-chrome-switcher.md#search-and-keys) says. The
+search "Find a branch or checkout" filters every row.
 
 The app matches a checkout to a project that the reader can read when the
 checkout's `origin` remote names the project's repository, by the rules of
@@ -164,7 +195,15 @@ the reader's project list. In their place it shows:
   **Sign in**,
 - while the app cannot reach Mokly, "You’re offline" with **Try again**,
 - with no matched project, "Create a project to publish this repository’s
-  branches." with **Create project**, which opens the create-project step.
+  branches." with **Create project**, which opens the create-project step,
+- when Mokly answers the read of the session or of the projects with a
+  failure, the cloud switcher's failure, "Branches couldn’t load", with the
+  request reference and **Try again**, which repeats the read that failed.
+
+While the app reads the session or the matching project, the switcher shows the
+waiting groups of the cloud switcher below the Local group. **Create project**
+opens the create-project step of the reader's first workspace. With no
+workspace, it opens the create-workspace step.
 
 The app cannot reach Mokly when its own read of the Mokly API gets no
 response. The shell watches no network and sends no probe. Decision: the

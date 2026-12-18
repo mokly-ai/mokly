@@ -21,34 +21,35 @@ origin. The site owns `/`, its declared first segments and built root files;
 those values, app static first segments and policy names are reserved against
 workspace slugs. See [Marketing site](./marketing-site.md).
 
-| Route                                                     | Purpose / next action                                                                                                              |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                                                                    |
-| `/auth/email`                                             | Magic link sent; resend or change address                                                                                          |
-| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                                                                |
-| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                                                              |
-| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                                                                      |
-| `/oauth/authorize`                                        | Approve a known client, such as the CLI or the desktop app, for the signed-in account                                              |
-| `/oauth/code`                                             | Show a one-use code to paste into a CLI on another computer                                                                        |
-| `/auth/desktop/callback`                                  | Exchange the desktop app's code in the app; restore the stored destination                                                         |
-| `/dashboard`                                              | Last opened project; otherwise continue onboarding                                                                                 |
-| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                                                                 |
-| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                                                                    |
-| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                                                                            |
-| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                                                                         |
-| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                                                                  |
-| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                                                                       |
-| `/:workspace/:project/setup`                              | Project created; configure publishing                                                                                              |
-| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                                                                   |
-| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                                                                   |
-| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                                                                       |
-| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                                                       |
-| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                                                            |
-| `/local/:checkoutId`                                      | A checkout's local screens in the desktop app; reads no session; see [Viewer address state](./viewer-address-state.md#local-route) |
-| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                                                 |
-| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                                                      |
-| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                                               |
-| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                                                                      |
+| Route                                                     | Purpose / next action                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                                                                                      |
+| `/auth/email`                                             | Magic link sent; resend or change address                                                                                                            |
+| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                                                                                  |
+| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                                                                                |
+| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                                                                                        |
+| `/oauth/authorize`                                        | Approve a known client, such as the CLI or the desktop app, for the signed-in account                                                                |
+| `/oauth/code`                                             | Show a one-use code to paste into a CLI on another computer                                                                                          |
+| `/auth/desktop/callback`                                  | Exchange the desktop app's code in the app; restore the stored destination                                                                           |
+| `/dashboard`                                              | Last opened project; otherwise continue onboarding; in the desktop app, see [Desktop local mode](./desktop-local-start.md#opening-the-app)           |
+| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                                                                                   |
+| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                                                                                      |
+| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                                                                                              |
+| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                                                                                           |
+| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                                                                                    |
+| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                                                                                         |
+| `/:workspace/:project/setup`                              | Project created; configure publishing                                                                                                                |
+| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                                                                                     |
+| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                                                                                     |
+| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                                                                                         |
+| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                                                                         |
+| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                                                                              |
+| `/local`                                                  | The first run and the steps of an add in the desktop app; see [Desktop local mode](./desktop-local-start.md#opening-the-app); not-found in a browser |
+| `/local/:checkoutId`                                      | A checkout's local screens in the desktop app; does not wait for the session read; see [Viewer address state](./viewer-address-state.md#local-route) |
+| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                                                                   |
+| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                                                                        |
+| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                                                                 |
+| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                                                                                        |
 
 Inside the desktop app, `/sign-in` and `/sign-up` show the entry screen of
 [Desktop sign-in](./desktop-sign-in.md#entry-screen), which opens the approval

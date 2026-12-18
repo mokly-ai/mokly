@@ -110,11 +110,11 @@ try {
   assert.ok(packaged.path.endsWith("/app.asar"), packaged.path);
   if (mac) assert.equal(packaged.arch, "arm64");
   const page = await electron.firstWindow();
-  const session = page.locator('[data-mkc-screen="app-session"]');
+  const firstRun = page.locator('[data-mkc-screen="local-first-run"]');
   await expect(
-    session.getByRole("button", { name: "Try again", exact: true }),
+    firstRun.getByRole("heading", { name: "Add a repository", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
-  assert.equal(page.url(), "mokly-app://desktop/dashboard");
+  assert.equal(page.url(), "mokly-app://desktop/local");
   await page.screenshot({
     path: resolve(evidence, `packaged-smoke-${process.platform}.png`),
   });
@@ -123,7 +123,7 @@ try {
     artifact,
     ...packaged,
     url: page.url(),
-    recovery: "Try again",
+    recovery: "first run",
     network: "unreachable proxy",
     windowControlsOverlay: overlay,
     ...(mac ? { windowCapture: await captureMacWindow(electron, page) } : {}),

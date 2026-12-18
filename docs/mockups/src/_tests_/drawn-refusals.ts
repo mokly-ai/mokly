@@ -5,6 +5,7 @@
  */
 
 import { copyRefused } from "../fixtures/api-keys";
+import { localCopy } from "../fixtures/local-mode";
 import {
   billing,
   causes,
@@ -189,5 +190,22 @@ export const refusals: readonly DrawnRefusal[] = [
     cause: causes.buildsUnavailable,
     back: "Publish this pull request",
     reference: true,
+  },
+  // The desktop app could not save the added repository. The app's own bridge
+  // answered, not Mokly, so there is no reference; Open adds it again.
+  {
+    id: "product/viewer/standalone/local/first-run/folder/add-refused",
+    cause: localCopy.firstRun.addRefused,
+    back: localCopy.firstRun.open,
+    reference: false,
+  },
+  // The checkout does not track the Config path that Open sent. The field
+  // says the cause, so nothing stands above Open, which keeps its own label:
+  // the same path would be refused again. The app's own bridge answered, so
+  // there is no reference.
+  {
+    id: "product/viewer/standalone/local/first-run/folder/untracked-path",
+    back: localCopy.firstRun.open,
+    reference: false,
   },
 ];

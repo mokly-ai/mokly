@@ -187,6 +187,9 @@ export const sentences: Partial<
   // its one choice.
   "product/settings/signed-in-apps/desktop": ["This app"],
   "product/settings/signed-in-apps/revoke/menu": ["Revoke"],
+  // The local switcher's rows hold only the checkouts' and the project's
+  // data, so its search, which finds a branch or a checkout, is its subject.
+  "product/viewer/standalone/local/switcher": ["Find a branch or checkout"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */

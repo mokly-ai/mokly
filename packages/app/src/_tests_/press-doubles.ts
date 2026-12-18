@@ -31,10 +31,14 @@ export interface DrawnButton {
   onPress?: () => void;
 }
 
-/** The buttons, route pushes, and workspace slot renders since `forget()`. */
+/**
+ * The buttons, route pushes and replacements, and workspace slot renders
+ * since `forget()`.
+ */
 export const seen = {
   buttons: [] as DrawnButton[],
   pushed: [] as string[],
+  replaced: [] as string[],
   slots: 0,
 };
 
@@ -42,6 +46,7 @@ export const seen = {
 export function forget(): void {
   seen.buttons.length = 0;
   seen.pushed.length = 0;
+  seen.replaced.length = 0;
   seen.slots = 0;
 }
 
@@ -66,9 +71,15 @@ export function Button(props: {
   return null;
 }
 
-/** Expo Router's hook, reduced to the one operation `follow()` uses. */
-export function useRouter(): { push: (href: string) => void } {
-  return { push: (href) => void seen.pushed.push(href) };
+/** Expo Router's hook, reduced to the operations that screens use. */
+export function useRouter(): {
+  push: (href: string) => void;
+  replace: (href: string) => void;
+} {
+  return {
+    push: (href) => void seen.pushed.push(href),
+    replace: (href) => void seen.replaced.push(href),
+  };
 }
 
 /** A child route the layout permits the router to render. */

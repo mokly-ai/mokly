@@ -102,6 +102,14 @@
 .fo-selector-note {
   margin: 0;
 }
+/* A found path is one word as long as its folders. A flex item does not
+   shrink below its content, so a long path would draw its chip past the
+   card's edge; allowed to shrink, the chip takes the card's width and its
+   label breaks inside it. */
+.fo-account-selector .review-inline > * {
+  min-width: 0;
+  max-width: 100%;
+}
 /* The field an open list hangs from: the list is placed beneath the field
    rather than beneath the line that follows it. */
 .fo-selector-anchor {

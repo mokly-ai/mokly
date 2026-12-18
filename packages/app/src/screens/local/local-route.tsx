@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -10,8 +9,10 @@ import {
 import type {
   DesktopLocalBridge,
   LocalCheckout,
+  LocalRepositories,
+  LocalRepository,
 } from "../../../../desktop/src/local-bridge";
-import { useDocumentTitle } from "../../layout/document-title";
+import { localRoot } from "../../local/add-history";
 import { readLocalBridge } from "../../local/bridge";
 import { localStore } from "../../local/store";
 import {
@@ -21,30 +22,35 @@ import {
 } from "../../navigation/address";
 import { localCheckoutId, localPath } from "../../navigation/local-path";
 import { readQuery } from "../../navigation/query";
-import { usePreviewScheme, useReaderScheme } from "../../theme/scheme";
-import type { ViewerSelection } from "../../viewer/host";
-import { PlaceholderViewer } from "../../viewer/placeholder";
+import { usePreviewScheme } from "../../theme/scheme";
 import {
   localPanels,
   readViewerState,
   viewerHref,
 } from "../../viewer/selection";
 import { NotFoundScreen } from "../app/not-found-screen";
-import { ViewerBody, ViewerMain } from "../viewer/body";
 
-import { LocalStage } from "./local-stage";
-import type { LocalViewerProps } from "./local-stage";
+import { LocalIndex } from "./local-index";
+import { LocalViewerScreen } from "./local-viewer-screen";
+import { LocalWait } from "./local-wait";
 
+/**
+ * Local mode's routes, which only the desktop app's bridge opens: `/local`
+ * exactly for the first run and the steps of an add, and
+ * `/local/{checkoutId}` for one checkout. Every other local address, and every
+ * local address in a browser, is not found.
+ */
 export function LocalRoute() {
-  const checkoutId = localCheckoutId(useAddressPathname());
+  const pathname = useAddressPathname();
+  const checkoutId = localCheckoutId(pathname);
   const local = readLocalBridge();
-  if (checkoutId === null || local.status === "unavailable")
-    return <NotFoundScreen />;
+  if (local.status === "unavailable") return <NotFoundScreen />;
+  if (pathname === localRoot) return <LocalIndex bridge={local.bridge} />;
+  if (checkoutId === null) return <NotFoundScreen />;
   return <LocalAddress bridge={local.bridge} checkoutId={checkoutId} />;
 }
 
 const beforeRead = () => undefined;
-const viewerScreen = "folio-root fo-viewer-screen";
 
 function LocalAddress({
   bridge,
@@ -63,7 +69,7 @@ function LocalAddress({
     void store.refresh();
   }, [store, checkoutId]);
 
-  const theme = useReaderScheme();
+  const pathname = useAddressPathname();
   const scheme = usePreviewScheme();
   const search = useAddressSearch();
   const defaults = useMemo(() => ({ scheme, publication: false }), [scheme]);
@@ -71,71 +77,53 @@ function LocalAddress({
     () => readViewerState(readQuery(search), defaults, localPanels),
     [search, defaults],
   );
-  const change = useCallback(
-    (selection: ViewerSelection) => {
-      writeAddress(
-        viewerHref(
-          localPath(checkoutId),
-          { ...state, selection },
-          defaults,
-          localPanels,
-          search,
-        ),
-        true,
-      );
-    },
-    [checkoutId, state, defaults, search],
-  );
   const repository = snapshot?.repositories.find((item) =>
     item.checkouts.some((checkout) => checkout.id === checkoutId),
   );
   const checkout = repository?.checkouts.find((item) => item.id === checkoutId);
   useEffect(() => {
-    if (checkout && corrected) change(state.selection);
-  }, [checkout, corrected, change, state]);
-
-  const viewer = {
-    theme,
-    selection: state.selection,
-    onSelectionChange: change,
-  };
-  if (!snapshot)
-    return (
-      <div className={viewerScreen}>
-        <ViewerMain beneath={false}>
-          <PlaceholderViewer {...viewer} status="loading" />
-        </ViewerMain>
-      </div>
+    if (!checkout || !corrected) return;
+    writeAddress(
+      viewerHref(localPath(checkoutId), state, defaults, localPanels, search),
+      true,
     );
+  }, [checkout, corrected, checkoutId, state, defaults, search]);
+  if (!snapshot) return <LocalWait />;
   if (!repository || !checkout) return <NotFoundScreen />;
   return (
     <OpenCheckout
       key={checkoutId}
       bridge={bridge}
-      repositoryName={repository.name}
+      snapshot={snapshot}
+      repository={repository}
       checkout={checkout}
-      viewer={viewer}
+      address={{ pathname, search, state, defaults }}
     />
   );
 }
 
+/**
+ * Open a checkout's host once for this mount, and show the checkout, or not
+ * found when the bridge no longer knows it.
+ */
 function OpenCheckout({
   bridge,
-  repositoryName,
+  snapshot,
+  repository,
   checkout,
-  viewer,
+  address,
 }: {
   bridge: DesktopLocalBridge;
-  repositoryName: string;
+  snapshot: LocalRepositories;
+  repository: LocalRepository;
   checkout: LocalCheckout;
-  viewer: LocalViewerProps;
+  address: Parameters<typeof LocalViewerScreen>[0]["address"];
 }) {
   const pending = useRef<ReturnType<DesktopLocalBridge["open"]> | undefined>(
     undefined,
   );
   const [missing, setMissing] = useState(false);
-  const { id, host } = checkout;
-  useDocumentTitle(missing ? undefined : repositoryName);
+  const { id } = checkout;
   useEffect(() => {
     // React may restart the effect while this mount still owns its open call.
     const opened = (pending.current ??= bridge.open(id));
@@ -150,12 +138,12 @@ function OpenCheckout({
 
   if (missing) return <NotFoundScreen />;
   return (
-    <div className={viewerScreen}>
-      <ViewerBody
-        beneath={false}
-        heading={repositoryName}
-        stage={<LocalStage host={host} viewer={viewer} />}
-      />
-    </div>
+    <LocalViewerScreen
+      bridge={bridge}
+      snapshot={snapshot}
+      repository={repository}
+      checkout={checkout}
+      address={address}
+    />
   );
 }

@@ -180,8 +180,12 @@ uses the IPC channel `desktop-local:{method}`, such as
   `invalid-arguments`.
 - `addRepository(folder, configPath)` gives `added` with the repository, the
   origin of each checkout included, and the ID of the chosen folder's
-  checkout, or `configuration-missing` with the current configurations. It can
-  also give `not-repository` or `invalid-arguments`.
+  checkout. For a repository that the store already keeps, it uses the saved
+  configuration path and checks no configuration, because a worktree of an
+  older branch can lack that file. For a new repository, it gives
+  `configuration-missing` with the current configurations when the folder
+  lacks `configPath`. It can also give `not-repository` or
+  `invalid-arguments`.
 - `open(checkoutId)` shares a start in progress. It gives the state of a host
   whose process runs and whose stop has not begun. In every other case, it
   waits for the old process to close, checks the CLI again and starts the

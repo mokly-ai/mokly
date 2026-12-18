@@ -21,12 +21,21 @@ export const repositories = [
   { name: "firna-ui", folder: "~/code/firna-ui" },
 ] as const;
 
+/**
+ * A folder that is in no Git repository, such as an extracted archive of the
+ * repository, which the reader can pick in the folder dialog.
+ */
+export const outsideGitFolder = "~/Downloads/mokly-cloud-main";
+
 /** Where the app's New worktree keeps its worktrees, by repository. */
 const worktrees =
   "~/Library/Application Support/Mokly/worktrees/" + localRepository.name;
 
-/** Whether a checkout's hidden `mokly` host runs, or stopped while idle. */
-export type HostState = "running" | "stopped";
+/**
+ * Whether a checkout's hidden `mokly` host runs, starts, or stopped while
+ * idle.
+ */
+export type HostState = "running" | "starting" | "stopped";
 
 /** One checkout of the repository: a Git worktree with its branch. */
 export interface LocalCheckout {
@@ -46,7 +55,7 @@ export const checkouts = [
     id: "main",
     branch: "main",
     folder: localRepository.folder,
-    host: "stopped",
+    host: "starting",
   },
   {
     id: "sydney",
@@ -80,6 +89,15 @@ export const configurations = [
   "apps/site/mokly.config.json",
   "docs/mockups/mokly.config.json",
 ] as const;
+
+/**
+ * A Config path that the reader typed and the checkout does not track, and
+ * the one configuration that the checkout tracks, which the step then offers.
+ */
+export const untrackedConfiguration = {
+  typed: "apps/web/mokly.config.json",
+  found: [configurations[1]],
+} as const;
 
 /**
  * The worktree that New worktree makes from the shown checkout's branch. Its
@@ -149,6 +167,8 @@ export const localCopy = {
     offline: "You’re offline",
     noProject: "Create a project to publish this repository’s branches.",
     createProject: "Create project",
+    /** The cloud switcher's failure, when a read of Mokly gets a failure. */
+    failed: "Branches couldn’t load",
   },
   repositories: "Repositories",
   firstRun: {
@@ -159,9 +179,17 @@ export const localCopy = {
     open: "Open",
     another: "Choose another folder",
     none: "Add a Mokly configuration",
-    noneDetail: (repository: string) =>
-      "Add mokly.config.json to " + repository + ", then try again.",
+    noneDetail: (folder: string) =>
+      "Add mokly.config.json to Git in " + folder + ", then try again.",
     retry: "Try again",
+    /** The folder is in no Git repository. */
+    notRepository: "Choose a folder in a Git repository",
+    /** The app could not read the folder. */
+    unreadable: "Mokly couldn’t read this folder",
+    /** The cause above Open when the app could not save the repository. */
+    addRefused: "Mokly couldn’t add this repository.",
+    /** The field's error when the checkout does not track the sent path. */
+    untracked: "Choose a mokly.config.json that Git tracks in this checkout.",
   },
   agent: {
     subscription: agentName + " Max · cal@example.com",

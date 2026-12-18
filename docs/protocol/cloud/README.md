@@ -149,9 +149,11 @@ The private repository holds the other cloud protocol pages and their index
   mode; [bundle and origin](./desktop-bundle.md) owns the
   privileged scheme, the desktop origin, the renderer settings, the bridges and
   the window lifecycle, [sign-in](./desktop-sign-in.md) owns the window's entry
-  screen, the browser step, the scheme handoff and the tokens in the shell, and
+  screen, the browser step, the scheme handoff and the tokens in the shell,
   [local mode](./desktop-local-mode.md) owns the repositories, the checkouts,
-  their hosts and the local viewer.
+  their hosts and the local viewer, and its
+  [start and add](./desktop-local-start.md) owns the start of the app, the first
+  run and the steps of an add.
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
   [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane;

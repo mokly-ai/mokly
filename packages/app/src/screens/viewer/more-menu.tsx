@@ -1,20 +1,15 @@
 import { Popover } from "@firna/ui/popover";
 
 import { Icon } from "../../components/icons";
-import { useCompact } from "../../layout/viewport";
 import { AccountRows } from "../../viewer/account-menu";
 import type { AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement, MoreAction } from "../../viewer/bar";
 import { BarAction } from "../../viewer/chrome";
 import { ShareGlyph } from "../../viewer/glyphs";
-import { MenuBody, MenuList } from "../../viewer/menu-list";
+import { MenuList } from "../../viewer/menu-list";
 import type { MenuItem } from "../../viewer/menu-list";
-import {
-  MenuPopover,
-  menuPopover,
-  popoverBody,
-} from "../../viewer/menu-popover";
-import { ViewerPanel } from "../../viewer/panel";
+import { menuPopover } from "../../viewer/menu-popover";
+import { MoreMenuFrame, MoreSheetFrame } from "../../viewer/more-frame";
 import type { PanelId } from "../../viewer/selection";
 
 import type { SlotInput } from "./slots";
@@ -108,12 +103,8 @@ function firstRow(rows: readonly MenuItem[]): string {
 }
 
 /**
- * The compact bar's one menu of the actions that the placement gives More.
- * On a pointer viewport it opens as a non-modal popover under its trigger; on
- * a touch viewport the viewer screen opens `MoreSheet` instead, and the
- * trigger only reports it open. `reader` is who the account rows name. The
- * trigger keeps the `more` slot name, which the fallback-to-package handoff
- * and the focus return to More both read.
+ * The compact bar's one menu of the actions that the placement gives More,
+ * in the shared More frame. `reader` is who the account rows name.
  */
 export function MoreMenu({
   input,
@@ -122,47 +113,21 @@ export function MoreMenu({
   input: SlotInput;
   reader: AccountReader;
 }) {
-  const touch = useCompact();
   const rows = moreItems(input);
   return (
-    <MenuPopover
-      label="More"
-      open={input.moreOpen && !touch}
+    <MoreMenuFrame
+      open={input.moreOpen}
       another={input.menuOpen && !input.moreOpen}
       onOpenChange={input.onMoreOpen}
-      trigger={(control) => (
-        <BarAction
-          label="More"
-          testID="viewer-more"
-          open={input.moreOpen}
-          popup="menu"
-          chevron
-          onPress={() => input.onMoreOpen(!input.moreOpen)}
-          slot="more"
-          slotRef={input.refs.more}
-          buttonRef={control}
-        />
-      )}
+      slotRef={input.refs.more}
+      first={firstRow(rows)}
     >
-      {({ placement, firstRef }) => (
-        <MenuBody
-          first={firstRow(rows)}
-          firstRef={firstRef}
-          className="fo-canvas-menu-body"
-          style={popoverBody(placement)}
-        >
-          <MoreRows input={input} rows={rows} reader={reader} />
-        </MenuBody>
-      )}
-    </MenuPopover>
+      <MoreRows input={input} rows={rows} reader={reader} />
+    </MoreMenuFrame>
   );
 }
 
-/**
- * More on a touch viewport: the registered panel's bottom sheet, titled More,
- * with Close, over the inert viewer. It takes the document's `main` landmark
- * and `h1` exactly as a panel does, and each of its rows is a 44px target.
- */
+/** More on a touch viewport, in the shared sheet frame. */
 export function MoreSheet({
   input,
   reader,
@@ -172,14 +137,12 @@ export function MoreSheet({
 }) {
   const rows = moreItems(input);
   return (
-    <ViewerPanel id="more" title="More" onClose={() => input.onMoreOpen(false)}>
-      <MenuBody
-        first={firstRow(rows)}
-        className="fo-canvas-menu-body fo-canvas-menu-sheet"
-      >
-        <MoreRows input={input} rows={rows} reader={reader} />
-      </MenuBody>
-    </ViewerPanel>
+    <MoreSheetFrame
+      onClose={() => input.onMoreOpen(false)}
+      first={firstRow(rows)}
+    >
+      <MoreRows input={input} rows={rows} reader={reader} />
+    </MoreSheetFrame>
   );
 }
 

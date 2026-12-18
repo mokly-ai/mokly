@@ -4,17 +4,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, fireEvent, render } from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
-import { StrictMode, createElement } from "react";
+import { act, fireEvent } from "@testing-library/react";
 
 import type { HostState } from "../../../../../desktop/src/local-bridge";
-import { api } from "../../../api/client";
 import { checkoutId, localBridge } from "../../local/local-fixture";
-import { localServe, setPageAddress } from "../../viewer/local-serve-fixture";
-import { registerViewerModules } from "../../viewer/viewer-modules";
+import { localServe } from "../../viewer/local-serve-fixture";
+
+import { localPage, mountLocal } from "./local-page";
 
 const local = "/local/0123456789abcdef";
 const firstOrigin = "http://127.0.0.1:43127";
@@ -34,40 +30,10 @@ function page(
   pathname: string,
   bridge?: ReturnType<typeof localBridge>["bridge"],
 ) {
-  setPageAddress(t, `https://app.example.test${pathname}`);
-  window.moklyDesktop = bridge;
-  t.after(() => delete window.moklyDesktop);
-  const calls: string[] = [];
-  const apiDouble: Middleware = {
-    onRequest({ schemaPath }) {
-      calls.push(schemaPath);
-      assert.fail(`unexpected API request ${schemaPath}`);
-    },
-  };
-  api.use(apiDouble);
-  t.after(() => {
-    api.eject(apiDouble);
-    assert.deepEqual(calls, []);
-  });
-  const modules = registerViewerModules();
-  t.after(() => modules.deregister());
+  localPage(t, pathname, bridge);
 }
 
-async function mount(index = false) {
-  const { default: Route } = index
-    ? await import("../../../../app/local/index")
-    : await import("../../../../app/local/[...rest]");
-  const view = render(
-    createElement(StrictMode, {
-      children: createElement(SharedUiThemeProvider, {
-        theme: paletteUiTheme("light"),
-        children: createElement(Route),
-      }),
-    }),
-  );
-  await act(async () => undefined);
-  return view;
-}
+const mount = mountLocal;
 
 function assertNotFound(view: Awaited<ReturnType<typeof mount>>) {
   assert.equal(
@@ -81,8 +47,8 @@ test("the local catch-all shows not-found on the web", async (t) => {
   assertNotFound(await mount());
 });
 
-test("the bare local index shows not-found even in the desktop shell", async (t) => {
-  page(t, "/local", localBridge().bridge);
+test("the bare local index shows not-found on the web", async (t) => {
+  page(t, "/local");
   assertNotFound(await mount(true));
 });
 

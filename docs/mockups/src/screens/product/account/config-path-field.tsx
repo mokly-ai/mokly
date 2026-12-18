@@ -62,7 +62,8 @@ function Found({
  * when none was found. With several found, all of them are offered beneath
  * it. While the step reads its repositories, the field draws its waiting
  * form. While the project is created, the field and the offered paths are
- * disabled.
+ * disabled. An `error` says on the field why its path cannot open, and the
+ * paths found are then offered also when there is one.
  */
 export function ConfigPathField(
   props:
@@ -72,6 +73,7 @@ export function ConfigPathField(
         found: readonly string[];
         reading: boolean;
         disabled: boolean;
+        error?: string;
       },
 ) {
   const field = {
@@ -92,9 +94,11 @@ export function ConfigPathField(
       // A registered wrapper refuses an `undefined` prop, so a field whose
       // read has answered leaves the spinner out.
       {...(props.reading ? { reading: findingConfigPaths } : {})}
+      {...(props.error === undefined ? {} : { error: props.error })}
     />
   );
-  if (props.found.length < 2) return input;
+  const offered = props.error === undefined ? 2 : 1;
+  if (props.found.length < offered) return input;
   return (
     <div className="fo-account-selector">
       {input}

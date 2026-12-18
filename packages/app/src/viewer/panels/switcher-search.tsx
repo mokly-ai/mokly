@@ -45,6 +45,7 @@ export function SwitcherSearch({
   onFocusChange,
   onStep,
   onOpen,
+  label = searchLabel,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -54,6 +55,8 @@ export function SwitcherSearch({
   onFocusChange: (focused: boolean) => void;
   onStep: (step: RowStep) => void;
   onOpen: (tab: RowTab) => void;
+  /** What the search finds, when the switcher lists more than references. */
+  label?: string;
 }) {
   const compact = useCompact();
   const [field, setField] = useState<Focusable | null>(null);
@@ -76,8 +79,8 @@ export function SwitcherSearch({
         <InputFrame
           inputRef={setField}
           nativeID="publication-search"
-          accessibilityLabel={searchLabel}
-          placeholder={searchLabel}
+          accessibilityLabel={label}
+          placeholder={label}
           prefixIcon={icons.search}
           variant="plain"
           focusIndicator="none"

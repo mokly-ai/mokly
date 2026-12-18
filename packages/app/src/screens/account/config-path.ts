@@ -160,6 +160,15 @@ export function selectedConfigPath(state: ConfigPathState): string | undefined {
   return state.found?.find((path) => path === held);
 }
 
+/**
+ * The path that the field's text names. Text that is exactly one of the
+ * found paths names that path, so a path whose name starts or ends with a
+ * space keeps the space. Other text names itself without its outer spaces.
+ */
+export function heldConfigPath(text: string, found: readonly string[]): string {
+  return found.includes(text) ? text : text.trim();
+}
+
 /** Whether the chosen repository's read runs, so nothing may be sent yet. */
 export function readingConfigPaths(state: ConfigPathState): boolean {
   return state.repositoryId !== "" && state.found === undefined;

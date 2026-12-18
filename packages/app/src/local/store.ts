@@ -5,6 +5,8 @@ import type {
 } from "../../../desktop/src/local-bridge";
 import { createRequestSequence } from "../data/request-sequence";
 
+import type { AddStep } from "./add-flow";
+
 function withHostEvents(
   snapshot: LocalRepositories,
   events: ReadonlyMap<string, HostState>,
@@ -21,21 +23,37 @@ function withHostEvents(
   };
 }
 
-/** One store follows a bridge for the life of the app page. */
+/**
+ * One store follows a bridge for the life of the app page: the repositories
+ * with their hosts, and the steps of the add in progress, each by the key
+ * that the address of its history entry names.
+ */
 export function createLocalStore(bridge: DesktopLocalBridge) {
   let snapshot: LocalRepositories | undefined;
+  const steps = new Map<string, AddStep>();
   let watching = false;
   const listeners = new Set<() => void>();
   const events = new Map<string, HostState>();
   const reads = createRequestSequence();
 
+  function announce() {
+    for (const listener of listeners) listener();
+  }
+
   function publish(repositories: LocalRepositories) {
     snapshot = withHostEvents(repositories, events);
-    for (const listener of listeners) listener();
+    announce();
   }
 
   return {
     getSnapshot: () => snapshot,
+    /** The step that the history entry with `key` in its address shows. */
+    step: (key: string): AddStep | undefined => steps.get(key),
+    /** Keep or change what the history entry with `key` shows. */
+    setStep(key: string, step: AddStep) {
+      steps.set(key, step);
+      announce();
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
