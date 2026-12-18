@@ -7,16 +7,34 @@ use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::{Attribute, ExpandedName, QualName};
 use mokly_catalogue::html_driver::DriverSink;
-use mokly_catalogue::html_tokens::{Token, reserved_navigation_attribute};
+use mokly_catalogue::html_tokens::{StartTag, Token, reserved_navigation_attribute};
 use mokly_catalogue::template_types::ignore_attribute_allowed;
 
+use crate::attribute_handles;
 use crate::html_arena::{Arena, Handle};
 use crate::tree::{self, Element, Node};
 
-impl DriverSink for Arena {
+impl DriverSink for Arena<'_> {
     fn before_token(&self, token: &Token) {
         if let Token::StartTag(tag) = token {
             self.start_tag(&tag.name, tag.span.start);
+        }
+    }
+
+    fn prepare_attributes(&self, tag: &StartTag, attributes: &mut [Attribute]) {
+        let Some(rendered) = &self.rendered else {
+            return;
+        };
+        for attribute in attributes {
+            if let Some(source) = tag.attributes.get(attribute.name.local.as_bytes())
+                && let Some(value) = attribute_handles::mark(
+                    &rendered.body.handles,
+                    &attribute.value,
+                    source.source_offset(0),
+                )
+            {
+                attribute.value = value.into();
+            }
         }
     }
 
@@ -25,10 +43,13 @@ impl DriverSink for Arena {
     }
 }
 
-impl TreeSink for Arena {
+impl TreeSink for Arena<'_> {
     type Handle = Handle;
     type Output = Vec<Node>;
-    type ElemName<'a> = ExpandedName<'a>;
+    type ElemName<'a>
+        = ExpandedName<'a>
+    where
+        Self: 'a;
 
     fn finish(self) -> Self::Output {
         self.output()
@@ -148,7 +169,7 @@ impl TreeSink for Arena {
     }
 }
 
-impl Arena {
+impl Arena<'_> {
     fn child(&self, child: NodeOrText<Handle>) -> Handle {
         match child {
             NodeOrText::AppendNode(node) => node,

@@ -4,10 +4,11 @@ use mokly_catalogue::html_driver::{TokenObserver, drive, drive_with_observer};
 use mokly_catalogue::html_input::{HtmlInput, HtmlShape};
 use mokly_model::catalogue::SourceLocation;
 
+use crate::html_arena::{Arena, RenderedSource};
+use crate::tree::{self, Attribute, Node};
+use crate::{attribute_handles, serialize};
+
 use super::locator::Locator;
-use crate::html_arena::Arena;
-use crate::serialize;
-use crate::tree::{self, Node};
 
 /// Parse authored or delivered HTML with the shared driver.
 pub(crate) fn parse(input: HtmlInput<'_>, observer: Option<&dyn TokenObserver>) -> Vec<Node> {
@@ -47,6 +48,20 @@ fn run(
         base_column,
         observer,
     );
+    repair(nodes, shape, authored, path)
+}
+
+pub(crate) fn rendered(
+    shape: HtmlShape,
+    source: RenderedSource<'_>,
+    observer: Option<&dyn TokenObserver>,
+) -> Vec<Node> {
+    let text = &source.body.text;
+    let nodes = drive_arena(text, shape, Arena::rendered(source), observer);
+    repair(nodes, shape, true, None)
+}
+
+fn repair(nodes: Vec<Node>, shape: HtmlShape, authored: bool, path: Option<&str>) -> Vec<Node> {
     if !contains_plaintext(&nodes) {
         return nodes;
     }
@@ -71,6 +86,15 @@ fn run_once(
         Some(path) => Arena::located(Locator::new(source, path, base_line, base_column)),
         None => Arena::new(authored),
     };
+    drive_arena(source, shape, arena, observer)
+}
+
+fn drive_arena(
+    source: &str,
+    shape: HtmlShape,
+    arena: Arena<'_>,
+    observer: Option<&dyn TokenObserver>,
+) -> Vec<Node> {
     let nodes = match observer {
         Some(observer) => drive_with_observer(source, shape, arena, observer),
         None => drive(source, shape, arena),
@@ -96,14 +120,29 @@ fn contains_plaintext(nodes: &[Node]) -> bool {
     })
 }
 
-fn positions_before_plaintext(nodes: &[Node]) -> Vec<(Option<SourceLocation>, Option<String>)> {
+struct Annotations {
+    source: Option<SourceLocation>,
+    origin: Option<String>,
+    handles: Vec<Attribute>,
+}
+
+fn positions_before_plaintext(nodes: &[Node]) -> Vec<Annotations> {
     let mut positions = Vec::new();
     for node in tree::walk(nodes) {
         let Node::Element(element) = node else {
             continue;
         };
         let plaintext = element.is_html() && element.name == "plaintext";
-        positions.push((element.source.clone(), element.origin.clone()));
+        positions.push(Annotations {
+            source: element.source.clone(),
+            origin: element.origin.clone(),
+            handles: element
+                .attributes
+                .iter()
+                .filter(|attribute| attribute_handles::is_marked(&attribute.value))
+                .cloned()
+                .collect(),
+        });
         if plaintext {
             break;
         }
@@ -111,14 +150,17 @@ fn positions_before_plaintext(nodes: &[Node]) -> Vec<(Option<SourceLocation>, Op
     positions
 }
 
-fn copy_positions(nodes: &mut [Node], positions: &[(Option<SourceLocation>, Option<String>)]) {
+fn copy_positions(nodes: &mut [Node], positions: &[Annotations]) {
     let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
     let mut index = 0;
     while let Some(node) = pending.pop() {
         if let Node::Element(element) = node {
-            if let Some((source, origin)) = positions.get(index) {
-                element.source = source.clone();
-                element.origin = origin.clone();
+            if let Some(annotations) = positions.get(index) {
+                element.source = annotations.source.clone();
+                element.origin = annotations.origin.clone();
+                for attribute in &annotations.handles {
+                    element.set(&attribute.name, attribute.value.clone());
+                }
             }
             let stop = element.is_html() && element.name == "plaintext";
             index += 1;

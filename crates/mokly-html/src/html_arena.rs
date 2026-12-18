@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 
 use html5ever::{QualName, local_name, ns};
+use mokly_catalogue::template_render::RenderedBody;
 use mokly_model::catalogue::SourceLocation;
 
 use crate::pipeline::locator::Locator;
@@ -22,26 +23,35 @@ pub(crate) struct Entry {
     pub(crate) integration: bool,
 }
 
-pub(crate) struct Arena {
+pub(crate) struct Arena<'a> {
     pub(crate) entries: RefCell<Vec<Entry>>,
     active_source: RefCell<Option<ActiveSource>>,
     authored: bool,
     locator: Option<Locator>,
+    pub(crate) rendered: Option<RenderedSource<'a>>,
+}
+
+pub(crate) struct RenderedSource<'a> {
+    pub(crate) body: &'a RenderedBody,
+    pub(crate) locate: &'a dyn Fn(usize) -> SourceLocation,
+    pub(crate) name: &'a str,
 }
 
 struct ActiveSource {
     name: String,
     source: SourceLocation,
+    origin: String,
     candidates: Vec<Handle>,
 }
 
-impl Default for Arena {
+impl Default for Arena<'_> {
     fn default() -> Self {
         Self {
             entries: RefCell::new(vec![Entry::new(None)]),
             active_source: RefCell::default(),
             authored: false,
             locator: None,
+            rendered: None,
         }
     }
 }
@@ -67,7 +77,7 @@ impl Handle {
     }
 }
 
-impl Arena {
+impl<'a> Arena<'a> {
     pub(crate) fn new(authored: bool) -> Self {
         Self {
             authored,
@@ -84,24 +94,38 @@ impl Arena {
         }
     }
 
+    pub(crate) fn rendered(source: RenderedSource<'a>) -> Self {
+        Self {
+            authored: true,
+            rendered: Some(source),
+            ..Self::default()
+        }
+    }
+
     /// Start recording the elements that one start tag creates.
     pub(crate) fn start_tag(&self, name: &[u8], offset: usize) {
-        if let Some(locator) = &self.locator {
-            self.set_active_source(
-                String::from_utf8_lossy(name).into_owned(),
-                locator.locate(offset),
-            );
-        }
+        let (source, origin) = if let Some(rendered) = &self.rendered {
+            let source = (rendered.locate)(rendered.body.source_offset(offset).unwrap_or(0));
+            (source, format!("{}:{offset}", rendered.name))
+        } else if let Some(locator) = &self.locator {
+            let source = locator.locate(offset);
+            let origin = format!("{}:{}:{}", source.path, source.line, source.column);
+            (source, origin)
+        } else {
+            return;
+        };
+        self.set_active_source(String::from_utf8_lossy(name).into_owned(), source, origin);
     }
 
     pub(crate) fn filters_authored_attributes(&self) -> bool {
         self.authored
     }
 
-    fn set_active_source(&self, name: String, source: SourceLocation) {
+    fn set_active_source(&self, name: String, source: SourceLocation, origin: String) {
         *self.active_source.borrow_mut() = Some(ActiveSource {
             name,
             source,
+            origin,
             candidates: Vec::new(),
         });
     }
@@ -114,10 +138,7 @@ impl Arena {
             return;
         };
         if let Some(Node::Element(element)) = &mut self.entries.borrow_mut()[handle.index].node {
-            element.origin = Some(format!(
-                "{}:{}:{}",
-                active.source.path, active.source.line, active.source.column
-            ));
+            element.origin = Some(active.origin);
             element.source = Some(active.source);
         }
     }

@@ -3,6 +3,7 @@
 use std::mem;
 use std::sync::Arc;
 
+use mokly_catalogue::template_render::HandleValue;
 use mokly_model::axes::Viewport;
 use mokly_model::fixed;
 
@@ -12,7 +13,7 @@ use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::expansion::{After, Expansion};
 use crate::tree::{Element, Node};
-use crate::{conditions, ignore_checks, relative_links, serialize};
+use crate::{attribute_handles, callback_page, ignore_checks, relative_links};
 
 impl Engine<'_> {
     pub(crate) fn element(
@@ -25,7 +26,7 @@ impl Engine<'_> {
             Viewport::Desktop => "desktop",
         };
         ignore_checks::filter_attributes(&mut element);
-        if !conditions::visible(&mut element, &context, viewport)? {
+        if !visible(&mut element, &context, viewport)? {
             return Ok(Expansion::ready(Vec::new(), context));
         }
         if element.name == "mokly-ignore-scope" {
@@ -43,27 +44,54 @@ impl Engine<'_> {
             nested.ignore = enabled;
             return Ok(Expansion::native(element.children, Arc::new(nested)));
         }
-        if element.name == "mokly-ignore" {
-            conditions::attributes(&mut element, &context)?;
-            return self.ignore(element, context);
-        }
         if element.name == "slot" {
             return self.slot(element, context);
         }
         if let Some(component) = self.request.catalogue.elements.get(&element.name).cloned() {
             return self.component(element, &component, &context);
         }
-        conditions::attributes(&mut element, &context)?;
+        if context.handles.is_none() {
+            for attribute in &element.attributes {
+                callback_page::check_expression(&attribute.value)?;
+            }
+        }
+        if element.name == "mokly-ignore" {
+            return self.ignore(element, context);
+        }
         relative_links::element(&mut element, &context.link_base)?;
-        let context = if element.is_html() && serialize::raw_text(&element.name) {
-            let mut nested = context.as_ref().clone();
-            nested.raw_text = true;
-            Arc::new(nested)
-        } else {
-            context
-        };
         let mut expansion = Expansion::native(mem::take(&mut element.children), context);
         expansion.after.push(After::Node(Node::Element(element)));
         Ok(expansion)
+    }
+}
+
+fn visible(element: &mut Element, context: &Context, viewport: &str) -> Result<bool> {
+    if let Some(value) = element.take("mokly-viewport") {
+        if !matches!(value.as_str(), "mobile" | "desktop") {
+            return Err(invalid(
+                Code::HtmlAttribute,
+                fixed!("mokly-viewport must be mobile or desktop"),
+            ));
+        }
+        if value != viewport {
+            return Ok(false);
+        }
+    }
+    let Some(value) = element.take("mokly-if") else {
+        return Ok(true);
+    };
+    match attribute_handles::resolve(context.handles.as_deref(), &value) {
+        Some(HandleValue::Condition(keep)) => Ok(*keep),
+        _ => {
+            if context.handles.is_none()
+                && let Some(path) = value.strip_prefix('$')
+            {
+                return Err(callback_page::undeclared(path));
+            }
+            Err(invalid(
+                Code::HtmlProps,
+                fixed!("mokly-if must name a declared boolean prop"),
+            ))
+        }
     }
 }

@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use html5gum::emitters::callback::{CallbackEmitter, CallbackEvent};
-use html5gum::{Span, Tokenizer, naive_next_state};
+use html5gum::{Span, State, Tokenizer, naive_next_state};
 
 use crate::analysis::InvalidCondition;
 use crate::lexer::{Lexed, Tag};
@@ -31,6 +31,7 @@ struct PendingAttribute {
 pub(crate) struct WholeValues<'a> {
     pub(crate) attributes: Vec<Attribute<'a>>,
     pub(crate) invalid_conditions: Vec<InvalidCondition>,
+    pub(crate) raw_text: Vec<Range<usize>>,
 }
 
 pub(crate) fn whole_values<'a>(source: &'a str, lexed: &Lexed<'_>) -> WholeValues<'a> {
@@ -40,6 +41,7 @@ pub(crate) fn whole_values<'a>(source: &'a str, lexed: &Lexed<'_>) -> WholeValue
     let mut pending = Vec::new();
     let mut component = false;
     let mut next_state = None;
+    let mut raw_start = None;
     let emitter = CallbackEmitter::new(|event: CallbackEvent<'_>, span: Span| {
         match event {
             CallbackEvent::OpenStartTag { name } => {
@@ -74,7 +76,18 @@ pub(crate) fn whole_values<'a>(source: &'a str, lexed: &Lexed<'_>) -> WholeValue
                         None => {}
                     }
                 }
+                if matches!(
+                    next_state,
+                    Some(State::RawText | State::PlainText | State::ScriptData)
+                ) {
+                    raw_start = Some(span.end);
+                }
                 return next_state.take();
+            }
+            CallbackEvent::EndTag { .. } => {
+                if let Some(start) = raw_start.take() {
+                    values.raw_text.push(start..span.start);
+                }
             }
             _ => {}
         }
@@ -86,6 +99,9 @@ pub(crate) fn whole_values<'a>(source: &'a str, lexed: &Lexed<'_>) -> WholeValue
             Ok(state) => tokens.set_state(state),
             Err(error) => match error {},
         }
+    }
+    if let Some(start) = raw_start {
+        values.raw_text.push(start..source.len());
     }
     values
 }

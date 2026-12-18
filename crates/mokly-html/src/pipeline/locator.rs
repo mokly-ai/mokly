@@ -19,15 +19,27 @@ impl Locator {
     ///
     /// A leading byte order mark is not a column, as the parser drops it.
     pub(crate) fn new(text: &str, path: &str, line: usize, column: usize) -> Self {
+        Self::index(text, path, line, column, false)
+    }
+
+    /// Index a template's complete authored file, including CR and CRLF line endings.
+    pub(crate) fn authored(text: &str, path: &str) -> Self {
+        Self::index(text, path, 1, 1, true)
+    }
+
+    fn index(text: &str, path: &str, line: usize, column: usize, bare_cr: bool) -> Self {
         let shift = if text.starts_with('\u{feff}') {
             '\u{feff}'.len_utf8()
         } else {
             0
         };
         let text = text.get(shift..).unwrap_or_default().to_owned();
-        let line_starts = iter::once(0)
-            .chain(text.match_indices('\n').map(|(index, _)| index + 1))
-            .collect();
+        let bytes = text.as_bytes();
+        let breaks = bytes.iter().enumerate().filter_map(|(index, byte)| {
+            (*byte == b'\n' || (bare_cr && *byte == b'\r' && bytes.get(index + 1) != Some(&b'\n')))
+                .then_some(index + 1)
+        });
+        let line_starts = iter::once(0).chain(breaks).collect();
         Self {
             path: path.into(),
             text,

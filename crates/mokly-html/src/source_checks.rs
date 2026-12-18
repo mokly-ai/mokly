@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use mokly_catalogue::html_driver::TokenObserver;
 use mokly_catalogue::html_input::{DeliveredHtml, HtmlInput};
 use mokly_catalogue::html_tokens::{self, Error, Token, reserved_navigation_attribute};
+use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -20,7 +21,7 @@ enum Violation {
 #[derive(Default)]
 struct Evidence {
     page_tags: [usize; 3],
-    violation: Option<Violation>,
+    violation: Option<(Violation, usize)>,
 }
 
 /// Bounded evidence from the original parse, checked after callback warnings are retained.
@@ -52,7 +53,16 @@ impl<'a> SourceChecks<'a> {
             return;
         }
         evidence.violation = match token {
-            Token::StartTag(_) if reserved_navigation => Some(Violation::ReservedNavigation),
+            Token::StartTag(tag) if reserved_navigation => {
+                let offset = tag
+                    .attributes
+                    .iter()
+                    .filter(|(name, _)| reserved_navigation_attribute(name))
+                    .map(|(_, value)| value.span.start)
+                    .min()
+                    .unwrap_or(tag.span.start);
+                Some((Violation::ReservedNavigation, offset))
+            }
             Token::Error(error) if error.value == Error::DuplicateAttribute => {
                 let name = self
                     .source
@@ -64,9 +74,9 @@ impl<'a> SourceChecks<'a> {
                     "href" | "data-nav-href" | "data-mokly-link" | "data-mokly-target"
                 ) || name.starts_with("data-mokly-link-control")
                 {
-                    Some(Violation::DuplicateNavigation(name))
+                    Some((Violation::DuplicateNavigation(name), error.span.start))
                 } else if self.fragment_markers {
-                    Some(Violation::DuplicateAttribute(name))
+                    Some((Violation::DuplicateAttribute(name), error.span.start))
                 } else {
                     None
                 }
@@ -98,23 +108,44 @@ impl<'a> SourceChecks<'a> {
         if page {
             self.page()?;
         }
-        match self.evidence.into_inner().violation {
-            Some(Violation::ReservedNavigation) => Err(invalid(
+        self.validate_violation(|_| None)
+    }
+
+    /// Run the existing authored checks with the original location of the rendered token.
+    pub(crate) fn validate_rendered(
+        self,
+        locate: impl FnOnce(usize) -> SourceLocation,
+    ) -> Result<()> {
+        self.validate_violation(|offset| Some(locate(offset)))
+    }
+
+    fn validate_violation(
+        self,
+        locate: impl FnOnce(usize) -> Option<SourceLocation>,
+    ) -> Result<()> {
+        let Some((violation, offset)) = self.evidence.into_inner().violation else {
+            return Ok(());
+        };
+        let error = match violation {
+            Violation::ReservedNavigation => invalid(
                 Code::BuildInvalid,
                 fixed!("reserved navigation metadata in consumer output"),
-            )),
-            Some(Violation::DuplicateNavigation(name)) => Err(invalid(
+            ),
+            Violation::DuplicateNavigation(name) => invalid(
                 Code::BuildInvalid,
                 MessageText::from(fixed!("duplicate navigation attribute ")).input(name),
-            )),
-            Some(Violation::DuplicateAttribute(name)) => Err(invalid(
+            ),
+            Violation::DuplicateAttribute(name) => invalid(
                 Code::BuildInvalid,
                 MessageText::from(fixed!("duplicate attribute "))
                     .input(name)
                     .fixed(fixed!(" in consumer output")),
-            )),
-            None => Ok(()),
-        }
+            ),
+        };
+        Err(match locate(offset) {
+            Some(location) => error.at(location),
+            None => error,
+        })
     }
 }
 

@@ -5,18 +5,22 @@
 //! generic too.
 
 use html5ever::tree_builder::{ElementFlags, TreeBuilder, TreeBuilderOpts, TreeSink};
-use html5ever::{QualName, local_name, ns};
+use html5ever::{Attribute, QualName, local_name, ns};
 use html5gum::Tokenizer;
 
 use crate::html_driver_emitter::DriverEmitter;
 use crate::html_input::HtmlShape;
-use crate::html_token_types::Token;
+use crate::html_token_types::{StartTag, Token};
 
 /// A tree sink that sees each token before the tree builder reads it.
 pub trait DriverSink: TreeSink {
     /// Receives one token before the tree builder reads it. Spans are byte offsets in the
     /// driven text.
     fn before_token(&self, token: &Token);
+
+    /// Retain private attribute metadata through tree construction and formatting-element copies.
+    /// Token observers and source checks still receive the original attribute values.
+    fn prepare_attributes(&self, _tag: &StartTag, _attributes: &mut [Attribute]) {}
 
     /// Runs after the tree builder has read the token.
     fn after_token(&self);

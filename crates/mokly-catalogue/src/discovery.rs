@@ -20,6 +20,7 @@ use crate::discovery_walk::Walk;
 use crate::error::Result;
 use crate::folder_input::FolderInput;
 use crate::globs;
+use crate::prepare_sources::SlotOrigins;
 use crate::storybook_roots::display_folder;
 
 /// Source file classification, independent of JavaScript evaluation.
@@ -92,6 +93,7 @@ pub struct Inventory {
     pub sources: Vec<String>,
     pub(crate) folders: Vec<FolderInput>,
     pub(crate) template_engine: Option<Arc<Engine>>,
+    pub(crate) slot_origins: Arc<SlotOrigins>,
 }
 
 /// Root discovery boundary, consumed through `dyn Discovery`.

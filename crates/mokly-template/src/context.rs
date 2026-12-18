@@ -8,7 +8,7 @@ use minijinja::{State, Value};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::prop_schema::PropSchema;
 
-use crate::format::attribute;
+use crate::format::{attribute, raw_text};
 use crate::handle_writer::HandleWriter;
 use crate::value_path::reads_path;
 
@@ -69,6 +69,7 @@ pub(crate) fn context(
     let mut private = vec![
         ("props", Value::from_dyn_object(Arc::clone(&props))),
         ("attribute", Value::from_function(attribute)),
+        ("raw_text", Value::from_function(raw_text)),
     ];
     if let Some(handles) = handles.cloned() {
         private.push(("reads_path", Value::from_function(reads_path)));

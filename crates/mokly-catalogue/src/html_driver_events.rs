@@ -122,8 +122,8 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
     }
 
     fn close_start_tag(&mut self, self_closing: bool, end: usize) {
-        let tag = mem::take(&mut self.tag);
-        let token = Token::StartTag(StartTag {
+        let mut tag = mem::take(&mut self.tag);
+        let start = StartTag {
             name: tag.name.clone(),
             attributes: tag.token_attributes,
             self_closing,
@@ -131,7 +131,10 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
                 start: tag.start,
                 end,
             },
-        });
+        };
+        self.builder
+            .sink
+            .prepare_attributes(&start, &mut tag.tree_attributes);
         let tree_token = tokenizer::TagToken(tokenizer::Tag {
             kind: TagKind::StartTag,
             name: text(&tag.name).into(),
@@ -139,7 +142,7 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
             attrs: tag.tree_attributes,
             had_duplicate_attributes: tag.duplicates,
         });
-        self.send(&token, vec![tree_token]);
+        self.send(&Token::StartTag(start), vec![tree_token]);
     }
 
     fn end_tag(&mut self, name: &[u8], span: Span) {

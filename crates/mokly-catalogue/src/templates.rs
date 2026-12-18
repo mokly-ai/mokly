@@ -38,7 +38,7 @@ pub(crate) fn validate(
     let analysis = engine.compile_for_discovery(name, &template.body, schema, |markup, blanked| {
         markup_result = blanked
             .map(|blanked| validate_markup(template, blanked, markup, role, registry, failed));
-        template_compile::ignored_template_values(template, markup, blanked)
+        template_compile::ignored_template_values(template, markup, blanked, !role.entry_body())
     });
     let analysis = match analysis {
         Ok(analysis) => analysis,

@@ -10,7 +10,8 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 - Parse HTML through a package-owned HTML5 arena and keep owned, thread-safe trees.
 - Read delivered HTML and XML files for document references.
 - Coerce component attributes with the shared prop schemas.
-- Apply substitutions, conditions, viewports, slots, and ignore scopes.
+- Render authored HTML and saved slots through the catalogue's template engine.
+- Resolve template value handles, conditions, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
 - Adapt catalogue controls and rewrite logical links to portable URLs.
 - Render Markdown and apply its independent final safety allowlist.
@@ -20,8 +21,11 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 ## What This Crate Does
 
 `HtmlComposer` implements `dyn Composer` over a prepared catalogue and an
-injected `dyn FragmentRenderer`. Screen and component bodies use one render
-path and the [shared template grammar](../../docs/protocol/mokly-html-screens.md#screen-body).
+injected `dyn FragmentRenderer`. It renders screen, component, and page bodies
+as text before parsing them. Each saved slot renders with its supplier's props.
+The tree pass resolves typed prop values and visibility results. Viewport
+selection stays in that pass. The
+[template contract](../../docs/protocol/mokly-html-templates.md) defines these rules.
 Literal integer component attributes use the same binary64 rounding as saved
 props. Numeric `enum`, `const`, and `oneOf` coercion returns the same rounded
 values. Each component element and each authenticated JavaScript component
@@ -29,7 +33,7 @@ instance, including a nested React invocation, reports `props-unsafe-integer`
 for each unsafe integer in its props. The subject of this invocation warning is
 the rendered entry, and its message names the component path and the instance
 id.
-Named slots retain their supplier's props and owner. A repeated slot
+Named slots retain their supplier's value handles and owner. A repeated slot
 has one logical input and multiple physical ranges. A component's own page
 has the root range `r-0` and no root marker.
 
@@ -40,8 +44,9 @@ request builders that every path shares, and the trait defaults.
 `parse::html` reads HTML through the catalogue's shared HTML driver with
 scripting disabled, the same driver that the catalogue checks use. The input type chooses the parse. Catalogue templates and saved slots
 give `AuthoredHtml`, and all other HTML is `DeliveredHtml`. Authored parses
-remove unknown ignore-wrapper attributes, and a located template also gets
-source locations. Delivered parses keep every authored attribute. Composition
+remove unknown ignore-wrapper attributes. The template parse maps each
+element's rendered position to its authored file, line, and column.
+Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.
 A re-owned instance with a colliding identity also loses its region. The
@@ -227,8 +232,11 @@ aligned byte must equal its source byte or be an LF from a CR.
   `TreeSink` and the `DriverSink` hooks for the tree arena.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes
   deterministic document bytes with the instance and slot markers.
-- [`src/props.rs`](./src/props.rs) provides `coerce`, `substitute`, and
-  `validate`, the shared attribute coercion and template substitution.
+- [`src/source_locations.rs`](./src/source_locations.rs) renders catalogue
+  templates and locates their parsed elements and errors in authored source.
+- [`src/props.rs`](./src/props.rs) provides `coerce` and `validate` for
+  component props. The same validation applies to typed values and literal
+  attributes after coercion.
 - [`src/links.rs`](./src/links.rs) provides `rewrite` and `references`, which
   turn logical links into portable URLs and anchor records.
 - [`src/controls.rs`](./src/controls.rs) provides `adapt`, which validates and

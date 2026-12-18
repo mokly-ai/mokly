@@ -49,7 +49,7 @@ impl Template {
         AuthoredHtml::new(&self.body, self.shape(), Some(origin))
     }
 
-    /// Text derived from the body, such as the body after prop substitution, without positions.
+    /// Text derived from the body, such as rendered HTML, without positions.
     pub fn derived_html<'a>(&self, text: &'a str) -> AuthoredHtml<'a> {
         AuthoredHtml::new(text, self.shape(), None)
     }
@@ -73,7 +73,12 @@ impl SavedSlot {
 
     /// The saved fragment, read as authored HTML without source positions.
     pub fn html(&self) -> AuthoredHtml<'_> {
-        AuthoredHtml::new(&self.body, HtmlShape::Fragment, None)
+        self.derived_html(&self.body)
+    }
+
+    /// Text rendered from the saved fragment, without source positions.
+    pub fn derived_html<'a>(&self, text: &'a str) -> AuthoredHtml<'a> {
+        AuthoredHtml::new(text, HtmlShape::Fragment, None)
     }
 }
 

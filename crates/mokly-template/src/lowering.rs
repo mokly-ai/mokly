@@ -95,7 +95,10 @@ pub(crate) fn lower(
             capturing = false;
         } else {
             writer.tag(tag.source.clone(), tag.source.start, tag.source.start);
-            if let Some((path, range)) = dashed {
+            let index = values.raw_text.partition_point(|range| range.end <= tag.source.start);
+            if !tag.statement && values.raw_text.get(index).is_some_and(|range| range.contains(&tag.source.start)) {
+                cursor = write_raw_text(&mut writer, cursor, tag, dashed, &private);
+            } else if let Some((path, range)) = dashed {
                 writer.copy(cursor..range.start);
                 writer.replace(&path, range.clone());
                 cursor = range.end;
@@ -128,6 +131,38 @@ fn name_end(attr: &Attribute<'_>) -> usize {
     attr.source.start + attr.name.len()
 }
 
+fn write_raw_text(
+    writer: &mut SourceWriter<'_>,
+    cursor: usize,
+    tag: &Tag,
+    dashed: Option<(String, Range<usize>)>,
+    private: &str,
+) -> usize {
+    let start = tag.content.start;
+    writer.copy(cursor..start);
+    writer.replace(&format!(" {private}.raw_text(("), start..start);
+    let end = write_expression(writer, tag, dashed);
+    writer.replace(")) ", end..end);
+    end
+}
+
+fn write_expression(
+    writer: &mut SourceWriter<'_>,
+    tag: &Tag,
+    dashed: Option<(String, Range<usize>)>,
+) -> usize {
+    if let Some((path, range)) = dashed {
+        writer.copy(tag.content.start..range.start);
+        writer.replace(&path, range.clone());
+        let end = range.end.max(tag.content.end);
+        writer.copy(range.end..end);
+        end
+    } else {
+        writer.copy(tag.content.clone());
+        tag.content.end
+    }
+}
+
 fn write_attribute(
     writer: &mut SourceWriter<'_>,
     source: &str,
@@ -157,15 +192,7 @@ fn write_attribute(
         )
     };
     writer.replace(&call, start..tag.content.start);
-    let end = if let Some((path, range)) = dashed {
-        writer.copy(tag.content.start..range.start);
-        writer.replace(&path, range.clone());
-        writer.copy(range.end..tag.content.end.max(range.end));
-        tag.content.end.max(range.end)
-    } else {
-        writer.copy(tag.content.clone());
-        tag.content.end
-    };
+    let end = write_expression(writer, tag, dashed);
     let trim = matches!(attr.value, WholeValue::Expression { unquoted: true, .. })
         && source[end..tag.source.end].starts_with('-');
     let close = match (capture.is_some(), trim) {

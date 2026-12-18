@@ -266,6 +266,7 @@ impl Builder {
             &markdown_targets,
             &slot_origins,
         ));
+        prepared.inventory.slot_origins = Arc::new(slot_origins);
         prepared
             .warnings
             .extend(control_warnings::collect(&prepared.model.entries));

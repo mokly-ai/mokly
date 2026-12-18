@@ -25,9 +25,10 @@ of the authored template tag. Supply checked props to `Engine::render`.
 `Engine::render` returns `RenderedBody` with HTML text, output spans, and
 a `HandleTable`. Value paths write private handles into complete attribute
 values. To read one, call `HandleTable::resolve` with the decoded attribute
-value and the byte offset of its first byte in the rendered body. Keep that
-offset with the parsed attribute when you cache the parse. Keep the table
-from the current render with its slot supplier.
+value and the byte offset of its first byte in the rendered body.
+`mokly-html` verifies each handle occurrence during parsing. The tree pass
+gets the values from the supplier's handle table, including when a slot
+expands later.
 
 - `HandleValue::Prop` carries the value to pass to the component.
 - `HandleValue::OmitAttribute` means the component receives no value for that attribute.
@@ -56,6 +57,8 @@ Output spans refer to byte ranges in the authored body. Literal bytes map
 individually. Output from an expression maps to the expression or the
 attribute it writes. Output from a macro maps to its call site. Template
 errors expose an authored byte offset when a source position is available.
+Template prints in HTML raw text keep literal slashes. The HTML parser
+keeps character references as text in these elements.
 
 ## Quick Start
 

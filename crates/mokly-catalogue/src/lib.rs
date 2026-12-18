@@ -69,6 +69,7 @@ mod storybook_links;
 pub mod storybook_roots;
 mod template_compile;
 mod template_props;
+pub mod template_render;
 mod template_role;
 pub mod template_types;
 mod templates;

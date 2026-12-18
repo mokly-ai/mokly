@@ -89,7 +89,7 @@ pub(crate) fn context(request: &ComposeRequest<'_>) -> Result<Context> {
         })
         .map_or(&entry.metadata, |entry| &entry.metadata);
     Ok(Context {
-        raw_text: false,
+        handles: None,
         link_base: relative_links::base(body_metadata),
         replay: false,
         props: inputs.props.into_owned(),

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mokly_catalogue::template_render::HandleTable;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::Props;
 use mokly_model::prop_schema::PropSchema;
@@ -12,7 +13,7 @@ use crate::tree::Node;
 
 #[derive(Clone)]
 pub(crate) struct Context {
-    pub(crate) raw_text: bool,
+    pub(crate) handles: Option<Arc<HandleTable>>,
     pub(crate) link_base: String,
     pub(crate) replay: bool,
     pub(crate) props: Props,

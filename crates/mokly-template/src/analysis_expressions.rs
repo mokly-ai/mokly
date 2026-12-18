@@ -12,13 +12,16 @@ impl<'source> Walker<'source, '_> {
             self.reference(root, keys, range, NameUse::Print);
         } else if let Expr::Call(call) = expr
             && let Expr::GetAttr(callee) = &call.expr
-            && callee.name == "attribute"
             && matches!(&callee.expr, Expr::Var(var) if Some(var.id) == self.private)
-            && let [CallArg::Pos(name), CallArg::Pos(value)] = call.args.as_slice()
         {
-            // A whole-value print is lowered to this helper call.
-            self.expression(name);
-            self.print(value);
+            match (callee.name, call.args.as_slice()) {
+                ("attribute", [CallArg::Pos(name), CallArg::Pos(value)]) => {
+                    self.expression(name);
+                    self.print(value);
+                }
+                ("raw_text", [CallArg::Pos(value)]) => self.print(value),
+                _ => self.expression(expr),
+            }
         } else {
             self.expression(expr);
         }

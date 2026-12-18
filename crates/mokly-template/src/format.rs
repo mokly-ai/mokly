@@ -14,6 +14,26 @@ pub(crate) fn format(out: &mut Output, state: &mut State, value: &Value) -> Resu
     Ok(())
 }
 
+/// Raw HTML text keeps character references, so keep literal slashes in the output.
+pub(crate) fn raw_text(state: &mut State, value: &Value) -> Result<Value, Error> {
+    let Some(value) = scalar(value)? else {
+        return Ok(Value::from(""));
+    };
+    if value.is_safe() {
+        return Ok(value);
+    }
+    let input = StringInput::new(state, &value)?;
+    let text = input.as_str();
+    state.consume_fuel(text.len().div_ceil(64) as u64)?;
+    Ok(Value::from_safe_string(
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#x27;"),
+    ))
+}
+
 /// The name comes from the authored attribute. The value is always escaped as quoted data.
 pub(crate) fn attribute(state: &mut State, name: &str, value: &Value) -> Result<Value, Error> {
     if value.is_undefined() {

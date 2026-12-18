@@ -8,7 +8,7 @@ use mokly_template::error::{ForbiddenKind, TemplateError};
 
 use crate::diagnostic::{Code, Issue};
 use crate::html_input::DeliveredHtml;
-use crate::html_tokens::{self, ParsedToken, Token};
+use crate::html_tokens::{self, ParsedToken, Token, reserved_navigation_attribute};
 use crate::template_role::TemplateRole;
 use crate::template_types::{Template, ignore_attribute_allowed};
 
@@ -45,6 +45,7 @@ pub(crate) fn ignored_template_values(
     template: &Template,
     markup: &str,
     blanked: Option<&str>,
+    saved_slot: bool,
 ) -> Vec<Range<usize>> {
     if !markup
         .as_bytes()
@@ -61,9 +62,11 @@ pub(crate) fn ignored_template_values(
         };
         let element = String::from_utf8_lossy(&tag.name);
         for (name, value) in tag.attributes {
-            if !filled(blanked, markup, value.span.start, name.len())
-                && !ignore_attribute_allowed(&element, &String::from_utf8_lossy(&name))
-            {
+            let reads_value = ignore_attribute_allowed(&element, &String::from_utf8_lossy(&name))
+                || (saved_slot
+                    && element == "mokly-ignore"
+                    && reserved_navigation_attribute(&name));
+            if !filled(blanked, markup, value.span.start, name.len()) && !reads_value {
                 let span = value.source_map.span;
                 let range = span.start..span.end;
                 if template.body.get(range.clone()).is_some_and(|text| {

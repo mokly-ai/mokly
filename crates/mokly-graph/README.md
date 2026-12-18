@@ -39,6 +39,11 @@ writes no files.
 `Graph` implements `dyn RenderGraph`. It prepares a generation that Serve,
 comparison, and static output can use to render documents and read resources.
 
+Routing and resource planning scan rendered HTML for entry bodies and saved
+slots whose props are available during preparation. They also scan the
+authored markup of nested components whose invocation props are available
+only during composition.
+
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
 [kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).

@@ -200,6 +200,9 @@ Discovery compiles each HTML body and saved variant slot with `mokly-template`.
 `PreparedCatalogue::template_engine` gives the shared engine. The body key is
 its repository-relative source path. `SavedSlot::template_name` gives the key
 for a saved slot in that file. Variants use the compiled body of their parent.
+`PreparedCatalogue::render_template` and `render_saved_slot` render the
+compiled bodies with the supplied props. `saved_slot_location` maps a decoded
+slot offset to the location in the original YAML.
 
 The blanked source gives the checks for forbidden and unknown elements,
 reserved names, slots, and viewport values. The template analysis gives free

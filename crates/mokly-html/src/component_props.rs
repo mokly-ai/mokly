@@ -1,0 +1,89 @@
+//! Read literal props and verified template values for an HTML component call.
+
+use mokly_catalogue::template_render::HandleValue;
+use mokly_catalogue::template_types::RegisteredElement;
+use mokly_model::data::Props;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
+use crate::context::Context;
+use crate::diagnostic_code::Code;
+use crate::error::{Result, invalid};
+use crate::props::{camel_case, coerce};
+use crate::tree::Element;
+use crate::{attribute_handles, callback_page};
+
+pub(crate) fn invocation(
+    element: &Element,
+    component: &RegisteredElement,
+    context: &Context,
+) -> Result<Props> {
+    let mut props = Props::new();
+    for attribute in &element.attributes {
+        let handles = context.handles.as_deref();
+        let handle = attribute_handles::resolve(handles, &attribute.value);
+        if matches!(handle, Some(HandleValue::OmitAttribute)) {
+            continue;
+        }
+        let name = camel_case(&attribute.name);
+        let Some(schema) = component
+            .prop_schema
+            .properties
+            .as_ref()
+            .and_then(|properties| properties.get(&name))
+        else {
+            return Err(invalid(
+                Code::HtmlAttribute,
+                MessageText::from(fixed!("component "))
+                    .input(&component.path)
+                    .fixed(fixed!(" has no prop /"))
+                    .input(&name),
+            ));
+        };
+        let value = if let Some(HandleValue::Prop(value)) = handle {
+            value.clone()
+        } else {
+            let text = &attribute.value;
+            if handles.is_none() {
+                if let Some(path) = text.strip_prefix('$')
+                    && !text.starts_with("$$")
+                {
+                    return Err(callback_page::undeclared(path));
+                }
+                callback_page::check_expression(text)?;
+            }
+            let text = if text.starts_with("$$") {
+                &text[1..]
+            } else {
+                text
+            };
+            coerce(schema, text).ok_or_else(|| {
+                invalid(
+                    Code::HtmlAttribute,
+                    MessageText::from(fixed!("component "))
+                        .input(&component.path)
+                        .fixed(fixed!(" prop /"))
+                        .input(&name)
+                        .fixed(fixed!(" rejects "))
+                        .input(format!("{text:?}")),
+                )
+            })?
+        };
+        props.insert(name, value);
+    }
+    Ok(props)
+}
+
+pub(crate) fn control_attribute(
+    element: &mut Element,
+    name: &str,
+    context: &Context,
+) -> Result<Option<String>> {
+    let value = element.take(name);
+    if context.handles.is_none()
+        && let Some(text) = &value
+    {
+        callback_page::check_expression(text)?;
+    }
+    Ok(value)
+}

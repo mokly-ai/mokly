@@ -5,14 +5,15 @@ use std::iter;
 
 use mokly_catalogue::html_input::AuthoredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
+use mokly_html::parse;
 use mokly_html::tree::{self, Node};
-use mokly_html::{parse, props};
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::routes;
 use pulldown_cmark::{Event, Parser, Tag};
 
 use crate::key::NodeKey;
 use crate::routing_records::RoutingRecords;
+use crate::template_inputs;
 
 pub(crate) fn key(
     entry: &ModelEntry,
@@ -32,19 +33,14 @@ pub(crate) fn key(
             opaque |= !matches!(entry.content, EntryContent::Document { .. });
             continue;
         };
-        let body = if path == parent {
-            match &entry.content {
-                EntryContent::Screen { visual, .. } | EntryContent::Component { visual, .. } => {
-                    props::substitute(&template.body, &visual.prop_schema, &visual.props)
-                        .unwrap_or_else(|_| template.body.clone())
-                }
-                _ => template.body.clone(),
-            }
-        } else {
-            template.body.clone()
-        };
+        let rendered = (path == parent)
+            .then(|| template_inputs::entry_body(catalogue, entry, template))
+            .flatten();
+        let body = rendered
+            .as_ref()
+            .map_or(template.body.as_str(), |body| &body.text);
         scan(
-            template.derived_html(&body),
+            template.derived_html(body),
             path,
             catalogue,
             &mut targets,
@@ -52,8 +48,18 @@ pub(crate) fn key(
         );
     }
     if let Some(slots) = catalogue.slot_fragments.get(&entry.metadata.path) {
-        for slot in slots.values() {
-            scan(slot.html(), parent, catalogue, &mut targets, &mut opaque);
+        for (name, slot) in slots {
+            let rendered = template_inputs::saved_slot(catalogue, entry, name, slot);
+            let body = rendered
+                .as_ref()
+                .map_or(slot.body.as_str(), |body| &body.text);
+            scan(
+                slot.derived_html(body),
+                parent,
+                catalogue,
+                &mut targets,
+                &mut opaque,
+            );
         }
     }
     if let Some(body) = catalogue.documents.get(&entry.metadata.path) {
