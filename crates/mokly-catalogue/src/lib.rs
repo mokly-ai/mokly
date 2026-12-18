@@ -68,6 +68,7 @@ mod schema_warnings;
 mod storybook_links;
 pub mod storybook_roots;
 mod template_compile;
+mod template_parse_key;
 mod template_props;
 pub mod template_render;
 mod template_role;

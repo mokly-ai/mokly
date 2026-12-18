@@ -12,7 +12,8 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::diagnostic_code::Code;
-use crate::error::{Result, invalid};
+use crate::error::Result;
+use crate::parse_result::ParseIssue;
 
 enum Violation {
     ReservedNavigation,
@@ -166,7 +167,7 @@ impl<'a> SourceChecks<'a> {
 
     fn page(&self) -> Result<()> {
         self.page_violation()
-            .map_or(Ok(()), |_| Err(invalid_page()))
+            .map_or(Ok(()), |_| Err(invalid_page().into()))
     }
 
     /// Page structure keeps precedence over the first token-level source failure.
@@ -174,35 +175,31 @@ impl<'a> SourceChecks<'a> {
         if page {
             self.page()?;
         }
-        self.validate_violation(|_| None)
+        self.issue().map_or(Ok(()), |(issue, _)| Err(issue.into()))
     }
 
     /// Check one render with the original location of its tokens.
     pub(crate) fn validate_rendered(
         self,
         locate: impl FnOnce(usize) -> SourceLocation,
-    ) -> Result<()> {
+    ) -> std::result::Result<(), ParseIssue> {
         if matches!(self.input, Input::Body(_, HtmlShape::Document))
             && let Some(offset) = self.page_violation()
         {
             return Err(invalid_page().at(locate(offset)));
         }
-        self.validate_violation(|offset| Some(locate(offset)))
+        self.issue()
+            .map_or(Ok(()), |(issue, offset)| Err(issue.at(locate(offset))))
     }
 
-    fn validate_violation(
-        self,
-        locate: impl FnOnce(usize) -> Option<SourceLocation>,
-    ) -> Result<()> {
-        let Some((violation, offset)) = self.evidence.into_inner().violation else {
-            return Ok(());
-        };
-        let error = match violation {
-            Violation::ReservedNavigation => invalid(
+    fn issue(self) -> Option<(ParseIssue, usize)> {
+        let (violation, offset) = self.evidence.into_inner().violation?;
+        let issue = match violation {
+            Violation::ReservedNavigation => ParseIssue::new(
                 Code::BuildInvalid,
                 fixed!("reserved navigation metadata in consumer output"),
             ),
-            Violation::DuplicateNavigation(name) => invalid(
+            Violation::DuplicateNavigation(name) => ParseIssue::new(
                 Code::BuildInvalid,
                 MessageText::from(fixed!("duplicate navigation attribute ")).input(name),
             ),
@@ -211,22 +208,19 @@ impl<'a> SourceChecks<'a> {
                 if matches!(self.input, Input::Raw { consumer: true }) {
                     message.push_fixed(fixed!(" in consumer output"));
                 }
-                invalid(Code::BuildInvalid, message)
+                ParseIssue::new(Code::BuildInvalid, message)
             }
-            Violation::ForbiddenElement(name) => invalid(
+            Violation::ForbiddenElement(name) => ParseIssue::new(
                 Code::HtmlElement,
                 MessageText::from(fixed!("forbidden element ")).input(name),
             ),
         };
-        Err(match locate(offset) {
-            Some(location) => error.at(location),
-            None => error,
-        })
+        Some((issue, offset))
     }
 }
 
-fn invalid_page() -> crate::error::HtmlError {
-    invalid(
+fn invalid_page() -> ParseIssue {
+    ParseIssue::new(
         Code::HtmlElement,
         fixed!("page must start with <!doctype html> and contain one html, head and body element"),
     )

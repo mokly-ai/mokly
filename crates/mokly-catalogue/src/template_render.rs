@@ -11,8 +11,24 @@ pub use mokly_template::rendered::{HandleTable, HandleValue, RenderedBody};
 use crate::locations::html_at;
 use crate::preparation::PreparedCatalogue;
 use crate::template_compile::ignored_template_values;
+use crate::template_parse_key::{ParseKey, ParseMode};
 use crate::template_types::{SavedSlot, Template};
 use crate::yaml_scalar;
+
+impl Template {
+    /// Identify a rendered tree, its authenticated handle sites, and its authored positions.
+    pub fn parse_key(&self, body: &RenderedBody) -> [u8; 32] {
+        let mode = if self.page {
+            ParseMode::Document
+        } else {
+            ParseMode::Fragment
+        };
+        let mut key = ParseKey::new(mode, &self.source_path, body);
+        key.text(&self.source);
+        key.number(self.body_offset);
+        key.finish()
+    }
+}
 
 impl PreparedCatalogue {
     /// Render an entry or instance body with its validated props.
@@ -68,20 +84,45 @@ impl PreparedCatalogue {
         slot: &SavedSlot,
         offset: usize,
     ) -> SourceLocation {
-        let Some(location) = (|| {
-            let origin = self
-                .inventory
-                .slot_origins
-                .get(&variant.metadata.path)?
-                .get(name)?;
-            let parent = self
-                .templates
-                .get(variant.metadata.variant_of.as_deref()?)?;
-            let authored = yaml_scalar::source_offset(&parent.source, *origin, &slot.body, offset)?;
-            Some(html_at(&slot.source.path, &parent.source, authored))
-        })() else {
-            return slot.source.clone();
-        };
-        location
+        self.saved_slot_scalar(variant, name)
+            .and_then(|(source, origin)| {
+                let authored = yaml_scalar::source_offset(source, origin, &slot.body, offset)?;
+                Some(html_at(&slot.source.path, source, authored))
+            })
+            .unwrap_or_else(|| slot.source.clone())
+    }
+
+    /// Identify a rendered slot tree with the inputs that locate it in its YAML source.
+    pub fn saved_slot_parse_key(
+        &self,
+        variant: &ModelEntry,
+        name: &str,
+        slot: &SavedSlot,
+        body: &RenderedBody,
+    ) -> [u8; 32] {
+        let slot_name = slot.template_name(&variant.metadata.path, name);
+        let mut key = ParseKey::new(ParseMode::SavedSlot, &slot_name, body);
+        key.text(&slot.body);
+        let scalar = self.saved_slot_scalar(variant, name);
+        key.flag(scalar.is_some());
+        if let Some((source, (line, column))) = scalar {
+            key.text(source);
+            key.number(line);
+            key.number(column);
+        }
+        key.location(&slot.source);
+        key.finish()
+    }
+
+    fn saved_slot_scalar(
+        &self,
+        variant: &ModelEntry,
+        name: &str,
+    ) -> Option<(&str, (usize, usize))> {
+        let origins = self.inventory.slot_origins.get(&variant.metadata.path)?;
+        let parent = self
+            .templates
+            .get(variant.metadata.variant_of.as_deref()?)?;
+        Some((&parent.source, *origins.get(name)?))
     }
 }

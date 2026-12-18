@@ -6,6 +6,7 @@ use html5ever::{QualName, local_name, ns};
 use mokly_catalogue::template_render::RenderedBody;
 use mokly_model::catalogue::SourceLocation;
 
+use crate::parse_result::ParseRepair;
 use crate::pipeline::locator::Locator;
 use crate::tree::Node;
 
@@ -29,6 +30,7 @@ pub(crate) struct Arena<'a> {
     authored: bool,
     locator: Option<Locator>,
     pub(crate) rendered: Option<RenderedSource<'a>>,
+    pub(crate) repairs: Option<&'a RefCell<Vec<ParseRepair>>>,
     pub(crate) token_offset: Cell<usize>,
 }
 
@@ -37,7 +39,6 @@ pub(crate) struct RenderedSource<'a> {
     pub(crate) body: &'a RenderedBody,
     pub(crate) locate: &'a dyn Fn(usize) -> SourceLocation,
     pub(crate) name: &'a str,
-    pub(crate) repair: &'a dyn Fn(SourceLocation, &str),
 }
 
 impl RenderedSource<'_> {
@@ -74,6 +75,7 @@ impl Default for Arena<'_> {
             authored: false,
             locator: None,
             rendered: None,
+            repairs: None,
             token_offset: Cell::default(),
         }
     }
@@ -117,12 +119,21 @@ impl<'a> Arena<'a> {
         }
     }
 
-    pub(crate) fn rendered(source: RenderedSource<'a>) -> Self {
+    pub(crate) fn rendered(
+        source: RenderedSource<'a>,
+        repairs: &'a RefCell<Vec<ParseRepair>>,
+    ) -> Self {
         Self {
             authored: true,
             rendered: Some(source),
+            repairs: Some(repairs),
             ..Self::default()
         }
+    }
+
+    pub(crate) fn record_repairs(mut self, repairs: &'a RefCell<Vec<ParseRepair>>) -> Self {
+        self.repairs = Some(repairs);
+        self
     }
 
     /// Start recording the elements that one start tag creates.

@@ -46,6 +46,9 @@ scripting disabled. The catalogue checks and the template parse use the same
 driver. Authored parses remove unknown ignore-wrapper attributes. The template
 parse maps each element, output failure, and traced parser error to its
 authored file, line, and column.
+The parse cache shares rendered trees and output checks across documents and
+threads. Each composition gets its own tree and resolves values from its
+current render's handle table.
 Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.
@@ -224,6 +227,9 @@ aligned byte must equal its source byte or be an LF from a CR.
   the tree arena and applies the plaintext repair. It gives an optional token
   observer the original input only, so the repair pass cannot replace the
   source evidence.
+- [`src/parse_cache.rs`](./src/parse_cache.rs) holds the shared rendered-body
+  cache. [`src/parse_capacity.rs`](./src/parse_capacity.rs) charges the
+  allocations that a tree and its diagnostics retain.
 - [`src/source_checks.rs`](./src/source_checks.rs) defines `SourceChecks`, the
   token observer that records the page structure and first markup violation.
   It runs on rendered templates and callback HTML. The public `validate` and
@@ -264,6 +270,7 @@ The [prepared roots](./prepared-roots.md#key-code) and
 ### Related Docs
 
 - [HTML screens](../../docs/protocol/mokly-html-screens.md).
+- [Render graph and cache](../../docs/protocol/mokly-runtime.md#render-graph-and-cache).
 - [HTML components](../../docs/protocol/mokly-html-components.md).
 - [Markdown documents](../../docs/protocol/mokly-documents.md).
 - [Link controls](../../docs/protocol/mokly-link-controls.md).

@@ -66,6 +66,9 @@ mod normalized_regions;
 mod normalized_usage;
 mod noscript_tags;
 mod noscript_text;
+mod parse_cache;
+mod parse_capacity;
+mod parse_result;
 mod pipeline;
 mod placeholders;
 mod raw_markers;
@@ -132,6 +135,9 @@ mod stored_root_tests;
 #[cfg(test)]
 #[path = "_tests_/support.rs"]
 mod support;
+#[cfg(test)]
+#[path = "_tests_/template_cache_tests.rs"]
+mod template_cache_tests;
 #[cfg(test)]
 #[path = "_tests_/template_composition_tests.rs"]
 mod template_composition_tests;

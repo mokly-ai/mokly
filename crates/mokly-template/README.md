@@ -28,7 +28,8 @@ values. To read one, call `HandleTable::resolve` with the decoded attribute
 value and the byte offset of its first byte in the rendered body.
 `mokly-html` verifies each handle occurrence during parsing. The tree pass
 gets the values from the supplier's handle table, including when a slot
-expands later.
+expands later. `HandleTable::sites` gives the verified offsets and tokens for
+the parse key.
 
 - `HandleValue::Prop` carries the value to pass to the component.
 - `HandleValue::OmitAttribute` means the component receives no value for that attribute.

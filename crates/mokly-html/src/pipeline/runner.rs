@@ -1,11 +1,13 @@
 //! Parse one input into a Mokly tree, and repair trees that hold an HTML `plaintext`.
 
+use std::cell::RefCell;
+
 use mokly_catalogue::html_driver::{TokenObserver, drive, drive_with_observer};
 use mokly_catalogue::html_input::{HtmlInput, HtmlShape};
 use mokly_model::catalogue::SourceLocation;
 
-use crate::error::Result;
 use crate::html_arena::{Arena, RenderedSource};
+use crate::parse_result::ParsedBody;
 use crate::source_checks::SourceChecks;
 use crate::tree::{self, Attribute, Node};
 use crate::{attribute_handles, serialize};
@@ -50,27 +52,40 @@ fn run(
         base_column,
         observer,
     );
-    repair(nodes, shape, authored, path)
+    repair(nodes, authored, |source| {
+        run_once(source, shape, authored, path, 1, 1, None)
+    })
 }
 
 pub(crate) fn rendered(
     shape: HtmlShape,
     source: RenderedSource<'_>,
     saved_slot: bool,
-) -> Result<Vec<Node>> {
+) -> ParsedBody {
     let text = &source.body.text;
     let checks = SourceChecks::rendered(source.body, shape, saved_slot);
-    let nodes = drive_arena(text, shape, Arena::rendered(source), Some(&checks));
-    checks.validate_rendered(|offset| source.location(offset))?;
-    Ok(repair(nodes, shape, true, None))
+    let repairs = RefCell::default();
+    let arena = Arena::rendered(source, &repairs);
+    let nodes = drive_arena(text, shape, arena, Some(&checks));
+    let outcome = checks
+        .validate_rendered(|offset| source.location(offset))
+        .map(|()| {
+            repair(nodes, true, |text| {
+                drive_arena(text, shape, Arena::new(true).record_repairs(&repairs), None)
+            })
+        });
+    ParsedBody {
+        outcome,
+        repairs: repairs.into_inner(),
+    }
 }
 
-fn repair(nodes: Vec<Node>, shape: HtmlShape, authored: bool, path: Option<&str>) -> Vec<Node> {
+fn repair(nodes: Vec<Node>, authored: bool, reparse: impl FnOnce(&str) -> Vec<Node>) -> Vec<Node> {
     if !contains_plaintext(&nodes) {
         return nodes;
     }
     let positions = authored.then(|| positions_before_plaintext(&nodes));
-    let mut repaired = run_once(&serialize::html(&nodes), shape, authored, path, 1, 1, None);
+    let mut repaired = reparse(&serialize::html(&nodes));
     if let Some(positions) = positions {
         copy_positions(&mut repaired, &positions);
     }

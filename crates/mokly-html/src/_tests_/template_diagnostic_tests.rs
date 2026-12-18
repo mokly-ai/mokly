@@ -1,7 +1,5 @@
 //! Template output failures and their coordinates through composition.
 
-use std::cell::RefCell;
-
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::Props;
 use mokly_model::prop_schema::PropSchema;
@@ -179,35 +177,35 @@ fn the_rendered_parser_reports_repairs_at_their_authored_positions() {
         .render_template(template, &PropSchema::default(), &Props::default())
         .unwrap();
     let locator = Locator::authored(&template.source, &template.source_path);
-    let repairs = RefCell::new(Vec::new());
     let source = RenderedSource {
         body: &body,
         locate: &|offset| locator.locate(template.body_offset + offset),
         name: &template.source_path,
-        repair: &|location, message| {
-            repairs.borrow_mut().push((
-                location.path,
+    };
+    let parsed = runner::rendered(template.html().shape(), source, false);
+    parsed.outcome.unwrap();
+    let repairs: Vec<_> = parsed
+        .repairs
+        .iter()
+        .map(|repair| {
+            let location = repair.location.as_ref().unwrap();
+            (
+                location.path.as_str(),
                 location.line,
                 location.column,
-                message.to_owned(),
-            ));
-        },
-    };
-    runner::rendered(template.html().shape(), source, false).unwrap();
+                repair.message.as_ref(),
+            )
+        })
+        .collect();
     assert_eq!(
-        repairs.into_inner(),
+        repairs,
         [
+            ("specs/home.screen.html", 5, 3, "No <p> tag to close"),
             (
-                "specs/home.screen.html".into(),
-                5,
-                3,
-                "No <p> tag to close".into()
-            ),
-            (
-                "specs/home.screen.html".into(),
+                "specs/home.screen.html",
                 6,
                 6,
-                "Unexpected open tag at end of body".into()
+                "Unexpected open tag at end of body"
             ),
         ],
     );

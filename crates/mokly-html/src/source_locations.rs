@@ -14,6 +14,7 @@ use crate::context::Context;
 use crate::diagnostic_code::Code;
 use crate::error::{HtmlError, Result, invalid};
 use crate::html_arena::RenderedSource;
+use crate::parse_cache;
 use crate::pipeline::{locator::Locator, runner};
 use crate::tree::Node;
 
@@ -31,7 +32,9 @@ pub(crate) fn render_template(
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
+    let key = template.parse_key(&body);
     parse_body(
+        key,
         body,
         template.html().shape(),
         &template.source_path,
@@ -64,7 +67,11 @@ pub(crate) fn render_slot(
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
+    let key = request
+        .catalogue
+        .saved_slot_parse_key(entry, name, slot, &body);
     parse_body(
+        key,
         body,
         HtmlShape::Fragment,
         &template_name,
@@ -75,6 +82,7 @@ pub(crate) fn render_slot(
 }
 
 fn parse_body(
+    key: [u8; 32],
     body: RenderedBody,
     shape: HtmlShape,
     name: &str,
@@ -86,16 +94,13 @@ fn parse_body(
         body: &body,
         locate,
         name,
-        repair: &trace_repair,
     };
-    let nodes = runner::rendered(shape, source, saved_slot)?;
+    let parsed =
+        parse_cache::shared().get_or_parse(key, &|| runner::rendered(shape, source, saved_slot));
+    let nodes = parsed.read()?;
     context.source = locate(0);
     context.handles = Some(Arc::new(body.handles));
     Ok(nodes)
-}
-
-fn trace_repair(location: SourceLocation, message: &str) {
-    tracing::trace!(path = location.path, line = location.line, column = location.column, %message, "HTML5 tree repair");
 }
 
 fn render_error(failure: TemplateError, locate: &dyn Fn(usize) -> SourceLocation) -> HtmlError {

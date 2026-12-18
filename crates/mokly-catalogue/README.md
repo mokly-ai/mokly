@@ -399,6 +399,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   bodies and saved slots. [`src/templates.rs`](./src/templates.rs) checks
   their markup and [`src/template_props.rs`](./src/template_props.rs) checks
   the prop reads in their template analysis.
+- [`src/template_render.rs`](./src/template_render.rs) renders compiled bodies
+  and saved slots. `Template::parse_key` and `PreparedCatalogue::saved_slot_parse_key`
+  identify the rendered markup and the authored source that locates it.
 - [`src/prepare_definitions.rs`](./src/prepare_definitions.rs) checks defining
   module paths and attaches described JavaScript definitions to preparation.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and

@@ -12,6 +12,7 @@ use mokly_catalogue::template_types::ignore_attribute_allowed;
 
 use crate::attribute_handles;
 use crate::html_arena::{Arena, Handle};
+use crate::parse_result::ParseRepair;
 use crate::tree::{self, Element, Node};
 
 impl DriverSink for Arena<'_> {
@@ -62,8 +63,13 @@ impl TreeSink for Arena<'_> {
         self.output()
     }
     fn parse_error(&self, message: Cow<'static, str>) {
-        if let Some(rendered) = &self.rendered {
-            (rendered.repair)(rendered.location(self.token_offset.get()), &message);
+        if let Some(repairs) = self.repairs {
+            repairs.borrow_mut().push(ParseRepair {
+                location: self
+                    .rendered
+                    .map(|source| source.location(self.token_offset.get())),
+                message,
+            });
         } else {
             tracing::trace!(%message, "HTML5 tree repair");
         }

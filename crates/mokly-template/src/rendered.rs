@@ -86,6 +86,13 @@ struct HandleEntry {
 }
 
 impl HandleTable {
+    /// The verified occurrences that affect parsing, in output byte order.
+    pub fn sites(&self) -> impl ExactSizeIterator<Item = (usize, &str)> + '_ {
+        self.entries
+            .iter()
+            .map(|entry| (entry.start, entry.token.as_str()))
+    }
+
     /// Resolve a decoded whole attribute value at the rendered offset of its first byte.
     /// The offset must refer to the value in the text returned with this table.
     pub fn resolve(&self, value: &str, value_start: usize) -> Option<&HandleValue> {
