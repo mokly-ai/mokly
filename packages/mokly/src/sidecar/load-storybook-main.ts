@@ -16,7 +16,7 @@ import { withStorybookIo } from "./storybook-load.js";
 // The workspace devDependency pins the Storybook versions used by the tests.
 export const testedStorybookRange = "^10.6.2";
 
-export const testedViteRange = "^8.1.6";
+export const testedViteRange = "^8.1.7";
 
 export type MainSide = Omit<ReadStorybookParams, "folder" | "optional">;
 

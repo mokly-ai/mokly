@@ -27,7 +27,7 @@ The binary comes from an optional dependency, so keep optional dependencies
 enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite is an optional
-peer dependency with no version range. Install Vite 8.1.6 or a later Vite 8
+peer dependency with no version range. Install Vite 8.1.7 or a later Vite 8
 release for the [Vite adapter](../../docs/guides/authoring/vite.md). Under the
 adapter, the Storybook folder of each part, named by the part's `storybook`
 field or the default `.storybook` folder in the part's base folder, gives the
