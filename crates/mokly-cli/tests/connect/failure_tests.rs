@@ -55,11 +55,14 @@ struct Case {
     error: &'static str,
 }
 
+/// The cases. Each endpoint failure also leaves out the code, so that a
+/// regression that accepts its endpoint stops at the code check and sends no
+/// exchange to a real host.
 const CASES: [Case; 11] = [
     Case {
         label: "empty endpoint variable",
         args: &[NAME],
-        unset: None,
+        unset: Some("MOKLY_CONNECT_CODE"),
         replace: Some(("MOKLY_ENDPOINT", b"")),
         start: CHECKOUT,
         error: "[mokly/cli-invalid] MOKLY_ENDPOINT is empty; unset it to use Mokly Cloud or set an exchange URL",
@@ -67,7 +70,7 @@ const CASES: [Case; 11] = [
     Case {
         label: "empty endpoint",
         args: &["--endpoint=", NAME],
-        unset: None,
+        unset: Some("MOKLY_CONNECT_CODE"),
         replace: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] invalid value '' for '--endpoint <ENDPOINT>': value must not be empty",
@@ -83,7 +86,7 @@ const CASES: [Case; 11] = [
     Case {
         label: "http endpoint on a remote host",
         args: &["--endpoint=http://host.example/exchange", NAME],
-        unset: None,
+        unset: Some("MOKLY_CONNECT_CODE"),
         replace: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment",
