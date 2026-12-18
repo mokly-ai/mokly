@@ -24,6 +24,7 @@ struct TagSite {
 pub(crate) struct SourceMap {
     pieces: Vec<Piece>,
     tags: Vec<TagSite>,
+    line_openers: Vec<(u16, usize)>,
 }
 
 impl SourceMap {
@@ -46,7 +47,15 @@ impl SourceMap {
     }
 
     pub(crate) fn error_offset(&self, error: &Error) -> Option<usize> {
-        Some(self.opener_at(self.error_source(error)?))
+        if let Some(offset) = self.error_source(error) {
+            return Some(self.opener_at(offset));
+        }
+        let line = u16::try_from(error.line()?).ok()?;
+        let index = self
+            .line_openers
+            .binary_search_by_key(&line, |&(lowered_line, _)| lowered_line)
+            .ok()?;
+        Some(self.line_openers[index].1)
     }
 
     pub(crate) fn opener_at(&self, offset: usize) -> usize {
@@ -66,6 +75,38 @@ impl SourceMap {
 
     fn error_source(&self, error: &Error) -> Option<usize> {
         Some(self.start(error.range()?.start))
+    }
+
+    /// Index the first tag on each lowered line with MiniJinja's LF line count.
+    fn index_lines(&mut self, lowered: &str) {
+        let mut breaks = lowered
+            .match_indices('\n')
+            .map(|(offset, _)| offset)
+            .peekable();
+        let mut line = 1u16;
+        for tag in &self.tags {
+            let index = self
+                .pieces
+                .partition_point(|piece| piece.authored.end <= tag.source.start);
+            let Some(piece) = self.pieces.get(index) else {
+                continue;
+            };
+            let start = if piece.copied {
+                piece.lowered.start + tag.source.start - piece.authored.start
+            } else {
+                piece.lowered.start
+            };
+            while breaks.next_if(|offset| *offset < start).is_some() {
+                line = line.saturating_add(1);
+            }
+            if self
+                .line_openers
+                .last()
+                .is_none_or(|&(last, _)| last != line)
+            {
+                self.line_openers.push((line, tag.opener));
+            }
+        }
     }
 
     pub(crate) fn expression_range(&self, range: Range<usize>) -> Range<usize> {
@@ -154,7 +195,8 @@ impl<'a> SourceWriter<'a> {
         });
     }
 
-    pub(crate) fn finish(self) -> (String, SourceMap) {
+    pub(crate) fn finish(mut self) -> (String, SourceMap) {
+        self.map.index_lines(&self.lowered);
         (self.lowered, self.map)
     }
 

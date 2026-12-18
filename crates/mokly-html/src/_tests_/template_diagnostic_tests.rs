@@ -1,5 +1,6 @@
 //! Template output failures and their coordinates through composition.
 
+use mokly_catalogue::template_render::TemplateError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::Props;
 use mokly_model::prop_schema::PropSchema;
@@ -122,6 +123,37 @@ fn a_render_failure_after_lowering_names_the_authored_expression() {
         "undefined value",
         ("specs/home.screen.html", 5, 26),
     );
+}
+
+#[test]
+fn a_line_only_render_failure_names_the_first_tag_on_the_lowered_line() {
+    let nested = format!(
+        "---\r\ntitle: Home\r\n---\r\n<p hidden\r\n  = '{{{{ true }}}}'>Intro</p>\r\n{}é {{% with n = 1 %}}{{{{ true }}}}\r\n{}",
+        "  {% with n = 1 %}\r\n".repeat(127),
+        "{% endwith %}".repeat(128),
+    );
+    let no_tag = "---\ntitle: Home\n---\n<p>Intro</p>\n  {{ range(\n    1, 5, 0) }}\n  {{ true }}";
+    for (source, lowered_line, authored_line, column, detail) in [
+        (nested.as_str(), 129, 133, 3, "recursion limit exceeded"),
+        (no_tag, 3, 4, 1, "cannot create range with step of 0"),
+    ] {
+        let catalogue = prepare(&[("home.screen.html", source)]);
+        let template = &catalogue.templates["home"];
+        let failure = catalogue
+            .render_template(template, &PropSchema::default(), &Props::default())
+            .unwrap_err();
+        let TemplateError::Render { source, .. } = failure else {
+            panic!("expected a render error, got {failure}");
+        };
+        assert_eq!(source.line(), Some(lowered_line));
+        assert_eq!(source.range(), None);
+        assert_diagnostic(
+            &compose(&catalogue, "home").unwrap_err(),
+            Code::HtmlTemplate,
+            detail,
+            ("specs/home.screen.html", authored_line, column),
+        );
+    }
 }
 
 #[test]
