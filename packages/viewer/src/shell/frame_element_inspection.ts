@@ -3,6 +3,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { ElementRef } from "../host/types.js";
 
+import { namedDescription } from "./element_description.js";
 import {
   requestListedElements,
   StaleElementList,
@@ -210,7 +211,7 @@ export async function scrollToFrameElement(
   scope: readonly ShellFrameSession[],
   reference: ElementRef,
 ): Promise<void> {
-  const target = { ...reference };
+  const target = namedDescription(reference);
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;

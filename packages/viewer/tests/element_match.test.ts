@@ -154,29 +154,44 @@ test("a candidate one level above or below the described path loses one path poi
     className: "lead",
     text: 300,
   };
-  const node = (element: number, tag: string, parent: number | null) =>
+  const node = (
+    element: number,
+    tag: string,
+    parent: number | null,
+    fields: Partial<ElementLayer> = {},
+  ) =>
     layer(element, tag, parent, {
       region: "r-0",
       text: tag === "p" ? 300 : 0,
+      ...fields,
     });
-  const cases: readonly [string, readonly ElementLayer[], number][] = [
+  // A `p` with the description's `id` and `class`, and other text.
+  const styled = { id: "intro", className: "lead", text: 301 };
+  const below = (fields?: Partial<ElementLayer>) => [
+    node(1, "div", null),
+    node(2, "div", 1),
+    node(3, "div", 1),
+    node(4, "p", 3, fields),
+  ];
+  const cases: readonly [string, readonly ElementLayer[], number | null][] = [
+    // Text 5 and one path point give the minimum of 6.
     ["above, at the path [0]", [node(1, "p", null)], 1],
+    ["below, at the path [0, 1, 0]", below(), 4],
+    // The id 2, the class 2, and one path point give 5.
+    ["above, with other text", [node(1, "p", null, styled)], null],
+    ["below, with other text", below(styled), null],
+    // Text 5 gives 5, as one level less and one differing index leave no
+    // path point.
     [
-      "below, at the path [0, 1, 0]",
-      [
-        node(1, "div", null),
-        node(2, "div", 1),
-        node(3, "div", 1),
-        node(4, "p", 3),
-      ],
-      4,
+      "above, at the path [1]",
+      [node(1, "div", null), node(2, "p", null)],
+      null,
     ],
   ];
-  // Text 5 and one path point give the minimum of 6.
   for (const [name, layers, element] of cases)
     assert.deepEqual(
       matchElement(intro, table(layers, ranges), ranges),
-      { kind: "guess", element },
+      element === null ? { kind: "unavailable" } : { kind: "guess", element },
       name,
     );
 });

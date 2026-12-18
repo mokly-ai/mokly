@@ -152,6 +152,63 @@ test("an element marker measures only its match after each list", async (t) => {
   assert.deepEqual(host.errors, []);
 });
 
+test("an element marker follows each new target, whatever other fields its stored description holds", async (t) => {
+  let layers = list(102);
+  const { mounted } = measuring(() => layers);
+  const host = await elementHost(t, { mounted });
+  mounted.listInstanceBoundaries = async () => [
+    { key: host.instance.key, ranges: [{ id: "r-0", boxes: [visibleBox] }] },
+  ];
+  // A description that 0.30.0 stored with its `position`, and with a field
+  // of the host that has the name of an instance's `key`.
+  const stored = (reference: ElementRef) => ({
+    ...reference,
+    position: { x: 0, y: 40 },
+    key: host.instance.key,
+  });
+  const content = <span>Note</span>;
+  const place = () => {
+    const container = host.rendered.getByText("Note").parentElement;
+    return [container?.style.left, container?.style.top];
+  };
+  // The note starts on the Action, whose `key` the host's field repeats.
+  host.update([{ id: "note", instance: host.instance, content }]);
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "note", status: "visible" },
+  ]);
+
+  // The host moves the note to Apples, and then to Pears.
+  const apples = { ...pears, path: [0, 0], text: 101 };
+  host.update([{ id: "note", element: stored(apples), content }]);
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "note", status: "visible", match: "exact" },
+  ]);
+  assert.deepEqual(place(), ["20px", "30px"]);
+  host.update([{ id: "note", element: stored(pears), content }]);
+  await settleGeometry();
+  assert.deepEqual(place(), ["20px", "70px"]);
+  // A field that the host keeps in the owner changes nothing.
+  const changes = host.markerStates.length;
+  const labelled = { ...pears.owner!, label: "Action" };
+  host.update([
+    { id: "note", element: { ...stored(pears), owner: labelled }, content },
+  ]);
+  await settleGeometry();
+  assert.equal(host.markerStates.length, changes);
+
+  // After a class change, Pears scores 9 against 5.
+  layers = list(102, "item done");
+  host.emit({ type: "layers" });
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "note", status: "visible", match: "guess" },
+  ]);
+  assert.deepEqual(place(), ["20px", "70px"]);
+  assert.deepEqual(host.errors, []);
+});
+
 test("an element highlight follows its description to an equal element that a list gives a new session id", async (t) => {
   let layers = fixtureLayers;
   const { mounted, reads } = measuring(() => layers);

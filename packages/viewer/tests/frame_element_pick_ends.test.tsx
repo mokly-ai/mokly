@@ -8,6 +8,7 @@ import { FrameError } from "@mokly/frame/internal";
 import { flush } from "./data_fakes.js";
 import {
   elementHost,
+  fixtureLayers,
   hostMount,
   visibleBox,
 } from "./frame_element_host_fixture.js";
@@ -138,4 +139,44 @@ test("a box limit from an element highlight rejects the call and leaves the elem
   await act(flush);
   assert.deepEqual(host.picks, ["start"]);
   assert.deepEqual(framePicks, [true]);
+});
+
+test("a click inside the host's click listener selects nothing, and a listener that throws leaves the element pick active", async (t) => {
+  // The Action's `main` holds a `button`, session id 2.
+  const main = fixtureLayers.layers[0]!;
+  const button = { ...main, element: 2, tag: "button", parent: 1 };
+  const mounted = hostMount({ layers: [main, button], places: [] });
+  const host = await elementHost(t, { mounted });
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => host.handle().startPick("element"));
+  const click = (element: number) =>
+    ({
+      type: "click",
+      key: host.instance.key,
+      boxes: [visibleBox],
+      element,
+    }) as const;
+  // The host's click listener records each click with `clicked.push`. It
+  // throws at the first click, and clicks the button inside the second.
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    const length = record(...events);
+    if (length === 1) throw new Error("The host failed.");
+    if (length === 2) host.emit(click(2));
+    return length;
+  };
+  assert.throws(() => host.emit(click(1)), { message: "The host failed." });
+  assert.deepEqual(host.picks, ["start"]);
+  host.emit(click(1));
+  await act(flush);
+  assert.deepEqual(
+    [...host.clicked].map(({ element }) => element?.tag),
+    ["main", "main", "button"],
+  );
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
+  assert.deepEqual(host.errors, []);
 });

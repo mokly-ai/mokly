@@ -112,9 +112,17 @@ export function useHostBridgeEvents({
         callbacks.current.onInstanceHover?.(detail);
         return;
       }
-      if (instance) callbacks.current.onInstanceClick?.(detail);
+      // The first click of a pick keeps its selection while the host handles
+      // it, also against a click that the host causes in its listener.
+      const reservation = picks ? picking.reserveSelection() : undefined;
+      try {
+        if (instance) callbacks.current.onInstanceClick?.(detail);
+      } finally {
+        reservation?.release();
+      }
       // The click listener can end or replace the pick.
-      if (!picks || !picking.active || owned !== pickSessions.current) return;
+      if (!reservation || !picking.active || owned !== pickSessions.current)
+        return;
       if (target === "element" && element)
         clearInspection({ reason: "selected", element });
       if (target === "instance" && instance)

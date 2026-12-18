@@ -3,6 +3,7 @@ import type { Box } from "@mokly/frame";
 import { sameJsonValue } from "../catalogue/json_values.js";
 import type { ElementMatch, ElementRef, ViewerMarker } from "../host/types.js";
 
+import { namedDescription } from "./element_description.js";
 import { matchElement, type ElementMatchResult } from "./element_match.js";
 import type { ElementGeometryDemand } from "./frame_element_geometry.js";
 import type { FrameElementState } from "./frame_element_session.js";
@@ -21,7 +22,7 @@ type ListedState = Extract<FrameElementState, { kind: "ready" }>;
 
 export function markerTarget(marker: ViewerMarker): MarkerTarget {
   return "element" in marker
-    ? { id: marker.id, element: { ...marker.element } }
+    ? { id: marker.id, element: namedDescription(marker.element) }
     : { id: marker.id, instance: { ...marker.instance } };
 }
 
