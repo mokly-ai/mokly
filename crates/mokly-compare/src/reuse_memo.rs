@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mokly_css::parsed_cache::ParsedSheet;
 use mokly_css::rules::RuleDiff;
 use mokly_graph::comparison_proof::ComparisonRead;
 use mokly_graph::types::RenderGeneration;
@@ -74,6 +75,9 @@ impl ResourceMemo for RecordingMemo<'_> {
     }
     fn owned_diff(&self, before: &[u8], after: &[u8]) -> Result<Arc<RuleDiff>> {
         self.inner.owned_diff(before, after)
+    }
+    fn parse(&self, source: &[u8]) -> Arc<ParsedSheet> {
+        self.inner.parse(source)
     }
     fn work(&self) -> ResourceWork {
         self.inner.work()

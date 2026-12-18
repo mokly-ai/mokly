@@ -13,7 +13,9 @@ component page adds no document beside those views.
 For each changed public stylesheet, use every page that reaches it on either
 side through a stylesheet link, a transitive `@import`, or an embedded
 document. Match in the document where the stylesheet applies; a stylesheet
-inside an embedded document does not style its host document. Resource
+inside an embedded document does not style its host document. Frames that
+load one document under different owners or component regions match it
+separately, so each frame keeps its own owner in any frame order. Resource
 confinement and changed-byte eligibility stay in force. Configuration,
 declarations, JavaScript imports, and owner records cannot widen this scope.
 The decision is the same however the stylesheet reaches the page: through
@@ -27,7 +29,10 @@ that contain it: an element inside a nested instance region lies within each
 enclosing instance region too, and this inclusive containment decides the
 entry's own evidence. Ignored content shapes sibling, position, and
 relational selectors as the browser sees it, but an ignored element is never
-a match target, and its own links and styles stay ignored. Decision: keep
+a match target, and its own links and styles stay ignored. Such a link or
+style keeps a token change unresolved, under the
+[conservative cases](./mokly-css-token-tracing.md#conservative-cases) of
+token tracing. Decision: keep
 ignored content in the matched trees. Rejected: removing it before matching,
 because then a selector such as `.notice:nth-child(2)` after an ignored clock
 matched nothing, and Changes missed a visible change. Implied `html`, `head`, and `body` elements, formatting clones, and every
@@ -40,12 +45,17 @@ can match in either document, not just the first match. Reachability on
 either side admits the page; both available documents then participate, even
 when one side has no link. Apply the nesting, pseudo-class, pseudo-element,
 and unevaluated-condition rules of the attribution contract. Matched elements
-are internal evidence, never serialized nodes or new reasons.
+are internal evidence, never serialized nodes or new reasons. The matched
+elements of a token change are the elements that its readers match, under
+[CSS token tracing](./mokly-css-token-tracing.md#evidence). Every rule below
+uses them as the matches of the token change.
 
 An unresolved outcome supplies no proven element set. Never guess component
 matches from a selector string or an owner list. The closed keep list of the
-attribution contract applies: matched custom properties, global selectors, unreadable
-selectors, changed references, and parse failures. Independently resolved
+attribution contract applies: matched custom properties of a rule change that
+also changes another declaration, global selectors outside token changes,
+unreadable selectors, changed references, parse failures, and the conservative
+cases of token tracing. Independently resolved
 rules in the same stylesheet keep their matches.
 
 ## Components Changed By A Rule

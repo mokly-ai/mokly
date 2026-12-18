@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_css::attribution::{self, RuleObservation};
 use mokly_css::containment::ContainmentPath;
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect;
 use mokly_css::rule_matching::match_document;
@@ -38,6 +39,7 @@ fn observe(component: &str) -> Vec<RuleObservation> {
         &diff(&collect(b".hit{color:red}"), &collect(b".hit{color:blue}")),
         Some(&tree),
         Some(&tree),
+        &DocumentReaders::default(),
     );
     attribution::observe("static/theme.css", &matching, Some(&tree), Some(&tree))
 }

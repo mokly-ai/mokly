@@ -10,6 +10,7 @@ use crate::attribution_membership::Boundary;
 use crate::containment::ContainmentPath;
 use crate::match_tree::{Containment, MatchTree};
 use crate::rule_matching::{DocumentMatching, SelectorMatch};
+use crate::selector_evidence::{SelectorEvidence, SelectorOutcome};
 use crate::{attribution_membership, attribution_records};
 
 /// Path-independent before and after tuples of one changed rule.
@@ -44,15 +45,7 @@ impl MatchProof {
 }
 
 /// One selector outcome, detached from its document arena.
-#[derive(Clone, Debug)]
-pub struct SelectorProof {
-    /// Original selector.
-    pub selector: String,
-    /// Conservative keep outcome.
-    pub unresolved: bool,
-    /// Proven matches across both sides.
-    pub matches: Vec<MatchProof>,
-}
+pub type SelectorProof = SelectorEvidence<MatchProof>;
 
 /// One changed rule and its stylesheet, before any per-page reduction.
 ///
@@ -127,8 +120,7 @@ pub fn observe_owned(
                 identity: Arc::new((None, None)),
                 selectors: vec![SelectorProof {
                     selector: String::new(),
-                    unresolved: true,
-                    matches: Vec::new(),
+                    outcome: SelectorOutcome::Unresolved,
                 }],
             }];
         }
@@ -181,9 +173,15 @@ fn proof(
     [before, after]: [Option<&MatchTree>; 2],
     owner: Option<&str>,
 ) -> Option<SelectorProof> {
+    if selector.is_unresolved() {
+        return Some(SelectorProof {
+            selector: selector.selector.clone(),
+            outcome: SelectorOutcome::Unresolved,
+        });
+    }
     let mut chains = BTreeSet::new();
     let matches: Vec<_> = selector
-        .elements
+        .matches()
         .iter()
         .filter_map(|matched| {
             let tree = match matched.side {
@@ -203,10 +201,9 @@ fn proof(
             })
         })
         .collect();
-    (selector.unresolved || !matches.is_empty()).then(|| SelectorProof {
+    (!matches.is_empty()).then(|| SelectorProof {
         selector: selector.selector.clone(),
-        unresolved: selector.unresolved,
-        matches,
+        outcome: SelectorOutcome::Matched(matches),
     })
 }
 
@@ -222,8 +219,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
             if rule
                 .selectors
                 .iter()
-                .filter(|selector| !selector.unresolved)
-                .flat_map(|selector| &selector.matches)
+                .flat_map(SelectorProof::matches)
                 .any(|matched| attribution_membership::own_root(matched, component))
             {
                 unfiltered
@@ -245,8 +241,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
             let kept = rule
                 .selectors
                 .iter()
-                .filter(|selector| !selector.unresolved)
-                .flat_map(|selector| &selector.matches)
+                .flat_map(SelectorProof::matches)
                 .any(|matched| {
                     attribution_membership::own_root(matched, component)
                         && attribution_membership::kept(
@@ -260,8 +255,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
                 if rule
                     .selectors
                     .iter()
-                    .filter(|selector| !selector.unresolved)
-                    .flat_map(|selector| &selector.matches)
+                    .flat_map(SelectorProof::matches)
                     .any(|matched| {
                         matched.trusted_owner.is_none()
                             && attribution_membership::own_root(matched, component)

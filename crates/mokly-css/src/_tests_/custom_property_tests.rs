@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use mokly_model::evidence::EvidenceOwner;
 use mokly_model::review_affected::ReviewSide;
 
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{MatchElement, MatchTree};
+use crate::parsed_cache::{MemoryParsedCss, ParsedCssCache};
 use crate::rule_collection::collect;
 use crate::rule_matching::{DocumentMatching, match_document};
 use crate::rules::{ParsedCss, diff};
@@ -19,8 +21,7 @@ type Case<'a> = (
     &'a str,
     &'a MatchTree,
     &'a MatchTree,
-    bool,
-    &'a [(ReviewSide, usize)],
+    Option<(bool, &'a [(ReviewSide, usize)])>,
 );
 
 fn tree(name: &str, namespace: &str, attributes: &[(&str, &str)]) -> MatchTree {
@@ -45,6 +46,9 @@ fn tree(name: &str, namespace: &str, attributes: &[(&str, &str)]) -> MatchTree {
 
 #[test]
 fn changed_custom_properties_are_kept_only_where_a_side_matches() {
+    let cache = MemoryParsedCss::new(4096);
+    let mut readers = DocumentReaders::default();
+    readers.add_sheet(cache.parse(b"body{color:var(--x)}"));
     let matching = tree("main", HTML, &[("class", "match")]);
     let other = tree("main", HTML, &[("class", "other")]);
     let svg_link = tree("a", SVG, &[("xlink:href", "#target")]);
@@ -60,128 +64,125 @@ fn changed_custom_properties_are_kept_only_where_a_side_matches() {
             ".match{--x:1;color:blue}",
             &matching,
             &matching,
-            false,
-            &both,
+            Some((false, &both)),
         ),
         (
             ".none{--x:1}",
             ".none{color:red}",
             &matching,
             &matching,
-            false,
-            &[],
+            Some((false, &[])),
         ),
         (
             ".match{--x:1}",
             ".match{--x:2}",
             &matching,
             &matching,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             ".match{--x:1}",
             ".match{--x:2}",
             &other,
             &matching,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             ".none{background:url(a.svg);color:red}",
             ".none{background:url(a.svg);color:blue}",
             &matching,
             &matching,
-            false,
-            &[],
+            Some((false, &[])),
         ),
         (
             ".none{background:url(a.svg)}",
             ".none{background:url(b.svg)}",
             &matching,
             &matching,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             "a[*|href]{--x:1}",
             "a[*|href]{--x:2}",
             &svg_link,
             &svg_link,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             "a[*|href]{color:red}",
             "a[*|href]{color:blue}",
             &svg_link,
             &svg_link,
-            false,
-            &both,
+            Some((false, &both)),
         ),
         (
             "a[*|href]{--x:1}",
             "a[*|href]{--x:2}",
             &html_link,
             &html_link,
-            false,
-            &[],
+            None,
         ),
         (
             ".icon:not([xml\\:lang]){--x:1}",
             ".icon:not([xml\\:lang]){--x:2}",
             &svg_icon,
             &svg_icon,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             ".icon:not([xml\\:lang]){--x:1}",
             ".icon:not([xml\\:lang]){--x:2}",
             &html_icon,
             &html_icon,
-            false,
-            &[],
+            None,
         ),
         (
             "svg:not([xmlns]){--x:1}",
             "svg:not([xmlns]){--x:2}",
             &svg_root,
             &svg_root,
-            true,
-            &[],
+            Some((true, &[])),
         ),
         (
             "svg[*|xmlns]{--x:1}",
             "svg[*|xmlns]{--x:2}",
             &svg_written,
             &svg_written,
-            true,
-            &[],
+            Some((true, &[])),
         ),
     ];
     // Each case also runs with its documents swapped. Every expected element list holds
     // both sides or none, so it holds in either order, and a one-sided match then
     // appears on each side.
-    for (before, after, first, second, unresolved, elements) in cases {
+    for (before, after, first, second, expected) in cases {
         for (run, before_tree, after_tree) in [("given", first, second), ("swapped", second, first)]
         {
             let DocumentMatching::Resolved(rules) = match_document(
                 &diff(&collect(before.as_bytes()), &collect(after.as_bytes())),
                 Some(before_tree),
                 Some(after_tree),
+                &readers,
             ) else {
                 panic!()
             };
-            let selector = &rules[0].selectors[0];
-            let found: Vec<_> = selector
-                .elements
+            let found: Vec<_> = rules[0]
+                .selectors
                 .iter()
-                .map(|element| (element.side, element.element))
+                .map(|selector| {
+                    let elements: Vec<_> = selector
+                        .matches()
+                        .iter()
+                        .map(|element| (element.side, element.element))
+                        .collect();
+                    (selector.is_unresolved(), elements)
+                })
                 .collect();
             assert_eq!(
-                (selector.unresolved, found.as_slice()),
-                (unresolved, elements),
+                found,
+                expected
+                    .into_iter()
+                    .map(|(unresolved, elements)| (unresolved, elements.to_vec()))
+                    .collect::<Vec<_>>(),
                 "{before} -> {after}, {run} documents"
             );
         }

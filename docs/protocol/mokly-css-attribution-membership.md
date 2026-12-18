@@ -19,6 +19,9 @@ Every independent Changes signal keeps its meaning.
 Rule evidence is read from linked stylesheets and owned or ownerless head
 styles in the composed documents. The analysis compares delivered bytes. A link added or removed without a byte change is document material under the
 [materiality rule](./mokly-comparison.md#materiality) and invents no rule.
+[Token tracing](./mokly-css-token-tracing.md) also reads the readers of every
+style source of the document, `style` attributes included. A reader source
+gives no record of its own.
 When the bytes change, reachability on either side admits both available
 documents for rule matching, including a side without that link.
 
@@ -42,21 +45,29 @@ analysis fills it.
 - `stylesheet` is the public route of the delivered stylesheet, relative to
   the artifact root, including a bundle under `static/mokly-generated/`. It never names
   a private source. An inline or head style uses the containing public
-  document route; no synthetic stylesheet file is required.
+  document route; no synthetic stylesheet file is required. A traced token
+  change keeps the `stylesheet` of the token change, never the stylesheet of
+  a reader.
 - `selector` is the serialized selector as the parser wrote it, including `&`
   before nesting substitution. A selector-less at-rule's record carries the
   at-rule name and its prelude. An excluded stylesheet's record and a
-  whole-stylesheet parse failure's record carry an empty `selector`.
+  whole-stylesheet parse failure's record carry an empty `selector`. The
+  `selector` of a traced token change is a reader selector, and a `style`
+  attribute reader is `[style]`, under
+  [CSS token tracing](./mokly-css-token-tracing.md#evidence).
 - `status` is `matched` when the selector matched an element outside ignored
   content on either side, `unresolved` for a kept construct, a
   parse failure, or an analysis failure, and `excluded` on the one record of
   a stylesheet whose changed rules all match nothing. For one selector of one
-  rule on one view, `unresolved` takes precedence over `matched`.
+  rule and one owner on one view, `unresolved` takes precedence over
+  `matched`. Records with equal selector text and different owners stay
+  separate, so a component keeps its `matched` record when the entry gets an
+  `unresolved` record.
 - Each linked-CSS or ownerless head match belongs to the innermost physically containing component
   changed by that rule. Emit one `{ kind: "component", path }` record for
   each such owner. Emit `{ kind: "entry" }` only for matches outside every
   changed component. A selector can have component and entry records on the
-  same view. Unresolved rules, parse failures, and excluded records have
+  same view. Unresolved records, parse failures, and excluded records have
   only the entry owner. Both sources use the shared own-page proof and nested test under
   [style ownership](./mokly-comparison.md#style-ownership).
   A receiver can claim supplied slot content when its own pages prove the
@@ -141,4 +152,5 @@ exact text and grouping are in
 Do not evaluate media, container, or supports conditions, specificity,
 cascade order, overrides, pixels, or screenshots. Do not infer owners from
 CSS Modules, CSS-in-JS, bundle paths, or source imports. The custom-property
-keep rule is the only inheritance analysis.
+keep rule and token tracing are the only inheritance analyses. Token tracing
+reads no scripts, so a script that reads a custom property is not a reader.

@@ -1,22 +1,15 @@
-//! Pure per-rule matching against both composed documents with retained element proof.
+//! Changed rule matching and proof from each applicable token's readers.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-use cssparser_next::Parser;
 use mokly_model::review_affected::ReviewSide;
-use selectors::context::{
-    MatchingForInvalidation, MatchingMode, NeedsSelectorFlags, QuirksMode, SelectorCaches,
-};
-use selectors::matching::{MatchingContext, matches_selector_list};
-use selectors::parser::{ParseRelative, SelectorList};
 
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::MatchTree;
-use crate::rules::{ConditionKind, Rule, RuleChange, RuleDiff, RuleFailure};
-use crate::selector_element::Cursor;
-use crate::selector_impl::{Implementation, SelectorParser};
-use crate::selector_nesting::combine;
-use crate::selector_scope::{broaden_nested, parent_has_anchor};
+use crate::rules::{Rule, RuleChange, RuleDiff, RuleFailure};
+use crate::selector_evidence::{SelectorEvidence, SelectorOutcome, SelectorSet};
+use crate::selector_matching::SelectorMatcher;
 
 /// Bound recursive :has() subtree matching with margin on a 2 MiB worker stack.
 /// Measured dev frames use 288 bytes; an eightfold factor permits 910 levels.
@@ -36,23 +29,14 @@ pub struct ElementMatch {
 }
 
 /// One serialized selector and its conservative matching outcome.
-#[derive(Clone, Debug)]
-pub struct SelectorMatch {
-    /// Original selector, before nesting substitution or state broadening.
-    pub selector: String,
-    /// An unsupported or conservative construct prevented proof.
-    pub unresolved: bool,
-    /// Every potential matching element on both available sides of a resolved selector.
-    /// An unresolved selector keeps none.
-    pub elements: Vec<ElementMatch>,
-}
+pub type SelectorMatch = SelectorEvidence<ElementMatch>;
 
 /// Complete changed rule and retained match sets.
 #[derive(Clone, Debug)]
 pub struct MatchedRule {
     /// Original rule records, including both sides of edits.
     pub change: RuleChange,
-    /// Original selector records in first occurrence order.
+    /// Definition or reader selector records in first occurrence order.
     pub selectors: Vec<SelectorMatch>,
 }
 
@@ -65,166 +49,174 @@ pub enum DocumentMatching {
     Unresolved(Vec<RuleFailure>),
 }
 
-/// Match every selector of every diffed rule against both supplied documents.
-/// Kept constructs are checked before ordinary matching: a failed nesting substitution,
-/// an invalid tree, a changed reference, a selector-less rule, a construct that
-/// broadening keeps, a relational selector over a too-deep tree, and a parse failure.
-/// Each check only marks the selector unresolved, so their order is not observable.
-/// A changed custom declaration is kept after matching, only where the selector matches,
-/// because it reaches only the matched elements and their descendants. Its scan stops at
-/// the first match, and each selector of a change is matched once.
+/// Match changed rules and trace token changes in the supplied document pair.
 pub fn match_document(
     diff: &RuleDiff,
     before: Option<&MatchTree>,
     after: Option<&MatchTree>,
+    readers: &DocumentReaders,
 ) -> DocumentMatching {
-    let RuleDiff::Resolved {
-        added,
-        removed,
-        changed,
-    } = diff
-    else {
-        let RuleDiff::Unresolved(failures) = diff else {
-            return DocumentMatching::Resolved(Vec::new());
-        };
-        return DocumentMatching::Unresolved(failures.clone());
+    let (added, removed, changed) = match diff {
+        RuleDiff::Resolved {
+            added,
+            removed,
+            changed,
+        } => (added, removed, changed),
+        RuleDiff::Unresolved(failures) => return DocumentMatching::Unresolved(failures.clone()),
     };
-    let invalid_tree =
-        before.is_some_and(|tree| !tree.valid()) || after.is_some_and(|tree| !tree.valid());
-    let deep_tree = !invalid_tree
-        && before
-            .into_iter()
-            .chain(after)
-            .any(|tree| tree.exceeds_depth(MAX_HAS_TREE_DEPTH));
+    let matcher = SelectorMatcher::new([before, after]);
     DocumentMatching::Resolved(
         added
             .iter()
             .chain(removed)
             .chain(changed)
-            .map(|change| {
-                let mut records: BTreeMap<String, SelectorMatch> = BTreeMap::new();
-                let mut order = Vec::new();
-                let mut matched = BTreeSet::new();
-                for rule in change.before.iter().chain(&change.after) {
-                    let selectors = if rule.selectors.is_empty() {
-                        vec![rule.at_rule.as_ref().map_or(String::new(), |at| {
-                            format!(
-                                "@{}{}{}",
-                                at.name,
-                                if at.prelude.is_empty() { "" } else { " " },
-                                at.prelude
-                            )
-                        })]
-                    } else {
-                        rule.selectors.clone()
-                    };
-                    for original in selectors {
-                        if !records.contains_key(&original) {
-                            order.push(original.clone());
-                        }
-                        let record =
-                            records
-                                .entry(original.clone())
-                                .or_insert_with(|| SelectorMatch {
-                                    selector: original.clone(),
-                                    unresolved: false,
-                                    elements: Vec::new(),
-                                });
-                        let Some((combined, parent_anchor)) = nesting(rule, &original) else {
-                            record.unresolved = true;
-                            continue;
-                        };
-                        let scope = broaden_nested(&combined, parent_anchor);
-                        if invalid_tree
-                            || change.references_changed()
-                            || rule.selectors.is_empty()
-                            || scope.unresolved
-                            || (deep_tree && scope.relational)
-                        {
-                            record.unresolved = true;
-                            continue;
-                        }
-                        if !matched.insert((original.clone(), scope.text.clone())) {
-                            continue;
-                        }
-                        let Ok(selectors) = SelectorList::parse(
-                            &SelectorParser,
-                            &mut Parser::new(&scope.text),
-                            ParseRelative::No,
-                        ) else {
-                            record.unresolved = true;
-                            continue;
-                        };
-                        let trees = [(ReviewSide::Before, before), (ReviewSide::After, after)];
-                        if change.custom_changed() {
-                            each_match(&selectors, trees, |_, _| {
-                                record.unresolved = true;
-                                ControlFlow::Break(())
-                            });
-                            continue;
-                        }
-                        each_match(&selectors, trees, |side, element| {
-                            record.elements.push(ElementMatch { side, element });
-                            ControlFlow::Continue(())
-                        });
+            .map(|change| MatchedRule {
+                change: change.clone(),
+                selectors: match change.token_names() {
+                    Some(names) => trace(change, names, readers, &matcher),
+                    None => {
+                        let mut records = SelectorSet::default();
+                        add_selectors(
+                            &mut records,
+                            change.before.iter().chain(&change.after),
+                            &matcher,
+                            Mode::Change {
+                                references: change.references_changed(),
+                                custom: change.custom_changed(),
+                            },
+                        );
+                        records.into_vec()
                     }
-                }
-                MatchedRule {
-                    change: change.clone(),
-                    selectors: order
-                        .into_iter()
-                        .filter_map(|selector| records.remove(&selector))
-                        .collect(),
-                }
+                },
             })
             .collect(),
     )
 }
 
-/// Visit each element outside ignore regions that the selectors match on each available side,
-/// until `visit` breaks. Ignored elements still shape the match of the others.
-fn each_match(
-    selectors: &SelectorList<Implementation>,
-    trees: [(ReviewSide, Option<&MatchTree>); 2],
-    mut visit: impl FnMut(ReviewSide, usize) -> ControlFlow<()>,
+fn trace(
+    change: &RuleChange,
+    names: &[String],
+    readers: &DocumentReaders,
+    matcher: &SelectorMatcher<'_>,
+) -> Vec<SelectorMatch> {
+    let mut definitions = SelectorSet::default();
+    add_selectors(
+        &mut definitions,
+        change.before.iter().chain(&change.after),
+        matcher,
+        Mode::Definition,
+    );
+    let definitions = definitions.into_vec();
+    let applicable = definitions
+        .iter()
+        .any(|selector| !selector.matches().is_empty());
+    if !applicable {
+        return definitions
+            .into_iter()
+            .filter(SelectorMatch::is_unresolved)
+            .collect();
+    }
+    let Some(trace) = readers.trace(names) else {
+        let mut unresolved = SelectorSet::default();
+        for mut selector in definitions.into_iter().filter(kept) {
+            selector.outcome = SelectorOutcome::Unresolved;
+            unresolved.insert(selector);
+        }
+        return unresolved.into_vec();
+    };
+    let mut records = SelectorSet::default();
+    for selector in definitions.into_iter().filter(SelectorMatch::is_unresolved) {
+        records.insert(selector);
+    }
+    add_selectors(&mut records, trace.rules.into_iter(), matcher, Mode::Reader);
+    if !trace.attributes.is_empty() {
+        records.insert(SelectorMatch {
+            selector: "[style]".into(),
+            outcome: SelectorOutcome::Matched(trace.attributes),
+        });
+    }
+    records.into_vec()
+}
+
+fn kept(selector: &SelectorMatch) -> bool {
+    selector.is_unresolved() || !selector.matches().is_empty()
+}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Change { references: bool, custom: bool },
+    Definition,
+    Reader,
+}
+
+fn add_selectors<'a>(
+    records: &mut SelectorSet<ElementMatch>,
+    rules: impl Iterator<Item = &'a Rule>,
+    matcher: &SelectorMatcher<'_>,
+    mode: Mode,
 ) {
-    for (side, tree) in trees {
-        let Some(tree) = tree else {
-            continue;
-        };
-        let mut caches = SelectorCaches::default();
-        let mut context = MatchingContext::new(
-            MatchingMode::Normal,
-            None,
-            &mut caches,
-            QuirksMode::NoQuirks,
-            NeedsSelectorFlags::No,
-            MatchingForInvalidation::No,
-        );
-        for element in 0..tree.elements.len() {
-            if tree.elements[element].ignored {
-                continue;
-            }
-            let cursor = Cursor {
-                tree,
-                index: element,
-            };
-            if matches_selector_list(selectors, &cursor, &mut context)
-                && visit(side, element).is_break()
+    let mut seen = BTreeSet::new();
+    let references = matches!(
+        mode,
+        Mode::Change {
+            references: true,
+            ..
+        }
+    );
+    for rule in rules {
+        for selector in selector_text(rule) {
+            let outcome = if !references
+                && let Some(text) =
+                    matcher.resolve(rule, &selector, matches!(mode, Mode::Definition))
             {
-                return;
-            }
+                if !seen.insert((selector.clone(), text.clone())) {
+                    continue;
+                }
+                match_selector(matcher, &text, mode)
+            } else {
+                SelectorOutcome::Unresolved
+            };
+            records.insert(SelectorMatch { selector, outcome });
         }
     }
 }
 
-fn nesting(rule: &Rule, selector: &str) -> Option<(String, bool)> {
-    let mut parent = None;
-    for condition in &rule.conditions {
-        if condition.kind == ConditionKind::NestingParent {
-            parent = Some(combine(&condition.prelude, parent.as_deref())?);
+fn match_selector(
+    matcher: &SelectorMatcher<'_>,
+    text: &str,
+    mode: Mode,
+) -> SelectorOutcome<ElementMatch> {
+    let custom = matches!(mode, Mode::Change { custom: true, .. });
+    let first_only = custom || matches!(mode, Mode::Definition);
+    let mut matches = Vec::new();
+    let outcome = matcher.visit(text, |element| {
+        matches.push(element);
+        if first_only {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
+    });
+    if outcome.is_none() || (custom && !matches.is_empty()) {
+        SelectorOutcome::Unresolved
+    } else {
+        SelectorOutcome::Matched(matches)
     }
-    let parent_anchor = parent.as_deref().is_some_and(parent_has_anchor);
-    Some((combine(selector, parent.as_deref())?, parent_anchor))
 }
+
+fn selector_text(rule: &Rule) -> Vec<String> {
+    if !rule.selectors.is_empty() {
+        return rule.selectors.clone();
+    }
+    vec![rule.at_rule.as_ref().map_or(String::new(), |at| {
+        if at.prelude.is_empty() {
+            format!("@{}", at.name)
+        } else {
+            format!("@{} {}", at.name, at.prelude)
+        }
+    })]
+}
+
+#[cfg(test)]
+#[path = "_tests_/token_tracing/mod.rs"]
+mod token_tracing_tests;

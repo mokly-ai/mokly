@@ -14,6 +14,11 @@ changed rule matches a document. It cannot prove that a matching rule has a
 visible effect, and it does not try to. Browser-verified refinement is outside
 this contract.
 
+A changed design token is narrowed further. A rule change that changes only
+custom properties keeps a view only when a rule or a `style` attribute that
+reads a changed property matches an element on that view, under
+[CSS token tracing](./mokly-css-token-tracing.md).
+
 ## Inputs
 
 The analysis takes two inputs for one stylesheet on one view:
@@ -50,6 +55,10 @@ diff of this page and the per-rule records of the
 [membership contract](./mokly-css-attribution-membership.md). Resources that
 are not stylesheets, including fonts, images, and embedded documents, keep
 file-level attribution.
+
+Token tracing also reads the other style sources of each document, changed
+or unchanged, `style` attributes included, to find the readers of a changed
+token. A reader source gives no record of its own and adds no examined file.
 
 ### Analysis scope
 
@@ -93,7 +102,8 @@ excluded stylesheet. A view without either carries no record.
    `:nth-child(... of ...)` counts are not evaluated either; static structural
    predicates stay in force. An unsupported selector or a matcher compilation
    failure stays unresolved; stripping state never strips a shadow or global
-   keep construct.
+   keep construct. A token change keeps a view only through its readers,
+   under [CSS token tracing](./mokly-css-token-tracing.md#tracing).
 3. **Reduce.** Owned head styles, ownerless head styles, and linked CSS follow
    the same reduction rules. The status of each kept selector follows the
    [Evidence Schema](./mokly-css-attribution-membership.md#evidence-schema).
@@ -158,19 +168,29 @@ exclusions beyond it.
 - Universal selectors without a positive type, class, ID, or attribute
   condition outside pseudo-class arguments in the same selector branch.
   A scoped universal selector uses ordinary matching. `:root`, `html`, and
-  `body` selectors remain unresolved, including scoped combinations.
+  `body` selectors remain unresolved, including scoped combinations. A
+  [token change](./mokly-css-token-tracing.md#terms) is the exception: a
+  global or universal selector does not keep it, and its readers decide it.
 - Native nesting may substitute a parent selector list into `:is()`. That
   substituted parent counts as an outer anchor only when every parent branch
   has a positive type, class, ID, or attribute anchor. Authored `:is()`
   arguments remain conservative.
 - A rule inside a nesting parent whose combined selector cannot be resolved.
-- A changed custom property declaration (`--*`) whose selector matches an
-  element on either side, because inheritance can reach any descendant of that
-  element. A changed custom property whose selector matches nothing on either
-  side produces no record, like any other unmatched rule. Decision: test the
-  selector first. Rejected: keeping every changed custom property, because a
-  custom property reaches only the matched elements and their descendants, so
-  one edit listed every view that linked the stylesheet.
+- A changed custom property declaration (`--*`) in a rule change that also
+  changes another declaration, when its selector matches an element on either
+  side, because inheritance can reach any descendant of that element. A
+  changed custom property whose selector matches nothing on either side
+  produces no record, like any other unmatched rule. A
+  [token change](./mokly-css-token-tracing.md#terms) changes custom
+  declarations only and is traced to its readers instead. Decision: trace a
+  token change to the rules and `style` attributes that read it through
+  `var()`, and keep a view only when a reader matches an element on it.
+  Rejected: keeping a matched changed custom property wherever its selector
+  matches, because a token in a `:root` rule matches every document, so one
+  token edit listed every screen.
+- A token change in a
+  [conservative case](./mokly-css-token-tracing.md#conservative-cases) of
+  token tracing.
 - Selector-less at-rules: `@font-face`, `@keyframes`, `@property`,
   `@counter-style`, `@page`, and any other at-rule without a selector list.
 - A changed `@import` or `url()` reference. The resource closure already
@@ -190,4 +210,5 @@ its keep rule. A changed URL in an unevaluated condition prelude also counts
 as a changed reference.
 
 Membership and presentation continue in
-[CSS Attribution Membership](./mokly-css-attribution-membership.md).
+[CSS Attribution Membership](./mokly-css-attribution-membership.md). Token
+changes continue in [CSS Token Tracing](./mokly-css-token-tracing.md).

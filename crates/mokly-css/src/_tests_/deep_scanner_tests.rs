@@ -143,7 +143,7 @@ fn rule_walk_keeps_every_nested_condition_and_the_leaf_declaration() {
             let depth = 2_000;
             let source = nested("@media all{", "a{color:red}", "}", depth);
             let mut rules: Vec<Rule> = Vec::new();
-            rule_walk::walk(&source, &mut rules).unwrap();
+            rule_walk::walk(&source, &mut rules, &mut Default::default()).unwrap();
             assert_eq!(rules.len(), 1);
             assert_eq!(rules[0].conditions.len(), depth);
             assert!(

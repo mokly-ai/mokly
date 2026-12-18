@@ -5,6 +5,7 @@ use std::mem;
 use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_css::attribution::SelectorProof;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::review::EntryChangeReason;
 
@@ -83,7 +84,7 @@ pub(crate) fn shared(
         .iter()
         .chain(&view.owned.rules)
         .flat_map(|rule| &rule.selectors)
-        .flat_map(|selector| &selector.matches)
+        .flat_map(SelectorProof::matches)
     {
         proof.allocations(&mut |identity, bytes| {
             if !complete || allocations.contains_key(&identity) {
