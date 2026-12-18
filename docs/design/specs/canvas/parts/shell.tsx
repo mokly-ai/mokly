@@ -4,7 +4,6 @@ import {
   MainRegion,
   SkipLink,
 } from "../../../../../packages/ui/src/shell-layout/shell-layout.js";
-import { zoomPill } from "../../library/canvas/zoom-pill.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { phoneDock } from "../../library/panels/phone-dock.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
@@ -20,6 +19,12 @@ import { TopBar } from "../../parts/top_bar.js";
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
 import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
 import type { CanvasEntry } from "./entries.js";
+import {
+  KeySheetLayer,
+  ZoomPlace,
+  type CanvasHint,
+  type CanvasKeys,
+} from "./keys.js";
 import { RightPanel, type PanelTab } from "./panel.js";
 
 /** The sheet that a compact artboard shows open. */
@@ -69,6 +74,10 @@ type CanvasShellProps = CanvasSelected & {
   compactZoom?: number | undefined;
   /** The top bar's search query and tag picker; an empty, closed field by default. */
   search?: CanvasSearch | undefined;
+  /** The key sheet, open over the shell. */
+  keys?: CanvasKeys | undefined;
+  /** The control that the pointer hovers, which shows its key's tooltip. */
+  hint?: CanvasHint | undefined;
   /** The stage on the canvas. */
   children: ReactNode;
 };
@@ -121,6 +130,7 @@ export function CanvasShell(props: CanvasShellProps) {
         <MainRegion id={MAIN_ID}>
           <CanvasWork {...props} />
         </MainRegion>
+        {props.keys === undefined ? null : <KeySheetLayer keys={props.keys} />}
       </CanvasRoot>
     </DesignNavigation>
   );
@@ -150,6 +160,7 @@ function CanvasWork(props: CanvasShellProps) {
     compactZoom,
     design,
     expanded,
+    hint,
     pill,
     sheet,
     viewport,
@@ -157,7 +168,6 @@ function CanvasWork(props: CanvasShellProps) {
   } = props;
   const transitions = useDesignNavigation().canvas ?? {};
   const compact = viewport === "mobile";
-  const zoomInstance = useDesignInstance("zoom");
   const dockInstance = useDesignInstance("dock");
   // The compact form draws a component's frames at the zoom that the dock's
   // Fit restores.
@@ -175,16 +185,7 @@ function CanvasWork(props: CanvasShellProps) {
         <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
       </div>
       {!compact && zoom !== undefined ? (
-        <div className="cv-zoom-place">
-          <zoomPill.Component
-            moklyInstance={zoomInstance}
-            zoom={zoom}
-            presentation="pill"
-            {...optional("zoomInDestination", transitions.zoomIn)}
-            {...optional("zoomOutDestination", transitions.zoomOut)}
-            {...optional("fitDestination", transitions.fit)}
-          />
-        </div>
+        <ZoomPlace hint={hint} zoom={zoom} />
       ) : null}
       {!compact || sheet === "catalogue" ? (
         <CanvasCatalogue
@@ -200,6 +201,7 @@ function CanvasWork(props: CanvasShellProps) {
           close={transitions.close}
           design={design}
           entry={props.entry}
+          hint={hint}
           selected={props.tab}
           sheet={compact}
         >
@@ -218,6 +220,8 @@ function CanvasWork(props: CanvasShellProps) {
             props.entry === undefined ? undefined : compactZoom,
           )}
           {...optional("fitDestination", transitions.fit)}
+          {...optional("keys", compact ? undefined : true)}
+          {...optional("keysDestination", transitions.keys)}
         />
       </div>
     </div>

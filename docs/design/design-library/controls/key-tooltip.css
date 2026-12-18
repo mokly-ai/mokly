@@ -1,0 +1,40 @@
+/* The tooltip of a control that has a key: the control's name and its key
+   caps on the ink fill, centred above or below the control that places it.
+   Its caps take a tint of the fill. It lets the pointer through. */
+.cv-tip {
+  align-items: center;
+  background: var(--cv-text);
+  border-radius: 7px;
+  box-shadow: var(--cv-shadow-2);
+  color: var(--cv-surface);
+  display: inline-flex;
+  font: 500 12px/1.2 var(--cv-sans);
+  gap: 8px;
+  left: 50%;
+  padding: 4px 4px 4px 9px;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 30;
+}
+
+.cv-tip[data-side="above"] {
+  bottom: calc(100% + 10px);
+}
+
+.cv-tip[data-side="below"] {
+  top: calc(100% + 8px);
+}
+
+.cv-tip .cv-key {
+  background: color-mix(in srgb, var(--cv-surface) 16%, transparent);
+  box-shadow: none;
+  color: var(--cv-surface);
+}
+
+/* The standalone sample draws the tooltip in place. */
+[data-library-component="key-tooltip"] .cv-tip {
+  position: static;
+  transform: none;
+}

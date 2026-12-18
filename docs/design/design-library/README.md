@@ -48,7 +48,10 @@ the stage. It imports `design-canvas-active.css`, which keeps every frame of
 the compact form clear, because every frame is active there, and every frame
 clear while the Frames filter hides the active frame, which the stage marks
 on its slot. It also imports `design-canvas-presence.css`, which places
-people's pointers and anchors their avatars to catalogue rows.
+people's pointers and anchors their avatars to catalogue rows, and
+`design-canvas-switch.css`, the switch that the Frames filter and the key
+sheet share. The library route links `design-canvas.css` too, so a sample
+draws the same switch.
 
 `design-canvas-inspect.css` styles the right panel's sections.
 `design-canvas-sections.css` splits Inspect between the Layers tree and the
@@ -75,7 +78,9 @@ need no sheet of their own, because their states draw only the selection,
 the pointer, and the panel's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
-`design-canvas-shell.css` imports the shipped shell layout and holds the
+`design-canvas-shell.css` imports the shipped shell layout and
+`design-canvas-keys.css`, which places the zoom pill beside the Keyboard
+shortcuts button and the key sheet over its scrim, and holds the
 shell's layout, the package parts that it restyles, and the highlight of a
 view that the shell highlights where no switch is drawn, and
 `design-canvas-compact.css` holds its compact form. `design-canvas-pan.css`

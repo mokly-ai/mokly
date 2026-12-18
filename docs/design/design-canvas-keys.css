@@ -1,0 +1,62 @@
+/* The keyboard parts of a Canvas artboard: the zoom place holds the zoom
+   pill and, 8px beside it, the Keyboard shortcuts button; and the key sheet
+   stands over the whole shell on a scrim, centred and at most 760px wide,
+   with room around it. Below the shell's breakpoint the sheet is a bottom
+   sheet at the expanded height of the panel sheets. */
+.cv-zoom-place {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.cv-root:has(> .cv-keys-layer) {
+  position: relative;
+}
+
+.cv-keys-layer {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 56px 24px;
+  position: absolute;
+  z-index: 40;
+}
+
+.cv-keys-scrim {
+  background: color-mix(in srgb, var(--cv-shade) 24%, transparent);
+  inset: 0;
+  position: absolute;
+}
+
+.cv[data-mbk-appearance="dark"] .cv-keys-scrim {
+  background: color-mix(in srgb, var(--cv-shade) 56%, transparent);
+}
+
+.cv-keys-place {
+  display: flex;
+  max-height: 100%;
+  min-height: 0;
+  position: relative;
+  width: min(760px, 100%);
+}
+
+@container cv (width < 56.25rem) {
+  .cv-keys-layer {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .cv-keys-place {
+    height: 88%;
+    width: 100%;
+  }
+
+  .cv-keys-place > .cv-keys {
+    border-radius: 16px 16px 0 0;
+    box-shadow:
+      0 0 0 1px var(--cv-border),
+      var(--cv-shadow-sheet);
+  }
+}

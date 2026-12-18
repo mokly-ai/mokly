@@ -25,6 +25,10 @@ export const libraryStyleFiles = {
   "compare-modes": "design-library/panels/compare-modes.css",
   cursor: "design-library/canvas/cursor.css",
   "row-readers": "design-library/chrome/row-readers.css",
+  "key-cap": "design-library/controls/key-cap.css",
+  "key-tooltip": "design-library/controls/key-tooltip.css",
+  "key-sheet": "design-library/panels/key-sheet.css",
+  "keys-button": "design-library/canvas/keys-button.css",
 } as const;
 
 export type LibraryStyle = keyof typeof libraryStyleFiles;

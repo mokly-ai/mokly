@@ -1,0 +1,37 @@
+/* The button that opens the key sheet. Beside the zoom pill it is a raised
+   36px square in the pill's surface, ring and shadow, with the keyboard in
+   the pill's secondary ink; in the dock it is a 44px control like the dock's
+   Fit. It holds its tooltip while the pointer hovers it. */
+.cv-keys-button {
+  align-items: center;
+  color: var(--cv-text-secondary);
+  display: inline-flex;
+  justify-content: center;
+  position: relative;
+  text-decoration: none;
+}
+
+.cv-keys-button[data-presentation="pill"] {
+  background: var(--cv-surface);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    var(--cv-shadow-2);
+  height: 36px;
+  width: 36px;
+}
+
+.cv-keys-button[data-presentation="dock"] {
+  border-radius: 11px;
+  height: 44px;
+  width: 44px;
+}
+
+a.cv-keys-button:hover {
+  background: var(--cv-hover);
+  color: var(--cv-text);
+}
+
+.cv-keys-button > .cv-glyph {
+  display: block;
+}

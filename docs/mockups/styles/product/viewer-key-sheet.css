@@ -1,0 +1,78 @@
+/* The key sheet that `?` opens over the cloud viewer, as the drawing shows
+   it: the viewer's panel frame, wider than the other panels, with the
+   Single-key shortcuts switch on its own row and every key by group in two
+   columns, one on a phone. Each key is the panel's small mono cap from
+   `viewer-canvas-keys.css`. The package draws the sheet in the application,
+   so only the drawing imports this sheet. Every rule is scoped to the
+   element that carries `data-color-scheme` and styles cloud elements, never
+   a registered control. */
+[data-color-scheme] .fo-key-sheet .fo-viewer-modal {
+  max-width: 760px;
+}
+[data-color-scheme] .fo-key-sheet .fo-key-switch {
+  padding-bottom: var(--mk-space-3);
+  border-bottom: 1px solid var(--mk-color-border);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--mk-space-8);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-group {
+  margin-top: var(--mk-space-4);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-heading {
+  margin: 0 0 var(--mk-space-1);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-medium);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-list {
+  margin: 0;
+}
+[data-color-scheme] .fo-key-sheet .fo-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-3);
+  min-height: 30px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--mk-color-border) 60%, transparent);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-row:last-child {
+  border-bottom: 0;
+}
+[data-color-scheme] .fo-key-sheet .fo-key-row > dt {
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-row > dd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-1);
+  margin: 0;
+}
+[data-color-scheme] .fo-key-sheet :is(.fo-key-chords, .fo-key-chord) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: inherit;
+}
+[data-color-scheme] .fo-key-sheet .fo-key-chords {
+  gap: var(--mk-space-1);
+}
+[data-color-scheme] .fo-key-sheet .fo-key-or {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+}
+[data-color-scheme] .fo-key-sheet .fo-panel-key > svg {
+  display: block;
+}
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-key-sheet .fo-key-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

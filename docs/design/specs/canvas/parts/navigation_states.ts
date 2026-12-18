@@ -4,6 +4,7 @@ import { EXPLORER_NAVIGATION_STATES } from "../components/parts/navigation.js";
 import { ELEMENT_NAVIGATION_STATES } from "../elements/parts/navigation.js";
 import { EVIDENCE_NAVIGATION_STATES } from "../evidence/parts/navigation.js";
 import { FLOW_NAVIGATION_STATES } from "../flows/parts/navigation.js";
+import { KEY_NAVIGATION_STATES } from "../keys/parts/navigation.js";
 import { LAYERS_NAVIGATION_STATES } from "../layers/parts/navigation.js";
 import { LOADING_NAVIGATION_STATES } from "../loading/parts/navigation.js";
 import { OUTCOME_NAVIGATION_STATES } from "../outcomes/parts/navigation.js";
@@ -46,9 +47,16 @@ export interface CanvasTransitions {
   /** The zoom pill's `+` and `−`. */
   zoomIn?: CanvasDestination;
   zoomOut?: CanvasDestination;
+  /** The zoom level, which zooms to 100%. */
+  actualSize?: CanvasDestination;
   /** Fit: the stage refitted around the shown frames. */
   fit?: CanvasDestination;
-  /** The close control of the sheet that a compact artboard shows open. */
+  /** The Keyboard shortcuts button, which opens the key sheet. */
+  keys?: CanvasDestination;
+  /**
+   * The close control of the sheet that a compact artboard shows open, or of
+   * the key sheet.
+   */
   close?: CanvasDestination;
   /**
    * The dock's current tab, and the selection pill above the dock, which
@@ -57,8 +65,15 @@ export interface CanvasTransitions {
   panelSheet?: CanvasDestination;
 }
 
-/** The Welcome stage fits its frames on the overview. */
-const welcome = { zoomIn: C.zoomed, fit: C.overview } as const;
+/**
+ * The Welcome stage fits its frames on the overview; Zoom in and the zoom
+ * level open it at 100%.
+ */
+const welcome = {
+  zoomIn: C.zoomed,
+  actualSize: C.zoomed,
+  fit: C.overview,
+} as const;
 
 /**
  * Welcome's tabs from any state: Browse opens the overview, Inspect opens
@@ -147,10 +162,11 @@ export const CANVAS_NAVIGATION_STATES = {
   ...LAYERS_NAVIGATION_STATES,
   ...STORY_NAVIGATION_STATES,
   ...PRESENCE_NAVIGATION_STATES,
+  ...KEY_NAVIGATION_STATES,
   [C.overview]: {
     changes: C.catalogue,
     tags: { active: null, picker: false, artboards: TAG_FILTERS },
-    canvas: { ...welcome, ...tabs },
+    canvas: { ...welcome, ...tabs, keys: C.keySheet },
   },
   [C.zoomed]: {
     changes: C.catalogue,

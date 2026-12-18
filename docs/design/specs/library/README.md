@@ -4,7 +4,7 @@ Status: The Canvas artboards still copy Browse's head, with its waiting and fail
 
 ## Scope
 
-These twenty-five components render both Mokly's design artboards and the
+These twenty-nine components render both Mokly's design artboards and the
 independent pages under **Components → Design → Shared components**. This is
 the consumer's mockup library. The ten outside the Canvas viewer render the
 `@mokly/ui` component that the shipped shell uses: each view imports its

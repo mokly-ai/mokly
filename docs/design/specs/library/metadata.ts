@@ -33,6 +33,10 @@ export const CANVAS_SAMPLES: ReadonlySet<string> = new Set<LibraryStyle>([
   "compare-modes",
   "cursor",
   "row-readers",
+  "key-cap",
+  "key-tooltip",
+  "key-sheet",
+  "keys-button",
 ]);
 
 /**

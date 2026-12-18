@@ -1,0 +1,156 @@
+/* The key sheet: a raised modal surface that lists every key of the shell
+   by group. Its head holds the title and Close, and the Single-key
+   shortcuts switch takes its own row under it, between hairlines; its body
+   holds two columns of groups that scroll under them, and one column on a
+   narrow sheet. The Canvas layout places the sheet over its scrim. While the
+   switch is off, each single-character key dims, with the label of a row
+   whose every key is one. */
+.cv-keys {
+  background: var(--cv-surface);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    var(--cv-shadow-3);
+  box-sizing: border-box;
+  color: var(--cv-text);
+  container: cv-keys / inline-size;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--cv-sans);
+  max-height: 100%;
+  overflow: hidden;
+  width: 100%;
+}
+
+.cv-keys-head {
+  align-items: center;
+  border-bottom: 1px solid var(--cv-border);
+  display: flex;
+  flex: none;
+  gap: 16px;
+  padding: 10px 10px 10px 20px;
+}
+
+.cv-keys-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.cv-keys-switch {
+  border-bottom: 1px solid var(--cv-border);
+  flex: none;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+}
+
+.cv-keys-close {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--cv-text-secondary);
+  display: inline-flex;
+  height: 30px;
+  justify-content: center;
+  width: 30px;
+}
+
+a.cv-keys-close:hover {
+  background: var(--cv-hover);
+  color: var(--cv-text);
+}
+
+.cv-keys-body {
+  display: grid;
+  gap: 0 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-y: auto;
+  padding: 6px 20px 20px;
+}
+
+.cv-keys-group {
+  margin-top: 14px;
+}
+
+.cv-keys-heading {
+  color: var(--cv-text-muted);
+  font-size: 11.5px;
+  font-weight: 560;
+  margin: 0 0 4px;
+}
+
+.cv-keys-list {
+  margin: 0;
+}
+
+.cv-keys-row {
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--cv-border) 60%, transparent);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 30px;
+}
+
+.cv-keys-row:last-child {
+  border-bottom: 0;
+}
+
+.cv-keys-row > dt {
+  color: var(--cv-text-secondary);
+  font-size: 12.5px;
+}
+
+.cv-keys-row > dd {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+}
+
+.cv-keys-chord {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.cv-keys-or {
+  color: var(--cv-text-muted);
+  font-size: 11.5px;
+}
+
+/* Single-key shortcuts off: the single-character keys dim, and the label of
+   a row that has no other key dims with them. */
+.cv-keys:has(.cv-keys-switch > input:not(:checked)) .cv-keycap[data-cv-single] {
+  opacity: 0.4;
+}
+
+.cv-keys:has(.cv-keys-switch > input:not(:checked))
+  .cv-keys-row[data-cv-single]
+  > dt {
+  color: var(--cv-text-muted);
+}
+
+/* A narrow sheet: one column, a 44px Close, and the sheet's 16px edge. */
+@container cv-keys (width < 34rem) {
+  .cv-keys-head {
+    padding: 8px 6px 8px 16px;
+  }
+
+  .cv-keys-close {
+    height: 44px;
+    width: 44px;
+  }
+
+  .cv-keys-switch {
+    padding: 0 16px;
+  }
+
+  .cv-keys-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 16px 24px;
+  }
+}
