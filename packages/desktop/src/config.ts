@@ -60,7 +60,11 @@ export function readConfiguration(
   };
 }
 
-/** Match app-server.mjs exactly; 'self' resolves to the desktop scheme origin. */
+/**
+ * Match the web app's policy, `appContentSecurityPolicy` in
+ * `packages/app/scripts/app-headers.mjs`, exactly; 'self' resolves to the
+ * desktop scheme origin.
+ */
 export function contentSecurityPolicy(
   config: BuildConfig,
   catalogueSource: string,
