@@ -1,0 +1,81 @@
+---
+title: Invitations
+description: The invitations sent from a workspace, and whether each person joined.
+tags: [team]
+address: example.test/team/invitations
+relatedDocs: [examples/basic/specs/example/team/member-roles.md]
+props:
+  workspace: { name: Fernhill Studio, plan: Team plan }
+  invitations:
+    - id: sam
+      name: Sam Okafor
+      email: sam@fernhill.example
+      initials: SO
+      role: Member
+      status: pending
+      daysLeft: 6
+    - id: lena
+      name: Lena Vogel
+      email: lena@fernhill.example
+      initials: LV
+      role: Admin
+      status: pending
+      daysLeft: 1
+    - id: tomas
+      name: Tomás Ruiz
+      email: tomas@fernhill.example
+      initials: TR
+      role: Member
+      status: accepted
+    - id: ana
+      name: Ana Lima
+      email: ana@fernhill.example
+      initials: AL
+      role: Member
+      status: expired
+variants:
+  - slug: one-open
+    title: Invitations, one open
+    description: A workspace with one invitation that waits for an answer.
+    props:
+      invitations:
+        - id: sam
+          name: Sam Okafor
+          email: sam@fernhill.example
+          initials: SO
+          role: Member
+          status: pending
+          daysLeft: 6
+  - slug: empty
+    title: Invitations, none sent
+    description: A workspace that has sent no invitations yet.
+    props: { invitations: [] }
+---
+
+{% set open = invitations | selectattr("status", "eq", "pending") | length %}
+<div class="app" lang="en">
+  <workspace-nav workspace="$workspace" current="Team"></workspace-nav>
+  <main class="app-main">
+    <header class="app-head">
+      <h1>Invitations</h1>
+      <p>{{ open }} open {{ open | plural("invitation", "invitations") }}</p>
+    </header>
+    <workspace-panel heading="Sent" count="{{ invitations | length }}">
+      {% if invitations %}
+      <ul class="member-list">
+        {% for invitation in invitations %}
+        <li>
+          <workspace-invitation
+            invitation="$invitation"
+            mokly-instance="invitation-{{ invitation.id }}"
+          ></workspace-invitation>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="panel-text">The invitations that you send show here.</p>
+      {% endif %}
+      <a class="button" slot="actions" href="mock:./invite">Invite teammate</a>
+    </workspace-panel>
+  </main>
+</div>

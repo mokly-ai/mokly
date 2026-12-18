@@ -186,3 +186,13 @@ body > .member {
   color: var(--muted);
   font-size: 14px;
 }
+
+.member-status-joined {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.member-status-expired {
+  background: var(--canvas);
+  color: var(--muted);
+}
