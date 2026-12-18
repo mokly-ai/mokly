@@ -110,10 +110,11 @@ file under `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
 
 The clock reads are `performance.now()`, `Date.now()`,
 `process.hrtime.bigint()`, and `new Date().getTime()` without constructor
-arguments. A member-expression form is a clock read too, such as
-`globalThis.Date.now()`, `window.performance.now()`, or
-`new globalThis.Date().getTime()`. A parsed date, such as
-`new Date(value).getTime()`, is not a clock read.
+arguments. The clock object can also be a dotted property, such as `Date` in
+`globalThis.Date.now()`, `performance` in `window.performance.now()`, or
+`Date` in `new globalThis.Date().getTime()`. A bracket key, an optional chain,
+or a TypeScript assertion on the clock object puts the read outside the guard.
+A parsed date, such as `new Date(value).getTime()`, is not a clock read.
 
 `tests/helpers/durations.ts` is the only exempt file. Each lint message names
 this page.

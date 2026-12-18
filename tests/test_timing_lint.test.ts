@@ -64,6 +64,7 @@ const allowedExpressions = [
   'Date.now() + ""',
   'new Date().getTime() + "0"',
   "process.hrtime.bigint() + 5_000n",
+  "process.hrtime.bigint() + 5_000",
 ];
 
 for (const filePath of testPaths) {

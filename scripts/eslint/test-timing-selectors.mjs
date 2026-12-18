@@ -12,8 +12,9 @@ function clockCalls(at) {
   const callee = `${at}callee`;
   const call = `[${at}type='CallExpression']`;
   return {
-    // `performance.now()`, `Date.now()`, and member forms such as
-    // `globalThis.Date.now()`.
+    // `performance.now()`, `Date.now()`, and a dotted clock object such as
+    // `globalThis.Date.now()`. A bracket key, an optional chain, or a
+    // TypeScript assertion on the clock object does not match.
     now: `${call}[${callee}.property.name='now']:matches([${callee}.object.name=${clockObject}], [${callee}.object.type='MemberExpression'][${callee}.object.property.name=${clockObject}])`,
     hrtime: `${call}[${callee}.property.name='bigint'][${callee}.object.property.name='hrtime']`,
     // `new Date().getTime()` without constructor arguments, also as
@@ -22,10 +23,13 @@ function clockCalls(at) {
   };
 }
 
-// Both subtraction patterns take one list of clock forms, so a form cannot
-// drop out of one pattern only.
+// Every pattern takes this one list of clock forms, so a form cannot drop
+// out of one pattern only. The deadline limit is in milliseconds, so the
+// nanosecond `hrtime` clock is not part of it.
 const elapsedClockForms = ["now", "hrtime", "currentDate"];
-const deadlineClockForms = ["now", "currentDate"];
+const deadlineClockForms = elapsedClockForms.filter(
+  (form) => form !== "hrtime",
+);
 
 /** The selector list of `forms` for the call node at the path prefix `at`. */
 function clocks(at, forms) {
