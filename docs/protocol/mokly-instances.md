@@ -1,5 +1,7 @@
 # Component Instance Identity
 
+Status: HTML bodies cannot loop yet, and the duplicate-id error does not name the loop fix yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) adds both.
+
 ## Identity And Scope
 
 An instance is one logical use of a registered component inside an entry's
@@ -91,6 +93,11 @@ number, with the `instance-numbered` warning, under the
 [numbered id rules](./mokly-instance-ids.md#numbered-ids). Repeated placement
 comes only from slot content that a component renders more than once with the
 same logical inputs, and it repeats no id.
+
+A [template](./mokly-html-templates.md) loop that repeats a component sets
+`mokly-instance` from its data, such as `mokly-instance="row-{{ row.id }}"`.
+Each rendered id follows the explicit id grammar. A duplicate id fails with
+the duplicate-id error, which names `mokly-instance` from the loop data as the fix.
 
 ## Record-Only Resolution
 

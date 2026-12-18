@@ -1,6 +1,6 @@
 # Entry Props And Variants
 
-Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it.
+Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it. HTML bodies do not branch on props as templates yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) builds it.
 
 ## One Model
 
@@ -145,8 +145,8 @@ A screen without `props` and without `variants` renders once per view with
 the empty map. A React screen variant has no `mobile` or `desktop` of its
 own; a state such as empty, error, or loading is a conditional inside the
 render. An HTML screen variant shares the body; it changes what the body shows
-through `$name` references, `{{name}}` substitution, and `mokly-if`, and a
-variant that needs another tree is a separate file.
+through the props that its [template](./mokly-html-templates.md) reads, also
+when a branch of the body draws another tree.
 
 ## Titles And Defaults
 
