@@ -63,9 +63,10 @@ members can cancel a running build or try a failed one again. The `Mokly`
 check on the commit moves from queued to in progress to the result, and its
 details link opens the build.
 
-A newer push to a branch, or a new commit on a pull request, replaces
-that branch's or pull request's build while it is still waiting or running,
-and the check on the older commit reads as cancelled.
+A newer commit replaces the waiting or running build of the same branch or
+pull request, and the check on the older commit reads as cancelled. A branch's
+build and its pull request's build are separate, so a new commit on a pull
+request does not stop a build that started for the branch.
 
 ## What a build can reach
 

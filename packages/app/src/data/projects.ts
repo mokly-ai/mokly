@@ -11,7 +11,7 @@ import type {
   Project,
   ProjectGrant,
   ProjectSlugLookup,
-  Visibility,
+  UpdateProject,
 } from "../api/types";
 
 import { followPages } from "./publications";
@@ -108,15 +108,7 @@ export function getProjectBySlug(
  */
 export function updateProject(
   projectId: string,
-  input: {
-    name: string;
-    slug: string;
-    visibility: Visibility;
-    requireApproval: boolean;
-    version: number;
-    automaticBuilds?: boolean;
-    branchBuilds?: boolean;
-  },
+  input: UpdateProject,
 ): Promise<Project> {
   return expectBody((id) =>
     api.PATCH("/v1/projects/{projectId}", {

@@ -131,23 +131,32 @@ function BuildSwitch({
  * off or while the Automatic builds write runs. Automatic builds stays live
  * while the Branch builds write runs, as each write of the pane keeps its own
  * control.
+ *
+ * An older API can still send the project without Branch builds, and it
+ * refuses an update that names the field, so the pane offers the switch only
+ * when the project carries its value.
  */
 export function ProjectBuilds({ project }: { project: Project }) {
   const { reload } = useSettings();
   const automatic = useWrite(reload, alwaysSendable);
   const branch = useWrite(reload, alwaysSendable);
+  const automaticSwitch = (
+    <BuildSwitch
+      project={project}
+      write={automatic}
+      field="automaticBuilds"
+      label="Automatic builds"
+      operation="Saving automatic builds"
+      testID="automatic-builds"
+    />
+  );
+  if (typeof project.branchBuilds !== "boolean")
+    return (
+      <BuildSettingLayout control={automaticSwitch} line={automaticLine} />
+    );
   return (
     <ProjectBuildsLayout
-      automatic={
-        <BuildSwitch
-          project={project}
-          write={automatic}
-          field="automaticBuilds"
-          label="Automatic builds"
-          operation="Saving automatic builds"
-          testID="automatic-builds"
-        />
-      }
+      automatic={automaticSwitch}
       branch={
         <BuildSwitch
           project={project}

@@ -108,3 +108,14 @@ test("only an administrator changes either switch", async () => {
     "branch-builds": [false, true],
   });
 });
+
+test("a project from an older API, without Branch builds, offers Automatic builds alone", async () => {
+  // The older API refuses an update that names `branchBuilds`, so the pane
+  // must not offer a switch that sends it.
+  const older: Project = { ...building, automaticBuilds: true };
+  Reflect.deleteProperty(older, "branchBuilds");
+  const html = await switches(older);
+  assert.deepEqual(states(html), { "automatic-builds": [true, false] });
+  assert.ok(!html.includes("Branch builds"));
+  assert.ok(!html.includes("Also publish each push to other branches."));
+});
