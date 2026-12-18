@@ -1,7 +1,5 @@
 # CI Test Timing
 
-Status: Follow-up work remains in the viewer clock lint item (`plans/follow-ups/viewer-clock-lint.md`).
-
 Required tests check correctness without depending on machine speed. This
 contract applies to every Node test file that the viewer suite discovers under
 `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
@@ -96,15 +94,27 @@ budgets and their thresholds.
 
 ## ESLint Guard
 
-ESLint rejects two elapsed-time patterns in every JavaScript and TypeScript
+ESLint rejects three elapsed-time patterns in every JavaScript and TypeScript
 file under `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
-`packages/model/tests/`, and `packages/frame/tests/`, including browser specs
-and `page.evaluate` callbacks:
+`packages/model/tests/`, and `packages/frame/tests/`, and in every test file
+(`*.test.*`) under `packages/app/scripts/`. The guard covers browser specs and
+`page.evaluate` callbacks:
 
-- A subtraction with a clock call on the left and a nonliteral operand on the
-  right. The clock calls are `performance.now()`, `Date.now()`, and
-  `process.hrtime.bigint()`.
-- `performance.now()` or `Date.now()` plus a number literal below 10,000.
+- A subtraction with a clock read on the left and a nonliteral operand on the
+  right.
+- A subtraction with a nonliteral operand on the right and a sum on the left
+  that has a clock read as a direct operand, such as
+  `performance.timeOrigin + performance.now() - started`.
+- A clock read plus a number literal below 10,000. This pattern does not apply
+  to `process.hrtime.bigint()`.
+
+The clock reads are `performance.now()`, `Date.now()`,
+`process.hrtime.bigint()`, and `new Date().getTime()` without constructor
+arguments. The clock object can also be a dotted property, such as `Date` in
+`globalThis.Date.now()`, `performance` in `window.performance.now()`, or
+`Date` in `new globalThis.Date().getTime()`. A bracket key, an optional chain,
+or a TypeScript assertion on the clock object puts the read outside the guard.
+A parsed date, such as `new Date(value).getTime()`, is not a clock read.
 
 `tests/helpers/durations.ts` is the only exempt file. Each lint message names
 this page.
