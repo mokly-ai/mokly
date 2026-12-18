@@ -1,9 +1,9 @@
 // The `no-restricted-syntax` entries of the test timing guard. The guard
 // rejects a clock read minus a nonliteral, a sum that has a clock read as a
-// direct operand minus a nonliteral, and a clock read plus a literal below
-// 10,000 ms. Variable deadlines and indirect clock calls pass. The rules are
-// in docs/protocol/ci-test-timing.md, and tests/test_timing_lint.test.ts
-// checks each form with `ESLint.lintText`.
+// direct operand minus a nonliteral, and a clock read plus a number literal
+// below 10,000 ms. Variable deadlines and indirect clock calls pass. The
+// rules are in docs/protocol/ci-test-timing.md, and
+// tests/test_timing_lint.test.ts checks each form with `ESLint.lintText`.
 
 const clockObject = "/^(performance|Date)$/";
 
@@ -22,8 +22,17 @@ function clockCalls(at) {
   };
 }
 
-const leftClock = clockCalls("left.");
-const operandClock = clockCalls("");
+// Both subtraction patterns take one list of clock forms, so a form cannot
+// drop out of one pattern only.
+const elapsedClockForms = ["now", "hrtime", "currentDate"];
+const deadlineClockForms = ["now", "currentDate"];
+
+/** The selector list of `forms` for the call node at the path prefix `at`. */
+function clocks(at, forms) {
+  const calls = clockCalls(at);
+  return forms.map((form) => calls[form]).join(", ");
+}
+
 const elapsedSubtraction =
   "BinaryExpression[operator='-'][right.type!='Literal']";
 
@@ -32,28 +41,19 @@ const elapsedClockMessage =
 
 export const testTimingRestrictions = [
   {
-    selector: `${elapsedSubtraction}:matches(${[
-      leftClock.now,
-      leftClock.hrtime,
-      leftClock.currentDate,
-    ].join(", ")})`,
+    selector: `${elapsedSubtraction}:matches(${clocks("left.", elapsedClockForms)})`,
     message: elapsedClockMessage,
   },
   {
     // A clock that is an operand of a sum, such as
     // `performance.timeOrigin + performance.now() - started`.
-    selector: `${elapsedSubtraction} > BinaryExpression.left[operator='+'] > CallExpression:matches(${[
-      operandClock.now,
-      operandClock.hrtime,
-      operandClock.currentDate,
-    ].join(", ")})`,
+    selector: `${elapsedSubtraction} > BinaryExpression.left[operator='+'] > CallExpression:matches(${clocks("", elapsedClockForms)})`,
     message: elapsedClockMessage,
   },
   {
-    selector: `BinaryExpression[operator='+'][right.type='Literal'][right.value<10000]:matches(${[
-      leftClock.now,
-      leftClock.currentDate,
-    ].join(", ")})`,
+    // A number literal only: the `<` of a selector also converts text such
+    // as `""` to a number.
+    selector: `BinaryExpression[operator='+'][right.type='Literal'][right.value=type(number)][right.value<10000]:matches(${clocks("left.", deadlineClockForms)})`,
     message:
       "Use polling deadlines of at least 10,000 ms. See docs/protocol/ci-test-timing.md.",
   },

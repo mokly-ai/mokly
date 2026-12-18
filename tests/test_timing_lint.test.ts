@@ -31,6 +31,8 @@ const elapsedExpressions = [
   "new globalThis.Date().getTime() - started",
   "performance.timeOrigin + performance.now() - started",
   "Date.now() + offset - started",
+  "new Date().getTime() + offset - started",
+  "process.hrtime.bigint() + offset - started",
 ];
 const rejectedExpressions = [
   ...elapsedExpressions,
@@ -59,6 +61,9 @@ const allowedExpressions = [
   "performance.timeOrigin - started",
   "timer.now() - started",
   "first + second - started",
+  'Date.now() + ""',
+  'new Date().getTime() + "0"',
+  "process.hrtime.bigint() + 5_000n",
 ];
 
 for (const filePath of testPaths) {
