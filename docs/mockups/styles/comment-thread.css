@@ -1,0 +1,72 @@
+/* The registered comment thread, `design/comment-thread`: a card that holds
+   its status pill and its action, then each comment with its author, its
+   age and its text. `components.css` imports this sheet. Inside the
+   comments panel the thread lies flat, as `viewer-canvas-comments-panel.css`
+   draws it. */
+.comment-thread {
+  width: 100%;
+  min-width: 0;
+  background: var(--mk-color-surface);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-large);
+  padding: var(--mk-space-5);
+  font-size: var(--mk-type-small-size);
+}
+/* The thread's head: the one status pill, and the thread's own action at
+   its end. */
+.comment-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-3);
+  min-height: 30px;
+  margin-bottom: var(--mk-space-4);
+}
+.thread-status-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+}
+/* The comments in the order they were written, each its author, its age,
+   its text and, on the reader's own, Edit and Delete. */
+.comment-list {
+  display: grid;
+  gap: var(--mk-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comment {
+  display: grid;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+.comment-heading {
+  display: flex;
+  gap: var(--mk-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.comment-time {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+/* The text keeps the reader's line breaks and wraps a long link. */
+.comment-text {
+  padding-inline-start: 32px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comment-actions {
+  display: flex;
+  gap: var(--mk-space-1);
+  margin-inline-start: 22px;
+}
+/* A deleted comment that replies answer: one muted line in its place. */
+.comment-deleted {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-style: italic;
+}

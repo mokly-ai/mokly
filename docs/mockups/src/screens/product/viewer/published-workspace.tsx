@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
+import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
@@ -57,6 +58,10 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * `statusEnd` slot as the viewer places it, such as Live while the stage
  * shows an agent branch's live screens. The Agent tab floats over the
  * canvas as Inspect does, and the canvas keeps the view that clears it.
+ *
+ * `view` is the canvas's view where the drawing gives one, such as Fit
+ * beside the comments panel or the frame of an open thread, which the host
+ * moved the stage to.
  */
 export function PublishedWorkspace({
   viewport,
@@ -68,6 +73,7 @@ export function PublishedWorkspace({
   tag,
   agentPanel,
   agentTab,
+  view,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
@@ -80,6 +86,7 @@ export function PublishedWorkspace({
   tag?: ReactNode;
   agentPanel?: ReactNode;
   agentTab: boolean;
+  view?: CanvasView;
 }) {
   const compact = viewport === "mobile";
   const picked = pickedFrame(colorScheme);
@@ -136,7 +143,7 @@ export function PublishedWorkspace({
             status: <ChangeStatus status={status} />,
             title: currentScreen.title,
           }}
-          view={canvasView(viewport, frames)}
+          view={view ?? canvasView(viewport, frames)}
         />
       }
       previewStatus={

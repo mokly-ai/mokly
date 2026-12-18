@@ -7,7 +7,7 @@ import { frameSizes } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
 
 /** The top bar above the canvas. */
-const barHeight = 48;
+export const barHeight = 48;
 
 /**
  * The room that the floating catalogue takes at a desktop canvas's start: its
@@ -40,14 +40,16 @@ const dockRoom = 76;
  * document of Mokly's canvas frame of its viewport, which has the size of
  * the drawn frame of that viewport: the canvas less the panels, the bars and
  * the floating controls around the frames. A phone's right panel is a sheet
- * over the canvas, so its width takes no room there.
+ * over the canvas, so its width takes no room there. `side` is the width of
+ * the host's side panel beside the canvas, such as the comments panel on
+ * desktop, which the canvas gives up.
  */
-function stage(viewport: Viewport): CanvasRect {
+export function canvasStage(viewport: Viewport, side = 0): CanvasRect {
   return viewport === "desktop"
     ? {
         left: catalogueRoom,
         top: 0,
-        width: frameSizes.desktop.width - catalogueRoom - panelRoom,
+        width: frameSizes.desktop.width - catalogueRoom - panelRoom - side,
         height: frameSizes.desktop.height - barHeight - pillRoom,
       }
     : {
@@ -62,15 +64,17 @@ function stage(viewport: Viewport): CanvasRect {
 /**
  * The view that the drawing's canvas keeps, because a static document cannot
  * measure its stage: the view that the package's Fit gives the section of
- * `frames` on the stage of its viewport's document. A larger document keeps
- * the same view, with the section at the stage's start.
+ * `frames` on the stage of its viewport's document, beside a side panel of
+ * width `side`. A larger document keeps the same view, with the section at
+ * the stage's start.
  */
 export function canvasView(
   viewport: Viewport,
   frames: readonly ScreenFrame[],
+  side = 0,
 ): CanvasView {
   const compact = viewport === "mobile";
-  const room = stage(viewport);
+  const room = canvasStage(viewport, side);
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,

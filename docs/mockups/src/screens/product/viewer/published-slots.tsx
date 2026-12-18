@@ -6,6 +6,7 @@ import { AccountTrigger } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
+import { CommentsToggle } from "./comments-toggle";
 import { JoinedPill } from "./new-branch-trigger";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { FollowChip } from "./presence-follow";
@@ -158,24 +159,28 @@ export function PublishedSlotCenter({
 
 /**
  * One composition's end. Share takes the signal fill as the screen's one
- * primary action; under a panel, a sheet or the Agent tab it keeps the
- * secondary tone, because the layer or the tab owns the screen's actions.
- * The people who have the project open come first, where a drawing shows them.
+ * primary action; under a panel, a sheet, the Agent tab or the comments
+ * panel it keeps the secondary tone, because the layer, the tab or the panel
+ * owns the screen's actions. The people who have the project open come
+ * first, where a drawing shows them, and then the Comments control.
  */
 function EndSlot({
   bar,
   account,
   layered,
   presence,
+  comments,
 }: {
   bar: SlotBar;
   account: AccountLabel;
   layered: boolean;
   presence: BarPresence | undefined;
+  comments: boolean;
 }) {
   return (
     <div className={slotClass("fo-package-slot-end", bar)}>
       {presence !== undefined && <PresenceSlot bar={bar} presence={presence} />}
+      <CommentsToggle bar={bar} open={comments} />
       {bar.compact ? (
         <MoreTrigger />
       ) : (
@@ -201,19 +206,23 @@ function EndSlot({
 /**
  * The `topBarEnd` slot: History, Share and the account's avatar on the full
  * bar, with History's label or its glyph alone as the bar's width holds, and
- * one More menu on the compact bar. The people of `presence` come first.
+ * one More menu on the compact bar. The people of `presence` come first, and
+ * the Comments control follows them.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
   layered,
   presence,
+  comments,
 }: {
   viewport: "mobile" | "desktop";
   account: AccountLabel;
   layered: boolean;
   /** The people who have the project open, where the drawing shows them. */
   presence?: BarPresence;
+  /** Whether the comments panel shows, which the Comments control says. */
+  comments: boolean;
 }) {
   return slotBars(viewport).map((bar) => (
     <EndSlot
@@ -222,6 +231,7 @@ export function PublishedSlotEnd({
       account={account}
       layered={layered}
       presence={presence}
+      comments={comments}
     />
   ));
 }

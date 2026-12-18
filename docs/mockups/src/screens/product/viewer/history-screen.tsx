@@ -12,7 +12,7 @@ import { Action, Pending, StateMessage } from "../page-parts";
 
 import { PanelList } from "./panel-rows";
 import type { PanelRow } from "./panel-rows";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 
 const title = "Publication history";
 

@@ -100,7 +100,7 @@ test("the build details sit in their own folder beside Standalone", () => {
     assert.ok(refusedAsVariant(folder, folder + sibling), sibling);
 });
 
-test("the pull request folder holds the closed, fork and Team cards beside the pull request", () => {
+test("the pull request folder holds the closed, fork and Team cards and the merged comments beside the pull request", () => {
   const pull = "product/viewer/pull-request";
   assert.deepEqual(screensIn(pull), [
     [
@@ -115,6 +115,7 @@ test("the pull request folder holds the closed, fork and Team cards beside the p
     [pull + "/closed", [pull + "/closed/merged"]],
     [pull + "/fork", []],
     [pull + "/plan", [pull + "/plan/reader"]],
+    [pull + "/comments", [pull + "/comments/thread"]],
   ]);
   for (const card of ["/fork", "/plan"])
     assert.equal(

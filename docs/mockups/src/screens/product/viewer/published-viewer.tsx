@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import { CanvasDock } from "@mokly/ui/canvas-dock";
 import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
+import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
+import type { MarkerRecord } from "@mokly/ui/embedded-layout";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 import { MainRegion } from "@mokly/ui/shell-layout";
 import { TopBar } from "@mokly/ui/top-bar";
@@ -20,6 +22,7 @@ import { AgentGlyph } from "../agent-icons";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
+import { commentsWidth } from "./comments-places";
 import type { BarPresence } from "./presence-person";
 import {
   catalogueFilter,
@@ -67,6 +70,22 @@ export interface AgentTab {
   edited?: boolean;
   tag?: ReactNode;
   cover?: ReactNode;
+}
+
+/**
+ * What a comments drawing adds to the ready viewer: the comments panel in
+ * the `sidePanel` slot while it shows, at 320px beside a desktop canvas,
+ * and over the body from a slot of no width on a phone, the pins in the
+ * `markers` slot, the
+ * canvas's view, and the pick's prompt over the stage. A drawing without it
+ * leaves the slot and the markers empty, as every drawing with the comments
+ * closed does.
+ */
+export interface CommentsView {
+  panel?: ReactNode;
+  markers?: readonly MarkerRecord[];
+  view?: CanvasView;
+  prompt?: ReactNode;
 }
 
 const defaultSubject: PublishedSubject = {
@@ -120,6 +139,11 @@ const ids = {
  * width that every tab shares, and its sheet on a phone, whose dock then
  * names the Agent tab with
  * its glyph. The stage then shows what the tab's branch gives it.
+ *
+ * Every drawing draws the Comments control in the bar, pressed while
+ * `comments` shows the panel. `comments` fills the `sidePanel` slot and the
+ * `markers` slot, keeps the canvas's view and covers the stage with the
+ * pick's prompt.
  */
 export function PublishedViewer({
   viewport,
@@ -132,6 +156,7 @@ export function PublishedViewer({
   presence,
   access = "start",
   agent,
+  comments,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -146,9 +171,12 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /** The comments panel, its pins, the canvas's view and the pick. */
+  comments?: CommentsView;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
+  const panel = comments?.panel;
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
@@ -172,12 +200,13 @@ export function PublishedViewer({
             <PublishedWorkspace
               viewport={viewport}
               colorScheme={colorScheme}
-              overlay={agent?.cover}
+              overlay={agent?.cover ?? comments?.prompt}
               tab={tab}
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
               agentTab={access !== "none"}
+              {...(comments?.view === undefined ? {} : { view: comments.view })}
               {...(agent === undefined
                 ? {}
                 : {
@@ -189,7 +218,7 @@ export function PublishedViewer({
           </MainRegion>
         }
         mainHref={"#" + ids.main}
-        markerLayer={<MarkerLayer markers={[]} />}
+        markerLayer={<MarkerLayer markers={comments?.markers ?? []} />}
         navigation={
           <CatalogueNavigation
             busy={false}
@@ -205,6 +234,16 @@ export function PublishedViewer({
           />
         }
         slots={{
+          ...(panel === undefined
+            ? {}
+            : {
+                sidePanel: {
+                  content: panel,
+                  // A phone has no room beside the stage, so its slot takes
+                  // none, and the panel lies over the body under the bar.
+                  width: viewport === "mobile" ? 0 : commentsWidth,
+                },
+              }),
           topBarStart: (
             <PublishedSlotStart
               viewport={viewport}
@@ -224,8 +263,9 @@ export function PublishedViewer({
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
-              layered={layered || agent !== undefined}
+              layered={layered || agent !== undefined || panel !== undefined}
               {...(presence === undefined ? {} : { presence })}
+              comments={panel !== undefined}
             />
           ),
         }}

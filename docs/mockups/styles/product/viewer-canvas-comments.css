@@ -1,0 +1,193 @@
+/* Screen comments in the viewer's bar: the Comments control's room and its
+   open fill. `viewer-canvas-comments-panel.css` draws the comments panel and
+   the pins. `viewer.css` imports both sheets, so the application and
+   every product drawing draw comments from the same rules. Every rule is
+   scoped to the element that carries `data-color-scheme`, the renderer's
+   wrapper in a drawing and the document root in the application, and
+   styles cloud elements only: a registered control keeps its own look, and
+   a picture laid over it, such as a pin's bubble, ignores the pointer. */
+
+/* The Comments control widens the end slot by its 30px Button and the
+   slot's 4px gap, so the centre's cap leaves it its room beside the people,
+   History, Share and the avatar. The bar keeps its centre in the middle, so
+   each width of `viewer-bar.css` and of the presence sheet moves up by
+   twice the room, 4.25rem, where the control shows. The application sets
+   its own rooms inline and draws no control yet, so its bar keeps them. */
+[data-color-scheme] .fo-viewer-screen:has(.fo-comments-toggle) {
+  --fo-comments-room: 2.125rem;
+  --fo-viewer-end-room: calc(
+    20.125rem + var(--fo-presence-room, 0rem) + var(--fo-comments-room)
+  );
+  --fo-viewer-end-room-glyphs: calc(
+    16.4375rem + var(--fo-presence-room, 0rem) + var(--fo-comments-room)
+  );
+}
+/* The pill's SHA, then its phrase and rule, give way 4.25rem sooner. */
+@container fo-viewer-bar (width < 77.6875rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-canvas-pill
+    .mono-value {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 79.625rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-canvas-pill
+    .mono-value {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 90.4375rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-presence)
+    .fo-canvas-pill
+    .mono-value {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 70.125rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-canvas-pill
+    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
+    display: none;
+  }
+}
+@container fo-viewer-bar (width < 72.0625rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-canvas-pill
+    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
+    display: none;
+  }
+}
+/* History draws its glyph alone 4.25rem sooner, and the centre's room
+   follows it. */
+@container fo-viewer-bar (width < 77.5rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-bar-label-only {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-bar-glyph-only {
+    display: flex;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: var(--fo-viewer-end-room-glyphs);
+  }
+}
+@container fo-viewer-bar (width < 79.4375rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-bar-label-only {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-bar-glyph-only {
+    display: flex;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: var(--fo-viewer-end-room-glyphs);
+  }
+}
+@container fo-viewer-bar (width < 90.25rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-presence)
+    .fo-bar-label-only {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-presence)
+    .fo-bar-glyph-only {
+    display: flex;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-presence)
+    .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: var(--fo-viewer-end-room-glyphs);
+  }
+}
+/* The switch to the full bar moves up 4.25rem too: below it, the bar keeps
+   the compact composition that `viewer-bar.css` draws below its own width.
+   Each part that only one composition draws is a flex box. */
+@container fo-viewer-bar (width < 68.125rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    :is(.fo-full-bar-only, .fo-full-bar-state .fo-top-state) {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-compact-bar-only {
+    display: flex;
+  }
+}
+@container fo-viewer-bar (width < 70.0625rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    :is(.fo-full-bar-only, .fo-full-bar-state .fo-top-state) {
+    display: none;
+  }
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
+    .fo-compact-bar-only {
+    display: flex;
+  }
+}
+/* A browser without anchor positioning places a person's menu from the
+   bar's end: the Comments control stands between the people and History. */
+[data-color-scheme] .fo-viewer-screen:has(.fo-comments-toggle) {
+  --fo-presence-menu-comments: 2.125rem;
+}
+[data-color-scheme]
+  .fo-viewer-screen:has(.fo-comments-toggle)
+  .fo-presence-menu-layer.fo-full-bar-only {
+  inset-inline-end: calc(
+    var(--fo-canvas-bar-end) + var(--fo-presence-menu-end) +
+      var(--fo-presence-menu-comments)
+  );
+}
+[data-color-scheme]
+  .fo-viewer-screen:has(.fo-comments-toggle)
+  .fo-presence-menu-layer.fo-compact-bar-only {
+  inset-inline-end: calc(
+    var(--fo-canvas-compact-end) + 5.75rem + var(--fo-presence-menu-comments)
+  );
+}
+@supports (anchor-name: --fo-presence-open) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-comments-toggle)
+    .fo-presence-menu-layer:is(.fo-full-bar-only, .fo-compact-bar-only) {
+    inset-inline-end: anchor(end);
+  }
+}
+
+/* On a phone's bar with the reader's text enlarged, below 15rem of bar, the
+   compact bar has no room for the control beside the pill and More, so the
+   pill would push its chevron out. The control leaves the compact bar
+   there, as the joined pill closes its parts there, and an open panel keeps
+   its own Close. */
+@container fo-viewer-bar (width < 15rem) {
+  [data-color-scheme] .fo-package-slot-compact .fo-comments-toggle {
+    display: none;
+  }
+}
+
+/* The Comments control while the panel shows: the soft fill of the
+   accent round its quiet Button. */
+[data-color-scheme] .fo-comments-toggle {
+  border-radius: var(--mk-radius-chrome);
+}
+[data-color-scheme] .fo-comments-toggle[data-open] {
+  background: var(--mk-color-accent-soft);
+  color: var(--mk-color-accent);
+}

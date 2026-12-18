@@ -2,6 +2,7 @@ import { Button } from "@firna/ui/button";
 import { Label } from "@firna/ui/typography";
 
 import { agentIcons } from "../screens/product/agent-icons";
+import { commentIcons } from "../screens/product/comment-icons";
 import { Icon, icons } from "../screens/product/icons";
 
 import { LeadLabel, TooltipHolder } from "./button-parts";
@@ -10,7 +11,7 @@ import { staticNoop } from "./static-controls";
 
 /**
  * Serializable glyph names an action may carry before its label, or instead
- * of it: product icons, and the agents panel's own glyphs.
+ * of it: product icons, and the agents panel's and the comments' own glyphs.
  */
 export const buttonIcons = [
   "github",
@@ -24,10 +25,13 @@ export const buttonIcons = [
   "send",
   "stop",
   "attach",
+  "comment",
+  "pick",
+  "back",
 ] as const;
 
 /** Every glyph a Button can draw, by its serializable name. */
-const buttonGlyphs = { ...icons, ...agentIcons } as const;
+const buttonGlyphs = { ...icons, ...agentIcons, ...commentIcons } as const;
 
 /** The glyph vocabulary an action is allowed to draw. */
 export type ButtonIcon = (typeof buttonIcons)[number];
@@ -84,7 +88,10 @@ export const buttonInput = componentInput({
        * a press, through `aria-haspopup`.
        */
       hasPopup: { enum: ["menu"] },
-      /** Whether the menu that the Button opens is open, as `aria-expanded`. */
+      /**
+       * Whether the menu or the panel that the Button opens shows, as
+       * `aria-expanded`.
+       */
       expanded: { type: "boolean" },
       /**
        * The control is a toggle that is on, such as the offered value that

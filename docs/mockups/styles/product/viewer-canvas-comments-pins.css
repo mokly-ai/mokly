@@ -1,0 +1,107 @@
+/* The pins of screen comments in the viewer's `markers` slot, and the
+   prompt over the stage while a pick runs. `viewer.css` imports this sheet
+   after `viewer-canvas-comments-panel.css`. Every rule is scoped to the
+   element that carries `data-color-scheme` and styles cloud elements only. */
+
+/* The pick's prompt at the top of the stage, which leaves the stage
+   undimmed and takes the pointer on its own pill only. A phone's prompt
+   stands under the stage's tag row. */
+[data-color-scheme] .fo-comments-pick {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--mk-space-3);
+  pointer-events: none;
+}
+[data-color-scheme] .fo-comments-pick[data-phone] {
+  padding-top: 3.25rem;
+}
+[data-color-scheme] .fo-comments-pick-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  margin: 0;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-surface);
+  box-shadow: var(--mk-shadow-small);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  pointer-events: auto;
+}
+[data-color-scheme] .fo-comments-pick-text {
+  margin: 0;
+}
+
+/* A pin: a bubble with the starter's initials over the top end corner of
+   its part, whose point marks the corner, laid over the quiet Button that
+   opens the thread, as a person's avatar lies over theirs. The open
+   thread's pin draws an outline round its part. A guessed place draws a
+   dashed bubble with the question mark at its corner. */
+[data-color-scheme] .fo-comment-mark {
+  position: absolute;
+  inset: 0;
+}
+[data-color-scheme] .fo-comment-mark-outline {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--mk-color-accent);
+  border-radius: var(--mk-radius-tight);
+}
+[data-color-scheme] .fo-comment-mark[data-guess] .fo-comment-mark-outline {
+  border-style: dashed;
+}
+[data-color-scheme] .fo-comment-pin {
+  position: absolute;
+  bottom: 100%;
+  left: 100%;
+  display: flex;
+  width: 28px;
+  margin-bottom: -4px;
+  margin-left: -4px;
+  pointer-events: auto;
+}
+[data-color-scheme] .fo-comment-pin-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: auto;
+  border: 2px solid var(--mk-color-surface);
+  border-radius: 50% 50% 50% 0;
+  box-sizing: border-box;
+  background: var(--mk-color-accent-solid);
+  box-shadow: var(--mk-shadow-small);
+  color: var(--mk-color-on-accent);
+  font-family: var(--mk-font-sans);
+  font-size: 10px;
+  font-weight: var(--mk-font-semibold);
+  line-height: 1;
+  pointer-events: none;
+}
+[data-color-scheme] .fo-comment-mark[data-selected] .fo-comment-pin-face {
+  box-shadow:
+    0 0 0 2px var(--mk-color-surface),
+    0 0 0 4px var(--mk-color-accent);
+}
+[data-color-scheme] .fo-comment-mark[data-guess] .fo-comment-pin-face {
+  border: 2px dashed var(--mk-color-accent);
+  background: var(--mk-color-surface);
+  color: var(--mk-color-accent);
+}
+[data-color-scheme] .fo-comment-pin-guess {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  border-radius: 50%;
+  background: var(--mk-color-surface);
+  color: var(--mk-color-text);
+  pointer-events: none;
+}

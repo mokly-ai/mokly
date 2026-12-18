@@ -14,7 +14,7 @@ import { ViewerBar } from "./bar";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
-import type { AgentAccess, AgentTab } from "./published-viewer";
+import type { AgentAccess, AgentTab, CommentsView } from "./published-viewer";
 import { StageCard } from "./stage-card";
 
 /**
@@ -44,6 +44,8 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      /** The comments panel beside the stage, with its pins. */
+      comments?: CommentsView;
       publication?: never;
       waiting?: never;
     }
@@ -53,6 +55,7 @@ type ViewerChromeProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      comments?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
@@ -90,6 +93,7 @@ export function ViewerChrome({
   presence,
   access,
   agent,
+  comments,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -132,6 +136,7 @@ export function ViewerChrome({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(comments === undefined ? {} : { comments })}
         />
       ) : (
         <ViewerStage

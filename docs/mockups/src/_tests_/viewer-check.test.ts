@@ -1,7 +1,8 @@
 /**
  * The cloud's Mokly check in the pull request drawing, and the settings
  * dialog's look over the viewer. The right panel opens on Changes, whose tab
- * holds the check card, and the embedded layout's side panel stays empty:
+ * holds the check card, and the embedded layout's side panel stays empty
+ * while the comments panel is closed:
  * the card's summary counts the drawing's catalogue as `changes-check.md`
  * words it, and its one link opens the pull request's checks on GitHub. A
  * phone draws the same tab in the panel's closed sheet. The settings drawing
@@ -20,6 +21,7 @@ import { viewerCatalogue } from "../fixtures/viewer-catalogue";
 
 import { screenFile } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
+import { toggleStates } from "./comments-toggle-states";
 import {
   attribute,
   byClass,
@@ -66,7 +68,15 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
     for (const scheme of ["light", "dark"] as const) {
       const at = viewport + " " + scheme;
       const drawn = page(pullRequestPath, viewport, scheme);
-      // The side panel holds nothing, so it takes no room beside the canvas.
+      // The comments panel is closed, as each Comments control in the bar
+      // says, so the side panel holds nothing and takes no room beside the
+      // canvas.
+      const states = toggleStates(drawn);
+      assert.ok(states.length > 0, at);
+      assert.ok(
+        states.every((state) => state === "false"),
+        at,
+      );
       for (const slot of elements(
         drawn,
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",

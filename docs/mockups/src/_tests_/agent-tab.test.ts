@@ -3,7 +3,8 @@
  * place of the embedded layout's side panel. Every drawing of the panel
  * shows the right panel on its Agent tab, after Browse, Inspect and Changes, with
  * the cloud's content in the tab's host slot, so that content keeps the
- * cloud's own focus marks, and the side panel stays empty. A phone draws
+ * cloud's own focus marks, and the side panel stays empty while the
+ * comments panel is closed. A phone draws
  * the tab in the panel's open sheet, except in the drawing of the closed
  * sheet, and its dock names the Agent tab. The sheet opens at its expanded
  * height only while a notice or a refusal takes the place of the reader's
@@ -30,6 +31,7 @@ import {
   tabRow,
 } from "./agent-tab-page";
 import type { Viewport } from "./catalogue-paths";
+import { toggleStates } from "./comments-toggle-states";
 import {
   attribute,
   byClass,
@@ -81,7 +83,15 @@ test("every drawing of the agents panel shows the right panel on its Agent tab",
         at,
       );
       assert.equal(byClass(body, "mbk-agent-tab").length, 1, at);
-      // The side panel holds nothing, so it takes no room from the canvas.
+      // The comments panel is closed, as each Comments control in the bar
+      // says, so the side panel holds nothing and takes no room from the
+      // canvas.
+      const states = toggleStates(page);
+      assert.ok(states.length > 0, at);
+      assert.ok(
+        states.every((state) => state === "false"),
+        at,
+      );
       for (const side of elements(
         page,
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",

@@ -144,11 +144,13 @@ for (const viewport of ["mobile", "desktop"] as const) {
             variant === "soft" ? "AL" : "JD",
           );
         }
+        // Each comment of the resolved thread draws its author's avatar,
+        // which is a picture beside the name.
         await page.goto(url("comment-thread", "resolved"));
-        await expect(page.getByTestId("firna-avatar")).toHaveAttribute(
-          "aria-hidden",
-          "true",
-        );
+        const avatars = page.getByTestId("firna-avatar");
+        await expect(avatars).toHaveCount(2);
+        for (const avatar of await avatars.all())
+          await expect(avatar).toHaveAttribute("aria-hidden", "true");
         await expect(page.getByTestId("firna-status-dot")).toHaveCount(0);
         await expect(
           page

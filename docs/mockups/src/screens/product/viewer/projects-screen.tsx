@@ -11,7 +11,7 @@ import { TextBar } from "../placeholders";
 import { MenuTriggerPlaceholder } from "../settings/row-placeholders";
 
 import { PanelList } from "./panel-rows";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 
 const title = "Projects";
 
