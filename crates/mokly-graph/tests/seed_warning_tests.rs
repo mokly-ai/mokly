@@ -119,7 +119,7 @@ fn an_on_demand_render_reports_the_seed_warning_once() {
         let warnings = &artifact.document.as_ref().unwrap().warnings;
         let seeds = seed_warnings(warnings);
         assert_eq!(seeds.len(), 1, "{warnings:?}");
-        assert!(seeds[0].message.contains("\"specs/theme.css\""));
+        assert!(seeds[0].message.joined().contains("\"specs/theme.css\""));
     }
 }
 

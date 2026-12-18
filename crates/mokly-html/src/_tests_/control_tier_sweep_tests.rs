@@ -94,7 +94,7 @@ fn ancestor_placement_matrix_preserves_every_silent_and_warning_case() {
         assert_eq!(warnings.len(), 1, "{feature}");
         assert_eq!(warnings[0].code, "link-control-ancestor");
         assert_eq!(
-            warnings[0].message,
+            warnings[0].message.joined(),
             format!(
                 "MockLink child control is inside {feature}; one click or key press has two targets"
             )
@@ -113,7 +113,7 @@ fn descendant_placement_matrix_covers_roles_elements_media_and_editability() {
         assert_eq!(warnings.len(), 1);
         assert_eq!(warnings[0].code, "link-control-descendant");
         assert_eq!(
-            warnings[0].message,
+            warnings[0].message.joined(),
             format!(
                 "MockLink child control contains <span role=\"{role}\">; the role does not belong inside a link"
             )
@@ -124,7 +124,7 @@ fn descendant_placement_matrix_covers_roles_elements_media_and_editability() {
             "<div to=\"home\"><span tabindex=\"{tab}\">Focus</span></div>"
         ));
         assert_eq!(
-            adapt(&mut nodes, "route").unwrap()[0].message,
+            adapt(&mut nodes, "route").unwrap()[0].message.joined(),
             format!(
                 "MockLink child control contains <span tabindex=\"{tab}\">; the link has an extra focus stop"
             )
@@ -247,7 +247,8 @@ fn placement_messages_normalize_roles_and_escape_terminal_controls() {
     ] {
         let warnings = adapt(&mut document(body), "route").unwrap();
         assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].message.contains(expected), "{:?}", warnings);
-        assert!(!warnings[0].message.contains(['\n', '\r', '\u{1b}']));
+        let message = warnings[0].message.joined();
+        assert!(message.contains(expected), "{:?}", warnings);
+        assert!(!message.contains(['\n', '\r', '\u{1b}']));
     }
 }

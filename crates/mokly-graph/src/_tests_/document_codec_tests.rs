@@ -12,7 +12,9 @@ use mokly_html::parse;
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::DataValue;
+use mokly_model::fixed;
 use mokly_model::limits::MAX_DEPTH;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::ComponentInstanceRecord;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use mokly_model::{wire_decode, wire_props};
@@ -46,7 +48,7 @@ pub(super) fn artifact(tree: Vec<Node>) -> Artifact {
             warnings: vec![Warning {
                 code: "capture-test",
                 subject: WarningSubject::Entry("home".into()),
-                message: "retained diagnostic".into(),
+                message: MessageText::from(fixed!("retained diagnostic")),
             }],
             resources: vec!["image.svg".into()],
             components: vec!["card".into()],

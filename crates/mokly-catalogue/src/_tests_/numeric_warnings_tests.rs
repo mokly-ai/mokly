@@ -75,7 +75,7 @@ fn control_warnings_keep_code_escaped_pointers_and_exact_duplicate_identity() {
         assert_eq!(warning.code, "props-unsafe-integer");
         assert_eq!(warning.printed_subject(), "entry \"number\"");
         assert_eq!(
-            warning.message,
+            warning.message.joined(),
             format!(
                 "control {path:?} is outside the JavaScript safe integer range and uses the nearest binary64 value"
             )
@@ -125,7 +125,7 @@ fn invocation_warnings_json_quote_control_characters_in_prop_pointers() {
     .unwrap();
     let messages: Vec<_> = for_invocation(&props, &entry, "components/card", "second")
         .into_iter()
-        .map(|warning| warning.message)
+        .map(|warning| warning.message.joined())
         .collect();
     assert!(
         messages

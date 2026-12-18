@@ -55,7 +55,7 @@ fn inference_warnings_name_the_final_entry_path_and_key() {
             .iter()
             .any(|warning| warning.code == "props-not-data"
                 && warning.subject == WarningSubject::Entry("renamed".into())
-                && warning.message.contains("callback"))
+                && warning.message.joined().contains("callback"))
     );
 }
 

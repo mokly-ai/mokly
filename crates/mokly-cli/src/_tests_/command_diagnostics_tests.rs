@@ -4,6 +4,7 @@ use mokly_cli::build::BuildError;
 use mokly_cli::publication::error::Error;
 use mokly_cli::redaction::Redactor;
 use mokly_graph::error::GraphError;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use super::causes;
@@ -16,9 +17,9 @@ fn the_cause_chain_keeps_javascript_frames_and_redacts_every_line() {
                 source: Box::new(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Render,
-                        message:
-                            "consumer private-token failed\n    at render (private-token.js:3:2)"
-                                .into(),
+                        message: MessageText::new().input(
+                            "consumer private-token failed\n    at render (private-token.js:3:2)",
+                        ),
                     },
                 }),
                 warnings: vec![],
@@ -42,5 +43,18 @@ fn combined_failures_keep_each_original_cause_on_its_own_line() {
     assert_eq!(
         causes(&error, &Redactor::default()),
         "Diagnostic causes:\n  Render shutdown failed\n  build cancelled\n  Build or reinstall the matching @mokly/viewer package.\n"
+    );
+}
+
+#[test]
+fn retained_recovery_path_hides_a_secret_with_a_control_character() {
+    let error = BuildError::Cleanup {
+        primary: Box::new(BuildError::Cancelled),
+        cleanup: Box::new(mokly_static::error::Error::Cancelled),
+        path: "/kept/to\tken".into(),
+    };
+    assert_eq!(
+        causes(&error, &Redactor::collect(&[], Some("to\tken"))),
+        "Diagnostic causes:\n  Output cleanup failed; retained recovery path /kept/[redacted]\n  build cancelled\n  build cancelled\n"
     );
 }

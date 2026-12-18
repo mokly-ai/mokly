@@ -7,6 +7,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
 use mokly_css::types::{Bundle, StylesheetRoot};
+use mokly_model::fixed;
 
 use crate::error::{GraphError, Result, invalid};
 use crate::workers::{
@@ -104,7 +105,7 @@ impl StylesheetWorker for Recording {
     fn stylesheet(&self, root: &StylesheetRoot) -> Result<Bundle> {
         self.0.lock().unwrap().push(root.path.clone());
         if root.path == "b.css" {
-            return Err(invalid(&root.path, "fixture failure"));
+            return Err(invalid(&root.path, fixed!("fixture failure")));
         }
         Ok(bundle(root))
     }

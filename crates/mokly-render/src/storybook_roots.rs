@@ -4,6 +4,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::{CatalogueError, InternalError, Result};
 use mokly_catalogue::storybook_roots::{self, StorybookInputs, StorybookReader, StorybookStories};
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::postcss_evidence::Read;
 use mokly_sidecar::storybook::{ReadStorybookParams, ReadStorybookReply};
@@ -49,7 +50,7 @@ impl StorybookReader for Runtime {
             Ok(MethodResult::Storybook(ReadStorybookReply::Failed { main_error })) => {
                 return Err(CatalogueError::Config(Issue::new(
                     Code::ConfigInvalid,
-                    main_error,
+                    MessageText::new().input(main_error),
                 )));
             }
             Ok(_) => {

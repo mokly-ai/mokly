@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: Mokly's own words still print as input, so a secret can change them, in three cases. A warning that Serve restores from its render store holds its message as input, which the restored warnings item (`plans/follow-ups/restored-warnings-lose-fixed-words.md`) owns. The bundled `serve` status line of `connect` prints Mokly's own version as input, which the bundled serve line item (`plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`) owns. Some other Mokly messages are input too, such as a wrapped adapter failure, a failed Git or base source read, a Serve error, or a build cause, which the remaining texts item (`plans/follow-ups/library-texts-still-print-as-input.md`) owns. Some values still print escaped before the secret match, so a secret with a control character, a quote, or a backslash can print escaped there. The escaped values item (`plans/follow-ups/values-escaped-before-secret-matching.md`) owns the quoted values of many diagnostics and errors, and the attribute values of control placement warnings. The remaining texts item owns each escaped value inside a message that prints as input, such as a build cause. The CLI leaves out text that looks like a crate tag, such as `[mokly-x] `, before the secret match, also inside a value, so a secret that holds such text can print in part. The tag rule secret item (`plans/follow-ups/tag-rule-cuts-input-before-secret-match.md`) owns it.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -124,18 +126,26 @@ with `git-uncommitted` under the
 
 ## Token Exposure
 
-A terminal line holds fixed copy, the numbers that Mokly formats, and input.
-Fixed copy is the words that the command writes itself: codes, headlines, hints,
-labels, and the words of its own errors, warnings, and status lines. Input is
-every other text, such as an argument, an environment or configuration value, a
+A terminal line holds fixed copy, the numbers that the command formats, and
+input. Fixed copy is the words that Mokly writes itself: codes, headlines,
+hints, labels, and the words of its own errors, warnings, diagnostics, and
+status lines, also where another part of Mokly writes them for the command.
+Input is every other text: an argument, an environment or configuration value, a
 path, a URL, a Git name, an answer of a receiver or a host, the output of a
-child process, the text of a system error, or the message of a source diagnostic
-or a library error. Mokly redacts the `--token` and `MOKLY_TOKEN` values, and
-each token that it reads from the [login store](./mokly-login.md#store), in
-input, also a value that fails the token grammar. Each match that overlaps input
-becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches
-become one marker. Fixed copy and the numbers that Mokly formats print
-unchanged, also when they hold the value. No value changes a marker.
+child process, the sidecar's JavaScript side included, the text of a system or
+third-party error, and each value in an error, a warning, or a diagnostic of
+Mokly, such as a name, a path, or a number. Decision in force: each such message
+gives its own words and its values apart. Rejected: the whole message as input,
+because a short value garbles Mokly's words; a copy of each message in the
+command, because each copy must follow each change of the message, and a message
+that Mokly builds before the command reads it has none.
+
+Mokly redacts the `--token` and `MOKLY_TOKEN` values, and each token that it
+reads from the [login store](./mokly-login.md#store), in input, also a value that
+fails the token grammar. Each match that overlaps input becomes `[redacted]`,
+also one that starts in fixed copy. Overlapping matches become one marker. Fixed
+copy and the numbers that the command formats print unchanged, also when they
+hold the value. No value changes a marker.
 
 Decision in force: Mokly redacts only input, so a short value such as `e` changes
 fixed copy only inside a match that reaches into input, and never changes a marker.

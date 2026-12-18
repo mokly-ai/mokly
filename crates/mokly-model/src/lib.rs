@@ -14,6 +14,7 @@ pub mod data;
 pub mod deployment;
 pub mod detail_context;
 mod detail_decode;
+mod detail_encode_text;
 pub mod detail_encoding;
 pub mod detail_entry_read;
 mod detail_fields;
@@ -31,8 +32,10 @@ mod detail_validation;
 mod detail_view_check;
 pub mod diagnostic;
 pub mod error;
+pub mod escaped_input;
 pub mod evidence;
 pub mod family_validation;
+pub mod fixed;
 #[cfg(any(test, feature = "test-support"))]
 #[path = "_tests_/fixture_entry_details.rs"]
 pub mod fixture_entry_details;
@@ -42,6 +45,7 @@ mod json_integer;
 pub mod limits;
 pub mod material;
 pub mod member_controls;
+pub mod message_text;
 pub mod namespace;
 pub mod nullable;
 mod numeric;

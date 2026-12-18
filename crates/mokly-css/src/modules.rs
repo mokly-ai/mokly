@@ -3,9 +3,12 @@
 use std::collections::BTreeMap;
 
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{CssError, Result, TransformFailure};
+use crate::source_position::located;
 use crate::{module_checks, module_integrity, rename};
 
 /// Stable local identity shared by scoped text and the JavaScript class table.
@@ -32,10 +35,11 @@ pub fn scope(path: &str, source: &str) -> Result<(String, BTreeMap<String, Strin
         });
         return Err(CssError::Transform {
             kind: TransformFailure::Syntax,
-            message: format!(
-                "could not transform CSS {path}:{line}:{column}: {}; fix the stylesheet and rebuild",
-                error.kind
-            ),
+            message: MessageText::from(fixed!("could not transform CSS "))
+                .append(located(path, line, column))
+                .fixed(fixed!(": "))
+                .input(&error.kind)
+                .fixed(fixed!("; fix the stylesheet and rebuild")),
         });
     }
     Ok((scoped.css, scoped.exports))

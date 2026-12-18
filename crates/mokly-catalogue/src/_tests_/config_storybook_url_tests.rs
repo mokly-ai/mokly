@@ -43,16 +43,12 @@ fn rejects_storybook_urls_with_the_authored_value_and_field() {
                 panic!("expected config-invalid for {value}");
             };
             assert_eq!(issue.code, Code::ConfigInvalid);
+            let message = issue.message.joined();
             assert!(
-                issue.message.starts_with(&format!("{setting}: ")),
-                "{value}: {}",
-                issue.message
+                message.starts_with(&format!("{setting}: ")),
+                "{value}: {message}"
             );
-            assert!(
-                issue.message.contains(&url.to_string()),
-                "{}",
-                issue.message
-            );
+            assert!(message.contains(&url.to_string()), "{message}");
         }
     }
 }

@@ -1,11 +1,12 @@
 //! Login status and errors with fixed copy kept outside secret redaction.
 
 use mokly_login::{Error, Login, Operation, Receiver, Refusal};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::Style;
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 
 /// Status for one receiver. Only include metadata that the receiver supplied.
 pub fn status(receiver: &Receiver, login: Option<&Login>, redactor: &Redactor) -> SafeText {

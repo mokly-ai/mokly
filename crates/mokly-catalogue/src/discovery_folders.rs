@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 
 use globset::GlobSet;
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
-use crate::config::relative;
+use crate::config::{relative, source_failure};
 use crate::config_types::ResolvedRoot;
 use crate::config_validation::invalid;
 use crate::diagnostic::{Code, Issue};
@@ -86,7 +88,7 @@ impl FolderRecords {
                 export: None,
             };
             for name in path.split('/').filter(|name| !name.is_empty()) {
-                if let Err(issue) = segment(name, "directory name", &source) {
+                if let Err(issue) = segment(name, fixed!("directory name"), &source) {
                     return Err(folder_error(issue));
                 }
             }
@@ -117,28 +119,36 @@ impl Walk<'_> {
         let bytes = match self.tree.read(&file) {
             Ok(bytes) => bytes,
             Err(error) if error.is_vanished() => return Ok(()),
-            Err(error) => return Err(invalid(format!("{path}: {}", error.code()))),
+            Err(error) => return Err(source_failure(&path, &error)),
         };
         let text = match String::from_utf8(bytes) {
             Ok(text) => text,
             Err(error) => {
-                let (message, line, column) =
+                let (reason, line, column) =
                     match serde_json::from_slice::<serde_json::Value>(error.as_bytes()) {
-                        Err(source) => (source.to_string(), source.line(), source.column()),
-                        Ok(_) => ("folder record must be UTF-8 JSON".into(), 1, 1),
+                        Err(source) => (
+                            MessageText::new().input(&source),
+                            source.line(),
+                            source.column(),
+                        ),
+                        Ok(_) => (
+                            MessageText::from(fixed!("folder record must be UTF-8 JSON")),
+                            1,
+                            1,
+                        ),
                     };
-                return Err(folder_error(
-                    Issue::new(
-                        Code::InvalidFolder,
-                        format!("{path}: invalid JSON: {message}"),
-                    )
-                    .at(SourceLocation {
+                let message = MessageText::new()
+                    .input(&path)
+                    .fixed(fixed!(": invalid JSON: "))
+                    .append(reason);
+                return Err(folder_error(Issue::new(Code::InvalidFolder, message).at(
+                    SourceLocation {
                         path,
                         line,
                         column,
                         export: None,
-                    }),
-                ));
+                    },
+                )));
             }
         };
         let parsed = match folder_input::parse(&text, &path) {
@@ -147,7 +157,7 @@ impl Walk<'_> {
         };
         let globs = match globs::compile(&parsed.exclude, GlobSyntax::Posix) {
             Ok(globs) => globs,
-            Err(reason) => return Err(invalid(reason.to_string())),
+            Err(reason) => return Err(invalid(reason.text())),
         };
         let resolved_directory = identity.parent().unwrap_or(&identity).to_path_buf();
         self.folders

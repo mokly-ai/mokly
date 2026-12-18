@@ -4,6 +4,8 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::config_types::{ResolvedConfig, ResolvedRoot};
@@ -168,14 +170,20 @@ pub fn expand(
             continue;
         }
         if main.entries.is_empty() {
-            return Err(invalid(format!(
-                "root matches no file: {}",
-                display_folder(folder)
-            )));
+            return Err(invalid(
+                MessageText::from(fixed!("root matches no file: ")).input(display_folder(folder)),
+            ));
         }
         for (entry_index, entry) in main.entries.iter().enumerate() {
-            let error = |reason: String| {
-                invalid(format!("{}: stories[{entry_index}]: {reason}", main.path))
+            let error = |reason: MessageText| {
+                invalid(
+                    MessageText::new()
+                        .input(&main.path)
+                        .fixed(fixed!(": stories["))
+                        .input(entry_index)
+                        .fixed(fixed!("]: "))
+                        .append(reason),
+                )
             };
             let mut effective = root.clone();
             discovery::apply(&mut effective, tree, &config.repo_root, entry).map_err(error)?;

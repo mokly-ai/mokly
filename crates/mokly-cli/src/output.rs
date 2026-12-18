@@ -4,11 +4,13 @@
 //! [`SafeText`] once. Layout after the redactor only removes text or adds
 //! fixed text: bounds, colour codes, and line feeds.
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+
 use crate::codes::Code;
 use crate::command_suggestion::closest_command;
 use crate::errors::Failure;
-use crate::fixed;
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 
 /// Text presentation used by a terminal reporter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

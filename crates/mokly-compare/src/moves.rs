@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
@@ -62,11 +64,14 @@ fn declared(state: &mut Candidates<'_>) {
         {
             edges.push((*left, index));
         } else {
-            state.result.diagnostics.push(format!(
-                "{}: movedFrom {previous} matched no removed base entry of kind {}",
-                entry.metadata.path,
-                entry.content.kind().as_str()
-            ));
+            state.result.diagnostics.push(
+                MessageText::new()
+                    .input(&entry.metadata.path)
+                    .fixed(fixed!(": movedFrom "))
+                    .input(previous)
+                    .fixed(fixed!(" matched no removed base entry of kind "))
+                    .fixed(entry.content.kind().as_fixed()),
+            );
             state.blocked_after.insert(index);
         }
     }

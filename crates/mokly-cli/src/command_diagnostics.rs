@@ -5,11 +5,11 @@ use std::error::Error;
 use std::path::Path;
 
 use mokly_cli::build::BuildError;
-use mokly_cli::fixed;
 use mokly_cli::publication;
-use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
-use mokly_cli::static_errors::display_path;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_errors::without_prefixes;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_static::error;
 
 use crate::terminal::Terminal;
@@ -109,7 +109,7 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
 
 /// A context line that names a retained recovery path, as input.
 fn retained(context: Fixed, path: &Path) -> Message {
-    Message::new().fixed(context).input(display_path(path))
+    Message::new().fixed(context).input(path.to_string_lossy())
 }
 
 #[cfg(test)]

@@ -5,6 +5,8 @@ use mokly_compare::error::Error;
 use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_html::error::HtmlError;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::build::BuildChanges;
@@ -33,7 +35,7 @@ fn every_runtime_category_has_an_explicit_historical_outcome() {
         for layer in ["catalogue", "graph", "html", "css"] {
             let diagnostic = RuntimeDiagnostic {
                 code,
-                message: "authored diagnostic".into(),
+                message: MessageText::new().input("authored diagnostic"),
             };
             let source = match layer {
                 "catalogue" => Error::Catalogue {
@@ -105,13 +107,13 @@ fn a_fatal_runtime_failure_takes_precedence_over_historical_validation() {
                     GraphError::Runtime {
                         source: RuntimeDiagnostic {
                             code: RuntimeCode::Build,
-                            message: "invalid base input".into(),
+                            message: MessageText::from(fixed!("invalid base input")),
                         },
                     },
                     GraphError::Runtime {
                         source: RuntimeDiagnostic {
                             code: RuntimeCode::Protocol,
-                            message: "bad frame".into(),
+                            message: MessageText::from(fixed!("bad frame")),
                         },
                     },
                 ],
