@@ -217,6 +217,12 @@ test("scroll and highlight require a frame of the description's scope and an ele
   await handle.scrollToElement(host.element);
   assert.deepEqual(calls, [1]);
   assert.equal(lists, 1);
+
+  // A description with an older class scores 9 for the only main.
+  const measures = t.mock.method(mounted, "listElementBoundaries");
+  await handle.scrollToElement({ ...host.element, className: "older" });
+  assert.deepEqual(calls, [1, 1]);
+  assert.equal(measures.mock.callCount(), 0);
 });
 
 async function settleGeometry(): Promise<void> {

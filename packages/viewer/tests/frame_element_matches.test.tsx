@@ -1,7 +1,6 @@
 /**
- * Descriptions in a viewer: the description of an event holds the element's
- * place in its owner box, and a marker and a highlight match their
- * descriptions again after each list of the frame's layers.
+ * A host gets a description from the layers of the frame event. A marker
+ * and a highlight find their elements again after each new list of layers.
  */
 
 import assert from "node:assert/strict";
@@ -25,16 +24,20 @@ import { deferred } from "./frame_inspection_fixture.js";
 
 /** The Action's `main`, which holds the items Apples, Pears, and Plums. */
 const main = fixtureLayers.layers[0]!;
-const item = (element: number, text: number): ElementLayer => ({
+const item = (
+  element: number,
+  text: number,
+  className = "item",
+): ElementLayer => ({
   ...main,
   element,
   tag: "li",
   parent: 1,
-  className: "item",
+  className,
   text,
 });
-const list = (pears: number): ElementLayers => ({
-  layers: [main, item(2, 101), item(3, pears), item(4, 103)],
+const list = (pears: number, className?: string): ElementLayers => ({
+  layers: [main, item(2, 101), item(3, pears, className), item(4, 103)],
   places: [],
 });
 
@@ -46,14 +49,13 @@ const rows = new Map<number, Box>([
   [4, { x: 20, y: 110, width: 200, height: 40 }],
 ]);
 
-/** Pears, the second item, 40 pixels below the top of the `main`. */
+/** Pears, the second item in the list. */
 const pears: ElementRef = {
   ...mainElement("desktop"),
   path: [0, 1],
   tag: "li",
   className: "item",
   text: 102,
-  position: { x: 0, y: 40 },
 };
 
 /** A mount whose lists `layers` answers, and which records each measurement. */
@@ -77,27 +79,28 @@ async function settleGeometry(): Promise<void> {
   });
 }
 
-test("a hover and a click describe the element as the page was at the event, with its place in the owner box", async (t) => {
+test("a hover and a click describe the element at the event without measuring it", async (t) => {
   let text = 102;
   const { mounted, reads } = measuring(() => list(text));
-  const measure = mounted.listElementBoundaries;
-  const answer = deferred<void>();
-  mounted.listElementBoundaries = async (elements) => {
-    await answer.promise;
-    return measure(elements);
-  };
   const host = await elementHost(t, { mounted });
   host.update(undefined, true);
   await act(flush);
   const hit = { key: host.instance.key, boxes: [visibleBox] };
   host.emit({ type: "hover", ...hit, element: 3 });
+  const atHover = [host.hovered.length, host.clicked.length];
   host.emit({ type: "click", ...hit, element: 3 });
-  // The page changes Pears' text before the measurements answer.
+  const atClick = [host.hovered.length, host.clicked.length];
+  // The page changes Pears' text after the two events.
   text = 104;
   host.emit({ type: "layers" });
   await act(flush);
-  answer.resolve();
-  await act(flush);
+  assert.deepEqual(
+    [atHover, atClick],
+    [
+      [1, 0],
+      [1, 1],
+    ],
+  );
   assert.deepEqual(
     host.hovered.map(({ element }) => element),
     [pears],
@@ -106,17 +109,13 @@ test("a hover and a click describe the element as the page was at the event, wit
     host.clicked.map(({ element }) => element),
     [pears],
   );
-  // Each event measures the element and the top elements of its owner.
-  assert.deepEqual(reads, [
-    [1, 3],
-    [1, 3],
-  ]);
+  assert.deepEqual(reads, []);
   assert.deepEqual(host.errors, []);
 });
 
-test("an element marker reports a guess by place after a list changes its element's text", async (t) => {
-  let text = 102;
-  const { mounted, reads } = measuring(() => list(text));
+test("an element marker measures only its match after each list", async (t) => {
+  let layers = list(102);
+  const { mounted, reads } = measuring(() => layers);
   const host = await elementHost(t, { mounted });
   host.update([{ id: "pears", element: pears, content: <span>Pears</span> }]);
   await settleGeometry();
@@ -125,11 +124,12 @@ test("an element marker reports a guess by place after a list changes its elemen
   ]);
   assert.deepEqual(reads.at(-1), [3]);
 
-  text = 104;
+  // After a class change, Pears scores 9 against 5.
+  const exactReads = reads.length;
+  layers = list(102, "item done");
   host.emit({ type: "layers" });
   await settleGeometry();
-  // The guess measures every item and the `main` for their places.
-  assert.deepEqual(reads.at(-1), [1, 2, 3, 4]);
+  assert.deepEqual(reads.slice(exactReads), [[3]]);
   assert.deepEqual(host.markerStates.at(-1), [
     { id: "pears", status: "visible", match: "guess" },
   ]);
@@ -138,6 +138,17 @@ test("an element marker reports a guess by place after a list changes its elemen
     [container?.style.left, container?.style.top],
     ["20px", "70px"],
   );
+
+  // After a text change, Pears scores 6 against 5.
+  const guessReads = reads.length;
+  layers = list(104);
+  host.emit({ type: "layers" });
+  await settleGeometry();
+  assert.deepEqual(host.markerStates.at(-1), [
+    { id: "pears", status: "unavailable" },
+  ]);
+  assert.deepEqual(reads.slice(guessReads), []);
+  assert.equal(host.rendered.queryByText("Pears"), null);
   assert.deepEqual(host.errors, []);
 });
 
@@ -181,8 +192,7 @@ test("a list that settles while an element highlight matches again starts the ma
   const host = await elementHost(t, { mounted });
   await act(() => host.handle().highlightElements([host.element]));
   await settleGeometry();
-  // Scripts put an equal `main` in place twice, while the first new match
-  // waits for its measurement.
+  // Scripts replace the `main` twice while the first match's box read waits.
   const answer = deferred<void>();
   held = answer;
   layers = { layers: [{ ...main, element: 5 }], places: [] };

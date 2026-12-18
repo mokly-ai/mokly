@@ -3,7 +3,7 @@ import type { Box } from "@mokly/frame";
 import { sameJsonValue } from "../catalogue/json_values.js";
 import type { ElementMatch, ElementRef, ViewerMarker } from "../host/types.js";
 
-import { planElementMatch, type ElementMatchPlan } from "./element_match.js";
+import { matchElement, type ElementMatchResult } from "./element_match.js";
 import type { ElementGeometryDemand } from "./frame_element_geometry.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import { matchesFrameElement } from "./frame_element_targets.js";
@@ -33,8 +33,7 @@ function sameDescription(left: ElementRef, right: ElementRef): boolean {
     left.className === right.className &&
     left.text === right.text &&
     sameJsonValue(left.owner, right.owner) &&
-    sameJsonValue(left.path, right.path) &&
-    sameJsonValue(left.position, right.position)
+    sameJsonValue(left.path, right.path)
   );
 }
 
@@ -63,28 +62,32 @@ export function sameMarkerTargets(
   );
 }
 
-/** Each marker's plan, once a list of the layers, while its target stays. */
-const plans = new WeakMap<FrameLayers, WeakMap<ElementRef, ElementMatchPlan>>();
+/** Each marker's match, once per list of layers and target. */
+const matches = new WeakMap<
+  FrameLayers,
+  WeakMap<ElementRef, ElementMatchResult>
+>();
 
-function markerPlan(state: ListedState, element: ElementRef): ElementMatchPlan {
-  let known = plans.get(state.layers);
+function markerMatch(
+  state: ListedState,
+  element: ElementRef,
+): ElementMatchResult {
+  let known = matches.get(state.layers);
   if (!known) {
     known = new WeakMap();
-    plans.set(state.layers, known);
+    matches.set(state.layers, known);
   }
-  let plan = known.get(element);
-  if (!plan) {
-    plan = planElementMatch(element, state.layers, state.usage.ranges);
-    known.set(element, plan);
+  let match = known.get(element);
+  if (!match) {
+    match = matchElement(element, state.layers, state.usage.ranges);
+    known.set(element, match);
   }
-  return plan;
+  return match;
 }
 
 /**
- * The frames of the element markers, each with the session ids that its
- * markers' matches need measured: a matched element, or the candidates and
- * the owner's top elements of a guess that positions decide. A frame without
- * listed layers needs none yet, and its list comes first.
+ * Each marker frame with the session ids of its matches. A frame without
+ * listed layers has an empty set until its list arrives.
  */
 export function markerElementDemand(
   registry: ShellFrameRegistry,
@@ -103,10 +106,8 @@ export function markerElementDemand(
     matched.set(session, elements);
     const state = registry.elements.getState(session);
     if (state.kind !== "ready") continue;
-    const plan = markerPlan(state, element);
-    if (plan.kind === "measure")
-      for (const id of plan.elements) elements.add(id);
-    else if (plan.kind !== "unavailable") elements.add(plan.element);
+    const match = markerMatch(state, element);
+    if (match.kind !== "unavailable") elements.add(match.element);
   }
   return matched;
 }
@@ -128,17 +129,13 @@ export function elementMarkerMeasurement(
   const snapshot = registry.elementGeometry.snapshot(session);
   if (state.kind !== "ready") return { present: false, pending: false };
   const { pending, result } = snapshot;
-  const boxesOf = (element: number) =>
+  const match = markerMatch(state, reference);
+  if (match.kind === "unavailable") return { present: false, pending };
+  const boxes =
     result?.kind === "ready"
-      ? result.boundaries.find((boundary) => boundary.element === element)
+      ? result.boundaries.find((boundary) => boundary.element === match.element)
           ?.boxes
       : undefined;
-  const plan = markerPlan(state, reference);
-  // A guess by position waits for the boxes of its candidates.
-  if (plan.kind === "measure" && pending) return { present: true, pending };
-  const match = plan.kind === "measure" ? plan.decide(boxesOf) : plan;
-  if (match.kind === "unavailable") return { present: false, pending };
-  const boxes = boxesOf(match.element);
   return {
     present: true,
     pending,

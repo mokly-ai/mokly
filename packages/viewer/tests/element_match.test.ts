@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Box, ElementLayer } from "@mokly/frame";
+import type { ElementLayer } from "@mokly/frame";
 import type { ComponentRangeRecord } from "@mokly/model";
 
 import type { ElementRef } from "../src/host/types.js";
-import { matchElement, planElementMatch } from "../src/shell/element_match.js";
+import { matchElement } from "../src/shell/element_match.js";
 
 import { EMPTY_TEXT, layer, scope, table } from "./element_match_fixture.js";
 
@@ -21,7 +21,7 @@ const item = (element: number, text: number, className = "item") =>
 const ul = layer(1, "ul", null, { region: "r-0", className: "items" });
 const [apples, pears, plums] = [item(2, 101), item(3, 102), item(4, 103)];
 
-/** The description of Pears, the second item, 40 pixels below the list's top. */
+/** The description of Pears, the second item in the list. */
 const described: ElementRef = {
   ...scope,
   owner: { kind: "instance", key: "list", copy: 0 },
@@ -30,22 +30,16 @@ const described: ElementRef = {
   id: null,
   className: "item",
   text: 102,
-  position: { x: 0, y: 40 },
 };
 
-/** One 40-pixel box at each place, by session id. */
-function placed(places: Readonly<Record<number, readonly [number, number]>>) {
-  const boxes = new Map<number, readonly Box[]>(
-    Object.entries(places).map(([element, [x, y]]) => [
-      Number(element),
-      [{ x, y, width: 200, height: 40 }],
-    ]),
-  );
-  return (element: number) => boxes.get(element);
-}
-
 test("a description at its path with the same details is an exact match", () => {
-  assert.deepEqual(matchElement(described, listed([ul, apples, pears]), list), {
+  const layers = listed([ul, apples, pears]);
+  const storedIn030 = { ...described, position: { x: 0, y: 40 } };
+  assert.deepEqual(matchElement(described, layers, list), {
+    kind: "exact",
+    element: 3,
+  });
+  assert.deepEqual(matchElement(storedIn030, layers, list), {
     kind: "exact",
     element: 3,
   });
@@ -53,8 +47,11 @@ test("a description at its path with the same details is an exact match", () => 
 
 test("a guess finds a moved, an edited, or a shifted element by its score", () => {
   const cases: readonly [string, readonly ElementLayer[]][] = [
+    // Pears scores 10 against 6 when it moves one index.
     ["moved before its sibling", [ul, pears, apples, plums]],
+    // A class change leaves Pears with 9 against 5.
     ["with a new class", [ul, apples, item(3, 102, "item done"), plums]],
+    // Pears scores 10 against 6 after the insert.
     ["after an inserted item", [ul, item(5, 105), apples, pears, plums]],
   ];
   for (const [name, layers] of cases)
@@ -65,61 +62,17 @@ test("a guess finds a moved, an edited, or a shifted element by its score", () =
     );
 });
 
-test("a guess with changed text measures its candidates and scores their places", () => {
+test("a row with changed text among equal siblings is unavailable", () => {
   const layers = listed([ul, apples, item(3, 104), plums]);
-  const plan = planElementMatch(described, layers, list);
-  assert.deepEqual(
-    plan.kind === "measure" ? [...plan.elements].sort() : plan,
-    [1, 2, 3, 4],
-  );
-  // Each item scores 5, and Pears 6 at its path. A place within 4 pixels of
-  // the stored one gives 2 points, and within 32 pixels 1.
-  const cases: readonly [x: number, plumsY: number, element: number | null][] =
-    [
-      [4, 70, 3],
-      [5, 70, null],
-      [32, 120, 3],
-      [33, 120, null],
-    ];
-  for (const [x, plumsY, element] of cases)
-    assert.deepEqual(
-      matchElement(
-        described,
-        layers,
-        list,
-        placed({ 1: [0, 0], 2: [0, 0], 3: [x, 40], 4: [0, plumsY] }),
-      ),
-      element === null ? { kind: "unavailable" } : { kind: "guess", element },
-      `Pears at ${x}, Plums at ${plumsY}`,
-    );
-  // Without a stored position, or without boxes, the place gives no points.
-  assert.deepEqual(
-    matchElement({ ...described, position: null }, layers, list),
-    { kind: "unavailable" },
-  );
+  // Pears scores 6, only 1 more than Apples and Plums.
   assert.deepEqual(matchElement(described, layers, list), {
-    kind: "unavailable",
-  });
-});
-
-test("a guess that would measure more than 64 elements scores no places", () => {
-  // The list's `ul` and its items, Pears' text changed at its path.
-  const many = (count: number) =>
-    listed([
-      ul,
-      apples,
-      item(3, 104),
-      ...Array.from({ length: count - 2 }, (_, at) => item(10 + at, 200 + at)),
-    ]);
-  assert.equal(planElementMatch(described, many(63), list).kind, "measure");
-  assert.deepEqual(planElementMatch(described, many(64), list), {
     kind: "unavailable",
   });
 });
 
 test("a removed element matches no sibling that differs in class and text", () => {
   const sale = { ...described, className: "item sale" };
-  assert.deepEqual(planElementMatch(sale, listed([ul, apples, plums]), list), {
+  assert.deepEqual(matchElement(sale, listed([ul, apples, plums]), list), {
     kind: "unavailable",
   });
 });
@@ -136,7 +89,6 @@ test("a guess needs the minimum score and the lead over the next score", () => {
     id: "intro",
     className: "lead",
     text: 300,
-    position: null,
   };
   const div = layer(1, "div", null, { region: "r-0" });
   const p = (element: number, parent: number, fields: Partial<ElementLayer>) =>
@@ -149,17 +101,19 @@ test("a guess needs the minimum score and the lead over the next score", () => {
     });
   const section = layer(9, "section", 1, { region: "r-0" });
   const cases: readonly [string, readonly ElementLayer[], number | null][] = [
-    // Text 5 and the same path 2 reach the minimum of 7.
-    ["at the minimum", [div, p(2, 1, { id: "x", className: "y" })], 2],
-    // The id 2, the class 2, and the same path 2 stay below it.
-    ["below the minimum", [div, p(2, 1, { text: 301 })], null],
+    // Text 5 and the same path 2 give 7.
+    ["above the minimum", [div, p(2, 1, { id: "x", className: "y" })], 2],
+    // The id 2, the class 2, and the same path 2 give the minimum of 6.
+    ["at the minimum", [div, p(2, 1, { text: 301 })], 2],
+    // One differing index takes one point away, so the score is 5.
+    ["below the minimum", [div, section, p(2, 1, { text: 301 })], null],
     // 9 against 8 at one differing index leads by 1.
     [
       "within the lead",
       [div, p(2, 1, { id: "x" }), p(3, 1, { id: "x" })],
       null,
     ],
-    // 9 against 7 two indexes away leads by 2.
+    // One differing index and one extra level give 9 against 7, a lead of 2.
     [
       "at the lead",
       [div, p(2, 1, { id: "x" }), section, p(3, 9, { id: "x" })],
@@ -190,8 +144,7 @@ test("a candidate one level above or below the described path loses one path poi
   const ranges: readonly ComponentRangeRecord[] = [
     { id: "r-0", target: { kind: "root" } },
   ];
-  // The second element of the root's first top element, 20 pixels right of
-  // the owner box's corner.
+  // The second child of the root's first top element.
   const intro: ElementRef = {
     ...scope,
     owner: { kind: "root" },
@@ -200,7 +153,6 @@ test("a candidate one level above or below the described path loses one path poi
     id: "intro",
     className: "lead",
     text: 300,
-    position: { x: 20, y: 0 },
   };
   const node = (element: number, tag: string, parent: number | null) =>
     layer(element, tag, parent, {
@@ -220,20 +172,13 @@ test("a candidate one level above or below the described path loses one path poi
       4,
     ],
   ];
-  // Only the text gives points, 5. One path point gives 6, below the
-  // minimum of 7, and a place within 32 pixels gives the seventh.
-  const boxes = placed({ 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] });
-  for (const [name, layers, element] of cases) {
-    const listed = table(layers, ranges);
+  // Text 5 and one path point give the minimum of 6.
+  for (const [name, layers, element] of cases)
     assert.deepEqual(
-      [
-        matchElement({ ...intro, position: null }, listed, ranges),
-        matchElement(intro, listed, ranges, boxes),
-      ],
-      [{ kind: "unavailable" }, { kind: "guess", element }],
+      matchElement(intro, table(layers, ranges), ranges),
+      { kind: "guess", element },
       name,
     );
-  }
 });
 
 /**
@@ -272,7 +217,6 @@ test("a guess reads each layer's parent a fixed number of times, however deep th
     id: "last",
     className: "old",
     text: EMPTY_TEXT,
-    position: null,
   });
   const [small, large] = [50, 200].map((depth) => {
     const { layers, reads } = countedChain(depth);

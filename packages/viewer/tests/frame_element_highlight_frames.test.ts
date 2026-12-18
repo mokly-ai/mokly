@@ -39,7 +39,6 @@ const main = (viewport: "desktop" | "mobile"): ElementRef => ({
   id: null,
   className: null,
   text: 2166136261,
-  position: null,
 });
 
 /** A frame whose lists give `page.layers`, and whose measurements wait for `held`. */

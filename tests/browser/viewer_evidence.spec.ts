@@ -140,7 +140,6 @@ test("same-origin ready evidence starts an active element pick again on its reta
     id: null,
     className: null,
     text: 1495943489,
-    position: { x: 0, y: 0 },
   });
   expect(await page.evaluate(() => window.evidence.mounts)).toBe(2);
 });

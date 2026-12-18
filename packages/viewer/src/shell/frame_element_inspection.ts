@@ -75,11 +75,12 @@ async function measureFrame(
     current,
     limit,
   );
-  const elements = new Set(matched.elements);
-  const boundaries = matched.boundaries.filter(({ element }) =>
-    elements.has(element),
-  );
-  return { session, elements, layers: matched.state.layers, boundaries };
+  return {
+    session,
+    elements: new Set(matched.elements),
+    layers: matched.state.layers,
+    boundaries: matched.boundaries,
+  };
 }
 
 /**

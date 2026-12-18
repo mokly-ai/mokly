@@ -48,7 +48,7 @@ export interface InstanceRef {
  */
 export type ElementOwner =
   { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
-/** One element of one view, described by its place and its details. */
+/** One element of one view, described by its owner, path, and layer details. */
 export interface ElementRef {
   screenPath: string;
   stepIndex?: number;
@@ -63,10 +63,8 @@ export interface ElementRef {
   className: string | null;
   /** The own-text digest. */
   text: number;
-  /** The element's place in the owner box, or null without a box. */
-  position: { x: number; y: number } | null;
 }
-/** How the viewer found a described element: at its place, or by a score. */
+/** How the viewer found a described element: exactly at its path, or by score. */
 export type ElementMatch = "exact" | "guess";
 export interface InstanceEvent {
   instance: InstanceRef | null;
