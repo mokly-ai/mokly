@@ -10,6 +10,7 @@ use mokly_html::tree::{self, Node};
 use mokly_html::{controls, links, markdown, normalization, safety, serialize, url_safety};
 use mokly_model::axes::Viewport;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
@@ -102,8 +103,9 @@ fn check_anchors(nodes: &[Node], anchors: &BTreeSet<String>, route: &str) -> Res
                             route,
                             MessageText::new()
                                 .input(route)
-                                .fixed(fixed!(": missing anchor "))
-                                .input(format!("{fragment:?}")),
+                                .fixed(fixed!(": missing anchor \""))
+                                .escaped_input(&fragment, Escape::Debug)
+                                .fixed(fixed!("\"")),
                         ));
                     }
                 }

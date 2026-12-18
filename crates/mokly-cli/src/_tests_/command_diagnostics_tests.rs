@@ -58,3 +58,20 @@ fn retained_recovery_path_hides_a_secret_with_a_control_character() {
         "Diagnostic causes:\n  Output cleanup failed; retained recovery path /kept/[redacted]\n  build cancelled\n  build cancelled\n"
     );
 }
+
+#[test]
+fn a_secret_that_holds_tag_text_is_hidden_in_a_cause() {
+    let error = BuildError::Rendering {
+        source: Box::new(GraphError::Runtime {
+            source: RuntimeDiagnostic {
+                code: RuntimeCode::Render,
+                message: MessageText::new().input("consumer to[mokly-x] \tken failed"),
+            },
+        }),
+        warnings: vec![],
+    };
+    assert_eq!(
+        causes(&error, &Redactor::collect(&[], Some("to[mokly-x] \tken"))),
+        "Diagnostic causes:\n  rendering failed\n  consumer [redacted] failed\n"
+    );
+}

@@ -4,7 +4,9 @@
 //! parts. `Display` writes the same text, so each sentence has one copy.
 
 use std::fmt;
+use std::path::Path;
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
@@ -56,8 +58,9 @@ impl Error {
                 MessageText::from(INSTALL).fixed(fixed!("package manager is unavailable"))
             }
             Self::LocalOutside { path } => MessageText::from(DEPENDENCIES)
-                .fixed(fixed!("local package is outside the repository: "))
-                .input(format!("{path:?}")),
+                .fixed(fixed!("local package is outside the repository: \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\"")),
             Self::CommandOutputLimit => {
                 MessageText::from(INSTALL).fixed(fixed!("command output exceeds 1 MiB per stream"))
             }
@@ -67,9 +70,10 @@ impl Error {
                 .fixed(fixed!("cache exceeds its "))
                 .input(limit)
                 .fixed(fixed!("-byte bound")),
-            Self::UnsafeCache { path } => MessageText::from(CACHE)
-                .fixed(fixed!("unsafe cache path "))
-                .input(format!("{path:?}")),
+            Self::UnsafeCache { path } => quoted_path(
+                MessageText::from(CACHE).fixed(fixed!("unsafe cache path ")),
+                path,
+            ),
             Self::InstallFailed { status } => MessageText::from(INSTALL)
                 .fixed(fixed!("package manager exited with status "))
                 .input(format!("{status:?}")),
@@ -85,12 +89,28 @@ impl Error {
                 MessageText::from(INSTALL).fixed(fixed!("Yarn Plug'n'Play is unsupported"))
             }
             Self::InvalidInput { path } => MessageText::from(DEPENDENCIES)
-                .fixed(fixed!("invalid dependency input "))
-                .input(format!("{path:?}")),
+                .fixed(fixed!("invalid dependency input \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\"")),
             Self::Internal(source) => {
                 MessageText::from(fixed!("[mokly-compare/internal] ")).append(source.text())
             }
         }
+    }
+}
+
+/// Add a path in Rust's `Debug` form, between quotes. The path stays raw for a
+/// reader that hides secrets when the `Debug` text of the path is the `Debug`
+/// text of its UTF-8 text, as for each valid UTF-8 path on Unix. Each other
+/// path keeps its `Debug` text as input, so its bytes stay the same.
+fn quoted_path(text: MessageText, path: &Path) -> MessageText {
+    let debug = format!("{path:?}");
+    match path.to_str() {
+        Some(value) if debug == format!("{value:?}") => text
+            .fixed(fixed!("\""))
+            .escaped_input(value, Escape::Debug)
+            .fixed(fixed!("\"")),
+        _ => text.input(debug),
     }
 }
 

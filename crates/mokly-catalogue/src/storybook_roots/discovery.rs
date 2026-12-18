@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::storybook::StorybookEntry;
@@ -35,12 +36,14 @@ fn project(
 ) -> Result<(PathBuf, PathBuf), MessageText> {
     let directory = normalize(&root.join(entry));
     if invalid_path_text(entry) {
-        return Err(MessageText::from(fixed!("invalid directory ")).input(format!("{entry:?}")));
+        return Err(MessageText::from(fixed!("invalid directory \""))
+            .escaped_input(entry, Escape::Debug)
+            .fixed(fixed!("\"")));
     }
     if !directory.starts_with(root) {
-        return Err(MessageText::from(fixed!("directory "))
-            .input(format!("{entry:?}"))
-            .fixed(fixed!(" is outside repoRoot")));
+        return Err(MessageText::from(fixed!("directory \""))
+            .escaped_input(entry, Escape::Debug)
+            .fixed(fixed!("\" is outside repoRoot")));
     }
     let display = relative(&directory, root);
     for prefix in directory

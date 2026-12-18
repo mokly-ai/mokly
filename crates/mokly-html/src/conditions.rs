@@ -3,6 +3,7 @@
 use std::mem;
 
 use mokly_model::data::DataValue;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, Types};
@@ -41,9 +42,9 @@ pub(crate) fn visible(element: &mut Element, context: &Context, viewport: &str) 
         if !matches!(schema.types, Some(Types::Single(JsonType::Boolean))) {
             return Err(invalid(
                 Code::HtmlProps,
-                MessageText::from(fixed!("mokly-if "))
-                    .input(format!("{value:?}"))
-                    .fixed(fixed!(" must name a declared boolean prop")),
+                MessageText::from(fixed!("mokly-if \""))
+                    .escaped_input(&value, Escape::Debug)
+                    .fixed(fixed!("\" must name a declared boolean prop")),
             ));
         }
         if !matches!(

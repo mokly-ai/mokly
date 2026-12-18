@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+use crate::escaped_input::Escape;
 use crate::fixed;
 use crate::fixed::Fixed;
 use crate::message_text::MessageText;
@@ -119,9 +120,9 @@ impl Diagnostic {
         if let Some(variant) = &self.variant {
             text = text.fixed(fixed!(" variant ")).input(variant);
         }
-        text.fixed(fixed!(" at "))
-            .input(format!("{:?}", self.path))
-            .fixed(fixed!(": "))
+        text.fixed(fixed!(" at \""))
+            .escaped_input(&self.path, Escape::Debug)
+            .fixed(fixed!("\": "))
             .append(self.message.clone())
     }
 }

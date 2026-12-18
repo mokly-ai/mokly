@@ -101,6 +101,40 @@ fn short_secret_leaves_the_words_of_a_comparison_error_unchanged() {
 }
 
 #[test]
+fn a_secret_with_a_control_character_is_hidden_in_each_quoted_value() {
+    let redactor = Redactor::collect(&[], Some("a\ti"));
+    for (case, base_ref, source, expected) in [
+        (
+            "a base ref and a local package path",
+            "ma\tin",
+            Error::LocalOutside {
+                path: "../da\tig".into(),
+            },
+            "[mokly/review-invalid] comparison against base ref \"m[redacted]n\" failed: [mokly-compare/dependencies] local package is outside the repository: \"../d[redacted]g\"\n",
+        ),
+        (
+            "an unsafe cache path",
+            "main",
+            Error::UnsafeCache {
+                path: "/da\tig".into(),
+            },
+            "[mokly/review-invalid] comparison against base ref \"main\" failed: [mokly-compare/cache] unsafe cache path \"/d[redacted]g\"\n",
+        ),
+    ] {
+        let failure = BuildError::Comparison {
+            base_ref: base_ref.into(),
+            source: Box::new(source),
+            warnings: Vec::new(),
+        };
+        assert_eq!(
+            failure_diagnostics(&PLAIN, &failure, &redactor),
+            expected,
+            "{case}"
+        );
+    }
+}
+
+#[test]
 fn short_secret_leaves_the_words_of_a_pairing_diagnostic_unchanged() {
     let before = catalogue("old", None);
     let after = catalogue("new", Some("absent"));

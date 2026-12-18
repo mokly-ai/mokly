@@ -7,6 +7,7 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::error::ModelError;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
@@ -98,9 +99,9 @@ fn from_model(
                 &pointer,
                 code,
                 prefix
-                    .fixed(fixed!("at "))
-                    .input(format!("{:?}", diagnostic.path))
-                    .fixed(fixed!(": "))
+                    .fixed(fixed!("at \""))
+                    .escaped_input(&diagnostic.path, Escape::Debug)
+                    .fixed(fixed!("\": "))
                     .append(diagnostic.message),
             )
         }

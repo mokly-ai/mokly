@@ -97,7 +97,9 @@ impl Redactor {
     /// Hide each literal or percent-encoded secret that reaches into an input
     /// part, and escape the control characters of input. One pass over the
     /// joined text finds every occurrence of every secret, so fixed and
-    /// computed text stay unchanged and a marker is never matched again.
+    /// computed text stay unchanged and a marker is never matched again. The
+    /// joined text holds the text that does not print too, so a secret that
+    /// spans it still matches.
     pub fn redact(&self, message: &Message) -> SafeText {
         let spans = spans(message);
         let text: String = message.parts().iter().map(Part::text).collect();
@@ -165,24 +167,30 @@ fn merge(sorted: Vec<Range<usize>>) -> Vec<Range<usize>> {
     merged
 }
 
-/// Write the parts with one marker for each hidden range. Each other
-/// character is written as its part prints it: fixed and computed text
-/// unchanged, and input in its escaped form.
+/// Write the parts with one marker for each hidden range, at the first
+/// character of the range that prints. A hidden range that prints no
+/// character, such as a secret inside a crate tag that the line leaves out,
+/// writes no marker. Each other character is written as its part prints it:
+/// fixed and computed text unchanged, input in its escaped form, and text that
+/// does not print not at all.
 fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String {
     let mut output = String::with_capacity(capacity);
     let mut hidden = hidden.iter().peekable();
     let mut resume = 0;
+    let mut marker = false;
     for span in spans {
         for (offset, character) in span.part.text().char_indices() {
             let position = span.range.start + offset;
             if let Some(range) = hidden.next_if(|range| range.start <= position) {
-                output.push_str(MARKER);
+                marker = true;
                 resume = range.end;
             }
-            if position < resume {
-                continue;
+            if position >= resume {
+                span.part.write(character, &mut output);
+            } else if marker && span.part.prints() {
+                output.push_str(MARKER);
+                marker = false;
             }
-            span.part.write(character, &mut output);
         }
     }
     output

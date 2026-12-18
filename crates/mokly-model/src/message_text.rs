@@ -5,7 +5,9 @@
 //! [`fixed!`](crate::fixed!) macro builds. A reader that hides secrets, such
 //! as the redactor of the CLI, hides them only in the input values, so a
 //! short secret never changes Mokly's own words. An input value that prints
-//! escaped stays raw in its part, so the reader matches the value itself.
+//! escaped stays raw in its part, so the reader matches the value itself. Text
+//! that does not print, such as extra white space, stays in its own part, so
+//! the reader still matches it with the text around it.
 
 use std::borrow::Cow;
 use std::cmp::Ordering;
@@ -30,6 +32,12 @@ pub enum MessagePart {
     /// hides secrets matches the value itself and escapes it only when it
     /// writes it. The box keeps each part as small as a plain input part.
     Escaped(Box<EscapedInput>),
+    /// A fixed part or an input part that does not print, such as the extra
+    /// white space of an attribute value or a crate tag that a reader leaves
+    /// out. A reader that hides secrets matches its text with the text around
+    /// it, as the kind of its part. The box keeps each part as small as a
+    /// plain input part.
+    LeftOut(Box<MessagePart>),
 }
 
 /// The text of one diagnostic or error, as fixed parts and input parts in
@@ -52,28 +60,40 @@ impl MessagePart {
             Self::Fixed(text) => text.as_str(),
             Self::Input(text) => text,
             Self::Escaped(input) => input.value(),
+            Self::LeftOut(part) => part.text(),
         }
     }
 
     /// Return the text that the part prints: its text, with an escaped value
-    /// in its escaped form.
+    /// in its escaped form, and nothing for a part that does not print.
     pub fn printed(&self) -> Cow<'_, str> {
         match self {
             Self::Escaped(input) => Cow::Owned(input.printed()),
+            Self::LeftOut(_) => Cow::Borrowed(""),
             part => Cow::Borrowed(part.text()),
         }
     }
 
+    /// Return true when the part prints none of its text.
+    pub fn is_left_out(&self) -> bool {
+        matches!(self, Self::LeftOut(_))
+    }
+
     /// Return the size in bytes of each heap allocation of the part: none for
-    /// a fixed part, the capacity of an input value, and the box and the
-    /// capacity of an escaped value.
+    /// a fixed part, the capacity of an input value, the box and the capacity
+    /// of an escaped value, and the box of a part that does not print with the
+    /// allocations of the part in it.
     pub fn allocations(&self) -> impl Iterator<Item = usize> {
-        let (boxed, value) = match self {
-            Self::Fixed(_) => (None, None),
+        let (left_out, part) = match self {
+            Self::LeftOut(part) => (Some(size_of::<MessagePart>()), part.as_ref()),
+            part => (None, part),
+        };
+        let (boxed, value) = match part {
+            Self::Fixed(_) | Self::LeftOut(_) => (None, None),
             Self::Input(value) => (None, Some(value.capacity())),
             Self::Escaped(input) => (Some(size_of::<EscapedInput>()), Some(input.capacity())),
         };
-        boxed.into_iter().chain(value)
+        left_out.into_iter().chain(boxed).chain(value)
     }
 }
 
@@ -103,6 +123,13 @@ impl MessageText {
         self
     }
 
+    /// Add a part that does not print, as [`MessageText::push_left_out`]
+    /// does.
+    pub fn left_out(mut self, part: MessagePart) -> Self {
+        self.push_left_out(part);
+        self
+    }
+
     /// Add the parts of another text after the parts of this one.
     pub fn append(mut self, other: MessageText) -> Self {
         self.parts.extend(other.parts);
@@ -128,6 +155,17 @@ impl MessageText {
     pub fn push_escaped_input(&mut self, value: impl Display, escape: Escape) {
         let input = EscapedInput::new(value, escape);
         self.parts.push(MessagePart::Escaped(Box::new(input)));
+    }
+
+    /// Add a fixed part or an input part that does not print. A reader that
+    /// hides secrets matches its text with the text around it, as the kind of
+    /// the part. A part that already does not print is added as it is.
+    pub fn push_left_out(&mut self, part: MessagePart) {
+        let part = match part {
+            MessagePart::LeftOut(part) => *part,
+            part => part,
+        };
+        self.parts.push(MessagePart::LeftOut(Box::new(part)));
     }
 
     /// Return the parts in order.

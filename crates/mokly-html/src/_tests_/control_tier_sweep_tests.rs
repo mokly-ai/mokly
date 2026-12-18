@@ -1,6 +1,7 @@
 //! Port the former link-control placement matrix to the shared HTML adapter.
 
 use mokly_catalogue::html_input::DeliveredHtml;
+use mokly_model::message_text::MessagePart;
 
 use crate::controls::adapt;
 use crate::{parse, serialize};
@@ -231,18 +232,26 @@ fn placement_order_selects_the_strongest_first_feature_without_leaking_handlers(
 
 #[test]
 fn placement_messages_normalize_roles_and_escape_terminal_controls() {
-    for (body, expected) in [
+    for (body, expected, kept) in [
         (
             "<div role=\" presentation\n button &quot;named&quot; \"><span to=\"home\">Go</span></div>",
             "<div role=\"presentation button &quot;named&quot;\">",
+            "<div role=\" presentation\n button \"named\" \">",
         ),
         (
             "<div to=\"home\"><span role=\" presentation\n menu &quot;named&quot; \">Group</span></div>",
             "<span role=\"presentation menu &quot;named&quot;\">",
+            "<span role=\" presentation\n menu \"named\" \">",
         ),
         (
             "<div role=\"button &#x1b;[2J\"><span to=\"home\">Go</span></div>",
             "<div role=\"button \\u001b[2J\">",
+            "<div role=\"button \u{1b}[2J\">",
+        ),
+        (
+            "<div role=\"button\t\t\u{a0}named\"><span to=\"home\">Go</span></div>",
+            "<div role=\"button named\">",
+            "<div role=\"button\t\t\u{a0}named\">",
         ),
     ] {
         let warnings = adapt(&mut document(body), "route").unwrap();
@@ -250,5 +259,12 @@ fn placement_messages_normalize_roles_and_escape_terminal_controls() {
         let message = warnings[0].message.joined();
         assert!(message.contains(expected), "{:?}", warnings);
         assert!(!message.contains(['\n', '\r', '\u{1b}']));
+        let raw: String = warnings[0]
+            .message
+            .parts()
+            .iter()
+            .map(MessagePart::text)
+            .collect();
+        assert!(raw.contains(kept), "{raw:?}");
     }
 }

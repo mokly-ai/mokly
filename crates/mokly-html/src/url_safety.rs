@@ -1,10 +1,10 @@
 //! Source-attributed URL policy for composed HTML and Markdown documents.
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
-use serde_json::Value;
 
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
@@ -38,8 +38,9 @@ pub(crate) fn rejection_reason(name: Fixed, tag: &str, url: &str) -> MessageText
         .fixed(name)
         .fixed(fixed!(" on <"))
         .input(tag)
-        .fixed(fixed!("> is not an allowed URL: "))
-        .input(Value::String(url.into()));
+        .fixed(fixed!("> is not an allowed URL: \""))
+        .escaped_input(url, Escape::JsonValue)
+        .fixed(fixed!("\""));
     if scheme(url).is_some_and(|name| name.eq_ignore_ascii_case("data")) {
         message.fixed(fixed!(
             "; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file"

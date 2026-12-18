@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_html::links::Reference;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -69,9 +70,9 @@ fn missing(source: &str, target: &str, fragment: &str) -> GraphError {
         source,
         MessageText::new()
             .input(source)
-            .fixed(fixed!(": logical fragment "))
-            .input(format!("{fragment:?}"))
-            .fixed(fixed!(" is missing from "))
+            .fixed(fixed!(": logical fragment \""))
+            .escaped_input(fragment, Escape::Debug)
+            .fixed(fixed!("\" is missing from "))
             .input(target),
     )
 }
