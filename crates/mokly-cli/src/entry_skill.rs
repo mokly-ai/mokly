@@ -6,16 +6,16 @@ use std::process::ExitCode;
 
 use mokly_cli::codes::Code;
 use mokly_cli::fixed;
-use mokly_cli::grammar::AgentsInstall;
+use mokly_cli::grammar::SkillInstall;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Fixed, Message, Redactor};
 
-use crate::agents_install::{InstallError, Outcome, SystemFiles, TARGETS, install, project_root};
+use crate::skill_install::{InstallError, Outcome, SystemFiles, TARGETS, install, project_root};
 use crate::terminal::Terminal;
 
 /// Resolve the install scope and report every selected target's outcome.
 pub(super) fn run(
-    options: &AgentsInstall,
+    options: &SkillInstall,
     style: &Style,
     redactor: &Redactor,
     terminal: &dyn Terminal,
@@ -24,7 +24,7 @@ pub(super) fn run(
     let folder = if options.global {
         let Some(home) = env::home_dir() else {
             terminal.stderr(&style.error(
-                Code::AgentsInstallFailed,
+                Code::SkillInstallFailed,
                 fixed!("Mokly could not find your home folder."),
                 redactor,
             ));
@@ -60,7 +60,7 @@ pub(super) fn run(
             },
             Err(source) => write_error(path, source),
         };
-        terminal.stderr(&style.error(Code::AgentsInstallFailed, message, redactor));
+        terminal.stderr(&style.error(Code::SkillInstallFailed, message, redactor));
         status = ExitCode::FAILURE;
     }
     status

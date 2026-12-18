@@ -4,20 +4,20 @@ use clap::{Args, Subcommand, ValueEnum};
 
 use crate::grammar::standalone_help;
 
-/// Commands that set up coding agents.
+/// Commands that manage the Mokly skill.
 #[derive(Clone, Debug, Subcommand)]
-pub enum Agents {
+pub enum Skill {
     /// Add the Mokly skill to Claude Code and Codex.
     #[command(
         about = "Add the Mokly skill to Claude Code and Codex",
         defer(standalone_help)
     )]
-    Install(AgentsInstall),
+    Install(SkillInstall),
 }
 
 /// Options for installing the Mokly skill.
 #[derive(Clone, Debug, Args)]
-pub struct AgentsInstall {
+pub struct SkillInstall {
     /// Install in your home folder instead of this repository
     #[arg(long, display_order = 1)]
     pub global: bool,

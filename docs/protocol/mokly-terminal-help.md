@@ -27,7 +27,7 @@ Commands:
   publish  Build into a private directory and upload
   login    Sign the CLI in to a receiver
   logout   Sign the CLI out of a receiver
-  agents   Set up coding agents to work with Mokly
+  skill    Manage the Mokly skill for coding agents
 
 Options:
   -v, --version                  Show the installed package version
@@ -160,12 +160,12 @@ Options:
   -h, --help                 Print help
 ```
 
-## mokly agents
+## mokly skill
 
 ```text
-Set up coding agents to work with Mokly
+Manage the Mokly skill for coding agents
 
-Usage: mokly agents <COMMAND>
+Usage: mokly skill <COMMAND>
 
 Commands:
   install  Add the Mokly skill to Claude Code and Codex
@@ -175,12 +175,12 @@ Options:
   -h, --help     Print help
 ```
 
-## mokly agents install
+## mokly skill install
 
 ```text
 Add the Mokly skill to Claude Code and Codex
 
-Usage: mokly agents install [OPTIONS]
+Usage: mokly skill install [OPTIONS]
 
 Options:
   -v, --version        Show the installed package version

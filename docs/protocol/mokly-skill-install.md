@@ -1,11 +1,11 @@
-# Agents Install And The Mokly Skill
+# Mokly Skill Installation
 
-`mokly agents install` adds the Mokly agent skill to the skill folders of
+`mokly skill install` adds the Mokly agent skill to the skill folders of
 Claude Code and Codex. The skill is one `SKILL.md` file in the
 [Agent Skills format](https://agentskills.io/specification). It tells a
 coding agent how to author and check Mokly mockups, and where the installed
 package keeps the guides.
-[Terminal help](./mokly-terminal-help.md#mokly-agents-install) gives the exact
+[Terminal help](./mokly-terminal-help.md#mokly-skill-install) gives the exact
 help of the command, and [terminal errors](./mokly-terminal-errors.md#rich-errors)
 give the headline and the hint of its error.
 
@@ -34,7 +34,7 @@ The npm package does not ship the `skills/` folder.
 ## Command
 
 ```text
-mokly agents install [--global] [--agent <AGENT>] [--force]
+mokly skill install [--global] [--agent <AGENT>] [--force]
 ```
 
 | Option            | Meaning                                                  |
@@ -47,10 +47,11 @@ A repeated option fails with `cli-invalid`, as for every command. The command
 reads no `mokly.config.json` and uses no network. It runs on Linux, macOS,
 and Windows.
 
-Decision: the command is `mokly agents install`. The `agents` group can later
-hold more agent setup, such as an `uninstall`. Rejected: `mokly skill`,
-`mokly skill add`, and `mokly init`, because they name one file or a wider
-setup, not the agents that the command sets up.
+Decision: the command is `mokly skill install`, chosen by the user.
+Rejected: `mokly agents install`, because it suggests setting up the agents.
+Rejected: `mokly skill`, because it names the group without an action.
+Rejected: `mokly skill add`, because `add` could mean creating a new skill.
+Rejected: `mokly init`, because it suggests initializing the project.
 
 ## Scope
 
@@ -121,7 +122,7 @@ gives the `is current` line.
 ## Errors
 
 Each failed target, and a missing home folder, writes one error with the code
-`agents-install-failed` to standard error, in the plain or the rich form of
+`skill-install-failed` to standard error, in the plain or the rich form of
 [terminal errors](./mokly-terminal-errors.md). Its detail is one of these:
 
 | Cause                                  | Detail                                                        |

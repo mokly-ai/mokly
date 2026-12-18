@@ -1,10 +1,10 @@
 ---
-source: crates/mokly-cli/src/_tests_/agents_grammar_tests.rs
+source: crates/mokly-cli/src/_tests_/skill_grammar_tests.rs
 expression: help
 ---
 Add the Mokly skill to Claude Code and Codex
 
-Usage: mokly agents install [OPTIONS]
+Usage: mokly skill install [OPTIONS]
 
 Options:
   -v, --version        Show the installed package version

@@ -47,7 +47,7 @@ const EXPECTED = [
   "cli/export",
   "cli/login",
   "cli/logout",
-  "cli/agents-install",
+  "cli/skill-install",
   "cli/publish",
   "cli/options-and-exit-status",
 ];

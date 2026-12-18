@@ -71,7 +71,7 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
       "Build for static hosting",
       "login",
       "logout",
-      "agents install",
+      "skill install",
       "publish",
       "Options and exit status",
     ],

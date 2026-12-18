@@ -7,7 +7,7 @@ use std::process::{Command, Output};
 use tempfile::TempDir;
 
 #[cfg(unix)]
-#[path = "agents_install/permissions_tests.rs"]
+#[path = "skill_install/permissions_tests.rs"]
 mod permissions_tests;
 
 const CLAUDE: &str = ".claude/skills/mokly/SKILL.md";
@@ -99,7 +99,7 @@ fn refuses_a_foreign_skill_and_installs_the_next_target() {
     assert_eq!(output.stdout, INSTALLED_CODEX.as_bytes());
     assert_eq!(
         output.stderr,
-        b"[mokly/agents-install-failed] .claude/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n"
+        b"[mokly/skill-install-failed] .claude/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n"
     );
     assert_eq!(fs::read(skill).unwrap(), FOREIGN);
     installed_skill(&temp.path().join(CODEX));
@@ -127,7 +127,7 @@ fn refuses_a_mokly_name_in_invalid_front_matter() {
         assert_eq!(output.stdout, b"", "{case}");
         assert_eq!(
             output.stderr,
-            b"[mokly/agents-install-failed] .agents/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n",
+            b"[mokly/skill-install-failed] .agents/skills/mokly/SKILL.md holds another skill. Run with --force to replace it.\n",
             "{case}"
         );
         assert_eq!(fs::read(skill).unwrap(), malformed, "{case}");
@@ -206,7 +206,7 @@ fn keeps_an_unwritable_target_and_installs_the_next_target() {
         assert_eq!(output.stdout, INSTALLED_CODEX.as_bytes(), "{flags:?}");
         assert_eq!(
             String::from_utf8(output.stderr).unwrap(),
-            "[mokly/agents-install-failed] Mokly could not write .claude/skills/mokly/SKILL.md: it is a folder\n",
+            "[mokly/skill-install-failed] Mokly could not write .claude/skills/mokly/SKILL.md: it is a folder\n",
             "{flags:?}"
         );
         assert!(blocked.is_dir());
@@ -224,7 +224,7 @@ fn checkout() -> TempDir {
 fn command(current: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
-        .args(["agents", "install"])
+        .args(["skill", "install"])
         .current_dir(current)
         .env_clear()
         .env("MOKLY_OUTPUT", "plain")

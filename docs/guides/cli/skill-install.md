@@ -1,5 +1,5 @@
 ---
-title: "agents install"
+title: "skill install"
 description: "Add the Mokly skill to Claude Code and Codex."
 section: "cli"
 order: 7
@@ -8,7 +8,7 @@ order: 7
 ## Add the skill
 
 ```shell
-npx mokly agents install
+npx mokly skill install
 ```
 
 The Mokly skill tells a coding agent how to write and check your mockups.
@@ -30,7 +30,7 @@ to update the skill.
 ## Install for all your repositories
 
 ```shell
-npx mokly agents install --global
+npx mokly skill install --global
 ```
 
 Mokly writes the same files in your home folder. The agents then load the
@@ -39,8 +39,8 @@ skill in every repository.
 ## Install for one agent
 
 ```shell
-npx mokly agents install --agent claude
-npx mokly agents install --agent codex
+npx mokly skill install --agent claude
+npx mokly skill install --agent codex
 ```
 
 ## Output
@@ -56,7 +56,7 @@ Mokly replaces an earlier Mokly skill. It writes only `SKILL.md`, so other
 files in the skill folder stay.
 
 If `SKILL.md` holds another skill, Mokly keeps the file, reports
-`agents-install-failed`, and continues with the next agent. To replace the
+`skill-install-failed`, and continues with the next agent. To replace the
 file, run the command with `--force`. The command exits `1` when Mokly could
 not install the skill for an agent.
 

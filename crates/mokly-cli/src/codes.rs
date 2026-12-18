@@ -7,7 +7,7 @@ use crate::redaction::Fixed;
 #[derive(Clone, Copy, Debug)]
 pub enum Code {
     /// The embedded agent skill could not be installed.
-    AgentsInstallFailed,
+    SkillInstallFailed,
     /// Catalogue validation or rendering failure.
     BuildInvalid,
     /// Command parsing failure.
@@ -62,8 +62,8 @@ impl Code {
     /// Protocol code, headline and recovery hint in that order.
     pub fn presentation(self) -> (Fixed, Fixed, Fixed) {
         match self {
-            Self::AgentsInstallFailed => (
-                fixed!("agents-install-failed"),
+            Self::SkillInstallFailed => (
+                fixed!("skill-install-failed"),
                 fixed!("The Mokly skill could not be installed."),
                 fixed!("Check the reported cause and retry."),
             ),

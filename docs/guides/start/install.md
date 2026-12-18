@@ -59,12 +59,12 @@ npm install --save-dev @mokly/mokly@0.30.0
 ## Set up your coding agent
 
 ```shell
-npx mokly agents install
+npx mokly skill install
 ```
 
 The command adds the Mokly skill to your repository for Claude Code and Codex.
 The skill tells the agent how to write and check your mockups. See
-[agents install](/docs/cli/agents-install/).
+[skill install](/docs/cli/skill-install/).
 
 ## What you need
 

@@ -1,19 +1,19 @@
-//! Help and argument handling for the agents command group.
+//! Help and argument handling for the skill command group.
 
 use crate::errors::Failure;
 use crate::grammar::Cli;
 use crate::parsing::{ParseError, parse};
 
 #[test]
-fn agents_help_lists_the_install_subcommand() {
-    let help = help(&["mokly", "agents"]);
-    insta::assert_snapshot!("agents_help", help);
+fn skill_help_lists_the_install_subcommand() {
+    let help = help(&["mokly", "skill"]);
+    insta::assert_snapshot!("skill_help", help);
 }
 
 #[test]
-fn agents_install_help_lists_the_install_options() {
-    let help = help(&["mokly", "agents", "install"]);
-    insta::assert_snapshot!("agents_install_help", help);
+fn skill_install_help_lists_the_install_options() {
+    let help = help(&["mokly", "skill", "install"]);
+    insta::assert_snapshot!("skill_install_help", help);
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn install_options_can_only_appear_once() {
         ("--agent", vec!["--agent", "claude", "--agent=codex"]),
         ("--force", vec!["--force", "--force"]),
     ] {
-        let mut arguments = vec!["mokly", "agents", "install"];
+        let mut arguments = vec!["mokly", "skill", "install"];
         arguments.extend(flags);
         arguments.push("--help");
         assert!(
@@ -34,8 +34,8 @@ fn install_options_can_only_appear_once() {
 }
 
 #[test]
-fn agents_and_install_accept_both_version_flags() {
-    for mut arguments in [vec!["mokly", "agents"], vec!["mokly", "agents", "install"]] {
+fn skill_and_install_accept_both_version_flags() {
+    for mut arguments in [vec!["mokly", "skill"], vec!["mokly", "skill", "install"]] {
         for flag in ["-v", "--version"] {
             arguments.push(flag);
             assert!(

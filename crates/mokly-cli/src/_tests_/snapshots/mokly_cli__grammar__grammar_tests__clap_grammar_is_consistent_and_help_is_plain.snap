@@ -13,7 +13,7 @@ Commands:
   publish  Build into a private directory and upload
   login    Sign the CLI in to a receiver
   logout   Sign the CLI out of a receiver
-  agents   Set up coding agents to work with Mokly
+  skill    Manage the Mokly skill for coding agents
 
 Options:
   -v, --version                  Show the installed package version

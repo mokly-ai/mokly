@@ -108,14 +108,14 @@ types.
 Run the installed executable with `npx --no-install mokly`. Options follow the
 command, for example `npx --no-install mokly serve --port 0`.
 
-| Command                | What it does                                                     |
-| ---------------------- | ---------------------------------------------------------------- |
-| `mokly serve`          | Serve the catalogue, render on demand, and watch for changes     |
-| `mokly build`          | Validate, render every view, and write the static site           |
-| `mokly publish`        | Build into a private directory and upload to a catalogue service |
-| `mokly agents install` | Add the Mokly agent skill to Claude Code and Codex               |
-| `mokly --help`         | Show every command and option                                    |
-| `mokly --version`      | Show the installed package version                               |
+| Command               | What it does                                                     |
+| --------------------- | ---------------------------------------------------------------- |
+| `mokly serve`         | Serve the catalogue, render on demand, and watch for changes     |
+| `mokly build`         | Validate, render every view, and write the static site           |
+| `mokly publish`       | Build into a private directory and upload to a catalogue service |
+| `mokly skill install` | Add the Mokly agent skill to Claude Code and Codex               |
+| `mokly --help`        | Show every command and option                                    |
+| `mokly --version`     | Show the installed package version                               |
 
 `mokly` without a command runs `serve`. `serve --open` opens the catalogue in
 a browser, and `serve --no-watch` serves one snapshot without watching.
@@ -202,7 +202,7 @@ The package ships the guides and the protocol documents as Markdown.
 - Run the commands: [`serve`](../../docs/guides/cli/serve.md),
   [`build`](../../docs/guides/cli/build.md),
   [`publish`](../../docs/guides/cli/publish.md), and
-  [`agents install`](../../docs/guides/cli/agents-install.md), which adds the
+  [`skill install`](../../docs/guides/cli/skill-install.md), which adds the
   Mokly skill for Claude Code and Codex
 - Publish from CI: [the guide](../../docs/guides/ci/publish-from-ci.md) and
   the [GitHub Action](../../.github/actions/publish/README.md)

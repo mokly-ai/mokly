@@ -140,10 +140,10 @@ pub(super) enum Outcome {
 #[derive(Debug, Error)]
 pub(super) enum InstallError {
     /// The existing entry needs `--force` before a replacement.
-    #[error("[mokly-cli/agents-install] the file holds another skill")]
+    #[error("[mokly-cli/skill-install] the file holds another skill")]
     OtherSkill,
     /// The command could not inspect or write the target path.
-    #[error("[mokly-cli/agents-install] could not install the skill: {source}")]
+    #[error("[mokly-cli/skill-install] could not install the skill: {source}")]
     Write { source: io::Error },
 }
 
