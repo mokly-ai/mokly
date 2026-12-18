@@ -7,6 +7,7 @@ use std::fmt;
 
 use crate::detail_encoding::EncodeError;
 use crate::fixed;
+use crate::fixed::Fixed;
 use crate::message_text::MessageText;
 
 impl EncodeError {
@@ -21,25 +22,26 @@ impl EncodeError {
                 .fixed(fixed!(
                     " exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data."
                 )),
-            Self::Placement { path, reason } => {
-                MessageText::from(fixed!("[mokly-model/internal] Cannot encode detail "))
-                    .input(format!("{path:?}"))
-                    .fixed(fixed!(": "))
-                    .fixed(*reason)
-                    .fixed(fixed!("."))
-            }
+            Self::Placement { path, reason } => internal(fixed!("Cannot encode detail "))
+                .input(format!("{path:?}"))
+                .fixed(fixed!(": "))
+                .fixed(*reason)
+                .fixed(fixed!(".")),
             Self::Model(source) => {
                 MessageText::from(fixed!("[mokly-model/detail] ")).append(source.text())
             }
-            Self::Slots => MessageText::from(fixed!(
-                "[mokly-model/internal] Canonical detail lacks the expected identity slots"
-            )),
-            Self::Json(source) => MessageText::from(fixed!(
-                "[mokly-model/internal] Cannot read canonical detail identity slots: "
-            ))
-            .input(source),
+            Self::Slots => internal(fixed!("Canonical detail lacks the expected identity slots")),
+            Self::Json(source) => {
+                internal(fixed!("Cannot read canonical detail identity slots: ")).input(source)
+            }
         }
     }
+}
+
+/// The text of an internal failure: the crate tag as its own fixed part, then
+/// Mokly's words. A reader that leaves the tag out keeps the words fixed.
+fn internal(words: Fixed) -> MessageText {
+    MessageText::from(fixed!("[mokly-model/internal] ")).fixed(words)
 }
 
 /// Writes [`EncodeError::text`].

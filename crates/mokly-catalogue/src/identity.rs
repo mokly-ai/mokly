@@ -248,10 +248,15 @@ fn defined_twice(path: &str) -> MessageText {
 
 /// A list issue: the heading, then each location on its own line, indented by
 /// two spaces and sorted by UTF-16 code units. Each line break and indent is
-/// fixed, and each location keeps its parts.
-pub(crate) fn list(code: Code, heading: MessageText, mut locations: Vec<MessageText>) -> Issue {
-    locations.sort_by(|a, b| compare_utf16(&a.joined(), &b.joined()));
-    let message = locations.into_iter().fold(heading, |message, location| {
+/// fixed, and each location keeps its parts. The sort joins the text of each
+/// location once.
+pub(crate) fn list(code: Code, heading: MessageText, locations: Vec<MessageText>) -> Issue {
+    let mut keyed: Vec<(String, MessageText)> = locations
+        .into_iter()
+        .map(|location| (location.joined(), location))
+        .collect();
+    keyed.sort_by(|(a, _), (b, _)| compare_utf16(a, b));
+    let message = keyed.into_iter().fold(heading, |message, (_, location)| {
         message.fixed(fixed!("\n  ")).append(location)
     });
     Issue::new(code, message)

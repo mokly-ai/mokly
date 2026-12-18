@@ -23,7 +23,8 @@ pub struct Message {
 pub enum LineFeeds {
     /// Print each line feed as a line break.
     Keep,
-    /// Print each line feed as the text `\u000a`.
+    /// Print each line feed as the text `\u000a`, after the redactor matches
+    /// the line feed itself.
     Escape,
 }
 
@@ -32,8 +33,8 @@ pub enum LineFeeds {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
     /// A string literal compiled into the binary, such as Mokly's copy. Only
-    /// the [`fixed!`](mokly_model::fixed!) macro builds it. Never redacted,
-    /// never escaped.
+    /// the [`fixed!`](mokly_model::fixed!) macro builds it. Never escaped,
+    /// and hidden only inside a secret that also reaches into input.
     Fixed(Fixed),
     /// A value that Mokly formats. Never redacted, never escaped.
     Computed(String),
@@ -42,6 +43,11 @@ pub(super) enum Part {
     /// Input whose line feeds are structural. Redacted, and each control
     /// character other than the line feed escaped.
     InputLines(String),
+    /// A line feed of Mokly's layout in a message that prints on one line.
+    /// Its text is the line feed itself, so the redactor finds a secret that
+    /// spans it. The redactor writes it as the text `\u000a`, and hides it
+    /// only inside a secret that also reaches into input.
+    EscapedLineFeed,
 }
 
 impl Message {
@@ -92,13 +98,18 @@ impl Message {
         }
     }
 
-    /// Add a line break of Mokly's layout. For [`LineFeeds::Escape`] it is
-    /// the fixed text `\u000a`, so the message stays on one line.
-    pub fn line_feed(self, feeds: LineFeeds) -> Self {
-        self.fixed(match feeds {
-            LineFeeds::Keep => fixed!("\n"),
-            LineFeeds::Escape => fixed!("\\u000a"),
-        })
+    /// Add a line break of Mokly's layout. For [`LineFeeds::Escape`] it
+    /// prints as the text `\u000a`, so the message stays on one line. The
+    /// redactor matches the line feed itself before it escapes it, so a
+    /// secret that spans the line feed and input stays hidden.
+    pub fn line_feed(mut self, feeds: LineFeeds) -> Self {
+        match feeds {
+            LineFeeds::Keep => self.fixed(fixed!("\n")),
+            LineFeeds::Escape => {
+                self.parts.push(Part::EscapedLineFeed);
+                self
+            }
+        }
     }
 
     /// Add the parts of another message after the parts of this one.
@@ -134,6 +145,7 @@ impl Part {
         match self {
             Self::Fixed(text) => text.as_str(),
             Self::Computed(text) | Self::Input(text) | Self::InputLines(text) => text,
+            Self::EscapedLineFeed => "\n",
         }
     }
 
@@ -149,6 +161,7 @@ impl Part {
             Self::Fixed(_) | Self::Computed(_) => false,
             Self::Input(_) => character.is_control(),
             Self::InputLines(_) => character.is_control() && character != '\n',
+            Self::EscapedLineFeed => character == '\n',
         }
     }
 }
@@ -169,6 +182,7 @@ impl fmt::Debug for Part {
             Self::Computed(text) => formatter.debug_tuple("Computed").field(text).finish(),
             Self::Input(_) => formatter.write_str("Input(..)"),
             Self::InputLines(_) => formatter.write_str("InputLines(..)"),
+            Self::EscapedLineFeed => formatter.write_str("EscapedLineFeed"),
         }
     }
 }

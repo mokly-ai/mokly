@@ -199,6 +199,15 @@ fn short_secret_leaves_the_words_of_a_static_output_error_unchanged() {
             },
             "[mokly/export-invalid] Family \"hom[redacted]\" exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data.\n",
         ),
+        (
+            Error::Internal(InternalError::Detail {
+                source: EncodeError::Placement {
+                    path: "home".into(),
+                    reason: fixed!("family has no revision"),
+                },
+            }),
+            "[mokly/export-invalid] cannot encode detail: Cannot encode detail \"hom[redacted]\": family has no revision.\n",
+        ),
     ];
     for (source, expected) in cases {
         assert_eq!(secret_lines(source), expected);
