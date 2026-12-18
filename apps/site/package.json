@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
-    "node": ">=24.21.0 <25"
+    "node": ">=24.24.0 <25"
   },
   "scripts": {
     "brand:build": "node scripts/brand-assets.mjs",
