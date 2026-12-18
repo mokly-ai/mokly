@@ -10,7 +10,6 @@ pub mod capture_workers;
 pub mod changes_output;
 pub mod codes;
 mod command_suggestion;
-pub mod computed_labels;
 pub mod computed_values;
 #[cfg(unix)]
 pub mod connect;
@@ -47,6 +46,8 @@ pub mod watch_output;
 pub mod pre_installation;
 
 pub mod static_errors;
+
+mod tag_prefixes;
 
 pub mod static_admission;
 

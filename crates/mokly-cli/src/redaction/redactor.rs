@@ -120,15 +120,23 @@ impl Redactor {
             .unwrap_or_else(|error| error.into_inner())
             .iter()
             .flat_map(|secret| secret.occurrences(text))
-            .filter(|occurrence| {
-                inputs
-                    .iter()
-                    .any(|input| occurrence.start < input.end && input.start < occurrence.end)
-            })
+            .filter(|occurrence| reaches_input(&inputs, occurrence))
             .collect();
         found.sort_unstable_by_key(|range| (range.start, range.end));
         merge(found)
     }
+}
+
+/// Return true when the occurrence overlaps an input range. The input ranges
+/// are in order, apart, and not empty, so only the first range that ends
+/// after the occurrence starts can overlap it. A binary search finds that
+/// range, so a message with many input parts costs a few checks for each
+/// occurrence.
+fn reaches_input(inputs: &[&Range<usize>], occurrence: &Range<usize>) -> bool {
+    let first = inputs.partition_point(|input| input.end <= occurrence.start);
+    inputs
+        .get(first)
+        .is_some_and(|input| input.start < occurrence.end)
 }
 
 /// Return each part of the message with its byte range in the joined text.
@@ -157,9 +165,9 @@ fn merge(sorted: Vec<Range<usize>>) -> Vec<Range<usize>> {
     merged
 }
 
-/// Write the parts with one marker for each hidden range. Fixed and computed
-/// text is copied unchanged, and each control character that a part escapes
-/// is written as `\u{:04x}`.
+/// Write the parts with one marker for each hidden range. Each other
+/// character is written as its part prints it: fixed and computed text
+/// unchanged, and input in its escaped form.
 fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String {
     let mut output = String::with_capacity(capacity);
     let mut hidden = hidden.iter().peekable();
@@ -174,11 +182,7 @@ fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String
             if position < resume {
                 continue;
             }
-            if span.part.escapes(character) {
-                output.push_str(&format!("\\u{:04x}", u32::from(character)));
-            } else {
-                output.push(character);
-            }
+            span.part.write(character, &mut output);
         }
     }
     output

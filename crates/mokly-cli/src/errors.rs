@@ -3,10 +3,11 @@
 use std::borrow::Cow;
 
 use clap::Error;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use thiserror::Error;
 
-use crate::fixed;
-use crate::redaction::{Fixed, Message};
+use crate::redaction::Message;
 
 /// Invalid command input.
 #[derive(Debug, Error)]

@@ -8,13 +8,14 @@ use mokly_model::catalogue::EntryContent;
 use mokly_model::controls;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::validation::PropValidator;
 
 use crate::cache::Artifact;
 use crate::closure::{Closure, ClosureBuilder};
 use crate::document_composition;
-use crate::error::{GraphError, Result, invalid};
+use crate::error::{GraphError, Result, absent_route, invalid};
 use crate::session::Session;
 use crate::session_render::with_closure_warnings;
 use crate::types::TemporaryDocument;
@@ -62,14 +63,14 @@ impl ArtifactWorker for PropsJob<'_> {
             .state
             .plans
             .get(route)
-            .ok_or_else(|| invalid(route, "document route is absent from this generation"))?;
+            .ok_or_else(|| absent_route(route))?;
         let mut entry = self.session.state.catalogue.model.entries[plan.entry].clone();
         let visual = match &mut entry.content {
             EntryContent::Screen { visual, .. } | EntryContent::Component { visual, .. } => visual,
             _ => {
                 return Err(invalid(
                     route,
-                    "temporary props require a screen or component",
+                    fixed!("temporary props require a screen or component"),
                 ));
             }
         };

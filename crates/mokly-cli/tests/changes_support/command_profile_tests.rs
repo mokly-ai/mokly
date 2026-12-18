@@ -15,6 +15,7 @@ use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::version::VERSION;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::workers::ComparisonTaskMock;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::{Call, ProcessCss};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::wire::MethodResult;
@@ -192,8 +193,8 @@ fn style() -> Style {
 struct ProbeSidecarDiagnostics;
 
 impl Diagnostics for ProbeSidecarDiagnostics {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
 }
 

@@ -12,6 +12,7 @@ use mokly_html::fragment::{
 };
 use mokly_model::catalogue::EntryContent;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::RuntimeCode;
 use mokly_model::validation::PropValidator;
 use serde_json::json;
@@ -101,7 +102,7 @@ fn a_failed_story_rejects_live_props_with_a_render_failure() {
         [Warning {
             code: STORY_RENDER_FAILED,
             subject: WarningSubject::Route(ROUTE.into()),
-            message: WARNING.into(),
+            message: MessageText::new().input(WARNING),
         }]
     );
     for open in [false, true] {
@@ -117,7 +118,7 @@ fn a_failed_story_rejects_live_props_with_a_render_failure() {
             });
         assert_eq!(
             failure,
-            Some((RuntimeCode::Render, WARNING.into())),
+            Some((RuntimeCode::Render, MessageText::new().input(WARNING))),
             "open={open}"
         );
     }
@@ -173,7 +174,7 @@ fn live_saved_props_render_again_but_the_saved_view_keeps_its_warning() {
         [Warning {
             code: STORY_RENDER_FAILED,
             subject: WarningSubject::Route(ROUTE.into()),
-            message: WARNING.into(),
+            message: MessageText::new().input(WARNING),
         }]
     );
     let props = serde_json::from_value(json!({"open":false})).unwrap();

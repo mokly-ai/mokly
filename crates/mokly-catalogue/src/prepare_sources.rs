@@ -1,15 +1,19 @@
 //! Source preparation helpers and canonical catalogue order.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem;
 use std::sync::Arc;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::ModelEntry;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::config_types::ResolvedConfig;
 use crate::diagnostic::{Code, Issue};
 use crate::discovery::{SourceFile, SourceKind};
+use crate::documents::front_matter_message;
 use crate::input::ParsedEntry;
 use crate::locations::at;
 use crate::preparation::PreparedCatalogue;
@@ -37,7 +41,7 @@ pub(crate) fn append(
             parsing::validate_metadata(&parsed.input, &parsed.document, &file.path)
     {
         issue.code = Code::DocumentFrontMatter;
-        issue.message = format!("{}: front matter {}", file.path, issue.message);
+        issue.message = front_matter_message(&file.path, mem::take(&mut issue.message));
         issues.push(issue);
         return;
     }
@@ -149,10 +153,13 @@ pub(crate) fn duplicate_indices(files: &[SourceFile]) -> Vec<Issue> {
             .map_or("", |(directory, _)| directory)
             .to_owned();
         if let Some(first) = directories.insert(directory.clone(), name.into()) {
-            issues.push(Issue::new(
-                Code::DuplicateIndex,
-                format!("directory {directory} has two index documents: {first} and {name}"),
-            ));
+            let message = MessageText::from(fixed!("directory "))
+                .input(directory)
+                .fixed(fixed!(" has two index documents: "))
+                .input(first)
+                .fixed(fixed!(" and "))
+                .input(name);
+            issues.push(Issue::new(Code::DuplicateIndex, message));
         }
     }
     issues

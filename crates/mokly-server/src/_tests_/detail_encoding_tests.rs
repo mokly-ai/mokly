@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::fixed;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::backend::{Documents, DocumentsMock};
@@ -40,7 +41,7 @@ fn reports_entry_and_component_subjects_for_large_screen_and_component_families(
                 vec![Warning {
                     code: "detail-size",
                     subject: WarningSubject::Entry("product/browse/home".into()),
-                    message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+                    message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
                 }],
                 false,
             ),
@@ -48,7 +49,7 @@ fn reports_entry_and_component_subjects_for_large_screen_and_component_families(
                 vec![Warning {
                     code: "detail-size",
                     subject: WarningSubject::Component("components/action".into()),
-                    message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+                    message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
                 }],
                 false,
             ),

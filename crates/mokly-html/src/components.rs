@@ -6,7 +6,9 @@ use mokly_catalogue::numeric_warnings;
 use mokly_catalogue::template_types::RegisteredElement;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::AuthoringKind;
+use mokly_model::fixed;
 use mokly_model::material::{instance_key, props_key};
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_path_segment;
 use mokly_model::usage::{ComponentInputOwner, ComponentInstanceRecord, ComponentSourceLocation};
 use mokly_model::wire_props;
@@ -33,11 +35,7 @@ impl Engine<'_> {
         if self.stack.contains(&component.path) {
             return Err(invalid(
                 Code::HtmlElement,
-                format!(
-                    "component cycle: {} -> {}",
-                    self.stack.join(" -> "),
-                    component.source_path
-                ),
+                cycle(&self.stack, &component.source_path),
             ));
         }
         let invocation = element.source.clone();
@@ -57,7 +55,8 @@ impl Engine<'_> {
         {
             return Err(invalid(
                 Code::HtmlAttribute,
-                format!("invalid component instance id {base:?}"),
+                MessageText::from(fixed!("invalid component instance id "))
+                    .input(format!("{base:?}")),
             ));
         }
         let mut props = Props::new();
@@ -71,7 +70,10 @@ impl Engine<'_> {
             else {
                 return Err(invalid(
                     Code::HtmlAttribute,
-                    format!("component {} has no prop /{name}", component.path),
+                    MessageText::from(fixed!("component "))
+                        .input(&component.path)
+                        .fixed(fixed!(" has no prop /"))
+                        .input(&name),
                 ));
             };
             let value = if let Some(reference) = attribute
@@ -82,7 +84,7 @@ impl Engine<'_> {
                 if schema_at(&context.schema, reference).is_none() {
                     return Err(invalid(
                         Code::HtmlProps,
-                        format!("undeclared prop reference {reference}"),
+                        MessageText::from(fixed!("undeclared prop reference ")).input(reference),
                     ));
                 }
                 value_at(&context.props, reference).cloned()
@@ -96,7 +98,12 @@ impl Engine<'_> {
                 Some(coerce(schema, &text).ok_or_else(|| {
                     invalid(
                         Code::HtmlAttribute,
-                        format!("component {} prop /{name} rejects {text:?}", component.path),
+                        MessageText::from(fixed!("component "))
+                            .input(&component.path)
+                            .fixed(fixed!(" prop /"))
+                            .input(&name)
+                            .fixed(fixed!(" rejects "))
+                            .input(format!("{text:?}")),
                     )
                 })?)
             };
@@ -155,7 +162,7 @@ impl Engine<'_> {
                 self.warnings.push(numbered_warning(
                     &record,
                     self.request.entry,
-                    "mokly-instance",
+                    fixed!("mokly-instance"),
                 ));
             }
             self.instances.insert(key.clone(), record);
@@ -210,6 +217,20 @@ impl Engine<'_> {
         expansion.span = Some(tracing::Span::current());
         Ok(expansion)
     }
+}
+
+/// The words of a component cycle: each component path of the stack and the
+/// path that closes the cycle as input, with Mokly's arrows between them as
+/// fixed text.
+fn cycle(stack: &[String], source: &str) -> MessageText {
+    let mut message = MessageText::from(fixed!("component cycle: "));
+    for (index, path) in stack.iter().enumerate() {
+        if index > 0 {
+            message.push_fixed(fixed!(" -> "));
+        }
+        message.push_input(path);
+    }
+    message.fixed(fixed!(" -> ")).input(source)
 }
 
 fn kebab(value: &str) -> bool {

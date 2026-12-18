@@ -15,6 +15,7 @@ use mokly_graph::workers::{
     ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, RenderWorkersMock,
     StylesheetWorker, ThreadWorkers, ValidatedView,
 };
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
@@ -48,7 +49,7 @@ impl StylesheetWorker for Threads {
             return Err(GraphError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Cancelled,
-                    message: root.path.clone(),
+                    message: MessageText::new().input(&root.path),
                 },
             });
         }

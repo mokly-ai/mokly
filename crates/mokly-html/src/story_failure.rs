@@ -1,6 +1,8 @@
 //! Package-owned error documents for saved Storybook views.
 
 use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning, WarningSubject, json_quoted};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
 
@@ -84,10 +86,12 @@ pub(crate) fn compose(
         warnings: vec![Warning {
             code: STORY_RENDER_FAILED,
             subject: WarningSubject::Route(route),
-            message: format!(
-                "story {} could not render; add the \"!mokly\" tag to leave it out: {reason}",
-                json_quoted(&failure.story_id)
-            ),
+            message: MessageText::from(fixed!("story "))
+                .input(json_quoted(&failure.story_id))
+                .fixed(fixed!(
+                    " could not render; add the \"!mokly\" tag to leave it out: "
+                ))
+                .input(reason),
         }],
         resources: Vec::new(),
         components: vec![parent.into()],

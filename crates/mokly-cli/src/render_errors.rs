@@ -1,9 +1,15 @@
 //! Render and catalogue diagnostics preserve normative user text without
 //! internal crate prefixes.
 //!
-//! Each diagnostic is a [`Message`]: Mokly's own words are fixed, line and
-//! column numbers and the diagnostic codes of other Mokly crates are
-//! computed, and the other text of other crates is input.
+//! Each diagnostic is a [`Message`]: Mokly's own words and the diagnostic
+//! codes that other Mokly crates give as `Fixed` are fixed, line and column
+//! numbers are computed, the message of a catalogue issue, a runtime
+//! diagnostic, a schema or props diagnostic, a stylesheet error, an HTML
+//! authoring failure, a graph policy failure, or an unavailable resource, and
+//! the text of an internal failure keep their fixed and input parts, and the
+//! other text of other crates is input. An import, route, or PostCSS failure
+//! of a stylesheet and an unavailable JavaScript render print the producer's
+//! text without its crate tag.
 
 use std::collections::BTreeSet;
 
@@ -14,12 +20,12 @@ use mokly_html::diagnostic_code::Code;
 use mokly_html::error::HtmlError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::error::ModelError;
+use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
-use crate::computed_labels::{CatalogueCode, HtmlCode, ModelCode};
-use crate::fixed;
 use crate::redaction::{LineFeeds, Message};
+use crate::tag_prefixes::without_leading_tag;
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -34,7 +40,7 @@ pub(crate) fn runtime(source: &RuntimeDiagnostic) -> Diagnostic {
         } else {
             codes::Code::BuildInvalid
         },
-        message: Message::new().input(&source.message),
+        message: Message::new().text(&source.message),
     }
 }
 
@@ -67,18 +73,19 @@ pub(crate) fn has_location_lines(code: diagnostic::Code) -> bool {
 }
 
 /// The text of a catalogue issue: its location, entry path, and inner code
-/// tag around its message. An issue with location lines is a block that
-/// keeps the line feeds of its input. Another issue stays on one line.
+/// tag around its message. The fixed words of the message stay fixed, and
+/// its values are input. An issue with location lines is a block that keeps
+/// the line feeds of its message. Another issue stays on one line.
 pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
     let feeds = if has_location_lines(issue.code) {
         LineFeeds::Keep
     } else {
         LineFeeds::Escape
     };
-    let message = Message::new().input_with(&issue.message, feeds);
+    let message = Message::new().text_with(&issue.message, feeds);
     let tag = Message::new()
         .fixed(fixed!("[mokly/"))
-        .computed(CatalogueCode(issue.code))
+        .fixed(issue.code.as_fixed())
         .fixed(fixed!("] "));
     if issue.message_has_location {
         return tag.append(message);
@@ -109,6 +116,9 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     output
 }
 
+/// Add the diagnostic of each failure once for each subject. The key of a
+/// policy failure is its joined text without its leading route. No line
+/// prints the key.
 fn collect(
     error: &GraphError,
     entry: &str,
@@ -124,12 +134,15 @@ fn collect(
         GraphError::Document { entry, source } => collect(source, entry, seen, output),
         _ => {
             let (subject, detail) = match error {
-                GraphError::Invalid { route, message, .. } => (
-                    route
-                        .rsplit_once("/index.")
-                        .map_or(route.as_str(), |(entry, _)| entry),
-                    Message::new().input(message.strip_prefix(route).unwrap_or(message)),
-                ),
+                GraphError::Invalid { route, message, .. } => {
+                    let message = message.joined();
+                    (
+                        route
+                            .rsplit_once("/index.")
+                            .map_or(route.as_str(), |(entry, _)| entry),
+                        Message::new().input(message.strip_prefix(route).unwrap_or(&message)),
+                    )
+                }
                 _ => (entry, presentation(error)),
             };
             if seen.insert((subject.into(), detail)) {
@@ -157,22 +170,22 @@ fn presentation(error: &GraphError) -> Message {
     match error {
         GraphError::Attempt { .. } | GraphError::Document { .. } => Message::new(),
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
-            Message::new().input(message)
+            Message::new().text(message)
         }
-        GraphError::Runtime { source } => Message::new().input(&source.message),
+        GraphError::Runtime { source } => Message::new().text(&source.message),
         GraphError::Html { source } => html(source),
         GraphError::Css { source } => css(source),
         GraphError::InputsChanged { path } => Message::new()
             .fixed(fixed!("Source changed during delivery: "))
             .input(path.display()),
-        GraphError::Internal(source) => Message::new().input(source),
+        GraphError::Internal(source) => Message::new().text(&source.text()),
     }
 }
 
 fn html(error: &HtmlError) -> Message {
     match error {
         HtmlError::Attempt { source, .. } => html(source),
-        HtmlError::Runtime { source } => Message::new().input(&source.message),
+        HtmlError::Runtime { source } => Message::new().text(&source.message),
         HtmlError::Route { source, .. } | HtmlError::Located { source, .. }
             if source.runtime_diagnostic().is_some() =>
         {
@@ -199,13 +212,13 @@ fn html(error: &HtmlError) -> Message {
                 self::location(source, LineFeeds::Escape).fixed(fixed!(": "))
             });
             if *code == Code::BuildInvalid {
-                location.input(message)
+                location.text(message)
             } else {
                 location
                     .fixed(fixed!("[mokly/"))
-                    .computed(HtmlCode(*code))
+                    .fixed(code.as_fixed())
                     .fixed(fixed!("] "))
-                    .input(message)
+                    .text(message)
             }
         }
         HtmlError::Props { source } => match source {
@@ -218,57 +231,36 @@ fn html(error: &HtmlError) -> Message {
                     });
                 Message::new()
                     .fixed(fixed!("[mokly/"))
-                    .computed(ModelCode(diagnostic.code))
+                    .fixed(diagnostic.code.as_fixed())
                     .fixed(fixed!("] "))
                     .input(&diagnostic.entry)
                     .append(variant)
                     .fixed(fixed!(" at "))
                     .input(format!("{:?}", diagnostic.path))
                     .fixed(fixed!(": "))
-                    .input(&diagnostic.message)
+                    .text(&diagnostic.message)
             }
-            ModelError::Internal(source) => Message::new().input(source),
+            ModelError::Internal(source) => Message::new().text(&source.text()),
         },
-        HtmlError::FragmentUnavailable { handle } => Message::new()
-            .fixed(fixed!("JavaScript rendering is unavailable for "))
-            .input(handle),
-        HtmlError::Internal(source) => Message::new().input(source),
+        HtmlError::FragmentUnavailable { .. } => {
+            Message::new().text(&without_leading_tag(&error.text()))
+        }
+        HtmlError::Internal(source) => Message::new().text(&source.text()),
     }
 }
 
 fn css(error: &CssError) -> Message {
     match error {
-        CssError::Internal(source) => Message::new().input(source),
-        CssError::Runtime { source } => Message::new().input(&source.message),
+        CssError::Internal(source) => Message::new().text(&source.text()),
+        CssError::Runtime { source } => Message::new().text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {
-            Message::new().input(message)
+            Message::new().text(message)
         }
-        CssError::Import {
-            stylesheet,
-            specifier,
-        } => Message::new()
-            .fixed(fixed!("could not resolve CSS @import in "))
-            .input(stylesheet)
-            .fixed(fixed!(": "))
-            .input(specifier)
-            .fixed(fixed!("; use an existing stylesheet inside repoRoot")),
-        CssError::WorkspaceImport {
-            stylesheet,
-            specifier,
-            package,
-        } => Message::new()
-            .fixed(fixed!("could not resolve CSS @import in "))
-            .input(stylesheet)
-            .fixed(fixed!(": "))
-            .input(specifier)
-            .fixed(fixed!("; set moduleResolution.sourcePackages for "))
-            .input(package),
-        CssError::RootRoute { path } => Message::new()
-            .fixed(fixed!("cannot deliver imported CSS for "))
-            .input(path)
-            .fixed(fixed!(": the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)")),
-        CssError::PostcssUnavailable { module } => Message::new()
-            .fixed(fixed!("consumer PostCSS requires a sidecar: "))
-            .input(module),
+        CssError::Import { .. }
+        | CssError::WorkspaceImport { .. }
+        | CssError::RootRoute { .. }
+        | CssError::PostcssUnavailable { .. } => {
+            Message::new().text(&without_leading_tag(&error.text()))
+        }
     }
 }

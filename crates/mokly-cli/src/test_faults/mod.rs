@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage, PreparedBuild};
 use mokly_cli::grammar::Build;
+use mokly_model::fixed;
 use mokly_platform::rename::Rename;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
@@ -110,7 +111,7 @@ impl Transactions for InjectedTransactions {
             && let Err(source) = copy(&PathBuf::from(source), output)
         {
             return Err(InternalError::Io {
-                operation: "seed test output",
+                operation: fixed!("seed test output"),
                 path: output.into(),
                 source,
             }

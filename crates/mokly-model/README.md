@@ -220,6 +220,22 @@ rejects that value. Numeric options compare by value, so `1` and `1.0` count
 as the same value.
 `controls::with_bounds` supplies the narrowed schema for temporary prop checks.
 `runtime_diagnostic` carries expected runtime categories across adapters.
+`RuntimeDiagnostic::build_cancelled` gives the diagnostic of a cancelled
+build, with the words `BUILD_CANCELLED`, which each crate that reports a
+cancelled build prints.
+
+`message_text::MessageText` holds the text of a diagnostic or an error as
+fixed words of Mokly's source code and input values. Each fixed word is a
+`fixed::Fixed`, which only the `fixed!` macro builds, from string literals. A
+Mokly crate gives each word that it picks from a closed set, such as a
+diagnostic code or the kind word of a warning subject, as a `Fixed` from its
+own `fixed!` call, such as `DiagnosticCode::as_fixed`. A computed newtype of
+the CLI is only for a value that no Mokly crate writes as a literal, such as
+the version that `env!` gives or `CLAUDE_VERSION` of the agent runner. A
+value that prints escaped, such as a path in the body of a JSON string, is an
+escaped input part: an `escaped_input::EscapedInput` holds the raw value and
+its `Escape` form. A reader that hides secrets matches the raw value, and
+`MessageText::joined` prints the escaped form.
 
 `host_origin::HostOrigin` holds one valid host origin, under the rules of
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
@@ -368,6 +384,10 @@ detail fixture as `EntryDetail` values, to tests.
   warning, and above 64 MiB it refuses a build family.
   It returns `EncodeError::Placement` when a record names a key that no record
   of the family holds.
+  [`src/detail_encode_text.rs`](./src/detail_encode_text.rs) gives
+  `EncodeError::text`, the text of an encoding failure as a `MessageText`: the
+  crate tag, Mokly's words, and the broken placement rule are fixed parts, and
+  each path is an input part. Its `Display` prints the joined text.
 - [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
   readable snapshot view of checked canonical JSON, under `test-support`.
 - [`src/validation.rs`](./src/validation.rs) defines `PropValidator`, the one
@@ -456,6 +476,20 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.
+- [`src/fixed.rs`](./src/fixed.rs) defines `Fixed`, a string literal of
+  Mokly's source code, and the exported `fixed!` macro, the only way to build
+  one, so no runtime text becomes fixed. The macro takes one or more string
+  literals and joins them at compile time, so a macro of a Mokly crate can
+  write a word once and use it in more than one fixed text.
+  `split_line_feeds` gives the pieces of a literal between its line feeds,
+  each also a `Fixed`.
+- [`src/message_text.rs`](./src/message_text.rs) defines `MessageText`, the
+  text of a diagnostic or an error as fixed words of Mokly's source code and
+  input values, which compares and sorts by its joined text.
+- [`src/escaped_input.rs`](./src/escaped_input.rs) defines `EscapedInput`, an
+  input value that keeps its raw text and prints escaped, and `Escape`, its
+  three forms: control characters, quotes and control characters, and the
+  body of a JSON string.
 
 ### Related Docs
 

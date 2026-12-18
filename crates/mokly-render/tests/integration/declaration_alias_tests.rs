@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::types::GraphFactory;
+use mokly_model::fixed;
+use mokly_model::message_text::MessagePart;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
@@ -51,7 +53,11 @@ fn duplicate_stylesheet_warnings_name_the_first_authored_path() {
         .collect();
     assert_eq!(warnings.len(), 1);
     assert_eq!(
-        warnings[0].message,
-        "duplicate component stylesheet \"first.css\" is ignored; it is linked once."
+        warnings[0].message.parts(),
+        [
+            MessagePart::Fixed(fixed!("duplicate component stylesheet ")),
+            MessagePart::Input("\"first.css\"".into()),
+            MessagePart::Fixed(fixed!(" is ignored; it is linked once.")),
+        ]
     );
 }

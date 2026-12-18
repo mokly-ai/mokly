@@ -9,9 +9,8 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style, warning_line};
-use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::version::VERSION;
 use mokly_cli::warnings::{WarningLayer, Warnings};
 use mokly_mcp::BoxFuture;
@@ -21,6 +20,8 @@ use mokly_mcp::browser::{
 use mokly_mcp::serve::{HttpServe, ServeOrigin};
 use mokly_mcp::server::{McpServer, StdioServer};
 use mokly_mcp::tools::McpTools;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use rustix::process::geteuid;
 use tokio::io::{BufReader, stdin, stdout};
