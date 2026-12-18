@@ -5,10 +5,11 @@ Status: Follow-up work remains in the viewer clock lint item (`plans/follow-ups/
 Required tests check correctness without depending on machine speed. This
 contract applies to every Node test file that the viewer suite discovers under
 `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
-`packages/model/tests/`, and `packages/frame/tests/`, and to the browser specs
-under `tests/browser/`. Rust tests under `crates/` and `xtask/` follow the same
-assertion rule. Their test runner is their hang guard, locally and in CI. Rust
-doc tests, which the runner does not run, keep the job timeout of the
+`packages/model/tests/`, and `packages/frame/tests/`, to the Node test files
+under `packages/app/scripts/`, and to the browser specs under `tests/browser/`.
+Rust tests under `crates/` and `xtask/` follow the same assertion rule. Their
+test runner is their hang guard, locally and in CI. Rust doc tests, which the
+runner does not run, keep the job timeout of the
 [CI workflow contract](./ci-workflow.md#job-execution) as their hang guard. It
 supplements [CI suite evidence](./ci-suite-evidence.md).
 
@@ -22,12 +23,16 @@ Waiting for the `Mokly listening at` line of `mokly serve`, or for a frame's
 `ready` reply, is an expected-state wait. Its test-supplied allowance must
 allow at least 10 seconds.
 
-A test that starts a Mokly Cloud server process, the API or the catalogue
-server, waits for the process to report its address. The test waits up to the
-start allowance of 60 seconds for each start. Every test uses the same
-allowance. The wait ends at once when the process exits. A start that passes
-the allowance fails the test. The failure names the allowance and keeps the
-output of the process.
+A test that starts a Mokly Cloud server process waits for the start line of
+the process. A start line is the one line in which the process reports that it
+can answer. The test waits up to the start allowance of 60 seconds for each
+start. Every test uses the same allowance. The wait ends at once when the
+process exits. A start that passes the allowance fails the test. The failure
+names the allowance and keeps the output of the process.
+
+The rule applies to each server that reports a start line, so a new server
+needs no new entry here. The API and the catalogue server report their
+address. The app server writes `App server listening on port {port}`.
 
 Decision: one start allowance for every server start of the tests, from one
 shared value. A test starts at most three server processes, so at the full

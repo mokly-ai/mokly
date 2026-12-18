@@ -85,10 +85,12 @@ resolve from the export root, every extensionless product route falls back to
 `/_config` returns the build configuration, both as `application/json` and
 no-store. Every response carries the Content Security Policy of
 [Viewer](./viewer.md#catalogue-isolation) and `X-Content-Type-Options: nosniff`.
-A file whose base name carries a content hash, a `-` or `.` and then 16 or
-more lowercase hexadecimal characters and a `.`, is
+A file whose base name carries a content hash is
 `public, max-age=31536000, immutable`; other files revalidate with
-`no-cache`. There is no server-side rendering. Every path is root-relative;
+`no-cache`. The hash is a `-` or `.` and then 16 or more lowercase
+hexadecimal characters. A `.` follows the hash, or a scale suffix such as
+`@2x` and then a `.`. A scale variant keeps the hash of its image, because the
+bundler hashes every scale of one image together. There is no server-side rendering. Every path is root-relative;
 the app serves no path prefix.
 
 The Node static server mounts the export at `/` and applies these rules

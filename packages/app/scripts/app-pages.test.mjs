@@ -67,7 +67,9 @@ const headerLines = (directory) =>
 test("writes the fixed rules, then one detached immutable rule per hashed file", (t) => {
   const site = exportFixture(t, [
     "_expo/static/js/web/entry-0123456789abcdef0123.js",
+    "assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
     "assets/logo.0123456789abcdef.png",
+    "assets/plain@2x.png",
     "assets/short.0123456789.png",
   ]);
 
@@ -87,6 +89,8 @@ test("writes the fixed rules, then one detached immutable rule per hashed file",
     "  Cache-Control: no-store",
     "  Content-Type: application/json",
     "/_expo/static/js/web/entry-0123456789abcdef0123.js",
+    ...immutableRule,
+    "/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
     ...immutableRule,
     "/assets/logo.0123456789abcdef.png",
     ...immutableRule,

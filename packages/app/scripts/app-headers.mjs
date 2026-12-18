@@ -3,11 +3,13 @@ export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /**
  * Whether a file name carries a content hash, so its bytes never change.
+ * A scale variant such as `icon.{hash}@2x.png` carries the hash of its image,
+ * because Metro hashes every scale of one image together.
  *
  * @param {string} filename the base name of the file
  */
 export function hasAppAssetHash(filename) {
-  return /[-.][a-f0-9]{16,}\./.test(filename);
+  return /[-.][a-f0-9]{16,}(?:@\d+(?:\.\d+)?x)?\./.test(filename);
 }
 
 /**
