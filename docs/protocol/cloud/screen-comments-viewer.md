@@ -29,7 +29,7 @@ and no control for them. The app proves member access as it does for the
 Agent tab. The project and the session reads prove it, as
 [Viewer builds](./viewer-builds.md) says, and so does a readable private
 project. On a public project, for a reader whose access neither proves, the
-first list read is the probe. Its `not-found` or `permission-denied` hides the
+first list read is the probe. Its `not-found` or `scope-missing` hides the
 comments. Until the probe answers, the app shows no comments.
 
 ## Pins
