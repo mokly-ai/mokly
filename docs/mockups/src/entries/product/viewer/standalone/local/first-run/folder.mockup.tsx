@@ -4,6 +4,7 @@ import {
   FirstRunAddRefusedScreen,
   FirstRunNotRepositoryScreen,
   FirstRunUnreadableScreen,
+  FirstRunUntrackedPathScreen,
 } from "../../../../../../screens/product/viewer/local-first-run-folder-screens";
 
 /** The named screen component that each state draws. */
@@ -11,6 +12,7 @@ const screens = {
   default: FirstRunNotRepositoryScreen,
   unreadable: FirstRunUnreadableScreen,
   "add-refused": FirstRunAddRefusedScreen,
+  "untracked-path": FirstRunUntrackedPathScreen,
 };
 
 const relatedDocs = [
@@ -38,7 +40,9 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "unreadable", "add-refused"] },
+      state: {
+        enum: ["default", "unreadable", "add-refused", "untracked-path"],
+      },
     },
   } as const,
   props: { state: "default" },
@@ -80,6 +84,23 @@ export default defineScreen({
         "add-refused",
       ],
       props: { state: "add-refused" },
+    },
+    {
+      slug: "untracked-path",
+      title: "Local · First run · Config path not tracked",
+      description:
+        "Add a repository — Open sent a Config path that Git does not track in the chosen checkout. The configuration step stays, Config path keeps the typed path and says the cause as its error, and the found row offers the one configuration that the checkout tracks. A press on it, or an edit, removes the error. Open keeps its label and its place.",
+      tags: [
+        "product",
+        "canvas",
+        "viewer",
+        "mac-app",
+        "local",
+        "first-run",
+        "folder",
+        "untracked-path",
+      ],
+      props: { state: "untracked-path" },
     },
   ],
 });

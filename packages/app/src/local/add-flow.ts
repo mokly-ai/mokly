@@ -6,11 +6,18 @@ import type {
 } from "../../../desktop/src/local-bridge";
 
 /**
+ * Why an add that Open sent did not add the repository: the app could not
+ * save it, or the checkout does not track `path`, the path that Open sent.
+ */
+export type AddRefusal =
+  { kind: "unsaved" } | { kind: "untracked"; path: string };
+
+/**
  * One step of an add, which the account panel at `/local` draws: the
  * configuration to open, a folder with no configuration, a folder in no Git
  * repository, and a folder that the app could not read. `reading` is the
  * configuration step while the app reads the folder again. A refused add
- * keeps the configuration step and marks it `refused`.
+ * keeps the configuration step, with the cause in `refusal`.
  */
 export type AddStep =
   | { kind: "reading"; folder: string }
@@ -18,13 +25,12 @@ export type AddStep =
       kind: "configurations";
       folder: string;
       repositoryFolder: string;
-      name: string;
       configurations: readonly string[];
-      /** The path that the Config path field holds. */
+      /** The text that the Config path field holds. */
       chosen: string;
-      refused: boolean;
+      refusal: AddRefusal | null;
     }
-  | { kind: "no-configuration"; folder: string; name: string }
+  | { kind: "no-configuration"; folder: string }
   | { kind: "not-repository"; folder: string }
   | { kind: "unreadable"; folder: string | null };
 
@@ -73,8 +79,8 @@ export function afterRead(
     attempt: {
       folder: read.folder,
       repositoryFolder: read.repositoryFolder,
-      name: read.name,
       configurations: [configPath],
+      chosen: configPath,
       configPath,
     },
   });
@@ -84,7 +90,7 @@ export function afterRead(
   if (only === undefined)
     return {
       kind: "step",
-      step: { kind: "no-configuration", folder: read.folder, name: read.name },
+      step: { kind: "no-configuration", folder: read.folder },
     };
   return {
     kind: "step",
@@ -92,10 +98,9 @@ export function afterRead(
       kind: "configurations",
       folder: read.folder,
       repositoryFolder: read.repositoryFolder,
-      name: read.name,
       configurations: read.configurations,
       chosen: only,
-      refused: false,
+      refusal: null,
     },
   };
 }
@@ -104,17 +109,20 @@ export function afterRead(
 export interface AddAttempt {
   folder: string;
   repositoryFolder: string;
-  name: string;
   /** The configurations that the step offered, or the one that was sent. */
   configurations: readonly string[];
+  /** The text of the Config path field, or the sent path with no step. */
+  chosen: string;
+  /** The path that the add sends. */
   configPath: string;
 }
 
 /**
  * What an add leads to. `added` opens the chosen folder's checkout, else the
- * main worktree. A refused add keeps the configuration step with the path
- * that it sent. A missing configuration shows the step for the
- * configurations that the shell found.
+ * main worktree. A refused add keeps the configuration step with the text of
+ * its field, and the cause. A path that the checkout does not track keeps
+ * the step with the configurations that the shell found, and with none, the
+ * step that asks for a configuration shows.
  */
 export function afterAdd(
   result: AddRepositoryResult,
@@ -136,45 +144,40 @@ export function afterAdd(
     case "configuration-missing":
       return {
         kind: "step",
-        step: configurationStep(attempt, result.configurations, false),
+        step: refusedStep(attempt, result.configurations, {
+          kind: "untracked",
+          path: attempt.configPath,
+        }),
       };
     case "invalid-arguments":
     case "unavailable":
       return {
         kind: "step",
-        step: configurationStep(attempt, attempt.configurations, true),
+        step: refusedStep(attempt, attempt.configurations, {
+          kind: "unsaved",
+        }),
       };
   }
 }
 
 /**
- * The configuration step of an attempt, refused or open again, or the step
- * that asks for a configuration when none is offered. A refused step holds
- * the sent path. Another holds the sent path while the folder offers it, else
- * the first path offered.
+ * The configuration step of a refused attempt, with the text of its field
+ * and the cause, or the step that asks for a configuration when none is
+ * offered.
  */
-function configurationStep(
+function refusedStep(
   attempt: AddAttempt,
   configurations: readonly string[],
-  refused: boolean,
+  refusal: AddRefusal,
 ): AddStep {
-  const [first] = configurations;
-  if (first === undefined)
-    return {
-      kind: "no-configuration",
-      folder: attempt.folder,
-      name: attempt.name,
-    };
+  if (configurations.length === 0)
+    return { kind: "no-configuration", folder: attempt.folder };
   return {
     kind: "configurations",
     folder: attempt.folder,
     repositoryFolder: attempt.repositoryFolder,
-    name: attempt.name,
     configurations,
-    chosen:
-      refused || configurations.includes(attempt.configPath)
-        ? attempt.configPath
-        : first,
-    refused,
+    chosen: attempt.chosen,
+    refusal,
   };
 }

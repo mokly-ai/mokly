@@ -69,6 +69,8 @@ type ConfigPathFieldProps =
       onBlur: () => void;
       onPick: (path: string) => void;
       disabled: boolean;
+      /** Why the path that the field holds cannot open, said on the field. */
+      error?: string;
       waiting?: false;
     }
   | { waiting: true };
@@ -81,7 +83,7 @@ type ConfigPathFieldProps =
  * all of them are offered beneath it, and the field, the line and the row form
  * one block. While the step reads its repositories, the field draws its
  * waiting form; while the project is created, the field and the found paths
- * are disabled.
+ * are disabled. An `error` says on the field why its path cannot open.
  */
 export function ConfigPathField(props: ConfigPathFieldProps) {
   if (props.waiting) return <Field {...configPathField} waiting />;
@@ -99,6 +101,7 @@ export function ConfigPathField(props: ConfigPathFieldProps) {
         onBlur={props.onBlur}
         disabled={disabled}
         reading={reading ? findingConfigPaths : undefined}
+        error={props.error}
       />
       {found.length > 0 && (
         <Found

@@ -78,6 +78,25 @@ test("a folder in no Git repository names the folder and offers only another fol
   assert.deepEqual(buttons(view), ["Choose another folder"]);
 });
 
+test("a folder with no configuration asks to add one to Git in the picked folder", async (t) => {
+  const view = await bareLocal(t, {
+    chooseFolder: async () => ({
+      status: "read",
+      folder: "/reader/code/site/docs",
+      repositoryFolder: "/reader/code/site",
+      name: "site",
+      configurations: [],
+    }),
+  });
+  await press(view, "Choose folder");
+  assert.equal(heading(view), "Add a Mokly configuration");
+  assert.equal(
+    view.getByText(/^Add mokly\.config\.json/).textContent,
+    "Add mokly.config.json to Git in ~/code/site/docs, then try again.",
+  );
+  assert.deepEqual(buttons(view), ["Try again", "Choose another folder"]);
+});
+
 test("Try again on a folder that the dialog could not read opens the dialog again", async (t) => {
   const chooseFolder = t.mock.fn(async () => ({
     status: "unavailable" as const,

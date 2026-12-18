@@ -1,10 +1,13 @@
 import type { Viewport } from "@mokly/mokly";
 
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import {
   localCopy,
   localRepository,
   outsideGitFolder,
+  untrackedConfiguration,
 } from "../../../fixtures/local-mode";
+import { ConfigPathField } from "../account/config-path-field";
 import { Action } from "../page-parts";
 
 import {
@@ -13,14 +16,16 @@ import {
   FirstRunPanel,
   firstRunPath,
 } from "./local-first-run-screens";
+import { localPath } from "./local-viewer";
 
 // status: "ahead" (local mode)
 
 /**
  * What the account panel of an add says when a folder does not add: a folder
- * in no Git repository, a folder that the app could not read, and a
- * repository that the app could not save. Each stands in the place of the
- * step that the read or the add would have shown.
+ * in no Git repository, a folder that the app could not read, a repository
+ * that the app could not save, and a Config path that the checkout does not
+ * track. Each stands in the place of the step that the read or the add would
+ * have shown.
  */
 
 const copy = localCopy.firstRun;
@@ -86,6 +91,46 @@ export function FirstRunAddRefusedScreen(_props: { viewport: Viewport }) {
       detail={localRepository.folder}
     >
       <ConfigurationChoice reading={false} refused />
+    </FirstRunPanel>
+  );
+}
+
+/**
+ * The checkout does not track the path that Open sent: the configuration
+ * step stays, Config path keeps the path and says the cause as its error,
+ * and the found row offers the one path that the checkout tracks. A press on
+ * that path, or an edit, removes the error. Open keeps its label and its
+ * place, in the write-failure fragment with no cause, because the field says
+ * it, and no reference, because Mokly did not answer.
+ */
+export function FirstRunUntrackedPathScreen(_props: { viewport: Viewport }) {
+  const open = (
+    <Action
+      instance="local-open-configuration"
+      label={copy.open}
+      tone="primary"
+      block
+      to={localPath}
+    />
+  );
+  return (
+    <FirstRunPanel
+      name="folder/untracked-path"
+      page={folderPath}
+      title={copy.configurations}
+      detail={localRepository.folder}
+    >
+      <ConfigPathField
+        value={untrackedConfiguration.typed}
+        found={untrackedConfiguration.found}
+        reading={false}
+        disabled={false}
+        error={copy.untracked}
+      />
+      <div className="fo-account-actions">
+        <WriteFailure moklyInstance="local-add-failure" control={open} />
+        <AnotherFolder />
+      </div>
     </FirstRunPanel>
   );
 }

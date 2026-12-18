@@ -91,6 +91,15 @@ export const configurations = [
 ] as const;
 
 /**
+ * A Config path that the reader typed and the checkout does not track, and
+ * the one configuration that the checkout tracks, which the step then offers.
+ */
+export const untrackedConfiguration = {
+  typed: "apps/web/mokly.config.json",
+  found: [configurations[1]],
+} as const;
+
+/**
  * The worktree that New worktree makes from the shown checkout's branch. Its
  * branch is the slug of the first message, after the start branch's first
  * path segment, and it sits in a folder of that branch's name.
@@ -170,8 +179,8 @@ export const localCopy = {
     open: "Open",
     another: "Choose another folder",
     none: "Add a Mokly configuration",
-    noneDetail: (repository: string) =>
-      "Add mokly.config.json to " + repository + ", then try again.",
+    noneDetail: (folder: string) =>
+      "Add mokly.config.json to Git in " + folder + ", then try again.",
     retry: "Try again",
     /** The folder is in no Git repository. */
     notRepository: "Choose a folder in a Git repository",
@@ -179,6 +188,8 @@ export const localCopy = {
     unreadable: "Mokly couldn’t read this folder",
     /** The cause above Open when the app could not save the repository. */
     addRefused: "Mokly couldn’t add this repository.",
+    /** The field's error when the checkout does not track the sent path. */
+    untracked: "Choose a mokly.config.json that Git tracks in this checkout.",
   },
   agent: {
     subscription: agentName + " Max · cal@example.com",

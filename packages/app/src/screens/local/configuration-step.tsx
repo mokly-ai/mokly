@@ -2,11 +2,15 @@ import { Action } from "../../components/action";
 import { writeFailure } from "../../components/write-failure";
 import type { AddAttempt, AddStep } from "../../local/add-flow";
 import type { AddFlow } from "../../viewer/local/repositories-panel";
-import { defaultConfigPath } from "../account/config-path";
+import { defaultConfigPath, heldConfigPath } from "../account/config-path";
 import { ConfigPathField } from "../account/config-path-field";
 
 /** The cause above Open when the app could not save the repository. */
 const addRefused = "Mokly couldn’t add this repository.";
+
+/** Config path's error while it holds a path that the checkout does not track. */
+const untracked =
+  "Choose a mokly.config.json that Git tracks in this checkout.";
 
 /**
  * Choose another folder, which opens the folder dialog again: secondary
@@ -64,12 +68,14 @@ export function ReadingConfiguration({ flow }: { flow: AddFlow }) {
 /**
  * The configuration to open, in the Config path field of the cloud's
  * create-project step: the chosen path, with every path the folder holds
- * offered beneath it. The field's value is the step's `chosen` path, so each
+ * offered beneath it. The field's value is the step's `chosen` text, so each
  * step keeps its own, and each edit goes to the step through `onChoose`.
- * Open adds the repository with the path the field holds, and waits while
- * the add runs. When the app could not save the repository, the cause stands
- * above Open, which adds it again. The app's own bridge answered, not Mokly,
- * so the fragment discloses no reference.
+ * Open adds the repository with the path that the field's text names, and
+ * waits while the add runs. When the app could not save the repository, the
+ * cause stands above Open, which adds it again. The app's own bridge
+ * answered, not Mokly, so the fragment discloses no reference. While the
+ * field names a path that the checkout does not track, the field says so,
+ * and the found row shows also for one path.
  */
 export function ConfigurationChoice({
   step,
@@ -80,13 +86,14 @@ export function ConfigurationChoice({
   onChoose: (chosen: string) => void;
   flow: AddFlow;
 }) {
-  const value = step.chosen;
-  const held = value.trim();
+  const { chosen, configurations, refusal } = step;
+  const held = heldConfigPath(chosen, configurations);
+  const notTracked = refusal?.kind === "untracked" && refusal.path === held;
   const attempt: AddAttempt = {
     folder: step.folder,
     repositoryFolder: step.repositoryFolder,
-    name: step.name,
-    configurations: step.configurations,
+    configurations,
+    chosen,
     configPath: held,
   };
   const open = (
@@ -103,18 +110,23 @@ export function ConfigurationChoice({
   return (
     <>
       <ConfigPathField
-        value={value}
-        found={step.configurations.length < 2 ? [] : step.configurations}
-        selected={step.configurations.find((path) => path === held)}
+        value={chosen}
+        found={configurations.length < 2 && !notTracked ? [] : configurations}
+        selected={configurations.find((path) => path === held)}
         reading={false}
         onChange={onChoose}
         onFocus={() => undefined}
         onBlur={() => undefined}
         onPick={onChoose}
         disabled={flow.working.add}
+        error={notTracked ? untracked : undefined}
       />
       <div className="fo-account-actions">
-        {writeFailure(step.refused ? addRefused : undefined, undefined, open)}
+        {writeFailure(
+          refusal?.kind === "unsaved" ? addRefused : undefined,
+          undefined,
+          open,
+        )}
         <AnotherFolder flow={flow} />
       </div>
     </>

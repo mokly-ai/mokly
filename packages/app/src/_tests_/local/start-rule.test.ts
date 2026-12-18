@@ -100,6 +100,55 @@ test("the bare local address opens a checkout at once, and otherwise the first r
     );
 });
 
+test("the start opens the first checkout of the first repository that lists one", () => {
+  const unreadFirst: LocalRepositories = {
+    homeFolder: "/reader",
+    repositories: [
+      repository("/moved", []),
+      repository("/docs", ["b000000000000000"]),
+    ],
+  };
+  const opened = { kind: "checkout", checkoutId: "b000000000000000" };
+  for (const session of ["signed-out", "error"] as const) {
+    assert.deepEqual(
+      dashboardStart(unreadFirst, undefined, session),
+      opened,
+      session,
+    );
+    assert.deepEqual(
+      localIndexStart(unreadFirst, undefined, session),
+      opened,
+      session,
+    );
+  }
+});
+
+test("saved repositories with no checkout start as no repository does", () => {
+  const unread: LocalRepositories = {
+    homeFolder: "/reader",
+    repositories: [repository("/moved", []), repository("/gone", [])],
+  };
+  assert.deepEqual(dashboardStart(unread, undefined, "signed-in"), {
+    kind: "cloud",
+    projects: true,
+  });
+  assert.deepEqual(localIndexStart(unread, undefined, "signed-in"), {
+    kind: "dashboard",
+  });
+  for (const session of ["signed-out", "error"] as const) {
+    assert.deepEqual(
+      dashboardStart(unread, undefined, session),
+      { kind: "first-run" },
+      session,
+    );
+    assert.deepEqual(
+      localIndexStart(unread, undefined, session),
+      { kind: "first-run" },
+      session,
+    );
+  }
+});
+
 test("a repository opens its remembered checkout while it holds it, else its main worktree", () => {
   const [site] = two.repositories;
   assert.equal(

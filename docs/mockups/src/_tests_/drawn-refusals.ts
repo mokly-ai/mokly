@@ -199,4 +199,13 @@ export const refusals: readonly DrawnRefusal[] = [
     back: localCopy.firstRun.open,
     reference: false,
   },
+  // The checkout does not track the Config path that Open sent. The field
+  // says the cause, so nothing stands above Open, which keeps its own label:
+  // the same path would be refused again. The app's own bridge answered, so
+  // there is no reference.
+  {
+    id: "product/viewer/standalone/local/first-run/folder/untracked-path",
+    back: localCopy.firstRun.open,
+    reference: false,
+  },
 ];

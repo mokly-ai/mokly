@@ -9,6 +9,7 @@ import { checkoutId, localBridge } from "../../local/local-fixture";
 
 import {
   bareLocal,
+  buttons,
   configPath,
   dialog,
   empty,
@@ -168,4 +169,23 @@ test("a step that an add from another page enters shows at its address on the ro
     window.history.back();
   });
   assert.equal(heading(view), "Choose a folder in a Git repository");
+});
+
+test("a step's address from an earlier page load shows what the bare local address shows", async (t) => {
+  const earlier = await bareLocal(t, {
+    chooseFolder: dialog([
+      { status: "not-repository", folder: "/reader/Downloads/one" },
+    ]),
+  });
+  await press(earlier, "Choose folder");
+  assert.equal(heading(earlier), "Choose a folder in a Git repository");
+  const stepAddress = window.location.pathname + window.location.search;
+  earlier.unmount();
+
+  // The next page load has a new bridge, and so a new store.
+  const { bridge } = localBridge({ repositories: async () => empty });
+  localPage(t, stepAddress, bridge);
+  const view = await mountLocal(true);
+  assert.equal(heading(view), "Add a repository");
+  assert.deepEqual(buttons(view), ["Choose folder", "Sign in"]);
 });

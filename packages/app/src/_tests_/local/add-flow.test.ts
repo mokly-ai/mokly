@@ -29,8 +29,8 @@ function attempt(configPath: string): AddAttempt {
   return {
     folder: "/reader/code/site/docs",
     repositoryFolder: "/reader/code/site",
-    name: "site",
     configurations: [configPath],
+    chosen: configPath,
     configPath,
   };
 }
@@ -59,10 +59,9 @@ test("a read with several configurations offers them, with the first chosen", ()
         kind: "configurations",
         folder: "/reader/code/site/docs",
         repositoryFolder: "/reader/code/site",
-        name: "site",
         configurations: ["mokly.config.json", "docs/mokly.config.json"],
         chosen: "mokly.config.json",
-        refused: false,
+        refusal: null,
       },
     },
   );
@@ -71,11 +70,7 @@ test("a read with several configurations offers them, with the first chosen", ()
 test("a read leads to the step of a folder that does not add, or to nothing after a cancel", () => {
   assert.deepEqual(afterRead(read([]), [], null), {
     kind: "step",
-    step: {
-      kind: "no-configuration",
-      folder: "/reader/code/site/docs",
-      name: "site",
-    },
+    step: { kind: "no-configuration", folder: "/reader/code/site/docs" },
   });
   assert.deepEqual(
     afterRead(
@@ -124,7 +119,7 @@ test("an added repository opens the chosen folder's checkout, else its main work
   );
 });
 
-test("a refused add keeps the configuration step with the sent path, marked refused", () => {
+test("a refused add keeps the configuration step with the field's text, marked unsaved", () => {
   const sent = {
     ...attempt("docs/mokly.config.json"),
     configurations: ["mokly.config.json", "docs/mokly.config.json"],
@@ -135,17 +130,20 @@ test("a refused add keeps the configuration step with the sent path, marked refu
       kind: "configurations",
       folder: "/reader/code/site/docs",
       repositoryFolder: "/reader/code/site",
-      name: "site",
       configurations: ["mokly.config.json", "docs/mokly.config.json"],
       chosen: "docs/mokly.config.json",
-      refused: true,
+      refusal: { kind: "unsaved" },
     },
   });
   // A path that the reader typed, and the folder does not offer, stays.
   assert.deepEqual(
     afterAdd(
       { status: "unavailable" },
-      { ...sent, configPath: "site/mokly.config.json" },
+      {
+        ...sent,
+        chosen: "site/mokly.config.json",
+        configPath: "site/mokly.config.json",
+      },
     ),
     {
       kind: "step",
@@ -153,17 +151,19 @@ test("a refused add keeps the configuration step with the sent path, marked refu
         kind: "configurations",
         folder: "/reader/code/site/docs",
         repositoryFolder: "/reader/code/site",
-        name: "site",
         configurations: ["mokly.config.json", "docs/mokly.config.json"],
         chosen: "site/mokly.config.json",
-        refused: true,
+        refusal: { kind: "unsaved" },
       },
     },
   );
 });
 
-test("a missing configuration offers the configurations that the shell found", () => {
-  const sent = attempt("gone/mokly.config.json");
+test("a path that the checkout does not track keeps the field's text, the sent path and the configurations that the shell found", () => {
+  const sent = {
+    ...attempt("gone/mokly.config.json"),
+    chosen: "gone/mokly.config.json ",
+  };
   assert.deepEqual(
     afterAdd(
       {
@@ -178,10 +178,9 @@ test("a missing configuration offers the configurations that the shell found", (
         kind: "configurations",
         folder: "/reader/code/site/docs",
         repositoryFolder: "/reader/code/site",
-        name: "site",
         configurations: ["mokly.config.json"],
-        chosen: "mokly.config.json",
-        refused: false,
+        chosen: "gone/mokly.config.json ",
+        refusal: { kind: "untracked", path: "gone/mokly.config.json" },
       },
     },
   );
@@ -189,11 +188,7 @@ test("a missing configuration offers the configurations that the shell found", (
     afterAdd({ status: "configuration-missing", configurations: [] }, sent),
     {
       kind: "step",
-      step: {
-        kind: "no-configuration",
-        folder: "/reader/code/site/docs",
-        name: "site",
-      },
+      step: { kind: "no-configuration", folder: "/reader/code/site/docs" },
     },
   );
 });

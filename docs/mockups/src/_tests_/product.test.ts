@@ -99,7 +99,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 509 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 510 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -131,7 +131,7 @@ test("all 509 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 509);
+  assert.equal(rendered / 4, 510);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {

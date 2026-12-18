@@ -8,8 +8,8 @@ export type StartSession = "loading" | "signed-in" | "signed-out" | "error";
 
 /**
  * Where the desktop app's start goes: a checkout, the first run, the
- * browser's own resolution (with Projects open while the app has no
- * repository), or a wait for the session.
+ * browser's own resolution (with Projects open while the app has no checkout
+ * to open), or a wait for the session.
  */
 export type StartDecision =
   | { kind: "checkout"; checkoutId: string }
@@ -28,9 +28,18 @@ export function holdsCheckout(
   );
 }
 
-/** The main worktree of the first repository, which the start falls back to. */
-function firstCheckout(snapshot: LocalRepositories): string | undefined {
-  return snapshot.repositories[0]?.checkouts[0]?.id;
+/**
+ * The checkout that the start falls back to: the first checkout of the first
+ * repository that lists one, which is its main worktree. A repository whose
+ * folder Git cannot read lists none. With none, the app has nothing to open,
+ * and it starts as with no repository.
+ */
+function startCheckout(snapshot: LocalRepositories): string | undefined {
+  for (const repository of snapshot.repositories) {
+    const first = repository.checkouts[0];
+    if (first !== undefined) return first.id;
+  }
+  return undefined;
 }
 
 /**
@@ -58,9 +67,9 @@ function lastShown(
  * `/dashboard` in the desktop app. The checkout that the window showed last
  * opens at once: the start does not wait for the session read, so the app
  * opens offline. Otherwise the start waits for the session: signed out, or
- * when the read fails, it opens the first repository's main worktree, or the
- * first run with no repository. Signed in, it resolves as in a browser, with
- * Projects open while the app has no repository.
+ * when the read fails, it opens the start's checkout, or the first run with
+ * nothing to open. Signed in, it resolves as in a browser, with Projects open
+ * while the app has nothing to open.
  */
 export function dashboardStart(
   snapshot: LocalRepositories,
@@ -70,30 +79,29 @@ export function dashboardStart(
   const shown = lastShown(snapshot, last);
   if (shown !== undefined) return { kind: "checkout", checkoutId: shown };
   if (session === "loading") return { kind: "wait" };
+  const checkoutId = startCheckout(snapshot);
   if (session === "signed-in")
-    return { kind: "cloud", projects: snapshot.repositories.length === 0 };
-  const first = firstCheckout(snapshot);
-  return first === undefined
+    return { kind: "cloud", projects: checkoutId === undefined };
+  return checkoutId === undefined
     ? { kind: "first-run" }
-    : { kind: "checkout", checkoutId: first };
+    : { kind: "checkout", checkoutId };
 }
 
 /**
- * `/local` in the desktop app, with no add in progress. With a repository it
- * opens the checkout that the window showed last, else the first
- * repository's main worktree, and does not wait for the session read. With
- * no repository, a signed-in app goes to `/dashboard`, and any other app
- * shows the first run once the session read has answered.
+ * `/local` in the desktop app, with no add in progress. It opens the
+ * checkout that the window showed last, else the start's checkout, and does
+ * not wait for the session read. With nothing to open, a signed-in app goes
+ * to `/dashboard`, and any other app shows the first run once the session
+ * read has answered.
  */
 export function localIndexStart(
   snapshot: LocalRepositories,
   last: string | undefined,
   session: StartSession,
 ): StartDecision {
-  const checkoutId = lastShown(snapshot, last) ?? firstCheckout(snapshot);
+  const checkoutId = lastShown(snapshot, last) ?? startCheckout(snapshot);
   if (checkoutId !== undefined) return { kind: "checkout", checkoutId };
   if (session === "loading") return { kind: "wait" };
-  if (session === "signed-in" && snapshot.repositories.length === 0)
-    return { kind: "dashboard" };
+  if (session === "signed-in") return { kind: "dashboard" };
   return { kind: "first-run" };
 }

@@ -53,8 +53,8 @@ const worktree = localVariant(start.path, "worktree", true);
  * Local group, signed out, offline, failed and with no matched project; the
  * first run with no repository, its read of the configurations, several
  * configurations, none, and Projects while signed in, and beneath it a folder
- * in no Git repository, a folder that the app could not read and a refused
- * add; the host's start, with its failure and the three states of the
+ * in no Git repository, a folder that the app could not read, a refused add
+ * and a Config path that the checkout does not track; the host's start, with its failure and the three states of the
  * checkout's CLI; the local Agent tab with a running turn, `claude` signed
  * out, an API key and `claude` missing; and the start place picker, with New
  * worktree chosen, Cloud while signed out, unpushed commits and Cloud with no
@@ -86,6 +86,7 @@ export const localModeSituations = [
   folder,
   localVariant(folder.path, "unreadable"),
   localVariant(folder.path, "add-refused"),
+  localVariant(folder.path, "untracked-path"),
   host,
   localVariant(host.path, "failed"),
   localVariant(host.path, "cli-missing"),

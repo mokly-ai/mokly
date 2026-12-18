@@ -23,10 +23,12 @@ and the session state to `dashboardStart`.
 - While an added repository holds the last checkout, the start opens it at
   once. It does not wait for the session read, so the app opens offline.
 - Otherwise the start waits for the session read. Signed out, or after the read
-  failed, it opens the main worktree of the first repository. With no
-  repository, it opens the first run at `/local`.
+  failed, it opens the first checkout of the first repository that lists one,
+  which is that repository's main worktree. A repository whose folder Git
+  cannot read lists no checkout. With nothing to open, it opens the first run
+  at `/local`.
 - Signed in, it renders `Resolver` of `home-resolver.tsx`, as a browser does.
-  With no repository, `Resolver` opens Projects over the reader's project.
+  With nothing to open, `Resolver` opens Projects over the reader's project.
 
 While the start waits, it draws `HomeWait` with the identity's waiting form.
 
@@ -202,9 +204,10 @@ create-workspace step with no workspace.
   repositories with their hosts, and the steps of the add in progress by key.
 - `src/local/start-rule.ts` — `dashboardStart`, `localIndexStart` and
   `repositoryCheckout`, the start rules and the checkout that a repository
-  opens.
-- `src/local/add-flow.ts` — `AddStep`, `afterRead` and `afterAdd`, the steps
-  of an add and what each answer leads to.
+  opens. Every start reads the checkout to open from one helper.
+- `src/local/add-flow.ts` — `AddStep`, `AddRefusal`, `afterRead` and
+  `afterAdd`, the steps of an add, the cause of a refused add, and what each
+  answer leads to.
 - `src/local/add-history.ts` — `pushAddStep`, `showAddStep`, `addStepKey` and
   `useAddStep`, one history entry at `/local?add={key}` for each step.
 - `src/local/use-add-flow.ts` — `useAddFlow`, the bridge calls of an add and
@@ -232,7 +235,8 @@ create-workspace step with no workspace.
   and the steps of an add in the account panel.
 - `src/screens/local/configuration-step.tsx` — `ConfigurationChoice`,
   `ReadingConfiguration` and `AnotherFolder`, the configuration step and
-  **Choose another folder**.
+  **Choose another folder**. The step reads the path of its field with
+  `heldConfigPath` of `src/screens/account/config-path.ts`.
 - `src/screens/local/local-viewer-screen.tsx` — `LocalViewerScreen`: the bar,
   the stage, the panels, the settings dialog, the title and the last-checkout
   write.

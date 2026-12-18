@@ -22,11 +22,14 @@ const unavailable: LocalFailure = { status: "unavailable" };
 
 /**
  * The add of a repository, from the first run, Repositories and Projects:
- * Choose folder opens the folder dialog, a step's Try again reads the same
- * folder again, and Open adds the repository. Each call waits until the one
- * before it answered. A step that a dialog leads to takes a history entry of
- * its own; a read again and an add change the step that started them. An
- * added repository opens its checkout in place of the step.
+ * Choose folder opens the folder dialog, a step's Try again reads the step's
+ * folder again, or opens the folder dialog when the step has no folder, and
+ * Open adds the repository. Each mounted flow keeps its own busy flag, so
+ * within one screen each call waits until the one before it answered, and
+ * two screens can each run a call at once. A step that a dialog leads to
+ * takes a history entry of its own; a read again and an add change the step
+ * that started them. An added repository opens its checkout in place of the
+ * step.
  */
 export function useAddFlow(bridge: DesktopLocalBridge) {
   const store = localStore(bridge);

@@ -30,9 +30,10 @@ This is the testing guide for the [App package](./README.md).
   viewer reads serve with no credentials and addresses the frame at the serve
   origin.
 - The rules of the local screens have logic tests under `src/_tests_/local/`.
-  `start-rule.test.ts` covers the start of `/dashboard` and of `/local`, and
-  the checkout that a repository opens. `add-flow.test.ts` covers what each
-  folder read and each add leads to. `host-view.test.ts` covers the words of
+  `start-rule.test.ts` covers the start of `/dashboard` and of `/local`, also
+  with repositories that list no checkout, and the checkout that a repository
+  opens. `add-flow.test.ts` covers what each folder read and each add leads
+  to, with the cause of a refused add. `host-view.test.ts` covers the words of
   the pill and of a Local row, also the Stopped row of another checkout, and
   the name and folder of a checkout. `local-rows.test.ts` covers the rows of
   the Local group and of Repositories.
@@ -48,13 +49,20 @@ This is the testing guide for the [App package](./README.md).
   `local-add-steps.test.ts` covers the steps of an add: one history entry for
   each step, Back and Forward between two entries that keep the router's id,
   a step that stays on its entry after the router writes its own state over
-  it, the Config path of each folder's step, and the step that an add from
-  another page enters by its address. `local-viewer.test.ts` covers the pill,
+  it, the Config path of each folder's step, the step that an add from
+  another page enters by its address, and a step's address from an earlier
+  page load, which shows what `/local` shows with no step.
+  `configuration-step.test.ts` covers the configuration step: the exact found
+  path and the trimmed typed text that **Open** sends, and the field error of
+  a path that the checkout does not track. `local-viewer.test.ts` covers the pill,
   the stage and **Try again**, the switcher with the Enter keys of its Current
   row, Repositories, More, and **Sign in** at a second checkout, which keeps
   the window's verifier and returns to that checkout.
   `src/_tests_/screens/app/desktop-home.test.ts` covers the start of
   `/dashboard` in the desktop app.
   `src/_tests_/screens/viewer/projects-add-repository.test.ts` proves that
-  only the desktop app's Projects offers **Add repository**, and that the
-  router enters local mode at the address that names its step.
+  only the desktop app's Projects offers **Add repository**, and that its add
+  asks the router to push the address that names its step. It reads the
+  address that its stand-in of the router recorded, so it does not prove what
+  the real router does with it. The case of `local-add-steps.test.ts` with an
+  earlier page load proves that an old step's address names no step.

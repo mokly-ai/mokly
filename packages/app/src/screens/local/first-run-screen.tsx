@@ -63,7 +63,11 @@ function ReadAgain({ flow, folder }: { flow: AddFlow; folder: string | null }) {
 }
 
 /**
- * What each step of an add draws, with its folder written from `~`. `edit`
+ * What each step of an add draws. A folder is written from `~`: the reading
+ * step names the folder that it reads, the configuration step its
+ * repository's folder, the step of no configuration the picked folder in its
+ * sentence, and the step of a folder in no Git repository the picked folder.
+ * The step of a folder that the app could not read names none. `edit`
  * changes the step in its own entry, as the Config path field does.
  */
 function stepPanel(
@@ -96,7 +100,7 @@ function stepPanel(
     case "no-configuration":
       return {
         title: "Add a Mokly configuration",
-        detail: `Add mokly.config.json to ${step.name}, then try again.`,
+        detail: `Add mokly.config.json to Git in ${folder(step.folder)}, then try again.`,
         body: (
           <Actions>
             <ReadAgain flow={flow} folder={step.folder} />
@@ -161,9 +165,10 @@ function firstRunPanel(flow: AddFlow, onSignIn: () => void): StepPanel {
 
 /**
  * `/local` in the desktop app's window: the first run, or the step of an add
- * that the address names, in the account panel on the dotted canvas. Each
- * step names the folder it read from `~`. `onChange` changes the step that
- * the entry with `key` shows.
+ * that the address names, in the account panel on the dotted canvas. Every
+ * step but the one of a folder that the app could not read names a folder,
+ * written from `~`. `onChange` changes the step that the entry with `key`
+ * shows.
  */
 export function FirstRunScreen({
   shown,

@@ -69,16 +69,19 @@ MKC_DESKTOP_CATALOGUE_SOURCE='http://*.localhost:8082' \
   npm run start --workspace @mokly-cloud/desktop
 ```
 
-The shell needs two private servers of Mokly Cloud: the API on
-`http://localhost:8080`, and the catalogue server on `http://localhost:8082`,
-which serves each publication on a `*.localhost:8082` subdomain. The private
-repository starts them, before the shell, with `scripts/cloud/dev-api.sh` and
-`scripts/cloud/dev-catalogue.sh`. These scripts let both servers admit the
-desktop origin. Select **Continue in browser** in the window. Sign in on the approval page in your
-browser. Select **Allow** to open Mokly. The log mailer prints the browser
-email link when you use email sign-in. Scheme registration needs an installed
-package. For an unpackaged app, keep the original window open and deliver the
-OAuth return as an argument of a second launch:
+The shell opens with no server. A signed-out launch opens the first run, "Add
+a repository", when the app keeps no repository, and a checkout otherwise.
+Sign-in and the cloud catalogues need two private servers of Mokly Cloud: the
+API on `http://localhost:8080`, and the catalogue server on
+`http://localhost:8082`, which serves each publication on a `*.localhost:8082`
+subdomain. The private repository starts them, before the shell, with
+`scripts/cloud/dev-api.sh` and `scripts/cloud/dev-catalogue.sh`. These scripts
+let both servers admit the desktop origin. Select **Sign in** on the first run
+or in the bar of a checkout. Sign in on the approval page in your browser.
+Select **Allow** to open Mokly. The log mailer prints the browser email link
+when you use email sign-in. Scheme registration needs an installed package. For
+an unpackaged app, keep the original window open and deliver the OAuth return
+as an argument of a second launch:
 
 ```sh
 npm run start --workspace @mokly-cloud/desktop -- \

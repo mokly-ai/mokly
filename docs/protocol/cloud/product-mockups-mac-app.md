@@ -75,7 +75,7 @@ sandbox step shows.
 | `product/viewer/standalone/local`                  | A checkout's live screens, signed in                                    | `signed-out`, `repositories`, `more`                               |
 | `product/viewer/standalone/local/switcher`         | The Local group of checkouts above the matched project's branches       | `signed-out`, `offline`, `failed`, `no-project`                    |
 | `product/viewer/standalone/local/first-run`        | No repository: Choose folder and Sign in                                | `adding`, `configurations`, `no-configuration`, `signed-in`        |
-| `product/viewer/standalone/local/first-run/folder` | A folder in no Git repository: Choose another folder                    | `unreadable`, `add-refused`                                        |
+| `product/viewer/standalone/local/first-run/folder` | A folder in no Git repository: Choose another folder                    | `unreadable`, `add-refused`, `untracked-path`                      |
 | `product/viewer/standalone/local/host`             | The host starts: Starting in the pill and the stage's waiting card      | `failed`, `cli-missing`, `cli-old`, `cli-new`                      |
 | `product/viewer/standalone/local/agent`            | A running turn on the reader's Claude subscription                      | `claude-signed-out`, `api-key`, `claude-missing`                   |
 | `product/viewer/standalone/local/start`            | A draft with the start place picker open on Local checkout              | `new-worktree`, `cloud-signed-out`, `unpushed`, `cloud-no-project` |
@@ -94,7 +94,11 @@ again, or Create project, which opens the create-project step.
 an add. A folder in no Git repository names the folder and offers Choose
 another folder. `unreadable` offers Try again and Choose another folder.
 `add-refused` keeps the configuration step and draws the write-failure fragment
-on Open, with no reference, because Mokly did not answer.
+on Open, with no reference, because Mokly did not answer. `untracked-path`
+keeps the configuration step after Open sent a Config path that the checkout
+does not track: the field keeps the path and says the cause as its error, the
+found row offers the one configuration that the checkout tracks, and Open
+keeps its label.
 
 The start place picker disables Cloud while a start there would fail, and the
 row's one line says what makes Cloud available. The start place's drawing

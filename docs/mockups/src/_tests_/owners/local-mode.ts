@@ -108,6 +108,8 @@ export const localModeOwners = {
   "product/viewer/standalone/local/first-run/folder": configuration,
   "product/viewer/standalone/local/first-run/folder/unreadable": readAgain,
   "product/viewer/standalone/local/first-run/folder/add-refused": configuration,
+  "product/viewer/standalone/local/first-run/folder/untracked-path":
+    configuration,
   "product/viewer/standalone/local/host": host,
   "product/viewer/standalone/local/host/failed": host,
   "product/viewer/standalone/local/host/cli-missing": host,

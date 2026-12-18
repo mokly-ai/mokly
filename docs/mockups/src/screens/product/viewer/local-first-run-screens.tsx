@@ -221,7 +221,7 @@ export function FirstRunNoConfigurationScreen(_props: { viewport: Viewport }) {
     <FirstRunPanel
       name="no-configuration"
       title={copy.none}
-      detail={copy.noneDetail(localRepository.name)}
+      detail={copy.noneDetail(localRepository.folder)}
     >
       <div className="fo-account-actions">
         <Action

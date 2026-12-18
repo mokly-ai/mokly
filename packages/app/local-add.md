@@ -8,20 +8,29 @@ holds the rules. The [Key Code](./local-mode.md#key-code) of the local mode
 guide names the files.
 
 `LocalIndex` shows the step of an add that the address names. With no step, it
-calls `localIndexStart`. With a repository, it opens the last checkout, or else
-the main worktree of the first repository. It does not wait for the session
-read. With no repository, a signed-in app goes to `/dashboard`, and any other
-app shows the first run after the session read answers.
+calls `localIndexStart`. It opens the last checkout, or else the first
+checkout of the first repository that lists one, which is that repository's
+main worktree. It does not wait for the session read. A repository whose
+folder Git cannot read lists no checkout. With nothing to open, a signed-in
+app goes to `/dashboard`, and any other app shows the first run after the
+session read answers.
 
 `FirstRunScreen` draws the first run and each step of an add in the account
 panel. The panel's header names the reader while signed in, the identity's
-waiting form while the session read runs, and nobody otherwise. Each step
-names its folder from `~`.
+waiting form while the session read runs, and nobody otherwise. A step writes
+its folder from `~`. The reading step names the folder that it reads, the
+configuration step its repository's folder, the step of no configuration the
+picked folder in its sentence, and the step of a folder in no Git repository
+the picked folder. The step of a folder that the app could not read names no
+folder.
 
 `useAddFlow` runs an add from the first run, from Repositories, and from the
-Projects footer. **Choose folder** opens the folder dialog, **Try again** reads
-the same folder again, and **Open** adds the repository. Each call waits until
-the call before it answered. `afterRead` and `afterAdd` decide what comes next:
+Projects footer. **Choose folder** opens the folder dialog. **Try again** reads
+the step's folder again, or opens the folder dialog when the step has no
+folder. **Open** adds the repository. Each mounted add flow keeps its own busy
+flag, so within one screen each call waits until the call before it answered.
+Two screens can each run a call at once. `afterRead` and `afterAdd` decide what
+comes next:
 
 - A cancelled dialog changes nothing.
 - One configuration, or a repository that the app already keeps, adds the
@@ -31,8 +40,18 @@ the call before it answered. `afterRead` and `afterAdd` decide what comes next:
   the app could not read each lead to their own step.
 - An added repository opens the checkout of the chosen folder, or else its
   main worktree, in place of the step.
-- A refused add keeps the configuration step with the sent path, and the
-  write-failure fragment stands above **Open** with no reference.
+- **Open** sends the path that the field's text names, through
+  `heldConfigPath`: a found path exactly, other text without its outer spaces.
+  The pressed found path and the empty check of **Open** read the same path.
+- A refused add keeps the configuration step with the field's text, and the
+  step's `refusal` holds the cause. When the app could not save the repository,
+  the write-failure fragment stands above **Open** with no reference.
+- When the checkout does not track the sent path, the step takes the
+  configurations that the shell found, and none leads to the step of no
+  configuration. While the field names the sent path, Config path says
+  "Choose a mokly.config.json that Git tracks in this checkout.", and the found
+  row shows also for one path. An edit or a press on a found path removes the
+  error, because the field then names another path.
 
 Each step that a dialog leads to takes one history entry at `/local?add={key}`,
 so Back returns to the step before. The `add` key is in the query that the app
