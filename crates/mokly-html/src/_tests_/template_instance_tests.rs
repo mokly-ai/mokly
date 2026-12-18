@@ -198,7 +198,7 @@ fn a_macro_loop_uses_the_same_numbered_and_explicit_ids() {
         ),
     ] {
         let body = format!("{{% macro rows() %}}\n{body}\n{{% endmacro %}}\n{{{{ rows() }}}}");
-        assert_loop_instances(&body, (9, 4), ids, numbered);
+        assert_loop_instances(&body, (9, 1), ids, numbered);
     }
 }
 

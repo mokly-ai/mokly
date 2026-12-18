@@ -3,7 +3,9 @@
 use mokly_model::catalogue::SourceLocation;
 
 use crate::diagnostic::WarningSubject;
+use crate::locations::html_at;
 use crate::template_types::Template;
+use crate::yaml_scalar;
 
 /// The validation rules that depend on where an HTML fragment is authored.
 #[derive(Clone, Copy)]
@@ -65,19 +67,7 @@ impl<'a> TemplateRole<'a> {
     /// Resolve an issue location for this fragment.
     pub(crate) fn location(self, template: &Template, offset: usize) -> SourceLocation {
         match self {
-            Self::EntryBody { .. } => crate::locations::at(
-                &template.source_path,
-                &template.source,
-                template.body_offset + offset,
-            ),
-            Self::SavedSlot { source, .. } => source.clone(),
-        }
-    }
-
-    /// Locate a template tag without changing other diagnostic coordinates.
-    pub(crate) fn template_location(self, template: &Template, offset: usize) -> SourceLocation {
-        match self {
-            Self::EntryBody { .. } => crate::locations::html_at(
+            Self::EntryBody { .. } => html_at(
                 &template.source_path,
                 &template.source,
                 template.body_offset + offset,
@@ -95,10 +85,10 @@ impl<'a> TemplateRole<'a> {
             ..
         } = self
             && let Some(offset) =
-                crate::yaml_scalar::source_offset(authored, scalar, &template.body, offset)
+                yaml_scalar::source_offset(authored, scalar, &template.body, offset)
         {
-            return crate::locations::html_at(&source.path, authored, offset);
+            return html_at(&source.path, authored, offset);
         }
-        self.template_location(template, offset)
+        self.location(template, offset)
     }
 }

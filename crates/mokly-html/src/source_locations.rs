@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mokly_catalogue::html_input::HtmlShape;
-use mokly_catalogue::template_render::TemplateError;
+use mokly_catalogue::template_render::{RenderedBody, TemplateError};
 use mokly_catalogue::template_types::{SavedSlot, Template};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
@@ -15,7 +15,6 @@ use crate::diagnostic_code::Code;
 use crate::error::{HtmlError, Result, invalid};
 use crate::html_arena::RenderedSource;
 use crate::pipeline::{locator::Locator, runner};
-use crate::source_checks::SourceChecks;
 use crate::tree::Node;
 
 pub(crate) fn render_template(
@@ -32,17 +31,14 @@ pub(crate) fn render_template(
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
-    let source = RenderedSource {
-        body: &body,
-        locate: &locate,
-        name: &template.source_path,
-    };
-    let checks = SourceChecks::new(&body.text, false);
-    let nodes = runner::rendered(template.html().shape(), source, Some(&checks));
-    checks.validate_rendered(|offset| locate(body.source_offset(offset).unwrap_or(0)))?;
-    context.source = locate(0);
-    context.handles = Some(Arc::new(body.handles));
-    Ok(nodes)
+    parse_body(
+        body,
+        template.html().shape(),
+        &template.source_path,
+        &locate,
+        context,
+        false,
+    )
 }
 
 pub(crate) fn render_slot(
@@ -68,31 +64,58 @@ pub(crate) fn render_slot(
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
+    parse_body(
+        body,
+        HtmlShape::Fragment,
+        &template_name,
+        &locate,
+        supplier,
+        true,
+    )
+}
+
+fn parse_body(
+    body: RenderedBody,
+    shape: HtmlShape,
+    name: &str,
+    locate: &dyn Fn(usize) -> SourceLocation,
+    context: &mut Context,
+    saved_slot: bool,
+) -> Result<Vec<Node>> {
     let source = RenderedSource {
         body: &body,
-        locate: &locate,
-        name: &template_name,
+        locate,
+        name,
+        repair: &trace_repair,
     };
-    let nodes = runner::rendered(HtmlShape::Fragment, source, None);
-    supplier.source = locate(0);
-    supplier.handles = Some(Arc::new(body.handles));
+    let nodes = runner::rendered(shape, source, saved_slot)?;
+    context.source = locate(0);
+    context.handles = Some(Arc::new(body.handles));
     Ok(nodes)
+}
+
+fn trace_repair(location: SourceLocation, message: &str) {
+    tracing::trace!(path = location.path, line = location.line, column = location.column, %message, "HTML5 tree repair");
 }
 
 fn render_error(failure: TemplateError, locate: &dyn Fn(usize) -> SourceLocation) -> HtmlError {
     let location = locate(failure.offset().unwrap_or(0));
-    let (code, detail) = match &failure {
-        TemplateError::Props { source, .. } => (Code::HtmlProps, source.to_string()),
+    let mut message = MessageText::from(fixed!("template render failed: "));
+    let (code, error) = match &failure {
+        TemplateError::Props { source, .. } => (Code::HtmlProps, source),
         TemplateError::Syntax { source, .. }
         | TemplateError::Render { source, .. }
-        | TemplateError::Fuel { source, .. } => (Code::HtmlTemplate, source.to_string()),
-        TemplateError::Forbidden { .. } => (Code::HtmlTemplate, failure.to_string()),
+        | TemplateError::Fuel { source, .. } => (Code::HtmlTemplate, source),
+        TemplateError::Forbidden { .. } => {
+            return invalid(Code::HtmlTemplate, message.input(failure)).at(location);
+        }
     };
-    invalid(
-        code,
-        MessageText::from(fixed!("template render failed: ")).input(detail),
-    )
-    .at(location)
+    message.push_input(error.kind());
+    if let Some(detail) = error.detail() {
+        message.push_fixed(fixed!(": "));
+        message.push_input(detail);
+    }
+    invalid(code, message).at(location)
 }
 
 /// Keep raw parser tests on the authored parse while production renders first.

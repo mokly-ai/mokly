@@ -42,10 +42,10 @@ own root that a Serve background view prepares before composition, the root
 request builders that every path shares, and the trait defaults.
 
 `parse::html` reads HTML through the catalogue's shared HTML driver with
-scripting disabled, the same driver that the catalogue checks use. The input type chooses the parse. Catalogue templates and saved slots
-give `AuthoredHtml`, and all other HTML is `DeliveredHtml`. Authored parses
-remove unknown ignore-wrapper attributes. The template parse maps each
-element's rendered position to its authored file, line, and column.
+scripting disabled. The catalogue checks and the template parse use the same
+driver. Authored parses remove unknown ignore-wrapper attributes. The template
+parse maps each element, output failure, and traced parser error to its
+authored file, line, and column.
 Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.
@@ -99,7 +99,9 @@ as the authored parse does, and reserved navigation metadata keeps its
 existing check. In callback output, a duplicate navigation attribute, such
 as `href`, fails with `duplicate navigation attribute <name>`, and any other
 duplicate attribute fails with `duplicate attribute <name> in consumer output`.
-In a body, only a duplicate navigation attribute fails.
+The template parse checks duplicate attributes in bodies and saved slots.
+It also checks the rendered structure of a page and forbidden elements
+produced by a template.
 Ignore scopes resolve during composition. Ignore and link comments do not
 reach the output. Fragment markers require authenticated input and placement records. The
 provider returns those records separately from consumer HTML. The core
@@ -223,11 +225,9 @@ aligned byte must equal its source byte or be an LF from a CR.
   observer the original input only, so the repair pass cannot replace the
   source evidence.
 - [`src/source_checks.rs`](./src/source_checks.rs) defines `SourceChecks`, the
-  token observer that keeps the page tag counts and the first
-  reserved-navigation or duplicate-attribute violation of callback HTML. Its
-  `validate` reports a page structure failure before that violation. The
-  public `validate` and `page` functions run the same checks over their own
-  token pass.
+  token observer that records the page structure and first markup violation.
+  It runs on rendered templates and callback HTML. The public `validate` and
+  `page` functions run checks over their own token pass.
 - [`src/html_sink.rs`](./src/html_sink.rs) implements the html5ever
   `TreeSink` and the `DriverSink` hooks for the tree arena.
 - [`src/serialize.rs`](./src/serialize.rs) provides `html`, which writes

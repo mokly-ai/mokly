@@ -1,16 +1,20 @@
-//! Map a delimiter in a decoded YAML string back to the authored scalar.
+//! Map decoded YAML string offsets back to the authored scalar.
 
 use std::iter::Peekable;
 use std::str::CharIndices;
 
 /// Match non-blank characters from the scalar already validated by the YAML parser.
 /// Indentation, folding, and chomping change only the blanks between these characters.
+/// An offset after the last non-blank character maps to the end of that character in the source.
 pub(crate) fn source_offset(
     source: &str,
     origin: (usize, usize),
     decoded: &str,
     offset: usize,
 ) -> Option<usize> {
+    if offset > decoded.len() {
+        return None;
+    }
     let start = byte_at(source, origin)?;
     let text = source.get(start..)?;
     let style = text.chars().next()?;
@@ -19,7 +23,10 @@ pub(crate) fn source_offset(
         '|' | '>' => text.find(['\n', '\r'])? + 1,
         _ => 0,
     };
-    let mut raw = text[content..].char_indices().peekable();
+    let content = start + content;
+    let text = &source[content..];
+    let mut raw = text.char_indices().peekable();
+    let mut end = None;
     for (index, character) in decoded
         .char_indices()
         .filter(|(_, character)| !blank(*character))
@@ -29,10 +36,11 @@ pub(crate) fn source_offset(
             return None;
         }
         if index >= offset {
-            return Some(start + content + position);
+            return Some(content + position);
         }
+        end = Some(content + raw.peek().map_or(text.len(), |(position, _)| *position));
     }
-    None
+    end
 }
 
 fn byte_at(source: &str, (line, column): (usize, usize)) -> Option<usize> {

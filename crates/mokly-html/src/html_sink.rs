@@ -16,6 +16,9 @@ use crate::tree::{self, Element, Node};
 
 impl DriverSink for Arena<'_> {
     fn before_token(&self, token: &Token) {
+        if self.rendered.is_some() {
+            self.token_offset.set(token_offset(token));
+        }
         if let Token::StartTag(tag) = token {
             self.start_tag(&tag.name, tag.span.start);
         }
@@ -41,6 +44,10 @@ impl DriverSink for Arena<'_> {
     fn after_token(&self) {
         self.finish_active_source();
     }
+
+    fn before_eof(&self, offset: usize) {
+        self.token_offset.set(offset);
+    }
 }
 
 impl TreeSink for Arena<'_> {
@@ -55,7 +62,11 @@ impl TreeSink for Arena<'_> {
         self.output()
     }
     fn parse_error(&self, message: Cow<'static, str>) {
-        tracing::trace!(%message, "HTML5 tree repair");
+        if let Some(rendered) = &self.rendered {
+            (rendered.repair)(rendered.location(self.token_offset.get()), &message);
+        } else {
+            tracing::trace!(%message, "HTML5 tree repair");
+        }
     }
     fn get_document(&self) -> Handle {
         Handle::anonymous(0)
@@ -166,6 +177,21 @@ impl TreeSink for Arena<'_> {
     }
     fn is_mathml_annotation_xml_integration_point(&self, handle: &Handle) -> bool {
         self.entries.borrow()[handle.index].integration
+    }
+}
+
+fn token_offset(token: &Token) -> usize {
+    match token {
+        Token::StartTag(tag) => tag.span.start,
+        Token::EndTag(tag) => tag.span.start,
+        Token::String(text) => text
+            .value
+            .iter()
+            .position(|byte| !matches!(byte, b' ' | b'\t' | b'\r' | b'\n' | b'\x0c'))
+            .map_or(text.span.start, |offset| text.source_offset(offset)),
+        Token::Comment(comment) => comment.span.start,
+        Token::Doctype(doctype) => doctype.span.start,
+        Token::Error(error) => error.span.start,
     }
 }
 

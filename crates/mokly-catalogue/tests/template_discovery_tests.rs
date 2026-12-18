@@ -95,6 +95,66 @@ fn saved_slot_syntax_errors_name_the_authored_yaml_delimiter() {
 }
 
 #[test]
+fn a_saved_slot_value_path_error_names_the_authored_attribute() {
+    let error = memory::prepare(&json!({"files": {"specs/panel.component.html": r#"---
+title: Panel
+element: ui-panel
+propSchema: {type: object, additionalProperties: false, properties: {}}
+slots: [children]
+variants:
+  - slug: saved
+    title: Saved
+    props: {}
+    slots:
+      children: |
+        <p mokly-if="$missing">Text</p>
+---
+<slot></slot>"#}}))
+    .unwrap_err();
+    let CatalogueError::Invalid { issues, .. } = error else {
+        panic!("{error:?}");
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].code, Code::HtmlProps);
+    let location = issues[0].location.as_ref().unwrap();
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        ("specs/panel.component.html", 12, 12)
+    );
+}
+
+#[test]
+fn the_end_of_a_saved_slot_names_the_end_of_its_yaml_scalar() {
+    let prepared = memory::prepare(&json!({"files": {"specs/panel.component.html": r#"---
+title: Panel
+element: ui-panel
+propSchema: {type: object, additionalProperties: false, properties: {}}
+slots: [children]
+variants:
+  - slug: saved
+    title: Saved
+    props: {}
+    slots:
+      children: "<plaintext>Ra\u0077"
+---
+<slot></slot>"#}}))
+    .unwrap();
+    let variant = prepared
+        .model
+        .entries
+        .iter()
+        .find(|entry| entry.metadata.path == "panel/saved")
+        .unwrap();
+    let slot = &prepared.slot_fragments["panel/saved"]["children"];
+    assert_eq!(slot.body, "<plaintext>Raw");
+    let location = prepared.saved_slot_location(variant, "children", slot, slot.body.len());
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        ("specs/panel.component.html", 11, 37)
+    );
+}
+
+#[test]
 fn presence_checks_see_static_markup_after_an_unquoted_print() {
     let error = memory::prepare(&json!({"files": {"specs/home.screen.html": concat!(
         "---\ntitle: Home\nprops: {label: Ada}\n---\n",

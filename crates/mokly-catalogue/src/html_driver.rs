@@ -24,6 +24,9 @@ pub trait DriverSink: TreeSink {
 
     /// Runs after the tree builder has read the token.
     fn after_token(&self);
+
+    /// Runs before the tree builder handles end of input.
+    fn before_eof(&self, _offset: usize) {}
 }
 
 /// A consumer of source tokens from the same pass that builds the HTML tree.

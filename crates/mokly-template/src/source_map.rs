@@ -70,9 +70,7 @@ impl SourceMap {
 
     pub(crate) fn expression_range(&self, range: Range<usize>) -> Range<usize> {
         let mut source = self.range(range);
-        if let Some(tag) = self.tag_at(source.start)
-            && source == tag.source
-        {
+        if let Some(tag) = self.tag_at(source.start) {
             source.start = tag.output_start;
         }
         source

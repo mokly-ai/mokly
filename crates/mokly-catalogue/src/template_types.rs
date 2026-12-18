@@ -100,6 +100,13 @@ pub struct RegisteredElement {
 /// Shared HTML and JavaScript element namespace.
 pub type ElementRegistry = BTreeMap<String, RegisteredElement>;
 
+/// Whether a lower-case element name is disallowed in an HTML body of this shape.
+pub fn forbidden_element(name: &[u8], shape: HtmlShape) -> bool {
+    (shape == HtmlShape::Fragment
+        && matches!(name, b"script" | b"html" | b"head" | b"body" | b"base"))
+        || (name.starts_with(b"mokly-") && !matches!(name, b"mokly-ignore" | b"mokly-ignore-scope"))
+}
+
 /// Whether an attribute belongs to an ignore wrapper; ordinary elements keep all attributes.
 pub fn ignore_attribute_allowed(element: &str, attribute: &str) -> bool {
     match element {

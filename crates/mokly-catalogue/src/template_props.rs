@@ -18,17 +18,15 @@ pub(crate) fn issues(
     let mut issues = Vec::new();
     for name in &analysis.free_names {
         if let Some(message) = reference_issue(schema, name) {
-            let location = match name.usage {
-                NameUse::Expression | NameUse::Print => role.template_location(template, name.site),
-                _ => role.location(template, name.site),
-            };
-            issues.push(Issue::new(Code::HtmlProps, message).at(location));
+            issues.push(
+                Issue::new(Code::HtmlProps, message).at(role.compile_location(template, name.site)),
+            );
         }
     }
     for condition in &analysis.invalid_conditions {
         issues.push(
             Issue::new(Code::HtmlProps, condition_message(&condition.value))
-                .at(role.location(template, condition.offset)),
+                .at(role.compile_location(template, condition.offset)),
         );
     }
     issues

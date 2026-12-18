@@ -1,6 +1,6 @@
 //! Parser-owned arena supports HTML5 moves without reference cycles or recursive conversion.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use html5ever::{QualName, local_name, ns};
 use mokly_catalogue::template_render::RenderedBody;
@@ -29,12 +29,34 @@ pub(crate) struct Arena<'a> {
     authored: bool,
     locator: Option<Locator>,
     pub(crate) rendered: Option<RenderedSource<'a>>,
+    pub(crate) token_offset: Cell<usize>,
 }
 
+#[derive(Clone, Copy)]
 pub(crate) struct RenderedSource<'a> {
     pub(crate) body: &'a RenderedBody,
     pub(crate) locate: &'a dyn Fn(usize) -> SourceLocation,
     pub(crate) name: &'a str,
+    pub(crate) repair: &'a dyn Fn(SourceLocation, &str),
+}
+
+impl RenderedSource<'_> {
+    pub(crate) fn location(&self, output: usize) -> SourceLocation {
+        let text = &self.body.text;
+        let output = text.floor_char_boundary(output.min(text.len()));
+        let offset = if output == text.len() {
+            self.body.spans.last().map(|span| {
+                if span.is_raw() {
+                    span.source.end
+                } else {
+                    span.source.start
+                }
+            })
+        } else {
+            self.body.source_offset(output)
+        };
+        (self.locate)(offset.unwrap_or(0))
+    }
 }
 
 struct ActiveSource {
@@ -52,6 +74,7 @@ impl Default for Arena<'_> {
             authored: false,
             locator: None,
             rendered: None,
+            token_offset: Cell::default(),
         }
     }
 }
@@ -105,7 +128,7 @@ impl<'a> Arena<'a> {
     /// Start recording the elements that one start tag creates.
     pub(crate) fn start_tag(&self, name: &[u8], offset: usize) {
         let (source, origin) = if let Some(rendered) = &self.rendered {
-            let source = (rendered.locate)(rendered.body.source_offset(offset).unwrap_or(0));
+            let source = rendered.location(offset);
             (source, format!("{}:{offset}", rendered.name))
         } else if let Some(locator) = &self.locator {
             let source = locator.locate(offset);

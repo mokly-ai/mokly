@@ -206,8 +206,9 @@ slot offset to the location in the original YAML.
 
 The blanked source gives the checks for forbidden and unknown elements,
 reserved names, slots, and viewport values. The template analysis gives free
-names, prop paths, `mokly-if` types, and unused props. Saved slots defer
-forbidden and unknown element checks to composition. Unknown ignore-wrapper attributes warn once per shared
+names, prop paths, `mokly-if` types, and unused props. Composition checks the
+rendered page structure, duplicate attributes, and forbidden elements that
+template code builds. Unknown ignore-wrapper attributes warn once per shared
 body and attribute, and their values are ignored. They do not validate
 logical links or select component slots. Every consumer of authored-HTML
 tokens must call `html_tokens::parse`, which removes these attributes before
@@ -237,8 +238,8 @@ In a chunk that does not align with its source bytes, such as a character
 reference, each decoded byte maps to the first source byte of the chunk. The
 token's own `span` stays html5gum's compatibility span, and token checks
 use it. Template analysis maps expressions to the opening tag in the authored
-body. An `html-template` error also maps a saved slot's opening tag to the
-authored YAML string. Other saved slot checks use the slot field's location.
+body. Syntax and prop diagnostics in a saved slot map to the template tag or
+attribute inside the authored YAML string.
 Composition owns literal attribute coercion, rendered document safety, assets,
 and anchors. `SourcePolicy` classifies root matches, reserved basenames, and
 inventoried inputs in that precedence order, including physical aliases.

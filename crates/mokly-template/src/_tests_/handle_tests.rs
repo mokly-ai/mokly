@@ -102,7 +102,7 @@ fn scoped_paths_read_loop_set_and_macro_values() {
     }
     assert_eq!(
         body.source_offset(attribute(&body, "macro-arg").0),
-        source.find("item({'a-b': 3})")
+        source.find("{{ item({'a-b': 3})")
     );
 }
 

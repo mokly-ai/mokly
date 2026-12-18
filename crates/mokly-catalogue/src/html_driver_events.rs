@@ -32,6 +32,7 @@ pub(crate) struct EventSink<'a, Sink: DriverSink> {
     /// The tree builder that consumes each forwarded token.
     pub(crate) builder: &'a TreeBuilder<Sink::Handle, Sink>,
     offset: usize,
+    end: usize,
     tag: OpenTag,
     /// Tokenizer state selected by the tree builder.
     pub(crate) next_state: Option<State>,
@@ -51,11 +52,18 @@ impl<'a, Sink: DriverSink> EventSink<'a, Sink> {
         Self {
             builder,
             offset,
+            end: source.len(),
             tag: OpenTag::default(),
             next_state: None,
             recorder: Recorder::new(source, offset),
             observer,
         }
+    }
+
+    pub(crate) fn finish(&self) {
+        self.builder.sink.before_eof(self.end);
+        let _ = self.builder.process_token(tokenizer::EOFToken, 1);
+        self.builder.end();
     }
 }
 

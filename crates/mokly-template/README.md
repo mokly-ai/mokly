@@ -54,8 +54,8 @@ nesting cost. This leaves stack space for the caller and permits 21 consecutive
 macro calls on a 2 MiB thread stack in the recursion test.
 
 Output spans refer to byte ranges in the authored body. Literal bytes map
-individually. Output from an expression maps to the expression or the
-attribute it writes. Output from a macro maps to its call site. Template
+individually. Output from an expression maps to its opening template tag or
+the attribute it writes. Output from a macro maps to its call site. Template
 errors expose an authored byte offset when a source position is available.
 Template prints in HTML raw text keep literal slashes. The HTML parser
 keeps character references as text in these elements.

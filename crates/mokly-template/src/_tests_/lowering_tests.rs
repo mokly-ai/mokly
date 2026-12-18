@@ -176,9 +176,9 @@ fn maps_rendered_attributes_macro_calls_and_loop_html_to_the_authored_bytes() {
         spans,
         [
             ("title=\"A &amp; B\"", "title='{{dash-name}}'"),
-            ("<b>X</b>", "label()"),
-            ("a", "word"),
-            ("b", "word"),
+            ("<b>X</b>", "{{ label()"),
+            ("a", "{{ word"),
+            ("b", "{{ word"),
         ]
     );
     for (output, _) in rendered.text.match_indices("<i>") {

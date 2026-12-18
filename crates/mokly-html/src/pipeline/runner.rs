@@ -4,7 +4,9 @@ use mokly_catalogue::html_driver::{TokenObserver, drive, drive_with_observer};
 use mokly_catalogue::html_input::{HtmlInput, HtmlShape};
 use mokly_model::catalogue::SourceLocation;
 
+use crate::error::Result;
 use crate::html_arena::{Arena, RenderedSource};
+use crate::source_checks::SourceChecks;
 use crate::tree::{self, Attribute, Node};
 use crate::{attribute_handles, serialize};
 
@@ -54,11 +56,13 @@ fn run(
 pub(crate) fn rendered(
     shape: HtmlShape,
     source: RenderedSource<'_>,
-    observer: Option<&dyn TokenObserver>,
-) -> Vec<Node> {
+    saved_slot: bool,
+) -> Result<Vec<Node>> {
     let text = &source.body.text;
-    let nodes = drive_arena(text, shape, Arena::rendered(source), observer);
-    repair(nodes, shape, true, None)
+    let checks = SourceChecks::rendered(source.body, shape, saved_slot);
+    let nodes = drive_arena(text, shape, Arena::rendered(source), Some(&checks));
+    checks.validate_rendered(|offset| source.location(offset))?;
+    Ok(repair(nodes, shape, true, None))
 }
 
 fn repair(nodes: Vec<Node>, shape: HtmlShape, authored: bool, path: Option<&str>) -> Vec<Node> {

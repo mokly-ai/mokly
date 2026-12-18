@@ -136,6 +136,9 @@ mod support;
 #[path = "_tests_/template_composition_tests.rs"]
 mod template_composition_tests;
 #[cfg(test)]
+#[path = "_tests_/template_diagnostic_tests.rs"]
+mod template_diagnostic_tests;
+#[cfg(test)]
 #[path = "_tests_/template_instance_tests.rs"]
 mod template_instance_tests;
 #[cfg(test)]

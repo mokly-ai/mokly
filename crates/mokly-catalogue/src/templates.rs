@@ -11,7 +11,7 @@ use mokly_template::engine::Engine;
 use crate::diagnostic::{Code, Issue, Warning};
 use crate::html_tokens::{self, StartTag, Token};
 use crate::template_role::TemplateRole;
-use crate::template_types::{ElementRegistry, Template};
+use crate::template_types::{ElementRegistry, Template, forbidden_element};
 use crate::{template_compile, template_props};
 
 #[derive(Default)]
@@ -87,7 +87,6 @@ fn validate_markup(
         stack: Vec::new(),
         result: Validation::default(),
     };
-    let mut document_tags = [0, 0, 0];
     let mut warned_attributes = BTreeSet::new();
     for parsed in template_compile::presence_tokens(template, blanked, markup) {
         match parsed.token {
@@ -101,11 +100,6 @@ fn validate_markup(
                         subject: role.warning_subject(),
                         message: html_tokens::ignore_warning_message(&attribute, &tag.name),
                     });
-                }
-                for (i, name) in ["html", "head", "body"].iter().enumerate() {
-                    if tag.name.as_slice() == name.as_bytes() {
-                        document_tags[i] += 1;
-                    }
                 }
                 checker.start(tag);
             }
@@ -129,21 +123,6 @@ fn validate_markup(
             }
             _ => {}
         }
-    }
-    if template.page
-        && (!blanked
-            .trim_start()
-            .to_ascii_lowercase()
-            .starts_with("<!doctype html>")
-            || document_tags != [1, 1, 1])
-    {
-        checker.fail(
-            Code::HtmlElement,
-            fixed!(
-                "page must start with <!doctype html> and contain one html, head and body element"
-            ),
-            0,
-        );
     }
     checker.result
 }
@@ -190,10 +169,7 @@ impl Checker<'_> {
         let component = literal.then(|| self.registry.get(&name)).flatten();
         if literal
             && self.role.check_elements()
-            && ((!self.template.page
-                && matches!(name.as_str(), "script" | "html" | "head" | "body" | "base"))
-                || (name.starts_with("mokly-")
-                    && !matches!(name.as_str(), "mokly-ignore" | "mokly-ignore-scope")))
+            && forbidden_element(&tag.name, self.template.html().shape())
         {
             self.fail(
                 Code::HtmlElement,

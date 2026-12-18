@@ -29,6 +29,11 @@ pub struct OutputSpan {
 }
 
 impl OutputSpan {
+    /// Whether the output consists of literal bytes copied from the body.
+    pub fn is_raw(&self) -> bool {
+        self.kind == SpanKind::Raw
+    }
+
     pub(crate) fn from_minijinja(span: &minijinja::OutputSpan, map: &SourceMap) -> Self {
         let (kind, source) = match span.kind() {
             OutputSpanKind::Raw => (SpanKind::Raw, map.range(span.source_range())),
