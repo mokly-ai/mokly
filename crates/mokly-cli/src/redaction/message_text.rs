@@ -18,11 +18,13 @@ impl Message {
     /// writes. Each fixed part becomes fixed copy, with
     /// [`Message::line_feed`] for each of its line feeds. Each input part
     /// becomes input with the line feeds of the layout, as
-    /// [`Message::input_with`] adds it.
+    /// [`Message::input_with`] adds it. Each escaped value becomes input that
+    /// prints in its escaped form in each layout.
     pub fn text_with(self, text: &MessageText, feeds: LineFeeds) -> Self {
         text.parts().iter().fold(self, |message, part| match part {
             MessagePart::Fixed(words) => message.fixed_with(*words, feeds),
             MessagePart::Input(value) => message.input_with(value, feeds),
+            MessagePart::Escaped(input) => message.escaped_input(input.value(), input.escape()),
         })
     }
 

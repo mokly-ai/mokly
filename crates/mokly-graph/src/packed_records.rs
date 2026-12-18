@@ -59,16 +59,15 @@ pub(crate) fn warning_bytes(warnings: &[Warning]) -> usize {
             .sum::<usize>()
 }
 
-/// Account for the blocks of one message. Its part list and each of its input
-/// values is a separate allocation, so each one rounds to its own block.
+/// Account for the blocks of one message. Its part list and each heap
+/// allocation of its parts is a separate allocation, so each one rounds to its
+/// own block.
 fn message_bytes(message: &MessageText) -> usize {
     block_bytes(message.part_list_bytes())
         + message
             .parts()
             .iter()
-            .map(|part| match part {
-                MessagePart::Fixed(_) => 0,
-                MessagePart::Input(value) => block_bytes(value.capacity()),
-            })
+            .flat_map(MessagePart::allocations)
+            .map(block_bytes)
             .sum::<usize>()
 }

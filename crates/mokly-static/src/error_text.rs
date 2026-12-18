@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
@@ -70,11 +71,11 @@ impl Error {
                 fixed!(". Build again."),
             ),
             Self::Cancelled => MessageText::from(BUILD_CANCELLED),
-            Self::Portable { path } => around(
-                fixed!("The output path "),
-                quoted(path),
-                fixed!(" is not portable. Rename that file or folder, then build again."),
-            ),
+            Self::Portable { path } => MessageText::from(fixed!("The output path \""))
+                .escaped_input(path, Escape::Json)
+                .fixed(fixed!(
+                    "\" is not portable. Rename that file or folder, then build again."
+                )),
             Self::Collision { path, other } => {
                 around(fixed!("Output paths collide: "), path, fixed!(" and "))
                     .input(other)
@@ -217,25 +218,4 @@ impl fmt::Display for InternalError {
 /// Mokly's words before and after one value.
 fn around(before: Fixed, value: impl fmt::Display, after: Fixed) -> MessageText {
     MessageText::from(before).input(value).fixed(after)
-}
-
-/// The path as a JSON string: in quotes, with each quote, backslash, and
-/// control character escaped.
-fn quoted(value: &str) -> String {
-    let mut output = String::from("\"");
-    for character in value.chars() {
-        match character {
-            '"' => output.push_str("\\\""),
-            '\\' => output.push_str("\\\\"),
-            '\n' => output.push_str("\\n"),
-            '\r' => output.push_str("\\r"),
-            '\t' => output.push_str("\\t"),
-            '\u{8}' => output.push_str("\\b"),
-            '\u{c}' => output.push_str("\\f"),
-            value if value.is_control() => output.push_str(&format!("\\u{:04x}", u32::from(value))),
-            value => output.push(value),
-        }
-    }
-    output.push('"');
-    output
 }

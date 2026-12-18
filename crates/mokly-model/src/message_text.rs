@@ -4,11 +4,14 @@
 //! Each fixed word is a [`Fixed`]: a string literal that only the
 //! [`fixed!`](crate::fixed!) macro builds. A reader that hides secrets, such
 //! as the redactor of the CLI, hides them only in the input values, so a
-//! short secret never changes Mokly's own words.
+//! short secret never changes Mokly's own words. An input value that prints
+//! escaped stays raw in its part, so the reader matches the value itself.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Display;
 
+use crate::escaped_input::{Escape, EscapedInput};
 use crate::fixed::Fixed;
 
 /// One part of a [`MessageText`].
@@ -21,6 +24,12 @@ pub enum MessagePart {
     /// A value from outside Mokly's source code, such as an authored name, a
     /// path, or the text of a parser or of the system.
     Input(String),
+    /// A value from outside Mokly's source code, like
+    /// [`MessagePart::Input`], that prints in an escaped form, such as the
+    /// body of a JSON string. The part holds the raw value, so a reader that
+    /// hides secrets matches the value itself and escapes it only when it
+    /// writes it. The box keeps each part as small as a plain input part.
+    Escaped(Box<EscapedInput>),
 }
 
 /// The text of one diagnostic or error, as fixed parts and input parts in
@@ -35,12 +44,36 @@ pub struct MessageText {
 }
 
 impl MessagePart {
-    /// Return the text of the part.
+    /// Return the text of the part before any escape: the words of a fixed
+    /// part, or the raw value of an input part. A reader that hides secrets
+    /// matches this text.
     pub fn text(&self) -> &str {
         match self {
             Self::Fixed(text) => text.as_str(),
             Self::Input(text) => text,
+            Self::Escaped(input) => input.value(),
         }
+    }
+
+    /// Return the text that the part prints: its text, with an escaped value
+    /// in its escaped form.
+    pub fn printed(&self) -> Cow<'_, str> {
+        match self {
+            Self::Escaped(input) => Cow::Owned(input.printed()),
+            part => Cow::Borrowed(part.text()),
+        }
+    }
+
+    /// Return the size in bytes of each heap allocation of the part: none for
+    /// a fixed part, the capacity of an input value, and the box and the
+    /// capacity of an escaped value.
+    pub fn allocations(&self) -> impl Iterator<Item = usize> {
+        let (boxed, value) = match self {
+            Self::Fixed(_) => (None, None),
+            Self::Input(value) => (None, Some(value.capacity())),
+            Self::Escaped(input) => (Some(size_of::<EscapedInput>()), Some(input.capacity())),
+        };
+        boxed.into_iter().chain(value)
     }
 }
 
@@ -63,6 +96,13 @@ impl MessageText {
         self
     }
 
+    /// Add a value from outside Mokly's source code that prints in an
+    /// escaped form, as [`MessageText::push_escaped_input`] does.
+    pub fn escaped_input(mut self, value: impl Display, escape: Escape) -> Self {
+        self.push_escaped_input(value, escape);
+        self
+    }
+
     /// Add the parts of another text after the parts of this one.
     pub fn append(mut self, other: MessageText) -> Self {
         self.parts.extend(other.parts);
@@ -82,29 +122,31 @@ impl MessageText {
         self.parts.push(MessagePart::Input(value.to_string()));
     }
 
+    /// Add a value from outside Mokly's source code, formatted at once, that
+    /// prints in an escaped form. A reader that hides secrets matches the raw
+    /// value and escapes it only when it writes it.
+    pub fn push_escaped_input(&mut self, value: impl Display, escape: Escape) {
+        let input = EscapedInput::new(value, escape);
+        self.parts.push(MessagePart::Escaped(Box::new(input)));
+    }
+
     /// Return the parts in order.
     pub fn parts(&self) -> &[MessagePart] {
         &self.parts
     }
 
-    /// Return the texts of the parts, joined in order.
+    /// Return the printed texts of the parts, joined in order: each escaped
+    /// value in its escaped form.
     pub fn joined(&self) -> String {
-        self.parts.iter().map(MessagePart::text).collect()
+        self.parts.iter().map(MessagePart::printed).collect()
     }
 
     /// Estimate the heap memory that the text holds in bytes: the capacity of
-    /// the part list and the capacity of each input value. A fixed part holds
+    /// the part list and each heap allocation of its parts. A fixed part holds
     /// no heap memory.
     pub fn heap_bytes(&self) -> usize {
-        let inputs: usize = self
-            .parts
-            .iter()
-            .map(|part| match part {
-                MessagePart::Fixed(_) => 0,
-                MessagePart::Input(value) => value.capacity(),
-            })
-            .sum();
-        self.part_list_bytes() + inputs
+        let parts: usize = self.parts.iter().flat_map(MessagePart::allocations).sum();
+        self.part_list_bytes() + parts
     }
 
     /// Return the heap memory of the part list in bytes: its capacity times
@@ -113,9 +155,19 @@ impl MessageText {
         self.parts.capacity() * size_of::<MessagePart>()
     }
 
-    /// Return the bytes of the joined text in order, without joining them.
+    /// Return the bytes of the joined text in order, without joining the
+    /// parts. Only an escaped value builds its printed text.
     fn bytes(&self) -> impl Iterator<Item = u8> {
-        self.parts.iter().flat_map(|part| part.text().bytes())
+        self.parts.iter().flat_map(|part| {
+            let (borrowed, owned) = match part.printed() {
+                Cow::Borrowed(text) => (Some(text.bytes()), None),
+                Cow::Owned(text) => (None, Some(text.into_bytes())),
+            };
+            borrowed
+                .into_iter()
+                .flatten()
+                .chain(owned.into_iter().flatten())
+        })
     }
 }
 

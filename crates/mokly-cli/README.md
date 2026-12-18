@@ -819,7 +819,8 @@ changed.
   line feeds, and each input part as input. `Redactor::redact` hides each secret occurrence that overlaps an
   input part, in one pass over the original text, escapes the control
   characters of input and each line feed that `Message::line_feed` adds to
-  a line of the one-line layout, and returns `SafeText`. `SafeText` is the only text
+  a line of the one-line layout, writes each escaped value of another Mokly
+  crate in its own form after the match, and returns `SafeText`. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
   methods, such as the display width bound `SafeText::bounded`, only removes
   text or adds fixed, computed, or safe text. The redactor collects the

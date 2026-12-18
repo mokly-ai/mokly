@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use mokly_git::identity::RepoPath;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::ModuleResolution;
@@ -69,7 +70,9 @@ impl Warning {
     /// Mokly's words, and the paths as input.
     pub fn message(&self) -> MessageText {
         let location = match &self.lockfile {
-            Some(path) => MessageText::from(fixed!(" at ")).input(quoted(path.as_str())),
+            Some(path) => MessageText::from(fixed!(" at \""))
+                .escaped_input(path.as_str(), Escape::QuotesAndControls)
+                .fixed(fixed!("\"")),
             None => MessageText::new(),
         };
         let reason = match &self.reason {
@@ -85,18 +88,18 @@ impl Warning {
             Fallback::UnmappedDirectory(directory) => {
                 return MessageText::from(fixed!("base dependency lookup"))
                     .append(location)
-                    .fixed(fixed!(" cannot preserve "))
-                    .input(quoted(directory))
+                    .fixed(fixed!(" cannot preserve \""))
+                    .escaped_input(directory, Escape::QuotesAndControls)
                     .fixed(fixed!(
-                        "; using working-tree dependencies (configure moduleResolution.packageRoots)"
+                        "\"; using working-tree dependencies (configure moduleResolution.packageRoots)"
                     ));
             }
             Fallback::MissingDirectory(directory) => {
                 return MessageText::from(fixed!("base dependencies"))
                     .append(location)
-                    .fixed(fixed!(" lack "))
-                    .input(quoted(directory))
-                    .fixed(fixed!("; using working-tree dependencies"));
+                    .fixed(fixed!(" lack \""))
+                    .escaped_input(directory, Escape::QuotesAndControls)
+                    .fixed(fixed!("\"; using working-tree dependencies"));
             }
         };
         MessageText::from(fixed!("base dependencies"))
@@ -146,20 +149,4 @@ pub struct Resolved {
     /// Real repository roots whose non-node_modules files map into this side's sources.
     /// Includes the working root and the tier-two source copy when present.
     pub repository_roots: Vec<PathBuf>,
-}
-
-fn quoted(value: &str) -> String {
-    let mut output = String::from("\"");
-    for character in value.chars() {
-        match character {
-            character if character.is_control() => {
-                output.push_str(&format!("\\u{:04x}", u32::from(character)))
-            }
-            '\\' => output.push_str("\\\\"),
-            '"' => output.push_str("\\\""),
-            character => output.push(character),
-        }
-    }
-    output.push('"');
-    output
 }

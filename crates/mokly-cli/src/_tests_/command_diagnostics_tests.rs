@@ -45,3 +45,16 @@ fn combined_failures_keep_each_original_cause_on_its_own_line() {
         "Diagnostic causes:\n  Render shutdown failed\n  build cancelled\n  Build or reinstall the matching @mokly/viewer package.\n"
     );
 }
+
+#[test]
+fn retained_recovery_path_hides_a_secret_with_a_control_character() {
+    let error = BuildError::Cleanup {
+        primary: Box::new(BuildError::Cancelled),
+        cleanup: Box::new(mokly_static::error::Error::Cancelled),
+        path: "/kept/to\tken".into(),
+    };
+    assert_eq!(
+        causes(&error, &Redactor::collect(&[], Some("to\tken"))),
+        "Diagnostic causes:\n  Output cleanup failed; retained recovery path /kept/[redacted]\n  build cancelled\n  build cancelled\n"
+    );
+}
