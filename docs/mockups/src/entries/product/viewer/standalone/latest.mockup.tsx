@@ -5,7 +5,7 @@ import { ViewerStandaloneLatestScreen } from "../../../../screens/product/viewer
 export default defineScreen({
   title: "Standalone · View latest",
   description:
-    "Standalone — a newer publication has arrived on this branch. The reader keeps the one they are reading and the chrome offers the way to the new one; nothing moves on its own.",
+    "Standalone at a publication address — a newer publication has arrived on its branch. The reader keeps the one they are reading and the chrome offers the way to the new one; nothing moves on its own.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",

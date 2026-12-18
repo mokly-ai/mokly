@@ -32,11 +32,9 @@ bar a link that follows its branch or pull request; a publication address pins
 one publication. A short address resolves when the reader opens it, reloads it
 or comes back to it with Back or Forward from another path or reference, so
 each of these can show a newer ready publication. Refreshing a publication
-address never changes its publication. While the stage shows a ready
-publication of the short address's reference, a later resolution of that
-reference on the same page, such as one after a plan change, keeps the shown
-publication. Only [View latest](#panels-settings-and-history) moves the reader
-to the newer one.
+address never changes its publication. A short address that resolves again on
+the same page, such as after a plan change, shows its wait and then its answer,
+as when the reader opens it. An older answer never replaces a newer one.
 
 Without a ready target a short address shows the reference's build, its
 failed newest publication or the publishing card, as
@@ -188,21 +186,24 @@ create one history entry per keystroke. Opening and closing cloud overlays does
 not reset package state. Settings query writes carry every selection key
 unchanged, and a resolution writes no key.
 
-On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. While the stage shows a
-publication, a visible tab asks for a newer ready publication of its reference
-at once, then every sixty seconds, and again when the tab becomes visible; a
-hidden tab does not ask. A pull request alias asks its pull request. Any other
-address asks the branch of the shown publication. Never move a reader to a new
-head without that offer.
+While the stage shows a publication, a visible tab asks for a newer ready
+publication of its reference at once, then every sixty seconds, and again when
+the tab becomes visible; a hidden tab does not ask. A pull request alias asks
+its pull request. Any other address asks the branch of the shown publication.
 
-View latest on a publication address opens the newer publication's address as
-a new history entry. On a short address, View latest shows the newer
-publication in place: the path stays and no history entry is added. It removes
-`catalogueSnapshot` from the address with a replacement, because a snapshot
-names a record of one publication, and every other key stays. An agent branch
-alias follows [Viewer chrome: live stage](./viewer-chrome-live-stage.md)
-instead.
+On a short address other than an agent branch alias, when a check finds a newer
+ready publication, the stage keeps the shown publication while the app reads
+the newer one, and then shows it in place in one step. A failed read keeps the
+shown publication without a message, and the next check tries again. The change
+replaces the address without `catalogueSnapshot`, keeps every other query key
+as written and adds no history entry. Reason: a newer publication can compare
+against another base commit and so lack the removed record that the snapshot
+names. Decision: a short address follows its reference rather than offering
+View latest, because its reader asked for the newest one.
+
+On a publication address, keep the current publication and complete selection
+mounted and offer **View latest**, which opens the newer publication's address
+as a new history entry. The app never moves it to a new head without that offer.
 
 ## Sharing
 

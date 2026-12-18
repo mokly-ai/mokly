@@ -145,10 +145,10 @@ failed publication; a failed attempt over an earlier ready publication opens
 that publication instead, because a catalogue the reader can read beats an old
 failure.
 
-When a newer publication arrives on the reference the reader is inside, the
-chrome offers View latest beside the publication it is already showing and
-moves nobody; `product/viewer/standalone/latest` draws that offer as a screen beside
-`product/viewer/standalone`.
+When the reader is at a publication address and a newer publication arrives on
+its branch, the chrome offers View latest beside the publication it is already
+showing and moves nobody; `product/viewer/standalone/latest` draws that offer as
+a screen beside `product/viewer/standalone`.
 
 A ready publication is still behind its own host's credential, so the stage has
 three more cards before a catalogue mounts: the exchange in flight, the refusal

@@ -210,9 +210,11 @@ export function viewerHref(
 
 /**
  * The viewer's keys that a start carries to the new branch's address: the
- * screen, the view, the viewport, the scheme, the search and the tags. A
- * removed record's snapshot belongs to the publication that it came from, and
- * the reference, the panel and the settings are the old address's own.
+ * screen, the view, the viewport, the scheme, the search and the tags. The new
+ * branch's stage can compare against a different base commit and lack the
+ * removed record a snapshot names. The package shows its unavailable state in
+ * place of the viewer when that record is missing. The reference, panel and
+ * settings are specific to the source address.
  */
 const startedKeys = new Set([
   "view",

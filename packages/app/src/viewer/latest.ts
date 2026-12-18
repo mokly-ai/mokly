@@ -1,17 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { readReferenceRow } from "../data/publications";
+import type { Publication } from "../api/types";
+import { getPublication, readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
+import { createRequestSequence } from "../data/request-sequence";
 
-import type { ViewerEntry } from "./entry";
-
-/**
- * How often the viewer asks whether this reference has published again, after
- * the first ask when the publication shows. One minute is often enough that a
- * reviewer watching a branch sees the offer without refreshing, and rare
- * enough that an open tab is not a load on the API. The tab is asked only
- * while it is visible, so a backgrounded reader costs nothing at all.
- */
+/** The interval between checks for a newer publication in a visible tab. */
 export const latestPollIntervalMs = 60_000;
 
 function visible(): boolean {
@@ -19,7 +13,7 @@ function visible(): boolean {
   return document.visibilityState === "visible";
 }
 
-/** Read the latest offer without changing the publication the reader opened. */
+/** Read the reference's newer ready publication ID, when it has one. */
 export async function readLatestPublication(
   projectId: string,
   ref: PublicationRef,
@@ -31,10 +25,9 @@ export async function readLatestPublication(
 }
 
 /**
- * The newest ready publication on the reference the reader is inside, when it
- * is not the one they are reading. The reader is never moved: this only decides
- * whether the chrome offers the way there, because taking a reader off the
- * publication they are studying loses their place in it.
+ * Check for a newer ready publication. A short address receives the full
+ * publication through `onNewer`. A publication address gets its ID for the
+ * View latest action. Only the newest check can apply its answer.
  *
  * The reference is passed as the two values that identify it rather than as an
  * object, so a caller rebuilding that object on every render cannot restart the
@@ -46,9 +39,16 @@ export function useLatestPublication(input: {
   branch?: string;
   pullRequest?: number;
   enabled: boolean;
+  onNewer?: (publication: Publication) => void;
 }): string | undefined {
   const [latest, setLatest] = useState<string | undefined>(undefined);
-  const { projectId, currentId, branch, pullRequest, enabled } = input;
+  const { projectId, currentId, branch, pullRequest, enabled, onNewer } = input;
+  const deliver = useRef(onNewer);
+  const readsPublication = onNewer !== undefined;
+
+  useEffect(() => {
+    deliver.current = onNewer;
+  }, [onNewer]);
 
   useEffect(() => {
     setLatest(undefined);
@@ -62,54 +62,33 @@ export function useLatestPublication(input: {
           ? { kind: "branch", name: branch }
           : undefined;
     if (!enabled || currentId === undefined || ref === undefined) return;
-    let live = true;
-    const ask = () => {
+    const checks = createRequestSequence();
+    const ask = async () => {
       if (!visible()) return;
-      readLatestPublication(projectId, ref, currentId)
-        .then((publicationId) => {
-          if (live) setLatest(publicationId);
-        })
-        .catch(() => undefined);
+      const mayAnswer = checks.next();
+      try {
+        const id = await readLatestPublication(projectId, ref, currentId);
+        if (!mayAnswer()) return;
+        if (!readsPublication) {
+          setLatest(id);
+          return;
+        }
+        if (id === undefined) return;
+        const publication = await getPublication(projectId, id);
+        if (mayAnswer()) deliver.current?.(publication);
+      } catch {
+        // A failed read keeps the current result for the next check.
+      }
     };
-    ask();
+    void ask();
     const timer = setInterval(ask, latestPollIntervalMs);
-    const wake = () => ask();
-    document.addEventListener("visibilitychange", wake);
+    document.addEventListener("visibilitychange", ask);
     return () => {
-      live = false;
+      checks.invalidate();
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", wake);
+      document.removeEventListener("visibilitychange", ask);
     };
-  }, [projectId, currentId, branch, pullRequest, enabled]);
+  }, [projectId, currentId, branch, pullRequest, enabled, readsPublication]);
 
   return latest;
-}
-
-/**
- * What View latest does while a newer publication of the reader's reference
- * has arrived: `show` that publication. A pull request's address polls its
- * pull request, and any other address the branch that produced the
- * publication.
- */
-export function useViewLatest(
-  projectId: string,
-  entry: ViewerEntry,
-  publicationRef: PublicationRef | undefined,
-  show: (publicationId: string) => void,
-): (() => void) | undefined {
-  const publication =
-    entry.kind === "publication" ? entry.publication : undefined;
-  const pullRequest =
-    publicationRef?.kind === "pull-request" ? publicationRef.number : undefined;
-  const latest = useLatestPublication({
-    projectId,
-    currentId: publication?.id,
-    branch:
-      pullRequest === undefined
-        ? (publication?.branch ?? undefined)
-        : undefined,
-    pullRequest,
-    enabled: entry.kind === "publication",
-  });
-  return latest ? () => show(latest) : undefined;
 }

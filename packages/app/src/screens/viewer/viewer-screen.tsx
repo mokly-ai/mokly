@@ -76,7 +76,7 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const configuration = useConfiguration();
-  const { entry, reload, onLatest, showPublication } = useViewerEntry(
+  const { entry, reload, onLatest, showNewer } = useViewerEntry(
     {
       projectId: project.id,
       publicationId,
@@ -105,7 +105,7 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { go, openPanel, closePanel, removeSnapshot } = usePanelAddress({
+  const { go, openPanel, closePanel } = usePanelAddress({
     pathname,
     search,
     defaults,
@@ -122,8 +122,8 @@ export function ViewerScreen({
     entry,
     publicationRef,
     agentLatest: onLatest,
-    showPublication,
-    removeSnapshot,
+    fixed: publicationId !== undefined,
+    showNewer,
     follow,
   });
 

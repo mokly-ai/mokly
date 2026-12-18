@@ -15,11 +15,23 @@ import {
 
 import { branchRow } from "./build-fixtures";
 
+function branchPage(latestPublicationId: string): Response {
+  return Response.json({
+    items: [branchRow("main", { latestPublicationId })],
+    nextCursor: null,
+  });
+}
+
 /**
  * Mount the poll of branch `main`, shown at p1, in a tab whose visibility
  * the test sets, and count the reads of the branch list.
  */
-async function mountPoll(t: TestContext, visible: boolean) {
+async function mountPoll(
+  t: TestContext,
+  visible: boolean,
+  answer: (ask: number) => Response | Promise<Response> = () =>
+    branchPage("p2"),
+) {
   let shown = visible;
   t.mock.getter(document, "visibilityState", () =>
     shown ? "visible" : "hidden",
@@ -30,10 +42,7 @@ async function mountPoll(t: TestContext, visible: boolean) {
     onRequest({ schemaPath }) {
       assert.equal(schemaPath, "/v1/projects/{projectId}/branches");
       reads.count += 1;
-      return Response.json({
-        items: [branchRow("main", { latestPublicationId: "p2" })],
-        nextCursor: null,
-      });
+      return answer(reads.count);
     },
   };
   api.use(http);
@@ -82,4 +91,20 @@ test("a hidden tab asks nothing until it shows", async (t) => {
   await poll.showTab();
   assert.equal(poll.reads.count, 1);
   assert.equal(poll.hook.result.current, "p2");
+});
+
+test("a late answer from an earlier ask keeps the later View latest offer", async (t) => {
+  const first = Promise.withResolvers<Response>();
+  const poll = await mountPoll(t, true, (ask) =>
+    ask === 1 ? first.promise : branchPage("p3"),
+  );
+  assert.equal(poll.reads.count, 1);
+  assert.equal(poll.hook.result.current, undefined);
+
+  await poll.tick(60_000);
+  assert.equal(poll.reads.count, 2);
+  assert.equal(poll.hook.result.current, "p3");
+
+  await act(async () => first.resolve(branchPage("p2")));
+  assert.equal(poll.hook.result.current, "p3");
 });

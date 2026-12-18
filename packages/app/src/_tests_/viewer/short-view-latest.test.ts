@@ -8,8 +8,10 @@ import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { act, fireEvent, render } from "@testing-library/react";
 import type { DetachedWindowAPI } from "happy-dom";
+import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
+import { api } from "../../api/client";
 import type { Publication } from "../../api/types";
 import { ConfigurationProvider } from "../../data/configuration-provider";
 import {
@@ -151,7 +153,23 @@ function projectOf(projectId: string) {
   return { ...building, id: projectId, visibility: "public" } as const;
 }
 
-test("View latest on a branch address shows the new publication in place and drops only the snapshot", async (t) => {
+test("a branch address shows the new publication in place and drops only the snapshot", async (t) => {
+  const read = Promise.withResolvers<Response>();
+  let publicationReads = 0;
+  const http: Middleware = {
+    onRequest({ schemaPath, params }) {
+      if (
+        schemaPath ===
+          "/v1/projects/{projectId}/publications/{publicationId}" &&
+        params.path?.publicationId === "p2"
+      ) {
+        publicationReads += 1;
+        return read.promise;
+      }
+    },
+  };
+  api.use(http);
+  t.after(() => api.eject(http));
   const app = referenceEntryFixture(t);
   const project = projectOf(app.projectId);
   const ref = { kind: "branch", name: "main" } as const;
@@ -182,21 +200,42 @@ test("View latest on a branch address shows the new publication in place and dro
   assert.equal(pill(first), 1);
   assert.deepEqual(viewer.indexes, [first.catalogueUrl]);
   assert.equal(window.location.search, search);
+  const latestButtons = () =>
+    viewer.view.queryAllByRole("button", { name: "View latest" }).length;
+  assert.equal(latestButtons(), 0);
 
   const latest = app.publish("p2", ref);
-  await app.tick(latestPollIntervalMs);
   const entries = window.history.length;
-  await viewer.viewLatest();
+  const push = t.mock.method(window.history, "pushState");
+  await app.tick(60_000);
+  assert.equal(publicationReads, 1);
+  assert.equal(latestButtons(), 0);
+  assert.equal(pill(first), 1);
+  assert.deepEqual(viewer.indexes, [first.catalogueUrl]);
+  assert.equal(window.location.search, search);
+
+  await act(async () => {
+    const selected = search.replace("viewport=both", "viewport=desktop");
+    // The browser address changes before the viewer receives the new selection.
+    History.prototype.replaceState.call(
+      window.history,
+      window.history.state,
+      "",
+      pathname + selected,
+    );
+    read.resolve(Response.json(latest));
+  });
 
   assert.equal(pill(latest), 1);
   assert.equal(pill(first), 0);
   assert.deepEqual(viewer.indexes, [first.catalogueUrl, latest.catalogueUrl]);
+  assert.equal(latestButtons(), 0);
   assert.deepEqual(seen.pushed, []);
+  assert.equal(push.mock.callCount(), 0);
   assert.equal(window.location.pathname, pathname);
   assert.equal(
     window.location.search,
-    "?branch=main&catalogueScreen=product/browse/home/retired" +
-      "&viewport=both&from=one%20two&scheme=light",
+    "?branch=main&catalogueScreen=product/browse/home/retired&viewport=desktop&from=one%20two&scheme=light",
   );
   assert.equal(window.history.length, entries);
 });
@@ -218,13 +257,12 @@ test("a pull request address polls its pull request, not its branch", async (t) 
   assert.equal(viewer.origin(), first.catalogueUrl);
 
   const latest = app.publish("p2", ref);
-  await app.tick(latestPollIntervalMs);
-  await viewer.viewLatest();
+  await app.tick(60_000);
 
   assert.equal(viewer.origin(), latest.catalogueUrl);
   assert.equal(window.location.pathname, pathname);
-  // The entry's read, the poll's ask when P1 shows and a minute later, the
-  // read of P2, and the poll's ask when P2 shows: never the branch list.
+  // The entry's read, the checks when P1 shows and one minute later, the
+  // read of P2, and the check when P2 shows all use the pull request.
   assert.deepEqual(app.reads, [
     "pull-requests",
     "publication:p1",

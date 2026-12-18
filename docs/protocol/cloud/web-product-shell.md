@@ -65,17 +65,17 @@ application's own rather than a borrowed one.
 
 What each surface costs the history stack:
 
-| Action                                                                  | Operation                                      |
-| ----------------------------------------------------------------------- | ---------------------------------------------- |
-| Open a viewer panel, or open the settings dialog                        | push one entry                                 |
-| Close an overlay the application opened                                 | undo that entry (`back()`)                     |
-| Go back from a compact Billing route to the page that it replaced       | undo that entry (`back()`)                     |
-| Switch pane, correct a value, change the selection, move between panels | replace                                        |
-| Clear the Checkout return parameter from the billing pane's address     | replace                                        |
-| Return a compact Checkout landing to the page the tab recorded          | replace                                        |
-| Resolve a reference alias or the project's own address                  | none                                           |
-| View latest on a reference alias or the project's own address           | none, or replace to remove `catalogueSnapshot` |
-| Open another publication, reference or project                          | router navigation                              |
+| Action                                                                     | Operation                                      |
+| -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Open a viewer panel, or open the settings dialog                           | push one entry                                 |
+| Close an overlay the application opened                                    | undo that entry (`back()`)                     |
+| Go back from a compact Billing route to the page that it replaced          | undo that entry (`back()`)                     |
+| Switch pane, correct a value, change the selection, move between panels    | replace                                        |
+| Clear the Checkout return parameter from the billing pane's address        | replace                                        |
+| Return a compact Checkout landing to the page the tab recorded             | replace                                        |
+| Resolve a reference alias or the project's own address                     | none                                           |
+| Show a newer publication on a reference alias or the project's own address | none, or replace to remove `catalogueSnapshot` |
+| Open another publication, reference or project                             | router navigation                              |
 
 Closing an overlay undoes the entry rather than writing another over it, so
 the stack stays exactly as deep as the reader's own steps made it and one press

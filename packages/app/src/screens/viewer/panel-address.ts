@@ -1,19 +1,37 @@
 import { useCallback } from "react";
 
-import { undoAddress, writeAddress } from "../../navigation/address";
+import {
+  currentPathname,
+  currentSearch,
+  undoAddress,
+  writeAddress,
+} from "../../navigation/address";
 import { removeQueryKeys } from "../../navigation/query";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
-/** The key of a removed record's snapshot, which names one publication. */
 const snapshotKeys: ReadonlySet<string> = new Set(["catalogueSnapshot"]);
 
 /**
+ * A newer publication can compare against a different base commit and lack
+ * the removed record the snapshot names. The package shows its unavailable
+ * state in place of the viewer when that record is missing. The replacement
+ * removes the snapshot pairs and keeps all other pairs as written.
+ */
+export function removeSnapshot(): void {
+  const search = currentSearch();
+  const query = search.startsWith("?") ? search.slice(1) : search;
+  const kept = removeQueryKeys(query, snapshotKeys);
+  if (kept === query) return;
+  const pathname = currentPathname();
+  writeAddress(kept.length > 0 ? `${pathname}?${kept}` : pathname, true);
+}
+
+/**
  * The viewer's writes of its own address: a change of the selection or of
- * the open panel, the opening of a panel and its close, and the removal of a
- * snapshot when the page shows another publication in place.
+ * the open panel, the opening of a panel and its close.
  */
 export function usePanelAddress(input: {
   pathname: string;
@@ -54,14 +72,5 @@ export function usePanelAddress(input: {
     if (undoAddress()) return;
     go({ selection }, false);
   }, [go, selection]);
-  // A removed record's snapshot belongs to the publication that the reader
-  // leaves, so only its pair goes. Every other pair stays as the reader wrote
-  // it, and the replacement adds no history entry.
-  const removeSnapshot = useCallback(() => {
-    const query = search.startsWith("?") ? search.slice(1) : search;
-    const kept = removeQueryKeys(query, snapshotKeys);
-    if (kept === query) return;
-    writeAddress(kept.length > 0 ? `${pathname}?${kept}` : pathname, true);
-  }, [pathname, search]);
-  return { go, openPanel, closePanel, removeSnapshot };
+  return { go, openPanel, closePanel };
 }
