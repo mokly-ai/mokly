@@ -6,13 +6,15 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
+use mokly_template::engine::Engine;
 
-use crate::diagnostic::{Code, Issue, Warning, json_quoted};
-use crate::html_tokens::{self, Spanned, StartTag, Token};
-use crate::references::{boolean, reference, substitutions, use_reference};
+use crate::diagnostic::{Code, Issue, Warning};
+use crate::html_tokens::{self, StartTag, Token};
 use crate::template_role::TemplateRole;
 use crate::template_types::{ElementRegistry, Template};
+use crate::{template_compile, template_props};
 
+#[derive(Default)]
 pub(crate) struct Validation {
     pub(crate) issues: Vec<Issue>,
     pub(crate) warnings: Vec<Warning>,
@@ -24,29 +26,70 @@ pub(crate) struct Validation {
 mod template_offset_tests;
 
 pub(crate) fn validate(
+    engine: &mut Engine,
+    name: &str,
     template: &Template,
     schema: &PropSchema,
     role: TemplateRole<'_>,
     registry: &ElementRegistry,
     failed: &BTreeSet<String>,
 ) -> Validation {
+    let mut markup_result = None;
+    let analysis = engine.compile_for_discovery(name, &template.body, schema, |markup, blanked| {
+        markup_result = blanked
+            .map(|blanked| validate_markup(template, blanked, markup, role, registry, failed));
+        template_compile::ignored_template_values(template, markup, blanked)
+    });
+    let analysis = match analysis {
+        Ok(analysis) => analysis,
+        Err(error) => {
+            let mut result = markup_result.unwrap_or_default();
+            result
+                .issues
+                .extend(template_compile::issues(template, role, error));
+            return result;
+        }
+    };
+    let mut result = markup_result.unwrap_or_else(|| {
+        validate_markup(
+            template,
+            &analysis.blanked_source,
+            &analysis.markup_view(),
+            role,
+            registry,
+            failed,
+        )
+    });
+    result
+        .issues
+        .extend(template_props::issues(analysis, template, schema, role));
+    result
+        .warnings
+        .extend(template_props::unused(analysis, schema, role));
+    result
+}
+
+fn validate_markup(
+    template: &Template,
+    blanked: &str,
+    markup: &str,
+    role: TemplateRole<'_>,
+    registry: &ElementRegistry,
+    failed: &BTreeSet<String>,
+) -> Validation {
     let mut checker = Checker {
         template,
+        blanked,
+        markup,
         role,
-        schema,
         registry,
         failed,
-        used: BTreeSet::new(),
         stack: Vec::new(),
-        result: Validation {
-            issues: Vec::new(),
-            warnings: Vec::new(),
-            components: BTreeSet::new(),
-        },
+        result: Validation::default(),
     };
     let mut document_tags = [0, 0, 0];
     let mut warned_attributes = BTreeSet::new();
-    for parsed in html_tokens::parse(template.html()) {
+    for parsed in template_compile::presence_tokens(template, blanked, markup) {
         match parsed.token {
             Token::StartTag(tag) => {
                 for attribute in parsed.ignored_attributes {
@@ -67,15 +110,20 @@ pub(crate) fn validate(
                 checker.start(tag);
             }
             Token::EndTag(tag) => {
-                let name = String::from_utf8_lossy(&tag.name);
+                let name = if checker.filled(tag.span.start + 2, tag.name.len()) {
+                    "".into()
+                } else {
+                    String::from_utf8_lossy(&tag.name)
+                };
                 if let Some(index) = checker.stack.iter().rposition(|entry| entry == &name) {
                     checker.stack.truncate(index);
                 }
             }
             Token::String(text) => {
                 let text_value = String::from_utf8_lossy(&text.value);
-                checker.substitutions(&text_value, &text);
-                if !text_value.trim().is_empty() {
+                if text_value.char_indices().any(|(index, character)| {
+                    !character.is_whitespace() && !checker.filled(text.source_offset(index), 1)
+                }) {
                     checker.slot_content("children", text.span.start);
                 }
             }
@@ -83,8 +131,7 @@ pub(crate) fn validate(
         }
     }
     if template.page
-        && (!template
-            .body
+        && (!blanked
             .trim_start()
             .to_ascii_lowercase()
             .starts_with("<!doctype html>")
@@ -98,37 +145,25 @@ pub(crate) fn validate(
             0,
         );
     }
-    for name in schema
-        .properties
-        .iter()
-        .flat_map(|props| props.keys())
-        .filter(|_| role.entry_body())
-    {
-        if !checker.used.contains(name) {
-            checker.result.warnings.push(Warning {
-                code: "html-unused-props",
-                subject: role.warning_subject(),
-                message: MessageText::from(fixed!("prop "))
-                    .input(json_quoted(name))
-                    .fixed(fixed!(" is not read by the body")),
-            });
-        }
-    }
     checker.result
 }
 
 struct Checker<'a> {
     template: &'a Template,
+    blanked: &'a str,
+    markup: &'a str,
     role: TemplateRole<'a>,
-    schema: &'a PropSchema,
     registry: &'a ElementRegistry,
     failed: &'a BTreeSet<String>,
-    used: BTreeSet<String>,
     stack: Vec<String>,
     result: Validation,
 }
 
 impl Checker<'_> {
+    fn filled(&self, start: usize, length: usize) -> bool {
+        template_compile::filled(self.blanked, self.markup, start, length)
+    }
+
     fn location(&self, offset: usize) -> SourceLocation {
         self.role.location(self.template, offset)
     }
@@ -136,18 +171,6 @@ impl Checker<'_> {
         self.result
             .issues
             .push(Issue::new(code, message).at(self.location(offset)));
-    }
-    fn substitutions(&mut self, text: &str, value: &Spanned) {
-        for (start, name) in substitutions(text) {
-            if let Err(message) = use_reference(self.schema, name, true, &mut self.used) {
-                let location = self
-                    .role
-                    .substitution_location(self.template, value.source_offset(start));
-                self.result
-                    .issues
-                    .push(Issue::new(Code::HtmlProps, message).at(location));
-            }
-        }
     }
     fn slot_content(&mut self, name: &str, offset: usize) {
         if let Some(parent) = self.stack.last().and_then(|name| self.registry.get(name))
@@ -163,8 +186,10 @@ impl Checker<'_> {
     }
     fn start(&mut self, tag: StartTag) {
         let name = String::from_utf8_lossy(&tag.name).into_owned();
-        let component = self.registry.get(&name);
-        if self.role.check_elements()
+        let literal = !self.filled(tag.span.start + 1, tag.name.len());
+        let component = literal.then(|| self.registry.get(&name)).flatten();
+        if literal
+            && self.role.check_elements()
             && ((!self.template.page
                 && matches!(name.as_str(), "script" | "html" | "head" | "body" | "base"))
                 || (name.starts_with("mokly-")
@@ -175,7 +200,8 @@ impl Checker<'_> {
                 MessageText::from(fixed!("forbidden element ")).input(&name),
                 tag.span.start,
             );
-        } else if self.role.check_elements()
+        } else if literal
+            && self.role.check_elements()
             && name.contains('-')
             && !name.starts_with("mokly-")
             && component.is_none()
@@ -186,27 +212,19 @@ impl Checker<'_> {
                 tag.span.start,
             );
         }
-        let slot_name = tag
-            .attributes
-            .iter()
-            .find(|(name, _)| name.as_slice() == b"slot")
-            .map(|(_, value)| String::from_utf8_lossy(&value.value).into_owned())
-            .unwrap_or_else(|| "children".into());
-        self.slot_content(&slot_name, tag.span.start);
-        if name == "slot" {
-            let slot = tag
-                .attributes
-                .iter()
-                .find(|(name, _)| name.as_slice() == b"name")
-                .map(|(_, value)| String::from_utf8_lossy(&value.value).into_owned())
-                .unwrap_or_else(|| "children".into());
-            if !self.role.slots().is_some_and(|slots| slots.contains(&slot)) {
-                self.fail(
-                    Code::HtmlSlot,
-                    MessageText::from(fixed!("undeclared slot placeholder ")).input(slot),
-                    tag.span.start,
-                );
-            }
+        if let Some(slot_name) = self.literal_slot(&tag, b"slot") {
+            self.slot_content(&slot_name, tag.span.start);
+        }
+        if literal
+            && name == "slot"
+            && let Some(slot) = self.literal_slot(&tag, b"name")
+            && !self.role.slots().is_some_and(|slots| slots.contains(&slot))
+        {
+            self.fail(
+                Code::HtmlSlot,
+                MessageText::from(fixed!("undeclared slot placeholder ")).input(slot),
+                tag.span.start,
+            );
         }
         if let Some(component) = component {
             self.result.components.insert(component.path.clone());
@@ -227,42 +245,14 @@ impl Checker<'_> {
                 });
             }
         }
-        for (attribute, value) in &tag.attributes {
-            let attribute = String::from_utf8_lossy(attribute);
-            let text = String::from_utf8_lossy(&value.value);
-            self.substitutions(&text, value);
-            if attribute == "mokly-if" {
-                match text
-                    .strip_prefix('$')
-                    .and_then(|name| reference(self.schema, name).map(|prop| (name, prop)))
-                {
-                    Some((name, prop)) if boolean(prop) => {
-                        self.used
-                            .insert(name.split('.').next().unwrap_or(name).into());
-                    }
-                    _ => self.fail(
-                        Code::HtmlProps,
-                        MessageText::from(fixed!("mokly-if "))
-                            .input(format!("{text:?}"))
-                            .fixed(fixed!(" must name a declared boolean prop")),
-                        value.span.start,
-                    ),
-                }
-            } else if attribute == "mokly-viewport"
-                && !matches!(text.as_ref(), "mobile" | "desktop")
-            {
-                self.fail(
-                    Code::HtmlAttribute,
-                    fixed!("mokly-viewport must be mobile or desktop"),
-                    value.span.start,
-                );
-            } else if component.is_some()
-                && text.starts_with('$')
-                && !text.starts_with("$$")
-                && let Err(message) = use_reference(self.schema, &text[1..], false, &mut self.used)
-            {
-                self.fail(Code::HtmlProps, message, value.span.start);
-            }
+        if let Some(value) = tag.attributes.get(b"mokly-viewport".as_slice())
+            && !matches!(value.value.as_slice(), b"mobile" | b"desktop")
+        {
+            self.fail(
+                Code::HtmlAttribute,
+                fixed!("mokly-viewport must be mobile or desktop"),
+                value.span.start,
+            );
         }
         if !tag.self_closing
             && !matches!(
@@ -283,7 +273,17 @@ impl Checker<'_> {
                     | "wbr"
             )
         {
-            self.stack.push(name);
+            self.stack.push(if literal { name } else { String::new() });
         }
+    }
+
+    fn literal_slot(&self, tag: &StartTag, attribute: &[u8]) -> Option<String> {
+        let Some(value) = tag.attributes.get(attribute) else {
+            return Some("children".into());
+        };
+        let span = value.source_map.span;
+        let range = span.start..span.end;
+        (self.template.body.as_bytes().get(range.clone()) == self.blanked.as_bytes().get(range))
+            .then(|| String::from_utf8_lossy(&value.value).into_owned())
     }
 }

@@ -6,27 +6,34 @@ use std::sync::Arc;
 use minijinja::machinery::parse_expr;
 use mokly_model::prop_schema::PropSchema;
 
+use crate::analysis::InvalidCondition;
 use crate::error::TemplateError;
 use crate::html_attributes::{Attribute, WholeValue, whole_values};
 use crate::lexer::{Lexed, Tag};
 use crate::source_map::{SourceMap, SourceWriter};
-use crate::value_path::{expression, is_prop_name};
+use crate::value_path::{condition_error, expression, is_prop_name};
 
 pub(crate) struct Lowered {
     pub(crate) text: String,
     pub(crate) map: SourceMap,
     pub(crate) private_name: Option<Arc<str>>,
     pub(crate) has_value_paths: bool,
+    pub(crate) invalid_conditions: Vec<InvalidCondition>,
 }
 
 pub(crate) fn lower(
     source: &str,
     lexed: &Lexed<'_>,
     schema: &PropSchema,
+    reject_props: bool,
 ) -> Result<Lowered, TemplateError> {
     let private = lexed.private_name("__mokly");
     let capture = lexed.private_name("__mokly_attribute_name");
-    let attributes = whole_values(source, lexed)?;
+    let values = whole_values(source, lexed);
+    if reject_props && let Some(condition) = values.invalid_conditions.first() {
+        return Err(condition_error(condition.offset));
+    }
+    let attributes = values.attributes;
     let has_value_paths = attributes
         .iter()
         .any(|attr| matches!(attr.value, WholeValue::Path { .. }));
@@ -113,6 +120,7 @@ pub(crate) fn lower(
         map,
         private_name: (cursor != 0).then(|| Arc::from(private)),
         has_value_paths,
+        invalid_conditions: values.invalid_conditions,
     })
 }
 

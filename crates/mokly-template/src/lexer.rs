@@ -1,5 +1,6 @@
 //! Template tag boundaries, authored names, and a source with only tags blanked.
 
+use std::borrow::Cow;
 use std::ops::Range;
 
 use minijinja::machinery::{Token, Tokenizer};
@@ -13,6 +14,12 @@ pub(crate) struct Tag {
     pub(crate) source: Range<usize>,
     pub(crate) content: Range<usize>,
     pub(crate) statement: bool,
+    block: Option<BlockBoundary>,
+}
+
+enum BlockBoundary {
+    Open(&'static str),
+    Close,
 }
 
 pub(crate) struct Lexed<'a> {
@@ -25,6 +32,37 @@ pub(crate) struct Lexed<'a> {
 }
 
 impl Lexed<'_> {
+    /// Keep unquoted expressions in one HTML token without exposing their contents.
+    pub(crate) fn markup_view(&self) -> Cow<'_, str> {
+        markup_view(&self.blanked, self.expression_tags())
+    }
+
+    pub(crate) fn expression_tags(&self) -> impl Iterator<Item = Range<usize>> + '_ {
+        self.tags
+            .iter()
+            .filter(|tag| !tag.statement)
+            .map(|tag| tag.source.clone())
+    }
+
+    /// A parser error at end of input can name the block that still needs a close tag.
+    pub(crate) fn unclosed_block(&self) -> Option<usize> {
+        let mut blocks = Vec::new();
+        for tag in &self.tags {
+            match tag.block {
+                Some(BlockBoundary::Open(end)) => blocks.push((end, tag.source.start)),
+                Some(BlockBoundary::Close)
+                    if blocks.last().is_some_and(|(end, _)| {
+                        *end == self.source[tag.content.clone()].trim()
+                    }) =>
+                {
+                    blocks.pop();
+                }
+                _ => {}
+            }
+        }
+        blocks.last().map(|(_, opener)| *opener)
+    }
+
     /// Find a lookup name that does not occur in authored text or expressions.
     pub(crate) fn private_name(&self, base: &str) -> String {
         let underscores = self
@@ -50,12 +88,24 @@ impl Lexed<'_> {
     }
 }
 
+pub(crate) fn markup_view(
+    blanked: &str,
+    expressions: impl Iterator<Item = Range<usize>>,
+) -> Cow<'_, str> {
+    let mut view = Cow::Borrowed(blanked);
+    for range in expressions {
+        view.to_mut()
+            .replace_range(range.clone(), &"x".repeat(range.len()));
+    }
+    view
+}
+
 pub(crate) fn scan<'a>(
     source: &'a str,
     name: &'a str,
-    syntax: SyntaxConfig,
+    syntax: &SyntaxConfig,
 ) -> Result<Lexed<'a>, TemplateError> {
-    let mut tokenizer = Tokenizer::new(source, name, false, syntax);
+    let mut tokenizer = Tokenizer::new(source, name, false, syntax.clone());
     let mut lexed = Lexed {
         source,
         blanked: source.to_owned(),
@@ -111,6 +161,7 @@ fn read_tag<'a>(
                     source,
                     content: opening.end..span.start_offset as usize,
                     statement,
+                    block: statement.then(|| block_boundary(&tokens)).flatten(),
                 });
             }
             Ok(Some(item)) => tokens.push(item),
@@ -122,6 +173,35 @@ fn read_tag<'a>(
         offset: Some(opening.start),
         source: error,
     })
+}
+
+fn block_boundary(tokens: &[(Token<'_>, minijinja::machinery::Span)]) -> Option<BlockBoundary> {
+    let Some((Token::Ident(name), _)) = tokens.first() else {
+        return None;
+    };
+    let end = match *name {
+        "if" => "endif",
+        "for" => "endfor",
+        "with" => "endwith",
+        "filter" => "endfilter",
+        "macro" => "endmacro",
+        "call" => "endcall",
+        "set"
+            if !matches!(
+                tokens
+                    .iter()
+                    .find(|(token, _)| matches!(token, Token::Assign | Token::Pipe)),
+                Some((Token::Assign, _))
+            ) =>
+        {
+            "endset"
+        }
+        "endif" | "endfor" | "endwith" | "endfilter" | "endmacro" | "endcall" | "endset" => {
+            return Some(BlockBoundary::Close);
+        }
+        _ => return None,
+    };
+    Some(BlockBoundary::Open(end))
 }
 
 /// MiniJinja skips comments and raw delimiters. Only those tags occur between its tokens.

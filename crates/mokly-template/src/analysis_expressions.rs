@@ -4,12 +4,29 @@ use std::ops::Range;
 
 use minijinja::machinery::ast::{Call, CallArg, Expr};
 
-use crate::analysis::{FreeName, Walker};
+use crate::analysis::{FreeName, NameUse, Walker};
 
 impl<'source> Walker<'source, '_> {
+    pub(crate) fn print(&mut self, expr: &Expr<'source>) {
+        if let Some((root, keys, range)) = access(expr) {
+            self.reference(root, keys, range, NameUse::Print);
+        } else if let Expr::Call(call) = expr
+            && let Expr::GetAttr(callee) = &call.expr
+            && callee.name == "attribute"
+            && matches!(&callee.expr, Expr::Var(var) if Some(var.id) == self.private)
+            && let [CallArg::Pos(name), CallArg::Pos(value)] = call.args.as_slice()
+        {
+            // A whole-value print is lowered to this helper call.
+            self.expression(name);
+            self.print(value);
+        } else {
+            self.expression(expr);
+        }
+    }
+
     pub(crate) fn expression(&mut self, expr: &Expr<'source>) {
         if let Some((root, keys, range)) = access(expr) {
-            self.reference(root, keys, range);
+            self.reference(root, keys, range, NameUse::Expression);
             return;
         }
         match expr {
@@ -93,7 +110,13 @@ impl<'source> Walker<'source, '_> {
         }
     }
 
-    fn reference<'a>(&mut self, root: &'a str, mut keys: Vec<&'a str>, range: Range<usize>) {
+    fn reference<'a>(
+        &mut self,
+        root: &'a str,
+        mut keys: Vec<&'a str>,
+        range: Range<usize>,
+        usage: NameUse,
+    ) {
         if self.scopes.iter().rev().any(|scope| scope.contains(root)) {
             return;
         }
@@ -105,9 +128,15 @@ impl<'source> Walker<'source, '_> {
         } else {
             keys.insert(0, root);
         }
+        let source = self.map.range(range);
         self.free_names.push(FreeName {
             path: keys.into_iter().map(str::to_owned).collect(),
-            source: self.map.range(range),
+            site: self.map.opener_at(source.start),
+            usage: self
+                .map
+                .value_path(source.start)
+                .map_or(usage, |(kind, _)| kind.into()),
+            source,
         });
     }
 }

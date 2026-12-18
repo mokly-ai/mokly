@@ -2581,6 +2581,7 @@ dependencies = [
  "libc",
  "mokly-model",
  "mokly-source-interface",
+ "mokly-template",
  "pulldown-cmark",
  "regex-automata",
  "serde",

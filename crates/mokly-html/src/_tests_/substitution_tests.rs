@@ -89,7 +89,7 @@ fn exact_attribute_substitutions_preserve_boolean_and_optional_rules() {
 }
 
 #[test]
-fn spacing_keeps_reference_validation_and_unclosed_text() {
+fn spacing_keeps_reference_validation_and_preserves_decoded_braces() {
     let context = context();
     for text in [
         "{{ missing }}",
@@ -100,6 +100,7 @@ fn spacing_keeps_reference_validation_and_unclosed_text() {
         assert!(substitute(text, &context.schema, &context.props).is_err());
         assert!(attribute_value(text, &context).is_err());
     }
+    // A character reference writes the first literal brace before substitution.
     assert_eq!(
         substitute("literal {{ label", &context.schema, &context.props).unwrap(),
         "literal {{ label"

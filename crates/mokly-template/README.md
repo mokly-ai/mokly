@@ -2,9 +2,8 @@
 
 `mokly-template` compiles and renders the HTML bodies of Mokly screens,
 components, and pages. It turns a body and its props into text for the HTML
-parser. It carries typed attribute values through the parse. Catalogue
-discovery can use the compile result to check authored markup and prop
-references.
+parser. It carries typed attribute values through the parse. `mokly-catalogue`
+uses one engine during discovery to compile and check bodies and saved slots.
 
 ## Responsibilities
 
@@ -14,13 +13,14 @@ references.
 
 ## What This Crate Does
 
-Compile a body with `Engine::compile`. The result includes source with template
-tags blanked, free references with authored byte ranges, and the declared
+`Engine::compile` compiles a body and checks its value paths against the prop
+schema. `Engine::compile_for_discovery` gives the catalogue the evidence to
+report all prop diagnostics. It accepts the byte ranges of HTML attribute
+values that the catalogue ignores. The result includes the blanked source,
+free references with their authored positions and uses, and the declared
 top-level props that the expressions read. `FreeName::schema_at` follows
-declared property keys. Compilation reports forbidden constructs with their
-authored ranges. Compilation checks the prop schema of each `$path` that
-reads a prop. Callers check the remaining expression references and supply
-validated props to `Engine::render`.
+declared property keys. Syntax and forbidden constructs report the offset
+of the authored template tag. Supply checked props to `Engine::render`.
 
 `Engine::render` returns `RenderedBody` with HTML text, output spans, and
 a `HandleTable`. Value paths write private handles into complete attribute
@@ -94,6 +94,7 @@ npm run dependencies:check:rust
 
 ### Related Docs
 
+- [HTML body templates](../../docs/protocol/mokly-html-templates.md).
 - [HTML screens and pages](../../docs/protocol/mokly-html-screens.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

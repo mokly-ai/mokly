@@ -64,6 +64,13 @@ impl Template {
 }
 
 impl SavedSlot {
+    /// The engine name of this slot, scoped to the source file and its saved variant.
+    pub fn template_name(&self, variant_path: &str, slot: &str) -> String {
+        let slug = variant_path.rsplit('/').next().unwrap_or(variant_path);
+        // The repository path rule reserves colons, so this cannot name an entry body.
+        format!("{}:{slug}:{slot}", self.source.path)
+    }
+
     /// The saved fragment, read as authored HTML without source positions.
     pub fn html(&self) -> AuthoredHtml<'_> {
         AuthoredHtml::new(&self.body, HtmlShape::Fragment, None)

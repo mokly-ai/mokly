@@ -23,6 +23,10 @@ pub(crate) enum TemplateRole<'a> {
         slots: &'a [String],
         /// Front matter position of this slot field.
         source: &'a SourceLocation,
+        /// Complete source of the component that supplies the saved slot.
+        authored: &'a str,
+        /// The authored position of the YAML string value.
+        scalar: Option<(usize, usize)>,
     },
 }
 
@@ -70,12 +74,8 @@ impl<'a> TemplateRole<'a> {
         }
     }
 
-    /// Locate an HTML substitution without changing other diagnostic coordinates.
-    pub(crate) fn substitution_location(
-        self,
-        template: &Template,
-        offset: usize,
-    ) -> SourceLocation {
+    /// Locate a template tag without changing other diagnostic coordinates.
+    pub(crate) fn template_location(self, template: &Template, offset: usize) -> SourceLocation {
         match self {
             Self::EntryBody { .. } => crate::locations::html_at(
                 &template.source_path,
@@ -84,5 +84,21 @@ impl<'a> TemplateRole<'a> {
             ),
             Self::SavedSlot { source, .. } => source.clone(),
         }
+    }
+
+    /// Locate a template failure inside the original HTML body or YAML scalar.
+    pub(crate) fn compile_location(self, template: &Template, offset: usize) -> SourceLocation {
+        if let Self::SavedSlot {
+            source,
+            authored,
+            scalar: Some(scalar),
+            ..
+        } = self
+            && let Some(offset) =
+                crate::yaml_scalar::source_offset(authored, scalar, &template.body, offset)
+        {
+            return crate::locations::html_at(&source.path, authored, offset);
+        }
+        self.template_location(template, offset)
     }
 }

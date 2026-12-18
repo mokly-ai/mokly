@@ -20,6 +20,9 @@ use crate::preparation::PreparedCatalogue;
 use crate::template_types::Template;
 use crate::{parsing, prepare_entry};
 
+/// String-value coordinates for each saved slot, indexed by variant path and slot name.
+pub(crate) type SlotOrigins = BTreeMap<String, BTreeMap<String, (usize, usize)>>;
+
 pub(crate) fn append(
     prepared: &mut PreparedCatalogue,
     parsed: ParsedEntry,
@@ -27,6 +30,7 @@ pub(crate) fn append(
     config: &ResolvedConfig,
     issues: &mut Vec<Issue>,
     failed: &mut BTreeSet<String>,
+    slot_origins: &mut SlotOrigins,
 ) {
     let kind = match file.kind {
         SourceKind::Screen => EntryKind::Screen,
@@ -88,21 +92,26 @@ pub(crate) fn append(
             }
             for (index, variant) in parsed.input.variants.iter().enumerate() {
                 if let Some(slug) = variant.get("slug").and_then(serde_json::Value::as_str) {
+                    let variant_path = format!("{path}/{slug}");
                     let fragments = prepare_entry::slot_fragments(variant)
                         .into_iter()
                         .map(|(name, body)| {
-                            let source = parsed
-                                .document
-                                .positions
-                                .get(&format!("/variants/{index}/slots/{name}"))
+                            let pointer = format!("/variants/{index}/slots/{name}");
+                            let positions = &parsed.document.positions;
+                            if let Some(origin) = positions.scalar(&pointer) {
+                                slot_origins
+                                    .entry(variant_path.clone())
+                                    .or_default()
+                                    .insert(name.clone(), origin);
+                            }
+                            let source = positions
+                                .get(&pointer)
                                 .cloned()
                                 .unwrap_or_else(|| source.clone());
                             (name, crate::template_types::SavedSlot { body, source })
                         })
                         .collect();
-                    prepared
-                        .slot_fragments
-                        .insert(format!("{path}/{slug}"), fragments);
+                    prepared.slot_fragments.insert(variant_path, fragments);
                 }
             }
             prepared.model.entries.extend(result.entries);

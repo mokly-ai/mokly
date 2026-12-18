@@ -22,7 +22,7 @@ pub(crate) fn at(path: &str, text: &str, offset: usize) -> SourceLocation {
     }
 }
 
-/// Locate a decoded HTML substitution with LF, CRLF, and CR line endings.
+/// Locate an authored HTML offset with LF, CRLF, and CR line endings.
 pub(crate) fn html_at(path: &str, text: &str, offset: usize) -> SourceLocation {
     let mut location = at(path, text, offset);
     let mut characters = text

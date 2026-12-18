@@ -78,10 +78,11 @@ fn numeric_choices_return_binary64_values() {
 }
 
 #[test]
-fn substitutions_read_only_declared_scalars_and_leave_open_braces_literal() {
+fn substitutions_read_only_declared_scalars_and_preserve_decoded_braces() {
     let schema: PropSchema = serde_json::from_value(json!({"type":"object","properties":{"label":{"type":"string"},"optional":{"type":"string"},"badge":{"type":"object","properties":{"count":{"type":"integer"}}}}})).unwrap();
     let props: Props =
         serde_json::from_value(json!({"label":"<A & B>","badge":{"count":2}})).unwrap();
+    // A character reference writes the first literal brace before substitution.
     assert_eq!(
         substitute(
             "{{label}}/{{badge.count}}/{{optional}}/{{open",

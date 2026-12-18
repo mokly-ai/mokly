@@ -153,8 +153,8 @@ a root that still needs its `main.*`. See the
 
 `Builder` implements `CatalogueBuilder`. It produces `PreparedCatalogue`: a
 validated in-memory model, private HTML and Markdown bodies, variant slot
-fragments, the element registry, the compiled prop validators, warnings, and
-the source inventory. The graph fills its private dependency-directory set from
+fragments, the element registry, compiled templates and prop validators,
+warnings, and the source inventory. The graph fills its private dependency-directory set from
 completed bundles. Each prepared generation owns that set. Cache validation
 adds no entries.
 
@@ -196,10 +196,15 @@ against a parent only when that parent is valid. Consumer slot checks also
 wait for valid component declarations. Shared HTML bodies are checked once,
 and their warnings name the parent.
 
-HTML checks cover forbidden and unknown elements, reserved names, slots,
-component cycles, template references, and unused props. Saved variant slot
-fragments use the same checks as entry bodies, except the forbidden and
-unknown element checks. Unknown ignore-wrapper attributes warn once per shared
+Discovery compiles each HTML body and saved variant slot with `mokly-template`.
+`PreparedCatalogue::template_engine` gives the shared engine. The body key is
+its repository-relative source path. `SavedSlot::template_name` gives the key
+for a saved slot in that file. Variants use the compiled body of their parent.
+
+The blanked source gives the checks for forbidden and unknown elements,
+reserved names, slots, and viewport values. The template analysis gives free
+names, prop paths, `mokly-if` types, and unused props. Saved slots defer
+forbidden and unknown element checks to composition. Unknown ignore-wrapper attributes warn once per shared
 body and attribute, and their values are ignored. They do not validate
 logical links or select component slots. Every consumer of authored-HTML
 tokens must call `html_tokens::parse`, which removes these attributes before
@@ -227,11 +232,10 @@ source interval that the tokenizer consumed for the value. The map anchors at
 html5gum's own chunk ends, so Mokly has no second character-reference decoder.
 In a chunk that does not align with its source bytes, such as a character
 reference, each decoded byte maps to the first source byte of the chunk. The
-token's own `span` stays html5gum's compatibility span, and the other checks
-keep using it. In a body, catalogue validation maps each `{{...}}` failure
-through `Spanned::source_offset` to its own `{{`, also inside an attribute
-value, after a character reference, and after CRLF or CR line ends. A saved
-slot failure keeps the location of its front matter field.
+token's own `span` stays html5gum's compatibility span, and token checks
+use it. Template analysis maps expressions to the opening tag in the authored
+body. An `html-template` error also maps a saved slot's opening tag to the
+authored YAML string. Other saved slot checks use the slot field's location.
 Composition owns literal attribute coercion, rendered document safety, assets,
 and anchors. `SourcePolicy` classifies root matches, reserved basenames, and
 inventoried inputs in that precedence order, including physical aliases.
@@ -381,12 +385,16 @@ The property test of the source maps over the vendored HTML corpus lives in
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
   `Builder`, which prepare one validated `PreparedCatalogue` per pass, with
-  its shared `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
+  its shared template engine and `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
   that tells whether a preview file's text calls `sb.mock()`, such as
   `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
   builder that it returns scans the selected preview file of the Storybook
   folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
+- [`src/validate_templates.rs`](./src/validate_templates.rs) compiles the HTML
+  bodies and saved slots. [`src/templates.rs`](./src/templates.rs) checks
+  their markup and [`src/template_props.rs`](./src/template_props.rs) checks
+  the prop reads in their template analysis.
 - [`src/prepare_definitions.rs`](./src/prepare_definitions.rs) checks defining
   module paths and attaches described JavaScript definitions to preparation.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
@@ -444,6 +452,7 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [Root discovery](../../docs/protocol/mokly-root-discovery.md).
 - [Configuration](../../docs/protocol/mokly-configuration.md).
 - [HTML screens](../../docs/protocol/mokly-html-screens.md).
+- [HTML body templates](../../docs/protocol/mokly-html-templates.md).
 - [Front matter YAML](../../docs/protocol/mokly-front-matter-yaml.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component controls](../../docs/protocol/mokly-component-controls.md).

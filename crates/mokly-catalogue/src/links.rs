@@ -1,6 +1,7 @@
 //! Validate static logical targets before rendering resolves document fragments.
 
 use mokly_model::catalogue::{ModelEntry, SourceLocation};
+use mokly_template::analysis::Analysis;
 use pulldown_cmark::{Event, Parser, Tag};
 
 use crate::diagnostic::Issue;
@@ -17,17 +18,25 @@ pub(crate) struct MarkdownTarget {
 
 pub(crate) fn html(
     template: &Template,
+    analysis: Option<&Analysis>,
     entry: &ModelEntry,
     entries: &[ModelEntry],
     registry: &ElementRegistry,
 ) -> Vec<Issue> {
     let mut issues = Vec::new();
-    for parsed in html_tokens::parse(template.html()) {
+    let markup = analysis.map_or_else(|| template.body.as_str().into(), Analysis::markup_view);
+    let blanked = analysis.map_or(markup.as_ref(), |analysis| &analysis.blanked_source);
+    for parsed in html_tokens::parse(template.derived_html(&markup)) {
         let Token::StartTag(tag) = parsed.token else {
             continue;
         };
         let element = String::from_utf8_lossy(&tag.name);
         for (name, value) in &tag.attributes {
+            let span = value.source_map.span;
+            let range = span.start..span.end;
+            if template.body.as_bytes().get(range.clone()) != blanked.as_bytes().get(range) {
+                continue;
+            }
             let text = String::from_utf8_lossy(&value.value);
             let target = if name.as_slice() == b"href" {
                 text.strip_prefix("mock:")

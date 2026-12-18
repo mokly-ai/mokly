@@ -5,9 +5,9 @@ use std::ops::Range;
 use html5gum::emitters::callback::{CallbackEmitter, CallbackEvent};
 use html5gum::{Span, Tokenizer, naive_next_state};
 
-use crate::error::TemplateError;
+use crate::analysis::InvalidCondition;
 use crate::lexer::{Lexed, Tag};
-use crate::value_path::{PathKind, condition_error, is_condition, is_reserved, path};
+use crate::value_path::{PathKind, is_condition, is_reserved, path};
 
 pub(crate) struct Attribute<'a> {
     pub(crate) name: &'a str,
@@ -24,19 +24,19 @@ pub(crate) enum WholeValue {
 struct PendingAttribute {
     name: Range<usize>,
     path: Option<String>,
+    condition_value: Option<String>,
 }
 
-pub(crate) fn whole_values<'a>(
-    source: &'a str,
-    lexed: &Lexed<'_>,
-) -> Result<Vec<Attribute<'a>>, TemplateError> {
+#[derive(Default)]
+pub(crate) struct WholeValues<'a> {
+    pub(crate) attributes: Vec<Attribute<'a>>,
+    pub(crate) invalid_conditions: Vec<InvalidCondition>,
+}
+
+pub(crate) fn whole_values<'a>(source: &'a str, lexed: &Lexed<'_>) -> WholeValues<'a> {
     let expressions: Vec<_> = lexed.tags.iter().filter(|tag| !tag.statement).collect();
-    // Keep unquoted expressions in one attribute value during tokenization.
-    let mut scan = lexed.blanked.clone();
-    for tag in &expressions {
-        scan.replace_range(tag.source.clone(), &"x".repeat(tag.source.len()));
-    }
-    let mut attributes = Vec::new();
+    let scan = lexed.markup_view();
+    let mut values = WholeValues::default();
     let mut pending = Vec::new();
     let mut component = false;
     let mut next_state = None;
@@ -50,9 +50,10 @@ pub(crate) fn whole_values<'a>(
                     .then(|| naive_next_state(name))
                     .flatten();
             }
-            CallbackEvent::AttributeName { .. } => pending.push(PendingAttribute {
+            CallbackEvent::AttributeName { name } => pending.push(PendingAttribute {
                 name: span.start..span.end,
                 path: None,
+                condition_value: name.eq_ignore_ascii_case(b"mokly-if").then(String::new),
             }),
             CallbackEvent::AttributeValue { value } => {
                 if let Some(attribute) = pending.last_mut() {
@@ -60,26 +61,33 @@ pub(crate) fn whole_values<'a>(
                         .ok()
                         .and_then(path)
                         .map(str::to_owned);
+                    if let Some(text) = &mut attribute.condition_value {
+                        *text = String::from_utf8_lossy(value).into_owned();
+                    }
                 }
             }
             CallbackEvent::CloseStartTag { .. } => {
-                attributes.extend(pending.drain(..).filter_map(|attribute| {
-                    whole_value(source, &scan, attribute, span.end, component, &expressions)
-                }));
+                for attribute in pending.drain(..) {
+                    match whole_value(source, &scan, attribute, span.end, component, &expressions) {
+                        Some(Ok(attribute)) => values.attributes.push(attribute),
+                        Some(Err(condition)) => values.invalid_conditions.push(condition),
+                        None => {}
+                    }
+                }
                 return next_state.take();
             }
             _ => {}
         }
         None
     });
-    let mut tokens = Tokenizer::new_with_emitter(scan.as_str(), emitter);
+    let mut tokens = Tokenizer::new_with_emitter(scan.as_ref(), emitter);
     while let Some(result) = tokens.next() {
         match result {
             Ok(state) => tokens.set_state(state),
             Err(error) => match error {},
         }
     }
-    attributes.into_iter().collect()
+    values
 }
 
 fn literal_component(source: &str, scan: &str, name: &[u8], start: usize) -> bool {
@@ -100,25 +108,37 @@ fn whole_value<'a>(
     tag_end: usize,
     component: bool,
     expressions: &[&Tag],
-) -> Option<Result<Attribute<'a>, TemplateError>> {
-    let PendingAttribute { name, path } = attribute;
+) -> Option<Result<Attribute<'a>, InvalidCondition>> {
+    let PendingAttribute {
+        name,
+        path,
+        condition_value,
+    } = attribute;
     let name_text = source.get(name.clone()).filter(|text| !text.is_empty())?;
     let dynamic_name = name_text != scan.get(name.clone())?;
-    let condition = !dynamic_name && is_condition(name_text);
+    let condition = condition_value.filter(|_| !dynamic_name && is_condition(name_text));
     let located = locate_value(scan, name.end, tag_end).filter(|located| {
         source.get(name.end..located.text.start) == scan.get(name.end..located.text.start)
     });
     let Some(located) = located else {
-        return condition.then(|| Err(condition_error(name.start)));
+        return condition.map(|value| {
+            Err(InvalidCondition {
+                offset: name.start,
+                value,
+            })
+        });
     };
     let value = source.get(located.text.clone())?;
     let literal = scan.get(located.text.clone())? == value
         && (!located.unquoted
             || source.as_bytes().get(located.end) == scan.as_bytes().get(located.end));
     let path = path.filter(|_| literal);
-    let value = if condition {
+    let value = if let Some(decoded) = condition {
         let Some(path) = path else {
-            return Some(Err(condition_error(name.start)));
+            return Some(Err(InvalidCondition {
+                offset: name.start,
+                value: if literal { decoded } else { value.to_owned() },
+            }));
         };
         WholeValue::Path {
             path,

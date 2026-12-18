@@ -1,5 +1,6 @@
 //! Free references in a compiled body.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::ops::Range;
 
@@ -8,8 +9,26 @@ use minijinja::{Error, ErrorKind};
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 
 use crate::error::TemplateError;
+use crate::lexer::markup_view;
 use crate::source_map::SourceMap;
 use crate::value_path::PathKind;
+
+/// How a template uses a free name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NameUse {
+    /// A read inside a template expression.
+    Expression,
+    /// A read of a template global that no prop shadows.
+    Global,
+    /// A print expression consisting of this path alone.
+    Print,
+    /// A value path passed to a component attribute.
+    ComponentValue,
+    /// A value path that controls an element's visibility.
+    Condition,
+    /// A value path on a component attribute whose name the template builds.
+    ComputedAttributeValue,
+}
 
 /// A free reference at one site in the authored body.
 #[derive(Debug, PartialEq, Eq)]
@@ -18,6 +37,10 @@ pub struct FreeName {
     pub path: Vec<String>,
     /// Byte range in the authored body.
     pub source: Range<usize>,
+    /// Start of the authored template tag or value-path attribute.
+    pub site: usize,
+    /// The use that determines the discovery checks for this name.
+    pub usage: NameUse,
 }
 
 impl FreeName {
@@ -30,6 +53,15 @@ impl FreeName {
     }
 }
 
+/// A literal `mokly-if` attribute that does not contain a value path.
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidCondition {
+    /// Start of the authored attribute.
+    pub offset: usize,
+    /// The decoded attribute value.
+    pub value: String,
+}
+
 /// Evidence for catalogue discovery checks.
 #[derive(Debug, Default)]
 pub struct Analysis {
@@ -39,15 +71,22 @@ pub struct Analysis {
     pub free_names: Vec<FreeName>,
     /// Declared top-level props used by the template expressions.
     pub read_props: BTreeSet<String>,
+    /// Conditions whose attribute values do not have the value-path form.
+    pub invalid_conditions: Vec<InvalidCondition>,
+    pub(crate) expression_tags: Vec<Range<usize>>,
 }
 
-pub(crate) fn collect(
-    ast: &Stmt<'_>,
-    blanked_source: String,
-    schema: &PropSchema,
-    map: &SourceMap,
-    private: Option<&str>,
-) -> Result<(Analysis, BTreeSet<usize>), TemplateError> {
+impl Analysis {
+    /// Blanked source with each print tag filled with inert bytes for HTML tokenization.
+    ///
+    /// The fill keeps an unquoted print in its original HTML token. Consumers compare
+    /// the token's range with `blanked_source` to identify the fill.
+    pub fn markup_view(&self) -> Cow<'_, str> {
+        markup_view(&self.blanked_source, self.expression_tags.iter().cloned())
+    }
+}
+
+pub(crate) fn collect(ast: &Stmt<'_>, map: &SourceMap, private: Option<&str>) -> Vec<FreeName> {
     let mut walker = Walker {
         free_names: Vec::new(),
         scopes: vec![BTreeSet::new()],
@@ -57,45 +96,36 @@ pub(crate) fn collect(
     walker.statement(ast);
     let mut free_names = walker.free_names;
     free_names.sort_by_key(|name| name.source.start);
-    let mut non_boolean_paths = BTreeSet::new();
-    for name in &free_names {
-        if let Some((kind, offset)) = map.value_path(name.source.start)
-            && !check_value_path(name, schema, kind, offset)?
-            && matches!(kind, PathKind::ComputedName)
-        {
-            non_boolean_paths.insert(offset);
-        }
-    }
-    let read_props = free_names
-        .iter()
-        .filter_map(|name| name.path.first())
-        .filter(|name| {
-            schema
-                .properties
-                .as_ref()
-                .is_some_and(|props| props.contains_key(*name))
-        })
-        .cloned()
-        .collect();
-    Ok((
-        Analysis {
-            blanked_source,
-            free_names,
-            read_props,
-        },
-        non_boolean_paths,
-    ))
+    free_names
 }
 
-fn check_value_path(
-    name: &FreeName,
+pub(crate) fn value_paths(
+    free_names: &[FreeName],
     schema: &PropSchema,
-    kind: PathKind,
-    offset: usize,
-) -> Result<bool, TemplateError> {
+    reject_props: bool,
+) -> Result<BTreeSet<usize>, TemplateError> {
+    let mut non_boolean_paths = BTreeSet::new();
+    for name in free_names {
+        match name.usage {
+            NameUse::ComponentValue | NameUse::Condition | NameUse::ComputedAttributeValue => {
+                match check_value_path(name, schema) {
+                    Ok(false) if name.usage == NameUse::ComputedAttributeValue => {
+                        non_boolean_paths.insert(name.site);
+                    }
+                    Err(error) if reject_props => return Err(error),
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(non_boolean_paths)
+}
+
+fn check_value_path(name: &FreeName, schema: &PropSchema) -> Result<bool, TemplateError> {
     let Some(prop) = name.schema_at(schema) else {
         return Err(TemplateError::Props {
-            offset: Some(offset),
+            offset: Some(name.site),
             source: Error::new(
                 ErrorKind::UndefinedError,
                 format!("undeclared prop reference {}", name.path.join(".")),
@@ -103,9 +133,9 @@ fn check_value_path(
         });
     };
     let boolean = matches!(prop.types, Some(Types::Single(JsonType::Boolean)));
-    if matches!(kind, PathKind::Condition) && !boolean {
+    if name.usage == NameUse::Condition && !boolean {
         return Err(TemplateError::Props {
-            offset: Some(offset),
+            offset: Some(name.site),
             source: Error::new(
                 ErrorKind::NonPrimitive,
                 "mokly-if prop path must have a boolean schema",
@@ -113,6 +143,16 @@ fn check_value_path(
         });
     }
     Ok(boolean)
+}
+
+impl From<PathKind> for NameUse {
+    fn from(kind: PathKind) -> Self {
+        match kind {
+            PathKind::Prop => Self::ComponentValue,
+            PathKind::Condition => Self::Condition,
+            PathKind::ComputedName => Self::ComputedAttributeValue,
+        }
+    }
 }
 
 pub(crate) struct Walker<'source, 'map> {
@@ -126,7 +166,7 @@ impl<'source> Walker<'source, '_> {
     fn statement(&mut self, statement: &Stmt<'source>) {
         match statement {
             Stmt::Template(stmt) => self.statements(&stmt.children),
-            Stmt::EmitExpr(stmt) => self.expression(&stmt.expr),
+            Stmt::EmitExpr(stmt) => self.print(&stmt.expr),
             Stmt::ForLoop(stmt) => {
                 self.expression(&stmt.iter);
                 self.scoped(|walker| {

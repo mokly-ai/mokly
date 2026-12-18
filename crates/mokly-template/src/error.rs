@@ -33,6 +33,8 @@ pub struct ForbiddenUse {
     pub kind: ForbiddenKind,
     /// Authored byte range of the statement tag or filter or test name.
     pub source: Range<usize>,
+    /// Start of the authored template tag that contains the construct.
+    pub opener: usize,
 }
 
 /// A failure to compile or render a body.
@@ -92,7 +94,7 @@ impl TemplateError {
             | Self::Render { offset, .. }
             | Self::Fuel { offset, .. }
             | Self::Props { offset, .. } => *offset,
-            Self::Forbidden { constructs, .. } => constructs.first().map(|item| item.source.start),
+            Self::Forbidden { constructs, .. } => constructs.first().map(|item| item.opener),
         }
     }
 

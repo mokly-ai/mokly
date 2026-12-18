@@ -11,6 +11,7 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::validation::PropValidator;
 use mokly_source_interface::tree::SourceTree;
+use mokly_template::engine::Engine;
 
 use crate::config::{relative, source_failure};
 use crate::config_types::ResolvedConfig;
@@ -51,6 +52,14 @@ pub struct PreparedCatalogue {
     pub dependency_directories: BTreeSet<String>,
     /// Sorted unique non-fatal warnings.
     pub warnings: Vec<Warning>,
+}
+
+impl PreparedCatalogue {
+    /// Compiled HTML bodies and saved slots from this catalogue's preparation pass.
+    /// A catalogue constructed directly from its fields has no compiled templates.
+    pub fn template_engine(&self) -> Option<&Engine> {
+        self.inventory.template_engine.as_deref()
+    }
 }
 
 /// Non-pure preparation boundary, consumed through `dyn CatalogueBuilder`.
@@ -157,6 +166,7 @@ impl Builder {
         };
         let mut failed = BTreeSet::new();
         let mut markdown_targets = BTreeMap::new();
+        let mut slot_origins = BTreeMap::new();
         let mut issues = duplicate_indices(&prepared.inventory.files);
         for file in &prepared.inventory.files.clone() {
             if file.excluded {
@@ -216,6 +226,7 @@ impl Builder {
                         config,
                         &mut issues,
                         &mut failed,
+                        &mut slot_origins,
                     );
                 }
                 Err(issue) => issues.push(issue),
@@ -253,6 +264,7 @@ impl Builder {
             &mut prepared,
             &failed,
             &markdown_targets,
+            &slot_origins,
         ));
         prepared
             .warnings

@@ -1,0 +1,123 @@
+//! Template discovery through the same catalogue builder that Serve uses.
+
+use mokly_catalogue::diagnostic::Code;
+use mokly_catalogue::error::CatalogueError;
+use serde_json::json;
+
+#[path = "support/definitions.rs"]
+mod definitions;
+#[path = "support/memory.rs"]
+mod memory;
+
+#[test]
+fn prepared_catalogue_shares_compiled_bodies_and_saved_slots() {
+    let prepared = memory::prepare(&json!({"files": {
+        "specs/home.screen.html": concat!(
+            "---\ntitle: Home\nprops: {rows: [{label: Ada, show: true}], row: Unused}\n---\n",
+            "{% for row in rows %}",
+            "<ui-panel label='$row.label' mokly-if='$row.show'></ui-panel>",
+            "{% endfor %}"
+        ),
+        "specs/print.page.html": concat!(
+            "---\ntitle: Print\n---\n",
+            "<!doctype html><html><head><title>Print</title></head>",
+            "<body>{{ range(3) | length }}</body></html>"
+        ),
+        "specs/panel.component.html": concat!(
+            "---\ntitle: Panel\nelement: ui-panel\n",
+            "propSchema: {type: object, additionalProperties: false, properties: {label: {type: string}}}\n",
+            "slots: [children]\nvariants:\n",
+            "  - slug: alternate\n    title: Alternate\n    props: {label: Lin}\n",
+            "    slots: {children: '<b>{{ label }}</b>'}\n---\n",
+            "<h2>{{label}}</h2><slot></slot>"
+        ),
+    }}))
+    .unwrap();
+    let engine = prepared.template_engine().unwrap();
+    let expected = [
+        ("specs/home.screen.html", vec!["rows"]),
+        ("specs/print.page.html", vec![]),
+        ("specs/panel.component.html", vec!["label"]),
+        (
+            "specs/panel.component.html:alternate:children",
+            vec!["label"],
+        ),
+    ];
+    for (name, reads) in expected {
+        let analysis = engine
+            .analysis(name)
+            .unwrap_or_else(|| panic!("missing {name}"));
+        assert_eq!(
+            analysis
+                .read_props
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            reads,
+            "{name}"
+        );
+    }
+    assert_eq!(prepared.warnings.len(), 1);
+    assert_eq!(
+        prepared.warnings[0].message,
+        "prop \"row\" is not read by the body"
+    );
+}
+
+#[test]
+fn saved_slot_syntax_errors_name_the_authored_yaml_delimiter() {
+    for (description, scalar, expected) in [
+        (
+            "",
+            "|-\n        <p>Lead</p>\n        <p> {{ missing</p>",
+            (13, 13),
+        ),
+        (
+            "description: &broken \"<p>é \\u007b{ missing</p>\"\n",
+            "*broken",
+            (3, 28),
+        ),
+    ] {
+        let source = format!(
+            "---\ntitle: Panel\n{description}element: ui-panel\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\nslots: [children]\nvariants:\n  - slug: saved\n    title: Saved\n    props: {{}}\n    slots:\n      children: {scalar}\n---\n<slot></slot>"
+        );
+        let error =
+            memory::prepare(&json!({"files": {"specs/panel.component.html": source}})).unwrap_err();
+        let CatalogueError::Invalid { issues, .. } = error else {
+            panic!("{error:?}");
+        };
+        assert_eq!(issues.len(), 1, "{issues:?}");
+        assert_eq!(issues[0].code, Code::HtmlTemplate);
+        let location = issues[0].location.as_ref().unwrap();
+        assert_eq!(location.path, "specs/panel.component.html");
+        assert_eq!((location.line, location.column), expected, "{scalar:?}");
+    }
+}
+
+#[test]
+fn presence_checks_see_static_markup_after_an_unquoted_print() {
+    let error = memory::prepare(&json!({"files": {"specs/home.screen.html": concat!(
+        "---\ntitle: Home\nprops: {label: Ada}\n---\n",
+        "{% if false %}<p title={{ label }} mokly-viewport='tablet'>x</p>{% endif %}"
+    )}}))
+    .unwrap_err();
+    let CatalogueError::Invalid { issues, .. } = error else {
+        panic!("{error:?}");
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].code, Code::HtmlAttribute);
+    assert_eq!(
+        issues[0].message,
+        "mokly-viewport must be mobile or desktop"
+    );
+}
+
+#[test]
+fn computed_ignore_attribute_names_do_not_warn_or_hide_prop_reads() {
+    let prepared = memory::prepare(&json!({"files": {"specs/home.screen.html": concat!(
+        "---\ntitle: Home\nprops: {label: Ada}\n---\n",
+        "<mokly-ignore id='clock' {{ 'material-key' }}='{{ label }}'>Home</mokly-ignore>"
+    )}}))
+    .unwrap();
+    assert!(prepared.warnings.is_empty(), "{:?}", prepared.warnings);
+}

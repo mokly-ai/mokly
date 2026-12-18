@@ -46,8 +46,11 @@ impl SourceMap {
     }
 
     pub(crate) fn error_offset(&self, error: &Error) -> Option<usize> {
-        let offset = self.error_source(error)?;
-        Some(self.tag_at(offset).map_or(offset, |tag| tag.opener))
+        Some(self.opener_at(self.error_source(error)?))
+    }
+
+    pub(crate) fn opener_at(&self, offset: usize) -> usize {
+        self.tag_at(offset).map_or(offset, |tag| tag.opener)
     }
 
     pub(crate) fn value_path_error(&self, error: &Error) -> bool {

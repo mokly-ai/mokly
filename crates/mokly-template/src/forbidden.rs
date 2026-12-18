@@ -13,6 +13,7 @@ pub(crate) fn inspect_tag(
     tokens: &[(Token<'_>, Span)],
     uses: &mut Vec<ForbiddenUse>,
 ) {
+    let opener = source.start;
     let head = tokens.first().map(|(token, _)| token);
     if statement {
         let kind = match head {
@@ -25,7 +26,11 @@ pub(crate) fn inspect_tag(
             _ => None,
         };
         if let Some(kind) = kind {
-            uses.push(ForbiddenUse { kind, source });
+            uses.push(ForbiddenUse {
+                kind,
+                source,
+                opener,
+            });
         }
     }
     for (index, (token, span)) in tokens.iter().enumerate() {
@@ -39,6 +44,7 @@ pub(crate) fn inspect_tag(
             uses.push(ForbiddenUse {
                 kind: ForbiddenKind::Safe,
                 source: span.start_offset as usize..span.end_offset as usize,
+                opener,
             });
         }
     }
