@@ -142,8 +142,8 @@ by any implemented operation.
 | `method-not-allowed`           | `bad-request`         | 400  | HTTP method unsupported on a registered path                                                                                                               | —                                                               |
 | `payload-too-large`            | `payload-too-large`   | 413  | Request body exceeds its operation limit                                                                                                                   | —                                                               |
 | `internal-error`               | `internal`            | 500  | Unhandled dependency, storage or runtime failure                                                                                                           | —                                                               |
-| `invalid-anchor`               | `bad-request`         | 400  | Deferred: comment anchor is invalid                                                                                                                        | —                                                               |
-| `review-closed`                | `failed-precondition` | 400  | Deferred: review no longer accepts changes                                                                                                                 | —                                                               |
+| `invalid-anchor`               | `bad-request`         | 400  | Comment anchor meets the schema but fails the anchor check                                                                                                 | —                                                               |
+| `review-closed`                | `failed-precondition` | 400  | Thread or new thread is on a pull request whose stored state is closed or merged                                                                           | —                                                               |
 | `github-auth-invalid`          | `bad-request`         | 400  | GitHub OAuth state, verifier or code is invalid, expired or consumed                                                                                       | —                                                               |
 | `github-email-unverified`      | `permission-denied`   | 403  | GitHub supplies no verified primary email                                                                                                                  | —                                                               |
 | `github-identity-conflict`     | `already-exists`      | 409  | GitHub identity or verified email conflicts with an existing account link                                                                                  | —                                                               |
@@ -184,7 +184,7 @@ by any implemented operation.
 Standard codes fix statuses: in particular, `failed-precondition` is 400, not
 409, and there are no standard 405/501 codes. Deferred handlers therefore use
 503 `operation-unavailable`; unsupported methods use 400 `method-not-allowed`.
-Comments and approvals are registered, documented and unavailable.
+Approvals are registered, documented and unavailable.
 The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes

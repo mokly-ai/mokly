@@ -44,7 +44,7 @@ treated as unchanged either; it says the comparison is still being worked out.
 
 The composer takes the comment and posts it. An empty comment cannot be
 posted, and a comment that is being saved cannot be posted twice. A write that
-fails keeps your text and offers Retry, and moving to another screen with a
+fails keeps your text and offers Try again, and moving to another screen with a
 draft asks whether to discard it. A screen with no comments says
 **Start the conversation** and offers Add comment.
 

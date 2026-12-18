@@ -1,5 +1,13 @@
 # Viewer Address State
 
+Status: The app reads and writes no `thread` key, and Share adds none, until
+Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of
+the screen comments plan. `getShareLink` refuses `thread` until Milestone 6
+(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
+that plan. How a thread shows on another view of its screen, such as the dark
+view of a thread that started on the light view, waits for a decision of that
+plan.
+
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 immutable publication addresses, reference alias resolution, URL round trips,
@@ -176,6 +184,15 @@ create one history entry per keystroke. Opening and closing cloud overlays does
 not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged.
 
+`thread` names the open thread of the comments panel by its UUID. Opening a
+thread pushes one entry, as opening a panel does. Moving to another thread
+replaces that entry. The way back of the thread and Close remove it. When the
+address names a thread on a screen that the stage does not show, the app
+first selects that screen. When the address names a thread that the reader
+cannot read, or that is outside the scope of the publication, the app removes
+`thread` with a correction that keeps every other key.
+[Screen comments: viewer](./screen-comments-viewer.md) gives the open thread.
+
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. The visible tab polls its current
 reference every sixty seconds; a hidden tab does not. Never move a reader to a
@@ -195,8 +212,9 @@ link still resolves and the app replaces it with both current slugs without
 changing publication or selection state.
 
 `getShareLink` accepts only `catalogueScreen`,
-`viewport=desktop|mobile` and `scheme`. Search, tags, view, snapshot, panels and
-settings are working-state only and are not sent to that operation. For a
+`viewport=desktop|mobile`, `scheme` and `thread`. Search, tags, view, snapshot,
+panels and settings are working-state only and are not sent to that operation.
+While a thread is open, Share adds its `thread` to the link. For a
 comparison-backed publication, Share may offer an API-validated screen and its
 single viewport/scheme view. Share requests `viewport=desktop` or
 `viewport=mobile` for a single viewport and no viewport for Both, which the

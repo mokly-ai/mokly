@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. The comment routes still answer 503 `operation-unavailable`, until Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of the screen comments plan.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
@@ -26,7 +26,7 @@ rollout checks (`docs/protocol/cloud/deployment-smoke-checks.md`).
 
 Every documented operation has a registered method, path and operation ID,
 including publication, comment and approval operations. Deferred operations,
-including every comment and approval route, return HTTP 503 `unavailable` /
+including every approval route, return HTTP 503 `unavailable` /
 `operation-unavailable`; no fake provider or publication data is returned.
 GitHub App and sign-in operations follow [GitHub App](./github-app.md) and
 [GitHub sign-in](./github-sign-in.md); GitHub configuration is optional, and
@@ -142,7 +142,7 @@ Reject empty segments, dots, controls, case-insensitive Windows device names
 case-insensitive first-segment `mokly-generated`. Invalid values return
 `validation-failed`.
 
-`Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the deferred
+`Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the
 `listThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
 schema, whose length bounds and pattern are in the
 [OpenAPI document](../../api/openapi.json). Share handlers also check device

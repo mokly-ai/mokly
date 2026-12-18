@@ -1,5 +1,10 @@
 # Viewer Read Model
 
+Status: `canComment` is always false, and `getShareLink` refuses `thread`,
+until Milestone 6
+(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
+the screen comments plan.
+
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,
@@ -141,8 +146,10 @@ because failed uploads can lack an authorized envelope. The Changes state
 distinguishes `no-comparison` from unavailable attempts.
 `headSha` accepts the upload contract's 40- or 64-character lowercase hex
 object IDs. `publishedAt` is the server's admission time in every lifecycle
-state. `reviewId` is null and `canComment` is false until cloud review/comments
-ship.
+state. `reviewId` is null until approvals ship. `canComment` is true when the
+caller has member access, a bearer also holds `reviews:write`, the publication
+is ready and unexpired, and the stored state of its pull request is neither
+closed nor merged, as [Flags](./screen-comments-routes.md#flags) says.
 
 Admission computes Changes from the catalogue index in the Plan archive with
 the same counting rule as [Changes check](./changes-check.md): the Changes
@@ -207,13 +214,17 @@ projection and one bound.
 
 Return the configured app origin plus
 `/:workspaceSlug/:projectSlug/publications/:publicationId`, with optional query
-keys in the order `catalogueScreen`, `viewport`, `scheme`, encoded once. Access is
+keys in the order `catalogueScreen`, `viewport`, `scheme`, `thread`, encoded
+once. Access is
 `public` for a public project and `members` otherwise; no grant, membership,
 cookie or token is created. Require a ready, unexpired publication.
 
-Only these three optional keys are accepted. `screen` is rejected. `thread` is always rejected with
-`validation-failed` until comments ship, as are `view`, `panel`, unknown keys,
-duplicates and empty values. Screen paths must exist in the comparison-backed
+Only these four optional keys are accepted. `screen` is rejected. `view`,
+`panel`, unknown keys, duplicates and empty values are rejected with
+`validation-failed`. A
+`thread` that is not a UUID, that the caller cannot read, or that is not in
+the [scope](./screen-comments.md#scope) of the publication is rejected with
+`validation-failed` too. Screen paths must exist in the comparison-backed
 publication's current screen views, meet the entry-path grammar and satisfy
 the same 2048-byte bound as listing.
 

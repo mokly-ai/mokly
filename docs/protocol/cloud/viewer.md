@@ -18,8 +18,8 @@ Canonical viewer addresses are `/:workspace/:project/publications/:publicationId
 Branch and pull-request routes, share links and project rows use the current
 slugs returned by the API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.
-Comments and approvals are deferred; their drafts remain in
-[Comments](./screen-comments.md) and [Approvals](./approvals.md).
+[Screen comments](./screen-comments.md) gives the comments of a publication.
+Approvals stay the draft of a later phase in [Approvals](./approvals.md).
 
 ## Package Host
 

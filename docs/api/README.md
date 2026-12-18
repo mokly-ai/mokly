@@ -1,5 +1,10 @@
 # Product API Contract
 
+Status: The comment routes still answer 503 `operation-unavailable`, until
+Milestone 6
+(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
+the screen comments plan.
+
 The public Rust crate `mkc-api-contract` defines the product-facing REST
 boundary for accounts, workspaces and projects, API keys, GitHub
 integration, publication uploads and viewing, catalogue access and billing.
@@ -8,8 +13,9 @@ writes it.
 The document carries the license of the contract crate. The private `mkc-api`
 implements the contract. The app generates its TypeScript client types from
 that document.
-The comment and approval paths are deferred contracts whose registered routes
-return typed 503. Cloud builds have five
+The approval paths are deferred contracts whose registered routes return
+typed 503. [Screen comments: routes](../protocol/cloud/screen-comments-routes.md)
+gives the comment routes. Cloud builds have five
 REST operations, member-only logs and project/reference capabilities. See
 [Cloud build API](../protocol/cloud/cloud-build-api.md).
 `openLiveChannel` defines the project WebSocket upgrade and its message

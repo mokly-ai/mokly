@@ -1,0 +1,54 @@
+# Screen Comments: Notices
+
+Status: No write sends a `thread` notice, until Milestone 6
+(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
+the screen comments plan. The app makes none of the [reads](#reads) until
+Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of
+that plan.
+
+This is the notices sub-contract of [Screen comments](./screen-comments.md):
+the live notices of threads and comments, and the reads of the app that
+follow them. [Screen comments: routes](./screen-comments-routes.md) gives the
+operations and the shapes that this page names.
+
+## Live Notices
+
+Comments send one [notice kind](./live-channel.md#notices) to the live
+sockets of their project whose credential holds `reviews:read`.
+
+| Kind     | Sent on                                                            | `id`          | `sequence`                                |
+| -------- | ------------------------------------------------------------------ | ------------- | ----------------------------------------- |
+| `thread` | A new thread, a reply, an edit, a delete, a resolve or a reopen    | The thread ID | The thread's `version` after the write    |
+| `thread` | The delete of the last comment with text, which deletes the thread | The thread ID | One more than the thread's last `version` |
+
+A read of a deleted thread returns `not-found`. A resolve that changes nothing
+sends no notice. Decision: one kind for a thread and its comments, rather than
+a kind for each comment, because a thread read holds its comments.
+
+The thread read takes some fields from other records: `authorId` and
+`authorName` from the accounts, the flags from the roles, the grants and the
+scopes, `readOnly` from the stored pull request, and `originExpired` from the
+origin publication. A change of those sends no notice. A reader sees it at
+the next read, as the [live channel](./live-channel.md#notices) says.
+
+## Reads
+
+On a `thread` notice, the app reads that thread with `getThread`:
+
+- When the read returns `not-found`, the app removes the thread.
+- When the thread's `branch` differs from the `branch` of the shown
+  publication, the app ignores the thread and its later notices.
+- When the shown list holds the thread, the app replaces it. When the
+  thread's `state` no longer matches the chosen state, the app removes it
+  from the list.
+- Otherwise the app reads the list again. When the list then does not hold
+  the thread, the app ignores the thread and its later notices, because a
+  thread never changes its [scope](./screen-comments.md#scope).
+
+Decision: the app compares only the branch, and lets the list read decide the
+pull request. Reason: a publication read gives no pull request number when
+its pull request has no stored record.
+
+On each socket open and on each [resync](./live-channel.md#resync), the app
+reads the list again, and the open thread. While a visible tab has no open
+socket, the app reads the list every 15 seconds.
