@@ -703,3 +703,21 @@ one.
   later release adds needs no host change. Do not use wildcard CORS, cookies,
   authorization headers, or credentials. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+
+## Upgrade to HTML body templates
+
+Every HTML body is now a template: the body of a screen, a component, and a
+page, and each saved slot of a component variant. Read
+[Write the body as a template](/docs/authoring/screens/#write-the-body-as-a-template).
+
+- `{{`, `{%`, and `{#` now always open template syntax. This applies in text,
+  in attribute values, in comments, and inside `<style>` and `<title>`. An
+  opening that does not close fails with `html-template`. It is no longer
+  ordinary text. Write `&#123;` in place of a literal brace, or put the
+  passage between `{% raw %}` and `{% endraw %}`. Inside `<style>`, use
+  `{% raw %}`.
+- `html-template` is a new error code. It names a template syntax error, a
+  forbidden construct such as `include` or the `safe` filter, a render
+  failure, or a render that passes a limit.
+- A state that needs a different tree can now share the body of its parent.
+  Branch on a prop with `{% if %}` in place of a separate file.

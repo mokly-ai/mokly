@@ -23,8 +23,9 @@ variants:
 ```
 
 An object override replaces the whole object. It does not merge nested keys.
-The variant shares the parent's render body. Use a separate file for a state
-that needs a different tree. A variant cannot declare variants of its own.
+The variant shares the parent's render body. The body can branch on a prop to
+draw a different tree for a state. A variant cannot declare variants of its
+own.
 
 ## Declare a closed schema
 
@@ -53,24 +54,99 @@ types, closed objects, arrays, primitive choices with `enum`, `const`, or
 number, and array bounds can narrow those values. References, executable
 checks, and `default` are outside this form.
 
-## Substitute values
+## Print values in an HTML body
 
-`{{label}}` inserts an escaped scalar. `{{customer.name}}` reads a nested
-scalar. An absent optional value inserts empty text. In an attribute whose
-whole value is one reference, absence removes the attribute. A boolean true
-keeps such an attribute; false removes it.
+An HTML body is a template. Its context holds the props of the entry, the
+variant, or the component use, and nothing else. Read
+[Write the body as a template](/docs/authoring/screens/#write-the-body-as-a-template)
+for loops, branches, and literal braces.
 
-`mokly-if="$visible"` requires a declared prop whose type is exactly
-`boolean`. An absent or false value removes that element. A reference to an
-undeclared prop, or substitution of an entire object or array, is an error.
-An unclosed `{{` stays ordinary text.
+`{{ label }}` prints an escaped value. `{{ customer.name }}` reads a key of an
+object prop. Spaces inside the braces do not change the expression.
+
+- A number prints as JavaScript's `String(number)` prints it, so `2.0` prints
+  `2`.
+- `none`, the template form of a YAML `null`, prints as empty text.
+- Printing an array or an object fails with `html-props`. Loop over it, or
+  print one of its keys.
+
+In an attribute whose whole value is one `{{ expr }}`, the value decides the
+attribute. `true` keeps an empty attribute. `false`, `none`, and the absent
+value remove the attribute. Every other value prints as text.
+
+## Absent and undefined values
+
+A declared optional prop that has no value is absent. The absent value prints
+as empty text, tests false, and loops as an empty list. A key read below it is
+also absent, so `{{ customer.name }}` prints nothing when `customer` is
+absent.
+
+A value that does not exist is undefined, such as a key that one item of a
+loop does not have. Printing an undefined value, looping over it, or reading a
+key of it fails with `html-template`. An `{% if %}` test treats it as false.
+
+The `defined` and `undefined` tests and the `default` filter treat the absent
+value as undefined:
+
+```html
+{% for task in tasks %}
+<li>{{ task.title }}: {{ task.note | default("No note") }}</li>
+{% endfor %}
+```
+
+## Names that a body can read
+
+Every name in an expression must be a declared prop, a template variable in
+scope, or a function of the template language. A template variable is a loop
+variable, a `set` variable, or a macro argument. Another name fails with
+`html-props`. A key path from a prop must exist in the prop schema, or it
+fails with `html-props`. Mokly checks these names in every branch and for
+every variant. A key path from a template variable follows the rules of
+undefined values when the body renders.
+
+A prop that no expression reads gives the `html-unused-props` warning.
+
+A prop name can contain a hyphen. An expression reads `-` as minus, so read
+such a prop only as the whole `{{name}}`, as a `$name` value, or in
+`mokly-if`.
+
+## Keep an element with mokly-if
+
+`mokly-if="$visible"` keeps the element when the value is `true`. It removes
+the element when the value is `false` or absent. Any other value fails with
+`html-props`, also `null` and an undefined value. For a prop, the schema
+`type` must be exactly `boolean`. A `mokly-if` value that is not exactly a
+`$` value path fails with `html-props`. Use `{% if %}` for every other test.
+
+A value path can read into an object and can read a template variable, as in
+`mokly-if="$task.done"` inside a loop.
 
 ## Pass component attributes
 
 Literal attributes are coerced through the receiving component's schema.
-A value exactly equal to `$name` passes the original typed value. An absent
-optional reference omits that prop. Write `$$name` for a literal `$name`.
 A `type` list or `anyOf` tries its members in declaration order.
+
+A value that is exactly a value path passes the value unchanged. A value path
+is `$`, a root name, and optional `.key` parts, such as `$customer` or
+`$row.owner`. It passes `false`, `null`, `0`, `""`, arrays, and objects
+unchanged.
+
+- The root names the nearest template variable in scope. A loop variable, a
+  `set` variable, or a macro argument hides a prop of the same name. A root
+  with a hyphen always names a prop.
+- The absent value omits the attribute, so the component gets no value.
+- An undefined value, such as a missing key of a loop item, fails with
+  `html-props`.
+- A value that the template computes, such as a `set` list, passes as data:
+  a map gives an object, and a list gives an array. A macro has no data form
+  and fails with `html-props`.
+- Write `$$name` for a literal `$name`. A value with other text around the
+  value path is text.
+
+Mokly reads value paths only on component elements and in `mokly-if`. On any
+other element, `$name` is ordinary text. A component element has a hyphen in
+its tag name, does not start with `mokly-`, and has no template syntax in its
+tag name.
 
 ## Name saved states
 
