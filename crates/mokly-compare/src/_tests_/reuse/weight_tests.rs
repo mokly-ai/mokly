@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_css::attribution::{self, PageObservation};
 use mokly_css::containment::ContainmentPath;
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect;
 use mokly_css::rule_matching::match_document;
@@ -61,6 +62,7 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
         &diff(&collect(b""), &collect(b".hit{color:red}")),
         None,
         Some(&tree),
+        &DocumentReaders::default(),
     );
     let mut rules =
         attribution::observe_owned("sheet.css", &matching, None, Some(&tree), Some("owner"));

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mokly_model::evidence::EvidenceOwner;
 use mokly_model::review_affected::ReviewSide;
 
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{MatchElement, MatchTree};
 use crate::parsed_cache::{MemoryParsedCss, ParsedCssCache};
 use crate::rule_collection::collect;
@@ -103,18 +104,20 @@ fn selectors_match_static_structure_and_broaden_state_without_restrictive_negati
 fn analyse(selector: &str, tree: &MatchTree) -> (bool, usize) {
     let source = format!("{selector}{{color:red}}");
     let diff = diff(&collect(b""), &collect(source.as_bytes()));
-    let DocumentMatching::Resolved(rules) = match_document(&diff, None, Some(tree)) else {
+    let DocumentMatching::Resolved(rules) =
+        match_document(&diff, None, Some(tree), &DocumentReaders::default())
+    else {
         return (true, 0);
     };
     (
         rules
             .iter()
             .flat_map(|rule| &rule.selectors)
-            .any(|selector| selector.unresolved),
+            .any(|selector| selector.is_unresolved()),
         rules
             .iter()
             .flat_map(|rule| &rule.selectors)
-            .map(|selector| selector.elements.len())
+            .map(|selector| selector.matches().len())
             .sum(),
     )
 }
@@ -173,11 +176,13 @@ fn literal_ampersands_in_nested_attributes_do_not_replace_nesting_tokens() {
         &collect(b""),
         &collect(b".parent{.button[data-v='&']{color:red}}"),
     );
-    let DocumentMatching::Resolved(rules) = match_document(&diff, None, Some(&tree)) else {
+    let DocumentMatching::Resolved(rules) =
+        match_document(&diff, None, Some(&tree), &DocumentReaders::default())
+    else {
         panic!()
     };
-    assert!(!rules[0].selectors[0].unresolved);
-    assert_eq!(rules[0].selectors[0].elements.len(), 1);
+    assert!(!rules[0].selectors[0].is_unresolved());
+    assert_eq!(rules[0].selectors[0].matches().len(), 1);
 }
 
 #[test]
@@ -212,8 +217,9 @@ fn malformed_document_arenas_keep_rules_unresolved_without_partial_matching() {
         &diff(&collect(b""), &collect(b".x{color:red}")),
         None,
         Some(&tree),
+        &DocumentReaders::default(),
     ) else {
         panic!()
     };
-    assert!(rules[0].selectors[0].unresolved);
+    assert!(rules[0].selectors[0].is_unresolved());
 }

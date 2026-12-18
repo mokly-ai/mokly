@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_css::attribution::{self, PageObservation};
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::MatchTree;
 use mokly_css::rule_collection::collect;
 use mokly_css::rule_matching::match_document;
@@ -74,7 +75,12 @@ fn repeated_component_paths_do_not_confuse_supplier_and_receiving_instances() {
         component: component.map(str::to_owned),
         rules: attribution::observe_owned(
             "document",
-            &match_document(&changes, Some(tree), Some(tree)),
+            &match_document(
+                &changes,
+                Some(tree),
+                Some(tree),
+                &DocumentReaders::default(),
+            ),
             Some(tree),
             Some(tree),
             owner,

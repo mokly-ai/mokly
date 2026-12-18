@@ -86,7 +86,7 @@ export async function writeEvidenceGroups(
   await write(
     root,
     "styles/handbook.css",
-    `article h2 { color: ${tone(side)}; }\n:root { --tone: ${side === "Before" ? "rgb(0, 0, 200)" : "rgb(200, 0, 0)"}; }\n`,
+    `article h2 { color: ${tone(side)}; }\n:root { accent-color: ${side === "Before" ? "rgb(0, 0, 200)" : "rgb(200, 0, 0)"}; }\n`,
   );
   await write(
     root,
@@ -128,7 +128,7 @@ export async function writeEvidenceGroups(
   await write(
     root,
     "card.css",
-    `.accent { border-color: ${tone(side)}; }\n:root { --card-tone: ${tone(side)}; }\n`,
+    `.accent { border-color: ${tone(side)}; }\n:root { accent-color: ${tone(side)}; }\n`,
   );
   // The manual moves to the guidebook path and keeps most of its text.
   if (side === "Before")

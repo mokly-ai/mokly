@@ -94,6 +94,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 - [CSS Attribution Membership](./mokly-css-attribution-membership.md)
 - [CSS Change Attribution](./mokly-css-attribution.md)
 - [CSS Rule Membership And Identity](./mokly-css-attribution-rules.md)
+- [CSS Token Tracing](./mokly-css-token-tracing.md)
 - [Moves](./mokly-moves.md)
 - [Removed Content Previews](./mokly-removed-previews.md)
 - [Selected live comparisons](./mokly-selected-comparisons.md)

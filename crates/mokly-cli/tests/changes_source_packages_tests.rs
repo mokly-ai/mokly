@@ -103,7 +103,10 @@ fn changes_keep_a_tracked_base_stylesheet_when_the_working_build_is_absent() {
                 "packages/ui/package.json",
                 r#"{"name":"@acme/ui","exports":{".":"./source/index.ts","./skin.css":"./esm/skin.css"}}"#,
             ),
-            (built, ".workspace-card { --workspace-tone: base-build; }"),
+            (
+                built,
+                ".workspace-card { --workspace-tone: base-build; color: var(--workspace-tone); }",
+            ),
         ],
     );
     let root = root.path();

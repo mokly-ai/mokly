@@ -52,15 +52,21 @@ mod wrapper_advice_tests;
 mod wrapper_table_tests;
 
 pub mod parsed_cache;
+mod reader_index;
 pub mod rule_collection;
 mod rule_syntax;
 pub mod rules;
+mod token_change;
+mod token_references;
 
 pub mod containment;
+pub mod document_readers;
 pub mod match_tree;
 pub mod rule_matching;
 mod selector_element;
+pub mod selector_evidence;
 mod selector_impl;
+mod selector_matching;
 mod selector_scope;
 
 pub mod attribution;

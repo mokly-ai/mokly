@@ -8,6 +8,7 @@ use cssparser_next::{ParseError, Parser, ToCss, Token};
 pub(crate) struct Scope {
     pub(crate) text: String,
     pub(crate) unresolved: bool,
+    pub(crate) global: bool,
     pub(crate) dynamic: bool,
     pub(crate) relational: bool,
 }
@@ -22,6 +23,7 @@ fn walk(parser: &mut Parser<'_>, argument: bool, parent_anchor: bool) -> Scope {
     let mut scope = Scope {
         text: String::new(),
         unresolved: false,
+        global: false,
         dynamic: false,
         relational: false,
     };
@@ -60,11 +62,13 @@ fn walk(parser: &mut Parser<'_>, argument: bool, parent_anchor: bool) -> Scope {
                 let nested = nested.unwrap_or(Scope {
                     text: String::new(),
                     unresolved: true,
+                    global: false,
                     dynamic: false,
                     relational: false,
                 });
                 scope.unresolved |= nested.unresolved
                     || matches!(name.as_str(), "host" | "host-context" | "part" | "slotted");
+                scope.global |= nested.global;
                 scope.dynamic |= nested.dynamic;
                 scope.relational |= nested.relational || (colons == 1 && name == "has");
                 if ((name == "not" || name.starts_with("nth-")) && nested.dynamic)
@@ -87,10 +91,11 @@ fn walk(parser: &mut Parser<'_>, argument: bool, parent_anchor: bool) -> Scope {
                 if (colons == 0
                     && previous != Some('.')
                     && matches!(name_lower.as_str(), "html" | "body"))
-                    || (colons > 0 && matches!(name_lower.as_str(), "root" | "host"))
+                    || (colons > 0 && name_lower == "root")
                 {
-                    scope.unresolved = true;
+                    scope.global = true;
                 }
+                scope.unresolved |= colons > 0 && name_lower == "host";
                 if colons > 0 && (state(&name_lower) || pseudo_element(&name_lower)) {
                     scope.dynamic = true;
                     universal_if_needed(&mut scope.text);
@@ -105,7 +110,7 @@ fn walk(parser: &mut Parser<'_>, argument: bool, parent_anchor: bool) -> Scope {
                     Token::Delim('*') => universal = true,
                     Token::IDHash(_) => anchored |= !argument && colons == 0,
                     Token::Comma => {
-                        scope.unresolved |= universal && !anchored;
+                        scope.global |= universal && !anchored;
                         universal = false;
                         anchored = false;
                     }
@@ -123,7 +128,7 @@ fn walk(parser: &mut Parser<'_>, argument: bool, parent_anchor: bool) -> Scope {
         colons = 0;
     }
     prefix(&mut scope.text, colons);
-    scope.unresolved |= universal && !anchored;
+    scope.global |= universal && !anchored;
     scope
 }
 

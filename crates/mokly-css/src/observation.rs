@@ -3,35 +3,30 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::attribution::{RuleIdentity, RuleObservation, SelectorProof};
+use crate::attribution::{MatchProof, RuleIdentity, RuleObservation};
+use crate::selector_evidence::SelectorSet;
 
 /// Equal changed tuples share proof while each delivered stylesheet keeps its own records.
 pub fn merge(observations: Vec<RuleObservation>) -> Vec<RuleObservation> {
-    let mut groups: BTreeMap<(Arc<str>, Arc<RuleIdentity>), BTreeMap<String, SelectorProof>> =
-        BTreeMap::new();
+    let mut groups = BTreeMap::<(Arc<str>, Arc<RuleIdentity>), SelectorSet<MatchProof>>::new();
     for observation in observations {
         let selectors = groups
             .entry((observation.stylesheet, observation.identity))
             .or_default();
         for proof in observation.selectors {
-            let selector =
-                selectors
-                    .entry(proof.selector.clone())
-                    .or_insert_with(|| SelectorProof {
-                        selector: proof.selector.clone(),
-                        unresolved: false,
-                        matches: Vec::new(),
-                    });
-            selector.unresolved |= proof.unresolved;
-            selector.matches.extend(proof.matches);
+            selectors.insert(proof);
         }
     }
     groups
         .into_iter()
-        .map(|((stylesheet, identity), selectors)| RuleObservation {
-            stylesheet,
-            identity,
-            selectors: selectors.into_values().collect(),
+        .map(|((stylesheet, identity), selectors)| {
+            let mut selectors = selectors.into_vec();
+            selectors.sort_by(|left, right| left.selector.cmp(&right.selector));
+            RuleObservation {
+                stylesheet,
+                identity,
+                selectors,
+            }
         })
         .collect()
 }

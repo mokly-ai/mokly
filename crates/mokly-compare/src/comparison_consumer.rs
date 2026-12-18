@@ -19,6 +19,8 @@ use crate::comparison_preparation::PreparedView;
 use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
+use crate::css_documents::RootDocument;
+use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
 use crate::identity_interning::IdentityInterner;
 use crate::instance_policy::Transparency;
@@ -77,36 +79,45 @@ impl ViewConsumer for Consumer<'_> {
             component: self.component.clone(),
             ..Default::default()
         };
+        let [before_source, after_source] = [&before_route, &after_route]
+            .map(|route| namespace::generated(route.as_deref().unwrap_or("")));
+        let route = if after_route.is_some() {
+            &after_source
+        } else {
+            &before_source
+        };
+        let nodes = [before_document, after_document]
+            .map(|document| document.map_or(&[][..], |document| document.tree.as_slice()));
+        let mut css = DocumentCss::collect(
+            self.memo,
+            [
+                RootDocument {
+                    source: &before_source,
+                    nodes: nodes[0],
+                    tree: before_tree.as_ref(),
+                },
+                RootDocument {
+                    source: &after_source,
+                    nodes: nodes[1],
+                    tree: after_tree.as_ref(),
+                },
+            ],
+            &resources.aliases,
+        )?;
         let evidence = comparison_resources::evidence(
             ResourceInput {
                 resources: &resources,
-                memo: self.memo,
-                before_tree: before_tree.as_ref(),
-                after_tree: after_tree.as_ref(),
                 paths: self.paths,
-                before_route: &format!(
-                    "static/mokly-generated/{}",
-                    before_route.as_deref().unwrap_or("")
-                ),
-                after_route: &format!(
-                    "static/mokly-generated/{}",
-                    after_route.as_deref().unwrap_or("")
-                ),
             },
+            &mut css,
             &mut observation,
         )?;
         let comparison = match (self.moved, before_document, after_document) {
             (true, Some(left), Some(right)) => Some(view_material::compare(
                 left,
                 right,
-                &format!(
-                    "static/mokly-generated/{}",
-                    before_route.as_deref().unwrap_or("")
-                ),
-                &format!(
-                    "static/mokly-generated/{}",
-                    after_route.as_deref().unwrap_or("")
-                ),
+                &before_source,
+                &after_source,
                 self.paths,
                 &resources.aliases,
                 self.transparent,
@@ -120,23 +131,7 @@ impl ViewConsumer for Consumer<'_> {
         let mut owned = if equal_document {
             owned_styles::Changes::default()
         } else {
-            owned_styles::compare(
-                [
-                    before_document.map_or(&[], |document| document.tree.as_slice()),
-                    after_document.map_or(&[], |document| document.tree.as_slice()),
-                ],
-                [before_tree.as_deref(), after_tree.as_deref()],
-                self.paths,
-                &format!(
-                    "static/mokly-generated/{}",
-                    after_route
-                        .as_ref()
-                        .or(before_route.as_ref())
-                        .map_or("", String::as_str)
-                ),
-                self.memo,
-                candidates,
-            )?
+            owned_styles::compare(nodes, self.paths, route, &mut css, candidates)?
         };
         if let Some(comparison) = &comparison {
             owned.prepare(comparison);
@@ -145,23 +140,7 @@ impl ViewConsumer for Consumer<'_> {
         let inline = if equal_document {
             Vec::new()
         } else {
-            let [before_source, after_source] = [&before_route, &after_route]
-                .map(|route| namespace::generated(route.as_deref().unwrap_or("")));
-            inline_styles::compare(
-                before_document.map(|document| document.tree.as_slice()),
-                after_document.map(|document| document.tree.as_slice()),
-                before_tree.as_deref(),
-                after_tree.as_deref(),
-                [&before_source, &after_source],
-                &format!(
-                    "static/mokly-generated/{}",
-                    after_route
-                        .as_ref()
-                        .or(before_route.as_ref())
-                        .map_or("", String::as_str)
-                ),
-                self.memo,
-            )?
+            inline_styles::compare(nodes, [&before_source, &after_source], route, &mut css)?
         };
         observation.rules.extend(inline);
         observation.rules = observation::merge(mem::take(&mut observation.rules));
