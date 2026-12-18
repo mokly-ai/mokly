@@ -1,6 +1,6 @@
 # HTML Body Templates
 
-Status: The output checks do not run on the rendered text of a saved variant slot yet, and a forbidden element that template data builds does not fail yet. A parser repair does not fail with `html-repair` yet. A template failure that has no MiniJinja source position names the start of the body, not its own `{{` or `{%`, yet. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) adds them.
+Status: A parser repair of a rendered body does not fail with `html-repair` yet. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) builds it.
 
 ## Purpose And Boundary
 

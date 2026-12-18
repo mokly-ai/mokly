@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them. The views of an entry do not share the parse of one rendered text yet. Milestone 6 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-6-parse-cache-and-timings`, in `mokly-ai/mokly-cloud`) adds the parse cache.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the
@@ -51,7 +51,7 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | `mokly-sidecar`          | The sidecar pool: process lifetime, framing, requests, deadlines, and recycling.                                          | `model`, `platform`                                                                                                                                                        |
 | `mokly-template`         | The template language of HTML bodies: source analysis and the render to text with source positions.                       | `model`                                                                                                                                                                    |
 | `mokly-catalogue`        | Configuration, roots, discovery, front matter, paths, folders, variants, documents, and the catalogue model.              | `model`, `source-interface`, `template`                                                                                                                                    |
-| `mokly-html`             | HTML components and screens: template renders, parsing, slots, composition, markers, links, and document assembly.        | `model`, `catalogue`, `source-interface`, `content-types`, `template`                                                                                                      |
+| `mokly-html`             | HTML components and screens: template renders, parsing, slots, composition, markers, links, and document assembly.        | `model`, `catalogue`, `source-interface`, `content-types`                                                                                                                  |
 | `mokly-css`              | Stylesheet bundling, rule collection and diffing, selector matching, and attribution.                                     | `model`, `source-interface`, `content-types`                                                                                                                               |
 | `mokly-graph`            | The content-addressed render graph, the render cache, the render store boundary, and the referenced asset closure.        | `model`, `catalogue`, `source-interface`, `html`, `css`, `content-types`                                                                                                   |
 | `mokly-render`           | JavaScript rendering through the sidecar: definitions, fragments, consumer PostCSS, and CSS Modules.                      | `catalogue`, `model`, `html`, `css`, `graph`, `sidecar`, `source-interface`, `compare`                                                                                     |
@@ -69,9 +69,8 @@ and never depend on each other. `mokly-cli` parses Serve's `--host-origin`
 value, and `mokly-link` parses the `hostOrigin` of the exchange answer. Both
 use the host origin rule of `mokly-model`, so Serve and the link admit the
 same host origins. `mokly-server` takes only the parsed value. The CLI
-composes the crates for each command
-and turns a finished static output into one upload. Each crate's README names
-its entry points.
+composes the crates for each command and turns a finished static output into
+one upload. Each crate's README names its entry points.
 
 To decrease allocator CPU cost and peak memory, the CLI selects mimalloc as the
 global allocator for the binary's Rust allocations. On every platform, the CLI
@@ -131,19 +130,17 @@ composed documents, one per view, kept in the render cache
    contract gives the base of each other path and glob.
 2. Discovery walks each root once. A file's suffix gives its kind, and its
    place in the root gives its [path](../protocol/mokly-paths.md). The core
-   parses HTML, YAML, and Markdown, and it checks each HTML body as a
-   [template](../protocol/mokly-html-templates.md). The sidecar bundles the
-   JavaScript inputs into one generation and describes their definitions.
-   HTML and JavaScript components join one registry keyed by element name.
-   Validation reports every diagnostic before any render starts.
+   parses HTML, YAML, and Markdown, and checks each HTML body as a template.
+   The sidecar bundles the JavaScript inputs into one generation and describes
+   their definitions. HTML and JavaScript components join one registry keyed
+   by element name. Validation reports every diagnostic before any render starts.
 3. The core composes one document per view, that is per viewport and colour
-   scheme. It renders each HTML body as a template to text, parses that text,
-   and renders HTML components itself. The views of an entry share the parse
-   of one rendered text. The sidecar renders JavaScript components, React
-   screens, stories, and JavaScript pages, and returns each fragment with its
-   collected styles. The core grafts the fragments, places the styles,
-   rewrites `mock:` links, and assembles the document under the
-   [document safety rules](../protocol/mokly-document-safety.md).
+   scheme. It renders each HTML body to text, shares one parse of that text
+   among the views of an entry, and renders HTML components itself. The sidecar
+   renders JavaScript components, React screens, stories, and JavaScript pages,
+   and returns each fragment with its collected styles. The core grafts the
+   fragments, places the styles, rewrites `mock:` links, and assembles the
+   document under the [document safety rules](../protocol/mokly-document-safety.md).
 4. Serve reads composed documents from the render cache, then from the render
    store. The [builds page](./rust-core-builds.md) describes how `build` and
    `publish` read, compare, and write their views. `build` and `publish` render
@@ -183,13 +180,12 @@ too. The [runtime contract](../protocol/mokly-runtime.md#render-graph-and-cache)
 owns the bound, the compact ceiling, and when a compact document returns to the
 full tier. Serve reads head documents from the render cache. The
 [builds page](./rust-core-builds.md#captures) names the captures that some
-commands keep beside the render cache.
-The base-side extraction cache, the dependency install cache, the bundle
-cache of compiled JavaScript, and the render store live outside the repository,
-in the operating system's cache directory under a key derived from the
-repository path. Each has its own byte bound. The terminal names that
-directory, and deleting it is safe. `publish` builds into its own directory
-outside the repository and uploads.
+commands keep beside the render cache. The base-side extraction cache, the
+dependency install cache, the bundle cache of compiled JavaScript, and the
+render store live outside the repository, in the operating system's cache
+directory under a key derived from the repository path. Each has its own byte
+bound. The terminal names that directory, and deleting it is safe. `publish`
+builds into its own directory outside the repository and uploads.
 
 Serve also keeps composed documents in the
 [render store](../protocol/mokly-render-store.md), so a restart reuses them.
@@ -234,8 +230,6 @@ comparison model: how the core compares the trees of two commits.
 
 The [memory bounds](./memory-bounds.md) page describes the bounds on the
 comparison data, the caches, and the sidecars.
-The parse cache of rendered HTML bodies also has a byte bound under the
-[runtime contract](../protocol/mokly-runtime.md#render-graph-and-cache).
 
 ## Formats
 

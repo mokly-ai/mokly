@@ -11,7 +11,7 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 - Read delivered HTML and XML files for document references.
 - Coerce component attributes with the shared prop schemas.
 - Render authored HTML and saved slots through the catalogue's template engine.
-- Resolve template value handles, conditions, viewports, slots, and ignore scopes.
+- Resolve template value handles, `mokly-if` results, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
 - Adapt catalogue controls and rewrite logical links to portable URLs.
 - Render Markdown and apply its independent final safety allowlist.
@@ -47,8 +47,11 @@ driver. Authored parses remove unknown ignore-wrapper attributes. The template
 parse maps each element, output failure, and traced parser error to its
 authored file, line, and column.
 The parse cache shares rendered trees and output checks across documents and
-threads. Each composition gets its own tree and resolves values from its
-current render's handle table.
+threads. It holds at most 32 MiB and evicts the least recently used tree first.
+Its key covers the source identity, the parse mode, the rendered text, its
+output spans, and the verified handle sites. Concurrent requests for one key
+share one parse. Each composition gets its own tree and resolves values from
+its current render's handle table.
 Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.

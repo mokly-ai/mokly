@@ -1,6 +1,6 @@
 # HTML Screens, Pages, And Use Cases
 
-Status: A parser repair of a rendered body does not fail with `html-repair` yet, and discovery still gives the `html-foster-parented` warning for a component element that the parser would move out of an authored body. A forbidden element that template data builds, such as `<{{ tag }}>` that renders `script`, does not fail with `html-element` yet. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) builds both.
+Status: A parser repair of a rendered body does not fail with `html-repair` yet, and discovery still gives the `html-foster-parented` warning for a component element that the parser would move out of an authored body. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) builds both.
 
 ## File Kinds Without JavaScript
 

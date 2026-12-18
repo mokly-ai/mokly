@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way. The parse cache of rendered HTML bodies does not exist yet. Milestone 6 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-6-parse-cache-and-timings`, in `mokly-ai/mokly-cloud`) adds it.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -62,13 +62,13 @@ Decision: keep evicted documents compact. Rejected: a larger bound that still th
 that reduces room for fitting catalogues, a scan-resistant order that still misses when the head exceeds
 the bound, and a Serve head capture read by the base, because it only serves Changes and adds a copy.
 
-The parse cache keeps the parsed tree and the output check results of each
-distinct rendered [HTML body](./mokly-html-templates.md), so the views of an
-entry share one parse. Documents and threads share it. It is bounded by bytes
-and evicts the least recently used tree first. A cache hit gives the same tree,
-the same check results, and the same reported locations as a new parse. A
-value that a [value path](./mokly-html-templates.md#value-paths) passes to a
-component comes from the current render, also on a cache hit.
+The 32 MiB parse cache keeps the parsed tree and the output check results of
+each distinct rendered [HTML body](./mokly-html-templates.md), so the views of
+an entry share one parse. Documents and threads share it. It evicts the least
+recently used tree first. A cache hit gives the same tree, the same check
+results, and the same reported locations as a new parse. A value that a
+[value path](./mokly-html-templates.md#value-paths) passes to a component comes
+from the current render, also on a cache hit.
 
 In Serve and in a build with Changes, render sharing goes one way, from the head to the base. Under an equal
 document or fragment key, the base can reuse a head render. A head read takes only renders that the head made. The
