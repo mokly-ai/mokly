@@ -33,14 +33,15 @@ the next read, as the [live channel](./live-channel.md#notices) says.
 
 ## Reads
 
-On a `thread` notice, the app reads that thread with `getThread`:
+The app holds the threads of the shown screen in every state, and the filter
+chooses which rows show. On a `thread` notice, the app reads that thread with
+`getThread`:
 
 - When the read returns `not-found`, the app removes the thread.
 - When the thread's `branch` differs from the `branch` of the shown
   publication, the app ignores the thread and its later notices.
-- When the shown list holds the thread, the app replaces it. When the
-  thread's `state` no longer matches the chosen state, the app removes it
-  from the list.
+- When the app holds the thread, it replaces it. The filter and its counts
+  follow the new `state`.
 - Otherwise the app reads the list again. When the list then does not hold
   the thread, the app ignores the thread and its later notices, because a
   thread never changes its [scope](./screen-comments.md#scope).
@@ -50,5 +51,6 @@ pull request. Reason: a publication read gives no pull request number when
 its pull request has no stored record.
 
 On each socket open and on each [resync](./live-channel.md#resync), the app
-reads the list again, and the open thread. While a visible tab has no open
-socket, the app reads the list every 15 seconds.
+reads the list again. The list holds the open thread too, because the open
+thread is on the shown screen. While a visible tab has no open socket, the app
+reads the list every 15 seconds.

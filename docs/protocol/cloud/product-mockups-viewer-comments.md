@@ -1,10 +1,15 @@
 # Product Mockups: Viewer Comments
 
-Status: The drawing of a deleted first comment,
-`product/viewer/standalone/comments/thread/deleted`, still names the author of
-the first reply on its row and its pin, until Milestone 11 of the screen
-comments plan (`plans/screen-comments.md`) redraws it as
-[Thread author](./screen-comments.md#thread-author) says.
+Status: The drawings show Open and Resolved without counts and without All,
+"Comment" in place of "Post comment", no "Discard this draft?" question with
+Discard and Keep writing, three placeholder rows in place of one, and the pick
+prompt over the stage, until Milestone 11
+(`plans/screen-comments.md#milestone-11-mockups-of-the-comments-place`) of the
+screen comments plan redraws them. The drawing of a deleted first comment,
+`product/viewer/standalone/comments/thread/deleted`, names the author of the
+first reply on its row and its pin. Whom they name waits for decision 12 of
+that plan
+(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
 
 This inventory is part of [Product mockups: viewer](./product-mockups-viewer.md).
 It lists the drawings of [screen comments](./screen-comments.md): the

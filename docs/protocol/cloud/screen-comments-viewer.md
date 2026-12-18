@@ -2,11 +2,15 @@
 
 Status: The app shows no comments until Milestone 7
 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen
-comments plan. The place of the comments panel, its Comments control, its
-phone form, and whether the pins show while the panel is closed wait for
-Milestone 12 of that plan (`plans/screen-comments.md`). How a thread shows on
-another view of its screen, such as the dark view of a thread that started on
-the light view, waits for a decision of that plan.
+comments plan. The place of the comments panel, its Comments control, its phone
+form, the place of the pick prompt, and whether the pins show while the panel is
+closed wait for Milestone 12 of that plan (`plans/screen-comments.md`). How a
+thread shows when the stage hides its view, such as on a phone, waits for a
+decision of that plan. So do the words of a row and of an open thread while the
+viewer cannot place a thread, such as while a frame loads. The person whom the
+row and the pin of a thread name after its first comment is deleted waits for
+decision 12 of that plan
+(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
 What the name of a comment author holds waits for the follow-up item Default
 display names hold the account email
 (`plans/follow-ups/display-name-defaults-to-email.md`).
@@ -30,15 +34,14 @@ comments. Until the probe answers, the app shows no comments.
 
 ## Pins
 
-Each thread on a part whose
-place is exact or a guess has a pin. A pin is a button over the top end
-corner of its part, with the initials of the thread author. Its accessible
-name gives that person and the part, such as "Maya Chen, Button · hero". A
-thread without an author gets a pin without initials, and its name gives only
-the part. A guessed place adds a warning mark to the pin and "may have moved"
-to its name. A press on a pin opens its thread. The pin of the open thread
-shows as selected, with an outline around its part. A thread on the screen
-has no pin.
+Each thread on a part whose place is exact or a guess has a pin. A pin is a
+button over the top end corner of its part, with the initials of the thread
+author. Its accessible name gives that person and the part, such as "Maya Chen,
+Button · hero". A thread that names no author gets a pin without initials, and
+its name gives only the part. A guessed place adds a warning mark to the pin and
+"may have moved" to its name. A press on a pin opens its thread. The pin of the
+open thread shows as selected, with an outline around its part. A thread on the
+screen has no pin.
 
 While the reader writes a new thread on a picked part, a draft pin with the
 reader's initials shows as selected over that part, with its outline. The
@@ -70,26 +73,29 @@ screen shows Screen. Each part name has the glyph of its kind.
 
 ## The List
 
-The head of the comments panel holds the title Comments and Close, whose name
-is "Close comments". Under the head, Show switches the list between Open and
-Resolved. Then come the rows, and at the foot one composer for new threads
-and replies.
+The head of the comments panel holds the title Comments and Close, whose name is
+"Close comments". Under the head, the filter offers All, Open and Resolved, each
+with its count. All starts selected. Each count is the number of threads of the
+shown screen in that state. Then come the rows, and at the foot one composer for
+new threads and replies.
 
 The list holds the threads of the screen that the stage shows, in the chosen
 state. The list keeps the order of the read: newest first.
 
 Each row is one link, which opens its thread. A row shows the avatar, the name
-and the age of the thread author, the part name with its place words, the
-first comment on two lines at most, and the count of the replies: "1 reply"
-or "{n} replies". The row of a thread without an author names no person, and
-its first comment shows as "Comment deleted". Catalogue rows show no comment
-counts.
+and the age of the thread author, the part name with its place words, the first
+comment on two lines at most, and the count of the replies: "1 reply" or "{n}
+replies". When the first comment of a thread is deleted, its row shows "Comment
+deleted" in place of that comment. Catalogue rows show no comment counts.
 
-While the list reads, its rows stand in their placeholder form, and a screen
-reader hears "Reading comments". An empty list says "No comments yet", or "No
-resolved comments" under Resolved. A failed read says "Comments couldn’t
-load" as an alert, with Try again, which reads the list again, and Details
-with Mokly's reference. The composer stays, so a new thread can still post.
+While the list read runs, the list draws one placeholder row, and names the read
+"Reading comments…" for screen readers, as the Wait rule of [Folio
+chrome](./folio-chrome.md#compositions) says. When the screen has no thread, the
+list says "No comments yet". When it has threads but none in the chosen state,
+the list says "No open comments" or "No resolved comments". A failed read says
+"Comments couldn’t load" as an alert, with Try again, which reads the list
+again, and Details with Mokly's reference. The composer stays, so a new thread
+can still post.
 
 ## The Open Thread
 
@@ -123,15 +129,15 @@ show there.
 
 ## A New Thread
 
-The composer of a new thread holds the field, Pick a part and Comment. It
-shows when `canComment` is true. Without a pick, the field says "Comment on
-this screen", and Comment starts a thread on the screen.
+The composer of a new thread holds the field, Pick a part and Post comment.
+It shows when `canComment` is true. Without a pick, the field says "Comment on
+this screen", and Post comment starts a thread on the screen.
 
-Pick a part starts `startPick("element")`. On a frame without element
-details, it starts `startPick("instance")`, because such a frame offers no
-element, as [Element pick](../mokly-viewer-element-host-features.md#element-pick)
-says. While the pick runs, Pick a part shows as pressed. A prompt over the
-stage says "Click a part to comment on it", or "Tap a part to comment on it"
+Pick a part starts `startPick("element")`. A frame without element details
+offers no part to pick, as [Element
+pick](../mokly-viewer-element-host-features.md#element-pick) says, so the reader
+comments on the screen there. While the pick runs, Pick a part shows as pressed.
+A prompt says "Click a part to comment on it", or "Tap a part to comment on it"
 on a phone, with Cancel. Where the viewer gives no pick and no marker, as on a
 page or a document entry, the composer offers no Pick a part.
 
@@ -148,7 +154,7 @@ The writes follow the [Write in progress and Write
 failure](./folio-chrome.md#compositions) rules:
 
 - While a write runs, its field keeps the text, disabled, and its button shows
-  its working word. Comment shows "Posting…", heard as "Posting the comment".
+  its working word. Post comment shows "Posting…", heard as "Posting the comment".
   Reply shows "Replying…", heard as "Posting the reply". A write cannot post
   twice.
 - The field clears only after the server confirms the write. The app shows a
@@ -170,9 +176,11 @@ A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
 The composer keeps an unsent draft for its target, a thread or a new thread,
-while the reader stays on the publication. Leaving a thread keeps its draft.
-Nothing asks the reader. Decision: the draft stays, rather than a question to
-discard it, because a kept draft loses no text and needs no question.
+while the screen stays. Leaving a thread keeps its draft. When the reader
+changes the screen or the publication while a draft is unsent, the app first
+asks "Discard this draft?", with Discard and Keep writing. Discard drops the
+draft and makes the change. Keep writing keeps the draft, the screen and the
+publication.
 
 ## Address, Share And Reads
 

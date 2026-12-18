@@ -64,11 +64,7 @@ pub(super) struct Idempotency {
     value: Uuid,
 }
 
-#[expect(
-    dead_code,
-    reason = "Only lint-exempt generated contract code calls this schema helper."
-)]
-fn page_limit() -> Object {
+pub(crate) fn page_limit() -> Object {
     ObjectBuilder::new()
         .schema_type(Type::Integer)
         .minimum(Some(1.0))

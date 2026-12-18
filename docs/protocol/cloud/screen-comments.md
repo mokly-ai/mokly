@@ -1,15 +1,21 @@
 # Screen Comments
 
 Status: The comment routes still answer 503 `operation-unavailable`, until
-Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`)
-of the screen comments plan builds them. The app shows no comments and places
-no thread until Milestone 7
-(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan.
-What the name of a comment author holds waits for the follow-up item Default
-display names hold the account email
-(`plans/follow-ups/display-name-defaults-to-email.md`). How a thread shows on
-another view of its screen, such as the dark view of a thread that started on
-the light view, waits for a decision of the screen comments plan.
+Milestone 6
+(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
+the screen comments plan builds them. The app shows no comments and places no
+thread until Milestone 7
+(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan. What
+the name of a comment author holds waits for the follow-up item Default display
+names hold the account email
+(`plans/follow-ups/display-name-defaults-to-email.md`). How a thread shows when
+the stage hides its view, such as on a phone, waits for a decision of the screen
+comments plan. So do the words while the viewer cannot place a thread, such as
+while a frame loads, the delete of an author's own comment on a read-only
+thread, and the removal of a comment that its author can no longer delete. Who
+the thread author is after its first comment is deleted waits for decision 12 of
+the screen comments plan
+(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
 
 Members of a project comment on the screens of its publications. A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud
@@ -155,19 +161,23 @@ that tell the app what the reader can do.
 ## Thread Author
 
 The thread author is the author of the first comment of the thread, while that
-comment stays. After that comment is deleted, the thread has no author. Its
-row and its pin then name no person, and only the members with project
-administration resolve and reopen it.
+comment stays. The thread author and the members with project administration
+resolve and reopen the thread.
 
 ## Deletes
 
 An author deletes their own comment. Deleting a reply removes it. Deleting the
 first comment of a thread that has replies keeps a tombstone in its place, so
 the replies keep their sense. The tombstone keeps only its ID, its thread, its
-place in the thread, its creation time and that it is deleted. It forgets its
-author, its text and its edit time. Only the first comment of a thread can
-become a tombstone. When no comment with text stays, the thread goes. So
-deleting the only comment of a thread deletes the thread.
+place in the thread, its creation time, its version and that it is deleted. It
+forgets its author, its text and its edit time. Only the first comment of a
+thread can become a tombstone. When no comment with text stays, the thread goes.
+So deleting the only comment of a thread deletes the thread.
+
+A retry of the request that started a thread or added a comment returns that
+record, also when a delete keeps the comment as a tombstone. When a delete
+removes the record, a later retry makes it again, as
+[Versions and retries](./screen-comments-routes.md#versions-and-retries) says.
 
 ## Bodies And Authors
 

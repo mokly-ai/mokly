@@ -1,9 +1,13 @@
 # Screen Comments: Routes
 
-Status: The seven comment routes still answer 503 `operation-unavailable`,
-until Milestone 6
+Status: The seven comment routes still answer 503 `operation-unavailable`, until
+Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan.
+the screen comments plan. Who the thread author is after its first comment is
+deleted, and so who resolves the thread then, waits for decision 12 of that plan
+(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
+Whether an author can delete their own comment on a read-only thread waits for a
+decision of that plan.
 
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
@@ -53,21 +57,21 @@ interface Anchor {
   stepIndex?: number;
   viewport: "mobile" | "desktop";
   colorScheme: "light" | "dark";
-  part: Part;
+  part: AnchorPart;
 }
-type Part =
+type AnchorPart =
   | { kind: "screen" }
   | { kind: "instance"; key: string; title: string; instanceId: string }
   | {
       kind: "element";
-      owner: Owner | null;
+      owner: ElementOwner | null;
       path: number[];
       tag: string;
       id: string | null;
       className: string | null;
       text: number;
     };
-type Owner =
+type ElementOwner =
   { kind: "root" } | { kind: "instance" | "slot"; key: string; copy: number };
 interface Thread {
   id: string;
@@ -87,7 +91,7 @@ interface Comment {
   authorName: string | null;
   body: string;
   createdAt: string;
-  updatedAt: string | null;
+  updatedAt: string;
   deleted: boolean;
   version: number;
   canEdit: boolean;
@@ -112,12 +116,12 @@ IDs are UUIDs, and times are RFC 3339 UTC.
   pull request is merged, or closed without a merge. It is null otherwise.
 - `originExpired` is true when the origin publication has expired.
 - `comments` holds one comment or more, oldest first, tombstones in place.
-  The thread author is the author of the first comment, unless that comment
-  is deleted.
+  The [thread author](./screen-comments.md#thread-author) is the author of
+  the first comment, while that comment stays.
 - `authorId` and `authorName` are null on a deleted comment, and when the
   account of the author is gone.
-- `updatedAt` is the time of the last edit. It is null when the comment was
-  never edited, and on a deleted comment.
+- `updatedAt` is the time of the last edit. It equals `createdAt` when the
+  comment was never edited, and on a deleted comment.
 - A deleted comment has `deleted` true, `body` `""` and `canEdit` false, and
   keeps its last `version`.
 
@@ -162,8 +166,9 @@ gets `payload-too-large`.
   and the stored state of its pull request is neither closed nor merged.
 - `canReply` is true when the caller can write comments and the thread is not
   read-only.
-- `canResolve` is true when `canReply` is true and the caller is the thread
-  author or has project administration.
+- `canResolve` is true when `canReply` is true and the caller is the
+  [thread author](./screen-comments.md#thread-author) or has project
+  administration.
 - `canEdit` is true for the author of a comment that is not deleted, on a
   thread that is not read-only. A bearer also needs `reviews:write`.
 
@@ -182,10 +187,13 @@ and answers 200 with the thread.
 
 `createThread` and `replyToThread` take an `Idempotency-Key` UUID. The client
 sends a new key for each new command and the same key for each retry of it.
-The server keeps the key with the new record, unique for each author and
-operation. A request with a key that the author already used for the same
-operation returns the stored record as it is now, with 201, whatever its body
-says. When that record no longer exists, the key goes with it.
+The server keeps the key with the new thread or comment. A key is unique in
+the project for each author and operation. A request with a key that the
+author already used for the same operation returns that record as it is now,
+with 201, whatever its body says. This holds also after a delete keeps the
+comment as a tombstone. A delete that removes the record removes its key: the
+delete of a reply, and the delete of the only comment of a thread, which
+deletes the thread. A later request with that key then makes a new record.
 
 ## Refusals
 

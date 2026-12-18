@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Mokly Cloud product API",
-    "description": "Platform API with explicit 503 responses for deferred publication and review operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback or /auth/github/install; the /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar.",
+    "description": "Platform API with explicit 503 responses for deferred approval operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback or /auth/github/install. The /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -7312,10 +7312,11 @@
           {
             "name": "thread",
             "in": "query",
-            "description": "Reserved; returns `validation-failed` until comments ship.",
+            "description": "A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -8034,7 +8035,8 @@
         "tags": [
           "Review"
         ],
-        "summary": "List threads carried to the selected publication.",
+        "summary": "List the threads in the scope of a publication.",
+        "description": "Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.",
         "operationId": "listThreads",
         "parameters": [
           {
@@ -8058,6 +8060,7 @@
           {
             "name": "screenPath",
             "in": "query",
+            "description": "Filter to one screen by its entry path.",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/EntryPath"
@@ -8066,9 +8069,12 @@
           {
             "name": "state",
             "in": "query",
+            "description": "Filter by the thread's state. Defaults to all states.",
             "required": false,
             "schema": {
               "type": "string",
+              "description": "The state filter for a thread list.",
+              "default": "all",
               "enum": [
                 "open",
                 "resolved",
@@ -8077,22 +8083,37 @@
             }
           },
           {
-            "name": "currency",
+            "name": "viewport",
             "in": "query",
+            "description": "Filter by the anchor's viewport.",
             "required": false,
             "schema": {
               "type": "string",
+              "description": "Responsive document axis.",
               "enum": [
-                "current",
-                "outdated",
-                "unverified",
-                "all"
+                "mobile",
+                "desktop"
+              ]
+            }
+          },
+          {
+            "name": "scheme",
+            "in": "query",
+            "description": "Filter by the anchor's color scheme.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Effective document colour scheme.",
+              "enum": [
+                "light",
+                "dark"
               ]
             }
           },
           {
             "name": "cursor",
             "in": "query",
+            "description": "Pass the previous page's next cursor unchanged.",
             "required": false,
             "schema": {
               "type": "string"
@@ -8108,35 +8129,11 @@
               "maximum": 100,
               "minimum": 1
             }
-          },
-          {
-            "name": "viewport",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "mobile",
-                "desktop"
-              ]
-            }
-          },
-          {
-            "name": "scheme",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "light",
-                "dark"
-              ]
-            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful operation.",
+            "description": "Page of threads with their comments.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8163,7 +8160,15 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
       }
     },
     "/v1/projects/{projectId}/threads": {
@@ -8171,7 +8176,8 @@
         "tags": [
           "Review"
         ],
-        "summary": "Create a screen-anchored thread.",
+        "summary": "Start a thread on a screen or part of a screen.",
+        "description": "Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.",
         "operationId": "createThread",
         "parameters": [
           {
@@ -8190,6 +8196,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
             }
           },
           {
@@ -8215,7 +8231,7 @@
         },
         "responses": {
           "201": {
-            "description": "Successful operation.",
+            "description": "New thread or current thread for the retry key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8242,7 +8258,18 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "invalid-anchor",
+          "not-found",
+          "payload-too-large",
+          "review-closed",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
       }
     },
     "/v1/threads/{threadId}": {
@@ -8250,7 +8277,8 @@
         "tags": [
           "Review"
         ],
-        "summary": "Read a thread and original anchor.",
+        "summary": "Read a thread with its original anchor and comments.",
+        "description": "Requires project member access. A bearer also needs `reviews:read`.",
         "operationId": "getThread",
         "parameters": [
           {
@@ -8265,7 +8293,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful operation.",
+            "description": "Current thread.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8292,13 +8320,22 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
       },
       "patch": {
         "tags": [
           "Review"
         ],
-        "summary": "Resolve or reopen at the expected version.",
+        "summary": "Resolve or reopen a thread.",
+        "description": "Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.",
         "operationId": "resolveThread",
         "parameters": [
           {
@@ -8318,6 +8355,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
           }
         ],
         "requestBody": {
@@ -8332,7 +8379,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successful operation.",
+            "description": "Thread in the requested state.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8359,7 +8406,19 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "review-closed",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed",
+          "version-conflict"
+        ]
       }
     },
     "/v1/threads/{threadId}/comments": {
@@ -8367,7 +8426,8 @@
         "tags": [
           "Review"
         ],
-        "summary": "Reply to an existing thread.",
+        "summary": "Add a reply to a thread.",
+        "description": "Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.",
         "operationId": "replyToThread",
         "parameters": [
           {
@@ -8386,6 +8446,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
             }
           },
           {
@@ -8411,7 +8481,7 @@
         },
         "responses": {
           "201": {
-            "description": "Successful operation.",
+            "description": "New reply or current reply for the retry key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8438,7 +8508,17 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "review-closed",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
       }
     },
     "/v1/comments/{commentId}": {
@@ -8446,7 +8526,8 @@
         "tags": [
           "Review"
         ],
-        "summary": "Delete an authorized comment with an audit tombstone.",
+        "summary": "Delete a comment.",
+        "description": "Requires project member access. The author can delete their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.",
         "operationId": "deleteComment",
         "parameters": [
           {
@@ -8466,29 +8547,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
           }
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "version"
-                ],
-                "properties": {
-                  "version": {
-                    "type": "integer",
-                    "format": "int64",
-                    "minimum": 1
-                  },
-                  "moderationReason": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 1
-                  }
-                },
-                "additionalProperties": false
+                "$ref": "#/components/schemas/DeleteComment"
               }
             }
           },
@@ -8496,7 +8571,7 @@
         },
         "responses": {
           "204": {
-            "description": "Successful operation."
+            "description": "Comment deleted."
           },
           "4XX": {
             "$ref": "#/components/responses/ErrorResponse"
@@ -8516,13 +8591,26 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "review-closed",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed",
+          "version-conflict"
+        ]
       },
       "patch": {
         "tags": [
           "Review"
         ],
-        "summary": "Edit an authorized comment at the expected version.",
+        "summary": "Edit the text of a comment.",
+        "description": "Requires project member access. The author can edit their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version.",
         "operationId": "editComment",
         "parameters": [
           {
@@ -8542,6 +8630,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
           }
         ],
         "requestBody": {
@@ -8556,7 +8654,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successful operation.",
+            "description": "Edited comment.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8583,7 +8681,19 @@
             "oauthAccessToken": []
           }
         ],
-        "x-deferred": true
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "review-closed",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed",
+          "version-conflict"
+        ]
       }
     },
     "/v1/reviews/{reviewId}": {
@@ -10294,20 +10404,30 @@
       },
       "Anchor": {
         "type": "object",
+        "description": "The original screen, view and part of a thread.",
         "required": [
           "publicationId",
           "screenPath",
           "viewport",
-          "colorScheme"
+          "colorScheme",
+          "part"
         ],
         "properties": {
           "publicationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Publication where the thread started."
           },
           "screenPath": {
             "$ref": "#/components/schemas/EntryPath",
-            "description": "Entry path. Deferred comment handlers must also refuse device names and a first\nsegment of mokly-generated."
+            "description": "Entry path of the screen in the origin publication."
+          },
+          "stepIndex": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Zero-based index of the step. Omit for a screen outside a use case.",
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "viewport": {
             "type": "string",
@@ -10325,13 +10445,141 @@
               "dark"
             ]
           },
-          "elementPath": {
-            "type": "string",
-            "maxLength": 1024,
-            "minLength": 1
+          "part": {
+            "$ref": "#/components/schemas/AnchorPart",
+            "description": "Screen, instance or element where the thread started."
           }
         },
         "additionalProperties": false
+      },
+      "AnchorPart": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The whole screen.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "screen"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "A component instance.",
+            "required": [
+              "key",
+              "title",
+              "instanceId",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Instance key.",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "title": {
+                "type": "string",
+                "description": "Component title from the picked frame.",
+                "maxLength": 1024,
+                "minLength": 1
+              },
+              "instanceId": {
+                "type": "string",
+                "description": "Instance ID from the picked frame.",
+                "maxLength": 1024,
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "instance"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "An element described relative to its owner.",
+            "required": [
+              "owner",
+              "path",
+              "tag",
+              "id",
+              "className",
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "owner": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ElementOwner",
+                    "description": "The owner region, or null for an element outside every region."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                },
+                "maxItems": 1024,
+                "minItems": 1
+              },
+              "tag": {
+                "type": "string",
+                "description": "Element tag.",
+                "maxLength": 1024,
+                "minLength": 1
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Element ID, or null when absent.",
+                "maxLength": 1024
+              },
+              "className": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Element class name, or null when absent.",
+                "maxLength": 1024
+              },
+              "text": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Digest of the element's own text.",
+                "maximum": 4294967295,
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "element"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "The part of the screen that the thread refers to."
       },
       "ApiKey": {
         "type": "object",
@@ -11346,6 +11594,7 @@
       },
       "Comment": {
         "type": "object",
+        "description": "A comment in a thread, including a tombstone for a deleted first comment.",
         "required": [
           "id",
           "authorId",
@@ -11354,45 +11603,59 @@
           "createdAt",
           "updatedAt",
           "deleted",
-          "sync",
-          "version"
+          "version",
+          "canEdit"
         ],
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Comment ID."
           },
           "authorId": {
             "type": [
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Author ID. Null for a deleted comment or when the account is gone."
           },
           "authorName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Author name. Null for a deleted comment or when the account is gone."
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "description": "Trimmed plain text. Empty for a deleted comment.",
+            "maxLength": 5000
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Creation time in UTC."
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Last edit time in UTC. Equal to `createdAt` for a deleted or never-edited comment."
           },
           "deleted": {
-            "type": "boolean"
-          },
-          "sync": {
-            "$ref": "#/components/schemas/Sync"
+            "type": "boolean",
+            "description": "Whether the comment is a tombstone."
           },
           "version": {
             "type": "integer",
             "format": "int64",
+            "description": "Version of the comment. Each edit raises this value.",
+            "maximum": 9007199254740991,
             "minimum": 1
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`."
           }
         },
         "additionalProperties": false
@@ -11823,17 +12086,19 @@
       },
       "CreateThread": {
         "type": "object",
+        "description": "Start a thread with its first comment.",
         "required": [
           "anchor",
           "body"
         ],
         "properties": {
           "anchor": {
-            "$ref": "#/components/schemas/Anchor"
+            "$ref": "#/components/schemas/Anchor",
+            "description": "The screen, view and part where the thread starts."
           },
           "body": {
             "type": "string",
-            "maxLength": 5000,
+            "description": "Plain text of 1 to 5,000 characters after trimming surrounding white space.",
             "minLength": 1
           }
         },
@@ -11853,6 +12118,23 @@
           },
           "slug": {
             "$ref": "#/components/schemas/WorkspaceSlug"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteComment": {
+        "type": "object",
+        "description": "Delete an existing comment.",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Latest version of the comment.",
+            "maximum": 9007199254740991,
+            "minimum": 1
           }
         },
         "additionalProperties": false
@@ -11889,6 +12171,87 @@
           }
         },
         "additionalProperties": false
+      },
+      "ElementOwner": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The root region of the component's own page.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "root"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "A component instance region.",
+            "required": [
+              "key",
+              "copy",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Instance key.",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "copy": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Zero-based occurrence of this key and kind in the view.",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "instance"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "A slot region.",
+            "required": [
+              "key",
+              "copy",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Slot key.",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "copy": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Zero-based occurrence of this key and kind in the view.",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "slot"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "description": "The region that contains the anchored element."
       },
       "EntryPath": {
         "type": "string",
@@ -14546,13 +14909,15 @@
               "string",
               "null"
             ],
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Null until approvals ship."
           },
           "changes": {
             "$ref": "#/components/schemas/Changes"
           },
           "canComment": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when the caller has member access and the publication is ready and unexpired.\nThe stored pull request state must be neither closed nor merged.\nA bearer also needs `reviews:write`."
           },
           "pullRequest": {
             "oneOf": [
@@ -14877,13 +15242,14 @@
       },
       "Reply": {
         "type": "object",
+        "description": "Add a comment to a thread.",
         "required": [
           "body"
         ],
         "properties": {
           "body": {
             "type": "string",
-            "maxLength": 5000,
+            "description": "Plain text of 1 to 5,000 characters after trimming surrounding white space.",
             "minLength": 1
           }
         },
@@ -14991,6 +15357,7 @@
       },
       "ResolveThread": {
         "type": "object",
+        "description": "Resolve or reopen an existing thread.",
         "required": [
           "state",
           "version"
@@ -14998,6 +15365,7 @@
         "properties": {
           "state": {
             "type": "string",
+            "description": "The current state of a thread.",
             "enum": [
               "open",
               "resolved"
@@ -15006,6 +15374,8 @@
           "version": {
             "type": "integer",
             "format": "int64",
+            "description": "Latest version of the thread.",
+            "maximum": 9007199254740991,
             "minimum": 1
           }
         },
@@ -15632,55 +16002,83 @@
       },
       "Thread": {
         "type": "object",
+        "description": "A thread with its original anchor, comments and action permissions.",
         "required": [
           "id",
+          "branch",
           "anchor",
           "state",
-          "currency",
-          "comments",
+          "readOnly",
+          "originExpired",
           "version",
-          "canResolve",
-          "canReply"
+          "comments",
+          "canReply",
+          "canResolve"
         ],
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Thread ID."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch of the thread's scope."
           },
           "anchor": {
-            "$ref": "#/components/schemas/Anchor"
+            "$ref": "#/components/schemas/Anchor",
+            "description": "Original anchor."
           },
           "state": {
             "type": "string",
+            "description": "The current state of a thread.",
             "enum": [
               "open",
               "resolved"
             ]
           },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "current",
-              "outdated",
-              "unverified"
-            ]
+          "readOnly": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "The stored pull request state that prevents writes to a thread.",
+                "enum": [
+                  "merged",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stored pull request state when it makes the thread read-only. Null otherwise."
+          },
+          "originExpired": {
+            "type": "boolean",
+            "description": "Whether the original publication has expired."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Version of the thread. Each write to it or a comment in it raises this value.",
+            "maximum": 9007199254740991,
+            "minimum": 1
           },
           "comments": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Comment"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "canResolve": {
-            "type": "boolean"
+            },
+            "description": "Comments in creation order, oldest first, with tombstones in place.",
+            "minItems": 1
           },
           "canReply": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when the caller can write comments and the thread is writable."
+          },
+          "canResolve": {
+            "type": "boolean",
+            "description": "True when the caller can reply and either is the thread author or has project administration."
           }
         },
         "additionalProperties": false
@@ -15718,6 +16116,7 @@
       },
       "UpdateComment": {
         "type": "object",
+        "description": "Change the text of an existing comment.",
         "required": [
           "body",
           "version"
@@ -15725,19 +16124,15 @@
         "properties": {
           "body": {
             "type": "string",
-            "maxLength": 5000,
+            "description": "Plain text of 1 to 5,000 characters after trimming surrounding white space.",
             "minLength": 1
           },
           "version": {
             "type": "integer",
             "format": "int64",
+            "description": "Latest version of the comment.",
+            "maximum": 9007199254740991,
             "minimum": 1
-          },
-          "moderationReason": {
-            "type": "string",
-            "description": "Required when an administrator moderates another author’s comment.",
-            "maxLength": 500,
-            "minLength": 1
           }
         },
         "additionalProperties": false

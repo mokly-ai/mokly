@@ -10,6 +10,7 @@ use serde_json::{json, to_value};
 use utoipa::OpenApi;
 use uuid::Uuid;
 
+use crate::comments::views::Comment;
 use crate::openapi::document::ApiDoc;
 use crate::payload::Page;
 use crate::viewer::views::{Changes, ChangesState, Publication};
@@ -84,5 +85,29 @@ fn publication_nullable_fields_accept_null_and_reject_omission() {
         let mut absent = value.clone();
         absent.as_object_mut().unwrap().remove(name);
         assert!(!validator.is_valid(&absent), "{name}");
+    }
+}
+
+#[test]
+fn deleted_comments_and_comments_of_gone_accounts_serialize_null_authors() {
+    let validator = validator::<Comment>();
+    for (deleted, body) in [(true, ""), (false, "Still visible")] {
+        let created_at = Utc.timestamp_opt(0, 0).unwrap();
+        let comment = Comment {
+            id: Uuid::nil(),
+            author_id: None,
+            author_name: None,
+            body: body.into(),
+            created_at,
+            updated_at: created_at,
+            deleted,
+            version: 1,
+            can_edit: false,
+        };
+        let value = to_value(comment).unwrap();
+        assert_eq!(value.get("authorId"), Some(&json!(null)), "{value}");
+        assert_eq!(value.get("authorName"), Some(&json!(null)), "{value}");
+        assert_eq!(value["updatedAt"], "1970-01-01T00:00:00Z");
+        assert!(validator.is_valid(&value), "{value}");
     }
 }

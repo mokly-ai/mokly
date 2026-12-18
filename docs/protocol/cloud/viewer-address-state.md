@@ -1,12 +1,11 @@
 # Viewer Address State
 
 Status: The app reads and writes no `thread` key, and Share adds none, until
-Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of
-the screen comments plan. `getShareLink` refuses `thread` until Milestone 6
+Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the
+screen comments plan. `getShareLink` refuses `thread` until Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-that plan. How a thread shows on another view of its screen, such as the dark
-view of a thread that started on the light view, waits for a decision of that
-plan.
+that plan. How a thread shows when the stage hides its view, such as on a phone,
+waits for a decision of that plan.
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
