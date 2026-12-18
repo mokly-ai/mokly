@@ -1,15 +1,22 @@
 //! Last known PostCSS child phases used in timeout diagnostics.
+//!
+//! The summary gives Mokly's words, such as the phase names and their states,
+//! as fixed parts, and each duration and the last module URL that the child
+//! process reports as input parts.
 
 use std::sync::{Arc, Mutex};
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use serde::Deserialize;
 
 const PREFIX: &str = "[mokly:postcss-phase] ";
-const PHASES: [&str; 4] = [
-    "spawn",
-    "config-load",
-    "plugin-construction",
-    "stylesheet-run",
+const PHASES: [Fixed; 4] = [
+    fixed!("spawn"),
+    fixed!("config-load"),
+    fixed!("plugin-construction"),
+    fixed!("stylesheet-run"),
 ];
 
 #[derive(Clone, Default)]
@@ -55,7 +62,10 @@ impl PhaseState {
                 .last_module_url = record.module_url;
             return true;
         }
-        let Some(index) = PHASES.iter().position(|phase| *phase == record.phase) else {
+        let Some(index) = PHASES
+            .iter()
+            .position(|phase| phase.as_str() == record.phase)
+        else {
             return false;
         };
         if !matches!(record.event.as_str(), "start" | "end") {
@@ -66,29 +76,41 @@ impl PhaseState {
         true
     }
 
-    pub(super) fn summary(&self) -> Option<String> {
+    /// The last known phases, such as `PostCSS phases: spawn=complete 3ms,
+    /// config-load=not-started, plugin-construction=not-started,
+    /// stylesheet-run=running at 8ms`, then the last module URL when the
+    /// child reported one. Each duration is input, in whole milliseconds.
+    pub(super) fn summary(&self) -> Option<MessageText> {
         let state = self.0.lock().unwrap_or_else(|error| error.into_inner());
         if state.records.iter().all(Option::is_none) && state.last_module_url.is_none() {
             return None;
         }
-        let phases = PHASES
-            .iter()
-            .zip(&state.records)
-            .map(|(name, record)| match record {
-                Some(record) if record.event == "end" => format!(
-                    "{name}=complete {:.0}ms",
-                    record.duration_ms.unwrap_or(record.elapsed_ms)
-                ),
-                Some(record) => format!("{name}=running at {:.0}ms", record.elapsed_ms),
-                None => format!("{name}=not-started"),
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
-        let module = state
-            .last_module_url
-            .as_deref()
-            .map_or_else(String::new, |url| format!("; last module URL: {url}"));
-        Some(format!("PostCSS phases: {phases}{module}"))
+        let mut summary = MessageText::from(fixed!("PostCSS phases: "));
+        for (index, (name, record)) in PHASES.iter().zip(&state.records).enumerate() {
+            if index > 0 {
+                summary.push_fixed(fixed!(", "));
+            }
+            summary.push_fixed(*name);
+            match record {
+                Some(record) if record.event == "end" => {
+                    summary.push_fixed(fixed!("=complete "));
+                    let duration = record.duration_ms.unwrap_or(record.elapsed_ms);
+                    summary.push_input(format_args!("{duration:.0}"));
+                    summary.push_fixed(fixed!("ms"));
+                }
+                Some(record) => {
+                    summary.push_fixed(fixed!("=running at "));
+                    summary.push_input(format_args!("{:.0}", record.elapsed_ms));
+                    summary.push_fixed(fixed!("ms"));
+                }
+                None => summary.push_fixed(fixed!("=not-started")),
+            }
+        }
+        if let Some(url) = &state.last_module_url {
+            summary.push_fixed(fixed!("; last module URL: "));
+            summary.push_input(url);
+        }
+        Some(summary)
     }
 }
 

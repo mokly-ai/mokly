@@ -8,6 +8,8 @@ use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_html::composition::Composed;
 use mokly_html::tree;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use mokly_static::error::Error;
 use mokly_static::frame_probe_error::FrameProbeFailure;
@@ -25,7 +27,9 @@ fn warning() -> Warning {
     Warning {
         code: "marker-in-raw-text",
         subject: WarningSubject::Route(ROUTE.into()),
-        message: "marker in raw text <textarea> is ignored".into(),
+        message: MessageText::from(fixed!("marker in raw text <"))
+            .input("textarea")
+            .fixed(fixed!("> is ignored")),
     }
 }
 
@@ -72,8 +76,8 @@ fn assert_refusal(documents: &GraphDocuments, error: ServerError) {
         *source,
         Error::FrameProbe {
             route,
-            reason: FrameProbeFailure::Reserved { attribute: "data-mokly-frame-probe-link" },
-        } if route == ROUTE
+            reason: FrameProbeFailure::Reserved { attribute },
+        } if route == ROUTE && attribute.as_str() == "data-mokly-frame-probe-link"
     ));
     assert_eq!(warnings, [warning()]);
     assert_eq!(documents.usage(ROUTE), Some(CatalogueUsage::Unavailable));

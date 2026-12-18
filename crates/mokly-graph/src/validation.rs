@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use mokly_html::links::Reference;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{GraphError, Result, invalid};
 use crate::session::Session;
@@ -49,7 +51,7 @@ fn destination(
     let index = &session.state.link_index;
     let target = index
         .entry(entries, &reference.target)
-        .ok_or_else(|| invalid(error_route, "unknown logical destination"))?;
+        .ok_or_else(|| invalid(error_route, fixed!("unknown logical destination")))?;
     if let EntryContent::UseCase { steps } = &entries[target].content {
         let path = steps
             .first()
@@ -60,10 +62,17 @@ fn destination(
     }
 }
 
+/// A logical fragment that no view of the destination holds: the routes and
+/// the Debug-quoted fragment are input.
 fn missing(source: &str, target: &str, fragment: &str) -> GraphError {
     invalid(
         source,
-        format!("{source}: logical fragment {fragment:?} is missing from {target}"),
+        MessageText::new()
+            .input(source)
+            .fixed(fixed!(": logical fragment "))
+            .input(format!("{fragment:?}"))
+            .fixed(fixed!(" is missing from "))
+            .input(target),
     )
 }
 

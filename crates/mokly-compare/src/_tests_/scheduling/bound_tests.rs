@@ -91,7 +91,10 @@ fn cancellation_before_batches_and_ordered_views_keeps_each_generations_own_erro
                 };
                 assert_eq!(source.code, RuntimeCode::Cancelled);
                 let expected = side;
-                assert_eq!(source.message, format!("cancelled side {expected}"));
+                assert_eq!(
+                    source.message.joined(),
+                    format!("cancelled side {expected}")
+                );
                 if rolling {
                     assert_eq!(
                         *control.admitted.lock().unwrap(),

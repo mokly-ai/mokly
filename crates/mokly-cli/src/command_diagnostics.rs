@@ -5,11 +5,12 @@ use std::error::Error;
 use std::path::Path;
 
 use mokly_cli::build::BuildError;
-use mokly_cli::fixed;
 use mokly_cli::publication;
-use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_errors::display_path;
 use mokly_cli::static_errors::without_prefixes;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_static::error;
 
 use crate::terminal::Terminal;

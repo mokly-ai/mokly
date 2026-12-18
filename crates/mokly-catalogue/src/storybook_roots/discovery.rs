@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::storybook::StorybookEntry;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
@@ -14,11 +16,11 @@ pub(super) fn apply(
     tree: &dyn SourceTree,
     root: &Path,
     entry: &StorybookEntry,
-) -> Result<(), String> {
+) -> Result<(), MessageText> {
     let (directory, identity) = project(tree, root, &entry.directory)?;
     let patterns = vec![entry.files.clone()];
     if let Err(reason) = globs::compile(&patterns, GlobSyntax::Storybook) {
-        return Err(reason.to_string());
+        return Err(reason.text());
     }
     effective.input.files = Some(patterns);
     effective.directory = directory;
@@ -26,13 +28,19 @@ pub(super) fn apply(
     Ok(())
 }
 
-fn project(tree: &dyn SourceTree, root: &Path, entry: &str) -> Result<(PathBuf, PathBuf), String> {
+fn project(
+    tree: &dyn SourceTree,
+    root: &Path,
+    entry: &str,
+) -> Result<(PathBuf, PathBuf), MessageText> {
     let directory = normalize(&root.join(entry));
     if invalid_path_text(entry) {
-        return Err(format!("invalid directory {entry:?}"));
+        return Err(MessageText::from(fixed!("invalid directory ")).input(format!("{entry:?}")));
     }
     if !directory.starts_with(root) {
-        return Err(format!("directory {entry:?} is outside repoRoot"));
+        return Err(MessageText::from(fixed!("directory "))
+            .input(format!("{entry:?}"))
+            .fixed(fixed!(" is outside repoRoot")));
     }
     let display = relative(&directory, root);
     for prefix in directory
@@ -43,16 +51,24 @@ fn project(tree: &dyn SourceTree, root: &Path, entry: &str) -> Result<(PathBuf, 
             Ok(Some(node)) => node,
             Ok(None) => continue,
             Err(error) if error.is_vanished() => continue,
-            Err(error) => return Err(format!("directory {display}: {}", error.code())),
+            Err(error) => {
+                return Err(MessageText::from(fixed!("directory "))
+                    .input(&display)
+                    .fixed(fixed!(": "))
+                    .input(error.code()));
+            }
         };
         if node.kind == FileKind::Symlink {
-            let link = relative(prefix, root);
-            return Err(format!(
-                "directory {display} uses the symbolic link {link}; name the target path instead"
-            ));
+            return Err(MessageText::from(fixed!("directory "))
+                .input(&display)
+                .fixed(fixed!(" uses the symbolic link "))
+                .input(relative(prefix, root))
+                .fixed(fixed!("; name the target path instead")));
         }
         if !node.identity.starts_with(root) {
-            return Err(format!("directory {display} is outside repoRoot"));
+            return Err(MessageText::from(fixed!("directory "))
+                .input(&display)
+                .fixed(fixed!(" is outside repoRoot")));
         }
         let identity = match directory.strip_prefix(prefix) {
             Ok(suffix) if !suffix.as_os_str().is_empty() => node.identity.join(suffix),

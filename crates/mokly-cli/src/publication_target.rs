@@ -7,7 +7,6 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use mokly_catalogue::config::{ConfigLoader, relative};
 use mokly_cli::build::BuildError;
-use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::publication::command::{Options, ResolveSettings};
 use mokly_cli::publication::error::{Error, Result};
@@ -16,6 +15,7 @@ use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_login::{
     Client, CredentialStore, Operation, Receiver, RefreshCancellation, Secrets, Store,
 };
+use mokly_model::fixed;
 use mokly_model::output::upload::Publication;
 use mokly_model::output::validation::portable_path;
 use mokly_publish::checkout::Inspection;

@@ -105,7 +105,7 @@ fn base_urls_fail_only_when_they_redirect_replaced_asset_tokens() {
             else {
                 panic!("unexpected diagnostic for {head}: {error}");
             };
-            (code, route, message)
+            (code, route, message.joined())
         });
         let expected = if redirects {
             Err((

@@ -4,6 +4,7 @@ use mokly_cli::build::BuildError;
 use mokly_cli::publication::error::Error;
 use mokly_cli::redaction::Redactor;
 use mokly_graph::error::GraphError;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use super::causes;
@@ -16,9 +17,9 @@ fn the_cause_chain_keeps_javascript_frames_and_redacts_every_line() {
                 source: Box::new(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Render,
-                        message:
-                            "consumer private-token failed\n    at render (private-token.js:3:2)"
-                                .into(),
+                        message: MessageText::new().input(
+                            "consumer private-token failed\n    at render (private-token.js:3:2)",
+                        ),
                     },
                 }),
                 warnings: vec![],

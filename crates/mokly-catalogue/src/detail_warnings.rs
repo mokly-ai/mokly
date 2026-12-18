@@ -2,12 +2,15 @@
 //! subject for other parents.
 
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::public_detail::DetailEntry;
 
 use crate::diagnostic::{Warning, WarningSubject};
 
-const DETAIL_SIZE_MESSAGE: &str =
-    "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.";
+const DETAIL_SIZE_MESSAGE: Fixed = fixed!(
+    "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data."
+);
 
 /// Build a size warning for the parent path with the subject for its entry kind.
 /// Use a component subject for a component parent and an entry subject for other parents.

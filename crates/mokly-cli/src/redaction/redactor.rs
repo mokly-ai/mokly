@@ -120,15 +120,23 @@ impl Redactor {
             .unwrap_or_else(|error| error.into_inner())
             .iter()
             .flat_map(|secret| secret.occurrences(text))
-            .filter(|occurrence| {
-                inputs
-                    .iter()
-                    .any(|input| occurrence.start < input.end && input.start < occurrence.end)
-            })
+            .filter(|occurrence| reaches_input(&inputs, occurrence))
             .collect();
         found.sort_unstable_by_key(|range| (range.start, range.end));
         merge(found)
     }
+}
+
+/// Return true when the occurrence overlaps an input range. The input ranges
+/// are in order, apart, and not empty, so only the first range that ends
+/// after the occurrence starts can overlap it. A binary search finds that
+/// range, so a message with many input parts costs a few checks for each
+/// occurrence.
+fn reaches_input(inputs: &[&Range<usize>], occurrence: &Range<usize>) -> bool {
+    let first = inputs.partition_point(|input| input.end <= occurrence.start);
+    inputs
+        .get(first)
+        .is_some_and(|input| input.start < occurrence.end)
 }
 
 /// Return each part of the message with its byte range in the joined text.

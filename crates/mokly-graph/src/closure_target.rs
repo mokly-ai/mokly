@@ -1,7 +1,10 @@
 //! Exact read receipts accompany policy decisions and parsed reference edges.
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::error::SourceError;
 
 use crate::closure::{Closure, Walker};
@@ -11,6 +14,10 @@ use crate::head_validation::{
     ValidationRead, ValidationRecorder, public_identity, resource_identity,
 };
 use crate::public_denial::PublicDenial;
+
+/// The heading of a list of invalid links and resources and the start of its
+/// one item. The line feed is structural, so it stays fixed.
+const LINKS_INVALID: Fixed = fixed!("document links and resources are invalid:\n- ");
 
 pub(crate) fn read(
     walker: &Walker,
@@ -54,10 +61,12 @@ pub(crate) fn read(
             Err(reason) => {
                 return Err(invalid(
                     route,
-                    format!(
-                        "document links and resources are invalid:\n- {route}: protected target {reference}: {}",
-                        reason.reason()
-                    ),
+                    MessageText::from(LINKS_INVALID)
+                        .input(route)
+                        .fixed(fixed!(": protected target "))
+                        .input(reference)
+                        .fixed(fixed!(": "))
+                        .append(reason.reason()),
                 ));
             }
         };
@@ -104,14 +113,19 @@ fn unavailable(result: &mut Closure, path: &str, target: &str, message: String) 
     result.warnings.push(Warning {
         code: "base-conversion",
         subject: WarningSubject::Route(target.into()),
-        message,
+        message: MessageText::new().input(message),
     });
 }
 
+/// A link or resource whose target is absent: the route and the reference
+/// are input.
 fn missing(route: &str, reference: &str) -> GraphError {
     invalid(
         route,
-        format!("document links and resources are invalid:\n- {route}: missing target {reference}"),
+        MessageText::from(LINKS_INVALID)
+            .input(route)
+            .fixed(fixed!(": missing target "))
+            .input(reference),
     )
 }
 

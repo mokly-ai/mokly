@@ -2,6 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 
@@ -19,15 +23,18 @@ pub(crate) fn parse(comment: &str) -> Result<Option<Marker>> {
     }
     let (name, attributes) = comment
         .split_once(char::is_whitespace)
-        .ok_or_else(|| invalid(Code::BuildInvalid, "malformed fragment marker"))?;
+        .ok_or_else(|| invalid(Code::BuildInvalid, fixed!("malformed fragment marker")))?;
     let (kind, phase) = name
         .strip_prefix("mokly-")
         .and_then(|name| name.split_once(':'))
-        .ok_or_else(|| invalid(Code::BuildInvalid, "unknown fragment marker"))?;
+        .ok_or_else(|| invalid(Code::BuildInvalid, fixed!("unknown fragment marker")))?;
     if !matches!(kind, "instance" | "slot" | "ignore" | "link" | "output")
         || !matches!(phase, "start" | "end")
     {
-        return Err(invalid(Code::BuildInvalid, "unknown fragment marker"));
+        return Err(invalid(
+            Code::BuildInvalid,
+            fixed!("unknown fragment marker"),
+        ));
     }
     let attributes = attributes_of(attributes)?;
     let allowed: &[&str] = match (phase, kind) {
@@ -45,13 +52,13 @@ pub(crate) fn parse(comment: &str) -> Result<Option<Marker>> {
     {
         return Err(invalid(
             Code::BuildInvalid,
-            "unknown fragment marker attribute",
+            fixed!("unknown fragment marker attribute"),
         ));
     }
     let id = attributes
         .get("id")
         .filter(|id| !id.is_empty())
-        .ok_or_else(|| invalid(Code::BuildInvalid, "fragment marker has no id"))?
+        .ok_or_else(|| invalid(Code::BuildInvalid, fixed!("fragment marker has no id")))?
         .clone();
     Ok(Some(Marker {
         kind: kind.into(),
@@ -62,14 +69,25 @@ pub(crate) fn parse(comment: &str) -> Result<Option<Marker>> {
 }
 
 fn attributes_of(source: &str) -> Result<BTreeMap<String, String>> {
-    mokly_catalogue::html_tokens::parse_attributes(source)
-        .ok_or_else(|| invalid(Code::BuildInvalid, "malformed fragment marker attributes"))
+    mokly_catalogue::html_tokens::parse_attributes(source).ok_or_else(|| {
+        invalid(
+            Code::BuildInvalid,
+            fixed!("malformed fragment marker attributes"),
+        )
+    })
 }
 
-pub(crate) fn required<'a>(marker: &'a Marker, name: &str) -> Result<&'a str> {
+/// The value of a marker attribute that the marker must carry. The name is
+/// one of Mokly's words, so the failure keeps it fixed.
+pub(crate) fn required(marker: &Marker, name: Fixed) -> Result<&str> {
     marker
         .attributes
-        .get(name)
+        .get(name.as_str())
         .map(String::as_str)
-        .ok_or_else(|| invalid(Code::BuildInvalid, format!("fragment marker lacks {name}")))
+        .ok_or_else(|| {
+            invalid(
+                Code::BuildInvalid,
+                MessageText::from(fixed!("fragment marker lacks ")).fixed(name),
+            )
+        })
 }

@@ -3,6 +3,8 @@
 use std::mem;
 
 use mokly_model::data::DataValue;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, Types};
 
 use crate::context::Context;
@@ -16,7 +18,7 @@ pub(crate) fn visible(element: &mut Element, context: &Context, viewport: &str) 
         if !matches!(value.as_str(), "mobile" | "desktop") {
             return Err(invalid(
                 Code::HtmlAttribute,
-                "mokly-viewport must be mobile or desktop",
+                fixed!("mokly-viewport must be mobile or desktop"),
             ));
         }
         if value != viewport {
@@ -27,15 +29,21 @@ pub(crate) fn visible(element: &mut Element, context: &Context, viewport: &str) 
         let name = value.strip_prefix('$').ok_or_else(|| {
             invalid(
                 Code::HtmlProps,
-                "mokly-if must name a declared boolean prop",
+                fixed!("mokly-if must name a declared boolean prop"),
             )
         })?;
-        let schema = schema_at(&context.schema, name)
-            .ok_or_else(|| invalid(Code::HtmlProps, format!("undeclared prop reference {name}")))?;
+        let schema = schema_at(&context.schema, name).ok_or_else(|| {
+            invalid(
+                Code::HtmlProps,
+                MessageText::from(fixed!("undeclared prop reference ")).input(name),
+            )
+        })?;
         if !matches!(schema.types, Some(Types::Single(JsonType::Boolean))) {
             return Err(invalid(
                 Code::HtmlProps,
-                format!("mokly-if {value:?} must name a declared boolean prop"),
+                MessageText::from(fixed!("mokly-if "))
+                    .input(format!("{value:?}"))
+                    .fixed(fixed!(" must name a declared boolean prop")),
             ));
         }
         if !matches!(
@@ -70,7 +78,7 @@ pub(crate) fn attribute_value(value: &str, context: &Context) -> Result<Option<S
         if schema_at(&context.schema, name).is_none() {
             return Err(invalid(
                 Code::HtmlProps,
-                format!("undeclared prop reference {name}"),
+                MessageText::from(fixed!("undeclared prop reference ")).input(name),
             ));
         }
         match value_at(&context.props, name) {

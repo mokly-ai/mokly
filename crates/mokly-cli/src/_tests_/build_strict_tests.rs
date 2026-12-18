@@ -6,6 +6,7 @@ use std::sync::Arc;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_graph::types::RenderSummary;
+use mokly_model::message_text::MessageText;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use unimock::Unimock;
@@ -23,7 +24,7 @@ fn configuration_warning(code: &'static str, message: &str) -> Warning {
     Warning {
         code,
         subject: WarningSubject::Configuration("mokly.config.json".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }
 
@@ -107,7 +108,7 @@ fn a_strict_failure_prints_every_warning_and_counts_all_but_base_dependencies() 
     let head = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "prop \"label\" is not read by the body".into(),
+        message: MessageText::new().input("prop \"label\" is not read by the body"),
     };
     let base = vec![
         configuration_warning(

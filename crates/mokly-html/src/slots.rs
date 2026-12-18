@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_catalogue::template_types::RegisteredElement;
+use mokly_model::fixed;
 use mokly_model::material::slot_key;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::ComponentSlotRecord;
 
 use crate::composition::{ComposeRequest, Engine};
@@ -39,7 +41,10 @@ impl Engine<'_> {
             if !component.slots.contains(&name) {
                 return Err(invalid(
                     Code::HtmlSlot,
-                    format!("component {} does not declare slot {name}", component.path),
+                    MessageText::from(fixed!("component "))
+                        .input(&component.path)
+                        .fixed(fixed!(" does not declare slot "))
+                        .input(name),
                 ));
             }
             supplied.entry(name).or_default().push(node);
@@ -92,7 +97,7 @@ impl Engine<'_> {
         if !context.declared_slots.iter().any(|slot| slot == name) {
             return Err(invalid(
                 Code::HtmlSlot,
-                format!("undeclared slot placeholder {name}"),
+                MessageText::from(fixed!("undeclared slot placeholder ")).input(name),
             ));
         }
         let Some(slot) = context.slots.get(name) else {
@@ -140,7 +145,7 @@ impl Engine<'_> {
         let Some(id) = element.get("id").filter(|id| !id.is_empty()) else {
             return Err(invalid(
                 Code::HtmlElement,
-                "mokly-ignore needs a nonempty id",
+                fixed!("mokly-ignore needs a nonempty id"),
             ));
         };
         let material_key = element.get("material-key").map(str::to_owned);
@@ -149,7 +154,7 @@ impl Engine<'_> {
         if context.ignore && !self.ignore_ids.insert(id.clone()) {
             return Err(invalid(
                 Code::HtmlElement,
-                format!("duplicate ignore id {id}"),
+                MessageText::from(fixed!("duplicate ignore id ")).input(id),
             ));
         }
         let enabled = context.ignore;
@@ -170,7 +175,10 @@ pub(crate) fn saved(request: &ComposeRequest<'_>, context: &mut Context) -> Resu
     {
         for (name, body) in supplied {
             if !context.declared_slots.contains(name) {
-                return Err(invalid(Code::HtmlSlot, format!("undeclared slot {name}")));
+                return Err(invalid(
+                    Code::HtmlSlot,
+                    MessageText::from(fixed!("undeclared slot ")).input(name),
+                ));
             }
             context.slots.insert(
                 name.clone(),

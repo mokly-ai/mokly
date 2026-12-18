@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use crate::diagnostic::{AuthoringKind, Context};
 use crate::error::ModelError;
+use crate::fixed;
 use crate::paths;
 use crate::validation::PropValidator;
 
@@ -99,7 +100,7 @@ fn shared_reserved_schema_names_remain_forbidden_in_props() {
         };
         assert_eq!(
             diagnostic,
-            Some((format!("/{key}"), "reserved property name".into()))
+            Some((format!("/{key}"), fixed!("reserved property name").into()))
         );
     }
 }
@@ -126,9 +127,12 @@ fn shared_limits_count_data_instead_of_union_probe_work() {
             Err(error) => panic!("{}: {error}", fixture.name),
         };
         let expected = (!fixture.valid).then(|| match fixture.kind {
-            Shape::Wide => ("exceeds 10000 visited nodes".into(), "/value/9998".into()),
+            Shape::Wide => (
+                fixed!("exceeds 10000 visited nodes").into(),
+                "/value/9998".into(),
+            ),
             Shape::Nested => (
-                "exceeds 64 nesting levels".into(),
+                fixed!("exceeds 64 nesting levels").into(),
                 format!("/value{}", "/0".repeat(64)),
             ),
         });

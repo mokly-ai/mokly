@@ -5,12 +5,12 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use mokly_cli::codes::Code;
-use mokly_cli::fixed;
 use mokly_cli::grammar::{Login, Verb};
 use mokly_cli::login_output;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_login::{Client, CredentialStore, Receiver, Result, Secrets, SignIn, Store};
+use mokly_model::fixed;
 
 use crate::login_interaction::{LoginInteraction, SystemBrowser, host_name};
 use crate::terminal::Terminal;

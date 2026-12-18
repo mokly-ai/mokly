@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use mokly_model::message_text::MessageText;
+
 use crate::build::BuildError;
 use crate::output::{Mode, Style};
 use crate::publication::error::Error;
@@ -38,7 +40,7 @@ fn interrupted_publications_keep_the_original_diagnostic_for_optional_stacks() {
         source: Box::new(BuildError::Rendering {
             source: Box::new(mokly_graph::error::GraphError::ResourceUnavailable {
                 route: "specs/broken.mockup.ts export Main".into(),
-                message: "specs/broken.mockup.ts export Main".into(),
+                message: MessageText::new().input("specs/broken.mockup.ts export Main"),
             }),
             warnings: Vec::new(),
         }),

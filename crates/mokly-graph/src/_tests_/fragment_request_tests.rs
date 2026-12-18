@@ -8,6 +8,8 @@ use mokly_html::fragment::{
     Fragment, FragmentRenderer, FragmentRendererMock, FragmentRequest, RenderKind,
 };
 use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -51,7 +53,7 @@ fn successful_and_failed_fragment_renders_release_request_metadata() {
                         Err(HtmlError::Runtime {
                             source: RuntimeDiagnostic {
                                 code: RuntimeCode::Cancelled,
-                                message: "cancelled fragment".into(),
+                                message: MessageText::from(fixed!("cancelled fragment")),
                             },
                         })
                     } else {

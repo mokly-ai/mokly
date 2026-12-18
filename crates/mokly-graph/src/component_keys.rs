@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::html_input::AuthoredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_html::{parse, tree};
+use mokly_model::fixed;
 
 use crate::error::{Result, invalid};
 use crate::key::{NodeKey, NodeKind, key};
@@ -33,7 +34,7 @@ pub(crate) fn resolve(
                     continue;
                 }
                 if !visiting.insert(path.clone()) {
-                    return Err(invalid(&path, "component dependency cycle"));
+                    return Err(invalid(&path, fixed!("component dependency cycle")));
                 }
                 let entry = catalogue
                     .model

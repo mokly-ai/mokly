@@ -7,10 +7,12 @@ use std::sync::Arc;
 use mokly_model::axes::ColorScheme;
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::validation::PropValidator;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::config::relative;
+use crate::config::{relative, source_failure};
 use crate::config_types::ResolvedConfig;
 use crate::config_warnings;
 use crate::control_warnings;
@@ -123,7 +125,7 @@ impl Builder {
         if let Err(source) = self.tree.prefetch(&paths) {
             return Err(CatalogueError::Config(Issue::new(
                 Code::ConfigInvalid,
-                format!("source prefetch failed: {}", source.code()),
+                MessageText::from(fixed!("source prefetch failed: ")).input(source.code()),
             )));
         }
         let schemes = config
@@ -165,12 +167,7 @@ impl Builder {
             }
             let bytes = match self.tree.read(&file.absolute) {
                 Ok(bytes) => bytes,
-                Err(error) => {
-                    return Err(CatalogueError::Config(Issue::new(
-                        Code::ConfigInvalid,
-                        format!("{}: {}", file.path, error.code()),
-                    )));
-                }
+                Err(error) => return Err(source_failure(&file.path, &error)),
             };
             let text = match String::from_utf8(bytes) {
                 Ok(text) => text,
@@ -182,11 +179,13 @@ impl Builder {
                             } else {
                                 Code::HtmlFrontMatter
                             },
-                            if file.kind == SourceKind::Document {
-                                format!("{}: front matter file must be UTF-8", file.path)
-                            } else {
-                                format!("{} must be UTF-8", file.path)
-                            },
+                            MessageText::new().input(&file.path).fixed(
+                                if file.kind == SourceKind::Document {
+                                    fixed!(": front matter file must be UTF-8")
+                                } else {
+                                    fixed!(" must be UTF-8")
+                                },
+                            ),
                         )
                         .at(at(
                             &file.path,

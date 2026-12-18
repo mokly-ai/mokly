@@ -10,6 +10,8 @@ use mokly_html::tree::{self, Node};
 use mokly_html::{controls, links, markdown, normalization, safety, serialize, url_safety};
 use mokly_model::axes::Viewport;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::cache::Artifact;
@@ -86,17 +88,22 @@ fn check_anchors(nodes: &[Node], anchors: &BTreeSet<String>, route: &str) -> Res
                         Err(source) => {
                             return Err(error::invalid(
                                 route,
-                                format!(
-                                    "{route}: invalid fragment URL #{fragment}: {}",
-                                    source.reason()
-                                ),
+                                MessageText::new()
+                                    .input(route)
+                                    .fixed(fixed!(": invalid fragment URL #"))
+                                    .input(fragment)
+                                    .fixed(fixed!(": "))
+                                    .fixed(source.reason()),
                             ));
                         }
                     };
                     if !anchors.contains(&fragment) {
                         return Err(error::invalid(
                             route,
-                            format!("{route}: missing anchor {fragment:?}"),
+                            MessageText::new()
+                                .input(route)
+                                .fixed(fixed!(": missing anchor "))
+                                .input(format!("{fragment:?}")),
                         ));
                     }
                 }

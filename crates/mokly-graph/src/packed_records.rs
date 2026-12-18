@@ -7,6 +7,7 @@ use flate2::Compression;
 use flate2::bufread::ZlibDecoder;
 use flate2::write::ZlibEncoder;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::message_text::{MessagePart, MessageText};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -52,8 +53,22 @@ pub(crate) fn warning_bytes(warnings: &[Warning]) -> usize {
                         | WarningSubject::Folder(path)
                         | WarningSubject::Configuration(path) => path,
                     };
-                    block_bytes(path.capacity()) + block_bytes(message.capacity())
+                    block_bytes(path.capacity()) + message_bytes(message)
                 },
             )
+            .sum::<usize>()
+}
+
+/// Account for the blocks of one message. Its part list and each of its input
+/// values is a separate allocation, so each one rounds to its own block.
+fn message_bytes(message: &MessageText) -> usize {
+    block_bytes(message.part_list_bytes())
+        + message
+            .parts()
+            .iter()
+            .map(|part| match part {
+                MessagePart::Fixed(_) => 0,
+                MessagePart::Input(value) => block_bytes(value.capacity()),
+            })
             .sum::<usize>()
 }
