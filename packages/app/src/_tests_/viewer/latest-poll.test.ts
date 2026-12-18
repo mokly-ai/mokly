@@ -67,7 +67,8 @@ test("a visible tab asks for the newest publication at once, then every minute",
   const poll = await mountPoll(t, true);
   assert.equal(poll.reads.count, 1);
   assert.equal(poll.hook.result.current, "p2");
-  await poll.tick(latestPollIntervalMs - 1);
+  // The contract's sixty seconds as a literal, so a changed interval fails.
+  await poll.tick(59_999);
   assert.equal(poll.reads.count, 1);
   await poll.tick(1);
   assert.equal(poll.reads.count, 2);
