@@ -1,52 +1,36 @@
 /**
- * The right panel of the routed entry: it floats over the canvas's right
- * edge, or opens as the panel's sheet in the compact layout. Its head is the
- * tab strip: Browse always, Inspect where the entry has something to
- * inspect, Changes where the entry has it, and last the host's tabs that the
- * host gives, in the host's order. Its body shows the selected tab's content
- * while the strip stays. The store holds the selected tab, which survives
- * in-shell navigation to an entry that has it; once the shell knows that an
- * entry lacks the selected tab, Browse is selected. The panel tells the store
- * which tab it shows, so the dock names that tab, and it tells the frame
- * registry, whose element reads and frame Inspect state follow Inspect and
- * each host tab, where a click selects as in Inspect, and whose highlights
- * only draw while the Browse tab shows. The bodies of the other tabs stay
- * mounted and hidden, so their folded sections, their fields and the host's
- * content keep their state. The left-edge separator resizes the panel, and
- * every tab, also a host tab, shares the one width.
+ * The right panel of the routed entry, and the panel of a view with no
+ * entry. The entry's panel floats over the canvas's right edge, or opens as
+ * the panel's sheet in the compact layout. Its head is the tab strip: Browse
+ * always, Inspect where the entry has something to inspect, Changes where
+ * the entry has it, and last the host's tabs that the host gives, in the
+ * host's order. Its body shows the selected tab's content while the strip
+ * stays. The store holds the selected tab, which survives in-shell
+ * navigation to an entry that has it; once the shell knows that an entry
+ * lacks the selected tab, Browse is selected. The panel tells the frame
+ * registry which tab it shows, whose element reads and frame Inspect state
+ * follow Inspect and each host tab, where a click selects as in Inspect, and
+ * whose highlights only draw while the Browse tab shows. The left-edge
+ * separator resizes the panel, and every tab, also a host tab, shares the
+ * one width. With no entry, such as on the catalogue's home, the panel holds
+ * the host's tabs alone, and none without them.
  */
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
-import { FloatingPanel } from "@mokly/ui/floating-panel";
-import {
-  PanelHostTabBody,
-  PanelTabBody,
-  PanelTabs,
-  type PanelStripTab,
-  type PanelTab,
-  type PanelTabItem,
-} from "@mokly/ui/panel-tabs";
+import type { PanelStripTab, PanelTabItem } from "@mokly/ui/panel-tabs";
 
 import type { ViewerHostTab } from "../host/types.js";
 
 import { tabCanvasMode } from "./canvas_modes.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
-import {
-  hostTabOf,
-  hostTabSlot,
-  panelTabKey,
-  useHostTabs,
-} from "./host_tab.js";
-import { useShellIdentifierScope } from "./identifier_context.js";
-import { useRightPanelResize } from "./panel_resize.js";
-import { useShellRoot } from "./root_context.js";
-import { usePanelSheet } from "./sheets.js";
+import { hostTabOf, useHostTabs } from "./host_tab.js";
+import { RightPanelFrame, type ShellPanelTab } from "./right_panel_frame.js";
 import { useShellStore } from "./store_context.js";
 
-const BROWSE: PanelTabItem = { id: "browse", label: "Browse" };
-const INSPECT: PanelTabItem = { id: "inspect", label: "Inspect" };
-const CHANGES: PanelTabItem = { id: "changes", label: "Changes" };
+const BROWSE: PanelTabItem<"browse"> = { id: "browse", label: "Browse" };
+const INSPECT: PanelTabItem<"inspect"> = { id: "inspect", label: "Inspect" };
+const CHANGES: PanelTabItem<"changes"> = { id: "changes", label: "Changes" };
 
 /** The tabs that an entry has besides Browse, which every entry has. */
 export interface EntryPanelTabs {
@@ -99,8 +83,6 @@ export function EntryRightPanel({
 }) {
   const store = useShellStore();
   const hostTabs = useHostTabs();
-  const identifier = useShellIdentifierScope();
-  const elements = useShellRoot()?.elements;
   const offered = {
     changes: changes !== undefined,
     inspect: inspect !== undefined,
@@ -110,7 +92,6 @@ export function EntryRightPanel({
   // Each host tab follows Inspect's canvas rules, so it reads elements too.
   const selecting = tabCanvasMode(tab, offered.inspect) === "inspect";
   const registry = useOptionalShellFrameRegistry();
-  const resize = useRightPanelResize();
   useLayoutEffect(() => {
     if (!registry) return;
     registry.elements.setDemand({ inspect: selecting });
@@ -120,65 +101,33 @@ export function EntryRightPanel({
       registry.inspection.highlightModes.showBrowse(false);
     };
   }, [registry, selecting, tab]);
-  // The dock names the tab that the panel shows, also before the shell
-  // knows whether the entry has the stored one.
-  useLayoutEffect(() => {
-    store.showPanelTab(tab);
-  }, [tab]);
-  useLayoutEffect(() => () => store.showPanelTab(undefined), []);
   useEffect(() => {
     if (settled && stored !== tab) store.setPanelTab(tab);
   }, [settled, stored, tab]);
-  const tabId = (id: PanelStripTab) =>
-    identifier(`mb-panel-tab-${panelTabKey(id)}`);
-  const panelId = (id: PanelStripTab) =>
-    identifier(`mb-panel-body-${panelTabKey(id)}`);
-  const body = (id: PanelTab, content: ReactNode) => (
-    <PanelTabBody hidden={tab !== id} id={panelId(id)} labelledBy={tabId(id)}>
-      {content}
-    </PanelTabBody>
-  );
-  const tabs: PanelTabItem<PanelStripTab>[] = [
-    BROWSE,
-    ...(offered.inspect ? [INSPECT] : []),
-    ...(offered.changes ? [CHANGES] : []),
-    ...hostTabs.map(({ id, label }) => ({ id, label })),
+  const shellTabs: ShellPanelTab[] = [
+    { item: BROWSE, content: browse },
+    ...(offered.inspect ? [{ item: INSPECT, content: inspect }] : []),
+    ...(offered.changes ? [{ item: CHANGES, content: changes }] : []),
   ];
-  return (
-    <FloatingPanel
-      head={
-        <PanelTabs
-          onSelect={(next) => store.choosePanelTab(next)}
-          panelId={panelId}
-          selected={tab}
-          selectedRef={elements?.panelTab}
-          tabId={tabId}
-          tabs={tabs}
-        />
-      }
-      id={resize && identifier("mb-panel")}
-      label="Panel"
-      noun="panel"
-      ref={elements?.panel}
-      resize={resize}
-      scroll
-      sheet={usePanelSheet(tab)}
-      side="right"
-    >
-      {body("browse", browse)}
-      {offered.inspect ? body("inspect", inspect) : null}
-      {offered.changes ? body("changes", changes) : null}
-      {hostTabs.map((host) => (
-        <PanelHostTabBody
-          hidden={tab !== host.id}
-          id={panelId(host.id)}
-          key={host.id}
-          labelledBy={tabId(host.id)}
-          slotRef={elements?.slots.ref(hostTabSlot(host.id))}
-        >
-          {host.content}
-        </PanelHostTabBody>
-      ))}
-    </FloatingPanel>
+  return <RightPanelFrame shellTabs={shellTabs} tab={tab} />;
+}
+
+/**
+ * The right panel of a view with no entry, such as the catalogue's home or
+ * a missing route: the host's tabs alone, and no panel without them. It
+ * shows the stored tab where it is a host tab, and the first host tab
+ * otherwise, which the store then keeps, so that a host hears the tab that
+ * shows.
+ */
+export function HostRightPanel() {
+  const store = useShellStore();
+  const hostTabs = useHostTabs();
+  const stored = store.state.panelTab;
+  const tab = hostTabOf(stored, hostTabs)?.id ?? hostTabs[0]?.id;
+  useEffect(() => {
+    if (tab !== undefined && stored !== tab) store.setPanelTab(tab);
+  }, [stored, tab]);
+  return tab === undefined ? null : (
+    <RightPanelFrame shellTabs={[]} tab={tab} />
   );
 }

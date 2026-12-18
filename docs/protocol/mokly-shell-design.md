@@ -119,7 +119,9 @@ preview scheme and the compact layout.
   nothing has no Inspect tab. The Changes tab shows where the Changes filter
   lists the entry or the canvas offers the compare modes. The
   [component inspector design](./mokly-component-inspector-design.md#right-panel)
-  fixes the panel, its tabs and its sections.
+  fixes the panel, its tabs and its sections. With nothing selected, the
+  panel holds only the [host tabs](./mokly-viewer-api.md#host-tab) that a
+  host gives, and without them there is no panel.
 - **Breadcrumbs** — the breadcrumb trail names the selected entry's folders,
   with `›` separators. A folder crumb opens the folder's own page when one
   exists, and otherwise expands that folder in the catalogue.

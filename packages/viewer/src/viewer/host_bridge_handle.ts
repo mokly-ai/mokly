@@ -173,9 +173,10 @@ export function useViewerHostHandle({
       },
       setStageView: (view, options) => presence?.setView(view, options),
       showPanel() {
-        // The right panel and the dock's control for it show for an entry.
+        // The dock's control for the right panel shows while the view has
+        // a panel: for an entry, and with no entry while the host gives tabs.
         const current = latestStore.current;
-        if (inCompactLayout() && current.state.route.view.kind === "target")
+        if (inCompactLayout() && current.state.panelShown !== undefined)
           current.setSheet("panel");
       },
     }),

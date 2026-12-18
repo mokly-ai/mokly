@@ -34,7 +34,9 @@ frame that scrolls its document with the wheel.
   The reader can resize the catalogue under the
   [navigation design](./mokly-shell-design-navigation.md) and the
   [right panel](#right-panel-width) under the rules below.
-- The right panel shows only while an entry is selected. With nothing selected,
+- The right panel shows while an entry is selected. With nothing selected, it
+  shows only while a host gives
+  [host tabs](./mokly-viewer-api.md#host-tab), which it then holds alone, and
   the canvas holds the home guidance of the
   [shell design](./mokly-shell-design.md#layout) and no section.
 - The stage is the part of the canvas between the floating panels and above

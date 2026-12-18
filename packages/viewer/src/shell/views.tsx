@@ -2,7 +2,9 @@
 // home, missing-route, and target views on the canvas, plus the title and
 // active-route helpers the document scaffold and progressive navigation use.
 // A target view's tabs stand in the right panel, and the compact
-// layout's entry bar names its entry over the canvas.
+// layout's entry bar names its entry over the canvas. The home and
+// missing-route views have no entry, so their right panel holds the host's
+// tabs alone, where the host gives any.
 
 import { ChangeStatus } from "@mokly/ui/change-status";
 import {
@@ -27,6 +29,7 @@ import { pageComparisonEvidence } from "./page_evidence_data.js";
 import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
 import { publicEntryStatus } from "./public_workspace.js";
 import { useRetryContent } from "./retry_focus.js";
+import { HostRightPanel } from "./right_panel.js";
 import { useShellRoot } from "./root_context.js";
 import { TargetStage } from "./stages.js";
 import { useShellStore } from "./store_context.js";
@@ -148,6 +151,7 @@ export function ShellMain(props: {
       {props.view.kind === "missing" ? (
         <MissingRouteState canvas requested={props.view.requested} />
       ) : null}
+      {target ? null : <HostRightPanel />}
       {target ? (
         target.kind === "entry" &&
         (target.entry.kind === "screen" ||

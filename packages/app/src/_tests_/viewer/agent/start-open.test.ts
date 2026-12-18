@@ -20,8 +20,8 @@ import { MountSignal, useStartOpen } from "../../../viewer/agent/start-open";
 
 /*
  * After a start, the viewer asks to show the Agent tab. The package mounts
- * the tab's content only in the right panel beside an entry, so the request
- * waits until the package gives its handle and the content mounts. Then the
+ * the tab's content only while its right panel shows, so the request waits
+ * until the package gives its handle and the content mounts. Then the
  * host names the tab, and after that the handle opens the right panel's
  * sheet, once. The request survives a remount of the viewer, and the viewer
  * of another branch drops it.
@@ -40,8 +40,8 @@ interface Stage {
   sheet?: boolean;
   /** The package's mount, and whether it gives its handle yet. */
   viewer?: { mount: number; handle: boolean };
-  /** Whether the package shows an entry, beside which the right panel stands. */
-  entry: boolean;
+  /** Whether the package shows its right panel, which holds the Agent tab. */
+  panel: boolean;
 }
 
 /** A handle whose `showPanel` names the package's mount that gave it. */
@@ -77,18 +77,18 @@ function Handle(props: {
 /**
  * The package as the request meets it: it applies a tab that the host names
  * before the host's effects run, and it mounts the host tab's content only
- * beside an entry.
+ * while its right panel shows.
  */
 function Package(props: {
   ref: Ref<MoklyViewerHandle>;
   mount: number;
   handle: boolean;
-  entry: boolean;
+  panel: boolean;
   panelTab: string | undefined;
   content: ReactNode;
   did: string[];
 }) {
-  const { ref, mount, handle, entry, panelTab, content, did } = props;
+  const { ref, mount, handle, panel, panelTab, content, did } = props;
   useLayoutEffect(() => {
     if (panelTab !== undefined) did.push(`tab ${panelTab}`);
   }, [panelTab, did]);
@@ -96,7 +96,7 @@ function Package(props: {
     Fragment,
     null,
     handle ? createElement(Handle, { ref, mount, did }) : null,
-    entry ? content : null,
+    panel ? content : null,
   );
 }
 
@@ -121,7 +121,7 @@ function Host({ stage, did }: { stage: Stage; did: string[] }) {
     ref: opening.viewerRef,
     mount: viewer.mount,
     handle: viewer.handle,
-    entry: stage.entry,
+    panel: stage.panel,
     panelTab: opening.named,
     did,
     content: createElement(MountSignal, {
@@ -146,17 +146,22 @@ function steps(stages: Stage[]): string[][] {
 
 const opened = ["tab agent", "name agent", "show 1"];
 
-test("a start's request waits while the stage shows no entry, and the first entry names the Agent tab and then opens the sheet, once", () => {
+test("a start's request waits while the package shows no right panel, and the first panel names the Agent tab and then opens the sheet, once", () => {
   const viewer = { mount: 1, handle: true };
-  const home = { branch: "made", started: "made", viewer, entry: false };
+  const hidden = { branch: "made", started: "made", viewer, panel: false };
   assert.deepEqual(
-    steps([home, { ...home, entry: true }, home, { ...home, entry: true }]),
+    steps([
+      hidden,
+      { ...hidden, panel: true },
+      hidden,
+      { ...hidden, panel: true },
+    ]),
     [[], opened, [], []],
   );
 });
 
 test("the request waits for the package's handle while the content shows", () => {
-  const shown = { branch: "made", started: "made", entry: true };
+  const shown = { branch: "made", started: "made", panel: true };
   assert.deepEqual(
     steps([
       { ...shown, viewer: { mount: 1, handle: false } },
@@ -167,32 +172,32 @@ test("the request waits for the package's handle while the content shows", () =>
 });
 
 test("the request survives a remount of the viewer, whose new handle opens the sheet", () => {
-  const home = { branch: "made", started: "made", entry: false };
+  const hidden = { branch: "made", started: "made", panel: false };
   assert.deepEqual(
     steps([
-      { ...home, viewer: { mount: 1, handle: true } },
-      home,
-      { ...home, viewer: { mount: 2, handle: true }, entry: true },
+      { ...hidden, viewer: { mount: 1, handle: true } },
+      hidden,
+      { ...hidden, viewer: { mount: 2, handle: true }, panel: true },
     ]),
     [[], [], ["tab agent", "name agent", "show 2"]],
   );
 });
 
-test("the viewer of another branch drops the request, so neither its entry nor a return to the started branch opens the sheet", () => {
+test("the viewer of another branch drops the request, so neither its panel nor a return to the started branch opens the sheet", () => {
   const viewer = { mount: 1, handle: true };
   assert.deepEqual(
     steps([
-      { branch: "made", started: "made", viewer, entry: false },
-      { branch: "main", started: "made", viewer, entry: true },
-      { branch: "made", started: "made", viewer, entry: true },
+      { branch: "made", started: "made", viewer, panel: false },
+      { branch: "main", started: "made", viewer, panel: true },
+      { branch: "made", started: "made", viewer, panel: true },
     ]),
     [[], [], []],
   );
 });
 
-test("without a start, an entry names no tab and opens no sheet", () => {
+test("without a start, the panel names no tab and opens no sheet", () => {
   const viewer = { mount: 1, handle: true };
-  assert.deepEqual(steps([{ branch: "main", viewer, entry: true }]), [[]]);
+  assert.deepEqual(steps([{ branch: "main", viewer, panel: true }]), [[]]);
 });
 
 test("a request with no sheet names the Agent tab once and opens no sheet", () => {
@@ -200,10 +205,10 @@ test("a request with no sheet names the Agent tab once and opens no sheet", () =
   const shown = { branch: "made", started: "made", sheet: false, viewer };
   assert.deepEqual(
     steps([
-      { ...shown, entry: false },
-      { ...shown, entry: true },
-      { ...shown, entry: false },
-      { ...shown, entry: true },
+      { ...shown, panel: false },
+      { ...shown, panel: true },
+      { ...shown, panel: false },
+      { ...shown, panel: true },
     ]),
     [[], ["tab agent", "name agent"], [], []],
   );

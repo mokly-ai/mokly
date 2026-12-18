@@ -207,13 +207,24 @@ test("showPanel opens no sheet in the full layout", async (t) => {
   assert.equal(sheet(viewer.container), "closed");
 });
 
-test("showPanel opens no sheet while no entry shows, so the dock stays", async (t) => {
+test("with no entry, the dock names the host tab and showPanel opens the panel's sheet on it", async (t) => {
   const handle = createRef<MoklyViewerHandle>();
   const viewer = await renderHostedViewer(
     t,
     { ref: handle, slots: { hostTabs: [agentTab] } },
     "compact",
   );
+  assert.deepEqual(dock(viewer.container), ["Catalogue", "Agent"]);
+  await act(async () => {
+    handle.current?.showPanel();
+  });
+  assert.equal(sheet(viewer.container), "compact");
+  assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
+});
+
+test("showPanel opens no sheet while no entry shows and the host gives no tab, so the dock stays", async (t) => {
+  const handle = createRef<MoklyViewerHandle>();
+  const viewer = await renderHostedViewer(t, { ref: handle }, "compact");
   await act(async () => {
     handle.current?.showPanel();
   });

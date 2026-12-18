@@ -180,6 +180,10 @@ Without it, or with an empty list, the panel has no host tab.
 - The strip lists the host tabs after Browse, Inspect and Changes, in the
   list's order, each with its `label`, and with the keys, the look and the
   overflow of the [inspector design](./mokly-component-inspector-design.md#right-panel)'s strip.
+- With no entry, such as on the catalogue's home or a missing route, the
+  right panel holds the host tabs alone. Without a host tab, it has no panel.
+  Decision: the host tabs stay in reach on every view, not only beside an
+  entry, so that a host's own tab, such as an agent's session, shows at once.
 - Each `id` names one tab, and the viewer refuses no list. A host tab whose
   `id` is `browse`, `inspect`, `changes` or an earlier host tab's is left out,
   with one browser console warning for each such `id`, in every build:
@@ -207,8 +211,8 @@ Without it, or with an empty list, the panel has no host tab.
   strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
   and the panel shows that tab when the host passes it. Without `panelTab`,
   the viewer keeps the tab and emits `onPanelTabChange` at each change. A
-  value that names no tab of the panel shows Inspect, or the Browse tab for
-  an entry without Inspect.
+  value that names no tab of the panel shows Inspect, the Browse tab for an
+  entry without Inspect, or the first host tab with no entry.
 - A host tab stays current through in-shell navigation, because every
   destination has it. While any host tab is current, a click on a frame
   follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
@@ -232,13 +236,13 @@ needs the room. The reader's own height holds until the next change.
 `showPanel()` shows the right panel on its current tab. Without a call, the
 panel's sheet stays closed until the reader opens it.
 
-- In the compact layout, while an entry shows, the call opens the panel's
-  sheet. When the catalogue's sheet is open, the panel's sheet takes its
+- In the compact layout, while the view has a panel, the call opens the
+  panel's sheet. When the catalogue's sheet is open, the panel's sheet takes its
   place, because one sheet opens at a time.
 - The sheet opens at its compact height, or at the current host tab's
   `sheetHeight`. A panel sheet that is open already keeps its height.
-- In the full layout the panel shows already, and with no entry there is no
-  panel, so the call does nothing.
+- In the full layout the panel shows already, and a view without a panel
+  has nothing to show, so the call does nothing.
 
 Decision: one required method that opens the sheet, not props that control
 whether the sheet is open and expanded, so that a host can show the panel
