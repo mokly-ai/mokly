@@ -53,7 +53,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 24.21.0
+          node-version: 24.24.0
       - run: npm ci
       - uses: mokly-ai/mokly/.github/actions/publish@ACTION_COMMIT_SHA
         with:
@@ -81,7 +81,7 @@ Actions environment. Other CI systems can invoke the npm CLI directly.
 | `no-changes` | no       | `true` omits comparisons; defaults to `false`, conflicts with `base`          |
 
 The action exposes no input for the CLI's upload concurrency option; the
-command's default applies. The action sets up the tested Node 24.21.0 lane. Published Mokly releases support
+command's default applies. The action sets up the tested Node 24.24.0 lane. Published Mokly releases support
 Node.js `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0`; the action's pin is a tested
 representative, not the lower bound. The action does not check out the consumer,
 install its dependencies, fetch history, publish an npm package or comment on
