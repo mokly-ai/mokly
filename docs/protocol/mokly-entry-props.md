@@ -1,6 +1,6 @@
 # Entry Props And Variants
 
-Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it. HTML bodies do not branch on props as templates yet, and a value path cannot read a template variable yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) builds both.
+Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it.
 
 ## One Model
 

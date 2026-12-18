@@ -1,7 +1,5 @@
 # HTML Components
 
-Status: Component bodies do not render as templates yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) adds the render before the parse.
-
 ## Purpose And Boundary
 
 An HTML component is one `.component.html` file: front matter that declares

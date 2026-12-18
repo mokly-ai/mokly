@@ -1,7 +1,5 @@
 # Pages In The Catalogue
 
-Status: A page body is not a template yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) builds it.
-
 ## Purpose And Boundary
 
 A page is one complete authored HTML document that belongs to the same

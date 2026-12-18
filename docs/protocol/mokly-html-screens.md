@@ -1,6 +1,6 @@
 # HTML Screens, Pages, And Use Cases
 
-Status: HTML bodies are not templates yet, and `html-template` and `html-repair` do not exist yet. Milestone 3 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-3-discovery-checks`, in `mokly-ai/mokly-cloud`) adds the template checks and `html-template`, Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) adds the render before the parse, and Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) adds `html-repair`.
+Status: A parser repair of a rendered body does not fail with `html-repair` yet, and discovery still gives the `html-foster-parented` warning for a component element that the parser would move out of an authored body. A forbidden element that template data builds, such as `<{{ tag }}>` that renders `script`, does not fail with `html-element` yet. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) builds both.
 
 ## File Kinds Without JavaScript
 

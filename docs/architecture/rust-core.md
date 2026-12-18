@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them. `mokly-catalogue` and `mokly-html` do not use `mokly-template` yet. Milestone 3 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-3-discovery-checks`, in `mokly-ai/mokly-cloud`) and Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) add that use, and Milestone 6 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-6-parse-cache-and-timings`, in `mokly-ai/mokly-cloud`) adds the parse cache.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The remaining writer activity owners item (`plans/follow-ups/render-store-idle-work-owners.md`) adds them. The views of an entry do not share the parse of one rendered text yet. Milestone 6 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-6-parse-cache-and-timings`, in `mokly-ai/mokly-cloud`) adds the parse cache.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the

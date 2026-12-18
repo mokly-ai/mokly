@@ -1,7 +1,5 @@
 # Rendering And Document Assembly
 
-Status: The core does not render HTML bodies as templates yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) adds the render before the parse.
-
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer modules,
 and document assembly. The

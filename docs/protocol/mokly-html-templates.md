@@ -1,6 +1,6 @@
 # HTML Body Templates
 
-Status: No HTML body is a template yet. Milestone 3 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-3-discovery-checks`, in `mokly-ai/mokly-cloud`) adds the template checks of discovery, Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) adds the render before the parse, and Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) adds the exact locations, the output checks, and `html-repair`.
+Status: The output checks do not run on the rendered text of a saved variant slot yet, and a forbidden element that template data builds does not fail yet. A parser repair does not fail with `html-repair` yet. A template failure that has no MiniJinja source position names the start of the body, not its own `{{` or `{%`, yet. Milestone 5 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-5-exact-locations-and-output-checks`, in `mokly-ai/mokly-cloud`) adds them.
 
 ## Purpose And Boundary
 
