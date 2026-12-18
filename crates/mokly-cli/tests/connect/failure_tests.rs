@@ -45,6 +45,8 @@ struct Case {
     args: &'static [&'static str],
     /// The environment variable that the case leaves out.
     unset: Option<&'static str>,
+    /// The environment variable that the case sets to an empty value.
+    empty: Option<&'static str>,
     /// The folder where the command starts.
     start: Start,
     /// The error line. `{searched}` stands for the folders that discovery searched.
@@ -53,9 +55,10 @@ struct Case {
 
 const CASES: [Case; 10] = [
     Case {
-        label: "no endpoint",
+        label: "empty endpoint variable",
         args: &[NAME],
-        unset: Some("MOKLY_ENDPOINT"),
+        unset: None,
+        empty: Some("MOKLY_ENDPOINT"),
         start: CHECKOUT,
         error: "[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT",
     },
@@ -63,6 +66,7 @@ const CASES: [Case; 10] = [
         label: "empty endpoint",
         args: &["--endpoint=", NAME],
         unset: None,
+        empty: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] invalid value '' for '--endpoint <ENDPOINT>': value must not be empty",
     },
@@ -70,6 +74,7 @@ const CASES: [Case; 10] = [
         label: "http endpoint on a remote host",
         args: &["--endpoint=http://host.example/exchange", NAME],
         unset: None,
+        empty: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment",
     },
@@ -77,6 +82,7 @@ const CASES: [Case; 10] = [
         label: "no code",
         args: &[NAME],
         unset: Some("MOKLY_CONNECT_CODE"),
+        empty: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] connect requires --code or MOKLY_CONNECT_CODE",
     },
@@ -84,6 +90,7 @@ const CASES: [Case; 10] = [
         label: "invalid code option",
         args: &["--code", INVALID_CODE, NAME],
         unset: None,
+        empty: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] connect code must have 1 to 256 letters, digits, - or _",
     },
@@ -91,6 +98,7 @@ const CASES: [Case; 10] = [
         label: "label of control characters",
         args: &["--name=\u{1b}"],
         unset: None,
+        empty: None,
         start: CHECKOUT,
         error: "[mokly/cli-invalid] --name must contain a character other than a control character",
     },
@@ -98,6 +106,7 @@ const CASES: [Case; 10] = [
         label: "no configuration",
         args: &[NAME],
         unset: None,
+        empty: None,
         start: Start {
             config: None,
             ..CHECKOUT
@@ -108,6 +117,7 @@ const CASES: [Case; 10] = [
         label: "invalid configuration",
         args: &[NAME],
         unset: None,
+        empty: None,
         start: Start {
             config: Some(r#"{"unknownField":true}"#),
             ..CHECKOUT
@@ -118,6 +128,7 @@ const CASES: [Case; 10] = [
         label: "outside a work tree",
         args: &[NAME],
         unset: None,
+        empty: None,
         start: Start {
             repository: false,
             commit: false,
@@ -129,6 +140,7 @@ const CASES: [Case; 10] = [
         label: "no commit",
         args: &[NAME],
         unset: None,
+        empty: None,
         start: Start {
             commit: false,
             ..CHECKOUT
@@ -233,6 +245,9 @@ fn run(case: &Case, checkout: &Path, home: &Path, endpoint: &str, ceiling: &Path
         .env("GIT_CONFIG_COUNT", "0");
     if let Some(variable) = case.unset {
         command.env_remove(variable);
+    }
+    if let Some(variable) = case.empty {
+        command.env(variable, "");
     }
     command.output().unwrap()
 }

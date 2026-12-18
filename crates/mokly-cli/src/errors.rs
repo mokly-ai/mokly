@@ -74,7 +74,7 @@ pub enum Failure {
     /// Invalid bearer credential.
     #[error("[mokly/cli-invalid] publish token must use the bearer-token grammar")]
     TokenInvalid,
-    /// No Connect exchange endpoint was supplied.
+    /// The Connect exchange endpoint is empty.
     #[error("[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT")]
     ConnectEndpointRequired,
     /// The exchange endpoint is not permitted.

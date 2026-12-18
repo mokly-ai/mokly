@@ -44,11 +44,22 @@ fn connect_prefers_options_and_cuts_a_clean_label_at_a_utf8_boundary() {
 }
 
 #[test]
+fn connect_defaults_to_the_mokly_cloud_exchange() {
+    let mut options = blank_options();
+    options.name = Some("build-box".into());
+    let mock = Unimock::new(());
+    let settings = Settings::new(&options, None, Some("one-use"), &mock).unwrap();
+    assert_eq!(
+        settings.endpoint.as_url().as_str(),
+        "https://api.mokly.ai/v1/connect/exchange"
+    );
+}
+
+#[test]
 fn connect_reports_the_first_invalid_setting() {
     let mut options = blank_options();
     let mock = Unimock::new(());
     for (endpoint, code, expected) in [
-        (None, None, Failure::ConnectEndpointRequired),
         (Some(""), None, Failure::ConnectEndpointRequired),
         (
             Some("http://remote.example"),

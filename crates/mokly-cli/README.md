@@ -445,7 +445,8 @@ which `NativeServeState` gives to each `GraphDocuments`. Each wording uses the
 error blocks of `error_blocks.rs` in plain mode, whatever the reporter mode,
 and the redactor of the terminal.
 
-The hidden `connect` command links a checkout to a host. The top-level help
+The hidden `connect` command links a checkout to a host, by default Mokly
+Cloud's exchange `https://api.mokly.ai/v1/connect/exchange`. The top-level help
 and the CLI guides do not list it. `mokly connect --help` prints its own help,
 and a snapshot test checks it. The
 [connect contract](../../docs/protocol/mokly-connect.md) and the

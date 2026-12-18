@@ -8,6 +8,9 @@ use crate::grammar::Connect;
 
 const LABEL_BYTES: usize = 100;
 
+/// The exchange URL of Mokly Cloud, used when no option or variable names one.
+const DEFAULT_ENDPOINT: &str = "https://api.mokly.ai/v1/connect/exchange";
+
 /// Validated inputs supplied by the user and the local machine.
 #[derive(Debug)]
 pub struct Settings {
@@ -47,8 +50,10 @@ impl Settings {
             .endpoint
             .as_deref()
             .or(endpoint_env)
-            .filter(|value| !value.is_empty())
-            .ok_or(Failure::ConnectEndpointRequired)?;
+            .unwrap_or(DEFAULT_ENDPOINT);
+        if endpoint.is_empty() {
+            return Err(Failure::ConnectEndpointRequired);
+        }
         let Ok(endpoint) = ExchangeEndpoint::new(endpoint) else {
             return Err(Failure::ConnectEndpointInvalid);
         };
