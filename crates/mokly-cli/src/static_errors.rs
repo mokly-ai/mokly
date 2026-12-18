@@ -1,7 +1,5 @@
 //! Plain product details for static failures, with typed recovery structure.
 
-use std::path::Path;
-
 use mokly_model::fixed;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
@@ -93,10 +91,7 @@ fn listed(entries: &[String], feeds: LineFeeds) -> Message {
     entries.dedup();
     let mut text = Message::new();
     for entry in entries.iter().take(20) {
-        text = text
-            .line_feed(feeds)
-            .fixed(fixed!("  - "))
-            .input(controls(entry));
+        text = text.line_feed(feeds).fixed(fixed!("  - ")).input(entry);
     }
     if entries.len() > 20 {
         text = text
@@ -114,23 +109,5 @@ pub fn without_prefixes(text: &str) -> String {
     tag_prefixes::kept(text)
         .into_iter()
         .map(|range| &text[range])
-        .collect()
-}
-
-/// Display a path with its native separators and escaped control characters.
-pub fn display_path(path: &Path) -> String {
-    controls(&path.to_string_lossy())
-}
-
-fn controls(value: &str) -> String {
-    value
-        .chars()
-        .map(|character| {
-            if character.is_control() {
-                format!("\\u{:04x}", u32::from(character))
-            } else {
-                character.to_string()
-            }
-        })
         .collect()
 }

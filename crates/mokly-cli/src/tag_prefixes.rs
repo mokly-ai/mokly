@@ -33,10 +33,13 @@ pub(crate) fn kept(text: &str) -> Vec<Range<usize>> {
 /// fixed, so a whole crate tag goes and Mokly's words beside it stay fixed.
 /// What the rule keeps of an input part is input. The rule can also cut a
 /// fixed part. Then the piece that it keeps is input, because only a whole
-/// literal is fixed text.
+/// literal is fixed text. The rule reads the raw value of an escaped value,
+/// and the piece that it keeps keeps its escape. An escape never writes `[`,
+/// `]`, or a space, so the rule cuts the raw value and its escaped form in
+/// the same places.
 pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
-    let joined = text.joined();
-    let kept = kept(&joined);
+    let raw: String = text.parts().iter().map(MessagePart::text).collect();
+    let kept = kept(&raw);
     let mut result = MessageText::new();
     let mut start = 0;
     for part in text.parts() {
@@ -45,11 +48,14 @@ pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
             .iter()
             .map(|range| range.start.max(start)..range.end.min(end))
             .filter(|range| range.start < range.end)
-            .map(|range| &joined[range])
+            .map(|range| &raw[range])
             .collect();
         match part {
             MessagePart::Fixed(words) if piece.len() == words.as_str().len() => {
                 result.push_fixed(*words);
+            }
+            MessagePart::Escaped(input) if !piece.is_empty() => {
+                result.push_escaped_input(piece, input.escape());
             }
             _ if !piece.is_empty() => result.push_input(piece),
             _ => {}
@@ -72,6 +78,9 @@ pub(crate) fn without_leading_tag(text: &MessageText) -> MessageText {
         match part {
             MessagePart::Fixed(words) => result.push_fixed(*words),
             MessagePart::Input(value) => result.push_input(value),
+            MessagePart::Escaped(input) => {
+                result.push_escaped_input(input.value(), input.escape());
+            }
         }
     }
     result

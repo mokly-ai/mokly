@@ -32,6 +32,7 @@ mod detail_validation;
 mod detail_view_check;
 pub mod diagnostic;
 pub mod error;
+pub mod escaped_input;
 pub mod evidence;
 pub mod family_validation;
 pub mod fixed;

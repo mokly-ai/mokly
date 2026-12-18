@@ -9,7 +9,7 @@ use mokly_static::error::Error;
 use crate::build::{BuildError, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
-use crate::static_errors::{detail, display_path, without_prefixes};
+use crate::static_errors::{detail, without_prefixes};
 
 /// Display a path relative to the invocation directory only when it is inside it.
 pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
@@ -24,7 +24,7 @@ fn shown(path: &Path, cwd: &Path) -> Message {
     } else {
         relative
     };
-    Message::new().input(display_path(relative))
+    Message::new().input(relative.to_string_lossy())
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.

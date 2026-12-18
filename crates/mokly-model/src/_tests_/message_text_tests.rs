@@ -3,6 +3,7 @@
 
 use std::cmp::Ordering;
 
+use crate::escaped_input::Escape;
 use crate::fixed;
 
 use super::MessageText;
@@ -17,6 +18,15 @@ fn texts_compare_and_sort_by_their_joined_text_only() {
                 .fixed(fixed!("prop "))
                 .input("\"hero\"")
                 .fixed(fixed!(" is not read by the body")),
+            Ordering::Equal,
+        ),
+        (
+            "an escaped value and the input of its printed text",
+            MessageText::new()
+                .fixed(fixed!("path \""))
+                .escaped_input("a\"b\n", Escape::Json)
+                .fixed(fixed!("\"")),
+            MessageText::new().input("path \"a\\\"b\\n\""),
             Ordering::Equal,
         ),
         (

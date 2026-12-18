@@ -231,7 +231,11 @@ Mokly crate gives each word that it picks from a closed set, such as a
 diagnostic code or the kind word of a warning subject, as a `Fixed` from its
 own `fixed!` call, such as `DiagnosticCode::as_fixed`. A computed newtype of
 the CLI is only for a value that no Mokly crate writes as a literal, such as
-the version that `env!` gives or `CLAUDE_VERSION` of the agent runner.
+the version that `env!` gives or `CLAUDE_VERSION` of the agent runner. A
+value that prints escaped, such as a path in the body of a JSON string, is an
+escaped input part: an `escaped_input::EscapedInput` holds the raw value and
+its `Escape` form. A reader that hides secrets matches the raw value, and
+`MessageText::joined` prints the escaped form.
 
 `host_origin::HostOrigin` holds one valid host origin, under the rules of
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
@@ -482,6 +486,10 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/message_text.rs`](./src/message_text.rs) defines `MessageText`, the
   text of a diagnostic or an error as fixed words of Mokly's source code and
   input values, which compares and sorts by its joined text.
+- [`src/escaped_input.rs`](./src/escaped_input.rs) defines `EscapedInput`, an
+  input value that keeps its raw text and prints escaped, and `Escape`, its
+  three forms: control characters, quotes and control characters, and the
+  body of a JSON string.
 
 ### Related Docs
 
