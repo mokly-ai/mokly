@@ -13,10 +13,10 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
 use mokly_platform::programs;
 use thiserror::Error;
 
-use crate::fixed;
 use crate::redaction::Message;
 
 use super::helpers::GH_ARGS;

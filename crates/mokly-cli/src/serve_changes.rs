@@ -8,7 +8,6 @@ use std::time::Duration;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::serve::PreparedServe;
@@ -18,6 +17,7 @@ use mokly_compare::comparison_reuse::{ComparisonReuse, ReuseAttempt};
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::extraction_snapshots::Snapshots;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::fixed;
 use mokly_render::runtime::Runtime;
 use mokly_server::changes::{
     CaptureLease, ChangeCancellation, ChangeProgress, ChangeRun, ChangeSource,

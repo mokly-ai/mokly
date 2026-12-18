@@ -55,7 +55,7 @@ fn cached_negative_keeps_each_callers_first_reference_and_exact_error() {
         assert_eq!(code, Code::BuildInvalid);
         assert_eq!(route, caller);
         assert_eq!(
-            message,
+            message.joined(),
             format!(
                 "{caller}: logical fragment \"absent\" is missing from target/index.desktop.dark.html"
             )

@@ -4,9 +4,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
-use crate::config::{invalid_path_text, normalize, relative};
+use crate::config::{invalid_path_text, normalize, relative, source_failure};
 use crate::config_links;
 use crate::config_types::ResolvedConfig;
 use crate::config_validation::invalid;
@@ -31,8 +33,9 @@ pub(crate) enum DirectoryKind {
 
 /// One authored directory setting and its name in messages.
 pub(crate) struct DirectorySetting<'a> {
-    /// The JSON path of the setting, such as `parts[1].roots[0].dir`.
-    pub(crate) name: String,
+    /// The JSON path of the setting, such as `parts[1].roots[0].dir`: its
+    /// words fixed, and each index input.
+    pub(crate) name: MessageText,
     /// The authored value.
     pub(crate) value: &'a str,
     /// The kind of directory, which words the message of a missing directory.
@@ -44,10 +47,12 @@ impl DirectorySetting<'_> {
     /// that both source trees reject a path outside the repository in one way.
     pub(crate) fn lexical(&self, path: &Path, repo_root: &Path) -> Result<()> {
         if invalid_path_text(self.value) {
-            return Err(invalid(format!(
-                "{}: path traversal {}",
-                self.name, self.value
-            )));
+            return Err(invalid(
+                self.name
+                    .clone()
+                    .fixed(fixed!(": path traversal "))
+                    .input(self.value),
+            ));
         }
         if !confined_to_repository(repo_root, &[path]) {
             return Err(self.outside());
@@ -90,19 +95,27 @@ impl DirectorySetting<'_> {
     }
 
     fn outside(&self) -> CatalogueError {
-        invalid(format!("{}: {} is outside repoRoot", self.name, self.value))
+        invalid(
+            self.name
+                .clone()
+                .fixed(fixed!(": "))
+                .input(self.value)
+                .fixed(fixed!(" is outside repoRoot")),
+        )
     }
 
     fn missing(&self) -> CatalogueError {
-        let subject = match self.kind {
-            DirectoryKind::Root => "root is ",
-            DirectoryKind::Part => "part is ",
-            DirectoryKind::Storybook => "",
-        };
-        invalid(format!(
-            "{}: {subject}not an existing directory: {}",
-            self.name, self.value
-        ))
+        let mut message = self.name.clone().fixed(fixed!(": "));
+        match self.kind {
+            DirectoryKind::Root => message.push_fixed(fixed!("root is ")),
+            DirectoryKind::Part => message.push_fixed(fixed!("part is ")),
+            DirectoryKind::Storybook => {}
+        }
+        invalid(
+            message
+                .fixed(fixed!("not an existing directory: "))
+                .input(self.value),
+        )
     }
 }
 
@@ -112,7 +125,7 @@ pub(crate) fn storybook_folder(
     tree: &dyn SourceTree,
     base: &Path,
     repo_root: &Path,
-    name: String,
+    name: MessageText,
     folder: &str,
 ) -> Result<String> {
     let setting = DirectorySetting {
@@ -121,8 +134,17 @@ pub(crate) fn storybook_folder(
         kind: DirectoryKind::Storybook,
     };
     let (path, _) = setting.check(tree, normalize(&base.join(folder)), repo_root, |path| {
-        tree.project(path)
-            .map_err(|error| invalid(format!("{}: {folder}: {}", setting.name, error.code())))
+        tree.project(path).map_err(|error| {
+            invalid(
+                setting
+                    .name
+                    .clone()
+                    .fixed(fixed!(": "))
+                    .input(folder)
+                    .fixed(fixed!(": "))
+                    .input(error.code()),
+            )
+        })
     })?;
     Ok(relative(&path, repo_root))
 }
@@ -204,11 +226,7 @@ pub(crate) fn configuration_alias(
             }
             Ok(_) => return Ok(None),
             Err(error) => {
-                return Err(invalid(format!(
-                    "{}: {}",
-                    relative(parent, &config.repo_root),
-                    error.code()
-                )));
+                return Err(source_failure(&relative(parent, &config.repo_root), &error));
             }
         }
     } else {

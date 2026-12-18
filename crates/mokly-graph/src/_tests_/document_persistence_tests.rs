@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning, WarningSubject};
 use mokly_model::data::DataValue;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props;
 
@@ -19,7 +20,8 @@ fn persistent_records_restore_all_metadata_and_exact_bytes() {
     warnings.push(Warning {
         code: STORY_RENDER_FAILED,
         subject: WarningSubject::Route("menu/index.mobile.html".into()),
-        message: "story \"menu.stories.tsx#Open\" could not render: document is not defined".into(),
+        message: MessageText::new()
+            .input("story \"menu.stories.tsx#Open\" could not render: document is not defined"),
     });
     let (encoded, identity) = EncodedView::encode_identified(&input).unwrap();
     let bytes = stored(&encoded);

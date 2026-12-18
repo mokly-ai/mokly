@@ -1,13 +1,12 @@
 //! The parts of one terminal message: fixed copy, computed values, and input
 //! from outside Mokly. Fixed copy is a string literal compiled into the
-//! binary, which only the [`fixed!`](crate::fixed) macro builds.
+//! binary, which only the [`fixed!`](mokly_model::fixed!) macro builds.
 
 use std::fmt::{self, Display};
 use std::net::SocketAddr;
 
-use crate::fixed;
-
-use super::fixed::Fixed;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 /// The text of one terminal message: Mokly's fixed copy, the values that
 /// Mokly computes, and input from outside Mokly.
@@ -33,8 +32,8 @@ pub enum LineFeeds {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
     /// A string literal compiled into the binary, such as Mokly's copy. Only
-    /// the [`fixed!`](crate::fixed) macro builds it. Never redacted, never
-    /// escaped.
+    /// the [`fixed!`](mokly_model::fixed!) macro builds it. Never redacted,
+    /// never escaped.
     Fixed(Fixed),
     /// A value that Mokly formats. Never redacted, never escaped.
     Computed(String),
@@ -52,10 +51,10 @@ impl Message {
     }
 
     /// Add fixed text: a string literal compiled into the binary, such as
-    /// Mokly's copy, which only the [`fixed!`](crate::fixed) macro builds. No
-    /// runtime text reaches it, so it prints unchanged. A value that is not a
-    /// literal at the call site prints through [`Message::computed`] with a
-    /// proof, or through [`Message::input`].
+    /// Mokly's copy, which only the [`fixed!`](mokly_model::fixed!) macro
+    /// builds. No runtime text reaches it, so it prints unchanged. A value
+    /// that is not a literal at the call site prints through
+    /// [`Message::computed`] with a proof, or through [`Message::input`].
     pub fn fixed(mut self, text: Fixed) -> Self {
         self.parts.push(Part::Fixed(text));
         self

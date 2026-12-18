@@ -2,6 +2,7 @@
 
 use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::diagnostics::{DefinitionCode, DefinitionDiagnostic};
 
 pub(crate) fn issue(diagnostic: &DefinitionDiagnostic) -> Issue {
@@ -23,7 +24,8 @@ pub(crate) fn issue(diagnostic: &DefinitionDiagnostic) -> Issue {
         DefinitionCode::ComponentControls => Code::ComponentControls,
         DefinitionCode::ComponentSlots => Code::ComponentSlots,
     };
-    let mut issue = Issue::new(code, diagnostic.message.clone()).at(SourceLocation {
+    let message = MessageText::new().input(&diagnostic.message);
+    let mut issue = Issue::new(code, message).at(SourceLocation {
         path: diagnostic.module.clone(),
         line: 0,
         column: 0,

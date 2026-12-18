@@ -12,7 +12,7 @@ fn phase_summary_lists_completed_and_running_phases() {
         r#"[mokly:postcss-phase] {"phase":"stylesheet-run","event":"start","elapsedMs":8}"#,
     ));
     assert_eq!(
-        phases.summary().as_deref(),
+        phases.summary().map(|summary| summary.joined()).as_deref(),
         Some(
             "PostCSS phases: spawn=complete 3ms, config-load=not-started, plugin-construction=not-started, stylesheet-run=running at 8ms"
         ),
@@ -30,7 +30,7 @@ fn resetting_a_stylesheet_run_preserves_setup_phases() {
     ));
     phases.reset_stylesheet();
     assert_eq!(
-        phases.summary().as_deref(),
+        phases.summary().map(|summary| summary.joined()).as_deref(),
         Some(
             "PostCSS phases: spawn=not-started, config-load=complete 3ms, plugin-construction=not-started, stylesheet-run=not-started"
         ),
@@ -47,6 +47,7 @@ fn phase_summary_names_the_last_module_url() {
         phases
             .summary()
             .unwrap()
+            .joined()
             .contains("; last module URL: file:///C:/fixture/postcss.mjs")
     );
 }

@@ -13,6 +13,8 @@ use mokly_git::identity::RepoPath;
 use mokly_git::repository::{Repository, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{Error, GitResult, Result};
 
@@ -110,31 +112,28 @@ pub(crate) fn warnings(
             let status = statuses.get(path)?;
             let reason = match status {
                 WorkingPathStatus::Tracked | WorkingPathStatus::Untracked => return None,
-                WorkingPathStatus::Ignored => "is ignored by Git".to_owned(),
+                WorkingPathStatus::Ignored => MessageText::from(fixed!("is ignored by Git")),
                 WorkingPathStatus::NestedRepository(directory) => {
-                    format!(
-                        "is inside the nested repository {}",
-                        escape_controls(directory.as_str())
-                    )
+                    MessageText::from(fixed!("is inside the nested repository "))
+                        .input(escape_controls(directory.as_str()))
                 }
                 WorkingPathStatus::Submodule(directory) => {
-                    format!(
-                        "is inside the submodule {}",
-                        escape_controls(directory.as_str())
-                    )
+                    MessageText::from(fixed!("is inside the submodule "))
+                        .input(escape_controls(directory.as_str()))
                 }
             };
-            let mut message = format!(
-                "module {} {reason}, so a later base cannot load it",
-                escape_controls(path)
-            );
+            let mut message = MessageText::from(fixed!("module "))
+                .input(escape_controls(path))
+                .fixed(fixed!(" "))
+                .append(reason)
+                .fixed(fixed!(", so a later base cannot load it"));
             if *status == WorkingPathStatus::Ignored
                 && matches!(kind, ImportKind::Package | ImportKind::NodePackage)
                 && let Some(package) =
                     resolution.workspace_override_hint(imports.tree, root, &root.join(named))
             {
-                message.push_str("; set moduleResolution.sourcePackages for ");
-                message.push_str(&escape_controls(&package));
+                message.push_fixed(fixed!("; set moduleResolution.sourcePackages for "));
+                message.push_input(escape_controls(&package));
             }
             Some(Warning {
                 code: "ignored-module",

@@ -64,7 +64,9 @@ fn prepare(front_matter: &str, expected: Option<&str>) {
             );
         }
         (Err(CatalogueError::Invalid { issues, .. }), Some(expected)) => assert!(
-            issues.iter().any(|issue| issue.message.contains(expected)),
+            issues
+                .iter()
+                .any(|issue| issue.message.joined().contains(expected)),
             "{issues:?}"
         ),
         (Ok(_), Some(expected)) => panic!("prepared without {expected}"),

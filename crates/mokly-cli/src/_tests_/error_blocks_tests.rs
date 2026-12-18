@@ -4,6 +4,8 @@
 use mokly_catalogue::diagnostic::{self, Issue};
 use mokly_catalogue::error::CatalogueError;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::build::BuildError;
 use crate::build_output::failure_blocks;
@@ -23,8 +25,14 @@ fn each_printed_error_becomes_one_record_with_its_code_and_plain_text() {
     let issues = BuildError::Catalogue {
         source: CatalogueError::Invalid {
             issues: vec![
-                Issue::new(diagnostic::Code::ConfigInvalid, "invalid source bad"),
-                Issue::new(diagnostic::Code::InvalidPath, "reads secret-token"),
+                Issue::new(
+                    diagnostic::Code::ConfigInvalid,
+                    MessageText::from(fixed!("invalid source ")).input("bad"),
+                ),
+                Issue::new(
+                    diagnostic::Code::InvalidPath,
+                    MessageText::from(fixed!("reads ")).input("secret-token"),
+                ),
             ],
             warnings: Vec::new(),
         },

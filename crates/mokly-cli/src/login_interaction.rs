@@ -12,9 +12,9 @@ use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifier
 use crossterm::terminal;
 #[cfg(unix)]
 use mokly_cli::connect::settings::{HostName, SystemHostName};
-use mokly_cli::fixed;
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_login::{Error, Interaction, Result};
+use mokly_model::fixed;
 use url::Url;
 #[cfg(windows)]
 use windows_sys::Win32::System::WindowsProgramming::GetComputerNameW;

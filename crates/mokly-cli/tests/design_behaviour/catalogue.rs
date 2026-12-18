@@ -16,6 +16,7 @@ use mokly_cli::version::VERSION;
 use mokly_graph::cache::{Artifact, MemoryCache};
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_graph::workers::ThreadWorkers;
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_render::physical_inputs::SystemPhysicalInputs;
 use mokly_render::runtime::Runtime;
@@ -157,8 +158,8 @@ impl Drop for StopPool {
 
 struct ProbeDiagnostics;
 impl Diagnostics for ProbeDiagnostics {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
 }
 

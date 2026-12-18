@@ -60,7 +60,7 @@ fn leaf(mut value: &Value, depth: usize) -> &str {
 fn too_deep(source: &str, line: usize, column: usize) {
     let issue = yaml::parse(source, "deep.yaml", 1).unwrap_err();
     assert_eq!(
-        (issue.code, issue.message.as_str()),
+        (issue.code, issue.message.joined().as_str()),
         (Code::HtmlFrontMatter, TOO_DEEP)
     );
     let location = issue.location.unwrap();
@@ -113,7 +113,8 @@ fn deep_input_stops_at_the_limit() {
     small_stack(|| {
         too_deep(&sequences(DEEP), 1, 2 * (MAX_DEPTH + 1) + 1);
         let issue = yaml::parse(&flow(DEEP), "deep.yaml", 1).unwrap_err();
-        let failure = (issue.code, issue.message.as_str());
+        let message = issue.message.joined();
+        let failure = (issue.code, message.as_str());
         assert_eq!(failure, (Code::HtmlFrontMatter, "recursion limit exceeded"));
         let location = issue.location.unwrap();
         assert_eq!((location.line, location.column), (1, 256));
@@ -168,7 +169,7 @@ fn front_matter_fields_fail_on_their_own_rules_up_to_the_limit() {
             let parsed = parsing::parse(source, "deep.screen.html", SourceKind::Screen).unwrap();
             assert_eq!(parsed.issues.len(), 1, "{field}");
             assert_eq!(parsed.issues[0].code, Code::HtmlFrontMatter);
-            assert!(parsed.issues[0].message.starts_with(field));
+            assert!(parsed.issues[0].message.joined().starts_with(field));
         }
         let deeper = format!("  {}", sequences(MAX_DEPTH));
         let source = format!("---\ntitle: Deep\nextra:\n{deeper}---\n<p>Body</p>\n");

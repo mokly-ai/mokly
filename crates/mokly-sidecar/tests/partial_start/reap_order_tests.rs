@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
@@ -12,7 +13,7 @@ use crate::partial_start::fixture::Tree;
 
 struct Quiet;
 impl Diagnostics for Quiet {
-    fn emit(&self, _: &str) {}
+    fn emit(&self, _: &MessageText) {}
 }
 
 #[test]

@@ -24,6 +24,8 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
 
@@ -59,7 +61,7 @@ impl ReadState {
             return Err(GraphError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Cancelled,
-                    message: "comparison cancelled".into(),
+                    message: MessageText::from(fixed!("comparison cancelled")),
                 },
             });
         }

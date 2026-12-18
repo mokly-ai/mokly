@@ -4,6 +4,8 @@ use std::sync::Arc;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::build_state::{FailedView, PendingView};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use mokly_server::background::{Background, UsagePass};
 use mokly_server::background_capacity::FixedCapacity;
@@ -110,11 +112,15 @@ async fn hosted_background_refusals_publish_unavailable_usage_and_report_warning
             "{} reported its warnings as a success",
             route.route
         );
-        assert!(warnings.contains(&Warning {
-            code: "marker-in-raw-text",
-            subject: WarningSubject::Route(route.route.clone()),
-            message: "marker in raw text <textarea> is ignored".into(),
-        }));
+        assert!(
+            warnings.contains(&Warning {
+                code: "marker-in-raw-text",
+                subject: WarningSubject::Route(route.route.clone()),
+                message: MessageText::from(fixed!("marker in raw text <"))
+                    .input("textarea")
+                    .fixed(fixed!("> is ignored")),
+            })
+        );
     }
     harness.close().await;
 }

@@ -134,7 +134,7 @@ pub(super) fn publish(result: ComparisonResult) -> Published {
                 (
                     warning.code,
                     warning.printed_subject(),
-                    warning.message.clone(),
+                    warning.message.joined(),
                 )
             })
             .collect(),

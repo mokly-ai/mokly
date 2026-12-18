@@ -3,6 +3,8 @@
 use std::path::PathBuf;
 
 use mokly_git::identity::RepoPath;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::ModuleResolution;
 
 use crate::cache_types::Lease;
@@ -63,39 +65,45 @@ impl Warning {
         "base-dependencies"
     }
 
-    /// Single-line product message, with a reason and no invented lockfile.
-    pub fn message(&self) -> String {
-        let location = self
-            .lockfile
-            .as_ref()
-            .map(|path| format!(" at {}", quoted(path.as_str())))
-            .unwrap_or_default();
+    /// Single-line product message, with a reason and no invented lockfile:
+    /// Mokly's words, and the paths as input.
+    pub fn message(&self) -> MessageText {
+        let location = match &self.lockfile {
+            Some(path) => MessageText::from(fixed!(" at ")).input(quoted(path.as_str())),
+            None => MessageText::new(),
+        };
         let reason = match &self.reason {
-            Fallback::Unavailable => "package manager or lockfile unavailable",
-            Fallback::Version => "package manager version unsupported",
-            Fallback::YarnPnp => "Yarn Plug'n'Play is unsupported",
-            Fallback::Failed => "installation failed",
-            Fallback::Timeout => "time limit",
-            Fallback::Size => "cache size limit",
-            Fallback::LocalOutside => "local package outside the repository",
-            Fallback::InvalidInput => "invalid dependency input",
-            Fallback::Cache => "cache unavailable",
+            Fallback::Unavailable => fixed!("package manager or lockfile unavailable"),
+            Fallback::Version => fixed!("package manager version unsupported"),
+            Fallback::YarnPnp => fixed!("Yarn Plug'n'Play is unsupported"),
+            Fallback::Failed => fixed!("installation failed"),
+            Fallback::Timeout => fixed!("time limit"),
+            Fallback::Size => fixed!("cache size limit"),
+            Fallback::LocalOutside => fixed!("local package outside the repository"),
+            Fallback::InvalidInput => fixed!("invalid dependency input"),
+            Fallback::Cache => fixed!("cache unavailable"),
             Fallback::UnmappedDirectory(directory) => {
-                return format!(
-                    "base dependency lookup{location} cannot preserve {}; using working-tree dependencies (configure moduleResolution.packageRoots)",
-                    quoted(directory)
-                );
+                return MessageText::from(fixed!("base dependency lookup"))
+                    .append(location)
+                    .fixed(fixed!(" cannot preserve "))
+                    .input(quoted(directory))
+                    .fixed(fixed!(
+                        "; using working-tree dependencies (configure moduleResolution.packageRoots)"
+                    ));
             }
             Fallback::MissingDirectory(directory) => {
-                return format!(
-                    "base dependencies{location} lack {}; using working-tree dependencies",
-                    quoted(directory)
-                );
+                return MessageText::from(fixed!("base dependencies"))
+                    .append(location)
+                    .fixed(fixed!(" lack "))
+                    .input(quoted(directory))
+                    .fixed(fixed!("; using working-tree dependencies"));
             }
         };
-        format!(
-            "base dependencies{location} could not be installed ({reason}); using working-tree dependencies"
-        )
+        MessageText::from(fixed!("base dependencies"))
+            .append(location)
+            .fixed(fixed!(" could not be installed ("))
+            .fixed(reason)
+            .fixed(fixed!("); using working-tree dependencies"))
     }
 }
 

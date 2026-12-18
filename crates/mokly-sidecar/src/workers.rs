@@ -3,6 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_model::message_text::MessageText;
+
 use crate::error::{Error, Result};
 use crate::operations::Operation;
 use crate::pool_options::Launch;
@@ -15,8 +17,12 @@ pub trait Diagnostics: Send + Sync {
     fn for_source_root(&self, _root: &Path) -> Option<Arc<dyn Diagnostics>> {
         None
     }
-    /// Forward diagnostic text to the caller's terminal reporter.
-    fn emit(&self, message: &str);
+    /// Forward a diagnostic to the caller's terminal reporter. Mokly's words,
+    /// such as a sentence of the host or the words of a sidecar error, are
+    /// fixed parts, and each value is input. The text of the sidecar child
+    /// process, from a diagnostic event or from its standard error, is one
+    /// input part.
+    fn emit(&self, message: &MessageText);
     /// Forward one complete sidecar timing line without diagnostic formatting.
     fn timing(&self, line: &str) {
         tracing::info!(sidecar_timing = line, "sidecar timing");

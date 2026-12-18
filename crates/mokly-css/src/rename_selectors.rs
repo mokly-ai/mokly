@@ -3,10 +3,14 @@
 use std::ops::Range;
 
 use cssparser::Token;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error;
 use crate::error::Result;
 use crate::rename::Renamer;
+use crate::source_position::located;
 use crate::token_tree::{Node, Tokens};
 
 impl Renamer<'_> {
@@ -99,10 +103,10 @@ impl Renamer<'_> {
                             self.edits.push((node.start, after.end, String::new()));
                         }
                         Token::Function(name) if *name == "import" => {
-                            return Err(self.icss(node.start, ":import"));
+                            return Err(self.icss(node.start, fixed!(":import")));
                         }
                         Token::Ident(name) if *name == "export" => {
-                            return Err(self.icss(node.start, ":export"));
+                            return Err(self.icss(node.start, fixed!(":export")));
                         }
                         _ => frame.atoms.push(None),
                     }
@@ -189,28 +193,32 @@ impl Renamer<'_> {
     /// The catalogued failure for a `:global()` or `:local()` with no content.
     /// The words name what the wrapper must hold where it appears.
     fn empty_wrapper(&self, offset: usize, name: &str, wrapped: Wrapped) -> error::CssError {
+        let wrapper = MessageText::from(fixed!("CSS Modules :")).input(name);
         match wrapped {
             Wrapped::Selector => self.error(
                 offset,
-                &format!("CSS Modules :{name}() has no selector"),
-                "add a selector inside it or remove it",
+                wrapper.fixed(fixed!("() has no selector")),
+                fixed!("add a selector inside it or remove it"),
             ),
             Wrapped::KeyframesName => self.error(
                 offset,
-                &format!("CSS Modules :{name}() has no keyframes name"),
-                "add the name inside it or remove it",
+                wrapper.fixed(fixed!("() has no keyframes name")),
+                fixed!("add the name inside it or remove it"),
             ),
         }
     }
 
-    fn icss(&self, offset: usize, selector: &str) -> error::CssError {
+    /// The catalogued failure for an authored ICSS rule. The selector is one
+    /// of Mokly's words, `:import` or `:export`.
+    fn icss(&self, offset: usize, selector: Fixed) -> error::CssError {
         let (line, column) = self.position(offset);
         error::CssError::Transform {
             kind: error::TransformFailure::Modules,
-            message: format!(
-                "CSS Modules authored ICSS rule is unsupported in {}:{line}:{column}: {selector}; use local class exports or ordinary CSS",
-                self.path
-            ),
+            message: MessageText::from(fixed!("CSS Modules authored ICSS rule is unsupported in "))
+                .append(located(self.path, line, column))
+                .fixed(fixed!(": "))
+                .fixed(selector)
+                .fixed(fixed!("; use local class exports or ordinary CSS")),
         }
     }
 }

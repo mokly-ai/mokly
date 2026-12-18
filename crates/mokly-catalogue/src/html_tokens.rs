@@ -2,6 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::html_driver::drive;
 use crate::html_input::{DeliveredHtml, HtmlInput};
 use crate::html_recording_sink::RecordingSink;
@@ -89,16 +92,23 @@ pub(crate) fn normalize(mut token: Token, authored: bool) -> ParsedToken {
 }
 
 /// Format one ignore-wrapper attribute warning with reserved metadata wording.
-pub fn ignore_warning_message(attribute: &str, tag: &[u8]) -> String {
+/// The attribute and the tag are authored, so they are input.
+pub fn ignore_warning_message(attribute: &str, tag: &[u8]) -> MessageText {
     let (label, ending) = if reserved_navigation_attribute(attribute.as_bytes()) {
-        ("reserved navigation metadata", "is rejected")
+        (
+            fixed!("reserved navigation metadata"),
+            fixed!("is rejected"),
+        )
     } else {
-        ("unknown attribute", "is ignored")
+        (fixed!("unknown attribute"), fixed!("is ignored"))
     };
-    format!(
-        "{label} {attribute} on <{}> {ending}",
-        String::from_utf8_lossy(tag)
-    )
+    MessageText::from(label)
+        .fixed(fixed!(" "))
+        .input(attribute)
+        .fixed(fixed!(" on <"))
+        .input(String::from_utf8_lossy(tag))
+        .fixed(fixed!("> "))
+        .fixed(ending)
 }
 
 /// Navigation attributes that authored markup cannot supply, including future control fields.

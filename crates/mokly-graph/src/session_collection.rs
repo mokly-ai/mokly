@@ -1,5 +1,7 @@
 //! Ordered validation and capture consume a completion-driven encoded window.
 
+use mokly_model::fixed;
+
 use crate::capture_window::CaptureConsumer;
 use crate::collection::ComparisonCollector;
 use crate::collection_jobs::Jobs;
@@ -108,7 +110,7 @@ impl ValidatedView {
         let document = input.artifact.document.as_ref().ok_or_else(|| {
             invalid(
                 route,
-                "comparison document artifacts carry their composed tree",
+                fixed!("comparison document artifacts carry their composed tree"),
             )
         })?;
         Ok(Self {

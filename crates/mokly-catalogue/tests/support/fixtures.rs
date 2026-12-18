@@ -69,7 +69,7 @@ pub fn check(name: &str) {
 }
 
 fn issue_json(issue: &Issue) -> Value {
-    json!({"code":issue.code.as_str(),"message":issue.message,
+    json!({"code":issue.code.as_str(),"message":issue.message.joined(),
         "path":issue.location.as_ref().map(|location| &location.path),
         "line":issue.location.as_ref().map(|location| location.line),
         "column":issue.location.as_ref().map(|location| location.column)})
@@ -80,7 +80,7 @@ fn check_warnings(name: &str, fixture: &Value, warnings: &[Warning]) {
         warnings
             .iter()
             .map(|warning| json!({"code":warning.code,
-        "subject":warning.printed_subject(),"message":warning.message}))
+        "subject":warning.printed_subject(),"message":warning.message.joined()}))
             .collect::<Vec<_>>()
     );
     assert_eq!(

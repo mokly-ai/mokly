@@ -1,5 +1,6 @@
 //! Generated marker metadata authenticates payloads and physical parent relationships.
 
+use mokly_model::fixed;
 use mokly_model::usage::ComponentSlotRecord;
 
 use crate::diagnostic_code::Code;
@@ -15,19 +16,19 @@ pub(crate) fn start(marker: &Marker, fragment: &Fragment, parent: Option<&str>) 
         .ok_or_else(|| {
             invalid(
                 Code::BuildInvalid,
-                "fragment marker has no authenticated placement",
+                fixed!("fragment marker has no authenticated placement"),
             )
         })?;
     if record.parent_id.as_deref() != parent {
         return Err(invalid(
             Code::BuildInvalid,
-            "fragment marker has the wrong parent",
+            fixed!("fragment marker has the wrong parent"),
         ));
     }
     let valid = match &record.kind {
         FragmentMarkerKind::Output => marker.kind == "output",
         FragmentMarkerKind::Instance { key } => {
-            marker.kind == "instance" && required(marker, "instance")? == key
+            marker.kind == "instance" && required(marker, fixed!("instance"))? == key
         }
         FragmentMarkerKind::Slot { key } => {
             marker.kind == "slot"
@@ -41,14 +42,16 @@ pub(crate) fn start(marker: &Marker, fragment: &Fragment, parent: Option<&str>) 
         FragmentMarkerKind::Ignore { material_key } => {
             marker.kind == "ignore" && marker.attributes.get("key") == material_key.as_ref()
         }
-        FragmentMarkerKind::Link { to } => marker.kind == "link" && required(marker, "to")? == to,
+        FragmentMarkerKind::Link { to } => {
+            marker.kind == "link" && required(marker, fixed!("to"))? == to
+        }
     };
     if valid {
         Ok(())
     } else {
         Err(invalid(
             Code::BuildInvalid,
-            "forged fragment marker payload",
+            fixed!("forged fragment marker payload"),
         ))
     }
 }
@@ -71,7 +74,7 @@ pub(crate) fn slot<'a>(marker: &Marker, fragment: &'a Fragment) -> Result<&'a Co
         .ok_or_else(|| {
             invalid(
                 Code::BuildInvalid,
-                "slot marker has no authenticated placement",
+                fixed!("slot marker has no authenticated placement"),
             )
         })?;
     fragment
@@ -81,7 +84,7 @@ pub(crate) fn slot<'a>(marker: &Marker, fragment: &'a Fragment) -> Result<&'a Co
         .ok_or_else(|| {
             invalid(
                 Code::BuildInvalid,
-                "slot marker has no authenticated input record",
+                fixed!("slot marker has no authenticated input record"),
             )
         })
 }
