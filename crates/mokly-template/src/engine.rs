@@ -1,16 +1,18 @@
 //! The environment for a catalogue's compiled HTML bodies.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use minijinja::machinery::parse;
 use minijinja::{Environment, ErrorKind};
 use mokly_model::data::Props;
+use mokly_model::material::digest;
 use mokly_model::prop_schema::PropSchema;
 
 use crate::analysis::{Analysis, collect};
 use crate::context::context;
 use crate::error::TemplateError;
+use crate::handle_writer::HandleWriter;
 use crate::lexer::scan;
 use crate::lowering::lower;
 use crate::rendered::{OutputSpan, RenderedBody};
@@ -21,6 +23,8 @@ struct Body {
     analysis: Analysis,
     map: SourceMap,
     private_name: Option<Arc<str>>,
+    handle_key: Option<String>,
+    non_boolean_paths: Arc<BTreeSet<usize>>,
     schema: PropSchema,
 }
 
@@ -61,7 +65,7 @@ impl Engine {
             });
         }
         let lowered = lower(source, &lexed, schema)?;
-        let analysis = {
+        let (analysis, non_boolean_paths) = {
             let ast = match parse(&lowered.text, name, syntax.clone()) {
                 Ok(ast) => ast,
                 Err(error) => return Err(TemplateError::syntax(error, &lowered.map)),
@@ -72,7 +76,7 @@ impl Engine {
                 schema,
                 &lowered.map,
                 lowered.private_name.as_deref(),
-            )
+            )?
         };
         if let Err(error) = self
             .environment
@@ -87,6 +91,8 @@ impl Engine {
                 analysis,
                 map: lowered.map,
                 private_name: lowered.private_name,
+                handle_key: lowered.has_value_paths.then(|| digest(source.as_bytes())),
+                non_boolean_paths: Arc::new(non_boolean_paths),
                 schema: schema.clone(),
             })
             .into_mut();
@@ -113,8 +119,19 @@ impl Engine {
             Ok(template) => template,
             Err(error) => return Err(TemplateError::render(error, &body.map)),
         };
-        let context = context(props, &body.schema, body.private_name.as_ref());
-        let (text, spans) = match template.render_with_spans(context) {
+        let private = body.private_name.as_ref();
+        let handles = private
+            .zip(body.handle_key.as_deref())
+            .map(|(private, key)| {
+                Arc::new(HandleWriter::new(
+                    private,
+                    key,
+                    props,
+                    &body.non_boolean_paths,
+                ))
+            });
+        let context = context(props, &body.schema, private, handles.as_ref());
+        let (mut text, spans) = match template.render_with_spans(context) {
             Ok(rendered) => rendered,
             Err(error) => return Err(TemplateError::render(error, &body.map)),
         };
@@ -122,6 +139,11 @@ impl Engine {
             .iter()
             .map(|span| OutputSpan::from_minijinja(span, &body.map))
             .collect();
-        Ok(RenderedBody { text, spans })
+        let handles = handles.map_or_else(Default::default, |handles| handles.finish(&mut text));
+        Ok(RenderedBody {
+            text,
+            spans,
+            handles,
+        })
     }
 }

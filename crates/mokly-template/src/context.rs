@@ -3,12 +3,14 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use minijinja::Value;
 use minijinja::value::{Enumerator, Object, ObjectRepr, Serde};
+use minijinja::{State, Value};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::prop_schema::PropSchema;
 
 use crate::format::attribute;
+use crate::handle_writer::HandleWriter;
+use crate::value_path::reads_path;
 
 #[derive(Debug)]
 struct Absent;
@@ -57,20 +59,36 @@ pub(crate) fn context(
     props: &Props,
     schema: &PropSchema,
     private_name: Option<&Arc<str>>,
+    handles: Option<&Arc<HandleWriter>>,
 ) -> Value {
     let map = object(props, Some(schema), &Value::from_object(Absent));
     let Some(private_name) = private_name else {
         return Value::from_object(map);
     };
     let props = Arc::new(map);
-    let private = Value::from_pairs([
+    let mut private = vec![
         ("props", Value::from_dyn_object(Arc::clone(&props))),
         ("attribute", Value::from_function(attribute)),
-    ]);
+    ];
+    if let Some(handles) = handles.cloned() {
+        private.push(("reads_path", Value::from_function(reads_path)));
+        private.push((
+            "handle",
+            Value::from_function(
+                move |state: &State<'_, '_>,
+                      name: &str,
+                      value: &Value,
+                      path: &str,
+                      offset: usize| {
+                    handles.attribute(state, name, value, path, offset)
+                },
+            ),
+        ));
+    }
     Value::from_object(RenderContext {
         props,
         private_name: Arc::clone(private_name),
-        private,
+        private: Value::from_pairs(private),
     })
 }
 

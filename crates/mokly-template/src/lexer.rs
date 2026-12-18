@@ -1,6 +1,5 @@
 //! Template tag boundaries, authored names, and a source with only tags blanked.
 
-use std::collections::BTreeSet;
 use std::ops::Range;
 
 use minijinja::machinery::{Token, Tokenizer};
@@ -17,20 +16,37 @@ pub(crate) struct Tag {
 }
 
 pub(crate) struct Lexed<'a> {
+    source: &'a str,
     pub(crate) blanked: String,
     pub(crate) tags: Vec<Tag>,
     pub(crate) forbidden: Vec<ForbiddenUse>,
-    identifiers: BTreeSet<&'a str>,
+    raw: Vec<Range<usize>>,
+    raw_start: Option<usize>,
 }
 
 impl Lexed<'_> {
-    /// Find a lookup name no authored expression or assignment can access.
+    /// Find a lookup name that does not occur in authored text or expressions.
     pub(crate) fn private_name(&self, base: &str) -> String {
-        let mut candidate = base.to_owned();
-        while self.identifiers.contains(candidate.as_str()) {
-            candidate.push('_');
-        }
-        candidate
+        let underscores = self
+            .source
+            .match_indices(base)
+            .map(|(start, _)| {
+                self.source[start + base.len()..]
+                    .bytes()
+                    .take_while(|byte| *byte == b'_')
+                    .count()
+                    + 1
+            })
+            .max()
+            .unwrap_or(0);
+        format!("{base}{}", "_".repeat(underscores))
+    }
+
+    pub(crate) fn in_raw(&self, all: &Range<usize>) -> bool {
+        let index = self.raw.partition_point(|range| range.end <= all.start);
+        self.raw
+            .get(index)
+            .is_some_and(|range| range.start <= all.start && all.end <= range.end)
     }
 }
 
@@ -41,17 +57,19 @@ pub(crate) fn scan<'a>(
 ) -> Result<Lexed<'a>, TemplateError> {
     let mut tokenizer = Tokenizer::new(source, name, false, syntax);
     let mut lexed = Lexed {
+        source,
         blanked: source.to_owned(),
         tags: Vec::new(),
         forbidden: Vec::new(),
-        identifiers: BTreeSet::new(),
+        raw: Vec::new(),
+        raw_start: None,
     };
     let mut cursor = 0;
     loop {
         match tokenizer.next_token() {
             Ok(Some((token, span))) => {
                 let start = span.start_offset as usize;
-                blank_hidden(&mut lexed.blanked, source, cursor..start);
+                blank_hidden(&mut lexed, cursor..start);
                 cursor = span.end_offset as usize;
                 if matches!(token, Token::VariableStart | Token::BlockStart) {
                     let statement = matches!(token, Token::BlockStart);
@@ -62,7 +80,7 @@ pub(crate) fn scan<'a>(
                 }
             }
             Ok(None) => {
-                blank_hidden(&mut lexed.blanked, source, cursor..source.len());
+                blank_hidden(&mut lexed, cursor..source.len());
                 return Ok(lexed);
             }
             Err(error) => {
@@ -95,12 +113,7 @@ fn read_tag<'a>(
                     statement,
                 });
             }
-            Ok(Some((token, span))) => {
-                if let Token::Ident(name) = token {
-                    lexed.identifiers.insert(name);
-                }
-                tokens.push((token, span));
-            }
+            Ok(Some(item)) => tokens.push(item),
             Ok(None) => break Error::new(ErrorKind::SyntaxError, "unclosed template tag"),
             Err(error) => break error,
         }
@@ -112,7 +125,8 @@ fn read_tag<'a>(
 }
 
 /// MiniJinja skips comments and raw delimiters. Only those tags occur between its tokens.
-fn blank_hidden(blanked: &mut String, source: &str, gap: Range<usize>) {
+fn blank_hidden(lexed: &mut Lexed<'_>, gap: Range<usize>) {
+    let source = lexed.source;
     let mut start = gap.start;
     while let Some((relative, close)) = hidden_tag(&source[start..gap.end]) {
         let tag = start + relative;
@@ -121,7 +135,18 @@ fn blank_hidden(blanked: &mut String, source: &str, gap: Range<usize>) {
             break;
         };
         start = content + end + close.len();
-        blank(blanked, source, tag..start);
+        if close == "%}" {
+            match statement_name(&source[content..content + end]) {
+                "raw" => lexed.raw_start = Some(start),
+                "endraw" => {
+                    if let Some(open) = lexed.raw_start.take() {
+                        lexed.raw.push(open..tag);
+                    }
+                }
+                _ => {}
+            }
+        }
+        blank(&mut lexed.blanked, source, tag..start);
     }
 }
 
@@ -144,16 +169,16 @@ fn unclosed_hidden_tag(source: &str, mut cursor: usize) -> Option<usize> {
         let Some(end) = source[content..].find(close) else {
             return Some(start);
         };
-        if close == "%}"
-            && source[content..content + end]
-                .trim_matches(|ch: char| ch.is_ascii_whitespace() || matches!(ch, '-' | '+'))
-                == "raw"
-        {
+        if close == "%}" && statement_name(&source[content..content + end]) == "raw" {
             return Some(start);
         }
         cursor = content + end + close.len();
     }
     None
+}
+
+fn statement_name(text: &str) -> &str {
+    text.trim_matches(|ch: char| ch.is_ascii_whitespace() || matches!(ch, '-' | '+'))
 }
 
 fn blank(blanked: &mut String, source: &str, range: Range<usize>) {

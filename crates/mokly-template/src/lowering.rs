@@ -7,14 +7,16 @@ use minijinja::machinery::parse_expr;
 use mokly_model::prop_schema::PropSchema;
 
 use crate::error::TemplateError;
-use crate::html_attributes::{Attribute, whole_values};
+use crate::html_attributes::{Attribute, WholeValue, whole_values};
 use crate::lexer::{Lexed, Tag};
 use crate::source_map::{SourceMap, SourceWriter};
+use crate::value_path::{expression, is_prop_name};
 
 pub(crate) struct Lowered {
     pub(crate) text: String,
     pub(crate) map: SourceMap,
     pub(crate) private_name: Option<Arc<str>>,
+    pub(crate) has_value_paths: bool,
 }
 
 pub(crate) fn lower(
@@ -24,12 +26,26 @@ pub(crate) fn lower(
 ) -> Result<Lowered, TemplateError> {
     let private = lexed.private_name("__mokly");
     let capture = lexed.private_name("__mokly_attribute_name");
-    let attributes = whole_values(source, lexed);
+    let attributes = whole_values(source, lexed)?;
+    let has_value_paths = attributes
+        .iter()
+        .any(|attr| matches!(attr.value, WholeValue::Path { .. }));
     let mut attributes = attributes.iter().peekable();
     let mut writer = SourceWriter::new(source);
     let mut cursor = 0;
     let mut capturing = false;
     for tag in &lexed.tags {
+        while let Some(attr) = attributes.next_if(|attr| attr.source.end <= tag.source.start) {
+            cursor = write_path(
+                &mut writer,
+                cursor,
+                attr,
+                lexed,
+                &private,
+                capturing.then_some(&capture),
+            );
+            capturing = false;
+        }
         if let Some(attr) = attributes.peek()
             && attr.dynamic_name
             && !capturing
@@ -44,7 +60,9 @@ pub(crate) fn lower(
         let dashed = (!tag.statement)
             .then(|| dashed_path(source, tag, schema, &private))
             .flatten();
-        if let Some(attribute) = attributes.next_if(|attr| attr.open_expression == tag.source.start)
+        if let Some(attribute) = attributes.next_if(|attr| {
+            matches!(attr.value, WholeValue::Expression { opener, .. } if opener == tag.source.start)
+        })
         {
             let start = if capturing {
                 name_end(attribute)
@@ -77,12 +95,24 @@ pub(crate) fn lower(
             }
         }
     }
+    for attr in attributes {
+        cursor = write_path(
+            &mut writer,
+            cursor,
+            attr,
+            lexed,
+            &private,
+            capturing.then_some(&capture),
+        );
+        capturing = false;
+    }
     writer.copy(cursor..source.len());
     let (text, map) = writer.finish();
     Ok(Lowered {
         text,
         map,
         private_name: (cursor != 0).then(|| Arc::from(private)),
+        has_value_paths,
     })
 }
 
@@ -113,10 +143,9 @@ fn write_attribute(
             format!("{{% endset %}}{{{{ {private}.attribute({capture}, ("),
         )
     } else {
-        let name = attr.name.replace('\\', "\\\\").replace('"', "\\\"");
         (
             attr.source.start,
-            format!("{{{{ {private}.attribute(\"{name}\", ("),
+            format!("{{{{ {private}.attribute({}, (", quoted(attr.name)),
         )
     };
     writer.replace(&call, start..tag.content.start);
@@ -129,7 +158,8 @@ fn write_attribute(
         writer.copy(tag.content.clone());
         tag.content.end
     };
-    let trim = attr.unquoted && source[end..tag.source.end].starts_with('-');
+    let trim = matches!(attr.value, WholeValue::Expression { unquoted: true, .. })
+        && source[end..tag.source.end].starts_with('-');
     let close = match (capture.is_some(), trim) {
         (true, true) => ")) }}{% endwith -%}",
         (true, false) => ")) }}{% endwith %}",
@@ -138,6 +168,50 @@ fn write_attribute(
     };
     writer.replace(close, end..attr.source.end);
     Ok(())
+}
+
+fn write_path(
+    writer: &mut SourceWriter<'_>,
+    cursor: usize,
+    attr: &Attribute<'_>,
+    lexed: &Lexed<'_>,
+    private: &str,
+    capture: Option<&str>,
+) -> usize {
+    let WholeValue::Path { path, kind } = &attr.value else {
+        return cursor;
+    };
+    let (start, name, open, close) = if let Some(capture) = capture {
+        (
+            name_end(attr),
+            capture.to_owned(),
+            "{% endset %}",
+            "{% endwith %}",
+        )
+    } else {
+        (attr.source.start, quoted(attr.name), "", "")
+    };
+    let mut value = expression(path, private);
+    if capture.is_some() {
+        value = format!("({value} if {private}.reads_path({name}) else none)");
+    }
+    let offset = attr.source.start;
+    let call =
+        format!("{open}{{{{ {private}.handle({name}, {value}, \"{path}\", {offset}) }}}}{close}");
+    let replacement = if lexed.in_raw(&attr.source) {
+        format!("{{% endraw %}}{call}{{% raw %}}")
+    } else {
+        call
+    };
+    writer.copy(cursor..start);
+    writer.replace(&replacement, start..attr.source.end);
+    writer.value_path(start..attr.source.end, attr.source.start, *kind);
+    attr.source.end
+}
+
+fn quoted(name: &str) -> String {
+    let name = name.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("\"{name}\"")
 }
 
 fn dashed_path(
@@ -183,10 +257,4 @@ fn dashed_prop(text: &str, schema: &PropSchema) -> bool {
         }
     }
     true
-}
-
-fn is_prop_name(name: &str) -> bool {
-    let mut bytes = name.bytes();
-    bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic())
-        && bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }

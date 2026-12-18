@@ -2,8 +2,9 @@
 
 `mokly-template` compiles and renders the HTML bodies of Mokly screens,
 components, and pages. It turns a body and its props into text for the HTML
-parser. Catalogue discovery can use the compile result to check authored
-markup and prop references.
+parser. It carries typed attribute values through the parse. Catalogue
+discovery can use the compile result to check authored markup and prop
+references.
 
 ## Responsibilities
 
@@ -17,8 +18,25 @@ Compile a body with `Engine::compile`. The result includes source with template
 tags blanked, free references with authored byte ranges, and the declared
 top-level props that the expressions read. `FreeName::schema_at` follows
 declared property keys. Compilation reports forbidden constructs with their
-authored ranges. The caller runs the schema checks and supplies validated
-props to `Engine::render`.
+authored ranges. Compilation checks the prop schema of each `$path` that
+reads a prop. Callers check the remaining expression references and supply
+validated props to `Engine::render`.
+
+`Engine::render` returns `RenderedBody` with HTML text, output spans, and
+a `HandleTable`. Value paths write private handles into complete attribute
+values. To read one, call `HandleTable::resolve` with the decoded attribute
+value and the byte offset of its first byte in the rendered body. Keep that
+offset with the parsed attribute when you cache the parse. Keep the table
+from the current render with its slot supplier.
+
+- `HandleValue::Prop` carries the value to pass to the component.
+- `HandleValue::OmitAttribute` means the component receives no value for that attribute.
+- `HandleValue::Condition` tells the tree pass whether to keep the element.
+- A lookup that returns `None` leaves the value as ordinary attribute text.
+
+Value-path errors return `TemplateError::Props`. `TemplateError::offset`
+gives the authored start of the attribute. A component's `$$` escape stays
+in the rendered text for the tree pass to read.
 
 The environment uses MiniJinja 3.1.0 with HTML auto-escaping and no template
 loader. The `safe` filter and auto-escape control blocks are forbidden.
@@ -60,7 +78,8 @@ assert_eq!(greeting().unwrap(), "<p>Hello, Ada &amp; Lin</p>");
 ## Development
 
 ```bash
-cargo test -p mokly-template
+cargo nextest run -p mokly-template
+cargo test --doc -p mokly-template
 cargo clippy -p mokly-template --all-targets -- -D warnings
 npm run dependencies:check:rust
 ```
@@ -70,7 +89,7 @@ npm run dependencies:check:rust
 - [`src/engine.rs`](./src/engine.rs) defines `Engine` and the compile and render entry points.
 - [`src/analysis.rs`](./src/analysis.rs) defines the discovery evidence and walks template scopes.
 - [`src/lowering.rs`](./src/lowering.rs) rewrites existing prop and attribute forms.
-- [`src/rendered.rs`](./src/rendered.rs) defines `RenderedBody` and the output spans.
+- [`src/rendered.rs`](./src/rendered.rs) defines `RenderedBody`, the output spans, and `HandleTable::resolve`.
 - [`src/error.rs`](./src/error.rs) defines `TemplateError` and forbidden construct records.
 
 ### Related Docs

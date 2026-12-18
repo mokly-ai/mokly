@@ -1,6 +1,6 @@
 # Entry Props And Variants
 
-Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it. HTML bodies do not branch on props as templates yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) builds it.
+Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The warning subject item (`plans/follow-ups/warning-subject-type-picked-by-hand.md`) changes it. HTML bodies do not branch on props as templates yet, and a value path cannot read a template variable yet. Milestone 4 of the MiniJinja templates plan (`plans/mokly-html-minijinja-templates.md#milestone-4-render-before-the-parse`, in `mokly-ai/mokly-cloud`) builds both.
 
 ## One Model
 
@@ -168,10 +168,12 @@ tags from its own story under the
 - A slug outside the segment grammar, two variants with one slug, a nested
   `variants`, and an unknown key keep the diagnostics of the variants
   contract.
-- In any body, a `mokly-if`, `$name`, or `{{name}}` reference to a prop that
-  the body's entry does not declare fails with `html-props`, as does a
-  `mokly-if` reference to a prop whose schema `type` is not exactly `boolean`.
-  An absent optional prop removes a `mokly-if` element and omits a `$name`
+- In any body, a name that `{{name}}`, a
+  [value path](./mokly-html-templates.md#value-paths), or `mokly-if` reads
+  fails with `html-props` when it is neither a template variable in scope nor
+  a prop that the body's entry declares. A `mokly-if` path into a prop whose
+  schema `type` is not exactly `boolean` fails with `html-props` too. An
+  absent optional prop removes a `mokly-if` element and omits a value path
   attribute.
 
 ## Read Model

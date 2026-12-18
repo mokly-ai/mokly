@@ -4,9 +4,12 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 use minijinja::machinery::ast::{Expr, Macro, Stmt};
-use mokly_model::prop_schema::PropSchema;
+use minijinja::{Error, ErrorKind};
+use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 
+use crate::error::TemplateError;
 use crate::source_map::SourceMap;
+use crate::value_path::PathKind;
 
 /// A free reference at one site in the authored body.
 #[derive(Debug, PartialEq, Eq)]
@@ -44,7 +47,7 @@ pub(crate) fn collect(
     schema: &PropSchema,
     map: &SourceMap,
     private: Option<&str>,
-) -> Analysis {
+) -> Result<(Analysis, BTreeSet<usize>), TemplateError> {
     let mut walker = Walker {
         free_names: Vec::new(),
         scopes: vec![BTreeSet::new()],
@@ -54,6 +57,15 @@ pub(crate) fn collect(
     walker.statement(ast);
     let mut free_names = walker.free_names;
     free_names.sort_by_key(|name| name.source.start);
+    let mut non_boolean_paths = BTreeSet::new();
+    for name in &free_names {
+        if let Some((kind, offset)) = map.value_path(name.source.start)
+            && !check_value_path(name, schema, kind, offset)?
+            && matches!(kind, PathKind::ComputedName)
+        {
+            non_boolean_paths.insert(offset);
+        }
+    }
     let read_props = free_names
         .iter()
         .filter_map(|name| name.path.first())
@@ -65,11 +77,42 @@ pub(crate) fn collect(
         })
         .cloned()
         .collect();
-    Analysis {
-        blanked_source,
-        free_names,
-        read_props,
+    Ok((
+        Analysis {
+            blanked_source,
+            free_names,
+            read_props,
+        },
+        non_boolean_paths,
+    ))
+}
+
+fn check_value_path(
+    name: &FreeName,
+    schema: &PropSchema,
+    kind: PathKind,
+    offset: usize,
+) -> Result<bool, TemplateError> {
+    let Some(prop) = name.schema_at(schema) else {
+        return Err(TemplateError::Props {
+            offset: Some(offset),
+            source: Error::new(
+                ErrorKind::UndefinedError,
+                format!("undeclared prop reference {}", name.path.join(".")),
+            ),
+        });
+    };
+    let boolean = matches!(prop.types, Some(Types::Single(JsonType::Boolean)));
+    if matches!(kind, PathKind::Condition) && !boolean {
+        return Err(TemplateError::Props {
+            offset: Some(offset),
+            source: Error::new(
+                ErrorKind::NonPrimitive,
+                "mokly-if prop path must have a boolean schema",
+            ),
+        });
     }
+    Ok(boolean)
 }
 
 pub(crate) struct Walker<'source, 'map> {

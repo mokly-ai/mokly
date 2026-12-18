@@ -57,7 +57,7 @@ fn writes_or_omits_whole_attributes_and_keeps_other_template_forms() {
     let source = concat!(
         "<ui-item Checked='{{ on }}' disabled={{ off }} empty=\"{{ none }}\" missing='{{ absent }}' ",
         "title='{{ name }}' data-value={{ 3 / 2 }} data-list='{{ [on, off][0] }}' ",
-        "class='on-{{ off }}' note='{{- \"}}\" -}}' with=\"{{ on }} {{ off }}\" row=\"$name\" mokly-if=\"$on\">"
+        "class='on-{{ off }}' note='{{- \"}}\" -}}' with=\"{{ on }} {{ off }}\">"
     );
     let schema = from_value(json!({"properties": {"absent": {}}})).unwrap();
     let props = from_value(json!({"on": true, "off": false, "name": "A & \"B\""})).unwrap();
@@ -68,7 +68,7 @@ fn writes_or_omits_whole_attributes_and_keeps_other_template_forms() {
         output.text,
         concat!(
             "<ui-item Checked=\"\"    title=\"A &amp; &quot;B&quot;\" data-value=\"1.5\" data-list=\"\" ",
-            "class='on-false' note=\"}}\" with=\"true false\" row=\"$name\" mokly-if=\"$on\">"
+            "class='on-false' note=\"}}\" with=\"true false\">"
         )
     );
 }

@@ -59,9 +59,9 @@ pass through unchanged. `script`, `html`, `head`, `body`, and `base` elements fa
 with `html-element`, under the [document safety](./mokly-document-safety.md)
 script policy. One body renders both viewports; an element with
 `mokly-viewport="mobile"` or `mokly-viewport="desktop"` is kept in that
-viewport only and removed from the other. An element with `mokly-if="$name"`
-names a prop whose schema `type` is exactly `boolean`; it is kept when the
-prop is true and removed when it is false or absent. Every other
+viewport only and removed from the other. An element with `mokly-if="$path"`
+reads the [value path](./mokly-html-templates.md#value-paths); it is kept when
+the value is true and removed when it is false or absent. Every other
 attribute is ordinary HTML and is never interpreted. A component body uses
 the same template language with its own props and adds slot placeholders under the [HTML components contract](./mokly-html-components.md#body).
 Checks and warnings read each body in the parser's text modes, with scripting disabled, so raw text holds no elements.
@@ -81,12 +81,13 @@ name is reserved: `mokly-ignore` and `mokly-ignore-scope` are defined below,
   `integer` accept a JSON number; `null` accepts `null`; `enum`, `const`, and
   `oneOf` accept the text equal to the string form of exactly one value; a
   `type` list or `anyOf` takes the first member that accepts. Array and object
-  props need a `$name` reference.
-- A value that is exactly `$name` substitutes the prop unchanged for any prop
-  type; `$$` escapes a literal leading dollar. A reference to an undeclared
-  prop fails with `html-props`; an absent optional prop omits the attribute,
-  so the component receives no value. Schema validation runs after
-  substitution and reports the component and the property path.
+  props need a value path.
+- A value that is exactly `$path` passes the value of the
+  [value path](./mokly-html-templates.md#value-paths) unchanged for any prop
+  type, also `false`, `null`, an array, and an object; `$$` escapes a literal
+  leading dollar. The absent value omits the attribute, so the component
+  receives no value. Schema validation runs after substitution and reports
+  the component and the property path.
 - `to`, `fragment`, `slot`, `mokly-instance`, `mokly-viewport`, and `mokly-if`
   are reserved on component elements and never reach props. Registering an
   `element` whose schema declares `to`, `fragment`, `slot`, `moklyViewport`, or
@@ -171,18 +172,18 @@ catalogue starts a sidecar.
 
 ## Diagnostics
 
-| Code                    | Meaning                                                                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `html-front-matter`     | missing block, YAML error, unknown or invalid key                                                                                                                  |
-| `html-element`          | forbidden element, unknown hyphenated element, component cycle                                                                                                     |
-| `html-attribute`        | a value the prop schema rejects, or a reserved prop name                                                                                                           |
-| `html-props`            | a read of an undeclared name, a path that the prop schema does not have, printing an array or a map, or `mokly-if` on a prop whose `type` is not exactly `boolean` |
-| `html-template`         | a template syntax error, a forbidden construct, a render failure, or a passed render limit                                                                         |
-| `html-repair`           | the HTML parser repaired the rendered text of a body                                                                                                               |
-| `html-slot`             | content for an undeclared slot, or an unrendered placeholder                                                                                                       |
-| `html-unused-props`     | warning: a prop that no expression of the body reads                                                                                                               |
-| `html-foster-parented`  | warning: HTML5 parsing of the composed document moved component content                                                                                            |
-| `html-ignore-attribute` | warning: an unknown attribute or a reserved navigation name on an ignore wrapper                                                                                   |
+| Code                    | Meaning                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `html-front-matter`     | missing block, YAML error, unknown or invalid key                                                                                                                                                                                  |
+| `html-element`          | forbidden element, unknown hyphenated element, component cycle                                                                                                                                                                     |
+| `html-attribute`        | a value the prop schema rejects, or a reserved prop name                                                                                                                                                                           |
+| `html-props`            | a read of an undeclared name, a path that the prop schema does not have, printing an array or a map, a `mokly-if` value that is not a value path or not a boolean, or a value path that is undefined or has no JSON form at render |
+| `html-template`         | a template syntax error, a forbidden construct, a render failure, or a passed render limit                                                                                                                                         |
+| `html-repair`           | the HTML parser repaired the rendered text of a body                                                                                                                                                                               |
+| `html-slot`             | content for an undeclared slot, or an unrendered placeholder                                                                                                                                                                       |
+| `html-unused-props`     | warning: a prop that no expression of the body reads                                                                                                                                                                               |
+| `html-foster-parented`  | warning: HTML5 parsing of the composed document moved component content                                                                                                                                                            |
+| `html-ignore-attribute` | warning: an unknown attribute or a reserved navigation name on an ignore wrapper                                                                                                                                                   |
 
 The warning messages are exactly
 `prop "<name>" is not read by the body` for `html-unused-props` and

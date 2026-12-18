@@ -1,8 +1,10 @@
 //! Authored source positions of the rendered body text.
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use minijinja::OutputSpanKind;
+use mokly_model::data::DataValue;
 
 use crate::source_map::SourceMap;
 
@@ -50,6 +52,53 @@ pub struct RenderedBody {
     pub text: String,
     /// Non-overlapping spans in output order.
     pub spans: Vec<OutputSpan>,
+    /// Results for the value handles written during this render.
+    pub handles: HandleTable,
+}
+
+/// The result carried by a value handle.
+#[derive(Debug, PartialEq)]
+pub enum HandleValue {
+    /// Pass the value to the component.
+    Prop(DataValue),
+    /// Omit the component attribute.
+    OmitAttribute,
+    /// Keep the element for `true` and remove it for `false`.
+    Condition(bool),
+}
+
+/// Value handles issued in one rendered body.
+#[derive(Debug, Default)]
+pub struct HandleTable {
+    entries: Vec<HandleEntry>,
+}
+
+#[derive(Debug)]
+struct HandleEntry {
+    start: usize,
+    token: String,
+    value: Arc<HandleValue>,
+}
+
+impl HandleTable {
+    /// Resolve a decoded whole attribute value at the rendered offset of its first byte.
+    /// The offset must refer to the value in the text returned with this table.
+    pub fn resolve(&self, value: &str, value_start: usize) -> Option<&HandleValue> {
+        let index = self
+            .entries
+            .binary_search_by_key(&value_start, |entry| entry.start)
+            .ok()?;
+        let entry = self.entries.get(index)?;
+        (entry.token == value).then_some(entry.value.as_ref())
+    }
+
+    pub(crate) fn record(&mut self, start: usize, token: String, value: Arc<HandleValue>) {
+        self.entries.push(HandleEntry {
+            start,
+            token,
+            value,
+        });
+    }
 }
 
 impl RenderedBody {

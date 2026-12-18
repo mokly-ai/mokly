@@ -95,10 +95,74 @@ These forms keep their meaning:
 - An attribute whose whole value is one `{{ expr }}` follows the boolean
   rule. `true` gives an empty attribute. `false`, `none`, and the absent
   value remove the attribute. Any other value prints as text.
-- `$name` on a component element and `mokly-if="$name"` read props of the
-  body, under the [HTML screens contract](./mokly-html-screens.md#component-elements).
-- A prop name with a hyphen is readable only through `{{name}}`, `$name`, and
-  `mokly-if="$name"`, because an expression reads `-` as minus.
+- `$name` on a component element and `mokly-if="$name"` read a prop of the
+  body. They are [value paths](#value-paths), which also read template
+  variables.
+- A prop name with a hyphen is readable only through `{{name}}`, a value
+  path, and `mokly-if`, because an expression reads `-` as minus.
+
+### Value Paths
+
+A value path is `$`, a root name, and zero or more `.segment` parts. The root
+and each segment follow the prop name grammar of the
+[HTML screens contract](./mokly-html-screens.md#front-matter). A segment reads
+a key of an object.
+
+The core reads a value path in two places only:
+
+- A value that is exactly a value path, in an attribute of a component
+  element that is not [reserved](./mokly-html-screens.md#component-elements).
+  Here a component element is an element whose authored tag name has a
+  hyphen, does not start with `mokly-`, and holds no template syntax. A value
+  that starts with `$$` is text without its first `$`. A value with other text
+  around a value path is text.
+- A `mokly-if` value on any element. A `mokly-if` value that is not exactly a
+  value path fails with `html-props`.
+
+On any other element, an attribute value such as `$name` is ordinary text,
+also when template syntax builds a hyphenated tag name.
+
+The root names the nearest template variable in scope: a loop variable, a
+`set` variable, or a macro argument hides a prop of the same name. A root
+with a hyphen always names a prop, because a template variable name cannot
+hold a hyphen.
+
+The template analysis checks each value path in every branch:
+
+- A root that names neither a template variable in scope nor a declared prop
+  fails with `html-props`.
+- When the root names a prop, a path that the prop schema does not have fails
+  with `html-props`. For `mokly-if`, a schema `type` at the path that is not
+  exactly `boolean` fails with `html-props`.
+- A value path whose root names a prop counts as a read of that prop for
+  `html-unused-props`.
+
+At render, a value path on a component element gives these results:
+
+- A defined value passes to the component unchanged, also `false`, `null`,
+  `0`, `""`, an array, and an object.
+- The absent value, from an absent optional prop or a path below it, omits
+  the attribute, so the component gets no value.
+- An undefined value, such as a missing key of a loop or `set` value, fails
+  with `html-props`.
+
+At render, `mokly-if` keeps the element for `true` and removes it for `false`
+and for the absent value. Any other value fails with `html-props`, also
+`null` and an undefined value.
+
+A value from props, or from a path into props, is equal to the prop value. A
+value that the template computes, such as a `set` list or a filtered loop,
+converts as props do: a map gives an object, a sequence gives an array, and a
+number follows the [number rule](./mokly-entry-props.md#schema-inference) of
+props. A value that has no JSON form, such as a macro, fails with
+`html-props`. Each render error of a value path names the start of its
+attribute, under [Locations](#locations).
+
+Decision: a value path reads any template variable, so one form passes every
+value from a loop, a `set`, or a macro to a component unchanged. JSON text
+from `tojson`, a `component` function, and passing whole-value `{{ expr }}`
+were rejected, because each adds a second way to pass a value, and JSON text
+also passes values through text.
 
 ## Checks
 

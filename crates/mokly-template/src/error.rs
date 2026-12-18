@@ -73,12 +73,12 @@ pub enum TemplateError {
         /// All forbidden constructs in authored source order.
         constructs: Vec<ForbiddenUse>,
     },
-    /// The value cannot be printed as HTML text or an attribute value.
+    /// A value path or a value printed as HTML failed a props check.
     #[error("[mokly-template] {source}")]
     Props {
-        /// Start of the offending authored tag, when available.
+        /// Start of the offending authored attribute or template tag.
         offset: Option<usize>,
-        /// The error from the formatter.
+        /// The prop reference or value error.
         #[source]
         source: minijinja::Error,
     },
@@ -108,6 +108,7 @@ impl TemplateError {
         match source.kind() {
             ErrorKind::OutOfFuel => Self::Fuel { offset, source },
             ErrorKind::NonPrimitive => Self::Props { offset, source },
+            _ if map.value_path_error(&source) => Self::Props { offset, source },
             _ => Self::Render { offset, source },
         }
     }

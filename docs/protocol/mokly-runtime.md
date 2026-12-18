@@ -66,7 +66,9 @@ The parse cache keeps the parsed tree and the output check results of each
 distinct rendered [HTML body](./mokly-html-templates.md), so the views of an
 entry share one parse. Documents and threads share it. It is bounded by bytes
 and evicts the least recently used tree first. A cache hit gives the same tree,
-the same check results, and the same reported locations as a new parse.
+the same check results, and the same reported locations as a new parse. A
+value that a [value path](./mokly-html-templates.md#value-paths) passes to a
+component comes from the current render, also on a cache hit.
 
 In Serve and in a build with Changes, render sharing goes one way, from the head to the base. Under an equal
 document or fragment key, the base can reuse a head render. A head read takes only renders that the head made. The

@@ -4,6 +4,8 @@ use std::ops::Range;
 
 use minijinja::Error;
 
+use crate::value_path::PathKind;
+
 struct Piece {
     lowered: Range<usize>,
     authored: Range<usize>,
@@ -14,6 +16,7 @@ struct TagSite {
     source: Range<usize>,
     opener: usize,
     output_start: usize,
+    path_kind: Option<PathKind>,
 }
 
 /// A sparse table of copied and generated pieces of a lowered template.
@@ -43,8 +46,23 @@ impl SourceMap {
     }
 
     pub(crate) fn error_offset(&self, error: &Error) -> Option<usize> {
-        let offset = self.start(error.range()?.start);
+        let offset = self.error_source(error)?;
         Some(self.tag_at(offset).map_or(offset, |tag| tag.opener))
+    }
+
+    pub(crate) fn value_path_error(&self, error: &Error) -> bool {
+        self.error_source(error)
+            .and_then(|offset| self.value_path(offset))
+            .is_some()
+    }
+
+    pub(crate) fn value_path(&self, offset: usize) -> Option<(PathKind, usize)> {
+        let tag = self.tag_at(offset)?;
+        Some((tag.path_kind?, tag.opener))
+    }
+
+    fn error_source(&self, error: &Error) -> Option<usize> {
+        Some(self.start(error.range()?.start))
     }
 
     pub(crate) fn expression_range(&self, range: Range<usize>) -> Range<usize> {
@@ -113,10 +131,25 @@ impl<'a> SourceWriter<'a> {
     }
 
     pub(crate) fn tag(&mut self, source: Range<usize>, opener: usize, output_start: usize) {
+        self.record_tag(source, opener, output_start, None);
+    }
+
+    pub(crate) fn value_path(&mut self, source: Range<usize>, opener: usize, kind: PathKind) {
+        self.record_tag(source, opener, opener, Some(kind));
+    }
+
+    fn record_tag(
+        &mut self,
+        source: Range<usize>,
+        opener: usize,
+        output_start: usize,
+        path_kind: Option<PathKind>,
+    ) {
         self.map.tags.push(TagSite {
             source,
             opener,
             output_start,
+            path_kind,
         });
     }
 
