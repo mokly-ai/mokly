@@ -42,10 +42,10 @@ export function ViewerProjectLoadingScreen({
 }
 
 /**
- * A publication's address while its publication is read, as every alias
- * opens it once it resolves. The address names a publication and no
- * reference, so the reference trigger waits as its placeholder in its own
- * frame beside the state's Loading, and the heading names the project alone.
+ * A publication's address, or the project's own address, while its
+ * publication is read. The address names no reference, so the reference
+ * trigger waits as its placeholder in its own frame beside the state's
+ * Loading, and the heading names the project alone.
  * The project is known, so the rest of the bar is the loaded bar, and the
  * stage's waiting card names the read.
  */

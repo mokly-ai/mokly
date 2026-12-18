@@ -105,7 +105,7 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { go, openPanel, closePanel } = usePanelAddress({
+  const { go, openPanel, closePanel, removeSnapshot } = usePanelAddress({
     pathname,
     search,
     defaults,
@@ -123,9 +123,7 @@ export function ViewerScreen({
     publicationRef,
     agentLatest: onLatest,
     showPublication,
-    selection: state.selection,
-    panel,
-    go,
+    removeSnapshot,
     follow,
   });
 

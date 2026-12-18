@@ -156,14 +156,18 @@ test("View latest on a branch address shows the new publication in place and dro
   const project = projectOf(app.projectId);
   const ref = { kind: "branch", name: "main" } as const;
   const first = app.publish("p1", ref);
-  const address = new URL(
+  const { pathname } = new URL(
     branchPath(project.workspaceSlug, project.slug, ref.name),
     "https://app.example",
   );
-  address.searchParams.set("catalogueScreen", removed.screen);
-  address.searchParams.set("catalogueSnapshot", removed.snapshotId);
-  address.searchParams.set("from", "review");
-  const { pathname, search } = address;
+  // Each pair other than the snapshot is in a form that a rebuilt query would
+  // change: a screen path with bare slashes, the default viewport, an encoded
+  // space, and the default scheme, which is light when the browser states no
+  // preference.
+  const search =
+    "?branch=main&catalogueScreen=product/browse/home/retired" +
+    `&catalogueSnapshot=${removed.snapshotId}` +
+    "&viewport=both&from=one%20two&scheme=light";
   const viewer = await openViewer(t, pathname + search, {
     project,
     publicationRef: ref,
@@ -189,9 +193,11 @@ test("View latest on a branch address shows the new publication in place and dro
   assert.deepEqual(viewer.indexes, [first.catalogueUrl, latest.catalogueUrl]);
   assert.deepEqual(seen.pushed, []);
   assert.equal(window.location.pathname, pathname);
-  const kept = new URLSearchParams(search);
-  kept.delete("catalogueSnapshot");
-  assert.equal(window.location.search, "?" + kept.toString());
+  assert.equal(
+    window.location.search,
+    "?branch=main&catalogueScreen=product/browse/home/retired" +
+      "&viewport=both&from=one%20two&scheme=light",
+  );
   assert.equal(window.history.length, entries);
 });
 
