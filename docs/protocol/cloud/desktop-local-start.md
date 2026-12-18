@@ -1,5 +1,7 @@
 # Desktop Local Mode: Start And Add
 
+Status: Projects drops **Add repository** when its cloud read fails, and a signed-in start that opens the cloud onboarding or fails its cloud read offers no way into local work. The open review items of Milestone 7 of the desktop local mode plan (`plans/desktop-local-mode.md#milestone-7-local-viewer-screens`) fix both.
+
 This page is part of [Desktop local mode](./desktop-local-mode.md). It owns
 the start of the desktop app, the first run and the steps of an add: the add of
 a repository after the folder dialog. The first run is the account panel that
