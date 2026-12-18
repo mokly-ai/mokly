@@ -3,9 +3,9 @@
 This page is part of [Desktop local mode](./desktop-local-mode.md). It owns
 the start of the desktop app, the first run and the steps of an add: the add of
 a repository after the folder dialog. The first run is the account panel that
-the app opens on with no repository. The configuration step is the Config path
-field of the create-project step, where the reader picks a configuration, as
-[Repositories](./desktop-local-mode.md#repositories) says.
+the app opens on when no repository has a checkout. The configuration step is
+the Config path field of the create-project step, where the reader picks a
+configuration, as [Repositories](./desktop-local-mode.md#repositories) says.
 
 ## Opening The App
 

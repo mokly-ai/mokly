@@ -26,7 +26,7 @@ export function HomeWait({ identity }: { identity: WaitingIdentity }) {
 
 /**
  * Where the reader's access ends. `projects` opens Projects over the
- * reader's project, for the desktop app with no repository.
+ * reader's project, for the desktop app with nothing to open.
  */
 export function Resolver({
   workspace,

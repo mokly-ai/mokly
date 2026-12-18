@@ -16,10 +16,10 @@ const beforeRead = () => undefined;
 /**
  * `/dashboard` in the desktop app. The checkout that the window showed last
  * opens at once, with no wait for the session. Otherwise the start waits for
- * the session read: signed out, or after the read failed, it opens the first
- * repository's main worktree, or the first run with no repository. Signed
- * in, it resolves as in a browser, with Projects open while the app has no
- * repository.
+ * the session read: signed out, or after the read failed, it opens the main
+ * worktree of the first repository that has a checkout, or the first run
+ * with nothing to open. Signed in, it resolves as in a browser, with Projects
+ * open while the app has nothing to open.
  */
 export function DesktopHome({ bridge }: { bridge: DesktopLocalBridge }) {
   const store = localStore(bridge);

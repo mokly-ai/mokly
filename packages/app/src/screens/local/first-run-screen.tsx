@@ -132,7 +132,7 @@ function stepPanel(
 }
 
 /**
- * The desktop app's first run with no repository: Choose folder adds a
+ * The desktop app's first run with nothing to open: Choose folder adds a
  * repository, and Sign in opens the approval page in the browser. The window
  * is signed out, so the header names nobody.
  */

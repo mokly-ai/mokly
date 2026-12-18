@@ -70,7 +70,8 @@ MKC_DESKTOP_CATALOGUE_SOURCE='http://*.localhost:8082' \
 ```
 
 The shell opens with no server. A signed-out launch opens the first run, "Add
-a repository", when the app keeps no repository, and a checkout otherwise.
+a repository", when no added repository has a checkout, and a checkout
+otherwise.
 Sign-in and the cloud catalogues need two private servers of Mokly Cloud: the
 API on `http://localhost:8080`, and the catalogue server on
 `http://localhost:8082`, which serves each publication on a `*.localhost:8082`

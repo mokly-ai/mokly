@@ -19,10 +19,10 @@ const beforeRead = () => undefined;
 
 /**
  * `/local` exactly, in the desktop app: the step of an add that the address
- * names, or else the start of local mode. With a repository it opens
- * the checkout that the window showed last, else the first repository's main
- * worktree. With no repository a signed-in app goes to `/dashboard`, and any
- * other app shows the first run.
+ * names, or else the start of local mode. It opens the checkout that the
+ * window showed last, else the main worktree of the first repository that
+ * has a checkout. With nothing to open, a signed-in app goes to `/dashboard`,
+ * and any other app shows the first run.
  */
 export function LocalIndex({ bridge }: { bridge: DesktopLocalBridge }) {
   const store = localStore(bridge);
