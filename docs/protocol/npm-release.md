@@ -38,10 +38,10 @@ Each platform package carries `os`, `cpu`, and on Linux `libc` fields, so npm
 installs exactly one, and its version equals the CLI version in every release.
 Only the Linux and macOS binaries embed the agent runner and libgit2. Their
 packages hold `THIRD-PARTY-NOTICES` beside the binary: the license notices of
-the agent runner and of libgit2 with its bundled code, and the location of the
-source of the bundled LGPL code. `LICENSE` stays the MIT text, and the
-`license` field stays `MIT`. Decision: a separate notices file, not the notices
-in `LICENSE`, so that license scanners keep reading the packages as MIT.
+the agent runner, of libgit2 with its bundled code, and of MiniJinja, and the
+location of the source of the bundled LGPL code. `LICENSE` stays the MIT text,
+and the `license` field stays `MIT`. Decision: a separate notices file, not the
+notices in `LICENSE`, so that license scanners keep reading the packages as MIT.
 The viewer is an MIT ESM package with no Node-only entry; the
 [shell delivery contract](./mokly-shell-delivery.md) owns its runtime boundary.
 It lists `@mokly/ui`, `@mokly/model`, and `@mokly/frame` as exact dependencies

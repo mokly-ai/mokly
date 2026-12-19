@@ -81,7 +81,7 @@ fn page() {
 }
 
 #[test]
-fn incomplete_page() {
+fn discovery_leaves_incomplete_page_structure_to_composition() {
     fixtures::check("incomplete-page");
 }
 

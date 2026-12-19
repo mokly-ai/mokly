@@ -7,34 +7,83 @@ use html5ever::tendril::StrTendril;
 use html5ever::tree_builder::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::{Attribute, ExpandedName, QualName};
 use mokly_catalogue::html_driver::DriverSink;
-use mokly_catalogue::html_tokens::{Token, reserved_navigation_attribute};
+use mokly_catalogue::html_tokens::{StartTag, Token, reserved_navigation_attribute};
 use mokly_catalogue::template_types::ignore_attribute_allowed;
 
+use crate::attribute_handles;
 use crate::html_arena::{Arena, Handle};
+use crate::parse_result::ParseRepair;
 use crate::tree::{self, Element, Node};
 
-impl DriverSink for Arena {
+impl DriverSink for Arena<'_> {
     fn before_token(&self, token: &Token) {
+        if self.rendered.is_some() {
+            self.token_offset.set(token_offset(token));
+        }
         if let Token::StartTag(tag) = token {
             self.start_tag(&tag.name, tag.span.start);
+        }
+    }
+
+    fn prepare_attributes(&self, tag: &StartTag, attributes: &mut [Attribute]) {
+        let original = self.repaired_element(tag.span.start);
+        if self.rendered.is_none() && original.is_none() {
+            return;
+        }
+        for attribute in attributes {
+            let name = attribute.name.local.as_ref();
+            let value = if let Some(rendered) = &self.rendered {
+                tag.attributes.get(name.as_bytes()).and_then(|source| {
+                    attribute_handles::mark(
+                        &rendered.body.handles,
+                        &attribute.value,
+                        source.source_offset(0),
+                    )
+                })
+            } else {
+                original.and_then(|element| {
+                    element
+                        .attribute_handles
+                        .mark_reparsed(name, &attribute.value)
+                })
+            };
+            if let Some(value) = value {
+                attribute.value = value.into();
+            }
         }
     }
 
     fn after_token(&self) {
         self.finish_active_source();
     }
+
+    fn before_eof(&self, offset: usize) {
+        self.token_offset.set(offset);
+    }
 }
 
-impl TreeSink for Arena {
+impl TreeSink for Arena<'_> {
     type Handle = Handle;
     type Output = Vec<Node>;
-    type ElemName<'a> = ExpandedName<'a>;
+    type ElemName<'a>
+        = ExpandedName<'a>
+    where
+        Self: 'a;
 
     fn finish(self) -> Self::Output {
         self.output()
     }
     fn parse_error(&self, message: Cow<'static, str>) {
-        tracing::trace!(%message, "HTML5 tree repair");
+        if let Some(repairs) = self.repairs {
+            repairs.borrow_mut().push(ParseRepair {
+                location: self
+                    .rendered
+                    .map(|source| source.location(self.token_offset.get())),
+                message,
+            });
+        } else {
+            tracing::trace!(%message, "HTML5 tree repair");
+        }
     }
     fn get_document(&self) -> Handle {
         Handle::anonymous(0)
@@ -44,8 +93,7 @@ impl TreeSink for Arena {
     }
 
     fn create_element(&self, name: QualName, attrs: Vec<Attribute>, flags: ElementFlags) -> Handle {
-        let attributes: Vec<_> = attrs.into_iter().map(attribute).collect();
-        let node = Node::Element(Element {
+        let mut element = Element {
             style_owners: None,
             style_attribution: None,
             origin: None,
@@ -54,16 +102,16 @@ impl TreeSink for Arena {
             link_control_source: None,
             name: name.local.to_string(),
             namespace: name.ns.to_string(),
-            attributes: attributes
-                .into_iter()
-                .filter(|value| {
-                    !self.filters_authored_attributes()
-                        || keep_attribute(name.local.as_ref(), value)
-                })
-                .collect(),
+            attributes: Vec::with_capacity(attrs.len()),
+            attribute_handles: Default::default(),
             children: Vec::new(),
-        });
-        let handle = self.create(Some(node), Some(name));
+        };
+        for value in attrs.into_iter().map(attribute) {
+            if !self.filters_authored_attributes() || keep_attribute(&element.name, &value) {
+                push_attribute(&mut element, value);
+            }
+        }
+        let handle = self.create(Some(Node::Element(element)), Some(name));
         self.record_active_candidate(&handle);
         let template = flags.template.then(|| self.create(None, None));
         let mut entries = self.entries.borrow_mut();
@@ -129,7 +177,7 @@ impl TreeSink for Arena {
                         .iter()
                         .any(|known| known.name == value.name)
                 {
-                    element.attributes.push(value);
+                    push_attribute(element, value);
                 }
             }
         }
@@ -148,7 +196,22 @@ impl TreeSink for Arena {
     }
 }
 
-impl Arena {
+fn token_offset(token: &Token) -> usize {
+    match token {
+        Token::StartTag(tag) => tag.span.start,
+        Token::EndTag(tag) => tag.span.start,
+        Token::String(text) => text
+            .value
+            .iter()
+            .position(|byte| !matches!(byte, b' ' | b'\t' | b'\r' | b'\n' | b'\x0c'))
+            .map_or(text.span.start, |offset| text.source_offset(offset)),
+        Token::Comment(comment) => comment.span.start,
+        Token::Doctype(doctype) => doctype.span.start,
+        Token::Error(error) => error.span.start,
+    }
+}
+
+impl Arena<'_> {
     fn child(&self, child: NodeOrText<Handle>) -> Handle {
         match child {
             NodeOrText::AppendNode(node) => node,
@@ -165,6 +228,11 @@ fn attribute(value: Attribute) -> tree::Attribute {
         ),
         value: value.value.to_string(),
     }
+}
+
+fn push_attribute(element: &mut Element, mut value: tree::Attribute) {
+    element.attribute_handles.restore_text(&mut value);
+    element.attributes.push(value);
 }
 
 /// Reserved fields stay visible to output validation; ordinary unknown fields never enter the tree.

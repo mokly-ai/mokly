@@ -23,4 +23,6 @@ Owners and admins can change a role at any time.
 ## Invitations
 
 An invitation keeps a seat for the person for 7 days. [Invite a
-teammate](mock:./invite) from the [Team screen](mock:./members).
+teammate](mock:./invite) from the [Team screen](mock:./members). The
+[Invitations screen](mock:./invitations) shows which invitations are still
+open.

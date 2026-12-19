@@ -1,37 +1,13 @@
-//! Shared scalar coercion and template substitution for every HTML body.
+//! Shared scalar coercion and validation for component props.
 
 use std::iter;
 
 use mokly_model::data::{DataValue, Props, number_text, round_unsafe_integer};
 use mokly_model::diagnostic::{AuthoringKind, Context};
-use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, Primitive, PropSchema, Types};
 use mokly_model::validation::{PropValidator, accepts};
 
-use crate::diagnostic_code::Code;
-use crate::error::{HtmlError, Result, invalid};
-use crate::serialize;
-
-/// Look up a declared dotted property in a schema.
-pub fn schema_at<'a>(schema: &'a PropSchema, path: &str) -> Option<&'a PropSchema> {
-    path.split('.').try_fold(schema, |current, part| {
-        current.properties.as_ref()?.get(part)
-    })
-}
-
-/// Read a dotted value; absence is distinct from JSON null.
-pub fn value_at<'a>(props: &'a Props, path: &str) -> Option<&'a DataValue> {
-    let mut parts = path.split('.');
-    let mut value = props.get(parts.next()?)?;
-    for part in parts {
-        let DataValue::Object(object) = value else {
-            return None;
-        };
-        value = object.get(part)?;
-    }
-    Some(value)
-}
+use crate::error::{HtmlError, Result};
 
 /// Coerce one literal component attribute in schema member order.
 pub fn coerce(schema: &PropSchema, text: &str) -> Option<DataValue> {
@@ -102,71 +78,6 @@ pub fn display(value: &DataValue) -> String {
         DataValue::String(value) => value.clone(),
         DataValue::Number(value) => number_text(value),
         _ => String::new(),
-    }
-}
-
-/// Substitute scalar references with optional ASCII whitespace inside the braces.
-pub fn substitute(text: &str, schema: &PropSchema, props: &Props) -> Result<String> {
-    substitute_inner(text, schema, props, false)
-}
-
-pub(crate) fn substitute_raw(text: &str, schema: &PropSchema, props: &Props) -> Result<String> {
-    substitute_inner(text, schema, props, true)
-}
-
-fn substitute_inner(
-    text: &str,
-    schema: &PropSchema,
-    props: &Props,
-    escaped: bool,
-) -> Result<String> {
-    let mut result = String::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("{{") {
-        let Some(end) = rest[start + 2..].find("}}") else {
-            break;
-        };
-        let end = start + 2 + end;
-        let name = rest[start + 2..end].trim_ascii();
-        let Some(prop) = schema_at(schema, name) else {
-            return Err(invalid(
-                Code::HtmlProps,
-                MessageText::from(fixed!("undeclared prop reference ")).input(name),
-            ));
-        };
-        if !is_scalar(prop) {
-            return Err(invalid(
-                Code::HtmlProps,
-                MessageText::from(fixed!("prop reference "))
-                    .input(name)
-                    .fixed(fixed!(" must name a scalar value")),
-            ));
-        }
-        result.push_str(&rest[..start]);
-        if let Some(value) = value_at(props, name) {
-            let value = display(value);
-            result.push_str(&if escaped {
-                serialize::escape(&value)
-            } else {
-                value
-            });
-        }
-        rest = &rest[end + 2..];
-    }
-    result.push_str(rest);
-    Ok(result)
-}
-
-fn is_scalar(schema: &PropSchema) -> bool {
-    match &schema.types {
-        Some(Types::Single(kind)) => !matches!(kind, JsonType::Object | JsonType::Array),
-        Some(Types::Union(kinds)) => kinds
-            .iter()
-            .all(|kind| !matches!(kind, JsonType::Object | JsonType::Array)),
-        None => schema
-            .any_of
-            .as_ref()
-            .is_none_or(|members| members.iter().all(is_scalar)),
     }
 }
 

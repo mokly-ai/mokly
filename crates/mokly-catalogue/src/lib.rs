@@ -61,13 +61,16 @@ mod prepare_sources;
 mod props;
 pub mod protection;
 mod provided_entries;
-mod references;
 mod registry;
 mod relationships;
 pub mod render_sources;
 mod schema_warnings;
 mod storybook_links;
 pub mod storybook_roots;
+mod template_compile;
+mod template_parse_key;
+mod template_props;
+pub mod template_render;
 mod template_role;
 pub mod template_types;
 mod templates;
@@ -80,6 +83,7 @@ mod yaml_aliases;
 mod yaml_frame;
 pub mod yaml_limits;
 mod yaml_positions;
+mod yaml_scalar;
 mod yaml_value;
 
 #[cfg(test)]

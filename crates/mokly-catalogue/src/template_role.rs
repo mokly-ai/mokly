@@ -3,7 +3,9 @@
 use mokly_model::catalogue::SourceLocation;
 
 use crate::diagnostic::WarningSubject;
+use crate::locations::html_at;
 use crate::template_types::Template;
+use crate::yaml_scalar;
 
 /// The validation rules that depend on where an HTML fragment is authored.
 #[derive(Clone, Copy)]
@@ -23,6 +25,10 @@ pub(crate) enum TemplateRole<'a> {
         slots: &'a [String],
         /// Front matter position of this slot field.
         source: &'a SourceLocation,
+        /// Complete source of the component that supplies the saved slot.
+        authored: &'a str,
+        /// The authored position of the YAML string value.
+        scalar: Option<(usize, usize)>,
     },
 }
 
@@ -58,31 +64,27 @@ impl<'a> TemplateRole<'a> {
         matches!(self, Self::EntryBody { .. })
     }
 
-    /// Resolve an issue location for this fragment.
-    pub(crate) fn location(self, template: &Template, offset: usize) -> SourceLocation {
+    /// Locate a discovery diagnostic in the authored HTML body or YAML string.
+    pub(crate) fn compile_location(self, template: &Template, offset: usize) -> SourceLocation {
         match self {
-            Self::EntryBody { .. } => crate::locations::at(
+            Self::EntryBody { .. } => html_at(
                 &template.source_path,
                 &template.source,
                 template.body_offset + offset,
             ),
-            Self::SavedSlot { source, .. } => source.clone(),
-        }
-    }
-
-    /// Locate an HTML substitution without changing other diagnostic coordinates.
-    pub(crate) fn substitution_location(
-        self,
-        template: &Template,
-        offset: usize,
-    ) -> SourceLocation {
-        match self {
-            Self::EntryBody { .. } => crate::locations::html_at(
-                &template.source_path,
-                &template.source,
-                template.body_offset + offset,
-            ),
-            Self::SavedSlot { source, .. } => source.clone(),
+            Self::SavedSlot {
+                source,
+                authored,
+                scalar,
+                ..
+            } => scalar
+                .and_then(|scalar| {
+                    yaml_scalar::source_offset(authored, scalar, &template.body, offset)
+                })
+                .map_or_else(
+                    || source.clone(),
+                    |offset| html_at(&source.path, authored, offset),
+                ),
         }
     }
 }

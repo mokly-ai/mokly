@@ -32,6 +32,7 @@ pub(crate) struct EventSink<'a, Sink: DriverSink> {
     /// The tree builder that consumes each forwarded token.
     pub(crate) builder: &'a TreeBuilder<Sink::Handle, Sink>,
     offset: usize,
+    end: usize,
     tag: OpenTag,
     /// Tokenizer state selected by the tree builder.
     pub(crate) next_state: Option<State>,
@@ -51,11 +52,18 @@ impl<'a, Sink: DriverSink> EventSink<'a, Sink> {
         Self {
             builder,
             offset,
+            end: source.len(),
             tag: OpenTag::default(),
             next_state: None,
             recorder: Recorder::new(source, offset),
             observer,
         }
+    }
+
+    pub(crate) fn finish(&self) {
+        self.builder.sink.before_eof(self.end);
+        let _ = self.builder.process_token(tokenizer::EOFToken, 1);
+        self.builder.end();
     }
 }
 
@@ -122,8 +130,8 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
     }
 
     fn close_start_tag(&mut self, self_closing: bool, end: usize) {
-        let tag = mem::take(&mut self.tag);
-        let token = Token::StartTag(StartTag {
+        let mut tag = mem::take(&mut self.tag);
+        let start = StartTag {
             name: tag.name.clone(),
             attributes: tag.token_attributes,
             self_closing,
@@ -131,7 +139,10 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
                 start: tag.start,
                 end,
             },
-        });
+        };
+        self.builder
+            .sink
+            .prepare_attributes(&start, &mut tag.tree_attributes);
         let tree_token = tokenizer::TagToken(tokenizer::Tag {
             kind: TagKind::StartTag,
             name: text(&tag.name).into(),
@@ -139,7 +150,7 @@ impl<Sink: DriverSink> EventSink<'_, Sink> {
             attrs: tag.tree_attributes,
             had_duplicate_attributes: tag.duplicates,
         });
-        self.send(&token, vec![tree_token]);
+        self.send(&Token::StartTag(start), vec![tree_token]);
     }
 
     fn end_tag(&mut self, name: &[u8], span: Span) {

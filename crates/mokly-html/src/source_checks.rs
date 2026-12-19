@@ -3,56 +3,139 @@
 use std::cell::RefCell;
 
 use mokly_catalogue::html_driver::TokenObserver;
-use mokly_catalogue::html_input::{DeliveredHtml, HtmlInput};
-use mokly_catalogue::html_tokens::{self, Error, Token, reserved_navigation_attribute};
+use mokly_catalogue::html_input::{DeliveredHtml, HtmlInput, HtmlShape};
+use mokly_catalogue::html_tokens::{self, Error, StartTag, Token, reserved_navigation_attribute};
+use mokly_catalogue::template_render::RenderedBody;
+use mokly_catalogue::template_types::{TagName, forbidden_element};
+use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::diagnostic_code::Code;
-use crate::error::{Result, invalid};
+use crate::error::Result;
+use crate::parse_result::ParseIssue;
+
+#[cfg(test)]
+#[path = "_tests_/template_deferred_tests.rs"]
+mod template_deferred_tests;
+#[cfg(test)]
+#[path = "_tests_/template_markup_tests.rs"]
+mod template_markup_tests;
 
 enum Violation {
     ReservedNavigation,
     DuplicateNavigation(String),
     DuplicateAttribute(String),
+    ForbiddenElement(String),
+    ComputedElementName,
+}
+
+#[derive(Clone, Copy)]
+enum Input<'a> {
+    Raw { consumer: bool },
+    Body(&'a RenderedBody, HtmlShape),
+    SavedSlot(&'a RenderedBody),
+}
+
+impl Input<'_> {
+    fn element_violation(self, tag: &StartTag) -> Option<(Violation, usize)> {
+        let (body, shape) = match self {
+            Self::Raw { .. } => return None,
+            Self::Body(body, shape) => (body, shape),
+            Self::SavedSlot(body) => (body, HtmlShape::Fragment),
+        };
+        let name = String::from_utf8_lossy(&tag.name);
+        let start = tag.span.start + 1;
+        let end = start + tag.name.len();
+        let violation = if forbidden_element(&tag.name, shape) {
+            if matches!(self, Self::SavedSlot(_)) && body.is_literal(start..end) {
+                return None;
+            }
+            Violation::ForbiddenElement(name.into_owned())
+        } else if TagName::new(&name, false).is_custom_element()
+            && !body.is_literal_tag(&name, tag.span.start..end)
+        {
+            Violation::ComputedElementName
+        } else {
+            return None;
+        };
+        let index = body.spans.partition_point(|span| span.output.end <= start);
+        let expression = body.spans[index..]
+            .iter()
+            .take_while(|span| span.output.start < end)
+            .find(|span| !span.is_raw());
+        Some((
+            violation,
+            expression.map_or(tag.span.start, |span| span.output.start),
+        ))
+    }
 }
 
 #[derive(Default)]
 struct Evidence {
-    page_tags: [usize; 3],
-    violation: Option<Violation>,
+    page_tags: [bool; 3],
+    repeated_page_tag: Option<usize>,
+    violation: Option<(Violation, usize)>,
 }
 
 /// Bounded evidence from the original parse, checked after callback warnings are retained.
 pub(crate) struct SourceChecks<'a> {
     source: &'a str,
-    fragment_markers: bool,
+    input: Input<'a>,
     evidence: RefCell<Evidence>,
 }
 
 impl<'a> SourceChecks<'a> {
-    pub(crate) fn new(source: &'a str, fragment_markers: bool) -> Self {
+    pub(crate) fn new(source: &'a str, consumer: bool) -> Self {
+        Self::with_input(source, Input::Raw { consumer })
+    }
+
+    pub(crate) fn rendered(body: &'a RenderedBody, shape: HtmlShape, saved_slot: bool) -> Self {
+        let input = if saved_slot {
+            Input::SavedSlot(body)
+        } else {
+            Input::Body(body, shape)
+        };
+        Self::with_input(&body.text, input)
+    }
+
+    fn with_input(source: &'a str, input: Input<'a>) -> Self {
         Self {
             source,
-            fragment_markers,
+            input,
             evidence: RefCell::default(),
         }
     }
 
     fn record(&self, token: &Token, reserved_navigation: bool) {
         let mut evidence = self.evidence.borrow_mut();
-        if let Token::StartTag(tag) = token {
-            for (index, name) in [b"html".as_slice(), b"head", b"body"].iter().enumerate() {
-                if tag.name == *name {
-                    evidence.page_tags[index] += 1;
-                }
+        if let Token::StartTag(tag) = token
+            && let Some(index) = [b"html".as_slice(), b"head", b"body"]
+                .iter()
+                .position(|name| tag.name == *name)
+        {
+            if evidence.page_tags[index] {
+                evidence.repeated_page_tag.get_or_insert(tag.span.start);
             }
+            evidence.page_tags[index] = true;
         }
         if evidence.violation.is_some() {
             return;
         }
         evidence.violation = match token {
-            Token::StartTag(_) if reserved_navigation => Some(Violation::ReservedNavigation),
+            Token::StartTag(tag)
+                if reserved_navigation && !matches!(self.input, Input::SavedSlot(_)) =>
+            {
+                let offset = tag
+                    .attributes
+                    .iter()
+                    .filter(|(name, _)| reserved_navigation_attribute(name))
+                    .map(|(_, value)| value.span.start)
+                    .min()
+                    .unwrap_or(tag.span.start);
+                Some((Violation::ReservedNavigation, offset))
+            }
+            Token::StartTag(tag) => self.input.element_violation(tag),
             Token::Error(error) if error.value == Error::DuplicateAttribute => {
                 let name = self
                     .source
@@ -64,9 +147,9 @@ impl<'a> SourceChecks<'a> {
                     "href" | "data-nav-href" | "data-mokly-link" | "data-mokly-target"
                 ) || name.starts_with("data-mokly-link-control")
                 {
-                    Some(Violation::DuplicateNavigation(name))
-                } else if self.fragment_markers {
-                    Some(Violation::DuplicateAttribute(name))
+                    Some((Violation::DuplicateNavigation(name), error.span.start))
+                } else if !matches!(self.input, Input::Raw { consumer: false }) {
+                    Some((Violation::DuplicateAttribute(name), error.span.start))
                 } else {
                     None
                 }
@@ -75,22 +158,25 @@ impl<'a> SourceChecks<'a> {
         };
     }
 
-    fn page(&self) -> Result<()> {
-        if !self
-            .source
-            .trim_start()
-            .to_ascii_lowercase()
-            .starts_with("<!doctype html>")
-            || self.evidence.borrow().page_tags != [1, 1, 1]
+    fn page_violation(&self) -> Option<usize> {
+        const DOCTYPE: &[u8] = b"<!doctype html>";
+        let source = self.source.trim_start();
+        if !source
+            .as_bytes()
+            .get(..DOCTYPE.len())
+            .is_some_and(|text| text.eq_ignore_ascii_case(DOCTYPE))
         {
-            return Err(invalid(
-                Code::HtmlElement,
-                fixed!(
-                    "page must start with <!doctype html> and contain one html, head and body element"
-                ),
-            ));
+            return Some(self.source.len() - source.len());
         }
-        Ok(())
+        let evidence = self.evidence.borrow();
+        evidence.repeated_page_tag.or_else(|| {
+            (evidence.page_tags != [true; 3]).then_some(self.source.len() - source.len())
+        })
+    }
+
+    fn page(&self) -> Result<()> {
+        self.page_violation()
+            .map_or(Ok(()), |_| Err(invalid_page().into()))
     }
 
     /// Page structure keeps precedence over the first token-level source failure.
@@ -98,24 +184,58 @@ impl<'a> SourceChecks<'a> {
         if page {
             self.page()?;
         }
-        match self.evidence.into_inner().violation {
-            Some(Violation::ReservedNavigation) => Err(invalid(
+        self.issue().map_or(Ok(()), |(issue, _)| Err(issue.into()))
+    }
+
+    /// Check one render with the original location of its tokens.
+    pub(crate) fn validate_rendered(
+        self,
+        locate: impl FnOnce(usize) -> SourceLocation,
+    ) -> std::result::Result<(), ParseIssue> {
+        if matches!(self.input, Input::Body(_, HtmlShape::Document))
+            && let Some(offset) = self.page_violation()
+        {
+            return Err(invalid_page().at(locate(offset)));
+        }
+        self.issue()
+            .map_or(Ok(()), |(issue, offset)| Err(issue.at(locate(offset))))
+    }
+
+    fn issue(self) -> Option<(ParseIssue, usize)> {
+        let (violation, offset) = self.evidence.into_inner().violation?;
+        let issue = match violation {
+            Violation::ReservedNavigation => ParseIssue::new(
                 Code::BuildInvalid,
                 fixed!("reserved navigation metadata in consumer output"),
-            )),
-            Some(Violation::DuplicateNavigation(name)) => Err(invalid(
+            ),
+            Violation::DuplicateNavigation(name) => ParseIssue::new(
                 Code::BuildInvalid,
                 MessageText::from(fixed!("duplicate navigation attribute ")).input(name),
-            )),
-            Some(Violation::DuplicateAttribute(name)) => Err(invalid(
-                Code::BuildInvalid,
-                MessageText::from(fixed!("duplicate attribute "))
-                    .input(name)
-                    .fixed(fixed!(" in consumer output")),
-            )),
-            None => Ok(()),
-        }
+            ),
+            Violation::DuplicateAttribute(name) => {
+                let mut message = MessageText::from(fixed!("duplicate attribute ")).input(name);
+                if matches!(self.input, Input::Raw { consumer: true }) {
+                    message.push_fixed(fixed!(" in consumer output"));
+                }
+                ParseIssue::new(Code::BuildInvalid, message)
+            }
+            Violation::ForbiddenElement(name) => ParseIssue::new(
+                Code::HtmlElement,
+                MessageText::from(fixed!("forbidden element ")).input(name),
+            ),
+            Violation::ComputedElementName => {
+                ParseIssue::new(Code::HtmlElement, TagName::COMPUTED_ELEMENT)
+            }
+        };
+        Some((issue, offset))
     }
+}
+
+fn invalid_page() -> ParseIssue {
+    ParseIssue::new(
+        Code::HtmlElement,
+        fixed!("page must start with <!doctype html> and contain one html, head and body element"),
+    )
 }
 
 impl TokenObserver for SourceChecks<'_> {

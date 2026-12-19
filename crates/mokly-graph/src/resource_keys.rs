@@ -4,13 +4,13 @@ use std::collections::{BTreeSet, VecDeque};
 use std::iter;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_html::{parse, props};
+use mokly_html::parse;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::namespace;
 use pulldown_cmark::{Event, Parser, Tag};
 
-use crate::references;
+use crate::{references, template_inputs};
 
 pub(crate) fn seeds(
     catalogue: &PreparedCatalogue,
@@ -27,19 +27,24 @@ pub(crate) fn seeds(
         .unwrap_or(&entry.metadata.path);
     for path in iter::once(parent).chain(components) {
         if let Some(template) = catalogue.templates.get(path) {
-            let body = if path == parent {
-                match &entry.content {
-                    EntryContent::Screen { visual, .. }
-                    | EntryContent::Component { visual, .. } => {
-                        props::substitute(&template.body, &visual.prop_schema, &visual.props)
-                            .unwrap_or_else(|_| template.body.clone())
-                    }
-                    _ => template.body.clone(),
-                }
-            } else {
-                template.body.clone()
-            };
-            for reference in references::collect(&parse::html(template.derived_html(&body))) {
+            let rendered = (path == parent)
+                .then(|| template_inputs::entry_body(catalogue, entry, template))
+                .flatten();
+            let body = rendered
+                .as_ref()
+                .map_or(template.body.as_str(), |body| &body.text);
+            for reference in references::collect(&parse::html(template.derived_html(body))) {
+                queue.push_back((source.clone(), reference.url));
+            }
+        }
+    }
+    if let Some(slots) = catalogue.slot_fragments.get(&entry.metadata.path) {
+        for (name, slot) in slots {
+            let rendered = template_inputs::saved_slot(catalogue, entry, name, slot);
+            let body = rendered
+                .as_ref()
+                .map_or(slot.body.as_str(), |body| &body.text);
+            for reference in references::collect(&parse::html(slot.derived_html(body))) {
                 queue.push_back((source.clone(), reference.url));
             }
         }

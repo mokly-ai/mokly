@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use mokly_catalogue::numeric_warnings;
 use mokly_catalogue::template_types::RegisteredElement;
-use mokly_model::data::Props;
 use mokly_model::diagnostic::AuthoringKind;
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -21,9 +20,9 @@ use crate::error::{InternalError, Result, invalid};
 use crate::expansion::{After, Expansion};
 use crate::fragment::RenderKind;
 use crate::instance_names::{first_available, numbered_warning};
-use crate::props::{camel_case, coerce, schema_at, validate_prepared_for, value_at};
+use crate::props::validate_prepared_for;
 use crate::tree::{Element, Region, RegionKind};
-use crate::{conditions, relative_links, source_locations};
+use crate::{component_props, relative_links, source_locations};
 
 impl Engine<'_> {
     #[tracing::instrument(name = "render.fragment", skip_all, err)]
@@ -41,13 +40,14 @@ impl Engine<'_> {
         }
         let invocation = element.source.clone();
         let site = element.origin.clone();
-        let target = match conditions::reserved(element.take("to"), context)? {
+        let target = match component_props::control_attribute(&mut element, "to", context)? {
             Some(target) => Some(relative_links::destination(&target, &context.link_base)?),
             None => None,
         };
-        let fragment = conditions::reserved(element.take("fragment"), context)?;
+        let fragment = component_props::control_attribute(&mut element, "fragment", context)?;
         element.take("slot");
-        let explicit_id = conditions::reserved(element.take("mokly-instance"), context)?;
+        let explicit_id =
+            component_props::control_attribute(&mut element, "mokly-instance", context)?;
         let base = explicit_id
             .as_deref()
             .unwrap_or_else(|| component.path.rsplit('/').next().unwrap_or(&component.path));
@@ -61,59 +61,7 @@ impl Engine<'_> {
                     .fixed(fixed!("\"")),
             ));
         }
-        let mut props = Props::new();
-        for attribute in &element.attributes {
-            let name = camel_case(&attribute.name);
-            let Some(schema) = component
-                .prop_schema
-                .properties
-                .as_ref()
-                .and_then(|properties| properties.get(&name))
-            else {
-                return Err(invalid(
-                    Code::HtmlAttribute,
-                    MessageText::from(fixed!("component "))
-                        .input(&component.path)
-                        .fixed(fixed!(" has no prop /"))
-                        .input(&name),
-                ));
-            };
-            let value = if let Some(reference) = attribute
-                .value
-                .strip_prefix('$')
-                .filter(|_| !attribute.value.starts_with("$$"))
-            {
-                if schema_at(&context.schema, reference).is_none() {
-                    return Err(invalid(
-                        Code::HtmlProps,
-                        MessageText::from(fixed!("undeclared prop reference ")).input(reference),
-                    ));
-                }
-                value_at(&context.props, reference).cloned()
-            } else {
-                let Some(text) = conditions::attribute_value(&attribute.value, context)? else {
-                    continue;
-                };
-                let text = text
-                    .strip_prefix("$$")
-                    .map_or_else(|| text.clone(), |rest| format!("${rest}"));
-                Some(coerce(schema, &text).ok_or_else(|| {
-                    invalid(
-                        Code::HtmlAttribute,
-                        MessageText::from(fixed!("component "))
-                            .input(&component.path)
-                            .fixed(fixed!(" prop /"))
-                            .input(&name)
-                            .fixed(fixed!(" rejects \""))
-                            .escaped_input(&text, Escape::Debug)
-                            .fixed(fixed!("\"")),
-                    )
-                })?)
-            };
-            if let Some(value) = value {
-                props.insert(name, value);
-            }
-        }
+        let props = component_props::invocation(&element, component, context)?;
         let validator = self
             .request
             .catalogue
@@ -179,7 +127,7 @@ impl Engine<'_> {
         }
         let slots = self.supplied_slots(element.children, component, context, &key)?;
         let mut nested = Context {
-            raw_text: false,
+            handles: None,
             link_base: component.link_base.clone(),
             replay: context.replay,
             props,
@@ -194,15 +142,17 @@ impl Engine<'_> {
             declared_slots: component.slots.clone(),
         };
         self.stack.push(component.path.clone());
-        let mut expansion =
-            if let Some(template) = self.request.catalogue.templates.get(&component.path) {
-                nested.source.path = template.source_path.clone();
-                Expansion::native(source_locations::template(template)?, Arc::new(nested))
-            } else {
-                let fragment =
-                    self.javascript_fragment(&component.path, RenderKind::Component, &nested)?;
-                self.javascript_expansion(&component.path, Arc::new(nested), fragment)?
-            };
+        let mut expansion = if let Some(template) =
+            self.request.catalogue.templates.get(&component.path)
+        {
+            let nodes =
+                source_locations::render_template(self.request.catalogue, template, &mut nested)?;
+            Expansion::native(nodes, Arc::new(nested))
+        } else {
+            let fragment =
+                self.javascript_fragment(&component.path, RenderKind::Component, &nested)?;
+            self.javascript_expansion(&component.path, Arc::new(nested), fragment)?
+        };
         expansion.after.push(After::Component {
             region: Region {
                 id: String::new(),

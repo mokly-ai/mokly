@@ -18,6 +18,8 @@ pub(crate) struct Positions {
 #[derive(Clone, Debug, Default)]
 struct Slot {
     location: Option<SourceLocation>,
+    /// The authored start of a string value, preserved through aliases.
+    scalar: Option<(usize, usize)>,
     /// Escaped pointer segment to child slot.
     children: BTreeMap<String, usize>,
 }
@@ -43,13 +45,21 @@ impl Positions {
 
     /// The location recorded for an escaped JSON pointer.
     pub(crate) fn get(&self, pointer: &str) -> Option<&SourceLocation> {
+        self.slots[self.find(pointer)?].location.as_ref()
+    }
+
+    pub(crate) fn scalar(&self, pointer: &str) -> Option<(usize, usize)> {
+        self.slots[self.find(pointer)?].scalar
+    }
+
+    fn find(&self, pointer: &str) -> Option<usize> {
         let mut slot = ROOT;
         if !pointer.is_empty() {
             for segment in pointer.strip_prefix('/')?.split('/') {
                 slot = *self.slots[slot].children.get(segment)?;
             }
         }
-        self.slots[slot].location.as_ref()
+        Some(slot)
     }
 
     /// Record a location for an escaped JSON pointer, replacing an earlier one.
@@ -83,6 +93,10 @@ impl Positions {
         self.slots[slot].location = Some(location);
     }
 
+    pub(crate) fn set_scalar(&mut self, slot: usize, location: &SourceLocation) {
+        self.slots[slot].scalar = Some((location.line, location.column));
+    }
+
     /// Copy the locations at and below `slot` into a tree rooted at that slot.
     pub(crate) fn subtree(&self, slot: usize) -> Self {
         let mut copy = Self::default();
@@ -95,6 +109,7 @@ impl Positions {
     pub(crate) fn graft(&mut self, slot: usize, source: &Self, from: usize) {
         let mut pending = vec![(from, slot)];
         while let Some((from, to)) = pending.pop() {
+            self.slots[to].scalar = source.slots[from].scalar;
             for (segment, child) in &source.slots[from].children {
                 let copied = self.child(to, segment);
                 if let Some(location) = &source.slots[*child].location {

@@ -155,6 +155,9 @@ impl<'a> Reader<'a> {
                     let slot = target(&frames, &mut positions);
                     if let Some(slot) = slot {
                         positions.set(slot, start.clone());
+                        if value.is_string() {
+                            positions.set_scalar(slot, &start);
+                        }
                     }
                     self.anchor(anchor, &value, &positions, slot, &start);
                     (value, start)
@@ -233,7 +236,13 @@ impl<'a> Reader<'a> {
         }
         let positions = match slot {
             Some(slot) => positions.subtree(slot),
-            None => Positions::at(start.clone()),
+            None => {
+                let mut positions = Positions::at(start.clone());
+                if value.is_string() {
+                    positions.set_scalar(ROOT, start);
+                }
+                positions
+            }
         };
         let height = height(value);
         let document = Document {

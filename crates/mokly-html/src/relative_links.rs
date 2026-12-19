@@ -28,28 +28,34 @@ pub(crate) fn base(metadata: &EntryMetadata) -> String {
 }
 
 pub(crate) fn destination(path: &str, base: &str) -> Result<String> {
-    let complete = if path.starts_with("./") || path.starts_with("../") {
+    rebased(path, base)
+        .filter(|path| is_entry_path(path))
+        .ok_or_else(|| {
+            invalid(
+                Code::HtmlAttribute,
+                MessageText::from(fixed!("invalid logical destination \""))
+                    .escaped_input(path, Escape::Debug)
+                    .fixed(fixed!("\"")),
+            )
+        })
+}
+
+pub(crate) fn rebased(path: &str, base: &str) -> Option<String> {
+    if path.starts_with("./") || path.starts_with("../") {
         routes::resolve(format!("{base}/index.html").trim_start_matches('/'), path)
     } else {
         Some(path.into())
-    };
-    complete.filter(|path| is_entry_path(path)).ok_or_else(|| {
-        invalid(
-            Code::HtmlAttribute,
-            MessageText::from(fixed!("invalid logical destination \""))
-                .escaped_input(path, Escape::Debug)
-                .fixed(fixed!("\"")),
-        )
-    })
+    }
 }
 
 pub(crate) fn element(element: &mut Element, base: &str) -> Result<()> {
     for attribute in &mut element.attributes {
-        if let Some(logical) = attribute
-            .value
-            .strip_prefix("mock:")
-            .filter(|_| matches!(attribute.name.as_str(), "href" | "data-nav-href"))
-        {
+        let Some(logical) = logical_value(&attribute.name, &attribute.value) else {
+            continue;
+        };
+        if attribute.name == "to" {
+            attribute.value = destination(logical, base)?;
+        } else {
             let (path, fragment) = logical
                 .split_once('#')
                 .map_or((logical, None), |(path, fragment)| (path, Some(fragment)));
@@ -58,11 +64,18 @@ pub(crate) fn element(element: &mut Element, base: &str) -> Result<()> {
                 destination(path, base)?,
                 fragment.map_or(String::new(), |fragment| format!("#{fragment}"))
             );
-        } else if attribute.name == "to" {
-            attribute.value = destination(&attribute.value, base)?;
         }
     }
     Ok(())
+}
+
+/// The logical destination in an HTML link attribute, before rebasing.
+pub(crate) fn logical_value<'a>(name: &str, value: &'a str) -> Option<&'a str> {
+    match name {
+        "href" | "data-nav-href" => value.strip_prefix("mock:"),
+        "to" => Some(value),
+        _ => None,
+    }
 }
 
 pub(crate) fn fragment(

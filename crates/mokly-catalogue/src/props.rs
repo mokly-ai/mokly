@@ -12,11 +12,20 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 use mokly_model::validation::PropValidator;
+use mokly_template::control_attributes::{INSTANCE_PROP, is_control_attribute, is_control_prop};
 use serde_json::Value;
 
 use crate::diagnostic::{Code, Issue};
 use crate::input::ParsedEntry;
 use crate::parsing::issue;
+use crate::template_types::RegisteredElement;
+
+impl RegisteredElement {
+    /// Whether composition reads this attribute as a Mokly control.
+    pub fn is_control_attribute(name: &str) -> bool {
+        is_control_attribute(name)
+    }
+}
 
 pub(crate) fn compile(
     schema: &Value,
@@ -161,16 +170,9 @@ pub(crate) fn declarations(
         let reserved_input = component
             && matches!(
                 name.as_str(),
-                "moklyInstance" | "key" | "ref" | "__moklySource" | "__moklyKey"
+                INSTANCE_PROP | "key" | "ref" | "__moklySource" | "__moklyKey"
             );
-        if reserved_input
-            || component
-                && parsed.input.element.is_some()
-                && matches!(
-                    name.as_str(),
-                    "to" | "fragment" | "slot" | "moklyViewport" | "moklyIf"
-                )
-        {
+        if reserved_input || component && parsed.input.element.is_some() && is_control_prop(name) {
             return Err(issue(
                 &parsed.document,
                 &source.path,
@@ -194,7 +196,7 @@ pub(crate) fn declarations(
             || properties.is_some_and(|props| props.contains_key(name))
             || matches!(
                 name.as_str(),
-                "moklyInstance" | "key" | "ref" | "__moklySource" | "__moklyKey"
+                INSTANCE_PROP | "key" | "ref" | "__moklySource" | "__moklyKey"
             )
         {
             return Err(issue(

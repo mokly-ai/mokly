@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::data::Props;
 use mokly_model::fixed;
@@ -72,16 +73,14 @@ pub(crate) fn kind(entry: &ModelEntry) -> RenderKind {
     }
 }
 
-pub(crate) fn context(request: &ComposeRequest<'_>) -> Result<Context> {
-    let entry = request.entry;
+pub(crate) fn context(catalogue: &PreparedCatalogue, entry: &ModelEntry) -> Result<Context> {
     let inputs = inputs(entry)?;
     let body_metadata = entry
         .metadata
         .variant_of
         .as_ref()
         .and_then(|parent| {
-            request
-                .catalogue
+            catalogue
                 .model
                 .entries
                 .iter()
@@ -89,7 +88,7 @@ pub(crate) fn context(request: &ComposeRequest<'_>) -> Result<Context> {
         })
         .map_or(&entry.metadata, |entry| &entry.metadata);
     Ok(Context {
-        raw_text: false,
+        handles: None,
         link_base: relative_links::base(body_metadata),
         replay: false,
         props: inputs.props.into_owned(),

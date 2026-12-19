@@ -96,6 +96,7 @@ fn xml_elements(document: &Document<'_>) -> Vec<Node> {
                 name: name.name().into(),
                 namespace: name.namespace().unwrap_or_default().into(),
                 attributes,
+                attribute_handles: Default::default(),
                 children,
             }),
         ));

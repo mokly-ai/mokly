@@ -12,7 +12,6 @@ use mokly_model::routes;
 use mokly_model::usage::{CatalogueUsage, ComponentInstanceRecord, ComponentSlotRecord};
 
 use crate::compose_start::Start;
-use crate::context::Context;
 use crate::error::Result;
 use crate::expansion::Expansion;
 use crate::fragment::{FragmentRenderer, OwnedStyle};
@@ -167,11 +166,12 @@ impl HtmlComposer {
             let Start {
                 parent,
                 kind,
-                context,
+                mut context,
             } = start;
             let mut tree = if let Some(template) = request.catalogue.templates.get(&parent) {
-                let nodes = source_locations::template(template)?;
-                engine.nodes(nodes, &context)?
+                let nodes =
+                    source_locations::render_template(request.catalogue, template, &mut context)?;
+                engine.expand(Expansion::native(nodes, Arc::new(context)))?
             } else {
                 let fragment = match fragment {
                     Some((request, result)) => (request, result?),
@@ -233,11 +233,5 @@ impl HtmlComposer {
                 warnings: engine.warnings,
             }),
         }
-    }
-}
-
-impl Engine<'_> {
-    pub(crate) fn nodes(&mut self, nodes: Vec<Node>, context: &Context) -> Result<Vec<Node>> {
-        self.expand(Expansion::native(nodes, Arc::new(context.clone())))
     }
 }

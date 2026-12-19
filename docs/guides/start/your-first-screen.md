@@ -30,8 +30,10 @@ variants:
 ```
 
 The YAML block supplies the title, data, and one saved state. The HTML body
-renders at mobile and desktop. Substituted values are escaped. The variant
-uses the same body with its own prop overrides.
+is a template. `{{name}}` prints a prop, and Mokly escapes the printed text.
+`mokly-if` keeps its element only when the boolean prop is true. The body
+renders at mobile and desktop. The variant uses the same body with its own
+prop overrides.
 
 ## Validate the catalogue
 
@@ -54,7 +56,9 @@ The canvas shows its Desktop frame beside its Mobile frame. Open its First
 visit variant from Variants in the Browse tab. Save an edit to the HTML file
 to refresh the frames.
 
-Read [Screens](/docs/authoring/screens/) for metadata and body rules.
+Read [Screens](/docs/authoring/screens/) for metadata and body rules. A body
+can also loop over a list and branch on a prop, as
+[Loop and branch](/docs/authoring/screens/#loop-and-branch) shows.
 Read [Components](/docs/authoring/components/) to reuse shared markup.
 
 ## Start with a React screen

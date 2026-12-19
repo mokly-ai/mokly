@@ -25,9 +25,12 @@ required, and `description`, `tags`, `path`, `movedFrom`, and
 `relatedDocs` are accepted. Every other key, except a
 [removed field](./mokly-authoring.md#removed-fields), is unknown for a page.
 The body after the closing `---` is the complete document. It may use
-component elements with literal attribute values, `to` link controls, `mock:`
-links, and `mokly-ignore` markers like a screen body. A page has no props, so
-a `$name`, `{{name}}`, or `mokly-if` reference fails with `html-props`.
+component elements, `to` link controls, `mock:`
+links, and `mokly-ignore` markers like a screen body. It renders as a
+[template](./mokly-html-templates.md) with an empty context. A page has no
+props, so a `{{name}}`, [value path](./mokly-html-templates.md#value-paths),
+or `mokly-if` read of a name that is not a template variable in scope fails
+with `html-props`.
 The slug is the file name with `.page.html` removed. The core composes an
 HTML page without JavaScript; no sidecar starts for it.
 
