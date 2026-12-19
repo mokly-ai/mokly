@@ -1,6 +1,6 @@
 # Base Install Processes
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`).
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). Milestone 3 of the Bun package manager plan (`plans/bun-package-manager-support.md`) builds the Bun environment and the Bun launcher rule.
 
 This page defines how Mokly runs the package managers of a
 [base dependency install](./mokly-base-dependencies.md#installation-and-bundle-settings):
@@ -32,6 +32,11 @@ Mokly removes every other inherited variable. Windows matches a variable name
 without case. Mokly passes no inherited `MOKLY_` variable to a package manager
 or a lifecycle script.
 
+pnpm, Yarn, and Bun installs set `GIT_ALLOW_PROTOCOL` to an empty value, so
+they start no Git transport. A Bun install also sets
+`BUN_INSTALL_GLOBAL_STORE=0`, so Bun uses no global store, and runs with
+`--no-env-file`, so Bun reads no project `.env` file.
+
 The [token exposure rule](./mokly-upload.md#token-exposure) states the limit
 of this protection for code that runs as the same user. Decision: the scripts
 mode does not depend on a token. Rejected: scripts off when a token is present,
@@ -43,7 +48,8 @@ Mokly finds each manager in the parent by the
 [program lookup rule](./mokly-program-lookup.md). The child also receives only
 absolute PATH entries, so a script interpreter cannot select historical code.
 On Windows a native launcher runs directly. Standard npm-installed and
-Corepack `.cmd` layouts use their Node CLI. A source directory never supplies
+Corepack `.cmd` layouts use their Node CLI. When the PATH `bun` is the `.cmd`
+launcher of the npm `bun` package, Mokly starts the `bun.exe` beside it. A source directory never supplies
 the manager. Unsupported launchers fall back.
 
 ## Bounds And Stops
