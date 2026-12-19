@@ -89,7 +89,9 @@ process, with the runner contract's exact argv, and what git, npm and Bun print
 in CI mode. A line that a process redraws in place, such as a step of git's
 fetch progress, shows once, with its newest text. A build whose lockfile is
 Bun's installs with `bun install --frozen-lockfile` after `git ls-files` prints
-it.
+it. Each line of an external tool comes from a run of the named release that
+keeps standard output and standard error apart, so the line keeps its text and
+its stream.
 `build-publish-output.ts` writes the publish step: the probe that finds the
 repository's CLI, and what `mokly publish` prints under the runner's redraw
 setting. Each publish names its build directory first. Then each phase is one

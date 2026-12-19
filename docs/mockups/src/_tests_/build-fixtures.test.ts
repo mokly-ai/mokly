@@ -102,7 +102,7 @@ test("a Bun lockfile installs with Bun after the lockfile search", () => {
     ["stdout", "bun.lock"],
     ["system", "exit 0"],
     ["system", "$ bun install --frozen-lockfile"],
-    ["stderr", "bun install v1.4.4 (8c1e5f2a)"],
+    ["stdout", "bun install v1.4.4 (38afee6c8)"],
   ]);
   assert.deepEqual([build.state, build.step], ["running", "install"]);
 });

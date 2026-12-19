@@ -188,7 +188,7 @@ export function bunInstallOutput(): OutputLine[] {
     ...lockfile("bun.lock"),
     ...run(
       "bun install --frozen-lockfile",
-      [stderr("bun install v1.4.4 (8c1e5f2a)")],
+      [stdout("bun install v1.4.4 (38afee6c8)")],
       null,
     ),
   ];
