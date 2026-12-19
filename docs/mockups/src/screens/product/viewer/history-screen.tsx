@@ -49,7 +49,7 @@ function detail(entry: HistoryEntry): string {
  * author. A build reads Publishing now or Unable to publish, exactly as a
  * publication does, and opens its own details.
  */
-const rows = referenceHistory.map((entry): PanelRow => ({
+export const historyRows = referenceHistory.map((entry): PanelRow => ({
   id: entry.kind + "-" + entry.sha,
   title: entry.time,
   detail: detail(entry),
@@ -66,12 +66,12 @@ const rows = referenceHistory.map((entry): PanelRow => ({
  * shows.
  */
 const olderRows: readonly PanelRow[] = [
-  ...rows.flatMap((row) =>
+  ...historyRows.flatMap((row) =>
     row.waiting || !row.current
       ? []
       : [{ ...row, title: olderCurrentTime, pinned: true }],
   ),
-  ...rows.filter((row) => !row.current),
+  ...historyRows.filter((row) => !row.current),
 ];
 
 function HistoryPage({
@@ -148,7 +148,7 @@ function HistoryPage({
         ) : (
           <PanelList
             label={"Publications of " + publication.branch}
-            rows={older ? olderRows : rows}
+            rows={older ? olderRows : historyRows}
           />
         )}
       </div>

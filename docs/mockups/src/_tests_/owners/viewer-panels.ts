@@ -1,6 +1,36 @@
 import type { Owner } from "../app-regions";
 
 export const viewerPanelOwners = {
+  // The command palette is a review drawing: no application file draws it
+  // yet, so each of its screens names the panel that will.
+  "product/viewer/command-palette": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/search": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/branches": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/history": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/screens": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/screens/search": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
+  "product/viewer/command-palette/actions": {
+    region: "panel",
+    pending: "viewer/panels/command-palette.tsx",
+  },
   // A project with nothing observed yet draws no rows and offers no retry, so
   // the panel alone answers for it.
   "product/viewer/switcher/no-branches": {

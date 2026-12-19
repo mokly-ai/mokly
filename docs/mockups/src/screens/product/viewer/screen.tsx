@@ -154,7 +154,7 @@ export function ViewerScreen({
 }
 
 /** What a panel's key strip names: whether a row is active for its keys. */
-interface PanelKeys {
+export interface PanelKeys {
   rowActive: boolean;
 }
 
@@ -173,7 +173,7 @@ const keyHints = [
  * is active, and Close always, each key in a small cap before what it does.
  * Like the app's strip, it is hidden from assistive technology.
  */
-function KeyStrip({ rowActive }: PanelKeys) {
+export function KeyStrip({ rowActive }: PanelKeys) {
   const shown = keyHints.filter((hint) => rowActive || !hint.onRow);
   return (
     <div className="fo-panel-keys" aria-hidden="true">

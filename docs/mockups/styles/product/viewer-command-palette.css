@@ -1,0 +1,109 @@
+/* The command palette over the viewer, as Canvas draws it: the viewer's panel
+   frame near the top of the window, wider than the other panels and of one
+   fixed height, so the field never moves when the tab changes or rows load.
+   Under the field, the tabs, then the results, which scroll, then the key
+   strip of `viewer-canvas-keys.css`. On a phone the frame is the panel's
+   bottom sheet at a fixed height. Only the palette's drawing module imports
+   this sheet. Every rule is scoped to the element that carries
+   `data-color-scheme` and to `.fo-command-palette`, the main landmark of the
+   open palette. */
+
+@media (min-width: 768px) {
+  [data-color-scheme] .fo-viewer-surface.fo-command-palette {
+    align-items: flex-start;
+    padding-top: 14vh;
+  }
+}
+[data-color-scheme] .fo-command-palette .fo-viewer-modal {
+  max-width: 620px;
+  height: min(480px, 76vh);
+  max-height: none;
+}
+[data-color-scheme] .fo-command-palette .fo-viewer-sheet {
+  height: 78vh;
+}
+[data-color-scheme] .fo-command-palette .fo-viewer-panel-bar {
+  min-height: 0;
+  padding: 6px var(--mk-space-3) 6px var(--mk-space-4);
+}
+
+/* The body holds the tabs and the results: the tabs stay, and the results
+   scroll beneath them. */
+[data-color-scheme] .fo-command-palette .fo-viewer-panel-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The tabs: plain words in a row, the open tab on the muted fill in the
+   text colour. On a narrow sheet the row scrolls sideways rather than wrap. */
+[data-color-scheme] .fo-palette-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  overflow-x: auto;
+  padding: var(--mk-space-2) var(--mk-space-3) 0;
+  scrollbar-width: none;
+}
+[data-color-scheme] .fo-palette-tab {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--mk-radius-chrome);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  text-decoration: none;
+}
+[data-color-scheme] .fo-palette-tab:hover {
+  color: var(--mk-color-text);
+}
+[data-color-scheme] .fo-palette-tab[aria-current="page"] {
+  background: var(--mk-color-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--mk-color-border);
+  color: var(--mk-color-text);
+}
+[data-color-scheme] .fo-palette-tab:focus-visible {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: 1px;
+}
+
+[data-color-scheme] .fo-command-palette .fo-palette-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--mk-space-3) var(--mk-space-5) var(--mk-space-4);
+}
+[data-color-scheme] .fo-command-palette .fo-palette-results.fo-panel-stack {
+  gap: var(--mk-space-4);
+}
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-command-palette .fo-palette-results {
+    padding: var(--mk-space-3) var(--mk-layout-gutter-mobile) var(--mk-space-8);
+  }
+  [data-color-scheme] .fo-palette-tabs {
+    padding-inline: var(--mk-layout-gutter-mobile);
+  }
+  [data-color-scheme] .fo-palette-tab {
+    padding: 6px 12px;
+    font-size: var(--mk-type-ui-size);
+    line-height: var(--mk-type-ui-line);
+  }
+}
+
+/* A group named by a person, such as a branch or a catalogue section, keeps
+   its own case. */
+[data-color-scheme] .fo-command-palette .fo-palette-name {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* The glyph that leads an action or a screen, in the status dot's column. */
+[data-color-scheme] .fo-canvas-row-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--mk-color-text-muted);
+}

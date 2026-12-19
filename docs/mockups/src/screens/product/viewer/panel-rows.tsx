@@ -31,6 +31,11 @@ interface PanelRowBase {
   form?: TitleForm;
   detail?: string;
   status?: "neutral" | "success" | "warning" | "danger";
+  /**
+   * The glyph that leads a row with no status, such as an action or a screen
+   * of the command palette, in the status dot's place.
+   */
+  glyph?: ReactNode;
   /** The short SHA, in mono before the row's end. */
   sha?: string;
 }
@@ -53,6 +58,8 @@ interface LoadedPanelRow extends PanelRowBase {
   to?: string;
   /** The destination is a choice inside the panel, so the row is a button. */
   choose?: boolean;
+  /** A page outside the catalogue, such as the site's docs, that the row opens. */
+  href?: string;
 }
 
 /**
@@ -68,6 +75,7 @@ interface WaitingPanelRow extends PanelRowBase {
   mark?: never;
   to?: never;
   choose?: never;
+  href?: never;
 }
 
 /** The size of a row's density in the package's list scale. */
@@ -122,6 +130,12 @@ function RowContent({
   row: LoadedPanelRow;
   children: ReactNode;
 }) {
+  if (row.href !== undefined)
+    return (
+      <a className="row-link" href={row.href}>
+        {children}
+      </a>
+    );
   if (row.to === undefined) return children;
   if (row.choose)
     return (
@@ -162,7 +176,9 @@ function Row({ row, size }: { row: LoadedPanelRow; size: Size }) {
       leading={
         row.status ? (
           <StatusDot moklyInstance={"row-" + row.id} tone={row.status} />
-        ) : undefined
+        ) : row.glyph === undefined ? undefined : (
+          <span className="fo-canvas-row-glyph">{row.glyph}</span>
+        )
       }
       trailing={
         row.sha === undefined ? undefined : (
