@@ -114,8 +114,16 @@ Classic rewrites `file:` and `link:` dependency values from their manifest
 folder, so those normalize from the declaring manifest. Classic resolves every
 other local value from its lockfile folder, so those normalize from that
 folder. A manifest follows these Yarn rules and the Berry Git and GitHub
-fallback only when the folder of its nearest `yarn.lock` pins Yarn or no
-manager. Another pinned manager does not read that lockfile.
+fallback for each Yarn project that reads it. A folder reads a lockfile unless
+its `packageManager` names another manager, and a folder that reads a
+`yarn.lock` is a Yarn project. A Yarn project reads its root manifest, each
+manifest that a `workspaces` pattern of the root lists, the workspaces that
+those manifests list, and each other manifest below the root with no read
+lockfile in its own folder or in a folder between it and the root. Mokly can
+match a pattern to more folders than Yarn does, but never to fewer. Decision:
+a manifest gets the rules of each manager that reads it. Rejected: the rules
+of its nearest lockfile folder only, because a listed workspace with its own
+lockfile would lose rules that Yarn still needs.
 
 Normalize each lockfile value from the folder that its manager reads it from:
 pnpm importer specifiers and `link:` versions from their importer, other pnpm
@@ -129,6 +137,10 @@ the repository root. Equal text in another position gets no exemption, because
 the manager reads that position from another folder. npm `packages` keys, link
 targets, `resolved` values, and v1 `version` values use the lockfile folder. A
 lockfile that does not parse uses the `invalid dependency input` fallback.
+Only a lockfile that its folder reads gets these checks. Decision: a lockfile
+that the pinned manager of its folder does not read gets no checks. Rejected:
+checks of every lockfile, because a lockfile that a migration keeps would hold
+a pinned project in tier three, although no install reads it.
 
 Yarn patch references validate each patch and its source. Their `~/` prefix is
 relative to the Yarn project, not the home directory. Built-in patches need no

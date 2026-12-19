@@ -762,7 +762,10 @@ dependencies, and no test uses the internet.
   ancestors, and returns each root with its package manager. The other
   `manager_*.rs` files hold the per-manager rules.
   [`src/local_packages.rs`](./src/local_packages.rs) keeps the local paths of
-  every manifest and lockfile in the repository. The Bun checks are in
+  every manifest, with the rules of each manager that reads it, and of every
+  lockfile that its folder reads.
+  [`src/workspace_members.rs`](./src/workspace_members.rs) finds the
+  workspaces that each Yarn project reads. The Bun checks are in
   [`src/bun_lockfile.rs`](./src/bun_lockfile.rs),
   [`src/bun_manifest.rs`](./src/bun_manifest.rs), and
   [`src/manager_bun.rs`](./src/manager_bun.rs), which keeps a base whose

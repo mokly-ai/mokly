@@ -83,6 +83,7 @@ pub mod node_executable;
 mod npm_lockfiles;
 mod pnpm_lockfile;
 mod programs;
+mod workspace_members;
 mod workspace_patterns;
 
 #[cfg(windows)]
