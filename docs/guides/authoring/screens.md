@@ -226,7 +226,7 @@ that a body reads, the absent and undefined values, and saved states.
 
 ## Loop and branch
 
-This screen prints a count, chooses a notice from an enum prop, and repeats
+This screen prints a count, chooses a notice from a string prop, and repeats
 one list item for each task:
 
 ```html
@@ -265,11 +265,17 @@ variants:
 The screen shows the heading `2 tasks`. The `empty` variant shows `0 tasks`
 and the item `No tasks yet.`.
 
+Mokly infers `status` as a string, so a typo such as `Closed` takes the
+`else` branch. To accept only `open` and `closed`, declare
+`status: { enum: [open, closed] }` in `propSchema`. A declared schema replaces
+the inferred schema, so it must also declare `tasks`. Read
+[Declare a closed schema](/docs/authoring/props-and-variants/#declare-a-closed-schema).
+
 - `{% for item in list %}` repeats its content for each item. Its
   `{% else %}` part renders when the list is empty. A loop over an object
   visits the keys in sorted order.
-- `{% if %}`, `{% elif %}`, and `{% else %}` choose one branch. Compare an
-  enum prop with `==`, as in `status == "closed"`.
+- `{% if %}`, `{% elif %}`, and `{% else %}` choose one branch. Compare a
+  prop with `==`, as in `status == "closed"`.
 - `{% set name = expr %}` keeps a computed value for later expressions.
 - `{% macro %}` defines a piece of markup that the body can call more than
   once. A macro is visible only in the body that defines it.
@@ -305,9 +311,9 @@ there.
   `for`, and macro calls has a depth limit. A render that passes either limit
   fails with `html-template`. A very large loop or a deep recursive macro can
   reach these limits.
-- Mokly checks every branch, also a branch that no saved state takes. An
-  element such as `<script>` fails in every branch. A read of an undeclared
-  name fails in every branch.
+- Mokly checks every branch, also a branch that no saved state takes. In the
+  body of a file, an element such as `<script>` fails in every branch. A read
+  of an undeclared name fails in every branch.
 - Mokly checks duplicate attributes on the rendered text. Two branches can
   each write one `class`.
 - Each error names the file, the line, and the column in your source, also

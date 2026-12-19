@@ -6,6 +6,10 @@ use std::ops::Range;
 pub(crate) struct DroppedRanges(Vec<Range<usize>>);
 
 impl DroppedRanges {
+    pub(crate) fn ranges(&self) -> &[Range<usize>] {
+        &self.0
+    }
+
     pub(crate) fn push(&mut self, range: Range<usize>) {
         if !range.is_empty() {
             if let Some(last) = self.0.last_mut().filter(|last| last.end == range.start) {
@@ -27,14 +31,7 @@ impl DroppedRanges {
             .map_or(offset, |range| range.end)
     }
 
-    pub(crate) fn trim(&self, range: Range<usize>) -> Range<usize> {
-        let start = self.skip(range.start).min(range.end);
-        let index = self.0.partition_point(|dropped| dropped.start < range.end);
-        let end = index
-            .checked_sub(1)
-            .and_then(|index| self.0.get(index))
-            .filter(|dropped| range.end <= dropped.end)
-            .map_or(range.end, |dropped| dropped.start.max(start));
-        start..end
+    pub(crate) fn covers(&self, range: Range<usize>) -> bool {
+        range.is_empty() || self.skip(range.start) >= range.end
     }
 }

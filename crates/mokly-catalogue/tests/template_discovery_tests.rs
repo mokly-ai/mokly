@@ -2,7 +2,7 @@
 
 use mokly_catalogue::diagnostic::Code;
 use mokly_catalogue::error::CatalogueError;
-use serde_json::json;
+use serde_json::{from_value, json};
 
 #[path = "support/definitions.rs"]
 mod definitions;
@@ -62,6 +62,45 @@ fn prepared_catalogue_shares_compiled_bodies_and_saved_slots() {
         prepared.warnings[0].message,
         "prop \"row\" is not read by the body"
     );
+}
+
+#[test]
+fn discovery_resolves_any_of_prop_paths() {
+    let name = "specs/home.screen.html";
+    let prepared = memory::prepare(&json!({"files": {name: r#"---
+title: Home
+propSchema:
+  type: object
+  additionalProperties: false
+  properties:
+    details:
+      anyOf:
+        - type: object
+          additionalProperties: false
+          properties:
+            note: {type: string}
+            dash-note: {type: string}
+            show: {type: boolean}
+        - anyOf:
+            - type: object
+              additionalProperties: false
+              properties: {show: {type: boolean}}
+            - type: string
+props: {details: {dash-note: Ready, show: true}}
+---
+[{{ details.note }}/{{ details.dash-note }}]<i mokly-if='$details.show'>text</i>"#}}));
+    assert_eq!(
+        prepared
+            .as_ref()
+            .map(|prepared| prepared.warnings.len())
+            .map_err(|error| format!("{error:?}")),
+        Ok(0)
+    );
+    let prepared = prepared.unwrap();
+    let engine = prepared.template_engine().unwrap();
+    let props = from_value(json!({"details": {"dash-note": "Ready", "show": true}})).unwrap();
+    let body = engine.render(name, &props).unwrap();
+    assert_eq!(body.text.split('<').next(), Some("[/Ready]"));
 }
 
 #[test]
@@ -172,6 +211,28 @@ fn an_entry_body_link_after_a_lone_cr_names_the_next_line() {
         error,
         Code::UnknownLinkTarget,
         ("specs/home.screen.html", 5, 4),
+    );
+}
+
+#[test]
+fn a_literal_link_with_template_comments_names_the_authored_attribute() {
+    let result = memory::prepare(&json!({"files": {"specs/home.screen.html": concat!(
+        "---\ntitle: Home\n---\n",
+        r#"{# lead #}<a hr{# name #}ef="mock:mis{# value #}sing">Missing</a>"#,
+    )}}));
+    let issues = match result {
+        Ok(_) => Vec::new(),
+        Err(CatalogueError::Invalid { issues, .. }) => issues,
+        Err(error) => panic!("{error:?}"),
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    let issue = &issues[0];
+    assert_eq!(issue.code, Code::UnknownLinkTarget);
+    assert_eq!(issue.message, "link target missing does not exist");
+    let location = issue.location.as_ref().unwrap();
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        ("specs/home.screen.html", 4, 14)
     );
 }
 

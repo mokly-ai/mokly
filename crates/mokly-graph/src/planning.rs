@@ -5,7 +5,6 @@ use std::iter;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_catalogue::template_types::SavedSlot;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::EntryContent;
 use mokly_model::fixed;
@@ -243,22 +242,16 @@ pub(crate) fn components(path: &str, catalogue: &PreparedCatalogue) -> BTreeSet<
             .find(|entry| entry.metadata.path == path)
             .and_then(|entry| entry.metadata.variant_of.as_ref())
             .unwrap_or(&path);
-        let bodies = catalogue
-            .templates
-            .get(parent)
-            .map(|template| template.html())
+        let slots = catalogue
+            .slot_fragments
+            .get(&path)
             .into_iter()
-            .chain(
-                catalogue
-                    .slot_fragments
-                    .get(&path)
-                    .into_iter()
-                    .flat_map(|slots| slots.values().map(SavedSlot::html)),
-            );
-        for body in bodies {
-            for component in component_keys::direct(body, catalogue) {
+            .flat_map(|slots| slots.iter())
+            .map(|(name, slot)| component_keys::slot(&path, name, slot, catalogue));
+        for references in iter::once(component_keys::body(parent, catalogue)).chain(slots) {
+            for component in references.iter() {
                 if found.insert(component.clone()) {
-                    stack.push(component);
+                    stack.push(component.clone());
                 }
             }
         }

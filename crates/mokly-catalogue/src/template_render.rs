@@ -4,16 +4,41 @@ use mokly_model::catalogue::{ModelEntry, SourceLocation};
 use mokly_model::data::Props;
 use mokly_model::prop_schema::PropSchema;
 use mokly_template::engine::Engine;
+use mokly_template::html_layout::{CompileHtml, HtmlLayout};
 
 pub use mokly_template::error::TemplateError;
 pub use mokly_template::rendered::{HandleTable, HandleValue, RenderedBody};
 
+use crate::html_input::HtmlShape;
 use crate::locations::html_at;
 use crate::preparation::PreparedCatalogue;
-use crate::template_compile::ignored_template_values;
+use crate::template_compile::{ignored_template_values, layout};
 use crate::template_parse_key::{ParseKey, ParseMode};
 use crate::template_types::{SavedSlot, Template};
 use crate::yaml_scalar;
+
+/// Supply the same parser and element registry that composition uses.
+pub(crate) fn compile_html<'a>(
+    template: &Template,
+    registered: &'a dyn Fn(&str) -> bool,
+) -> CompileHtml<'a> {
+    CompileHtml {
+        registered,
+        layout: if template.page {
+            document_layout
+        } else {
+            fragment_layout
+        },
+    }
+}
+
+pub(crate) fn fragment_layout(text: &str) -> HtmlLayout {
+    layout(text, HtmlShape::Fragment)
+}
+
+fn document_layout(text: &str) -> HtmlLayout {
+    layout(text, HtmlShape::Document)
+}
 
 impl Template {
     /// Identify a rendered tree, its authenticated handle sites, and its authored positions.
@@ -47,9 +72,13 @@ impl PreparedCatalogue {
         } else {
             // A caller can construct PreparedCatalogue directly, without discovery.
             let mut engine = Engine::new();
-            engine.compile_for_discovery(name, &template.body, schema, |markup, blanked| {
-                ignored_template_values(template, markup, blanked, false)
-            })?;
+            engine.compile_for_discovery(
+                name,
+                &template.body,
+                schema,
+                compile_html(template, &|name| self.elements.contains_key(name)),
+                |view, _| ignored_template_values(template, view, false),
+            )?;
             engine.render(name, props)
         }
     }
@@ -71,7 +100,15 @@ impl PreparedCatalogue {
             engine.render(&name, props)
         } else {
             let mut engine = Engine::new();
-            engine.compile(&name, &slot.body, schema)?;
+            engine.compile_with_html(
+                &name,
+                &slot.body,
+                schema,
+                CompileHtml {
+                    registered: &|name| self.elements.contains_key(name),
+                    layout: fragment_layout,
+                },
+            )?;
             engine.render(&name, props)
         }
     }

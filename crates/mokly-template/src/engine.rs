@@ -12,23 +12,14 @@ use mokly_model::material::digest;
 use mokly_model::prop_schema::PropSchema;
 
 use crate::analysis::{Analysis, NameUse, collect, value_paths};
-use crate::context::context;
+use crate::compiled_body::Body;
 use crate::error::TemplateError;
-use crate::handle_writer::HandleWriter;
+use crate::html_layout::CompileHtml;
 use crate::lexer::{Lexed, scan};
 use crate::lowering::lower;
-use crate::rendered::{OutputSpan, RenderedBody};
+use crate::markup::MarkupView;
+use crate::rendered::RenderedBody;
 use crate::settings::environment;
-use crate::source_map::SourceMap;
-
-struct Body {
-    analysis: Analysis,
-    map: SourceMap,
-    private_name: Option<Arc<str>>,
-    handle_key: Option<String>,
-    non_boolean_paths: Arc<BTreeSet<usize>>,
-    schema: PropSchema,
-}
 
 /// Compile bodies by source identity and render them with their props.
 pub struct Engine {
@@ -67,29 +58,52 @@ impl Engine {
         source: &str,
         schema: &PropSchema,
     ) -> Result<&Analysis, TemplateError> {
-        let lexed = scan(source, name, self.environment.syntax())?;
-        Ok(self.compile_lexed(name, source, schema, lexed, true)?)
+        self.compile_with_html(
+            name,
+            source,
+            schema,
+            CompileHtml {
+                registered: &|tag| tag.contains('-') && !tag.starts_with("mokly-"),
+                layout: crate::standalone_layout::scan,
+            },
+        )
+    }
+
+    /// Compile with the caller's HTML scanner and component registry.
+    pub fn compile_with_html(
+        &mut self,
+        name: &str,
+        source: &str,
+        schema: &PropSchema,
+        html: CompileHtml<'_>,
+    ) -> Result<&Analysis, TemplateError> {
+        let lexed = scan(source, name, self.environment.syntax(), schema)?;
+        Ok(self.compile_lexed(name, source, schema, lexed, true, html)?)
     }
 
     /// Compile for catalogue discovery, with all prop checks available in the analysis.
     ///
-    /// `ignored_values` receives a tokenization view and, when lexing succeeds, the
-    /// blanked source. It returns the byte ranges of any HTML attribute values that the
-    /// compiler must leave unevaluated. The caller must check the analysis for prop failures
-    /// before rendering the body.
+    /// `ignored_values` receives a mapped tokenization view and, when lexing succeeds, the
+    /// same-length view for finding template branches. It returns authored byte ranges that the
+    /// compiler must leave unevaluated. When masking an ignored value repairs a lexer error,
+    /// the compiler calls it again with the repaired markup view. The caller must check the
+    /// analysis for prop failures before rendering the body.
     pub fn compile_for_discovery(
         &mut self,
         name: &str,
         source: &str,
         schema: &PropSchema,
-        ignored_values: impl FnOnce(&str, Option<&str>) -> Vec<Range<usize>>,
+        html: CompileHtml<'_>,
+        mut ignored_values: impl FnMut(&MarkupView<'_>, Option<&str>) -> Vec<Range<usize>>,
     ) -> Result<&Analysis, TemplateError> {
-        let lexed = scan(source, name, self.environment.syntax());
+        let lexed = scan(source, name, self.environment.syntax(), schema);
         let markup = lexed.as_ref().ok().map(Lexed::markup_view);
-        let blanked = lexed.as_ref().ok().map(|lexed| lexed.blanked.as_str());
-        let ignored = ignored_values(markup.as_deref().unwrap_or(source), blanked);
+        let ignored = match &lexed {
+            Ok(lexed) => ignored_values(lexed.html_view(), markup.as_deref()),
+            Err(_) => ignored_values(&MarkupView::unmodified(source), None),
+        };
         if ignored.is_empty() {
-            return Ok(self.compile_lexed(name, source, schema, lexed?, false)?);
+            return Ok(self.compile_lexed(name, source, schema, lexed?, false, html)?);
         }
 
         let mut masked = source.to_owned();
@@ -108,8 +122,12 @@ impl Engine {
                 masked.replace_range(range, &replacement);
             }
         }
-        let masked_lexed = scan(&masked, name, self.environment.syntax())?;
-        let analysis = self.compile_lexed(name, &masked, schema, masked_lexed, false)?;
+        let masked_lexed = scan(&masked, name, self.environment.syntax(), schema)?;
+        if lexed.is_err() {
+            let branches = masked_lexed.markup_view();
+            ignored_values(masked_lexed.html_view(), Some(&branches));
+        }
+        let analysis = self.compile_lexed(name, &masked, schema, masked_lexed, false, html)?;
         if let Ok(lexed) = lexed {
             analysis.expression_tags = lexed.expression_tags().collect();
             analysis.blanked_source = lexed.blanked;
@@ -124,6 +142,7 @@ impl Engine {
         schema: &PropSchema,
         lexed: Lexed<'_>,
         reject_props: bool,
+        html: CompileHtml<'_>,
     ) -> Result<&mut Analysis, TemplateError> {
         let syntax = self.environment.syntax();
         if !lexed.forbidden.is_empty() {
@@ -132,7 +151,7 @@ impl Engine {
                 constructs: lexed.forbidden,
             });
         }
-        let lowered = lower(source, &lexed, schema, reject_props)?;
+        let lowered = lower(source, &lexed, schema, reject_props, html)?;
         let mut free_names = {
             let ast = match parse(&lowered.text, name, syntax.clone()) {
                 Ok(ast) => ast,
@@ -152,7 +171,13 @@ impl Engine {
             };
             collect(&ast, &lowered.map, lowered.private_name.as_deref())
         };
-        let non_boolean_paths = value_paths(&free_names, schema, reject_props)?;
+        if !reject_props {
+            free_names.retain(|name| {
+                name.usage != NameUse::ComputedAttributeValue || name.schema_at(schema).is_some()
+            });
+        }
+        let deferred_paths = &lowered.deferred_paths;
+        let has_prints = lexed.expression_tags().next().is_some();
         let mut read_props = BTreeSet::new();
         for name in &mut free_names {
             let Some(root) = name.path.first() else {
@@ -170,6 +195,8 @@ impl Engine {
                 name.usage = NameUse::Global;
             }
         }
+        free_names.retain(|name| !deferred_paths.contains(&name.site));
+        let non_boolean_paths = value_paths(&free_names, schema, reject_props)?;
         let expression_tags = lexed.expression_tags().collect();
         let analysis = Analysis {
             blanked_source: lexed.blanked,
@@ -190,8 +217,13 @@ impl Engine {
             .insert_entry(Body {
                 analysis,
                 map: lowered.map,
+                dropped: lexed.dropped,
                 private_name: lowered.private_name,
-                handle_key: lowered.has_value_paths.then(|| digest(source.as_bytes())),
+                handle_key: (lowered.has_value_paths || lowered.has_choices)
+                    .then(|| digest(source.as_bytes())),
+                has_choices: lowered.has_choices,
+                has_prints,
+                layout: html.layout,
                 non_boolean_paths: Arc::new(non_boolean_paths),
                 schema: schema.clone(),
             })
@@ -215,35 +247,6 @@ impl Engine {
             offset: None,
             source: minijinja::Error::new(ErrorKind::TemplateNotFound, name.to_owned()),
         })?;
-        let template = match self.environment.get_template(name) {
-            Ok(template) => template,
-            Err(error) => return Err(TemplateError::render(error, &body.map)),
-        };
-        let private = body.private_name.as_ref();
-        let handles = private
-            .zip(body.handle_key.as_deref())
-            .map(|(private, key)| {
-                Arc::new(HandleWriter::new(
-                    private,
-                    key,
-                    props,
-                    &body.non_boolean_paths,
-                ))
-            });
-        let context = context(props, &body.schema, private, handles.as_ref());
-        let (mut text, rendered_spans) = match template.render_with_spans(context) {
-            Ok(rendered) => rendered,
-            Err(error) => return Err(TemplateError::render(error, &body.map)),
-        };
-        let mut spans = Vec::with_capacity(rendered_spans.len());
-        for span in &rendered_spans {
-            OutputSpan::append_minijinja(&mut spans, span, &body.map);
-        }
-        let handles = handles.map_or_else(Default::default, |handles| handles.finish(&mut text));
-        Ok(RenderedBody {
-            text,
-            spans,
-            handles,
-        })
+        body.render(&self.environment, name, props)
     }
 }

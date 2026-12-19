@@ -1,12 +1,12 @@
 //! Owned, thread-safe HTML5 trees with explicit composition regions.
 
-use crate::fragment::StyleAttribution;
-
 use std::mem;
 
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::usage::ComponentInputOwner;
 
+use crate::attribute_handles::AttributeHandle;
+use crate::fragment::StyleAttribution;
 use crate::links::Reference;
 
 /// One parsed attribute, in authored order.
@@ -17,6 +17,10 @@ pub struct Attribute {
     /// Decoded attribute value.
     pub value: String,
 }
+
+/// Verified template attribute handles, separate from an element's decoded text.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AttributeHandles(pub(crate) Vec<AttributeHandle>);
 
 /// An element after the HTML5 tree builder has placed it.
 #[derive(Clone, Debug)]
@@ -40,6 +44,8 @@ pub struct Element {
     pub namespace: String,
     /// Ordered, decoded attributes.
     pub attributes: Vec<Attribute>,
+    /// The template parser's private value references for these attributes.
+    pub attribute_handles: AttributeHandles,
     /// Parsed or composed children.
     pub children: Vec<Node>,
 }
@@ -63,6 +69,7 @@ impl Element {
 
     /// Set an attribute, keeping its original position when present.
     pub fn set(&mut self, name: &str, value: impl Into<String>) {
+        self.attribute_handles.remove(name);
         if let Some(attribute) = self.attributes.iter_mut().find(|a| a.name == name) {
             attribute.value = value.into();
         } else {
@@ -76,6 +83,7 @@ impl Element {
     /// Remove and return an attribute value.
     pub fn take(&mut self, name: &str) -> Option<String> {
         let index = self.attributes.iter().position(|a| a.name == name)?;
+        self.attribute_handles.remove(name);
         Some(self.attributes.remove(index).value)
     }
 
@@ -190,6 +198,7 @@ impl Node {
             name: mem::take(&mut element.name),
             namespace: mem::take(&mut element.namespace),
             attributes: mem::take(&mut element.attributes),
+            attribute_handles: mem::take(&mut element.attribute_handles),
             children: mem::take(&mut element.children),
         })
     }
@@ -235,6 +244,7 @@ pub fn element(name: &str, attributes: &[(&str, &str)], children: Vec<Node>) -> 
                 value: (*value).into(),
             })
             .collect(),
+        attribute_handles: AttributeHandles::default(),
         children,
     })
 }

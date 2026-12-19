@@ -12,8 +12,9 @@ use crate::context::Context;
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::expansion::{After, Expansion};
+use crate::source_locations::deferred_path_error;
 use crate::tree::{Element, Node};
-use crate::{attribute_handles, callback_page, ignore_checks, relative_links};
+use crate::{callback_page, ignore_checks, relative_links};
 
 impl Engine<'_> {
     pub(crate) fn element(
@@ -77,11 +78,17 @@ fn visible(element: &mut Element, context: &Context, viewport: &str) -> Result<b
             return Ok(false);
         }
     }
+    let handle = element
+        .attribute_handles
+        .resolve(context.handle_table(), "mokly-if");
     let Some(value) = element.take("mokly-if") else {
         return Ok(true);
     };
-    match attribute_handles::resolve(context.handles.as_deref(), &value) {
+    match handle {
         Some(HandleValue::Condition(keep)) => Ok(*keep),
+        Some(HandleValue::DeferredError { offset, reason }) => {
+            Err(deferred_path_error(context, *offset, reason))
+        }
         _ => {
             if context.handles.is_none()
                 && let Some(path) = value.strip_prefix('$')

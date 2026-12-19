@@ -15,6 +15,13 @@ use crate::diagnostic_code::Code;
 use crate::error::Result;
 use crate::parse_result::ParseIssue;
 
+#[cfg(test)]
+#[path = "_tests_/template_deferred_tests.rs"]
+mod template_deferred_tests;
+#[cfg(test)]
+#[path = "_tests_/template_markup_tests.rs"]
+mod template_markup_tests;
+
 enum Violation {
     ReservedNavigation,
     DuplicateNavigation(String),
@@ -43,10 +50,7 @@ impl Input<'_> {
         let end = start + tag.name.len();
         let index = body.spans.partition_point(|span| span.output.end <= start);
         let spans = &body.spans[index..];
-        let literal = spans.first().is_some_and(|span| {
-            span.is_raw() && span.output.start <= start && span.output.end >= end
-        });
-        if literal && matches!(self, Self::SavedSlot(_)) {
+        if matches!(self, Self::SavedSlot(_)) && body.is_literal(start..end) {
             return None;
         }
         let expression = spans

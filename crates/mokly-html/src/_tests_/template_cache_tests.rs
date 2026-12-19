@@ -184,3 +184,57 @@ fn separates_literal_text_from_verified_handle_sites() {
     let template = &catalogue.templates["status"];
     assert_ne!(template.parse_key(&verified), template.parse_key(&literal));
 }
+
+const NESTED_PATH_PROPS: &str = concat!(
+    "---\ntitle: Status\nprops: { alternate: false, details: { größe: true, 'key&copy;': true } }\n",
+    "propSchema:\n  type: object\n  additionalProperties: false\n  properties:\n",
+    "    alternate: { type: boolean }\n    details:\n      type: object\n",
+    "      additionalProperties: false\n      properties:\n",
+    "        größe: { type: boolean }\n        'key&copy;': { type: boolean }\n---\n"
+);
+
+#[test]
+fn declared_nested_keys_survive_html_attribute_decoding() {
+    let source = format!(
+        r#"{NESTED_PATH_PROPS}<span mokly-if="$details.größe">Large</span><span mokly-if="$details.key&amp;copy;">Ready</span>"#
+    );
+    let catalogue = prepare(&[("status.screen.html", &source)]);
+    let result = compose(&catalogue, "status")
+        .map(|document| {
+            serialize::html(&document.tree).contains("<span>Large</span><span>Ready</span>")
+        })
+        .map_err(|error| error.to_string());
+
+    assert_eq!(result, Ok(true));
+}
+
+#[test]
+fn a_macro_can_emit_equal_html_with_different_authored_paths() {
+    let source = format!(
+        r#"{NESTED_PATH_PROPS}{{% macro badge() %}}{{% if alternate %}}<span mokly-if="$details.größe">Ready</span>{{% else %}}<span mokly-if="$details.key&amp;copy;">Ready</span>{{% endif %}}{{% endmacro %}}{{{{ badge() }}}}"#
+    );
+    let catalogue = prepare(&[("status.screen.html", &source)]);
+    let template = &catalogue.templates["status"];
+    let props = |alternate| {
+        Props::from([
+            ("alternate".into(), DataValue::Boolean(alternate)),
+            (
+                "details".into(),
+                DataValue::Object(Props::from([
+                    ("größe".into(), DataValue::Boolean(true)),
+                    ("key&copy;".into(), DataValue::Boolean(true)),
+                ])),
+            ),
+        ])
+    };
+    let first = render(&catalogue, "status", &props(true));
+    let second = render(&catalogue, "status", &props(false));
+
+    assert_eq!(first.text, second.text);
+    assert_eq!(first.spans, second.spans);
+    for (body, expected) in [(&first, "$details.größe"), (&second, "$details.key&copy;")] {
+        let (offset, token) = body.handles.sites().next().unwrap();
+        assert_eq!(body.handles.authored_path(token, offset), Some(expected));
+    }
+    assert_ne!(template.parse_key(&first), template.parse_key(&second));
+}

@@ -6,10 +6,14 @@ pub mod analysis;
 pub mod control_attributes;
 pub mod engine;
 pub mod error;
+pub mod html_layout;
+pub mod markup;
+mod mixed_markup;
 pub mod rendered;
 
 mod analysis_expressions;
 mod attribute_values;
+mod compiled_body;
 mod context;
 mod dropped_ranges;
 mod forbidden;
@@ -19,8 +23,13 @@ mod handle_writer;
 mod html_attributes;
 mod lexer;
 mod lowering;
+mod render_choices;
+mod render_pass;
+mod render_scope;
+mod schema_walk;
 mod settings;
 mod source_map;
+mod standalone_layout;
 mod value_path;
 
 #[cfg(test)]
@@ -38,3 +47,7 @@ mod render_tests;
 #[cfg(test)]
 #[path = "_tests_/value_path_tests.rs"]
 mod value_path_tests;
+
+#[cfg(test)]
+#[path = "_tests_/legacy_path_tests.rs"]
+mod legacy_path_tests;

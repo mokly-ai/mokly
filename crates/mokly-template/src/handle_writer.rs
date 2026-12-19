@@ -10,9 +10,14 @@ use mokly_model::material::{digest, props_key};
 
 use crate::context::is_absent;
 use crate::control_attributes::is_control_attribute;
+use crate::format::escape_raw_text;
 use crate::handle_data::data_value;
 use crate::rendered::{HandleTable, HandleValue};
 use crate::value_path::is_condition;
+
+#[cfg(test)]
+#[path = "_tests_/handle_writer_tests.rs"]
+mod handle_writer_tests;
 
 const INDEX_WIDTH: usize = 8;
 const PROOF_WIDTH: usize = 24;
@@ -28,6 +33,7 @@ pub(crate) struct HandleWriter {
 
 struct Issued {
     token: String,
+    path: String,
     value: Arc<HandleValue>,
 }
 
@@ -70,6 +76,7 @@ impl HandleWriter {
             }
             HandleValue::Condition(value.is_true())
         } else if is_control_attribute(name) {
+            let path = escape_raw_text(path);
             return Ok(Value::from_safe_string(format!("{name}=\"${path}\"")));
         } else if is_absent(value) {
             HandleValue::OmitAttribute
@@ -88,6 +95,7 @@ impl HandleWriter {
         let text = format!("{name}=\"{token}\"");
         issued.push(Issued {
             token,
+            path: format!("${path}"),
             value: Arc::new(result),
         });
         Ok(Value::from_safe_string(text))
@@ -109,7 +117,7 @@ impl HandleWriter {
         for (index, (start, end, issue)) in sites.into_iter().enumerate() {
             let token = format!("{}:v{index:0TOKEN_WIDTH$x}>", self.private);
             text.replace_range(start..end, &token);
-            handles.record(start, token, Arc::clone(&issue.value));
+            handles.record(start, token, issue.path.clone(), Arc::clone(&issue.value));
         }
         handles
     }

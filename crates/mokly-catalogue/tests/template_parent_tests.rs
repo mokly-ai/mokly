@@ -115,3 +115,53 @@ fn a_computed_cell_can_hold_a_component_without_a_table_warning() {
         "<ui-panel></ui-panel></{{ cell }}></tr></table>"
     ));
 }
+
+#[test]
+fn discovery_reads_literal_html_names_and_viewports_without_template_comments() {
+    assert_no_diagnostics(concat!(
+        "<ui-{# note #}panel><b sl{# note #}ot='tit{# note #}le'>Title</b></ui-panel>",
+        "<p mokly-viewport=mob{# note #}ile>Small</p>"
+    ));
+}
+
+#[test]
+fn discovery_reads_trimmed_viewports_without_dropped_whitespace() {
+    assert_no_diagnostics("<p mokly-viewport='mobile {#- note #}'>Small</p>");
+}
+
+#[test]
+fn comments_inside_slot_names_keep_the_declared_slot() {
+    assert_no_diagnostics("<ui-panel><p sl{# note #}ot='tit{# note #}le'>Title</p></ui-panel>");
+}
+
+#[test]
+fn discovery_leaves_a_path_unread_when_a_printed_name_can_be_reserved() {
+    assert_no_diagnostics("<ui-panel {{ 'to' }}='$missing'></ui-panel>");
+}
+
+#[test]
+fn a_branch_can_continue_a_tag_name() {
+    assert_no_diagnostics(concat!(
+        "<ui-{% if true %}panel{% else %}other{% endif %}>",
+        "<p slot=title>Title</p></ui-panel>"
+    ));
+}
+
+#[test]
+fn a_print_can_supply_the_slot_attribute_name() {
+    assert_no_diagnostics("<ui-panel><p {{ 'slot' }}='title'>Title</p></ui-panel>");
+}
+
+#[test]
+fn a_print_can_supply_the_slot_placeholder_name() {
+    let prepared = memory::prepare(&json!({"files": {
+        "specs/panel.component.html": concat!(
+            "---\ntitle: Panel\nelement: ui-panel\n",
+            "propSchema: {type: object, additionalProperties: false, properties: {}}\n",
+            "slots: [title]\n---\n",
+            "<slot {{ 'name' }}='title'></slot>"
+        ),
+    }}))
+    .unwrap_or_else(|error| panic!("A printed name leaves the slot unresolved: {error}"));
+    assert!(prepared.warnings.is_empty(), "{:?}", prepared.warnings);
+}

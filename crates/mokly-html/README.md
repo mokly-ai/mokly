@@ -46,12 +46,20 @@ scripting disabled. The catalogue checks and the template parse use the same
 driver. Authored parses remove unknown ignore-wrapper attributes. The template
 parse maps each element, output failure, and traced parser error to its
 authored file, line, and column.
+The template parse keeps verified value handles as element annotations and
+keeps the authored `$path` in each attribute. The plaintext repair carries
+these annotations and source locations by serialized start tag. Parser
+reports for the authored body come from its first parse.
 The parse cache shares rendered trees and output checks across documents and
 threads. It holds at most 32 MiB and evicts the least recently used tree first.
 Its key covers the source identity, the parse mode, the rendered text, its
-output spans, and the verified handle sites. Concurrent requests for one key
-share one parse. Each composition gets its own tree and resolves values from
-its current render's handle table.
+output spans, and the verified handle sites with their restored attribute
+values. A macro can emit the same rendered text and spans with a different
+path. Concurrent requests for one key share one parse. Each composition gets
+its own tree and resolves values from its current render's handle table.
+A deferred value-path error reports the authored attribute location when
+composition reads the prop or condition. A saved slot uses its supplier's YAML
+source for that location.
 Delivered parses keep every authored attribute. Composition
 re-parses its output as delivered HTML. Usage and comparison use that
 browser tree. Split instance, slot, and ignore regions lose their regions.

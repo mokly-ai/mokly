@@ -60,6 +60,57 @@ fn reads_a_dotted_path_with_a_keyword_root() {
 }
 
 #[test]
+fn reads_nested_keys_in_component_attributes_and_conditions() {
+    let schema = from_value(json!({"properties": {
+        "view": {"properties": {"_visible": {"type": "boolean"}}},
+        "sizes": {"properties": {"2xl": {"type": "string"}}},
+        "ranks": {"properties": {"1": {"type": "string"}}}
+    }}))
+    .unwrap();
+    let props = from_value(json!({
+        "view": {"_visible": true}, "sizes": {"2xl": "Large"}, "ranks": {"1": "First"}
+    }))
+    .unwrap();
+    let mut engine = Engine::new();
+    let sources = [
+        "<ui-item flag='$view._visible'></ui-item>",
+        "<i mokly-if='$view._visible'></i>",
+        "<ui-item label='$sizes.2xl'></ui-item>",
+        "<ui-item label='$ranks.1'></ui-item>",
+    ];
+    let rendered = sources.map(|source| {
+        engine
+            .compile("body", source, &schema)
+            .map(|_| ())
+            .and_then(|()| engine.render("body", &props))
+    });
+    let actual = rendered.each_ref().map(|result| {
+        result
+            .as_ref()
+            .map(|body| {
+                body.handles
+                    .sites()
+                    .map(|(offset, token)| body.handles.resolve(token, offset))
+                    .collect::<Vec<_>>()
+            })
+            .map_err(ToString::to_string)
+    });
+    assert_eq!(
+        actual,
+        [
+            Ok(vec![Some(&HandleValue::Prop(DataValue::Boolean(true)))]),
+            Ok(vec![Some(&HandleValue::Condition(true))]),
+            Ok(vec![Some(&HandleValue::Prop(DataValue::String(
+                "Large".into()
+            )))]),
+            Ok(vec![Some(&HandleValue::Prop(DataValue::String(
+                "First".into()
+            )))]),
+        ]
+    );
+}
+
+#[test]
 fn discovery_rejects_unknown_value_paths_even_in_a_dead_branch() {
     let mut engine = Engine::new();
     let schema: PropSchema =
@@ -80,7 +131,11 @@ fn discovery_requires_a_value_path_and_an_exact_boolean_condition_schema() {
     let mut engine = Engine::new();
     let schema: PropSchema = from_value(json!({"properties": {
         "show": {"type": "boolean"}, "nullable": {"type": ["null", "boolean"]},
-        "choice": {"enum": [true]}, "group": {"properties": {"child": {"type": "number"}}}
+        "choice": {"enum": [true]}, "group": {"properties": {"child": {"type": "number"}}},
+        "details": {"anyOf": [
+            {"properties": {"show": {"type": "boolean"}}},
+            {"properties": {"show": {"type": "number"}}}
+        ]}
     }}))
     .unwrap();
     for attribute in [
@@ -92,6 +147,7 @@ fn discovery_requires_a_value_path_and_an_exact_boolean_condition_schema() {
         "mokly-if='$nullable'",
         "mokly-if='$choice'",
         "mokly-if='$group.child'",
+        "mokly-if='$details.show'",
     ] {
         let source = format!("🙂\n<i {attribute}></i>");
         let error = engine.compile("body", &source, &schema).unwrap_err();

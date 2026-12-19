@@ -6,19 +6,23 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 use mokly_template::engine::Engine;
+use mokly_template::markup::MarkupView;
 
 use crate::diagnostic::{Code, Issue, Warning};
 use crate::html_tokens::{self, Spanned, StartTag, Token};
+use crate::template_render::compile_html;
 use crate::template_role::TemplateRole;
 use crate::template_types::{ElementRegistry, Template, forbidden_element};
 use crate::validate_templates::ParentBranches;
-use crate::{template_compile, template_props};
+use crate::{links, template_compile, template_props};
 
 #[derive(Default)]
 pub(crate) struct Validation {
     pub(crate) issues: Vec<Issue>,
     pub(crate) warnings: Vec<Warning>,
     pub(crate) components: BTreeSet<String>,
+    pub(crate) computed_tag_name: bool,
+    pub(crate) links: Vec<links::Target>,
 }
 
 #[cfg(test)]
@@ -34,32 +38,29 @@ pub(crate) fn validate(
     registry: &ElementRegistry,
     failed: &BTreeSet<String>,
 ) -> Validation {
-    let mut markup_result = None;
-    let analysis = engine.compile_for_discovery(name, &template.body, schema, |markup, blanked| {
-        markup_result = blanked
-            .map(|blanked| validate_markup(template, blanked, markup, role, registry, failed));
-        template_compile::ignored_template_values(template, markup, blanked, !role.entry_body())
-    });
+    let mut result = Validation::default();
+    let analysis = engine.compile_for_discovery(
+        name,
+        &template.body,
+        schema,
+        compile_html(template, &|name| registry.contains_key(name)),
+        |view, branches| {
+            result = branches
+                .map(|branches| validate_markup(template, view, branches, role, registry, failed))
+                .unwrap_or_default();
+            result.links = links::html(template, view, role, registry);
+            template_compile::ignored_template_values(template, view, !role.entry_body())
+        },
+    );
     let analysis = match analysis {
         Ok(analysis) => analysis,
         Err(error) => {
-            let mut result = markup_result.unwrap_or_default();
             result
                 .issues
                 .extend(template_compile::issues(template, role, error));
             return result;
         }
     };
-    let mut result = markup_result.unwrap_or_else(|| {
-        validate_markup(
-            template,
-            &analysis.blanked_source,
-            &analysis.markup_view(),
-            role,
-            registry,
-            failed,
-        )
-    });
     result
         .issues
         .extend(template_props::issues(analysis, template, schema, role));
@@ -71,25 +72,24 @@ pub(crate) fn validate(
 
 fn validate_markup(
     template: &Template,
-    blanked: &str,
-    markup: &str,
+    view: &MarkupView<'_>,
+    branch_view: &str,
     role: TemplateRole<'_>,
     registry: &ElementRegistry,
     failed: &BTreeSet<String>,
 ) -> Validation {
     let mut checker = Checker {
         template,
-        blanked,
-        markup,
+        view,
         role,
         registry,
         failed,
         stack: Vec::new(),
-        branches: ParentBranches::new(&template.body, markup),
+        branches: ParentBranches::new(&template.body, branch_view),
         result: Validation::default(),
     };
     let mut warned_attributes = BTreeSet::new();
-    for parsed in template_compile::presence_tokens(template, blanked, markup) {
+    for (parsed, printed_name) in template_compile::presence_tokens(template, view) {
         match parsed.token {
             Token::StartTag(tag) => {
                 for attribute in parsed.ignored_attributes {
@@ -102,11 +102,13 @@ fn validate_markup(
                         message: html_tokens::ignore_warning_message(&attribute, &tag.name),
                     });
                 }
-                checker.start(tag);
+                checker.start(tag, printed_name);
             }
             Token::EndTag(tag) => {
-                checker.branches.advance(tag.span.start, &mut checker.stack);
-                let name = if checker.filled(tag.span.start + 2, tag.name.len()) {
+                checker
+                    .branches
+                    .advance(view.authored_offset(tag.span.start), &mut checker.stack);
+                let name = if !view.literal_tag_name(tag.span.start + 2, tag.name.len()) {
                     "".into()
                 } else {
                     String::from_utf8_lossy(&tag.name)
@@ -124,8 +126,7 @@ fn validate_markup(
 
 struct Checker<'a> {
     template: &'a Template,
-    blanked: &'a str,
-    markup: &'a str,
+    view: &'a MarkupView<'a>,
     role: TemplateRole<'a>,
     registry: &'a ElementRegistry,
     failed: &'a BTreeSet<String>,
@@ -135,12 +136,10 @@ struct Checker<'a> {
 }
 
 impl Checker<'_> {
-    fn filled(&self, start: usize, length: usize) -> bool {
-        template_compile::filled(self.blanked, self.markup, start, length)
-    }
-
     fn fail(&mut self, code: Code, message: impl Into<MessageText>, offset: usize) {
-        let location = self.role.compile_location(self.template, offset);
+        let location = self
+            .role
+            .compile_location(self.template, self.view.authored_offset(offset));
         self.result
             .issues
             .push(Issue::new(code, message).at(location));
@@ -164,23 +163,33 @@ impl Checker<'_> {
         let mut checked = false;
         for (index, _) in value.char_indices().filter(|(_, ch)| !ch.is_whitespace()) {
             let offset = text.source_offset(index);
-            if self.branches.advance(offset, &mut self.stack) {
+            if self
+                .branches
+                .advance(self.view.authored_offset(offset), &mut self.stack)
+            {
                 start = offset;
                 checked = false;
             }
-            if !checked && !self.filled(offset, 1) {
+            if !checked && self.view.is_literal(offset..offset + 1) {
                 self.slot_content("children", start);
-                if !self.branches.pending_through(text.source_map.span.end) {
+                if !self
+                    .branches
+                    .pending_through(self.view.authored_offset(text.source_map.span.end))
+                {
                     break;
                 }
                 checked = true;
             }
         }
     }
-    fn start(&mut self, tag: StartTag) {
-        self.branches.advance(tag.span.start, &mut self.stack);
+    fn start(&mut self, tag: StartTag, printed_name: bool) {
+        self.branches
+            .advance(self.view.authored_offset(tag.span.start), &mut self.stack);
         let name = String::from_utf8_lossy(&tag.name).into_owned();
-        let literal = !self.filled(tag.span.start + 1, tag.name.len());
+        let literal = self
+            .view
+            .literal_tag_name(tag.span.start + 1, tag.name.len());
+        self.result.computed_tag_name |= !literal;
         let component = literal.then(|| self.registry.get(&name)).flatten();
         if literal
             && self.role.check_elements()
@@ -203,12 +212,12 @@ impl Checker<'_> {
                 tag.span.start,
             );
         }
-        if let Some(slot_name) = self.literal_slot(&tag, b"slot") {
+        if let Some(slot_name) = self.literal_slot(&tag, b"slot", printed_name) {
             self.slot_content(&slot_name, tag.span.start);
         }
         if literal
             && name == "slot"
-            && let Some(slot) = self.literal_slot(&tag, b"name")
+            && let Some(slot) = self.literal_slot(&tag, b"name", printed_name)
             && !self.role.slots().is_some_and(|slots| slots.contains(&slot))
         {
             self.fail(
@@ -268,13 +277,13 @@ impl Checker<'_> {
         }
     }
 
-    fn literal_slot(&self, tag: &StartTag, attribute: &[u8]) -> Option<String> {
+    fn literal_slot(&self, tag: &StartTag, attribute: &[u8], printed_name: bool) -> Option<String> {
         let Some(value) = tag.attributes.get(attribute) else {
-            return Some("children".into());
+            return (!printed_name).then(|| "children".into());
         };
         let span = value.source_map.span;
-        let range = span.start..span.end;
-        (self.template.body.as_bytes().get(range.clone()) == self.blanked.as_bytes().get(range))
+        self.view
+            .is_literal(span.start..span.end)
             .then(|| String::from_utf8_lossy(&value.value).into_owned())
     }
 }

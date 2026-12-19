@@ -37,6 +37,7 @@ fn element(left: &Element, right: &Element) -> bool {
         && left.style_attribution == right.style_attribution
         && left.namespace == right.namespace
         && left.attributes == right.attributes
+        && left.attribute_handles == right.attribute_handles
         && left.origin == right.origin
         && location(left.source.as_ref()) == location(right.source.as_ref())
         && left

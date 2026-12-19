@@ -76,6 +76,72 @@ fn prop_maps_enumerate_only_supplied_keys_but_read_optional_keys() {
 }
 
 #[test]
+fn prints_omitted_fields_in_any_of_items() {
+    let schema = json!({"properties": {"rows": {"type": "array", "items": {"anyOf": [
+        {"type": "object", "additionalProperties": false, "properties": {
+            "caption": {"type": "string"}
+        }},
+        {"type": "string"}
+    ]}}}});
+    let props = json!({"rows": [{}, {"caption": "Ready"}]});
+    let source = "{% for row in rows %}[{{ row.caption }}]{% endfor %}";
+    let rendered = render(source, schema.clone(), props.clone())
+        .map(|body| body.text)
+        .map_err(|error| error.to_string());
+    assert_eq!(rendered, Ok("[][Ready]".to_owned()));
+
+    let source = "{% for row in rows %}{{ row.unknown }}{% endfor %}";
+    let error = render(source, schema, props).unwrap_err();
+    assert!(
+        matches!(error, TemplateError::Render { source, .. } if source.kind() == ErrorKind::UndefinedError)
+    );
+}
+
+#[test]
+fn prints_optional_fields_through_nested_any_of_around_an_array() {
+    let schema = json!({"properties": {"rows": {"anyOf": [
+        {"type": "array", "items": {"type": "object", "additionalProperties": false,
+            "properties": {"name": {"type": "string"}}, "required": ["name"]}},
+        {"anyOf": [
+            {"type": "array", "items": {"type": "object", "additionalProperties": false,
+                "properties": {"note": {"type": "string"}}}},
+            {"type": "null"}
+        ]}
+    ]}}});
+    let source = "{% for row in rows %}[{{ row.name }}/{{ row.note }}]{% endfor %}";
+    let rendered = render(source, schema, json!({"rows": [{"name": "Ada"}]}))
+        .map(|body| body.text)
+        .map_err(|error| error.to_string());
+    assert_eq!(rendered, Ok("[Ada/]".to_owned()));
+}
+
+#[test]
+fn prints_declared_numeric_keys_and_uses_the_nearest_root() {
+    let schema = json!({"properties": {
+        "sizes": {"properties": {"2xl": {"type": "string"}}},
+        "ranks": {"properties": {"1": {"type": "string"}}},
+        "view": {"properties": {"is-open": {"type": "string"}}}
+    }});
+    let props = json!({"sizes": {"2xl": "Large"}, "ranks": {"1": "First"},
+        "view": {"is-open": "Prop"}, "views": [{"is-open": "Local"}]
+    });
+    let sources = [
+        "{{ sizes.2xl }}",
+        "{{ ranks.1 }}",
+        "{% for view in views %}{{ view.is-open }}{% endfor %}",
+    ];
+    let actual = sources.map(|source| {
+        render(source, schema.clone(), props.clone())
+            .map(|body| body.text)
+            .map_err(|error| error.to_string())
+    });
+    assert_eq!(
+        actual,
+        ["Large", "First", "Local"].map(|text| Ok(text.to_owned()))
+    );
+}
+
+#[test]
 fn semi_strict_rejects_printing_iterating_and_reading_undeclared_values() {
     for source in [
         "x {{ absent }}",

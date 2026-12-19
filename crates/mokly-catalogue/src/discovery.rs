@@ -22,6 +22,7 @@ use crate::folder_input::FolderInput;
 use crate::globs;
 use crate::prepare_sources::SlotOrigins;
 use crate::storybook_roots::display_folder;
+use crate::validate_templates::ComponentReferences;
 
 /// Source file classification, independent of JavaScript evaluation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -93,6 +94,7 @@ pub struct Inventory {
     pub sources: Vec<String>,
     pub(crate) folders: Vec<FolderInput>,
     pub(crate) template_engine: Option<Arc<Engine>>,
+    pub(crate) component_references: Option<Arc<ComponentReferences>>,
     pub(crate) slot_origins: Arc<SlotOrigins>,
 }
 

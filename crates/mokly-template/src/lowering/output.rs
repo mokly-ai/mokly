@@ -5,13 +5,13 @@ use std::ops::Range;
 use minijinja::machinery::parse_expr;
 
 use crate::error::TemplateError;
-use crate::html_attributes::{Attribute, WholeValue};
+use crate::html_attributes::{Attribute, Fallback, WholeValue};
 use crate::lexer::{Lexed, Tag};
 use crate::source_map::SourceWriter;
-use crate::value_path::expression;
+use crate::value_path::{expression, quoted as quoted_path};
 
-pub(super) fn name_end(attr: &Attribute<'_>) -> usize {
-    attr.source.start + attr.name.len()
+pub(super) fn name_end(attr: &Attribute) -> usize {
+    attr.name_end
 }
 
 pub(super) fn write_tag(
@@ -59,7 +59,7 @@ fn write_expression(
 
 pub(super) fn write_attribute(
     writer: &mut SourceWriter<'_>,
-    attr: &Attribute<'_>,
+    attr: &Attribute,
     tag: &Tag,
     rewritten: Option<(String, Range<usize>)>,
     private: &str,
@@ -75,17 +75,17 @@ pub(super) fn write_attribute(
             source: error,
         });
     }
-    let (start, call) = if let Some(capture) = capture {
-        (
-            name_end(attr),
-            format!("{{%\n endset %}}{{{{\n {private}.attribute({capture}, ("),
-        )
+    let (start, name, end_capture) = if let Some(capture) = capture {
+        (name_end(attr), capture.to_owned(), "{%\n endset %}")
     } else {
-        (
-            attr.source.start,
-            format!("{{{{\n {private}.attribute({}, (", quoted(attr.name)),
-        )
+        (attr.source.start, quoted(&attr.name), "")
     };
+    let method = if attr.ambiguous {
+        "choice_attribute"
+    } else {
+        "attribute"
+    };
+    let call = format!("{end_capture}{{{{\n {private}.{method}({name}, (");
     let open = if lexed.in_raw(start) {
         "{% endraw %}"
     } else {
@@ -95,7 +95,7 @@ pub(super) fn write_attribute(
     let end = write_expression(writer, tag, rewritten);
     let trim = matches!(attr.value, WholeValue::Expression { unquoted: true, .. })
         && source[end..tag.source.end].starts_with('-');
-    let close = match (capture.is_some(), trim) {
+    let ending = match (capture.is_some(), trim) {
         (true, true) => ")) }}{%\n endwith -%}",
         (true, false) => ")) }}{%\n endwith %}",
         (false, true) => ")) -}}",
@@ -106,14 +106,28 @@ pub(super) fn write_attribute(
     } else {
         ""
     };
-    writer.replace(&format!("{close}{reopen}"), end..attr.source.end);
+    let arguments = match (&attr.fallback, attr.ambiguous) {
+        (Fallback::Attribute { before, after }, true) => {
+            let before = if capture.is_some() {
+                format!("{name} ~ {}", quoted(&before[attr.name.len()..]))
+            } else {
+                quoted(before)
+            };
+            format!("), {before}, {}, {}", quoted(after), attr.source.start)
+        }
+        _ => ")".to_owned(),
+    };
+    writer.replace(
+        &format!("{arguments}{}{reopen}", &ending[1..]),
+        end..attr.source.end,
+    );
     Ok(())
 }
 
 pub(super) fn write_path(
     writer: &mut SourceWriter<'_>,
     cursor: usize,
-    attr: &Attribute<'_>,
+    attr: &Attribute,
     lexed: &Lexed<'_>,
     private: &str,
     capture: Option<&str>,
@@ -129,15 +143,33 @@ pub(super) fn write_path(
             "{%\n endwith %}",
         )
     } else {
-        (attr.source.start, quoted(attr.name), "", "")
+        (attr.source.start, quoted(&attr.name), "", "")
     };
-    let mut value = expression(path, private);
-    if capture.is_some() {
-        value = format!("({value} if {private}.reads_path({name}) else none)");
-    }
+    let value = expression(path, private);
     let offset = attr.source.start;
-    let call =
-        format!("{open}{{{{\n {private}.handle({name}, {value}, \"{path}\", {offset}) }}}}{close}");
+    let argument = quoted_path(path);
+    let handle = if let (Fallback::Path(authored), true) = (&attr.fallback, attr.ambiguous) {
+        let root = path.split('.').next().unwrap_or_default();
+        let value = expression(root, private);
+        let authored = if capture.is_some() {
+            format!("{name} ~ {}", quoted(&authored[attr.name.len()..]))
+        } else {
+            quoted(authored)
+        };
+        format!("{private}.choice_path({name}, {value}, {argument}, {authored}, {offset})")
+    } else {
+        format!("{private}.handle({name}, {value}, {argument}, {offset})")
+    };
+    let result = if capture.is_some() {
+        let fallback = quoted_path(&format!("${path}"));
+        format!(
+            "{handle} if {private}.attribute_reads_path({name}, {}) else {private}.attribute({name}, {fallback})",
+            if attr.component { "true" } else { "false" }
+        )
+    } else {
+        handle
+    };
+    let call = format!("{open}{{{{\n {result} }}}}{close}");
     let open_raw = if lexed.in_raw(start) {
         "{% endraw %}"
     } else {
@@ -163,7 +195,6 @@ pub(super) fn write_path(
     attr.source.end
 }
 
-fn quoted(name: &str) -> String {
-    let name = name.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{name}\"")
+fn quoted(value: &str) -> String {
+    serde_json::to_string(value).unwrap_or_default()
 }

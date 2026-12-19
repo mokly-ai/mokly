@@ -197,19 +197,34 @@ wait for valid component declarations. Shared HTML bodies are checked once,
 and their warnings name the parent.
 
 Discovery compiles each HTML body and saved variant slot with `mokly-template`.
+It supplies the component registry for value paths and the shared HTML scanner.
 `PreparedCatalogue::template_engine` gives the shared engine. The body key is
 its repository-relative source path. `SavedSlot::template_name` gives the key
 for a saved slot in that file. Variants use the compiled body of their parent.
 `PreparedCatalogue::render_template` and `render_saved_slot` render the
-compiled bodies with the supplied props. `saved_slot_location` maps a decoded
-slot offset to the location in the original YAML.
+compiled bodies with the supplied props. They resolve the rendered text modes
+before composition or graph planning parses the output. `saved_slot_location`
+maps a decoded slot offset to the location in the original YAML.
 
-The blanked source gives the checks for forbidden and unknown elements,
-reserved names, slots, and viewport values. The template analysis gives free
-names, prop paths, `mokly-if` types, and unused props. Composition checks the
-rendered page structure, duplicate attributes, and forbidden elements that
-template code builds. Unknown ignore-wrapper attributes warn once per shared
-body and attribute, and their values are ignored. They do not validate
+Discovery records the registered component calls with literal names in each
+entry body and saved slot. The graph uses these records to plan component
+dependencies. Discovery also records which templates compute a tag name.
+
+Discovery checks forbidden and unknown elements, reserved names, slots, and
+viewport values in a markup view with authored byte positions. The view omits
+template comments and other bytes that the template lexer discards. Slot checks
+use known parents and slot names. Composition checks unresolved slot names
+and placeholders in the rendered tree. Discovery skips the forbidden and
+unknown element checks for saved variant slots. Composition still rejects a
+forbidden element that template code builds in a saved slot. The template
+analysis gives free names, prop paths, `mokly-if` types, and unused props.
+Literal link checks use the same markup view and report authored attribute
+locations.
+Prop path checks read declarations in `anyOf` members. Discovery checks a
+conditionally assigned name against the prop that it can still read.
+Composition checks the rendered page structure, duplicate attributes, and
+forbidden elements that template code builds. Unknown ignore-wrapper attributes
+warn once per shared body and attribute, and their values are ignored. They do not validate
 logical links or select component slots. Every consumer of authored-HTML
 tokens must call `html_tokens::parse`, which removes these attributes before
 validation or link checks. The authored tree parse removes them too. The token
@@ -220,8 +235,9 @@ disabled, so the checks and the tree agree on which text is markup.
 Typed HTML inputs name each parse purpose. Templates and saved slots create
 `AuthoredHtml`, so a caller that holds one of them gets the authored parse.
 All other HTML is `DeliveredHtml`. The HTML token boundary returns Mokly-owned
-token and span types, and it is the only html5gum user: other code must not
-construct an `html5gum::Tokenizer`. `html_driver::drive` runs html5gum under
+token and span types. Catalogue template scans use this driver for start tags
+and text modes. Lowering scans isolated start tags again to retain each
+authored attribute, including duplicates. `html_driver::drive` runs html5gum under
 the html5ever tree builder for any `DriverSink`: the token checks pass a sink
 that records tokens, and `mokly-html` passes its tree arena.
 `html_driver::drive_with_observer` runs the same pass and gives each original
@@ -395,8 +411,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   builder that it returns scans the selected preview file of the Storybook
   folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
-- [`src/validate_templates.rs`](./src/validate_templates.rs) compiles the HTML
-  bodies and saved slots. [`src/templates.rs`](./src/templates.rs) checks
+- [`src/validate_templates/mod.rs`](./src/validate_templates/mod.rs) compiles
+  the HTML bodies and saved slots and retains their component references.
+  [`src/templates.rs`](./src/templates.rs) checks
   their markup and [`src/template_props.rs`](./src/template_props.rs) checks
   the prop reads in their template analysis.
 - [`src/props.rs`](./src/props.rs) checks prop declarations and exposes

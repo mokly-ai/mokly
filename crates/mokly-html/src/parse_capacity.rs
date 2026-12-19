@@ -39,6 +39,7 @@ fn tree_bytes(nodes: &Vec<Node>) -> usize {
                     + element.namespace.capacity()
                     + element.children.capacity() * size_of::<Node>()
                     + element.attributes.capacity() * size_of::<Attribute>()
+                    + element.attribute_handles.heap_bytes()
                     + element.origin.as_ref().map_or(0, String::capacity)
                     + source_bytes(element.source.as_ref());
                 for attribute in &element.attributes {

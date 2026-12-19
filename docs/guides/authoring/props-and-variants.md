@@ -81,8 +81,9 @@ as empty text, tests false, and loops as an empty list. A key read below it is
 also absent, so `{{ customer.name }}` prints nothing when `customer` is
 absent.
 
-An inferred schema makes a key optional when only some items of a list have
-it. In an item that does not have the key, the key is absent, so
+A key is also optional when one `anyOf` member declares it and does not
+require it. An inferred schema makes a key optional when only some items of a
+list have it. In an item that does not have the key, the key is absent, so
 `{{ task.note }}` prints nothing.
 
 A value that does not exist is undefined, such as a key that a `set` value
@@ -133,13 +134,16 @@ A `type` list or `anyOf` tries its members in declaration order.
 
 A value that is exactly a value path passes the value unchanged. A value path
 is `$`, a root name, and optional `.key` parts, such as `$customer` or
-`$row.owner`. It passes `false`, `null`, `0`, `""`, arrays, and objects
-unchanged.
+`$row.owner`. A key part is any text with no space and no dot, such as `2xl` in
+`$sizes.2xl`. It reads a key of an object, never an item of a list. A value
+path passes `false`, `null`, `0`, `""`, arrays, and objects unchanged.
 
 - The root names the nearest template variable in scope. A loop variable, a
   `set` variable, or a macro argument hides a prop of the same name. A root
   with a hyphen always names a prop. So does a root that is `true`, `false`,
   `none`, a capitalized form of these words, or `not`.
+- A `set` inside an `{% if %}` arm or a `{% for %}` `{% else %}` block hides
+  the prop only when that block runs.
 - The absent value omits the attribute, so the component gets no value.
 - An undefined value, such as a key that a `set` value does not have, fails
   with `html-props`. A key that the schema declares optional is absent.
@@ -149,10 +153,11 @@ unchanged.
 - Write `$$name` for a literal `$name`. A value with other text around the
   value path is text.
 
-Mokly reads value paths only on component elements and in `mokly-if`. On any
-other element, `$name` is ordinary text. A component element has a hyphen in
-its tag name, does not start with `mokly-`, and has no template syntax in its
-tag name.
+Mokly reads value paths only on component elements and in `mokly-if`, which
+works on any element. On any other element, `$name` is ordinary text. A
+component element is an element whose tag name is the element name of a
+component in the catalogue. A tag name that template syntax builds never makes
+a component element.
 
 ## Name saved states
 

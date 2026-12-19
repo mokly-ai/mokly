@@ -4,6 +4,7 @@ use mokly_model::data::Props;
 use mokly_model::prop_schema::PropSchema;
 use serde_json::{from_value, json};
 
+use crate::analysis::NameUse;
 use crate::engine::Engine;
 use crate::error::{ForbiddenKind, TemplateError};
 
@@ -64,7 +65,14 @@ fn finds_free_reads_in_expressions_and_excludes_names_bound_in_each_scope() {
         "{% if flag %}{% set label = left %}{% else %}{% set label = right %}{% endif %}{{ label }}",
         "{% macro wrap(p=fallback) %}<i>{{ p }}{{ value }}{{ caller() }}</i>{% endmacro %}",
         "{% call(arg) wrap(name) %}{{ arg }}{{ hidden }}{% endcall %}",
-        "{{ range(3) | length + rows[index].count }}{{ user['name'] }}"
+        "{{ range(3) | length + rows[index].count }}{{ user['name'] }}",
+        "{% if flag %}{% set caption = 'Local' %}{% endif %}{{ caption | default('No caption') }}",
+        "{% if flag %}{% elif alternate %}{% set hint = 'Hint' %}{% endif %}",
+        "{{ hint | default('No hint') }}",
+        "{% for item in rows %}{% else %}{% set empty_rows = true %}{% endfor %}",
+        "<i mokly-if='$empty_rows'></i>",
+        "{% if flag %}{% set user = {'name': 'Local'} %}{% endif %}{{ user.name }}",
+        "{% if flag %}{% set range = none %}{% endif %}{{ range is defined }}"
     );
     let schema: PropSchema = from_value(json!({
         "properties": {"user": {"properties": {"name": {}}}, "value": {}, "rows": {}, "other": {}}
@@ -73,10 +81,16 @@ fn finds_free_reads_in_expressions_and_excludes_names_bound_in_each_scope() {
     let mut engine = Engine::new();
     assert!(engine.has_global("range"));
     assert!(!engine.has_global("name"));
-    let analysis = engine.compile("body", source, &schema).unwrap();
+    let compiled = engine.compile("body", source, &schema);
+    assert_eq!(
+        compiled.as_ref().map(|_| ()).map_err(ToString::to_string),
+        Ok(())
+    );
+    let analysis = compiled.unwrap();
     let paths: Vec<_> = analysis
         .free_names
         .iter()
+        .filter(|name| name.checked_usage(&schema).is_some())
         .map(|name| name.path.join("."))
         .collect();
     assert_eq!(
@@ -98,7 +112,15 @@ fn finds_free_reads_in_expressions_and_excludes_names_bound_in_each_scope() {
             "range",
             "rows",
             "index",
-            "user.name"
+            "user.name",
+            "flag",
+            "flag",
+            "alternate",
+            "rows",
+            "flag",
+            "user.name",
+            "flag",
+            "range",
         ]
     );
     assert_eq!(
@@ -111,6 +133,14 @@ fn finds_free_reads_in_expressions_and_excludes_names_bound_in_each_scope() {
     );
     assert!(analysis.free_names[4].schema_at(&schema).is_some());
     assert!(analysis.free_names[12].schema_at(&schema).is_none());
+    assert_eq!(analysis.free_names.last().unwrap().usage, NameUse::Global);
+    let possible: Vec<_> = analysis
+        .free_names
+        .iter()
+        .filter(|name| matches!(name.usage, NameUse::PossiblyBound(_)))
+        .map(|name| name.path.join("."))
+        .collect();
+    assert_eq!(possible, ["caption", "hint", "empty_rows", "user.name"]);
 }
 
 #[test]

@@ -10,6 +10,7 @@ use mokly_model::prop_schema::PropSchema;
 
 use crate::format::{attribute, attribute_text, raw_text};
 use crate::handle_writer::HandleWriter;
+use crate::schema_walk::{Step, children, properties};
 use crate::value_path::reads_path;
 
 #[derive(Debug)]
@@ -96,7 +97,7 @@ pub(crate) fn context(
     private_name: Option<&Arc<str>>,
     handles: Option<&Arc<HandleWriter>>,
 ) -> Value {
-    let props = Arc::new(object(props, Some(schema), &Value::from_object(Absent)));
+    let props = Arc::new(object(props, &[schema], &Value::from_object(Absent)));
     let Some(private_name) = private_name else {
         return Value::from_dyn_object(props);
     };
@@ -128,23 +129,21 @@ pub(crate) fn context(
     })
 }
 
-fn object(props: &Props, schema: Option<&PropSchema>, absent: &Value) -> PropMap {
-    let properties = schema.and_then(|schema| schema.properties.as_ref());
-    let required = schema.and_then(|schema| schema.required.as_ref());
+fn object(props: &Props, schemas: &[&PropSchema], absent: &Value) -> PropMap {
+    let properties = properties(schemas);
     let supplied = props
         .iter()
         .map(|(name, value)| {
-            let schema = properties.and_then(|properties| properties.get(name));
-            (name.clone(), convert(value, schema, absent))
+            let schemas = properties
+                .get(name.as_str())
+                .map_or(&[][..], |property| property.schemas.as_slice());
+            (name.clone(), convert(value, schemas, absent))
         })
         .collect();
     let optional = properties
         .into_iter()
-        .flat_map(|properties| properties.keys())
-        .filter(|name| {
-            !props.contains_key(*name) && required.is_none_or(|keys| !keys.contains(*name))
-        })
-        .cloned()
+        .filter(|(name, property)| property.optional && !props.contains_key(*name))
+        .map(|(name, _)| name.to_owned())
         .collect();
     PropMap {
         supplied,
@@ -153,16 +152,16 @@ fn object(props: &Props, schema: Option<&PropSchema>, absent: &Value) -> PropMap
     }
 }
 
-fn convert(value: &DataValue, schema: Option<&PropSchema>, absent: &Value) -> Value {
+fn convert(value: &DataValue, schemas: &[&PropSchema], absent: &Value) -> Value {
     match value {
         DataValue::Null => Value::from(()),
         DataValue::Boolean(value) => Value::from(*value),
         DataValue::Number(value) => Value::from(Serde(value)),
         DataValue::String(value) => Value::from(value.as_str()),
         DataValue::Array(values) => {
-            let items = schema.and_then(|schema| schema.items.as_deref());
-            Value::from_iter(values.iter().map(|value| convert(value, items, absent)))
+            let items = children(schemas, Step::Index);
+            Value::from_iter(values.iter().map(|value| convert(value, &items, absent)))
         }
-        DataValue::Object(props) => Value::from_object(object(props, schema, absent)),
+        DataValue::Object(props) => Value::from_object(object(props, schemas, absent)),
     }
 }

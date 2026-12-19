@@ -7,12 +7,13 @@ use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
+use crate::callback_page;
 use crate::context::Context;
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::props::{camel_case, coerce};
+use crate::source_locations::deferred_path_error;
 use crate::tree::Element;
-use crate::{attribute_handles, callback_page};
 
 #[cfg(test)]
 #[path = "_tests_/component_prop_paths_tests.rs"]
@@ -28,8 +29,8 @@ pub(crate) fn invocation(
         if RegisteredElement::is_control_attribute(&attribute.name) {
             continue;
         }
-        let handles = context.handles.as_deref();
-        let handle = attribute_handles::resolve(handles, &attribute.value);
+        let handles = context.handle_table();
+        let handle = element.attribute_handles.resolve(handles, &attribute.name);
         if matches!(handle, Some(HandleValue::OmitAttribute)) {
             continue;
         }
@@ -50,6 +51,8 @@ pub(crate) fn invocation(
         };
         let value = if let Some(HandleValue::Prop(value)) = handle {
             value.clone()
+        } else if let Some(HandleValue::DeferredError { offset, reason }) = handle {
+            return Err(deferred_path_error(context, *offset, reason));
         } else {
             let text = &attribute.value;
             if handles.is_none() {

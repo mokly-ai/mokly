@@ -39,6 +39,10 @@ writes no files.
 `Graph` implements `dyn RenderGraph`. It prepares a generation that Serve,
 comparison, and static output can use to render documents and read resources.
 
+Component dependency keys and document plans use the literal component calls
+that catalogue discovery records for entry bodies and saved slots. Catalogues
+constructed without discovery use the authored HTML parse for those lookups.
+
 Routing and resource planning scan rendered HTML for entry bodies and saved
 slots whose props are available during preparation. They also scan the
 authored markup of nested components whose invocation props are available

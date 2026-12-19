@@ -1,15 +1,24 @@
 //! Template tag boundaries, authored names, and a source with only tags blanked.
 
 use std::borrow::Cow;
+use std::cell::OnceCell;
 use std::ops::Range;
 
-use minijinja::machinery::{Token, Tokenizer};
+use minijinja::machinery::{Span, Token, Tokenizer};
 use minijinja::syntax::SyntaxConfig;
 use minijinja::{Error, ErrorKind};
+use mokly_model::prop_schema::PropSchema;
 
 use crate::dropped_ranges::DroppedRanges;
 use crate::error::{ForbiddenUse, TemplateError};
 use crate::forbidden::inspect_tag;
+use crate::lowering::explicit_prop_path;
+use crate::markup::MarkupView;
+
+#[path = "lexer_hidden.rs"]
+mod hidden;
+
+use self::hidden::{blank, blank_hidden, unclosed_hidden_tag};
 
 pub(crate) struct Tag {
     pub(crate) source: Range<usize>,
@@ -30,11 +39,12 @@ pub(crate) struct Lexed<'a> {
     pub(crate) tags: Vec<Tag>,
     pub(crate) forbidden: Vec<ForbiddenUse>,
     pub(crate) dropped: DroppedRanges,
+    html_view: OnceCell<MarkupView<'a>>,
     raw: Vec<Range<usize>>,
     raw_start: Option<usize>,
 }
 
-impl Lexed<'_> {
+impl<'a> Lexed<'a> {
     pub(crate) fn source(&self) -> &str {
         self.source
     }
@@ -42,6 +52,11 @@ impl Lexed<'_> {
     /// Keep unquoted expressions in one HTML token without exposing their contents.
     pub(crate) fn markup_view(&self) -> Cow<'_, str> {
         markup_view(&self.blanked, self.expression_tags())
+    }
+
+    pub(crate) fn html_view(&self) -> &MarkupView<'a> {
+        self.html_view
+            .get_or_init(|| MarkupView::new(self, &self.markup_view()))
     }
 
     pub(crate) fn expression_tags(&self) -> impl Iterator<Item = Range<usize>> + '_ {
@@ -116,7 +131,9 @@ pub(crate) fn scan<'a>(
     source: &'a str,
     name: &'a str,
     syntax: &SyntaxConfig,
+    schema: &PropSchema,
 ) -> Result<Lexed<'a>, TemplateError> {
+    let mut base = 0;
     let mut tokenizer = Tokenizer::new(source, name, false, syntax.clone());
     let mut lexed = Lexed {
         source,
@@ -124,6 +141,7 @@ pub(crate) fn scan<'a>(
         tags: Vec::new(),
         forbidden: Vec::new(),
         dropped: DroppedRanges::default(),
+        html_view: OnceCell::new(),
         raw: Vec::new(),
         raw_start: None,
     };
@@ -131,12 +149,23 @@ pub(crate) fn scan<'a>(
     loop {
         match tokenizer.next_token() {
             Ok(Some((token, span))) => {
-                let start = span.start_offset as usize;
+                let start = base + span.start_offset as usize;
                 blank_hidden(&mut lexed, cursor..start);
-                cursor = span.end_offset as usize;
+                cursor = base + span.end_offset as usize;
                 if matches!(token, Token::VariableStart | Token::BlockStart) {
                     let statement = matches!(token, Token::BlockStart);
-                    let tag = read_tag(&mut tokenizer, &mut lexed, start..cursor, statement)?;
+                    let opening = start..cursor;
+                    let tag = if !statement
+                        && let Some((tag, next)) = legacy_print(source, opening.clone(), schema)
+                    {
+                        // MiniJinja found a real opener. Resume in template mode after
+                        // the legacy expression and keep all byte offsets authored.
+                        base = next;
+                        tokenizer = Tokenizer::new(&source[base..], name, false, syntax.clone());
+                        tag
+                    } else {
+                        read_tag(&mut tokenizer, &mut lexed, opening, statement, base)?
+                    };
                     cursor = tag.source.end;
                     blank(&mut lexed.blanked, source, tag.source.clone());
                     lexed.tags.push(tag);
@@ -147,8 +176,11 @@ pub(crate) fn scan<'a>(
                 return Ok(lexed);
             }
             Err(error) => {
-                let offset = unclosed_hidden_tag(source, cursor)
-                    .or_else(|| error.range().map(|range| range.start.min(source.len())));
+                let offset = unclosed_hidden_tag(source, cursor).or_else(|| {
+                    error
+                        .range()
+                        .map(|range| (base + range.start).min(source.len()))
+                });
                 return Err(TemplateError::Syntax {
                     offset,
                     source: error,
@@ -158,26 +190,67 @@ pub(crate) fn scan<'a>(
     }
 }
 
+/// Match a declared legacy path before MiniJinja treats its keys as tokens.
+fn legacy_print(source: &str, opening: Range<usize>, schema: &PropSchema) -> Option<(Tag, usize)> {
+    let after = &source[opening.end..];
+    let close = after.find("}}")?;
+    let text = &after[..close];
+    let (end, trim) = if explicit_prop_path(text, schema) {
+        (close, false)
+    } else {
+        let marker = text.as_bytes().last().copied()?;
+        let prefix = text.strip_suffix(['-', '+'])?;
+        if !explicit_prop_path(prefix, schema) {
+            return None;
+        }
+        (prefix.len(), marker == b'-')
+    };
+    let source_end = opening.end + close + 2;
+    let remaining = &source[source_end..];
+    let next = if trim {
+        source.len() - remaining.trim_start().len()
+    } else {
+        source_end
+    };
+    Some((
+        Tag {
+            source: opening.start..source_end,
+            content: opening.end..opening.end + end,
+            statement: false,
+            block: None,
+        },
+        next,
+    ))
+}
+
+fn authored_span(mut span: Span, base: usize) -> Span {
+    let base = u32::try_from(base).unwrap_or(u32::MAX);
+    span.start_offset = span.start_offset.saturating_add(base);
+    span.end_offset = span.end_offset.saturating_add(base);
+    span
+}
+
 fn read_tag<'a>(
     tokenizer: &mut Tokenizer<'a>,
     lexed: &mut Lexed<'a>,
     opening: Range<usize>,
     statement: bool,
+    base: usize,
 ) -> Result<Tag, TemplateError> {
     let mut tokens = Vec::new();
     let error = loop {
         match tokenizer.next_token() {
             Ok(Some((Token::VariableEnd | Token::BlockEnd, span))) => {
-                let source = opening.start..span.end_offset as usize;
+                let source = opening.start..base + span.end_offset as usize;
                 inspect_tag(statement, source.clone(), &tokens, &mut lexed.forbidden);
                 return Ok(Tag {
                     source,
-                    content: opening.end..span.start_offset as usize,
+                    content: opening.end..base + span.start_offset as usize,
                     statement,
                     block: statement.then(|| block_boundary(&tokens)).flatten(),
                 });
             }
-            Ok(Some(item)) => tokens.push(item),
+            Ok(Some((token, span))) => tokens.push((token, authored_span(span, base))),
             Ok(None) => break Error::new(ErrorKind::SyntaxError, "unclosed template tag"),
             Err(error) => break error,
         }
@@ -216,76 +289,4 @@ fn block_boundary(tokens: &[(Token<'_>, minijinja::machinery::Span)]) -> Option<
         _ => return None,
     };
     Some(BlockBoundary::Open(end))
-}
-
-/// The gaps between root tokens hold comments, raw delimiters, and trimmed whitespace.
-fn blank_hidden(lexed: &mut Lexed<'_>, gap: Range<usize>) {
-    lexed.dropped.push(gap.clone());
-    let source = lexed.source;
-    let mut start = gap.start;
-    while let Some((relative, close)) = hidden_tag(&source[start..gap.end]) {
-        let tag = start + relative;
-        let content = tag + 2;
-        let Some(end) = source[content..gap.end].find(close) else {
-            break;
-        };
-        start = content + end + close.len();
-        if close == "%}" {
-            match statement_name(&source[content..content + end]) {
-                "raw" => lexed.raw_start = Some(start),
-                "endraw" => {
-                    if let Some(open) = lexed.raw_start.take() {
-                        lexed.raw.push(open..tag);
-                    }
-                }
-                _ => {}
-            }
-        }
-        blank(&mut lexed.blanked, source, tag..start);
-    }
-}
-
-fn hidden_tag(text: &str) -> Option<(usize, &'static str)> {
-    text.as_bytes()
-        .windows(2)
-        .enumerate()
-        .find_map(|(index, pair)| match pair {
-            b"{#" => Some((index, "#}")),
-            b"{%" => Some((index, "%}")),
-            _ => None,
-        })
-}
-
-/// A complete raw block produces a data token before the lexer goes on to the next tag.
-fn unclosed_hidden_tag(source: &str, mut cursor: usize) -> Option<usize> {
-    while let Some((relative, close)) = hidden_tag(&source[cursor..]) {
-        let start = cursor + relative;
-        let content = start + 2;
-        let Some(end) = source[content..].find(close) else {
-            return Some(start);
-        };
-        if close == "%}" && statement_name(&source[content..content + end]) == "raw" {
-            return Some(start);
-        }
-        cursor = content + end + close.len();
-    }
-    None
-}
-
-fn statement_name(text: &str) -> &str {
-    text.trim_matches(|ch: char| ch.is_ascii_whitespace() || matches!(ch, '-' | '+'))
-}
-
-fn blank(blanked: &mut String, source: &str, range: Range<usize>) {
-    let spaces: String = source[range.clone()]
-        .bytes()
-        .map(|byte| {
-            if matches!(byte, b'\r' | b'\n') {
-                char::from(byte)
-            } else {
-                ' '
-            }
-        })
-        .collect();
-    blanked.replace_range(range, &spaces);
 }

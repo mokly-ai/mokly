@@ -35,16 +35,17 @@ pub(crate) fn issues(
 }
 
 fn reference_issue(schema: &PropSchema, name: &FreeName) -> Option<MessageText> {
-    if name.usage == NameUse::Global {
+    let usage = name.checked_usage(schema)?;
+    if usage == NameUse::Global {
         return None;
     }
-    let prop = name.schema_at(schema);
-    if name.usage == NameUse::Condition {
-        return (!prop.is_some_and(boolean))
+    let schemas = name.schema_at(schema);
+    if usage == NameUse::Condition {
+        return (!schemas.is_some_and(|schemas| schemas.into_iter().all(boolean)))
             .then(|| condition_message(&format!("${}", name.path.join("."))));
     }
-    if let Some(prop) = prop {
-        return (name.usage == NameUse::Print && !scalar(prop)).then(|| {
+    if let Some(schemas) = schemas {
+        return (usage == NameUse::Print && !schemas.into_iter().all(scalar)).then(|| {
             MessageText::from(fixed!("prop reference "))
                 .input(name.path.join("."))
                 .fixed(fixed!(" must name a scalar value"))

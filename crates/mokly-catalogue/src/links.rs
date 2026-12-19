@@ -1,7 +1,7 @@
 //! Validate static logical targets before rendering resolves document fragments.
 
 use mokly_model::catalogue::{ModelEntry, SourceLocation};
-use mokly_template::analysis::Analysis;
+use mokly_template::markup::MarkupView;
 use pulldown_cmark::{Event, Parser, Tag};
 
 use crate::diagnostic::Issue;
@@ -11,65 +11,63 @@ use crate::relationships;
 use crate::template_role::TemplateRole;
 use crate::template_types::{ElementRegistry, Template};
 
-/// A logical destination retains its coordinate before the full source is released.
-pub(crate) struct MarkdownTarget {
+/// A logical destination and its coordinate in authored source.
+pub(crate) struct Target {
     value: String,
     location: SourceLocation,
 }
 
-/// Check literal links and locate failures in the authored source.
+/// Capture literal links and map their attributes back to the authored source.
 pub(crate) fn html(
     template: &Template,
-    analysis: Option<&Analysis>,
+    view: &MarkupView<'_>,
     role: TemplateRole<'_>,
-    entry: &ModelEntry,
-    entries: &[ModelEntry],
     registry: &ElementRegistry,
-) -> Vec<Issue> {
-    let mut issues = Vec::new();
-    let markup = analysis.map_or_else(|| template.body.as_str().into(), Analysis::markup_view);
-    let blanked = analysis.map_or(markup.as_ref(), |analysis| &analysis.blanked_source);
-    for parsed in html_tokens::parse(template.derived_html(&markup)) {
+) -> Vec<Target> {
+    let mut targets = Vec::new();
+    for parsed in html_tokens::parse(template.derived_html(view.text())) {
         let Token::StartTag(tag) = parsed.token else {
             continue;
         };
         let element = String::from_utf8_lossy(&tag.name);
+        let supports_to = view.literal_tag_name(tag.span.start + 1, tag.name.len())
+            && (matches!(tag.name.as_slice(), b"a" | b"button" | b"div" | b"span")
+                || registry.contains_key(element.as_ref()));
         for (name, value) in &tag.attributes {
             let span = value.source_map.span;
-            let range = span.start..span.end;
-            if template.body.as_bytes().get(range.clone()) != blanked.as_bytes().get(range) {
+            let name_start = value.span.start;
+            if !view.is_literal(name_start..name_start + name.len())
+                || !view.is_literal(span.start..span.end)
+            {
                 continue;
             }
             let text = String::from_utf8_lossy(&value.value);
-            let target = if name.as_slice() == b"href" {
-                text.strip_prefix("mock:")
-            } else if name.as_slice() == b"to"
-                && (matches!(tag.name.as_slice(), b"a" | b"button" | b"div" | b"span")
-                    || registry.contains_key(element.as_ref()))
-            {
-                Some(text.as_ref())
-            } else {
-                None
+            let target = match name.as_slice() {
+                b"href" => text.strip_prefix("mock:"),
+                b"to" if supports_to => Some(text.as_ref()),
+                _ => None,
             };
             if let Some(target) =
                 target.filter(|target| !target.contains("{{") && !target.starts_with('$'))
-                && let Some(issue) = relationships::link(target, &entry.metadata, entries)
             {
-                issues.push(issue.at(role.compile_location(template, value.span.start)));
+                targets.push(Target {
+                    value: target.into(),
+                    location: role.compile_location(template, view.authored_offset(name_start)),
+                });
             }
         }
     }
-    issues
+    targets
 }
 
 /// Capture link offsets while the original Markdown source is available.
-pub(crate) fn markdown(source: &str, body_offset: usize, path: &str) -> Vec<MarkdownTarget> {
+pub(crate) fn markdown(source: &str, body_offset: usize, path: &str) -> Vec<Target> {
     let mut targets = Vec::new();
     for (event, range) in Parser::new(&source[body_offset..]).into_offset_iter() {
         if let Event::Start(Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. }) = event
             && let Some(target) = dest_url.strip_prefix("mock:")
         {
-            targets.push(MarkdownTarget {
+            targets.push(Target {
                 value: target.into(),
                 location: at(path, source, body_offset + range.start),
             });
@@ -79,11 +77,7 @@ pub(crate) fn markdown(source: &str, body_offset: usize, path: &str) -> Vec<Mark
 }
 
 /// Resolve captured targets after the complete entry inventory is prepared.
-pub(crate) fn markdown_issues(
-    targets: &[MarkdownTarget],
-    entry: &ModelEntry,
-    entries: &[ModelEntry],
-) -> Vec<Issue> {
+pub(crate) fn issues(targets: &[Target], entry: &ModelEntry, entries: &[ModelEntry]) -> Vec<Issue> {
     targets
         .iter()
         .filter_map(|target| {

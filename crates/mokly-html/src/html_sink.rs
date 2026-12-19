@@ -26,17 +26,28 @@ impl DriverSink for Arena<'_> {
     }
 
     fn prepare_attributes(&self, tag: &StartTag, attributes: &mut [Attribute]) {
-        let Some(rendered) = &self.rendered else {
+        let original = self.repaired_element(tag.span.start);
+        if self.rendered.is_none() && original.is_none() {
             return;
-        };
+        }
         for attribute in attributes {
-            if let Some(source) = tag.attributes.get(attribute.name.local.as_bytes())
-                && let Some(value) = attribute_handles::mark(
-                    &rendered.body.handles,
-                    &attribute.value,
-                    source.source_offset(0),
-                )
-            {
+            let name = attribute.name.local.as_ref();
+            let value = if let Some(rendered) = &self.rendered {
+                tag.attributes.get(name.as_bytes()).and_then(|source| {
+                    attribute_handles::mark(
+                        &rendered.body.handles,
+                        &attribute.value,
+                        source.source_offset(0),
+                    )
+                })
+            } else {
+                original.and_then(|element| {
+                    element
+                        .attribute_handles
+                        .mark_reparsed(name, &attribute.value)
+                })
+            };
+            if let Some(value) = value {
                 attribute.value = value.into();
             }
         }
@@ -82,8 +93,7 @@ impl TreeSink for Arena<'_> {
     }
 
     fn create_element(&self, name: QualName, attrs: Vec<Attribute>, flags: ElementFlags) -> Handle {
-        let attributes: Vec<_> = attrs.into_iter().map(attribute).collect();
-        let node = Node::Element(Element {
+        let mut element = Element {
             style_owners: None,
             style_attribution: None,
             origin: None,
@@ -92,16 +102,16 @@ impl TreeSink for Arena<'_> {
             link_control_source: None,
             name: name.local.to_string(),
             namespace: name.ns.to_string(),
-            attributes: attributes
-                .into_iter()
-                .filter(|value| {
-                    !self.filters_authored_attributes()
-                        || keep_attribute(name.local.as_ref(), value)
-                })
-                .collect(),
+            attributes: Vec::with_capacity(attrs.len()),
+            attribute_handles: Default::default(),
             children: Vec::new(),
-        });
-        let handle = self.create(Some(node), Some(name));
+        };
+        for value in attrs.into_iter().map(attribute) {
+            if !self.filters_authored_attributes() || keep_attribute(&element.name, &value) {
+                push_attribute(&mut element, value);
+            }
+        }
+        let handle = self.create(Some(Node::Element(element)), Some(name));
         self.record_active_candidate(&handle);
         let template = flags.template.then(|| self.create(None, None));
         let mut entries = self.entries.borrow_mut();
@@ -167,7 +177,7 @@ impl TreeSink for Arena<'_> {
                         .iter()
                         .any(|known| known.name == value.name)
                 {
-                    element.attributes.push(value);
+                    push_attribute(element, value);
                 }
             }
         }
@@ -218,6 +228,11 @@ fn attribute(value: Attribute) -> tree::Attribute {
         ),
         value: value.value.to_string(),
     }
+}
+
+fn push_attribute(element: &mut Element, mut value: tree::Attribute) {
+    element.attribute_handles.restore_text(&mut value);
+    element.attributes.push(value);
 }
 
 /// Reserved fields stay visible to output validation; ordinary unknown fields never enter the tree.

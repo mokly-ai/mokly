@@ -36,9 +36,10 @@ rejected, because each view would then need its own render.
   iterates over it, or reads an attribute of it. An `if` test treats an
   undefined value as false.
 - A prop or a key that the prop schema declares optional, and that the props do
-  not supply, has the absent value. The absent value prints as the empty string,
-  tests false, and iterates as empty. An attribute read of it gives the absent
-  value, so `{{a.b}}` with an absent `a` prints nothing.
+  not supply, has the absent value. A key is also optional when one `anyOf`
+  member declares it and does not require it. The absent value prints as the
+  empty string, tests false, and iterates as empty. An attribute read of it
+  gives the absent value, so `{{a.b}}` with an absent `a` prints nothing.
 - Iteration, `items`, `length`, equality, and truth tests of an object from
   props see only its supplied keys.
 - The `defined` and `undefined` tests and the `default` filter treat the
@@ -57,9 +58,10 @@ Every printed value is HTML-escaped. There is no raw form: the `safe` filter
 does not exist, and `{% autoescape %}` fails with `html-template`. A value from
 `escape`, a macro, `caller()`, or a `set` block is already HTML. In an attribute
 value, such a value keeps its character references, and only its quote
-characters are escaped. In a raw-text element such as `<style>`, a printed value
-escapes only `&`, `<`, `>`, and `"`, and a value that is already HTML first goes
-back to its plain text.
+characters are escaped. A plain value in an attribute value writes each CR as
+`&#13;`, so the value keeps it. A print that the rendered text puts in raw text,
+such as in `<style>`, escapes only `&`, `<`, `>`, and `"`, and a value that is
+already HTML first goes back to its plain text.
 
 ## No Input
 
@@ -83,14 +85,17 @@ template language reads it as the start of an expression.
 Template syntax works everywhere in the body text, also in attribute values, in
 comments, and in raw text elements such as `<style>` and `<title>`. A template
 comment writes nothing. The core reads a tag name, an attribute name, or an
-attribute value next to a template comment as if the comment were absent.
+attribute value next to a template comment, or next to whitespace that a `-`
+marker trims, as if that comment or whitespace were absent.
 
 ## Current Forms
 
 These forms keep their meaning:
 
 - `{{name}}` prints a prop, and `{{a.b}}` reads a path into an object prop.
-  Whitespace around the expression does not change it.
+  Its keys follow the segment rule of [value paths](#value-paths), so
+  `{{sizes.2xl}}` reads a declared key `2xl`. Whitespace around the expression
+  does not change it.
 - An attribute whose whole value is one `{{ expr }}` follows the boolean
   rule. `true` gives an empty attribute. `false`, `none`, and the absent
   value remove the attribute. Any other value prints as text.
@@ -108,18 +113,18 @@ These forms keep their meaning:
 ### Value Paths
 
 A value path is `$`, a root name, and zero or more `.segment` parts. The root
-and each segment follow the prop name grammar of the
-[HTML screens contract](./mokly-html-screens.md#front-matter). A segment reads
-a key of an object.
+follows the prop name grammar of the
+[HTML screens contract](./mokly-html-screens.md#front-matter). A segment is any
+non-empty text with no whitespace and no `.`, such as `2xl`, `1`, or `größe`.
+A segment reads a key of an object, never an index of an array.
 
 The core reads a value path in two places only:
 
 - A value that is exactly a value path, in an attribute of a component
   element that is not [reserved](./mokly-html-screens.md#component-elements).
-  Here a component element is an element whose authored tag name has a
-  hyphen, does not start with `mokly-`, and holds no template syntax. A value
-  that starts with `$$` is text without its first `$`. A value with other text
-  around a value path is text.
+  Here a component element is an element whose literal tag name the component
+  registry holds. A value that starts with `$$` is text without its first `$`.
+  A value with other text around a value path is text.
 - A `mokly-if` value on any element. A `mokly-if` value that is not exactly a
   value path fails with `html-props`.
 
@@ -129,16 +134,24 @@ also when template syntax builds a hyphenated tag name.
 The root names the nearest template variable in scope: a loop variable, a `set`
 variable, or a macro argument hides a prop of the same name. A root with a
 hyphen, or a root that is `true`, `false`, `none`, a capitalized form of these,
-or `not`, always names a prop, because a template variable cannot have such a
-name.
+or `not`, always names a prop, because no template variable has such a name.
+A `set` in an `if` arm or in the `else` block of a `for` hides the prop only on
+a render that runs that block.
 
 The template analysis checks each value path in every branch:
 
 - A root that names neither a template variable in scope nor a declared prop
-  fails with `html-props`.
-- When the root names a prop, a path that the prop schema does not have fails
-  with `html-props`. For `mokly-if`, a schema `type` at the path that is not
-  exactly `boolean` fails with `html-props`.
+  fails with `html-props`. A name that only an `if` arm or a `for` `else` block
+  assigns is in scope.
+- When the root can name a prop, a path that the prop schema does not have
+  fails with `html-props`. A path exists when the schema or one of its `anyOf`
+  members declares each key. For `mokly-if`, each schema at the path must have
+  `type` exactly `boolean`, or the check fails with `html-props`.
+- When template syntax writes the attribute name, the rendered name decides how
+  the value reads. The analysis then leaves a path that the prop schema does not
+  have unread, and the `boolean` check of `mokly-if` runs at render.
+- Where a template block splits a text element or an HTML comment, an error of
+  a value path waits until composition reads the value.
 - A value path whose root names a prop counts as a read of that prop for
   `html-unused-props`.
 
@@ -173,20 +186,22 @@ also passes values through text.
 
 The core checks each body in three places:
 
-1. Presence checks run on the blanked source before any render. The blanked
-   source is the body with each `{{ }}`, `{% %}`, and `{# #}` replaced by spaces
-   of the same byte length. These checks cover elements, reserved names, slots,
-   and `mokly-viewport` values in every branch. They check the slot of content
-   only where they know its parent. After a branch whose arms leave different
-   open elements, and inside a `set`, `macro`, `call`, or `filter` block,
-   composition checks the slot of the content on each rendered tree.
+1. Presence checks run before any render, on the literal markup of every branch,
+   under the [comment rule](#syntax). They skip each name and value that
+   template syntax writes, and they name the authored location. They cover slots
+   and `mokly-viewport` values, and in the body of a screen, a component, or a
+   page also elements and reserved names. They check the slot of content only
+   where they know its parent and its literal slot name. In other cases,
+   composition checks the slot on each rendered tree.
 2. The template analysis runs before any render, over every branch and every
    variant. It knows the scope of each loop and `set` variable. Every free name
    of an expression is a declared prop or a global function of the template
    language, and a dotted path from a prop exists in the prop schema. Another
    name or path fails with `html-props`. A path from a loop or `set` variable
-   follows the rules of undefined values at render. The analysis also checks
-   `mokly-if` types and gives the props that no expression reads.
+   follows the rules of undefined values at render. A name that only some
+   blocks assign passes, and a read of a prop of that name is still checked. The
+   analysis also checks value paths under [Value Paths](#value-paths) and gives
+   the props that no expression reads.
 3. Output checks run on each distinct rendered text. They cover duplicate
    attributes, page structure, parser repairs, and forbidden elements that data
    builds. Decision: duplicate attributes are checked on the rendered text, not
@@ -216,30 +231,6 @@ and column of the authored source, also when the rendered text causes it:
   names the start of the element.
 - LF, CRLF, and CR each end one line.
 - The invocation `source` of an HTML component instance follows these rules.
-
-## Example
-
-```html
----
-title: Task list
-props:
-  tasks:
-    - { id: draft, title: Write the draft, state: done }
-    - { id: review, title: Ask for review, state: open }
----
-
-{% set count = tasks | length %}
-<h1>{{ count }} {{ count | plural("task", "tasks") }}</h1>
-<ul>
-  {% for task in tasks %}
-  <li class="task task-{{ task.state }}">
-    {{ task.title }}{% if task.state == "done" %} (done){% endif %}
-  </li>
-  {% endfor %}
-</ul>
-```
-
-The screen renders the heading `2 tasks` and one list item for each task.
 
 ## Related Docs
 

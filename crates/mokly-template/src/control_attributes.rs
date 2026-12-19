@@ -29,3 +29,16 @@ pub fn is_control_attribute(name: &str) -> bool {
 pub fn is_control_prop(name: &str) -> bool {
     CONTROLS.iter().any(|(_, prop)| name == *prop)
 }
+
+/// The value-path consumer for one actual HTML attribute.
+pub(crate) fn path_role(name: &str, component: bool) -> Option<crate::value_path::PathKind> {
+    use crate::value_path::PathKind;
+
+    if name.eq_ignore_ascii_case(CONDITION.as_str()) {
+        Some(PathKind::Condition)
+    } else if component && !is_control_attribute(name) {
+        Some(PathKind::Prop)
+    } else {
+        None
+    }
+}

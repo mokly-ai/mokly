@@ -8,6 +8,7 @@ use mokly_model::prop_schema::PropSchema;
 use crate::analysis::InvalidCondition;
 use crate::error::TemplateError;
 use crate::html_attributes::{WholeValue, whole_values};
+use crate::html_layout::CompileHtml;
 use crate::lexer::Lexed;
 use crate::source_map::{SourceMap, SourceWriter};
 use crate::value_path::condition_error;
@@ -17,12 +18,18 @@ use self::prop_print::prop_rewrite;
 
 mod output;
 mod prop_print;
+mod quoting;
+
+pub(crate) use prop_print::explicit_prop_path;
+pub(crate) use quoting::quote_value;
 
 pub(crate) struct Lowered {
     pub(crate) text: String,
     pub(crate) map: SourceMap,
     pub(crate) private_name: Option<Arc<str>>,
     pub(crate) has_value_paths: bool,
+    pub(crate) has_choices: bool,
+    pub(crate) deferred_paths: Vec<usize>,
     pub(crate) invalid_conditions: Vec<InvalidCondition>,
 }
 
@@ -31,13 +38,28 @@ pub(crate) fn lower(
     lexed: &Lexed<'_>,
     schema: &PropSchema,
     reject_props: bool,
+    html: CompileHtml<'_>,
 ) -> Result<Lowered, TemplateError> {
     let private = lexed.private_name("__mokly");
     let capture = lexed.private_name("__mokly_attribute_name");
-    let values = whole_values(source, lexed);
+    let values = whole_values(source, lexed, html, &private);
     if reject_props && let Some(condition) = values.invalid_conditions.first() {
         return Err(condition_error(condition.offset));
     }
+    let has_choices = !values.captured_prints.is_empty()
+        || !values.ambiguous_text.is_empty()
+        || values
+            .attributes
+            .iter()
+            .any(|attribute| attribute.ambiguous);
+    let deferred_paths = values
+        .attributes
+        .iter()
+        .filter(|attribute| {
+            attribute.ambiguous && matches!(attribute.value, WholeValue::Path { .. })
+        })
+        .map(|attribute| attribute.source.start)
+        .collect();
     let attributes = values.attributes;
     let has_value_paths = attributes
         .iter()
@@ -108,6 +130,10 @@ pub(crate) fn lower(
         } else {
             let formatter = if tag.statement {
                 None
+            } else if contains(&values.ambiguous_text, tag.source.start) {
+                Some("choice_mixed")
+            } else if values.captured_prints.binary_search(&tag.source.start).is_ok() {
+                Some("choice_print")
             } else if contains(&values.raw_text, tag.source.start) {
                 Some("raw_text")
             } else if contains(&values.attribute_text, tag.source.start) {
@@ -139,6 +165,8 @@ pub(crate) fn lower(
         map,
         private_name: uses_private.then(|| Arc::from(private)),
         has_value_paths,
+        has_choices,
+        deferred_paths,
         invalid_conditions: values.invalid_conditions,
     })
 }

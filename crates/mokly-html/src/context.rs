@@ -13,7 +13,7 @@ use crate::tree::Node;
 
 #[derive(Clone)]
 pub(crate) struct Context {
-    pub(crate) handles: Option<Arc<HandleTable>>,
+    pub(crate) handles: Option<Arc<RenderHandles>>,
     pub(crate) link_base: String,
     pub(crate) replay: bool,
     pub(crate) props: Props,
@@ -24,6 +24,17 @@ pub(crate) struct Context {
     pub(crate) ignore: bool,
     pub(crate) slots: BTreeMap<String, Slot>,
     pub(crate) declared_slots: Vec<String>,
+}
+
+pub(crate) struct RenderHandles {
+    pub(crate) table: HandleTable,
+    pub(crate) deferred_locations: BTreeMap<usize, SourceLocation>,
+}
+
+impl Context {
+    pub(crate) fn handle_table(&self) -> Option<&HandleTable> {
+        self.handles.as_deref().map(|handles| &handles.table)
+    }
 }
 
 #[derive(Clone)]

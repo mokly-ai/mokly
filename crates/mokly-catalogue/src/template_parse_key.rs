@@ -31,11 +31,12 @@ impl ParseKey {
             }
             key.flag(span.is_raw());
         }
-        let sites = body.handles.sites();
+        let sites = body.handles.sites_with_paths();
         key.number(sites.len());
-        for (offset, token) in sites {
+        for (offset, token, path) in sites {
             key.number(offset);
             key.text(token);
+            key.text(path);
         }
         key
     }

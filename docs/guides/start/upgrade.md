@@ -707,7 +707,7 @@ one.
 ## Upgrade to HTML body templates
 
 Every HTML body is now a template: the body of a screen, a component, and a
-page, and each saved slot of a component variant. Read
+page. Each saved slot of a component variant is a template too. Read
 [Write the body as a template](/docs/authoring/screens/#write-the-body-as-a-template).
 
 - `{{`, `{%`, and `{#` now always open template syntax. This applies in text,
@@ -719,5 +719,10 @@ page, and each saved slot of a component variant. Read
 - `html-template` is a new error code. It names a template syntax error, a
   forbidden construct such as `include` or the `safe` filter, a render
   failure, or a render that passes a limit.
+- Any duplicate attribute in a body or a saved slot now fails with
+  `build-invalid`, such as two `class` attributes on one element. Before, only
+  a duplicate navigation attribute, such as a second `href`, failed, and only
+  in a body. Mokly checks the rendered text, so two branches can each write one
+  `class`.
 - A state that needs a different tree can now share the body of its parent.
   Branch on a prop with `{% if %}` in place of a separate file.

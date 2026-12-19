@@ -1,6 +1,7 @@
 //! Render catalogue templates and map their parsed elements to authored positions.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_catalogue::html_input::HtmlShape;
@@ -11,7 +12,7 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::composition::ComposeRequest;
-use crate::context::Context;
+use crate::context::{Context, RenderHandles};
 use crate::diagnostic_code::Code;
 use crate::error::{HtmlError, Result, invalid};
 use crate::html_arena::RenderedSource;
@@ -100,9 +101,33 @@ fn parse_body(
         .register(key)
         .wait(&|| runner::rendered(shape, source, saved_slot));
     let nodes = parsed.read()?;
+    let mut deferred_locations = BTreeMap::new();
+    for offset in body.handles.deferred_offsets() {
+        deferred_locations
+            .entry(offset)
+            .or_insert_with(|| locate(offset));
+    }
     context.source = locate(0);
-    context.handles = Some(Arc::new(body.handles));
+    context.handles = Some(Arc::new(RenderHandles {
+        table: body.handles,
+        deferred_locations,
+    }));
     Ok(nodes)
+}
+
+pub(crate) fn deferred_path_error(context: &Context, offset: usize, reason: &str) -> HtmlError {
+    let error = invalid(
+        Code::HtmlProps,
+        MessageText::from(fixed!("value path failed: ")).input(reason),
+    );
+    match context
+        .handles
+        .as_ref()
+        .and_then(|handles| handles.deferred_locations.get(&offset))
+    {
+        Some(location) => error.at(location.clone()),
+        None => error,
+    }
 }
 
 fn render_error(failure: TemplateError, locate: &dyn Fn(usize) -> SourceLocation) -> HtmlError {

@@ -148,6 +148,9 @@ mod template_diagnostic_tests;
 #[path = "_tests_/template_instance_tests.rs"]
 mod template_instance_tests;
 #[cfg(test)]
+#[path = "_tests_/template_plaintext_tests.rs"]
+mod template_plaintext_tests;
+#[cfg(test)]
 #[path = "_tests_/template_values_tests.rs"]
 mod template_values_tests;
 #[cfg(test)]

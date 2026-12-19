@@ -1,5 +1,6 @@
 //! Map byte ranges in lowered template source back to the authored body.
 
+use std::borrow::Cow;
 use std::iter::Peekable;
 use std::ops::Range;
 use std::vec::IntoIter;
@@ -175,16 +176,7 @@ impl SourceMap {
 
 pub(crate) struct LiteralEdit {
     pub(crate) source: Range<usize>,
-    pub(crate) text: &'static str,
-}
-
-impl LiteralEdit {
-    pub(crate) fn quote(offset: usize) -> Self {
-        Self {
-            source: offset..offset,
-            text: "\"",
-        }
-    }
+    pub(crate) text: Cow<'static, str>,
 }
 
 pub(crate) struct SourceWriter<'a> {
@@ -210,7 +202,7 @@ impl<'a> SourceWriter<'a> {
                 let copy = range.start..edit.source.start;
                 self.push(&self.authored[copy.clone()], copy, true);
                 range.start = edit.source.end;
-                self.replace(edit.text, edit.source);
+                self.replace(&edit.text, edit.source);
             }
         }
         self.push(&self.authored[range.clone()], range, true);

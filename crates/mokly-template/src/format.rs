@@ -21,6 +21,17 @@ pub(crate) fn format(out: &mut Output, state: &mut State, value: &Value) -> Resu
     Ok(())
 }
 
+pub(crate) fn text_value(state: &mut State, value: &Value) -> Result<String, Error> {
+    let Some(value) = scalar(value)? else {
+        return Ok(String::new());
+    };
+    StringInput::new(state, &value)?;
+    Ok(filters::escape(state, &value)?
+        .as_str()
+        .unwrap_or_default()
+        .to_owned())
+}
+
 pub(crate) fn raw_text(state: &mut State, value: &Value) -> Result<Value, Error> {
     encoded_value(state, value, Context::RawText)
 }
@@ -75,7 +86,13 @@ fn format_for(state: &mut State, value: &Value, context: Context) -> Result<Opti
                 let text = value.as_str().unwrap_or_default();
                 Value::from_safe_string(text.replace('"', "&quot;").replace('\'', "&#x27;"))
             } else {
-                filters::escape(state, &value)?
+                let escaped = filters::escape(state, &value)?;
+                match escaped.as_str() {
+                    Some(text) if text.contains('\r') => {
+                        Value::from_safe_string(text.replace('\r', "&#13;"))
+                    }
+                    _ => escaped,
+                }
             }
         }
         Context::RawText => {
@@ -87,20 +104,21 @@ fn format_for(state: &mut State, value: &Value, context: Context) -> Result<Opti
             } else {
                 Cow::Borrowed(text)
             };
-            Value::from_safe_string(
-                plain
-                    .replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;")
-                    .replace('"', "&quot;"),
-            )
+            Value::from_safe_string(escape_raw_text(&plain))
         }
     };
     Ok(Some(value))
 }
 
+pub(crate) fn escape_raw_text(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
 /// Decode references as text without treating safe markup as HTML tags.
-fn decode_references(text: &str) -> String {
+pub(crate) fn decode_references(text: &str) -> String {
     let mut tokens = Tokenizer::new(text);
     tokens.set_state(html5gum::State::RcData);
     let mut plain = Vec::with_capacity(text.len());
