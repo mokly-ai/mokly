@@ -163,16 +163,16 @@ test("stored disclosures match current keys and ignore earlier forms of their pa
     "collection:product": true,
     "folder:pages:product": true,
     "folder:specs:product": false,
-    "/components": false,
-    "collection:components:components": false,
-    "folder:pages:components": false,
+    "/components": true,
+    "collection:components:components": true,
+    "folder:pages:components": true,
   };
   const state = fixtureShellState({
     href: "https://example.test/",
     initial: { disclosures: stored },
   });
   assert.equal(state.disclosures["folder:specs:product"], false);
-  assert.equal(state.disclosures["folder:components:components"], true);
+  assert.equal(state.disclosures["folder:components:components"], false);
   for (const key of ["/product", "folder:pages:product", "/components"])
     assert.equal(Object.hasOwn(state.disclosures, key), false, key);
 });
