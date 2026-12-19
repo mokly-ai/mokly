@@ -1,7 +1,8 @@
 //! Local instance id collisions and their build warning.
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject, json_quoted};
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
@@ -29,15 +30,16 @@ pub(crate) fn numbered_warning(
     entry: &ModelEntry,
     hint: Fixed,
 ) -> Warning {
-    let mut message = MessageText::from(fixed!("component "))
-        .input(json_quoted(&instance.component_id))
-        .fixed(fixed!(" instance "))
-        .input(json_quoted(&instance.id));
+    let mut message = MessageText::from(fixed!("component \""))
+        .escaped_input(&instance.component_id, Escape::QuotesAndControls)
+        .fixed(fixed!("\" instance \""))
+        .escaped_input(&instance.id, Escape::QuotesAndControls)
+        .fixed(fixed!("\""));
     if let Some(source) = &instance.source {
         message = message
-            .fixed(fixed!(" at "))
-            .input(json_quoted(&source.path))
-            .fixed(fixed!(":"))
+            .fixed(fixed!(" at \""))
+            .escaped_input(&source.path, Escape::QuotesAndControls)
+            .fixed(fixed!("\":"))
             .input(source.line)
             .fixed(fixed!(":"))
             .input(source.column);

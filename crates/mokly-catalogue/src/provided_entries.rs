@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::controls::{ControlInput, ControlOption};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::Primitive;
 
 use crate::declared_controls;
-use crate::diagnostic::{Code, Issue, Warning, WarningSubject, json_quoted};
+use crate::diagnostic::{Code, Issue, Warning, WarningSubject};
 use crate::numeric_warnings;
 use crate::preparation::PreparedCatalogue;
 use crate::render_sources::{EntryReference, ProvidedRendering, ResolvedDefinition};
@@ -52,9 +53,9 @@ pub(crate) fn attach(
                 Warning {
                     code: "storybook-parameter-ignored",
                     subject: WarningSubject::Entry(entry.metadata.path.clone()),
-                    message: MessageText::from(fixed!("parameter "))
-                        .input(json_quoted(&parameter.path))
-                        .fixed(fixed!(" is ignored: "))
+                    message: MessageText::from(fixed!("parameter \""))
+                        .escaped_input(&parameter.path, Escape::QuotesAndControls)
+                        .fixed(fixed!("\" is ignored: "))
                         .fixed(parameter.reason),
                 }
             }));

@@ -9,7 +9,8 @@ use mokly_static::error::Error;
 use crate::build::{BuildError, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
-use crate::static_errors::{detail, without_prefixes};
+use crate::static_errors::detail;
+use crate::tag_prefixes::untagged;
 
 /// Display a path relative to the invocation directory only when it is inside it.
 pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
@@ -87,7 +88,7 @@ pub(crate) fn cause(error: &BuildError) -> Message {
             .append(cause(shutdown)),
         BuildError::Cancelled => Message::from(BUILD_CANCELLED),
         BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
-        _ => Message::new().input_lines(without_prefixes(&error.to_string())),
+        _ => Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
     }
 }
 

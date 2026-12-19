@@ -5,9 +5,10 @@ use std::error::Error;
 use std::path::Path;
 
 use mokly_cli::build::BuildError;
+use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
-use mokly_cli::static_errors::without_prefixes;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_static::error;
@@ -31,9 +32,9 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
                 pending.push(source.as_ref());
                 Some(
                     Message::new()
-                        .fixed(fixed!("Comparison against base "))
-                        .input(format!("{base_ref:?}"))
-                        .fixed(fixed!(" failed")),
+                        .fixed(fixed!("Comparison against base \""))
+                        .escaped_input(base_ref, Escape::Debug)
+                        .fixed(fixed!("\" failed")),
                 )
             }
             Some(BuildError::Shutdown { primary, shutdown }) => {
@@ -79,13 +80,9 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
             },
         };
         if let Some(context) = combined {
-            output = output
-                .fixed(fixed!("  "))
-                .append(context)
-                .fixed(fixed!("\n"));
+            output = output.block(fixed!("  "), [context]);
             continue;
         }
-        let message = without_prefixes(&cause.to_string());
         let current: Option<&(dyn Error + 'static)> =
             match cause.downcast_ref::<publication::error::Error>() {
                 Some(publication::error::Error::Build { failure }) => Some(failure.as_ref()),
@@ -94,15 +91,12 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
         if let Some(source) = current {
             pending.push(source);
         }
-        let nested = current.map(|source| without_prefixes(&source.to_string()));
-        let detail = nested
-            .as_ref()
-            .and_then(|nested| message.strip_suffix(nested))
-            .unwrap_or(&message)
-            .trim_end_matches([':', ' ']);
-        for line in detail.lines() {
-            output = output.fixed(fixed!("  ")).input(line).fixed(fixed!("\n"));
-        }
+        let nested = current.map(|source| source.to_string());
+        let lines = cause_lines(&cause.to_string(), nested.as_deref());
+        output = output.block(
+            fixed!("  "),
+            lines.iter().map(|line| Message::new().text(line)),
+        );
     }
     redactor.redact(&output)
 }

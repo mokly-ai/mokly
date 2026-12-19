@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::types::GraphFactory;
+use mokly_model::escaped_input::{Escape, EscapedInput};
 use mokly_model::fixed;
 use mokly_model::message_text::MessagePart;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
@@ -55,9 +56,9 @@ fn duplicate_stylesheet_warnings_name_the_first_authored_path() {
     assert_eq!(
         warnings[0].message.parts(),
         [
-            MessagePart::Fixed(fixed!("duplicate component stylesheet ")),
-            MessagePart::Input("\"first.css\"".into()),
-            MessagePart::Fixed(fixed!(" is ignored; it is linked once.")),
+            MessagePart::Fixed(fixed!("duplicate component stylesheet \"")),
+            MessagePart::Escaped(Box::new(EscapedInput::new("first.css", Escape::JsonValue))),
+            MessagePart::Fixed(fixed!("\" is ignored; it is linked once.")),
         ]
     );
 }
