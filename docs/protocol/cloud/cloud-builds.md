@@ -1,6 +1,6 @@
 # Cloud Builds
 
-Status: Milestone 4 of the Bun package manager plan (`plans/bun-package-manager-support.md`) removes the `unsupported-lockfile` cause from the API contract and the app, and its Milestones 7 and 8 remove it from the runner.
+Status: Milestones 7 and 8 of the Bun package manager plan (`plans/bun-package-manager-support.md`) remove the `unsupported-lockfile` cause from the runner and the stored builds.
 
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a

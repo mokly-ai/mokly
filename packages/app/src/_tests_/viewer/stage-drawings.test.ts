@@ -105,7 +105,6 @@ const bodyDrawings = {
   "open-catalogue": { none: "product/viewer/standalone/build/published" },
   "open-newer": { none: "product/viewer/standalone/build/superseded" },
   upgrade: { none: "product/viewer/standalone/build/failed/plan" },
-  "publish-from-ci": { cause: "product/viewer/standalone/build/lockfile" },
   "try-again": {
     cause: "product/viewer/standalone/build/failed",
     none: "product/viewer/standalone/build/superseded/cancelled",

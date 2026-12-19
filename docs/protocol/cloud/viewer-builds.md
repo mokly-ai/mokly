@@ -1,7 +1,5 @@
 # Viewer Builds
 
-Status: Milestone 4 of the Bun package manager plan (`plans/bun-package-manager-support.md`) removes the `unsupported-lockfile` cause, its sentence, and its Publish from CI action from the app.
-
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card in the stage, references that have a build but no ready
 publication, builds in history and the switcher, and the Automatic builds
