@@ -38,7 +38,7 @@ interface RowContext {
 
 /**
  * The publication the stage shows is where the reader already is, so it takes
- * the signal-soft fill and carries no destination, and its state line already
+ * the neutral fill and carries no destination, and its state line already
  * says Current publication, so it carries no mark either.
  */
 function publicationRow(
