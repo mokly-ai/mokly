@@ -98,8 +98,9 @@ export function usePanelSheet(tab: PanelStripTab): FloatingPanelSheet {
 }
 
 /**
- * The dock: Catalogue, the tab that the right panel shows while an entry is
- * selected, and Fit while the canvas holds a section, also during a compare.
+ * The dock: Catalogue, the tab that the right panel shows while the view has
+ * a right panel, and Fit while the canvas holds a section, also during a
+ * compare. A view with no entry has a panel only while the host gives tabs.
  * It hides while a sheet is open. A host tab names itself by its glyph and
  * its label while the host gives it, and Browse shows in its place
  * otherwise.
@@ -110,10 +111,7 @@ function ShellDock() {
   const elements = useShellRoot()?.elements;
   const canvas = useShownCanvas()?.handle;
   const hidden = store.state.sheet !== undefined;
-  const shown =
-    store.state.route.view.kind === "target"
-      ? store.state.panelShown
-      : undefined;
+  const shown = store.state.panelShown;
   const host = hostTabOf(shown, useHostTabs());
   const hostTab = useMemo<CanvasDockHostTab | undefined>(
     () => host && { icon: host.icon, label: host.label },

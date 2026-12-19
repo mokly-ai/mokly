@@ -5,7 +5,7 @@ Status: A new selection can miss its scroll of the details to Selection: on a ph
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the
-canvas while an entry is selected. The
+canvas while an entry is selected, or with no entry while a host gives tabs. The
 [canvas stage](./mokly-shell-canvas-stage.md#canvas) owns its placement and
 its size, and the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
 owns its bottom sheet. Its head is a strip of text tabs: Browse, Inspect, and

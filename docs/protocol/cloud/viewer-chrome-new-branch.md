@@ -99,8 +99,8 @@ beside the branch selector and the New branch dialog that it opens.
   did not make, the viewer shows the new branch with the reader's screen,
   view, viewport, scheme, search and tags, and the Agent tab shows its first
   session. Reason: the reader asks for a change to the screen on the stage.
-  On a phone, once the new branch shows an entry, the right panel's sheet
-  opens on the Agent tab, so that the reader sees the session start. A start
-  onto a screen that the new catalogue lacks shows "Item not found", and a
-  start from the catalogue's home shows the new branch's home. Neither has a
-  right panel, so the Agent tab opens when the reader opens an entry.
+  On a phone, the right panel's sheet opens on the Agent tab, so that the
+  reader sees the session start. A start onto a screen that the new
+  catalogue lacks shows "Item not found", and a start from the catalogue's
+  home shows the new branch's home. Each has a right panel with the Agent tab
+  alone, so the Agent tab opens there at once.

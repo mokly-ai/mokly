@@ -306,8 +306,8 @@ to the right panel and the dock through the provider of `host_tab.tsx`, and
 the right panel places each tab's content; the standalone shell has
 no slots. `useHostProps` of `catalogue_boundary.tsx` keeps the first host tab
 of each `id` that no shell tab has, and `useLeftOutWarnings` of
-`host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel.tsx` renders
-the right panel with `@mokly/ui/floating-panel`, and `sheets.tsx` the compact
+`host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel_frame.tsx` renders
+the right panel with `@mokly/ui/floating-panel` for both panels of `right_panel.tsx`, and `sheets.tsx` the compact
 layout's dock with `@mokly/ui/canvas-dock`, and the catalogue's sheet state
 that both roots pass to their layout, and the views render the compact layout's entry bar
 with `@mokly/ui/entry-bar`. The standalone shell's root
@@ -518,7 +518,9 @@ it in its state while it stays mounted. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
 `right_panel.tsx`: Browse always, Inspect where the entry has something to
 inspect, Changes where the entry has it, and the host's tab last where an
-embedded host gives one, in that order. The Browse tab
+embedded host gives one, in that order. The home and missing-route views put
+`HostRightPanel` of `right_panel.tsx` there instead, which holds the host's
+tabs alone and renders nothing without them. The Browse tab
 of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
 without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
 shows the Layers tree of `workspace_layers.tsx` at its top and, under the
@@ -548,7 +550,7 @@ starts to apply or changes, and each time that tab becomes current, also
 from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
-`canvas_layout.ts` reads, while an entry shows.
+`canvas_layout.ts` reads, while the view has a right panel.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's

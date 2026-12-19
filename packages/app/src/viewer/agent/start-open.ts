@@ -29,11 +29,11 @@ export interface StartOpen {
 
 /**
  * The request to show the Agent tab after a start. The package mounts the
- * tab's content only in the right panel beside an entry, so the request waits
- * until the package gives its handle and the content mounts: a screen that
- * the new catalogue lacks, or the catalogue's home, keeps it until the reader
- * opens an entry. Then the host names the tab and the handle opens the right
- * panel's sheet on a phone, once. The request lives in the app, so it
+ * tab's content only while its right panel shows, beside an entry and also
+ * on the catalogue's home or a missing route, so the request waits until the
+ * package gives its handle and the content mounts. Then the host names the
+ * tab and the handle opens the right panel's sheet on a phone, once. The
+ * request lives in the app, so it
  * survives a remount of the viewer, and it belongs to the branch that the
  * start made: once the viewer shows another branch, the request is gone.
  */
@@ -83,8 +83,8 @@ export function useStartOpen(input: {
 
 /**
  * A host tab's content, which tells `onMounted` when it mounts and when it
- * unmounts. The package mounts that content only in the right panel beside
- * an entry, while the host gives the tab. It tells before paint, so the tab
+ * unmounts. The package mounts that content only in its right panel, while
+ * the host gives the tab. It tells before paint, so the tab
  * that a request names shows in the first frame of the right panel.
  */
 export function MountSignal({
