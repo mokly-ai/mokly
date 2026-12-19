@@ -23,7 +23,7 @@ import { indexFixture } from "./catalogue_reader_fixture.js";
 /** Disclosure identity introduced only by the folder that a publication adds. */
 export const folderKey = "folder:specs:extra";
 
-/** The same folder added under Product, which the shell default closes. */
+/** The same folder added under Product. */
 export const nestedFolderKey = "folder:specs:product/extra";
 
 /** Valid public index without the Extra folder. */
@@ -34,8 +34,8 @@ export function baseModel(): CatalogueReadModel {
 }
 
 /**
- * Publish a new screen in a new Extra folder: at the top level, which the
- * shell default opens, or under Product, which it closes.
+ * Publish a new screen in a new Extra folder, at the top level or under
+ * Product. The shell default closes both.
  */
 export function withAddedFolder(
   model: CatalogueReadModel,
