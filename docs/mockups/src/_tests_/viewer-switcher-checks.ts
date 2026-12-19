@@ -67,8 +67,8 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
   ).toHaveCount(1);
   await expect(
     rows.filter({ hasText: "Unable to publish" }).getByRole("link"),
-  ).toHaveCount(3);
-  await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(2);
+  ).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(3);
   const current = rows.filter({ hasText: publication.branch });
   await expect(current).toContainText("Publishing now");
   await expect(current).toContainText("Current");
@@ -90,7 +90,7 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
     "product/viewer/standalone/failed",
   );
   expect(await opens("alex/bun-migration")).toBe(
-    "product/viewer/standalone/build/lockfile",
+    "product/viewer/standalone/build/bun",
   );
   await expect(rows.filter({ hasText: "alex/onboarding-copy" })).toContainText(
     "Unable to publish",

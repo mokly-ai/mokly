@@ -60,7 +60,7 @@ test("the build details sit in their own folder beside Standalone", () => {
     ],
     [folder + "/superseded", [folder + "/superseded/cancelled"]],
     [folder + "/unreadable", []],
-    [folder + "/lockfile", []],
+    [folder + "/bun", []],
     [folder + "/refused", [folder + "/refused/cancel"]],
     [folder + "/cancel-busy", []],
     [folder + "/try-again-busy", []],
@@ -91,7 +91,7 @@ test("the build details sit in their own folder beside Standalone", () => {
   // A sibling screen filed as one of the running build's variants is refused.
   for (const sibling of [
     "/unreadable",
-    "/lockfile",
+    "/bun",
     "/refused",
     "/cancel-busy",
     "/try-again-busy",

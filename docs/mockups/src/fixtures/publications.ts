@@ -99,11 +99,12 @@ const defaultBranch = "main";
  * Every branch, with every state among them, in no particular order. A
  * drawing reads them in the API's order, as `listBranches` gives it. The branch Cal is
  * reading has a build running on a newer push, so its row reads Publishing
- * while opening it still resolves to its ready publication. Two branches with
- * nothing ready read Unable to publish: one whose newest attempt is a failed
- * publication, and Alex's Bun branch, whose newest build failed. Alex's
- * onboarding branch reads it too, because its newest publication failed, but
- * opening it still resolves to its earlier ready publication.
+ * while opening it still resolves to its ready publication. Alex's Bun branch
+ * has nothing ready and reads Publishing too, because its build installs now.
+ * One branch with nothing ready reads Unable to publish, because its newest
+ * attempt is a failed publication. Alex's onboarding branch reads it too,
+ * because its newest publication failed, but opening it still resolves to its
+ * earlier ready publication.
  */
 export const branches = [
   {
@@ -142,11 +143,11 @@ export const branches = [
   {
     id: "bun",
     name: "alex/bun-migration",
-    state: "failed",
-    detail: "Unable to publish",
+    state: "publishing",
+    detail: "Publishing now",
     sha: "4c19e7b",
     ready: false,
-    build: "lockfile",
+    build: "bun",
   },
   {
     id: "onboarding",

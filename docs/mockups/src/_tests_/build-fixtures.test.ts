@@ -25,7 +25,7 @@ test("the build output is the runner's argv and real tool output, with no creden
       if (entry.stream !== "system") continue;
       assert.match(
         entry.text,
-        /^(\$ (git|npm ci|test -x|\/workspace\/repo\/node_modules\/\.bin\/mokly) |exit \d+$|stopped at the time limit$)/,
+        /^(\$ (git|npm ci|bun install|test -x|\/workspace\/repo\/node_modules\/\.bin\/mokly) |exit \d+$|stopped at the time limit$)/,
         name + ": " + entry.text,
       );
       assert.doesNotMatch(entry.text, /\bnpx\b/, name);
@@ -75,8 +75,8 @@ test("each publish prints its private build directory before anything else", () 
     );
 });
 
-test("a Bun lockfile ends the build at the lockfile search, before any install", () => {
-  const build = builds.lockfile;
+test("a Bun lockfile installs with Bun after the lockfile search", () => {
+  const build = builds.bun;
   const output = build.output.map((entry) =>
     "elided" in entry ? ["elided", ""] : [entry.stream, entry.text],
   );
@@ -96,15 +96,15 @@ test("a Bun lockfile ends the build at the lockfile search, before any install",
   const candidates = output[search][1].split(" ");
   for (const lockfile of ["bun.lock", "bun.lockb", "package-lock.json"])
     assert.ok(candidates.includes(lockfile), lockfile);
-  // The search prints the one lockfile it found and exits; no install runs.
+  // The search prints the one lockfile it found, and Bun installs from it
+  // without changing it. The install still runs, so it has no result line.
   assert.deepEqual(output.slice(search + 1), [
     ["stdout", "bun.lock"],
     ["system", "exit 0"],
+    ["system", "$ bun install --frozen-lockfile"],
+    ["stderr", "bun install v1.4.4 (8c1e5f2a)"],
   ]);
-  assert.deepEqual(
-    [build.state, build.step, build.cause],
-    ["failed", "install", "unsupported-lockfile"],
-  );
+  assert.deepEqual([build.state, build.step], ["running", "install"]);
 });
 
 test("a build's head is the same build wherever a row or a publication shows it", () => {
@@ -117,12 +117,11 @@ test("a build's head is the same build wherever a row or a publication shows it"
   );
   assert.equal(pullRequests[1].sha, shortSha(builds.pullRequest));
   // A row that takes its state from a build names that build's reference and
-  // shows its head: the running builds, and the failed build that the
-  // switcher's failed row opens.
+  // shows its head: the running builds.
   const rows = [...branches, ...pullRequests];
   assert.deepEqual(
     rows.flatMap((row) => ("build" in row ? [row.build] : [])),
-    ["running", "lockfile", "pullRequest"],
+    ["running", "bun", "pullRequest"],
   );
   for (const row of rows) {
     if (!("build" in row)) continue;

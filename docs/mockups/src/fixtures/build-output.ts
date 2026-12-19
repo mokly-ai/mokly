@@ -4,8 +4,8 @@ import { sample } from "./product";
  * What the fixture builds wrote, as the build card shows the build log once
  * redrawn lines fold: the runner's own `system` lines around every process,
  * and each process's own `stdout` and `stderr`. Commands follow the runner
- * contract's argv exactly, and the output is what git and npm print in CI
- * mode. `build-publish-output.ts` writes the publish step. A line that a
+ * contract's argv exactly, and the output is what git, npm and Bun print in
+ * CI mode. `build-publish-output.ts` writes the publish step. A line that a
  * process redraws in place, such as a step of git's fetch progress, shows
  * once, with its newest text. No line holds a credential: the runner removes
  * both token values before a chunk is stored, and nothing below prints one.
@@ -180,11 +180,18 @@ function lockfile(tracked = "package-lock.json"): OutputLine[] {
 }
 
 /**
- * A repository whose only tracked lockfile is Bun's: the search finds it, and
- * the build ends there, before any install command runs.
+ * A repository whose lockfile is Bun's, installing now: Bun prints its
+ * version first, and nothing more until the install ends.
  */
-export function unsupportedLockfileOutput(): OutputLine[] {
-  return lockfile("bun.lock");
+export function bunInstallOutput(): OutputLine[] {
+  return [
+    ...lockfile("bun.lock"),
+    ...run(
+      "bun install --frozen-lockfile",
+      [stderr("bun install v1.4.4 (8c1e5f2a)")],
+      null,
+    ),
+  ];
 }
 
 /** An install that finished, or one still running. */
