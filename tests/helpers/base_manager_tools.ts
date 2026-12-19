@@ -61,6 +61,58 @@ export function cli(manager: Manager) {
   return path.join(directory(manager), manager.cli);
 }
 
+/**
+ * The Bun of the Bun base tests: the executable that the first `bun` on an
+ * absolute PATH entry starts. Every host of the Viewer suite sets it up at the
+ * version that `.bun-version` pins. That `bun` can be a link or a shim, such
+ * as a Scoop or mise shim, so Bun names its own executable. An npm global
+ * install on Windows keeps it beside its `bun.cmd` launcher.
+ */
+export async function bunProgram(originalPath = process.env.PATH ?? "") {
+  const names =
+    process.platform === "win32"
+      ? ["bun.exe", "node_modules/bun/bin/bun.exe"]
+      : ["bun"];
+  for (const folder of originalPath.split(path.delimiter)) {
+    if (!path.isAbsolute(folder)) continue;
+    for (const name of names) {
+      const file = path.join(folder, name);
+      const stat = await fs.stat(file).catch(() => undefined);
+      if (!stat?.isFile()) continue;
+      const { stdout } = await execute(file, [
+        "-e",
+        "process.stdout.write(process.execPath)",
+      ]);
+      return stdout;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A PATH whose first `bun` starts `bun`. On Windows, a `bun.cmd` launcher
+ * starts the `node_modules/bun/bin/bun.exe` beside it, as in an npm global
+ * install. That `bin` folder is a junction to the folder of `bun`, so `bun`
+ * must be named `bun.exe`, as every Windows Bun is.
+ */
+export async function bunPath(
+  root: string,
+  bun: string,
+  originalPath = process.env.PATH ?? "",
+) {
+  const bin = path.join(path.dirname(root), "bun-bin");
+  await fs.mkdir(bin, { recursive: true });
+  if (process.platform === "win32") {
+    await write(bin, "bun.cmd", "@echo off\n");
+    const target = path.join(bin, "node_modules/bun/bin");
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.symlink(path.dirname(bun), target, "junction");
+  } else {
+    await fs.symlink(bun, path.join(bin, "bun"));
+  }
+  return [bin, originalPath].join(path.delimiter);
+}
+
 export async function installFixture(
   root: string,
   manager: Manager,

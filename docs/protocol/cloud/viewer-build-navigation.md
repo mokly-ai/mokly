@@ -75,8 +75,9 @@ state is Unable to publish opens its failed attempt instead: a failed
 publication opens its own details. A row whose newest build failed opens that
 build's address, including on a closed pull request, a fork pull request or a
 plan-refused project, where the reference's own stage shows another card. In
-the switcher drawing, Alex's `alex/bun-migration` row opens its failed build's
-drawing, `product/viewer/standalone/build/lockfile`. An agent branch's row
+the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
+reads Publishing now and opens its running build's drawing,
+`product/viewer/standalone/build/bun`. An agent branch's row
 follows [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
 instead.
 

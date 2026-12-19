@@ -168,7 +168,7 @@ function SwitcherPage({
               label="Branches"
               refs={listedBranches}
               destination="product/viewer/standalone"
-              building="product/viewer/standalone/publish/publishing"
+              building="product/viewer/standalone/build/bun"
               unpublished="product/viewer/standalone/publish"
               agent="product/viewer/standalone/agent"
               current={publication.branch}

@@ -29,6 +29,8 @@ percent-encoding = "2.3.2"
 dunce = "1.0.5"
 getrandom = "0.4.3"
 arc-swap = "1.9.5"
+jsonc-parser = { version = "0.34.0", default-features = false }
+toml = { version = "1.2.3", default-features = false, features = ["parse"] }
 
 [features]
 mock = ["dep:unimock"]
