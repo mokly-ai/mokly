@@ -99,6 +99,7 @@ test("a UUID permalink keeps viewer selection while replacing its prefix", () =>
     canAdmin: true,
     publishingAllowed: true,
     automaticBuilds: false,
+    branchBuilds: false,
     repositoryConnected: false,
     buildsAvailable: false,
     canRequestBuilds: false,

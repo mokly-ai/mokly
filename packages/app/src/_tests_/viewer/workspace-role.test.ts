@@ -61,6 +61,7 @@ const refused: Project = {
   canAdmin: true,
   publishingAllowed: false,
   automaticBuilds: false,
+  branchBuilds: false,
   repositoryConnected: true,
   buildsAvailable: true,
   canRequestBuilds: true,

@@ -52,6 +52,7 @@ const project: Project = {
   canAdmin: false,
   publishingAllowed: true,
   automaticBuilds: false,
+  branchBuilds: false,
   buildsAvailable: false,
   canRequestBuilds: false,
   canStartAgents: true,

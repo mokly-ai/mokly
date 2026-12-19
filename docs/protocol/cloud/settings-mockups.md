@@ -45,9 +45,11 @@ workspace whose private project takes no new publication, and
 asks an owner. `product/settings/workspace/slug` and `product/settings/project/slug` own the
 two address edits. The Billing pane's situations, including delayed
 confirmation, are listed in [Product mockups](./product-mockups-settings.md#settings).
-The project pane draws the Automatic builds switch beneath the project's facts,
-and its variant `product/settings/project/no-builds` draws a project that
-cannot build, where one sentence replaces the switch.
+The project pane draws the Automatic builds switch beneath the project's facts
+and the Branch builds switch beneath it. Its variant
+`product/settings/project/no-builds` draws a project that cannot build, where
+one sentence replaces both switches, and `product/settings/project/builds-off`
+draws Branch builds disabled while Automatic builds is off.
 Every pane is registered once, desktop and mobile views share the component,
 the page beneath stays inert, a pane opens one overlay at a time — its row
 menu or one confirmation modal — and no overlay opens a layer of its own, and

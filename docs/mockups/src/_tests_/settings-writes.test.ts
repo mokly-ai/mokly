@@ -4,7 +4,7 @@
  * keeps its place with its working word and the busy spinner, it stays
  * focusable while it refuses a second press, a screen reader hears the
  * operation, and the pane inserts nothing. A switch has no working word, so
- * the Automatic builds switch shows "Saving…" in its own row.
+ * each build switch shows "Saving…" in its own row.
  */
 
 import assert from "node:assert/strict";
@@ -20,6 +20,7 @@ import {
   elements,
   label,
 } from "./design-site-test-helpers";
+import type { Element } from "./design-site-test-helpers";
 import {
   actions,
   busyActions,
@@ -150,14 +151,21 @@ test("the visibility modal names each write on its pressed control alone", () =>
     }
 });
 
-/** The Automatic builds setting's own row, switch and line. */
-function setting(page: DrawnPage): {
+/** One build setting's own row, switch and line: Automatic builds first. */
+type Setting = {
   row: string;
   switch: [string | undefined, string | undefined];
   parts: (string | undefined)[];
-} {
-  const [found] = byClass(page.main, "fo-setting");
-  assert.ok(found, "no Automatic builds setting");
+};
+
+/** Each build setting of the pane, in order: Automatic, then Branch builds. */
+function settingsOf(page: DrawnPage): Setting[] {
+  const found = byClass(page.main, "fo-setting");
+  assert.equal(found.length, 2, "two build settings");
+  return found.map(setting);
+}
+
+function setting(found: Element): Setting {
   const [row] = byClass(found, "toggle-layout");
   const [control] = elements(
     found,
@@ -176,49 +184,89 @@ function setting(page: DrawnPage): {
   };
 }
 
-test("the Automatic builds switch says Saving… in its own row and holds still", () => {
+/** A build setting at rest, enabled. */
+function resting(row: string, checked: boolean): Setting {
+  return {
+    row,
+    switch: [String(checked), undefined],
+    parts: ["toggle-layout", "fo-copy"],
+  };
+}
+
+/** A build setting drawn disabled, at rest or saving. */
+function held(row: string, checked: boolean): Setting {
+  return {
+    row,
+    switch: [String(checked), "true"],
+    parts: ["toggle-layout", "fo-copy"],
+  };
+}
+
+test("each build switch says Saving… in its own row and holds still", () => {
   for (const viewport of viewports) {
-    const where = "product/settings/project/builds-saving " + viewport;
-    const resting = drawnPage(settings + "project", viewport);
-    const running = drawnPage(settings + "project/builds-saving", viewport);
+    const rest = drawnPage(settings + "project", viewport);
     assert.deepEqual(
-      setting(resting),
+      settingsOf(rest),
+      [resting("Automatic builds", true), resting("Branch builds", false)],
+      viewport,
+    );
+    const cases = [
       {
-        row: "Automatic builds",
-        switch: ["true", undefined],
-        parts: ["toggle-layout", "fo-copy"],
+        path: "project/builds-saving",
+        // Automatic builds turns off; Branch builds waits until it is stored.
+        drawn: [
+          held("Automatic buildsSaving…", false),
+          held("Branch builds", false),
+        ],
+        heard: "Saving automatic builds…",
       },
-      where,
-    );
-    // The switch shows the value asked for, disabled, and its row says the
-    // working word beside its label; the setting inserts nothing else.
-    assert.deepEqual(
-      setting(running),
       {
-        row: "Automatic buildsSaving…",
-        switch: ["false", "true"],
-        parts: ["toggle-layout", "fo-copy"],
+        path: "project/builds-saving/branch",
+        // Branch builds turns on; Automatic builds stays live.
+        drawn: [
+          resting("Automatic builds", true),
+          held("Branch buildsSaving…", true),
+        ],
+        heard: "Saving branch builds…",
       },
-      where,
-    );
-    assert.deepEqual(
-      pendingLabels(running),
-      [["Saving automatic builds…", "screen-reader-only"]],
-      where,
-    );
-    // The pane's own controls are those at rest: the switch writes alone.
-    assert.deepEqual(actions(running), actions(resting), where);
-    assert.deepEqual(busyActions(running), [], where);
-    assertNothingInserted(running, where);
+    ];
+    for (const { path, drawn, heard } of cases) {
+      const where = settings + path + " " + viewport;
+      const running = drawnPage(settings + path, viewport);
+      // The switch shows the value asked for, disabled, and its row says the
+      // working word beside its label; the setting inserts nothing else.
+      assert.deepEqual(settingsOf(running), drawn, where);
+      assert.deepEqual(
+        pendingLabels(running),
+        [[heard, "screen-reader-only"]],
+        where,
+      );
+      // The pane's own controls are those at rest: the switch writes alone.
+      assert.deepEqual(actions(running), actions(rest), where);
+      assert.deepEqual(busyActions(running), [], where);
+      assertNothingInserted(running, where);
+    }
   }
 });
 
-test("the Project pane's Save keeps its two other writes live", () => {
+test("Branch builds waits disabled while Automatic builds is off", () => {
+  for (const viewport of viewports) {
+    const off = drawnPage(settings + "project/builds-off", viewport);
+    assert.deepEqual(
+      settingsOf(off),
+      [resting("Automatic builds", false), held("Branch builds", false)],
+      viewport,
+    );
+    assert.deepEqual(pendingLabels(off), [], viewport);
+  }
+});
+
+test("the Project pane's Save keeps its three other writes live", () => {
   for (const viewport of viewports) {
     const where = "product/settings/project/loading " + viewport;
     const running = drawnPage(settings + "project/loading", viewport);
     // Each write keeps its own control while Save runs: Make public still asks
-    // its question, and the Automatic builds switch still writes on its own.
+    // its question, and each build switch still writes on its own.
     assert.deepEqual(busyActions(running), ["Saving…"], where);
     assert.deepEqual(
       links(running, "Make public").map(destination),
@@ -226,12 +274,8 @@ test("the Project pane's Save keeps its two other writes live", () => {
       where,
     );
     assert.deepEqual(
-      setting(running),
-      {
-        row: "Automatic builds",
-        switch: ["true", undefined],
-        parts: ["toggle-layout", "fo-copy"],
-      },
+      settingsOf(running),
+      [resting("Automatic builds", true), resting("Branch builds", false)],
       where,
     );
   }

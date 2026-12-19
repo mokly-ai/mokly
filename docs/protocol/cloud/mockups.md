@@ -187,7 +187,7 @@ variants.
 `design/textarea` draws the composer of the agents panel.
 `design/comment-thread` is registered with its saved variants and has no
 owning screen until the review phase; `design/switch` draws the project pane's
-Automatic builds setting.
+Automatic builds and Branch builds settings.
 `design/review-illustration` is Design-only material with five saved variants
 and no screen consumer; StatusDot and Skeleton keep their Design variants. The
 illustration uses paper and contains fictional design material with an

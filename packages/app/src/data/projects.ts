@@ -11,7 +11,7 @@ import type {
   Project,
   ProjectGrant,
   ProjectSlugLookup,
-  Visibility,
+  UpdateProject,
 } from "../api/types";
 
 import { followPages } from "./publications";
@@ -102,19 +102,13 @@ export function getProjectBySlug(
 }
 
 /**
- * Save a project's name, visibility and approval policy. `automaticBuilds` is
- * sent only by the control that changes it; absent, the API keeps the setting.
+ * Save a project's name, visibility and approval policy. `automaticBuilds` and
+ * `branchBuilds` are each sent only by the control that changes it; absent, the
+ * API keeps the setting.
  */
 export function updateProject(
   projectId: string,
-  input: {
-    name: string;
-    slug: string;
-    visibility: Visibility;
-    requireApproval: boolean;
-    version: number;
-    automaticBuilds?: boolean;
-  },
+  input: UpdateProject,
 ): Promise<Project> {
   return expectBody((id) =>
     api.PATCH("/v1/projects/{projectId}", {
