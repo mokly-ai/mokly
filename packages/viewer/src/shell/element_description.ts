@@ -1,15 +1,13 @@
 /**
- * The parts of an element description that a frame's layers and boxes give,
+ * The parts of an element description that a frame's layers give,
  * under the
  * [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference):
- * the owner region with its copy, the path from the owner's top elements, the
- * layer's details, and the place in the owner box. One table, which one pass
- * over a list of the frame's layers fills, gives each element's index among
- * its siblings, its path length, and the top elements of each owner, so
- * neither a path nor a walk down a path scans the layers.
+ * the owner region with its copy, the path from the owner's top elements,
+ * and the layer's details. One pass over the layers fills a table with each
+ * layer's sibling index, its path length, and the top elements of each
+ * owner. The table lets the viewer build and follow a path directly.
  */
 
-import type { Box } from "@mokly/frame";
 import type { ComponentRangeRecord, ComponentRangeTarget } from "@mokly/model";
 
 import type { ElementOwner, ElementRef } from "../host/types.js";
@@ -21,6 +19,42 @@ export type LayerDescription = Pick<
   ElementRef,
   "owner" | "path" | "tag" | "id" | "className" | "text"
 >;
+
+/**
+ * A copy of a host's description with only the fields that the contract
+ * names, the owner's included, so that a field that a host keeps in a
+ * stored description changes no result. A value of another type stays as
+ * it is, and the matcher finds no element for it. A description that is
+ * not an object, such as null, gives a copy without values, which names no
+ * frame.
+ */
+export function namedDescription(reference: ElementRef): ElementRef {
+  // A stored description can hold any value, so each read accepts null.
+  // `satisfies` fails to compile when the type gains a field that this copy
+  // does not name.
+  const named = {
+    screenPath: reference?.screenPath,
+    stepIndex: reference?.stepIndex,
+    viewport: reference?.viewport,
+    colorScheme: reference?.colorScheme,
+    owner: namedOwner(reference?.owner),
+    path: reference?.path,
+    tag: reference?.tag,
+    id: reference?.id,
+    className: reference?.className,
+    text: reference?.text,
+  } satisfies Record<keyof ElementRef, unknown>;
+  const { stepIndex, ...always } = named;
+  return stepIndex === undefined ? always : { ...always, stepIndex };
+}
+
+function namedOwner(owner: ElementOwner | null): ElementOwner | null {
+  // A stored owner can hold any value.
+  if (typeof owner !== "object" || owner === null) return owner;
+  return owner.kind === "root"
+    ? { kind: "root" }
+    : { kind: owner.kind, key: owner.key, copy: owner.copy };
+}
 
 /** Where each layer stands among its siblings and in its owner region. */
 export interface ElementPlaces {
@@ -82,9 +116,8 @@ export function elementPlaces(layers: FrameLayers): ElementPlaces {
 }
 
 /**
- * The path of the layer at `position`: the index of its top element among
- * its owner's top elements, then the index of each next element among the
- * layers with the element before it as parent, down to the layer.
+ * The path down to a layer. It starts with the index among the owner's top
+ * elements. Each step gives the index of the next child.
  */
 function elementPath(
   layers: FrameLayers,
@@ -184,36 +217,4 @@ export function describeLayer(
     className: layer.className,
     text: layer.text,
   };
-}
-
-/** The session ids of the top elements of the owner of a listed element. */
-export function ownerTops(
-  layers: FrameLayers,
-  element: number,
-): readonly number[] {
-  const position = layers.positions.get(element);
-  if (position === undefined) return [];
-  const tops = elementPlaces(layers).tops.get(layers.owners[position]!) ?? [];
-  return tops.map((top) => layers.layers[top]!.element);
-}
-
-/**
- * An element's place in its owner box: the top-left corner of its first box
- * less the top-left corner of the smallest rectangle that holds the boxes of
- * its owner's top elements, or null when the element or the owner renders no
- * box.
- */
-export function placeInOwner(
-  boxes: readonly Box[],
-  ownerBoxes: readonly Box[],
-): { x: number; y: number } | null {
-  const first = boxes[0];
-  if (!first || !ownerBoxes.length) return null;
-  let left = Infinity;
-  let top = Infinity;
-  for (const box of ownerBoxes) {
-    left = Math.min(left, box.x);
-    top = Math.min(top, box.y);
-  }
-  return { x: first.x - left, y: first.y - top };
 }
