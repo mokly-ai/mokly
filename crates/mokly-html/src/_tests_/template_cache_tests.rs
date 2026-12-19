@@ -82,7 +82,7 @@ props: { member: { name: Example } }
     assert!(serialize::html(&first.tree).contains("<p>Ada</p>"));
     assert!(serialize::html(&second.tree).contains("<p>Lin</p>"));
     let reparsed = Cell::new(false);
-    parse_cache::shared().get_or_parse(key, &|| {
+    parse_cache::shared().register(key).wait(&|| {
         reparsed.set(true);
         ParsedBody {
             outcome: Ok(Vec::new()),

@@ -34,18 +34,35 @@ impl OutputSpan {
         self.kind == SpanKind::Raw
     }
 
-    pub(crate) fn from_minijinja(span: &minijinja::OutputSpan, map: &SourceMap) -> Self {
-        let (kind, source) = match span.kind() {
-            OutputSpanKind::Raw => (SpanKind::Raw, map.range(span.source_range())),
-            _ => (
-                SpanKind::Expression,
-                map.expression_range(span.source_range()),
-            ),
-        };
-        Self {
-            output: span.output_range(),
-            source,
-            kind,
+    pub(crate) fn append_minijinja(
+        spans: &mut Vec<Self>,
+        span: &minijinja::OutputSpan,
+        map: &SourceMap,
+    ) {
+        let output = span.output_range();
+        let source = span.source_range();
+        if span.kind() == OutputSpanKind::Raw {
+            spans.extend(
+                map.raw_pieces(source.clone())
+                    .map(|(lowered, authored, copied)| {
+                        let start = output.start + lowered.start - source.start;
+                        Self {
+                            output: start..start + lowered.len(),
+                            source: authored,
+                            kind: if copied {
+                                SpanKind::Raw
+                            } else {
+                                SpanKind::Expression
+                            },
+                        }
+                    }),
+            );
+        } else {
+            spans.push(Self {
+                output,
+                source: map.expression_range(source),
+                kind: SpanKind::Expression,
+            });
         }
     }
 }

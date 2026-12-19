@@ -238,8 +238,8 @@ In a chunk that does not align with its source bytes, such as a character
 reference, each decoded byte maps to the first source byte of the chunk. The
 token's own `span` stays html5gum's compatibility span, and token checks
 use it. Template analysis maps expressions to the opening tag in the authored
-body. Syntax and prop diagnostics in a saved slot map to the template tag or
-attribute inside the authored YAML string.
+body. Diagnostics in a saved slot use the line and column inside the authored
+YAML string.
 Composition owns literal attribute coercion, rendered document safety, assets,
 and anchors. `SourcePolicy` classifies root matches, reserved basenames, and
 inventoried inputs in that precedence order, including physical aliases.
@@ -399,6 +399,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   bodies and saved slots. [`src/templates.rs`](./src/templates.rs) checks
   their markup and [`src/template_props.rs`](./src/template_props.rs) checks
   the prop reads in their template analysis.
+- [`src/props.rs`](./src/props.rs) checks prop declarations and exposes
+  `RegisteredElement::is_control_attribute` for composition.
 - [`src/template_render.rs`](./src/template_render.rs) renders compiled bodies
   and saved slots. `Template::parse_key` and `PreparedCatalogue::saved_slot_parse_key`
   identify the rendered markup and the authored source that locates it.

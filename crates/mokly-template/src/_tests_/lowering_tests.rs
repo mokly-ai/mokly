@@ -33,6 +33,19 @@ fn blanks_only_delimiters_and_template_code_and_keeps_raw_bytes_and_line_endings
 }
 
 #[test]
+fn tag_content_preserves_whitespace_markers_and_line_endings() {
+    let source = "{% set word = 'X' %}A \r\n{{- word -}}\n  {%- if true -%} B {%- endif %}\r\n";
+    let mut engine = Engine::new();
+    engine
+        .compile("body", source, &PropSchema::default())
+        .unwrap();
+    assert_eq!(
+        engine.render("body", &Props::new()).unwrap().text,
+        "AXB\r\n"
+    );
+}
+
+#[test]
 fn reads_declared_hyphenated_names_and_preserves_regular_subtraction() {
     let schema: PropSchema = from_value(json!({ "properties": {
         "a-b": {"properties": {"c-d": {}}}, "end-": {}
@@ -50,6 +63,26 @@ fn reads_declared_hyphenated_names_and_preserves_regular_subtraction() {
         )
         .unwrap();
     assert_eq!(engine.render("body", &props).unwrap().text, "yes|9|end|6|4");
+}
+
+#[test]
+fn prints_declared_keyword_props_and_keeps_undeclared_literals() {
+    for name in ["none", "True", "not"] {
+        let schema = from_value(json!({"properties": {name: {"type": "string"}}})).unwrap();
+        let props = from_value(json!({name: "Ready"})).unwrap();
+        let source = format!("{{{{ {name} }}}}|{{{{ true }}}}");
+        let mut engine = Engine::new();
+        let actual = engine
+            .compile("body", &source, &schema)
+            .map(|analysis| analysis.read_props.iter().cloned().collect::<Vec<_>>())
+            .and_then(|reads| Ok((engine.render("body", &props)?.text, reads)))
+            .map_err(|error| error.to_string());
+        assert_eq!(
+            actual,
+            Ok(("Ready|true".into(), vec![name.into()])),
+            "{name}"
+        );
+    }
 }
 
 #[test]
@@ -71,6 +104,42 @@ fn writes_or_omits_whole_attributes_and_keeps_other_template_forms() {
             "class='on-false' note=\"}}\" with=\"true false\">"
         )
     );
+}
+
+#[test]
+fn mixed_value_quotes_preserve_the_authored_offsets_of_following_markup() {
+    let mut engine = Engine::new();
+    let props = from_value(json!({"label": "A B"})).unwrap();
+    for source in [
+        "<p title=Task-{# note #}{{label}}></p><b>Next</b>",
+        "<p title=  {{- 'Task-' }}{{label}}></p><b>Next</b>",
+    ] {
+        engine
+            .compile("body", source, &PropSchema::default())
+            .unwrap();
+        let rendered = engine.render("body", &props).unwrap();
+        assert_eq!(rendered.text, "<p title=\"Task-A B\"></p><b>Next</b>");
+        assert_eq!(
+            rendered.source_offset(rendered.text.find("<b>").unwrap()),
+            source.find("<b>")
+        );
+    }
+}
+
+#[test]
+fn mixed_values_that_cross_a_block_boundary_keep_their_authored_quotes() {
+    let mut engine = Engine::new();
+    let schema = PropSchema::default();
+    for source in [
+        "<p title=Task-{{ 'A' }}{% if true %} class=x{% endif %}></p>",
+        "<p {% if true %}title=Task-{{ 'A' }}{% endif %} class=x></p>",
+    ] {
+        engine.compile("body", source, &schema).unwrap();
+        assert_eq!(
+            engine.render("body", &Props::new()).unwrap().text,
+            "<p title=Task-A class=x></p>"
+        );
+    }
 }
 
 #[test]

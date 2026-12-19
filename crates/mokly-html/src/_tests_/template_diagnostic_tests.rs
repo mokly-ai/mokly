@@ -126,7 +126,7 @@ fn a_render_failure_after_lowering_names_the_authored_expression() {
 }
 
 #[test]
-fn a_line_only_render_failure_names_the_first_tag_on_the_lowered_line() {
+fn a_line_only_render_failure_names_the_authored_opener() {
     let nested = format!(
         "---\r\ntitle: Home\r\n---\r\n<p hidden\r\n  = '{{{{ true }}}}'>Intro</p>\r\n{}é {{% with n = 1 %}}{{{{ true }}}}\r\n{}",
         "  {% with n = 1 %}\r\n".repeat(127),
@@ -134,8 +134,8 @@ fn a_line_only_render_failure_names_the_first_tag_on_the_lowered_line() {
     );
     let no_tag = "---\ntitle: Home\n---\n<p>Intro</p>\n  {{ range(\n    1, 5, 0) }}\n  {{ true }}";
     for (source, lowered_line, authored_line, column, detail) in [
-        (nested.as_str(), 129, 133, 3, "recursion limit exceeded"),
-        (no_tag, 3, 4, 1, "cannot create range with step of 0"),
+        (nested.as_str(), 258, 133, 3, "recursion limit exceeded"),
+        (no_tag, 4, 5, 3, "cannot create range with step of 0"),
     ] {
         let catalogue = prepare(&[("home.screen.html", source)]);
         let template = &catalogue.templates["home"];
@@ -154,6 +154,36 @@ fn a_line_only_render_failure_names_the_first_tag_on_the_lowered_line() {
             ("specs/home.screen.html", authored_line, column),
         );
     }
+}
+
+#[test]
+fn a_multiline_failure_names_its_tag_when_the_next_tag_starts_on_the_same_line() {
+    let catalogue = prepare(&[(
+        "home.screen.html",
+        "---\ntitle: Home\n---\n<p>Intro</p>\n  {{ range(\n    1, 5, 0) }} {{ true }}",
+    )]);
+    assert_diagnostic(
+        &compose(&catalogue, "home").unwrap_err(),
+        Code::HtmlTemplate,
+        "cannot create range with step of 0",
+        ("specs/home.screen.html", 5, 3),
+    );
+}
+
+#[test]
+fn an_undefined_value_reports_its_expression_without_lowered_line_numbers() {
+    let catalogue = prepare(&[(
+        "home.screen.html",
+        "---\ntitle: Home\n---\n{% set missing = {}.part %}\n<p>{{ missing }}</p>",
+    )]);
+    let error = compose(&catalogue, "home").unwrap_err();
+    assert_diagnostic(
+        &error,
+        Code::HtmlTemplate,
+        "is undefined",
+        ("specs/home.screen.html", 5, 4),
+    );
+    assert!(!error.to_string().contains("from line"), "{error}");
 }
 
 #[test]

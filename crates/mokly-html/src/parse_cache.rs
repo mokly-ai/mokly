@@ -11,16 +11,20 @@ const MAX_BYTES: usize = 32 * 1024 * 1024;
 
 type Key = [u8; 32];
 
+/// Shares parsed bodies and work in progress across composition requests.
 pub(crate) trait ParseCache: Send + Sync {
-    fn get_or_parse(&self, key: Key, parse: &dyn Fn() -> ParsedBody) -> Arc<ParsedBody>;
+    /// Look up a body and register as a user of its pending parse on a miss.
+    fn register(&self, key: Key) -> ParseRequest<'_>;
 }
 
+/// The process-wide cache for parsed bodies.
 pub(crate) fn shared() -> &'static dyn ParseCache {
     static CACHE: LazyLock<MemoryParseCache> = LazyLock::new(|| MemoryParseCache::new(MAX_BYTES));
     &*CACHE
 }
 
-struct MemoryParseCache {
+/// A byte-bounded store for parsed bodies and their pending parses.
+pub(crate) struct MemoryParseCache {
     bound: usize,
     state: Mutex<State>,
 }
@@ -50,19 +54,46 @@ impl MemoryParseCache {
 }
 
 impl ParseCache for MemoryParseCache {
-    fn get_or_parse(&self, key: Key, parse: &dyn Fn() -> ParsedBody) -> Arc<ParsedBody> {
-        let pending = {
-            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(parsed) = state.get(key) {
-                return parsed;
-            }
-            Arc::clone(state.pending.entry(key).or_default())
+    fn register(&self, key: Key) -> ParseRequest<'_> {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(parsed) = state.get(key) {
+            return ParseRequest::Cached(parsed);
+        }
+        ParseRequest::Pending {
+            cache: self,
+            key,
+            cell: Arc::clone(state.pending.entry(key).or_default()),
+        }
+    }
+}
+
+/// A registered lookup that can finish outside the cache state lock.
+pub(crate) enum ParseRequest<'a> {
+    /// The body was already parsed when this request registered.
+    Cached(Arc<ParsedBody>),
+    /// The body remains to be parsed or is being parsed by another request.
+    Pending {
+        /// The cache that stores the completed parse.
+        cache: &'a MemoryParseCache,
+        /// The key that identifies the requested body.
+        key: Key,
+        /// The cell that keeps the result for registered requests.
+        cell: Arc<OnceLock<Arc<ParsedBody>>>,
+    },
+}
+
+impl ParseRequest<'_> {
+    /// Return the cached body or share the result of the pending parse.
+    pub(crate) fn wait(self, parse: &dyn Fn() -> ParsedBody) -> Arc<ParsedBody> {
+        let (cache, key, cell) = match self {
+            Self::Cached(parsed) => return parsed,
+            Self::Pending { cache, key, cell } => (cache, key, cell),
         };
-        let parsed = pending.get_or_init(|| {
+        let parsed = cell.get_or_init(|| {
             let parsed = Arc::new(parse());
             let bytes = parse_capacity::retained(&parsed);
-            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-            state.insert(key, Arc::clone(&parsed), bytes, self.bound);
+            let mut state = cache.state.lock().unwrap_or_else(PoisonError::into_inner);
+            state.insert(key, Arc::clone(&parsed), bytes, cache.bound);
             state.pending.remove(&key);
             parsed
         });

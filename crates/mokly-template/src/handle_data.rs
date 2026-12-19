@@ -55,6 +55,7 @@ fn object(state: &State<'_, '_>, value: &Value, depth: usize) -> Result<Props, E
     for key in value.try_iter()?.checked() {
         let key = key?;
         let item = value.get_item(&key)?;
+        // A map built in a template can explicitly store an absent value.
         if !is_absent(&item) {
             props.insert(copy_string(state, &key)?, convert(state, &item, depth + 1)?);
         }

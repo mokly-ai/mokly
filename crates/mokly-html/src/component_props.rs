@@ -13,6 +13,10 @@ use crate::props::{camel_case, coerce};
 use crate::tree::Element;
 use crate::{attribute_handles, callback_page};
 
+#[cfg(test)]
+#[path = "_tests_/component_prop_paths_tests.rs"]
+mod component_prop_paths_tests;
+
 pub(crate) fn invocation(
     element: &Element,
     component: &RegisteredElement,
@@ -20,6 +24,9 @@ pub(crate) fn invocation(
 ) -> Result<Props> {
     let mut props = Props::new();
     for attribute in &element.attributes {
+        if RegisteredElement::is_control_attribute(&attribute.name) {
+            continue;
+        }
         let handles = context.handles.as_deref();
         let handle = attribute_handles::resolve(handles, &attribute.value);
         if matches!(handle, Some(HandleValue::OmitAttribute)) {

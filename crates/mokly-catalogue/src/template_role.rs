@@ -64,31 +64,27 @@ impl<'a> TemplateRole<'a> {
         matches!(self, Self::EntryBody { .. })
     }
 
-    /// Resolve an issue location for this fragment.
-    pub(crate) fn location(self, template: &Template, offset: usize) -> SourceLocation {
+    /// Locate a discovery diagnostic in the authored HTML body or YAML string.
+    pub(crate) fn compile_location(self, template: &Template, offset: usize) -> SourceLocation {
         match self {
             Self::EntryBody { .. } => html_at(
                 &template.source_path,
                 &template.source,
                 template.body_offset + offset,
             ),
-            Self::SavedSlot { source, .. } => source.clone(),
+            Self::SavedSlot {
+                source,
+                authored,
+                scalar,
+                ..
+            } => scalar
+                .and_then(|scalar| {
+                    yaml_scalar::source_offset(authored, scalar, &template.body, offset)
+                })
+                .map_or_else(
+                    || source.clone(),
+                    |offset| html_at(&source.path, authored, offset),
+                ),
         }
-    }
-
-    /// Locate a template failure inside the original HTML body or YAML scalar.
-    pub(crate) fn compile_location(self, template: &Template, offset: usize) -> SourceLocation {
-        if let Self::SavedSlot {
-            source,
-            authored,
-            scalar: Some(scalar),
-            ..
-        } = self
-            && let Some(offset) =
-                yaml_scalar::source_offset(authored, scalar, &template.body, offset)
-        {
-            return html_at(&source.path, authored, offset);
-        }
-        self.location(template, offset)
     }
 }

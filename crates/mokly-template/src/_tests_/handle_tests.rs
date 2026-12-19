@@ -130,14 +130,14 @@ fn a_loop_variable_shadows_a_declared_prop() {
 #[test]
 fn absent_optional_props_omit_the_attribute_at_the_tree_pass() {
     let body = render(
-        "<ui-item top='$absent' child='$absent.child' nested='$object.missing'></ui-item>",
+        "<ui-item top='$absent' child='$absent.child' nested='$object.missing' dashed='$dash-root'></ui-item>",
         json!({"properties": {
             "absent": {"properties": {"child": {}}},
-            "object": {"properties": {"missing": {}}}
+            "object": {"properties": {"missing": {}}}, "dash-root": {}
         }}),
         json!({"object": {}}),
     );
-    for name in ["top", "child", "nested"] {
+    for name in ["top", "child", "nested", "dashed"] {
         assert_eq!(
             resolve(&body, name),
             Some(&HandleValue::OmitAttribute),
@@ -171,17 +171,25 @@ fn boolean_and_absent_conditions_give_keep_or_remove_results() {
 fn leaves_dollars_in_non_paths_and_reserved_attributes_as_text() {
     let source = concat!(
         "<ui-item prop='$$x' other='$x suffix' to=\"$x\" mokly-instance=\"$x\" fragment='$x' ",
-        "slot='$x' mokly-viewport='$x' mokly-other='$x'></ui-item>",
+        "slot='$x' mokly-viewport='$x'></ui-item>",
         "<i prop='$x' other='$$x'></i><mokly-slot prop='$x'></mokly-slot>",
         "<!-- <ui-item prop='$x'> --><style><ui-item prop='$x'></style>",
-        "<{{ name }} prop='$x'></{{ name }}>"
+        "<{{ name }} prop='$x'></{{ name }}>",
+        "<ui-item mokly-{{ suffix }}=\"$x\"></ui-item>"
     );
     let body = render(
         source,
         json!({"properties": {"x": {}}}),
-        json!({"name": "ui-other", "x": "read only by a value path"}),
+        json!({"name": "ui-other", "suffix": "title", "x": "typed"}),
     );
-    assert_eq!(body.text, source.replace("{{ name }}", "ui-other"));
+    assert_eq!(
+        resolve(&body, "mokly-title"),
+        Some(&HandleValue::Prop(DataValue::String("typed".into())))
+    );
+    let (_, token) = attribute(&body, "mokly-title");
+    let value = format!("mokly-title=\"{token}\"");
+    let expected = source.replace("mokly-{{ suffix }}=\"$x\"", &value);
+    assert_eq!(body.text, expected.replace("{{ name }}", "ui-other"));
 }
 
 #[test]

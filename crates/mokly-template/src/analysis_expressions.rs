@@ -19,7 +19,7 @@ impl<'source> Walker<'source, '_> {
                     self.expression(name);
                     self.print(value);
                 }
-                ("raw_text", [CallArg::Pos(value)]) => self.print(value),
+                ("attribute_text" | "raw_text", [CallArg::Pos(value)]) => self.print(value),
                 _ => self.expression(expr),
             }
         } else {

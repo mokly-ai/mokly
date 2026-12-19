@@ -7,6 +7,7 @@ use minijinja::machinery::{Token, Tokenizer};
 use minijinja::syntax::SyntaxConfig;
 use minijinja::{Error, ErrorKind};
 
+use crate::dropped_ranges::DroppedRanges;
 use crate::error::{ForbiddenUse, TemplateError};
 use crate::forbidden::inspect_tag;
 
@@ -14,11 +15,12 @@ pub(crate) struct Tag {
     pub(crate) source: Range<usize>,
     pub(crate) content: Range<usize>,
     pub(crate) statement: bool,
-    block: Option<BlockBoundary>,
+    pub(crate) block: Option<BlockBoundary>,
 }
 
-enum BlockBoundary {
+pub(crate) enum BlockBoundary {
     Open(&'static str),
+    Branch,
     Close,
 }
 
@@ -27,11 +29,16 @@ pub(crate) struct Lexed<'a> {
     pub(crate) blanked: String,
     pub(crate) tags: Vec<Tag>,
     pub(crate) forbidden: Vec<ForbiddenUse>,
+    pub(crate) dropped: DroppedRanges,
     raw: Vec<Range<usize>>,
     raw_start: Option<usize>,
 }
 
 impl Lexed<'_> {
+    pub(crate) fn source(&self) -> &str {
+        self.source
+    }
+
     /// Keep unquoted expressions in one HTML token without exposing their contents.
     pub(crate) fn markup_view(&self) -> Cow<'_, str> {
         markup_view(&self.blanked, self.expression_tags())
@@ -42,6 +49,11 @@ impl Lexed<'_> {
             .iter()
             .filter(|tag| !tag.statement)
             .map(|tag| tag.source.clone())
+    }
+
+    pub(crate) fn tags_from(&self, offset: usize) -> &[Tag] {
+        let index = self.tags.partition_point(|tag| tag.source.start < offset);
+        &self.tags[index..]
     }
 
     /// A parser error at end of input can name the block that still needs a close tag.
@@ -80,11 +92,11 @@ impl Lexed<'_> {
         format!("{base}{}", "_".repeat(underscores))
     }
 
-    pub(crate) fn in_raw(&self, all: &Range<usize>) -> bool {
-        let index = self.raw.partition_point(|range| range.end <= all.start);
+    pub(crate) fn in_raw(&self, offset: usize) -> bool {
+        let index = self.raw.partition_point(|range| range.end < offset);
         self.raw
             .get(index)
-            .is_some_and(|range| range.start <= all.start && all.end <= range.end)
+            .is_some_and(|range| range.start <= offset)
     }
 }
 
@@ -111,6 +123,7 @@ pub(crate) fn scan<'a>(
         blanked: source.to_owned(),
         tags: Vec::new(),
         forbidden: Vec::new(),
+        dropped: DroppedRanges::default(),
         raw: Vec::new(),
         raw_start: None,
     };
@@ -199,13 +212,15 @@ fn block_boundary(tokens: &[(Token<'_>, minijinja::machinery::Span)]) -> Option<
         "endif" | "endfor" | "endwith" | "endfilter" | "endmacro" | "endcall" | "endset" => {
             return Some(BlockBoundary::Close);
         }
+        "else" | "elif" => return Some(BlockBoundary::Branch),
         _ => return None,
     };
     Some(BlockBoundary::Open(end))
 }
 
-/// MiniJinja skips comments and raw delimiters. Only those tags occur between its tokens.
+/// The gaps between root tokens hold comments, raw delimiters, and trimmed whitespace.
 fn blank_hidden(lexed: &mut Lexed<'_>, gap: Range<usize>) {
+    lexed.dropped.push(gap.clone());
     let source = lexed.source;
     let mut start = gap.start;
     while let Some((relative, close)) = hidden_tag(&source[start..gap.end]) {

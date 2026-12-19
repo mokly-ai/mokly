@@ -123,6 +123,58 @@ variants:
     );
 }
 
+fn assert_issue_location(error: CatalogueError, code: Code, expected: (&str, usize, usize)) {
+    let CatalogueError::Invalid { issues, .. } = error else {
+        panic!("{error:?}");
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].code, code);
+    let location = issues[0].location.as_ref().unwrap();
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        expected
+    );
+}
+
+fn saved_slot_with_second_line(line: &str) -> CatalogueError {
+    let source = format!(
+        "---\ntitle: Panel\nelement: ui-panel\npropSchema: {{type: object, additionalProperties: false, properties: {{}}}}\nslots: [children]\nvariants:\n  - slug: saved\n    title: Saved\n    props: {{}}\n    slots:\n      children: |-\n        <p>Lead</p>\n        {line}\n---\n<slot></slot>"
+    );
+    memory::prepare(&json!({"files": {"specs/panel.component.html": source}})).unwrap_err()
+}
+
+#[test]
+fn a_saved_slot_link_error_names_the_authored_attribute() {
+    assert_issue_location(
+        saved_slot_with_second_line(r#"<a href="mock:missing">Missing</a>"#),
+        Code::UnknownLinkTarget,
+        ("specs/panel.component.html", 13, 12),
+    );
+}
+
+#[test]
+fn a_saved_slot_markup_error_names_the_authored_tag() {
+    assert_issue_location(
+        saved_slot_with_second_line(r#"<slot name="missing"></slot>"#),
+        Code::HtmlSlot,
+        ("specs/panel.component.html", 13, 9),
+    );
+}
+
+#[test]
+fn an_entry_body_link_after_a_lone_cr_names_the_next_line() {
+    let error = memory::prepare(&json!({"files": {"specs/home.screen.html": concat!(
+        "---\ntitle: Home\n---\n<p>Lead</p>\r",
+        r#"<a href="mock:missing">Missing</a>"#,
+    )}}))
+    .unwrap_err();
+    assert_issue_location(
+        error,
+        Code::UnknownLinkTarget,
+        ("specs/home.screen.html", 5, 4),
+    );
+}
+
 #[test]
 fn the_end_of_a_saved_slot_names_the_end_of_its_yaml_scalar() {
     let prepared = memory::prepare(&json!({"files": {"specs/panel.component.html": r#"---

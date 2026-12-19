@@ -3,12 +3,15 @@
 #![forbid(unsafe_code)]
 
 pub mod analysis;
+pub mod control_attributes;
 pub mod engine;
 pub mod error;
 pub mod rendered;
 
 mod analysis_expressions;
+mod attribute_values;
 mod context;
+mod dropped_ranges;
 mod forbidden;
 mod format;
 mod handle_data;

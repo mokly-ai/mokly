@@ -1,6 +1,8 @@
 //! Map byte ranges in lowered template source back to the authored body.
 
+use std::iter::Peekable;
 use std::ops::Range;
+use std::vec::IntoIter;
 
 use minijinja::Error;
 
@@ -14,6 +16,7 @@ struct Piece {
 
 struct TagSite {
     source: Range<usize>,
+    lowered: Range<usize>,
     opener: usize,
     output_start: usize,
     path_kind: Option<PathKind>,
@@ -47,15 +50,18 @@ impl SourceMap {
     }
 
     pub(crate) fn error_offset(&self, error: &Error) -> Option<usize> {
-        if let Some(offset) = self.error_source(error) {
-            return Some(self.opener_at(offset));
-        }
+        self.error_source(error)
+            .map(|offset| self.opener_at(offset))
+            .or_else(|| self.tag_for_line(error).map(|tag| tag.opener))
+    }
+
+    fn tag_for_line(&self, error: &Error) -> Option<&TagSite> {
         let line = u16::try_from(error.line()?).ok()?;
         let index = self
             .line_openers
             .binary_search_by_key(&line, |&(lowered_line, _)| lowered_line)
             .ok()?;
-        Some(self.line_openers[index].1)
+        self.tags.get(self.line_openers[index].1)
     }
 
     pub(crate) fn opener_at(&self, offset: usize) -> usize {
@@ -64,8 +70,8 @@ impl SourceMap {
 
     pub(crate) fn value_path_error(&self, error: &Error) -> bool {
         self.error_source(error)
-            .and_then(|offset| self.value_path(offset))
-            .is_some()
+            .map_or_else(|| self.tag_for_line(error), |offset| self.tag_at(offset))
+            .is_some_and(|tag| tag.path_kind.is_some())
     }
 
     pub(crate) fn value_path(&self, offset: usize) -> Option<(PathKind, usize)> {
@@ -77,34 +83,29 @@ impl SourceMap {
         Some(self.start(error.range()?.start))
     }
 
-    /// Index the first tag on each lowered line with MiniJinja's LF line count.
+    /// Each tag has a newline after its opener. Index its content lines with MiniJinja's LF count.
     fn index_lines(&mut self, lowered: &str) {
         let mut breaks = lowered
             .match_indices('\n')
             .map(|(offset, _)| offset)
             .peekable();
         let mut line = 1u16;
-        for tag in &self.tags {
-            let index = self
-                .pieces
-                .partition_point(|piece| piece.authored.end <= tag.source.start);
-            let Some(piece) = self.pieces.get(index) else {
-                continue;
-            };
-            let start = if piece.copied {
-                piece.lowered.start + tag.source.start - piece.authored.start
-            } else {
-                piece.lowered.start
-            };
-            while breaks.next_if(|offset| *offset < start).is_some() {
+        for (index, tag) in self.tags.iter().enumerate() {
+            while breaks
+                .next_if(|offset| *offset < tag.lowered.start)
+                .is_some()
+            {
                 line = line.saturating_add(1);
             }
-            if self
-                .line_openers
-                .last()
-                .is_none_or(|&(last, _)| last != line)
-            {
-                self.line_openers.push((line, tag.opener));
+            while breaks.next_if(|offset| *offset < tag.lowered.end).is_some() {
+                line = line.saturating_add(1);
+                if self
+                    .line_openers
+                    .last()
+                    .is_none_or(|&(last, _)| last != line)
+                {
+                    self.line_openers.push((line, index));
+                }
             }
         }
     }
@@ -115,6 +116,29 @@ impl SourceMap {
             source.start = tag.output_start;
         }
         source
+    }
+
+    pub(crate) fn raw_pieces(
+        &self,
+        range: Range<usize>,
+    ) -> impl Iterator<Item = (Range<usize>, Range<usize>, bool)> + '_ {
+        let start = self
+            .pieces
+            .partition_point(|piece| piece.lowered.end <= range.start);
+        self.pieces[start..]
+            .iter()
+            .take_while(move |piece| piece.lowered.start < range.end)
+            .map(move |piece| {
+                let lowered =
+                    piece.lowered.start.max(range.start)..piece.lowered.end.min(range.end);
+                let authored = if piece.copied {
+                    let start = piece.authored.start + lowered.start - piece.lowered.start;
+                    start..start + lowered.len()
+                } else {
+                    piece.authored.clone()
+                };
+                (lowered, authored, piece.copied)
+            })
     }
 
     fn tag_at(&self, offset: usize) -> Option<&TagSite> {
@@ -149,22 +173,46 @@ impl SourceMap {
     }
 }
 
+pub(crate) struct LiteralEdit {
+    pub(crate) source: Range<usize>,
+    pub(crate) text: &'static str,
+}
+
+impl LiteralEdit {
+    pub(crate) fn quote(offset: usize) -> Self {
+        Self {
+            source: offset..offset,
+            text: "\"",
+        }
+    }
+}
+
 pub(crate) struct SourceWriter<'a> {
     authored: &'a str,
     lowered: String,
     map: SourceMap,
+    edits: Peekable<IntoIter<LiteralEdit>>,
 }
 
 impl<'a> SourceWriter<'a> {
-    pub(crate) fn new(authored: &'a str) -> Self {
+    pub(crate) fn new(authored: &'a str, edits: Vec<LiteralEdit>) -> Self {
         Self {
             authored,
             lowered: String::with_capacity(authored.len()),
             map: SourceMap::default(),
+            edits: edits.into_iter().peekable(),
         }
     }
 
-    pub(crate) fn copy(&mut self, range: Range<usize>) {
+    pub(crate) fn copy(&mut self, mut range: Range<usize>) {
+        while let Some(edit) = self.edits.next_if(|edit| edit.source.end <= range.end) {
+            if edit.source.start >= range.start {
+                let copy = range.start..edit.source.start;
+                self.push(&self.authored[copy.clone()], copy, true);
+                range.start = edit.source.end;
+                self.replace(edit.text, edit.source);
+            }
+        }
         self.push(&self.authored[range.clone()], range, true);
     }
 
@@ -172,16 +220,33 @@ impl<'a> SourceWriter<'a> {
         self.push(generated, range, false);
     }
 
-    pub(crate) fn tag(&mut self, source: Range<usize>, opener: usize, output_start: usize) {
-        self.record_tag(source, opener, output_start, None);
+    pub(crate) fn position(&self) -> usize {
+        self.lowered.len()
     }
 
-    pub(crate) fn value_path(&mut self, source: Range<usize>, opener: usize, kind: PathKind) {
-        self.record_tag(source, opener, opener, Some(kind));
+    pub(crate) fn tag(
+        &mut self,
+        lowered_start: usize,
+        source: Range<usize>,
+        opener: usize,
+        output_start: usize,
+    ) {
+        self.record_tag(lowered_start, source, opener, output_start, None);
+    }
+
+    pub(crate) fn value_path(
+        &mut self,
+        lowered_start: usize,
+        source: Range<usize>,
+        opener: usize,
+        kind: PathKind,
+    ) {
+        self.record_tag(lowered_start, source, opener, opener, Some(kind));
     }
 
     fn record_tag(
         &mut self,
+        lowered_start: usize,
         source: Range<usize>,
         opener: usize,
         output_start: usize,
@@ -189,6 +254,7 @@ impl<'a> SourceWriter<'a> {
     ) {
         self.map.tags.push(TagSite {
             source,
+            lowered: lowered_start..self.lowered.len(),
             opener,
             output_start,
             path_kind,

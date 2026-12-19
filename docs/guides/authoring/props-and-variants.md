@@ -81,9 +81,13 @@ as empty text, tests false, and loops as an empty list. A key read below it is
 also absent, so `{{ customer.name }}` prints nothing when `customer` is
 absent.
 
-A value that does not exist is undefined, such as a key that one item of a
-loop does not have. Printing an undefined value, looping over it, or reading a
-key of it fails with `html-template`. An `{% if %}` test treats it as false.
+An inferred schema makes a key optional when only some items of a list have
+it. In an item that does not have the key, the key is absent, so
+`{{ task.note }}` prints nothing.
+
+A value that does not exist is undefined, such as a key that a `set` value
+does not have. Printing an undefined value, looping over it, or reading a key
+of it fails with `html-template`. An `{% if %}` test treats it as false.
 
 The `defined` and `undefined` tests and the `default` filter treat the absent
 value as undefined:
@@ -106,9 +110,10 @@ undefined values when the body renders.
 
 A prop that no expression reads gives the `html-unused-props` warning.
 
-A prop name can contain a hyphen. An expression reads `-` as minus, so read
-such a prop only as the whole `{{name}}`, as a `$name` value, or in
-`mokly-if`.
+A prop name can contain a hyphen, and it can be `true`, `false`, `none`, a
+capitalized form of these words, or `not`. An expression reads `-` as minus
+and reads these words as a literal or an operator. So read such a prop only as
+the whole `{{name}}` or `{{a.b}}`, as a `$name` value, or in `mokly-if`.
 
 ## Keep an element with mokly-if
 
@@ -133,10 +138,11 @@ unchanged.
 
 - The root names the nearest template variable in scope. A loop variable, a
   `set` variable, or a macro argument hides a prop of the same name. A root
-  with a hyphen always names a prop.
+  with a hyphen always names a prop. So does a root that is `true`, `false`,
+  `none`, a capitalized form of these words, or `not`.
 - The absent value omits the attribute, so the component gets no value.
-- An undefined value, such as a missing key of a loop item, fails with
-  `html-props`.
+- An undefined value, such as a key that a `set` value does not have, fails
+  with `html-props`. A key that the schema declares optional is absent.
 - A value that the template computes, such as a `set` list, passes as data:
   a map gives an object, and a list gives an array. A macro has no data form
   and fails with `html-props`.

@@ -205,7 +205,14 @@ template language is MiniJinja, a form of Jinja. It has three forms:
 - `{# ... #}` is a comment. It writes nothing.
 
 Mokly HTML-escapes every printed value. There is no raw form: the `safe`
-filter does not exist, and `{% autoescape %}` fails with `html-template`.
+filter does not exist, and `{% autoescape %}` fails with `html-template`. A
+value from `escape`, a macro, `caller()`, or a `set` block is already HTML.
+
+- In an attribute value, such a value keeps its character references. Mokly
+  escapes only its quote characters.
+- In a raw-text element such as `<style>`, Mokly escapes only `&`, `<`, `>`,
+  and `"` in a printed value. It first turns a value that is already HTML back
+  into plain text.
 
 One body renders every view of the entry. The template cannot read the
 viewport or the color scheme. Use `mokly-viewport="mobile"` or `"desktop"` to

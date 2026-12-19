@@ -39,12 +39,15 @@ the parse key.
 Value-path errors return `TemplateError::Props`. `TemplateError::offset`
 gives the authored start of the attribute. A component's `$$` escape stays
 in the rendered text for the tree pass to read.
+`control_attributes` gives the HTML names and prop spellings that catalogue
+registration, template compilation, and composition use for these calls.
 
 The environment uses MiniJinja 3.1.0 with HTML auto-escaping and no template
 loader. The `safe` filter and auto-escape control blocks are forbidden.
 A missing optional prop acts as an empty value. It remains absent when an
 expression reads a child or item. `defined`, `undefined`, and `default`
-recognize it. Whole-value expressions can omit HTML attributes or write an
+recognize it. Map iteration and length use only supplied keys.
+Whole-value expressions can omit HTML attributes or write an
 empty attribute. Numbers use Mokly's spelling. A direct print of an array or
 map gives a props error.
 
@@ -58,8 +61,10 @@ Output spans refer to byte ranges in the authored body. Literal bytes map
 individually. Output from an expression maps to its opening template tag or
 the attribute it writes. Output from a macro maps to its call site. Template
 errors expose an authored byte offset when a source position is available.
-Template prints in HTML raw text keep literal slashes. The HTML parser
-keeps character references as text in these elements.
+Attribute prints keep existing character references in values that MiniJinja
+marks as safe. They escape both quote characters. Prints in HTML raw text
+keep literal slashes and apostrophes. The HTML parser keeps character
+references as text in these elements.
 
 ## Quick Start
 
@@ -92,7 +97,8 @@ npm run dependencies:check:rust
 
 - [`src/engine.rs`](./src/engine.rs) defines `Engine` and the compile and render entry points.
 - [`src/analysis.rs`](./src/analysis.rs) defines the discovery evidence and walks template scopes.
-- [`src/lowering.rs`](./src/lowering.rs) rewrites existing prop and attribute forms.
+- [`src/control_attributes.rs`](./src/control_attributes.rs) defines the component control names and their prop spellings.
+- [`src/lowering/mod.rs`](./src/lowering/mod.rs) rewrites existing prop and attribute forms.
 - [`src/rendered.rs`](./src/rendered.rs) defines `RenderedBody`, the output spans, and `HandleTable::resolve`.
 - [`src/error.rs`](./src/error.rs) defines `TemplateError` and forbidden construct records.
 

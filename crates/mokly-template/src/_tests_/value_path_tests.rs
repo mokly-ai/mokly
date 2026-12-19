@@ -1,11 +1,63 @@
 //! Discovery and render diagnostics for value paths.
 
-use mokly_model::data::Props;
+use mokly_model::data::{DataValue, Props};
 use mokly_model::prop_schema::PropSchema;
 use serde_json::{from_value, json};
 
 use crate::engine::Engine;
 use crate::error::TemplateError;
+use crate::rendered::HandleValue;
+
+#[test]
+fn keyword_props_supply_value_paths_and_conditions() {
+    for name in ["none", "True", "not"] {
+        let source = format!("<ui-item flag='${name}' mokly-if='${name}'></ui-item>");
+        let schema = from_value(json!({"properties": {name: {"type": "boolean"}}})).unwrap();
+        let props = from_value(json!({name: true})).unwrap();
+        let mut engine = Engine::new();
+        let result = engine
+            .compile("body", &source, &schema)
+            .map(|_| ())
+            .and_then(|()| engine.render("body", &props));
+        let actual = result
+            .as_ref()
+            .map(|body| {
+                body.handles
+                    .sites()
+                    .map(|(offset, token)| body.handles.resolve(token, offset))
+                    .collect::<Vec<_>>()
+            })
+            .map_err(ToString::to_string);
+        assert_eq!(
+            actual,
+            Ok(vec![
+                Some(&HandleValue::Prop(DataValue::Boolean(true))),
+                Some(&HandleValue::Condition(true)),
+            ]),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn reads_a_dotted_path_with_a_keyword_root() {
+    let mut engine = Engine::new();
+    let schema = from_value(json!({"properties": {"none": {"properties": {"x": {}}}}})).unwrap();
+    let props = from_value(json!({"none": {"x": "Ready"}})).unwrap();
+    let source = "{{none.x}}<ui-item label='$none.x'></ui-item>";
+    let result = engine
+        .compile("body", source, &schema)
+        .map(|_| ())
+        .and_then(|()| engine.render("body", &props));
+    assert!(result.is_ok(), "{result:?}");
+    let body = result.unwrap();
+    assert_eq!(body.text.split('<').next(), Some("Ready"));
+    let (offset, token) = body.handles.sites().next().unwrap();
+    assert_eq!(
+        body.handles.resolve(token, offset),
+        Some(&HandleValue::Prop(DataValue::String("Ready".into())))
+    );
+}
 
 #[test]
 fn discovery_rejects_unknown_value_paths_even_in_a_dead_branch() {

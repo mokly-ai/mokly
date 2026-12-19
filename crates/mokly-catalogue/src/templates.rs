@@ -2,16 +2,16 @@
 
 use std::collections::BTreeSet;
 
-use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 use mokly_template::engine::Engine;
 
 use crate::diagnostic::{Code, Issue, Warning};
-use crate::html_tokens::{self, StartTag, Token};
+use crate::html_tokens::{self, Spanned, StartTag, Token};
 use crate::template_role::TemplateRole;
 use crate::template_types::{ElementRegistry, Template, forbidden_element};
+use crate::validate_templates::ParentBranches;
 use crate::{template_compile, template_props};
 
 #[derive(Default)]
@@ -85,6 +85,7 @@ fn validate_markup(
         registry,
         failed,
         stack: Vec::new(),
+        branches: ParentBranches::new(&template.body, markup),
         result: Validation::default(),
     };
     let mut warned_attributes = BTreeSet::new();
@@ -104,6 +105,7 @@ fn validate_markup(
                 checker.start(tag);
             }
             Token::EndTag(tag) => {
+                checker.branches.advance(tag.span.start, &mut checker.stack);
                 let name = if checker.filled(tag.span.start + 2, tag.name.len()) {
                     "".into()
                 } else {
@@ -113,14 +115,7 @@ fn validate_markup(
                     checker.stack.truncate(index);
                 }
             }
-            Token::String(text) => {
-                let text_value = String::from_utf8_lossy(&text.value);
-                if text_value.char_indices().any(|(index, character)| {
-                    !character.is_whitespace() && !checker.filled(text.source_offset(index), 1)
-                }) {
-                    checker.slot_content("children", text.span.start);
-                }
-            }
+            Token::String(text) => checker.text(&text),
             _ => {}
         }
     }
@@ -135,6 +130,7 @@ struct Checker<'a> {
     registry: &'a ElementRegistry,
     failed: &'a BTreeSet<String>,
     stack: Vec<String>,
+    branches: ParentBranches,
     result: Validation,
 }
 
@@ -143,13 +139,11 @@ impl Checker<'_> {
         template_compile::filled(self.blanked, self.markup, start, length)
     }
 
-    fn location(&self, offset: usize) -> SourceLocation {
-        self.role.location(self.template, offset)
-    }
     fn fail(&mut self, code: Code, message: impl Into<MessageText>, offset: usize) {
+        let location = self.role.compile_location(self.template, offset);
         self.result
             .issues
-            .push(Issue::new(code, message).at(self.location(offset)));
+            .push(Issue::new(code, message).at(location));
     }
     fn slot_content(&mut self, name: &str, offset: usize) {
         if let Some(parent) = self.stack.last().and_then(|name| self.registry.get(name))
@@ -163,7 +157,28 @@ impl Checker<'_> {
             self.fail(Code::HtmlSlot, message, offset);
         }
     }
+    /// One HTML text token can span several arms after template tags are blanked.
+    fn text(&mut self, text: &Spanned) {
+        let value = String::from_utf8_lossy(&text.value);
+        let mut start = text.span.start;
+        let mut checked = false;
+        for (index, _) in value.char_indices().filter(|(_, ch)| !ch.is_whitespace()) {
+            let offset = text.source_offset(index);
+            if self.branches.advance(offset, &mut self.stack) {
+                start = offset;
+                checked = false;
+            }
+            if !checked && !self.filled(offset, 1) {
+                self.slot_content("children", start);
+                if !self.branches.pending_through(text.source_map.span.end) {
+                    break;
+                }
+                checked = true;
+            }
+        }
+    }
     fn start(&mut self, tag: StartTag) {
+        self.branches.advance(tag.span.start, &mut self.stack);
         let name = String::from_utf8_lossy(&tag.name).into_owned();
         let literal = !self.filled(tag.span.start + 1, tag.name.len());
         let component = literal.then(|| self.registry.get(&name)).flatten();
@@ -208,7 +223,7 @@ impl Checker<'_> {
             if table.is_some_and(|index| {
                 !self.stack[index + 1..]
                     .iter()
-                    .any(|name| matches!(name.as_str(), "td" | "th" | "caption"))
+                    .any(|name| matches!(name.as_str(), "td" | "th" | "caption" | ""))
             }) {
                 self.result.warnings.push(Warning {
                     code: "html-foster-parented",

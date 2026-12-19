@@ -1,14 +1,14 @@
 //! Convert plain props into the values used by MiniJinja.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use minijinja::value::{Enumerator, Object, ObjectRepr, Serde};
+use minijinja::value::{Enumerator, Object, ObjectExt, ObjectRepr, Serde};
 use minijinja::{State, Value};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::prop_schema::PropSchema;
 
-use crate::format::{attribute, raw_text};
+use crate::format::{attribute, attribute_text, raw_text};
 use crate::handle_writer::HandleWriter;
 use crate::value_path::reads_path;
 
@@ -29,10 +29,45 @@ pub(crate) fn is_absent(value: &Value) -> bool {
     value.downcast_object_ref::<Absent>().is_some()
 }
 
+/// A lookup can return an absent value without adding a key to the prop data.
+#[derive(Debug)]
+struct PropMap {
+    supplied: BTreeMap<String, Value>,
+    optional: BTreeSet<String>,
+    absent: Value,
+}
+
+impl Object for PropMap {
+    fn get_value(self: &Arc<Self>, key: &Value) -> Option<Value> {
+        self.get_value_by_str(key.as_str()?)
+    }
+
+    fn get_value_by_str(self: &Arc<Self>, key: &str) -> Option<Value> {
+        self.supplied
+            .get(key)
+            .cloned()
+            .or_else(|| self.optional.contains(key).then(|| self.absent.clone()))
+    }
+
+    fn enumerate(self: &Arc<Self>) -> Enumerator {
+        self.mapped_rev_key_value_enumerator(|map| {
+            Box::new(
+                map.supplied
+                    .iter()
+                    .map(|(key, value)| (Value::from(key.as_str()), value.clone())),
+            )
+        })
+    }
+
+    fn enumerator_len(self: &Arc<Self>) -> Option<usize> {
+        Some(self.supplied.len())
+    }
+}
+
 /// The private lookup exists only under a name chosen outside the body's authored identifiers.
 #[derive(Debug)]
 struct RenderContext {
-    props: Arc<BTreeMap<String, Value>>,
+    props: Arc<PropMap>,
     private_name: Arc<str>,
     private: Value,
 }
@@ -46,7 +81,7 @@ impl Object for RenderContext {
         if key == self.private_name.as_ref() {
             Some(self.private.clone())
         } else {
-            self.props.get(key).cloned()
+            self.props.get_value_by_str(key)
         }
     }
 
@@ -61,14 +96,14 @@ pub(crate) fn context(
     private_name: Option<&Arc<str>>,
     handles: Option<&Arc<HandleWriter>>,
 ) -> Value {
-    let map = object(props, Some(schema), &Value::from_object(Absent));
+    let props = Arc::new(object(props, Some(schema), &Value::from_object(Absent)));
     let Some(private_name) = private_name else {
-        return Value::from_object(map);
+        return Value::from_dyn_object(props);
     };
-    let props = Arc::new(map);
     let mut private = vec![
         ("props", Value::from_dyn_object(Arc::clone(&props))),
         ("attribute", Value::from_function(attribute)),
+        ("attribute_text", Value::from_function(attribute_text)),
         ("raw_text", Value::from_function(raw_text)),
     ];
     if let Some(handles) = handles.cloned() {
@@ -93,26 +128,29 @@ pub(crate) fn context(
     })
 }
 
-fn object(props: &Props, schema: Option<&PropSchema>, absent: &Value) -> BTreeMap<String, Value> {
+fn object(props: &Props, schema: Option<&PropSchema>, absent: &Value) -> PropMap {
     let properties = schema.and_then(|schema| schema.properties.as_ref());
-    let mut values: BTreeMap<_, _> = props
+    let required = schema.and_then(|schema| schema.required.as_ref());
+    let supplied = props
         .iter()
         .map(|(name, value)| {
             let schema = properties.and_then(|properties| properties.get(name));
             (name.clone(), convert(value, schema, absent))
         })
         .collect();
-    if let Some(properties) = properties {
-        let required = schema.and_then(|schema| schema.required.as_ref());
-        for name in properties.keys() {
-            if !values.contains_key(name)
-                && required.is_none_or(|required| !required.contains(name))
-            {
-                values.insert(name.clone(), absent.clone());
-            }
-        }
+    let optional = properties
+        .into_iter()
+        .flat_map(|properties| properties.keys())
+        .filter(|name| {
+            !props.contains_key(*name) && required.is_none_or(|keys| !keys.contains(*name))
+        })
+        .cloned()
+        .collect();
+    PropMap {
+        supplied,
+        optional,
+        absent: absent.clone(),
     }
-    values
 }
 
 fn convert(value: &DataValue, schema: Option<&PropSchema>, absent: &Value) -> Value {

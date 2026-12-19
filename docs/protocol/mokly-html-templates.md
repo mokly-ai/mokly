@@ -13,11 +13,10 @@ can print values, loop, branch, set variables, define macros, and compute
 text. Front matter, Markdown documents, JavaScript components, and the
 sidecar are not templates.
 
-Decision: the whole body renders as text before the HTML parse. Expressions
-and a `mokly-for` attribute on the parsed tree were rejected. That form could
-not build tag or attribute names from data, open and close a tag across
-branches, draw trees of any depth, or loop inside `<style>`, `<title>`, or
-`<textarea>`.
+Decision: the whole body renders as text before the HTML parse. Expressions and
+a `mokly-for` attribute on the parsed tree were rejected. That form could not
+build tag or attribute names from data, open and close a tag across branches,
+draw trees of any depth, or loop inside `<style>`, `<title>`, or `<textarea>`.
 
 ## Context
 
@@ -36,21 +35,31 @@ rejected, because each view would then need its own render.
 - An undefined value fails with `html-template` when the template prints it,
   iterates over it, or reads an attribute of it. An `if` test treats an
   undefined value as false.
-- A declared optional prop that is absent has the absent value. The absent
-  value prints as the empty string, tests false, and iterates as empty. An
-  attribute read of the absent value gives the absent value, so `{{a.b}}`
-  with an absent `a` prints nothing.
+- A prop or a key that the prop schema declares optional, and that the props do
+  not supply, has the absent value. The absent value prints as the empty string,
+  tests false, and iterates as empty. An attribute read of it gives the absent
+  value, so `{{a.b}}` with an absent `a` prints nothing.
+- Iteration, `items`, `length`, equality, and truth tests of an object from
+  props see only its supplied keys.
 - The `defined` and `undefined` tests and the `default` filter treat the
   absent value as undefined.
 - `none` prints as the empty string.
 - A number prints as JavaScript's `String(number)` prints it. Negative zero
   prints as `0`.
 - Printing an array or a map fails with `html-props`.
+- The `plural` filter takes two words. `{{ n | plural("task", "tasks") }}` gives
+  the first word when `n` is 1 and the second word otherwise. It has no locale
+  rules.
 
 ## Escaping
 
 Every printed value is HTML-escaped. There is no raw form: the `safe` filter
-does not exist, and `{% autoescape %}` fails with `html-template`.
+does not exist, and `{% autoescape %}` fails with `html-template`. A value from
+`escape`, a macro, `caller()`, or a `set` block is already HTML. In an attribute
+value, such a value keeps its character references, and only its quote
+characters are escaped. In a raw-text element such as `<style>`, a printed value
+escapes only `&`, `<`, `>`, and `"`, and a value that is already HTML first goes
+back to its plain text.
 
 ## No Input
 
@@ -63,18 +72,6 @@ The render reads only its context, so equal props give equal rendered text.
   environment.
 - Iteration over a map visits the keys in sorted order.
 
-## Plural
-
-The `plural` filter takes two words. `{{ n | plural("task", "tasks") }}`
-gives the first word when `n` is 1 and the second word otherwise. It has no
-locale rules.
-
-## Limits
-
-One render has a limit on the work that it does, and nesting of `if`, `for`,
-and macro calls has a depth limit. A render that passes either limit fails
-with `html-template`.
-
 ## Syntax
 
 Template syntax opens with `{{`, `{%`, or `{#`. An opening that does not
@@ -83,8 +80,10 @@ close fails with `html-template`. `{% raw %}` and the character reference
 syntax. Decision: a lone `{{` as ordinary text was rejected, because a full
 template language reads it as the start of an expression.
 
-Template syntax works everywhere in the body text, also in attribute values,
-in comments, and in raw text elements such as `<style>` and `<title>`.
+Template syntax works everywhere in the body text, also in attribute values, in
+comments, and in raw text elements such as `<style>` and `<title>`. A template
+comment writes nothing. The core reads a tag name, an attribute name, or an
+attribute value next to a template comment as if the comment were absent.
 
 ## Current Forms
 
@@ -95,11 +94,16 @@ These forms keep their meaning:
 - An attribute whose whole value is one `{{ expr }}` follows the boolean
   rule. `true` gives an empty attribute. `false`, `none`, and the absent
   value remove the attribute. Any other value prints as text.
-- `$name` on a component element and `mokly-if="$name"` read a prop of the
-  body. They are [value paths](#value-paths), which also read template
-  variables.
-- A prop name with a hyphen is readable only through `{{name}}`, a value
-  path, and `mokly-if`, because an expression reads `-` as minus.
+- The core quotes an unquoted attribute value that holds template syntax and is
+  not a whole value as one value, so a printed space or an empty print does not
+  end it. This holds when each block that opens in the value also closes in it,
+  and the value holds no `elif`, `else`, or end tag of an outer block. Otherwise
+  the authored text stays as it is.
+- `$name` on a component element and `mokly-if="$name"` read a prop of the body.
+  They are [value paths](#value-paths), which also read template variables.
+- `{{name}}`, `{{a.b}}`, a value path, and `mokly-if` also read a prop whose
+  name has a hyphen or is `true`, `false`, `none`, their capitalized forms, or
+  `not`. Other expressions read these names as minus, a literal, or an operator.
 
 ### Value Paths
 
@@ -122,10 +126,11 @@ The core reads a value path in two places only:
 On any other element, an attribute value such as `$name` is ordinary text,
 also when template syntax builds a hyphenated tag name.
 
-The root names the nearest template variable in scope: a loop variable, a
-`set` variable, or a macro argument hides a prop of the same name. A root
-with a hyphen always names a prop, because a template variable name cannot
-hold a hyphen.
+The root names the nearest template variable in scope: a loop variable, a `set`
+variable, or a macro argument hides a prop of the same name. A root with a
+hyphen, or a root that is `true`, `false`, `none`, a capitalized form of these,
+or `not`, always names a prop, because a template variable cannot have such a
+name.
 
 The template analysis checks each value path in every branch:
 
@@ -143,8 +148,8 @@ At render, a value path on a component element gives these results:
   `0`, `""`, an array, and an object.
 - The absent value, from an absent optional prop or a path below it, omits
   the attribute, so the component gets no value.
-- An undefined value, such as a missing key of a loop or `set` value, fails
-  with `html-props`.
+- An undefined value, such as a key that a `set` value does not have, fails with
+  `html-props`.
 
 At render, `mokly-if` keeps the element for `true` and removes it for `false`
 and for the absent value. Any other value fails with `html-props`, also
@@ -169,41 +174,38 @@ also passes values through text.
 The core checks each body in three places:
 
 1. Presence checks run on the blanked source before any render. The blanked
-   source is the body with each `{{ }}`, `{% %}`, and `{# #}` replaced by
-   spaces of the same byte length. These checks cover elements, reserved
-   names, slots, and `mokly-viewport` values in every branch.
-2. The template analysis runs before any render. It knows the scope of each
-   loop and `set` variable. It checks prop reads and `mokly-if` types, and it
-   gives the props that no expression reads.
+   source is the body with each `{{ }}`, `{% %}`, and `{# #}` replaced by spaces
+   of the same byte length. These checks cover elements, reserved names, slots,
+   and `mokly-viewport` values in every branch. They check the slot of content
+   only where they know its parent. After a branch whose arms leave different
+   open elements, and inside a `set`, `macro`, `call`, or `filter` block,
+   composition checks the slot of the content on each rendered tree.
+2. The template analysis runs before any render, over every branch and every
+   variant. It knows the scope of each loop and `set` variable. Every free name
+   of an expression is a declared prop or a global function of the template
+   language, and a dotted path from a prop exists in the prop schema. Another
+   name or path fails with `html-props`. A path from a loop or `set` variable
+   follows the rules of undefined values at render. The analysis also checks
+   `mokly-if` types and gives the props that no expression reads.
 3. Output checks run on each distinct rendered text. They cover duplicate
-   attributes, page structure, parser repairs, and forbidden elements that
-   data builds.
+   attributes, page structure, parser repairs, and forbidden elements that data
+   builds. Decision: duplicate attributes are checked on the rendered text, not
+   over every branch at once, because two branches can each hold one `class`.
 
-Decision: duplicate attributes are checked on the rendered text, not over
-every branch at once. Two branches can each hold one `class`.
+One render has a limit on the work that it does, and nesting of `if`, `for`, and
+macro calls has a depth limit. A template syntax error, a forbidden construct, a
+render failure, and a render that passes a limit fail with `html-template`.
 
-In the analysis, every free name of an expression is a declared prop or a
-global function of the template language. Another name fails with
-`html-props`. A dotted path from a prop must exist in the prop schema, or it
-fails with `html-props`. These checks cover every branch and every variant.
-A path from a loop or `set` variable follows the rules of undefined values at
-render.
-
-A template syntax error, a forbidden construct, a render failure, and a
-passed limit fail with `html-template`.
-
-A parser repair is a change that the HTML parser makes because the rendered
-text does not form a valid tree, such as content that it moves out of a
-table. A parser repair of a rendered body fails with `html-repair`.
-Decision: a repair fails the build and is not a warning, because a template
-can build any text, and a silent repair would change the tree with no
-message.
+A parser repair is a change that the HTML parser makes because the rendered text
+does not form a valid tree, such as content that it moves out of a table. A
+parser repair of a rendered body fails with `html-repair`. Decision: a repair
+fails the build and is not a warning, because a template can build any text, and
+a silent repair would change the tree with no message.
 
 ## Locations
 
-Every error in a body names the repository-relative file and the one-based
-line and column of the authored source, also when the rendered text causes
-it:
+Every error in a body names the repository-relative file and the one-based line
+and column of the authored source, also when the rendered text causes it:
 
 - A template failure names its own `{{` or `{%`.
 - A failure in the rendered text names the authored source that wrote it:
@@ -213,8 +215,7 @@ it:
   that only composition finds, such as a value that the prop schema rejects,
   names the start of the element.
 - LF, CRLF, and CR each end one line.
-
-The invocation `source` of an HTML component instance follows the same rule.
+- The invocation `source` of an HTML component instance follows these rules.
 
 ## Example
 

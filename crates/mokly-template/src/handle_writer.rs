@@ -9,9 +9,10 @@ use mokly_model::data::Props;
 use mokly_model::material::{digest, props_key};
 
 use crate::context::is_absent;
+use crate::control_attributes::is_control_attribute;
 use crate::handle_data::data_value;
 use crate::rendered::{HandleTable, HandleValue};
-use crate::value_path::{is_condition, is_reserved};
+use crate::value_path::is_condition;
 
 const INDEX_WIDTH: usize = 8;
 const PROOF_WIDTH: usize = 24;
@@ -68,7 +69,7 @@ impl HandleWriter {
                 ));
             }
             HandleValue::Condition(value.is_true())
-        } else if is_reserved(name) {
+        } else if is_control_attribute(name) {
             return Ok(Value::from_safe_string(format!("{name}=\"${path}\"")));
         } else if is_absent(value) {
             HandleValue::OmitAttribute

@@ -1,5 +1,6 @@
 //! Render catalogue templates and map their parsed elements to authored positions.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use mokly_catalogue::html_input::HtmlShape;
@@ -95,8 +96,9 @@ fn parse_body(
         locate,
         name,
     };
-    let parsed =
-        parse_cache::shared().get_or_parse(key, &|| runner::rendered(shape, source, saved_slot));
+    let parsed = parse_cache::shared()
+        .register(key)
+        .wait(&|| runner::rendered(shape, source, saved_slot));
     let nodes = parsed.read()?;
     context.source = locate(0);
     context.handles = Some(Arc::new(body.handles));
@@ -118,9 +120,29 @@ fn render_error(failure: TemplateError, locate: &dyn Fn(usize) -> SourceLocation
     message.push_input(error.kind());
     if let Some(detail) = error.detail() {
         message.push_fixed(fixed!(": "));
-        message.push_input(detail);
+        message.push_input(without_lowered_line(detail));
     }
     invalid(code, message).at(location)
+}
+
+/// MiniJinja can append the lowered line of an undefined value to its detail.
+fn without_lowered_line(detail: &str) -> Cow<'_, str> {
+    let Some((prefix, line)) = detail
+        .strip_suffix(')')
+        .and_then(|text| text.rsplit_once("from line "))
+    else {
+        return Cow::Borrowed(detail);
+    };
+    if line.is_empty() || !line.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Cow::Borrowed(detail);
+    }
+    if let Some(message) = prefix.strip_suffix(" (") {
+        Cow::Borrowed(message)
+    } else if let Some(message) = prefix.strip_suffix(", ") {
+        Cow::Owned(format!("{message})"))
+    } else {
+        Cow::Borrowed(detail)
+    }
 }
 
 /// Keep raw parser tests on the authored parse while production renders first.

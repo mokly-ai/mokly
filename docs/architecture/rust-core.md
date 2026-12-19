@@ -96,9 +96,8 @@ or `MIMALLOC_ALLOW_THP=0`, every child keeps them off.
   as exact optional dependencies.
 - `@mokly/native-<target>`: one binary per platform: `linux-x64-gnu`,
   `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64`, `win32-x64-msvc`.
-- `@mokly/viewer`: the Browse shell. It renders in the browser from the
-  catalogue index and the entry details, and its data readers follow the
-  generated types.
+- `@mokly/viewer`: the Browse shell. It renders in the browser from the catalogue
+  index and the entry details, and its data readers follow the generated types.
 
 ## Data Flow
 
@@ -133,7 +132,7 @@ composed documents, one per view, kept in the render cache
    parses HTML, YAML, and Markdown, and checks each HTML body as a template.
    The sidecar bundles the JavaScript inputs into one generation and describes
    their definitions. HTML and JavaScript components join one registry keyed
-   by element name. Validation reports every diagnostic before any render starts.
+   by element name. Discovery reports its diagnostics before any render starts.
 3. The core composes one document per view, that is per viewport and colour
    scheme. It renders each HTML body to text, shares one parse of that text
    among the views of an entry, and renders HTML components itself. The sidecar
@@ -141,6 +140,10 @@ composed documents, one per view, kept in the render cache
    and returns each fragment with its collected styles. The core grafts the
    fragments, places the styles, rewrites `mock:` links, and assembles the
    document under the [document safety rules](../protocol/mokly-document-safety.md).
+   Composition reports the errors that need a rendered body or the props of a
+   component instance, such as an [output check](../protocol/mokly-html-templates.md#checks),
+   a prop value that a component schema rejects, or a
+   [link check](../protocol/mokly-logical-links.md#composition).
 4. Serve reads composed documents from the render cache, then from the render
    store. The [builds page](./rust-core-builds.md) describes how `build` and
    `publish` read, compare, and write their views. `build` and `publish` render
@@ -148,9 +151,8 @@ composed documents, one per view, kept in the render cache
    output read that capture. The comparison output takes the byte equality of
    each document from Changes, so it reads no head document. An uncaptured head
    document uses the head source, which renders it again only after the
-   document leaves the render cache. The
-   [comparison contract](../protocol/mokly-comparison.md) reads the ownership
-   tree that composition keeps with each document.
+   document leaves the render cache. The [comparison contract](../protocol/mokly-comparison.md)
+   reads the ownership tree that composition keeps with each document.
 
 ## Render Graph
 
@@ -166,8 +168,7 @@ the entry module imports, directly or through other modules, the renderer of
 its part or the Storybook preview modules, their class maps, the paths and
 titles of the definitions that they export or declare, their resolution files,
 and the bundle settings and dependency installation. It contains no source
-root. The
-[watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
+root. The [watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
 lists the inputs and the render inputs that are unsupported. Both sides of
 Changes share the render cache, and an unchanged base view reuses the head's
 render. Each side keeps its own sidecar generation for its cache misses.
@@ -236,9 +237,8 @@ comparison data, the caches, and the sidecars.
 Every persisted or exchanged format carries a version number, and readers
 reject any other number before they interpret a field. The
 [format inventory](../protocol/mokly-format-versions.md) lists the versions
-and says when a number changes.
-The render graph keeps generations in memory, so there is no private IPC
-format.
+and says when a number changes. The render graph keeps generations in memory,
+so there is no private IPC format.
 
 ## Related Docs
 

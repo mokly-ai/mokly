@@ -85,6 +85,35 @@ fn substitutions_accept_ascii_spacing_in_text_dotted_paths_and_raw_styles() {
 }
 
 #[test]
+fn raw_style_prints_keep_apostrophes_and_url_slashes() {
+    let catalogue = prepare(concat!(
+        "{% set name = \"O'Connor\" %}{% set src = '/img/a.png' %}",
+        "<style>p::before { content: \"{{ name }}\"; background: url({{ src }}); }</style>"
+    ))
+    .unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(
+        element(&document.tree, "style").children,
+        [Node::Text(
+            "p::before { content: \"O'Connor\"; background: url(/img/a.png); }".into()
+        )]
+    );
+}
+
+#[test]
+fn escaped_values_in_style_use_raw_text_escaping() {
+    let catalogue = prepare(concat!(
+        "{% set src = \"/img/O'Connor.png\" %}{% set captured %}{{ src }}{% endset %}",
+        "<style>p { background: url(\"{{ src | escape }}\"); } /* {{ captured }} {{ label | escape }} */</style>"
+    )).unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(
+        element(&document.tree, "style").children,
+        [Node::Text("p { background: url(\"/img/O'Connor.png\"); } /* /img/O'Connor.png &lt;A &amp; B&gt; */".into())]
+    );
+}
+
+#[test]
 fn exact_attribute_substitutions_preserve_boolean_and_optional_rules() {
     for spacing in ["", " ", "\t\r\n\u{000c}"] {
         for (name, expected) in [
@@ -105,6 +134,63 @@ fn exact_attribute_substitutions_preserve_boolean_and_optional_rules() {
     let paragraph = element(&document.tree, "p");
     assert_eq!(paragraph.get("title"), Some("prefix <A & B> suffix"));
     assert_eq!(paragraph.get("data-value"), Some(" true "));
+}
+
+#[test]
+fn a_comment_cannot_end_an_unquoted_value_before_a_literal_suffix() {
+    let catalogue = prepare("<p title={{ 'A' }}{# note #}-x></p>").unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(element(&document.tree, "p").get("title"), Some("A-x"));
+}
+
+#[test]
+fn a_statement_suffix_is_part_of_the_value_until_html_whitespace() {
+    let catalogue = prepare(concat!(
+        "<p title={{ 'A' }}{% if enabled %}-x{% endif %}></p>",
+        "<button disabled={{ disabled }}{% if enabled %} hidden{% endif %}></button>"
+    ))
+    .unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(element(&document.tree, "p").get("title"), Some("A-x"));
+    let button = element(&document.tree, "button");
+    assert_eq!(button.get("disabled"), None);
+    assert_eq!(button.get("hidden"), Some(""));
+}
+
+#[test]
+fn spaces_from_a_print_stay_in_a_mixed_unquoted_value() {
+    let catalogue = prepare("<p title=Task-{{label}}></p>").unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(
+        element(&document.tree, "p").get("title"),
+        Some("Task-<A & B>")
+    );
+}
+
+#[test]
+fn empty_prints_leave_an_empty_attribute_and_keep_the_next_attribute() {
+    let catalogue =
+        prepare("{% set a = '' %}{% set b = '' %}<p title={{a}}{{b}} class=x></p>").unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    let paragraph = element(&document.tree, "p");
+    assert_eq!(
+        (paragraph.get("title"), paragraph.get("class")),
+        (Some(""), Some("x"))
+    );
+}
+
+#[test]
+fn mixed_unquoted_values_include_their_balanced_blocks() {
+    let catalogue = prepare(concat!(
+        "{% set x = enabled %}{% set kind = 'task urgent' %}",
+        "<p class=btn{% if x %}-{{ kind }}{% endif %}></p>"
+    ))
+    .unwrap();
+    let document = compose(&catalogue, "home").unwrap();
+    assert_eq!(
+        element(&document.tree, "p").get("class"),
+        Some("btn-task urgent")
+    );
 }
 
 #[test]

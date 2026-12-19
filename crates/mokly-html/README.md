@@ -231,8 +231,9 @@ aligned byte must equal its source byte or be an LF from a CR.
   observer the original input only, so the repair pass cannot replace the
   source evidence.
 - [`src/parse_cache.rs`](./src/parse_cache.rs) holds the shared rendered-body
-  cache. [`src/parse_capacity.rs`](./src/parse_capacity.rs) charges the
-  allocations that a tree and its diagnostics retain.
+  cache. `ParseCache::register` gets a cached tree or joins a pending parse.
+  `ParseRequest::wait` completes the request. [`src/parse_capacity.rs`](./src/parse_capacity.rs)
+  charges the allocations that a tree and its diagnostics retain.
 - [`src/source_checks.rs`](./src/source_checks.rs) defines `SourceChecks`, the
   token observer that records the page structure and first markup violation.
   It runs on rendered templates and callback HTML. The public `validate` and

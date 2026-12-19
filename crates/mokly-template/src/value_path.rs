@@ -2,8 +2,11 @@
 
 use std::fmt::Write;
 
+use minijinja::machinery::ast::Expr;
+use minijinja::machinery::parse_expr;
 use minijinja::{Error, ErrorKind};
 
+use crate::control_attributes::{CONDITION, is_control_attribute};
 use crate::error::TemplateError;
 
 #[derive(Clone, Copy)]
@@ -25,20 +28,11 @@ pub(crate) fn is_prop_name(name: &str) -> bool {
 }
 
 pub(crate) fn is_condition(name: &str) -> bool {
-    name.eq_ignore_ascii_case("mokly-if")
-}
-
-pub(crate) fn is_reserved(name: &str) -> bool {
-    ["to", "fragment", "slot"]
-        .iter()
-        .any(|reserved| name.eq_ignore_ascii_case(reserved))
-        || name
-            .get(..6)
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("mokly-"))
+    name.eq_ignore_ascii_case(CONDITION.as_str())
 }
 
 pub(crate) fn reads_path(name: &str) -> bool {
-    is_condition(name) || !is_reserved(name)
+    is_condition(name) || !is_control_attribute(name)
 }
 
 pub(crate) fn condition_error(offset: usize) -> TemplateError {
@@ -51,13 +45,16 @@ pub(crate) fn condition_error(offset: usize) -> TemplateError {
     }
 }
 
+/// A root that MiniJinja does not parse as a variable can only name a prop.
+pub(crate) fn needs_explicit_lookup(root: &str) -> bool {
+    !parse_expr(root).is_ok_and(|expr| matches!(expr, Expr::Var(var) if var.id == root))
+}
+
 /// Use ordinary lookup for roots that can be local variables.
 pub(crate) fn expression(path: &str, private: &str) -> String {
     let mut keys = path.split('.');
     let root = keys.next().unwrap_or_default();
-    let mut expression = if root.contains('-')
-        || matches!(root, "true" | "True" | "false" | "False" | "none" | "None")
-    {
+    let mut expression = if needs_explicit_lookup(root) {
         format!("{private}.props[\"{root}\"]")
     } else {
         root.to_owned()

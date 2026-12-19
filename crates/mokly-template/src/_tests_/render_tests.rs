@@ -56,6 +56,26 @@ fn fills_nested_optional_props_but_keeps_null_and_required_props_distinct() {
 }
 
 #[test]
+fn prop_maps_enumerate_only_supplied_keys_but_read_optional_keys() {
+    let schema = json!({"properties": {
+        "details": {"properties": {"name": {}, "note": {}}},
+        "empty": {"properties": {"note": {}}},
+        "dash-root": {"properties": {"value": {}}}
+    }});
+    let props = json!({"details": {"name": "Ready"}, "empty": {}});
+    let source = concat!(
+        "{{ details | length }}|{% for key in details %}{{ key }}{% endfor %}|",
+        "{% for key, val in details | items %}{{ key }}={{ val }};{% endfor %}|",
+        "{{ details == {'name': 'Ready'} }}|{% if empty %}present{% else %}empty{% endif %}|",
+        "{{ details.note | default('missing') }}|{{dash-root.value}}"
+    );
+    assert_eq!(
+        render(source, schema, props).unwrap().text,
+        "1|name|name=Ready;|true|empty|missing|"
+    );
+}
+
+#[test]
 fn semi_strict_rejects_printing_iterating_and_reading_undeclared_values() {
     for source in [
         "x {{ absent }}",

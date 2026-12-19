@@ -1,9 +1,7 @@
 //! Reuse, byte accounting, and concurrency at the parse cache boundary.
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Barrier};
-use std::thread;
+use std::sync::Arc;
 
 use mokly_catalogue::template_render::RenderedBody;
 use mokly_catalogue::template_types::Template;
@@ -55,12 +53,13 @@ fn a_hit_clones_the_tree_and_keeps_its_repair_locations() {
 
     let fresh = parse(template, &body).read().unwrap();
     let mut first = cache
-        .get_or_parse(template.parse_key(&body), &parse_body)
+        .register(template.parse_key(&body))
+        .wait(&parse_body)
         .read()
         .unwrap();
     assert_eq!(first, fresh);
     first.clear();
-    let hit = cache.get_or_parse(template.parse_key(&body), &parse_body);
+    let hit = cache.register(template.parse_key(&body)).wait(&parse_body);
 
     assert_eq!(parses.get(), 1);
     let tree = hit.read().unwrap();
@@ -93,11 +92,13 @@ fn a_hit_keeps_the_output_error_and_its_location() {
     };
 
     let first = cache
-        .get_or_parse(template.parse_key(&body), &parse_body)
+        .register(template.parse_key(&body))
+        .wait(&parse_body)
         .read()
         .unwrap_err();
     let hit = cache
-        .get_or_parse(template.parse_key(&body), &parse_body)
+        .register(template.parse_key(&body))
+        .wait(&parse_body)
         .read()
         .unwrap_err();
 
@@ -120,25 +121,25 @@ fn text(bytes: usize) -> ParsedBody {
 #[test]
 fn evicts_the_least_recently_used_tree_when_bytes_run_out() {
     let cache = MemoryParseCache::new(8192);
-    let first = cache.get_or_parse([1; 32], &|| text(1024));
-    let second = cache.get_or_parse([2; 32], &|| text(1024));
+    let first = cache.register([1; 32]).wait(&|| text(1024));
+    let second = cache.register([2; 32]).wait(&|| text(1024));
     assert!(Arc::ptr_eq(
         &first,
-        &cache.get_or_parse([1; 32], &|| text(1024))
+        &cache.register([1; 32]).wait(&|| text(1024))
     ));
-    let large = cache.get_or_parse([3; 32], &|| text(4800));
+    let large = cache.register([3; 32]).wait(&|| text(4800));
 
     assert!(Arc::ptr_eq(
         &first,
-        &cache.get_or_parse([1; 32], &|| text(1024))
+        &cache.register([1; 32]).wait(&|| text(1024))
     ));
     assert!(Arc::ptr_eq(
         &large,
-        &cache.get_or_parse([3; 32], &|| text(4800))
+        &cache.register([3; 32]).wait(&|| text(4800))
     ));
     assert!(!Arc::ptr_eq(
         &second,
-        &cache.get_or_parse([2; 32], &|| text(1024))
+        &cache.register([2; 32]).wait(&|| text(1024))
     ));
     let state = cache.state.lock().unwrap();
     assert!(state.bytes <= 8192);
@@ -148,42 +149,32 @@ fn evicts_the_least_recently_used_tree_when_bytes_run_out() {
 #[test]
 fn an_oversize_tree_does_not_evict_a_cached_tree() {
     let cache = MemoryParseCache::new(4096);
-    let kept = cache.get_or_parse([1; 32], &|| text(1024));
-    let large = cache.get_or_parse([2; 32], &|| text(4096));
+    let kept = cache.register([1; 32]).wait(&|| text(1024));
+    let large = cache.register([2; 32]).wait(&|| text(4096));
     assert_eq!(large.read().unwrap(), [Node::Text("a".repeat(4096))]);
     assert!(!Arc::ptr_eq(
         &large,
-        &cache.get_or_parse([2; 32], &|| text(4096))
+        &cache.register([2; 32]).wait(&|| text(4096))
     ));
     assert!(Arc::ptr_eq(
         &kept,
-        &cache.get_or_parse([1; 32], &|| text(1024))
+        &cache.register([1; 32]).wait(&|| text(1024))
     ));
 }
 
 #[test]
-fn threads_share_one_parse_for_the_same_body() {
+fn requests_registered_before_a_parse_share_its_tree() {
     let cache = MemoryParseCache::new(8192);
-    let begin = Barrier::new(4);
-    let parses = AtomicUsize::default();
-    let results = thread::scope(|scope| {
-        let workers: Vec<_> = (0..4)
-            .map(|_| {
-                scope.spawn(|| {
-                    begin.wait();
-                    cache.get_or_parse([1; 32], &|| {
-                        parses.fetch_add(1, Ordering::Relaxed);
-                        text(1024)
-                    })
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .map(|worker| worker.join().unwrap())
-            .collect::<Vec<_>>()
-    });
+    let parses = Cell::new(0);
+    let parse = || {
+        parses.set(parses.get() + 1);
+        text(1024)
+    };
+    let first = cache.register([1; 32]);
+    let second = cache.register([1; 32]);
+    let first_tree = first.wait(&parse);
+    let second_tree = second.wait(&parse);
 
-    assert_eq!(parses.load(Ordering::Relaxed), 1);
-    assert!(results.iter().all(|tree| Arc::ptr_eq(tree, &results[0])));
+    assert_eq!(parses.get(), 1);
+    assert!(Arc::ptr_eq(&first_tree, &second_tree));
 }

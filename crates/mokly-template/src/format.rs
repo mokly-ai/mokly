@@ -1,5 +1,8 @@
-//! HTML formatters for expressions and whole attributes.
+//! Encode scalar values for their HTML output context.
 
+use std::borrow::Cow;
+
+use html5gum::{Token, Tokenizer};
 use minijinja::value::{StringInput, ValueKind};
 use minijinja::{Error, ErrorKind, Output, State, Value, escape_formatter, filters};
 use mokly_model::data::number_text;
@@ -7,31 +10,23 @@ use serde_json::Number;
 
 use crate::context::is_absent;
 
+#[cfg(test)]
+#[path = "_tests_/attribute_format_tests.rs"]
+mod attribute_format_tests;
+
 pub(crate) fn format(out: &mut Output, state: &mut State, value: &Value) -> Result<(), Error> {
-    if let Some(value) = scalar(value)? {
+    if let Some(value) = format_for(state, value, Context::Text)? {
         escape_formatter(out, state, &value)?;
     }
     Ok(())
 }
 
-/// Raw HTML text keeps character references, so keep literal slashes in the output.
 pub(crate) fn raw_text(state: &mut State, value: &Value) -> Result<Value, Error> {
-    let Some(value) = scalar(value)? else {
-        return Ok(Value::from(""));
-    };
-    if value.is_safe() {
-        return Ok(value);
-    }
-    let input = StringInput::new(state, &value)?;
-    let text = input.as_str();
-    state.consume_fuel(text.len().div_ceil(64) as u64)?;
-    Ok(Value::from_safe_string(
-        text.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('"', "&quot;")
-            .replace('\'', "&#x27;"),
-    ))
+    encoded_value(state, value, Context::RawText)
+}
+
+pub(crate) fn attribute_text(state: &mut State, value: &Value) -> Result<Value, Error> {
+    encoded_value(state, value, Context::Attribute)
 }
 
 /// The name comes from the authored attribute. The value is always escaped as quoted data.
@@ -42,26 +37,79 @@ pub(crate) fn attribute(state: &mut State, name: &str, value: &Value) -> Result<
         return Ok(Value::from(""));
     }
     let text = if value.kind() == ValueKind::Bool {
-        if !value.is_true() {
-            return Ok(Value::from(""));
-        }
-        Value::from("")
+        value.is_true().then(|| Value::from(""))
     } else {
-        let Some(value) = scalar(value)? else {
-            return Ok(Value::from(""));
-        };
-        let value = if value.is_safe() {
-            Value::from(value.as_str().unwrap_or_default())
-        } else {
-            value
-        };
-        if let Some(text) = value.as_str() {
-            // Escaping can allocate before the VM can charge for the result.
-            state.consume_fuel(text.len().div_ceil(64) as u64)?;
-        }
-        filters::escape(state, &value)?
+        format_for(state, value, Context::Attribute)?
     };
-    Ok(Value::from_safe_string(format!("{name}=\"{text}\"")))
+    Ok(text.map_or_else(
+        || Value::from(""),
+        |text| Value::from_safe_string(format!("{name}=\"{text}\"")),
+    ))
+}
+
+enum Context {
+    Text,
+    Attribute,
+    RawText,
+}
+
+fn encoded_value(state: &mut State, value: &Value, context: Context) -> Result<Value, Error> {
+    Ok(format_for(state, value, context)?.unwrap_or_else(|| Value::from("")))
+}
+
+fn format_for(state: &mut State, value: &Value, context: Context) -> Result<Option<Value>, Error> {
+    let Some(value) = scalar(value)? else {
+        return Ok(None);
+    };
+    let value = match context {
+        Context::Text => value,
+        Context::Attribute => {
+            if value.is_undefined() {
+                StringInput::new(state, &value)?;
+            }
+            if let Some(text) = value.as_str() {
+                // Escaping can allocate before the VM can charge for the result.
+                state.consume_fuel(text.len().div_ceil(64) as u64)?;
+            }
+            if value.is_safe() {
+                let text = value.as_str().unwrap_or_default();
+                Value::from_safe_string(text.replace('"', "&quot;").replace('\'', "&#x27;"))
+            } else {
+                filters::escape(state, &value)?
+            }
+        }
+        Context::RawText => {
+            let input = StringInput::new(state, &value)?;
+            let text = input.as_str();
+            state.consume_fuel(text.len().div_ceil(64) as u64)?;
+            let plain = if value.is_safe() && text.contains('&') {
+                Cow::Owned(decode_references(text))
+            } else {
+                Cow::Borrowed(text)
+            };
+            Value::from_safe_string(
+                plain
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;")
+                    .replace('"', "&quot;"),
+            )
+        }
+    };
+    Ok(Some(value))
+}
+
+/// Decode references as text without treating safe markup as HTML tags.
+fn decode_references(text: &str) -> String {
+    let mut tokens = Tokenizer::new(text);
+    tokens.set_state(html5gum::State::RcData);
+    let mut plain = Vec::with_capacity(text.len());
+    for token in tokens {
+        if let Ok(Token::String(text)) = token {
+            plain.extend_from_slice(&text);
+        }
+    }
+    String::from_utf8_lossy(&plain).into_owned()
 }
 
 fn scalar(value: &Value) -> Result<Option<Value>, Error> {

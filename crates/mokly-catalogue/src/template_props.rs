@@ -4,6 +4,7 @@ use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 use mokly_template::analysis::{Analysis, FreeName, NameUse};
+use mokly_template::control_attributes::CONDITION;
 
 use crate::diagnostic::{Code, Issue, Warning, json_quoted};
 use crate::template_role::TemplateRole;
@@ -52,7 +53,8 @@ fn reference_issue(schema: &PropSchema, name: &FreeName) -> Option<MessageText> 
 }
 
 fn condition_message(value: &str) -> MessageText {
-    MessageText::from(fixed!("mokly-if "))
+    MessageText::from(CONDITION)
+        .fixed(fixed!(" "))
         .input(format!("{value:?}"))
         .fixed(fixed!(" must name a declared boolean prop"))
 }

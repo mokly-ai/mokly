@@ -8,6 +8,7 @@ use crate::diagnostic::Issue;
 use crate::html_tokens::{self, Token};
 use crate::locations::at;
 use crate::relationships;
+use crate::template_role::TemplateRole;
 use crate::template_types::{ElementRegistry, Template};
 
 /// A logical destination retains its coordinate before the full source is released.
@@ -16,9 +17,11 @@ pub(crate) struct MarkdownTarget {
     location: SourceLocation,
 }
 
+/// Check literal links and locate failures in the authored source.
 pub(crate) fn html(
     template: &Template,
     analysis: Option<&Analysis>,
+    role: TemplateRole<'_>,
     entry: &ModelEntry,
     entries: &[ModelEntry],
     registry: &ElementRegistry,
@@ -50,14 +53,9 @@ pub(crate) fn html(
             };
             if let Some(target) =
                 target.filter(|target| !target.contains("{{") && !target.starts_with('$'))
-                && let Some(mut issue) = relationships::link(target, &entry.metadata, entries)
+                && let Some(issue) = relationships::link(target, &entry.metadata, entries)
             {
-                issue.location = Some(at(
-                    &template.source_path,
-                    &template.source,
-                    template.body_offset + value.span.start,
-                ));
-                issues.push(issue);
+                issues.push(issue.at(role.compile_location(template, value.span.start)));
             }
         }
     }

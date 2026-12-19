@@ -231,14 +231,14 @@ impl Engine {
                 ))
             });
         let context = context(props, &body.schema, private, handles.as_ref());
-        let (mut text, spans) = match template.render_with_spans(context) {
+        let (mut text, rendered_spans) = match template.render_with_spans(context) {
             Ok(rendered) => rendered,
             Err(error) => return Err(TemplateError::render(error, &body.map)),
         };
-        let spans = spans
-            .iter()
-            .map(|span| OutputSpan::from_minijinja(span, &body.map))
-            .collect();
+        let mut spans = Vec::with_capacity(rendered_spans.len());
+        for span in &rendered_spans {
+            OutputSpan::append_minijinja(&mut spans, span, &body.map);
+        }
         let handles = handles.map_or_else(Default::default, |handles| handles.finish(&mut text));
         Ok(RenderedBody {
             text,
