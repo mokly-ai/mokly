@@ -7,16 +7,18 @@ import type { Visibility } from "../../../fixtures/project-visibility";
 import { Pending } from "../page-parts";
 
 import { AutomaticBuilds } from "./project-builds";
+import { DeleteProjectModal, ProjectDanger } from "./project-danger";
 import { ProjectForm } from "./project-form";
 import { VisibilityModal } from "./project-visibility";
 import { SettingsSurface } from "./surface";
 
 /**
  * The pane's layout, which its loaded drawings and its waits all draw: the
- * name with the project's facts and Save, then its Automatic builds setting,
- * and the visibility question when the pane asked it over itself.
+ * name with the project's facts and Save, its Automatic builds setting and
+ * Delete project, and the visibility or the delete question when the pane
+ * asked one over itself.
  */
-function ProjectPane({
+export function ProjectPane({
   state,
   viewport,
   publicProject = false,
@@ -25,6 +27,7 @@ function ProjectPane({
   role = "owner",
   builds = true,
   buildsSaving = false,
+  deleting,
   scopeLoading = false,
   screen,
 }: {
@@ -42,6 +45,8 @@ function ProjectPane({
   builds?: boolean;
   /** The Automatic builds switch's own write is running. */
   buildsSaving?: boolean;
+  /** The delete question is open over the pane, in this state. */
+  deleting?: ScreenState;
   /** The pane was asked for by its address while the settings scope loads. */
   scopeLoading?: boolean;
   screen?: string;
@@ -77,6 +82,7 @@ function ProjectPane({
           />
         </div>
       </section>
+      <ProjectDanger waiting={scopeLoading} />
     </div>
   );
   return (
@@ -89,6 +95,8 @@ function ProjectPane({
           <VisibilityModal next={changing} working />
         ) : planRefused ? (
           <VisibilityModal next="private" planRefused role={role} />
+        ) : deleting ? (
+          <DeleteProjectModal state={deleting} />
         ) : undefined
       }
       viewport={viewport}
@@ -261,9 +269,10 @@ export function SettingsProjectBuildsSavingScreen({
 /**
  * The pane asked for by its address while the settings scope loads: the rail
  * draws the sections that the address's scope gives an owner, and the pane
- * draws its own layout with each text that the project supplies as a bar and
- * the Automatic builds switch, whose value the project decides, as a
- * placeholder in its own box.
+ * draws its own layout with each text that the project supplies as a bar, and
+ * the Automatic builds switch, whose value the project decides, and Delete
+ * project, which the reader's role decides, as placeholders in their own
+ * boxes.
  */
 export function SettingsProjectScopeLoadingScreen({
   viewport,

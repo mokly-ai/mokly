@@ -41,7 +41,6 @@ export const productFamilies = {
     "project",
     "project-keys",
     "access",
-    "danger",
   ],
 } as const;
 

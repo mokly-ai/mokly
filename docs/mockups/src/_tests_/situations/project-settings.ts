@@ -158,14 +158,13 @@ export const projectSettingsSituations = [
     states: ["default"],
     overlay: true,
   },
-  // The Delete project pane asked for by its address while the settings
-  // scope loads: the pane's fifth drawing, beside its four states.
+  // The delete question over the pane, confirmed by the project's name.
   {
-    path: "product/settings/danger/scope-loading",
+    path: "product/settings/project/delete",
     family: "settings",
-    screen: "danger",
-    name: "scope-loading",
-    states: ["default"],
-    pending: true,
+    screen: "project",
+    name: "delete",
+    states: productStates,
+    overlay: true,
   },
 ] as const satisfies readonly ProductSituation[];

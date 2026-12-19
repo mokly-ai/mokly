@@ -73,6 +73,10 @@ test("the complete generated catalogue is present", () => {
     [
       "product/settings/project",
       "product/settings/project/builds-saving",
+      "product/settings/project/delete",
+      "product/settings/project/delete/empty",
+      "product/settings/project/delete/error",
+      "product/settings/project/delete/loading",
       "product/settings/project/empty",
       "product/settings/project/error",
       "product/settings/project/loading",

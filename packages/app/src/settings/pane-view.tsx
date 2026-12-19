@@ -8,7 +8,6 @@ import { AccessPane } from "./panes/access-pane";
 import { AccountPane } from "./panes/account-pane";
 import { AgentsPane } from "./panes/agents-pane";
 import { BillingPane } from "./panes/billing-pane";
-import { DangerPane } from "./panes/danger-pane";
 import { GitHubPane } from "./panes/github-pane";
 import { MembersPane } from "./panes/members-pane";
 import { PersonalKeysPane } from "./panes/personal-keys-pane";
@@ -71,6 +70,5 @@ export function PaneView({ pane }: { pane: SurfaceId }) {
   }
   if (pane === "project") return <ProjectPane project={project} />;
   if (pane === "project-keys") return <ProjectKeysPane project={project} />;
-  if (pane === "access") return <AccessPane project={project} />;
-  return <DangerPane project={project} />;
+  return <AccessPane project={project} />;
 }
