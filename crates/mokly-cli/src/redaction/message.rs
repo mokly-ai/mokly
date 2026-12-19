@@ -58,6 +58,11 @@ pub(super) enum Part {
     /// out. Its text keeps its place in the joined text, so the redactor
     /// matches a secret that spans it, as the kind of the part in it.
     LeftOut(Box<Part>),
+    /// Mokly's layout between input, such as the indent of a line of a
+    /// block. Only the [`fixed!`](mokly_model::fixed!) macro builds it. It
+    /// prints unchanged, but the held text leaves it out, so a secret that
+    /// the layout splits matches. It does not print inside a hidden secret.
+    Layout(Fixed),
 }
 
 impl Message {
@@ -130,6 +135,14 @@ impl Message {
         self
     }
 
+    /// Add Mokly's layout between input, such as the indent of a line of a
+    /// block: a string literal that prints unchanged. The redactor matches a
+    /// secret across it as if it were not there, and also through it.
+    pub fn layout(mut self, text: Fixed) -> Self {
+        self.parts.push(Part::Layout(text));
+        self
+    }
+
     /// Add text that does not print. The redactor matches it with the text
     /// around it, as the kind of the part in it.
     pub(super) fn left_out(mut self, part: Part) -> Self {
@@ -176,13 +189,22 @@ impl Part {
     /// Return the text of the part.
     pub(super) fn text(&self) -> &str {
         match self {
-            Self::Fixed(text) => text.as_str(),
+            Self::Fixed(text) | Self::Layout(text) => text.as_str(),
             Self::Computed(text)
             | Self::Input(text)
             | Self::InputLines(text)
             | Self::Escaped(text, _) => text,
             Self::EscapedLineFeed => "\n",
             Self::LeftOut(part) => part.text(),
+        }
+    }
+
+    /// Return the text that the part adds to the held text: its text, or no
+    /// text for layout.
+    pub(super) fn held(&self) -> &str {
+        match self {
+            Self::Layout(_) => "",
+            part => part.text(),
         }
     }
 
@@ -197,18 +219,18 @@ impl Part {
         match self {
             Self::Input(_) | Self::InputLines(_) | Self::Escaped(..) => true,
             Self::LeftOut(part) => part.is_input(),
-            Self::Fixed(_) | Self::Computed(_) | Self::EscapedLineFeed => false,
+            Self::Fixed(_) | Self::Computed(_) | Self::EscapedLineFeed | Self::Layout(_) => false,
         }
     }
 
     /// Write one character of the part's text as the redactor prints it.
-    /// Fixed and computed text is unchanged. Input escapes each control
-    /// character, input lines keep their line feeds, an escaped value takes
-    /// its own form with each of its control characters escaped, and text
-    /// that does not print writes nothing.
+    /// Fixed text, layout, and computed text are unchanged. Input escapes
+    /// each control character, input lines keep their line feeds, an escaped
+    /// value takes its own form with each of its control characters escaped,
+    /// and text that does not print writes nothing.
     pub(super) fn write(&self, character: char, output: &mut String) {
         match self {
-            Self::Fixed(_) | Self::Computed(_) => output.push(character),
+            Self::Fixed(_) | Self::Computed(_) | Self::Layout(_) => output.push(character),
             Self::InputLines(_) if character == '\n' => output.push(character),
             Self::Input(_) | Self::InputLines(_) | Self::EscapedLineFeed => {
                 Escape::Controls.write(character, output);
@@ -238,6 +260,7 @@ impl fmt::Debug for Part {
             Self::EscapedLineFeed => formatter.write_str("EscapedLineFeed"),
             Self::Escaped(..) => formatter.write_str("Escaped(..)"),
             Self::LeftOut(part) => formatter.debug_tuple("LeftOut").field(part).finish(),
+            Self::Layout(text) => formatter.debug_tuple("Layout").field(text).finish(),
         }
     }
 }

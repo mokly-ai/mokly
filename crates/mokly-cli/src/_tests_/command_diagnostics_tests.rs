@@ -1,4 +1,5 @@
-//! Diagnostic output preserves each source and a supplied JavaScript stack.
+//! Diagnostic output preserves each source and a supplied JavaScript stack,
+//! and hides a secret that a line break of a cause splits.
 
 use mokly_cli::build::BuildError;
 use mokly_cli::publication::error::Error;
@@ -59,19 +60,61 @@ fn retained_recovery_path_hides_a_secret_with_a_control_character() {
     );
 }
 
-#[test]
-fn a_secret_that_holds_tag_text_is_hidden_in_a_cause() {
-    let error = BuildError::Rendering {
+/// A render failure whose cause has the text `message`.
+fn rendering(message: &str) -> BuildError {
+    BuildError::Rendering {
         source: Box::new(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Render,
-                message: MessageText::new().input("consumer to[mokly-x] \tken failed"),
+                message: MessageText::new().input(message),
             },
         }),
         warnings: vec![],
-    };
+    }
+}
+
+#[test]
+fn a_secret_that_holds_tag_text_is_hidden_in_a_cause() {
+    let error = rendering("consumer to[mokly-x] \tken failed");
     assert_eq!(
         causes(&error, &Redactor::collect(&[], Some("to[mokly-x] \tken"))),
         "Diagnostic causes:\n  rendering failed\n  consumer [redacted] failed\n"
     );
+}
+
+#[test]
+fn a_secret_across_a_line_break_of_a_cause_is_hidden() {
+    let cases = [
+        (
+            "a secret across a line feed",
+            "consumer to\nken failed",
+            "to\nken",
+            "  consumer [redacted] failed\n",
+        ),
+        (
+            "a secret across a tag on a last line of its own",
+            "consumer to\n[mokly-x] ",
+            "to\n[mokly-x]",
+            "  consumer [redacted]\n",
+        ),
+        (
+            "a secret through the indent of a line",
+            "consumer to\nken failed",
+            "to\n  ken",
+            "  consumer [redacted] failed\n",
+        ),
+        (
+            "a secret at the start of a line",
+            "consumer\ntoken failed",
+            "token",
+            "  consumer\n  [redacted] failed\n",
+        ),
+    ];
+    for (case, message, secret, lines) in cases {
+        assert_eq!(
+            causes(&rendering(message), &Redactor::collect(&[], Some(secret))),
+            format!("Diagnostic causes:\n  rendering failed\n{lines}"),
+            "{case}"
+        );
+    }
 }

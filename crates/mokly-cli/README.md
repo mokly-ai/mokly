@@ -817,13 +817,15 @@ changed.
   `MessageText` of a diagnostic or an error that another Mokly crate writes:
   each fixed part as fixed copy, with `Message::line_feed` for each of its
   line feeds, each input part as input, and each part that does not print as
-  a part that the match reads and the writer leaves out. `Redactor::redact`
+  a part that the match reads and the writer leaves out. `Message::layout`
+  adds Mokly's layout between input, such as the indent of a line of a
+  block: it prints unchanged, but not inside a hidden secret. `Redactor::redact`
   hides each secret occurrence that overlaps an input part in one of three
   texts of the message, which
   [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
-  text that every part holds, the text that does not print included, the
-  text of the parts that print, and that text with each escaped value in its
-  printed form. It escapes the control characters of input and each line
+  text that every part holds, the text that does not print included and the
+  layout left out, the text of the parts that print, layout included, and
+  that text with each escaped value in its printed form. It escapes the control characters of input and each line
   feed that `Message::line_feed` adds to a line of the one-line layout,
   writes each escaped value of another Mokly crate in its own form after the
   match, and returns `SafeText`. A hidden
@@ -852,7 +854,9 @@ changed.
 - [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags. Each line keeps the tag text that it holds as text that does not
-  print.
+  print, and a last line that prints nothing joins the line before it as
+  such text. The chain indents each line with `Message::layout`, so a secret
+  that crosses a line break of a cause matches.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

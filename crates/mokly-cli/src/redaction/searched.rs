@@ -1,6 +1,6 @@
 //! The texts of a message that the redactor searches, and the place of each
 //! of their bytes in the held text: the text of every part as the part holds
-//! it, the parts that do not print included.
+//! it, the parts that do not print included, without Mokly's layout.
 
 use std::ops::Range;
 
@@ -9,7 +9,8 @@ use mokly_publish::redaction::SecretMatcher;
 
 use super::message::{Message, Part};
 
-/// One part of a message and its byte range in the held text.
+/// One part of a message and its byte range in the held text. The range of
+/// layout is empty.
 pub(super) struct Span<'a> {
     pub(super) part: &'a Part,
     pub(super) range: Range<usize>,
@@ -30,7 +31,8 @@ struct Piece {
     searched: Range<usize>,
     held: Range<usize>,
     /// True when the run is the held bytes themselves. Otherwise the run is
-    /// one character of an escaped value in its escaped form.
+    /// one character of an escaped value in its escaped form, or layout,
+    /// which shows no held byte.
     same: bool,
     input: bool,
 }
@@ -38,9 +40,10 @@ struct Piece {
 /// Which text of the message a searched text holds.
 #[derive(Clone, Copy)]
 enum Form {
-    /// The text of every part, as the part holds it.
+    /// The text of every part, as the part holds it, without Mokly's layout.
     Held,
-    /// The text of each part that prints, as the part holds it.
+    /// The text of each part that prints, as the part holds it, with Mokly's
+    /// layout.
     Kept,
     /// The text of each part that prints, with each escaped value in its
     /// escaped form.
@@ -53,7 +56,7 @@ pub(super) fn spans(message: &Message) -> Vec<Span<'_>> {
         .parts()
         .iter()
         .scan(0, |start, part| {
-            let range = *start..*start + part.text().len();
+            let range = *start..*start + part.held().len();
             *start = range.end;
             Some(Span { part, range })
         })
@@ -85,6 +88,7 @@ impl Searched {
         for span in spans {
             match (form, span.part) {
                 (Form::Kept | Form::Printed, part) if !part.prints() => {}
+                (Form::Held, Part::Layout(_)) => {}
                 (Form::Printed, Part::Escaped(value, escape)) => {
                     searched.push_printed(value, *escape, span.range.start);
                 }
@@ -92,7 +96,8 @@ impl Searched {
                     let start = searched.text.len();
                     searched.text.push_str(part.text());
                     let range = start..searched.text.len();
-                    searched.push(range, span.range.clone(), true, part.is_input());
+                    let same = !matches!(part, Part::Layout(_));
+                    searched.push(range, span.range.clone(), same, part.is_input());
                 }
             }
         }

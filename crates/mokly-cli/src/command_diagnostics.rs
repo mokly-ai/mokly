@@ -81,7 +81,7 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
         };
         if let Some(context) = combined {
             output = output
-                .fixed(fixed!("  "))
+                .layout(fixed!("  "))
                 .append(context)
                 .fixed(fixed!("\n"));
             continue;
@@ -96,7 +96,7 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
         }
         let nested = current.map(|source| source.to_string());
         for line in cause_lines(&cause.to_string(), nested.as_deref()) {
-            output = output.fixed(fixed!("  ")).text(&line).fixed(fixed!("\n"));
+            output = output.layout(fixed!("  ")).text(&line).fixed(fixed!("\n"));
         }
     }
     redactor.redact(&output)
