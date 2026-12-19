@@ -155,8 +155,9 @@ impl InternalError {
     pub fn text(&self) -> MessageText {
         match self {
             Self::MissingDetail { path } => {
-                MessageText::from(fixed!("missing projected detail for "))
-                    .input(format!("{path:?}"))
+                MessageText::from(fixed!("missing projected detail for \""))
+                    .escaped_input(path, Escape::Debug)
+                    .fixed(fixed!("\""))
             }
             Self::Detail { source } => {
                 MessageText::from(fixed!("cannot encode detail: ")).append(source.text())

@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use globset::{Glob, GlobBuilder, GlobSet};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -66,25 +67,29 @@ impl GlobError {
     /// character, and the text of `globset` are input.
     pub fn text(&self) -> MessageText {
         match self {
-            Self::Duplicate(pattern) => {
-                MessageText::from(fixed!("duplicate glob ")).input(format!("{pattern:?}"))
+            Self::Duplicate(pattern) => MessageText::from(fixed!("duplicate glob \""))
+                .escaped_input(pattern, Escape::Debug)
+                .fixed(fixed!("\"")),
+            Self::Unsafe(pattern) => {
+                MessageText::from(fixed!("not a safe relative POSIX glob: \""))
+                    .escaped_input(pattern, Escape::Debug)
+                    .fixed(fixed!("\""))
             }
-            Self::Unsafe(pattern) => MessageText::from(fixed!("not a safe relative POSIX glob: "))
-                .input(format!("{pattern:?}")),
-            Self::UnclosedBrace(pattern) => {
-                MessageText::from(fixed!("unclosed brace in glob ")).input(format!("{pattern:?}"))
-            }
+            Self::UnclosedBrace(pattern) => MessageText::from(fixed!("unclosed brace in glob \""))
+                .escaped_input(pattern, Escape::Debug)
+                .fixed(fixed!("\"")),
             Self::UnsupportedExtglob(operator) => MessageText::from(fixed!("unsupported extglob "))
                 .input(operator)
                 .fixed(fixed!("(...)")),
             Self::UnclosedExtglob => MessageText::from(fixed!("unclosed extglob")),
             Self::UnsupportedGroup(pattern) => {
-                MessageText::from(fixed!("unsupported Storybook group in glob "))
-                    .input(format!("{pattern:?}"))
+                MessageText::from(fixed!("unsupported Storybook group in glob \""))
+                    .escaped_input(pattern, Escape::Debug)
+                    .fixed(fixed!("\""))
             }
-            Self::Pattern { pattern, source } => MessageText::from(fixed!("invalid glob "))
-                .input(format!("{pattern:?}"))
-                .fixed(fixed!(": "))
+            Self::Pattern { pattern, source } => MessageText::from(fixed!("invalid glob \""))
+                .escaped_input(pattern, Escape::Debug)
+                .fixed(fixed!("\": "))
                 .input(source),
             Self::Set(source) => MessageText::from(fixed!("invalid globs: ")).input(source),
         }

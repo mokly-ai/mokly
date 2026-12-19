@@ -20,6 +20,7 @@ use mokly_html::diagnostic_code::Code;
 use mokly_html::error::HtmlError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::error::ModelError;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
@@ -235,9 +236,9 @@ fn html(error: &HtmlError) -> Message {
                     .fixed(fixed!("] "))
                     .input(&diagnostic.entry)
                     .append(variant)
-                    .fixed(fixed!(" at "))
-                    .input(format!("{:?}", diagnostic.path))
-                    .fixed(fixed!(": "))
+                    .fixed(fixed!(" at \""))
+                    .escaped_input(&diagnostic.path, Escape::Debug)
+                    .fixed(fixed!("\": "))
                     .text(&diagnostic.message)
             }
             ModelError::Internal(source) => Message::new().text(&source.text()),

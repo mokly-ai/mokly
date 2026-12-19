@@ -11,6 +11,7 @@ pub mod canonical_view;
 pub mod catalogue;
 pub mod controls;
 pub mod data;
+mod debug_path;
 pub mod deployment;
 pub mod detail_context;
 mod detail_decode;

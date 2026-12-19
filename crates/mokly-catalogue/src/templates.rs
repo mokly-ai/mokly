@@ -3,11 +3,12 @@
 use std::collections::BTreeSet;
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 
-use crate::diagnostic::{Code, Issue, Warning, json_quoted};
+use crate::diagnostic::{Code, Issue, Warning};
 use crate::html_tokens::{self, Spanned, StartTag, Token};
 use crate::references::{boolean, reference, substitutions, use_reference};
 use crate::template_role::TemplateRole;
@@ -108,9 +109,9 @@ pub(crate) fn validate(
             checker.result.warnings.push(Warning {
                 code: "html-unused-props",
                 subject: role.warning_subject(),
-                message: MessageText::from(fixed!("prop "))
-                    .input(json_quoted(name))
-                    .fixed(fixed!(" is not read by the body")),
+                message: MessageText::from(fixed!("prop \""))
+                    .escaped_input(name, Escape::QuotesAndControls)
+                    .fixed(fixed!("\" is not read by the body")),
             });
         }
     }
@@ -242,9 +243,9 @@ impl Checker<'_> {
                     }
                     _ => self.fail(
                         Code::HtmlProps,
-                        MessageText::from(fixed!("mokly-if "))
-                            .input(format!("{text:?}"))
-                            .fixed(fixed!(" must name a declared boolean prop")),
+                        MessageText::from(fixed!("mokly-if \""))
+                            .escaped_input(&text, Escape::Debug)
+                            .fixed(fixed!("\" must name a declared boolean prop")),
                         value.span.start,
                     ),
                 }

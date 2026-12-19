@@ -72,7 +72,7 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
             .text_with(&tag_prefixes::without_prefixes(&reason.text()), feeds),
         Error::Internal(InternalError::Rename { source }) => {
             Message::from(fixed!("Exclusive rename failed: "))
-                .input_with(without_prefixes(&source.to_string()), feeds)
+                .text_with(&tag_prefixes::untagged(&source.to_string()), feeds)
         }
         _ => producer(),
     }
@@ -101,13 +101,4 @@ fn listed(entries: &[String], feeds: LineFeeds) -> Message {
             .fixed(fixed!(" other entries."));
     }
     text
-}
-
-/// Remove implementation tags for display only; classification uses enum
-/// variants. The module `tag_prefixes` holds the rule.
-pub fn without_prefixes(text: &str) -> String {
-    tag_prefixes::kept(text)
-        .into_iter()
-        .map(|range| &text[range])
-        .collect()
 }

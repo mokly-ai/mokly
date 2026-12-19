@@ -1,5 +1,6 @@
 //! Effective browsing target metadata and first-base lookup.
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -27,7 +28,9 @@ pub(crate) fn request_target(value: &str) -> Result<Option<String>> {
     }
     Err(invalid(
         Code::BuildInvalid,
-        MessageText::from(fixed!("invalid catalogue link target ")).input(format!("{value:?}")),
+        MessageText::from(fixed!("invalid catalogue link target \""))
+            .escaped_input(value, Escape::Debug)
+            .fixed(fixed!("\"")),
     ))
 }
 

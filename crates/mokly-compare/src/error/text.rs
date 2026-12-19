@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
@@ -26,9 +27,10 @@ const INSTALL: Fixed = fixed!("[mokly-compare/install] ");
 impl Error {
     /// The text of the error, as `Display` writes it: the crate tag and
     /// Mokly's words are fixed. Each path, commit, limit, and exit status is
-    /// input, a quoted path with its quotes. The text of Git and of an output
-    /// sink is input too. A nested comparison, catalogue, graph, or internal
-    /// error keeps its own parts.
+    /// input. A quoted path prints in Rust's `Debug` form between fixed
+    /// quotes, as [`MessageText::debug_path`] adds a native path. The text of
+    /// Git and of an output sink is input too. A nested comparison,
+    /// catalogue, graph, or internal error keeps its own parts.
     pub fn text(&self) -> MessageText {
         match self {
             Self::Limit { path, source } => MessageText::from(fixed!("[mokly-compare/limit] "))
@@ -56,8 +58,9 @@ impl Error {
                 MessageText::from(INSTALL).fixed(fixed!("package manager is unavailable"))
             }
             Self::LocalOutside { path } => MessageText::from(DEPENDENCIES)
-                .fixed(fixed!("local package is outside the repository: "))
-                .input(format!("{path:?}")),
+                .fixed(fixed!("local package is outside the repository: \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\"")),
             Self::CommandOutputLimit => {
                 MessageText::from(INSTALL).fixed(fixed!("command output exceeds 1 MiB per stream"))
             }
@@ -69,7 +72,7 @@ impl Error {
                 .fixed(fixed!("-byte bound")),
             Self::UnsafeCache { path } => MessageText::from(CACHE)
                 .fixed(fixed!("unsafe cache path "))
-                .input(format!("{path:?}")),
+                .debug_path(path),
             Self::InstallFailed { status } => MessageText::from(INSTALL)
                 .fixed(fixed!("package manager exited with status "))
                 .input(format!("{status:?}")),
@@ -85,8 +88,9 @@ impl Error {
                 MessageText::from(INSTALL).fixed(fixed!("Yarn Plug'n'Play is unsupported"))
             }
             Self::InvalidInput { path } => MessageText::from(DEPENDENCIES)
-                .fixed(fixed!("invalid dependency input "))
-                .input(format!("{path:?}")),
+                .fixed(fixed!("invalid dependency input \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\"")),
             Self::Internal(source) => {
                 MessageText::from(fixed!("[mokly-compare/internal] ")).append(source.text())
             }

@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, SourceTree};
@@ -11,7 +12,7 @@ use crate::config::relative;
 use crate::config_compiler::CompilerName;
 use crate::config_parts::part_setting;
 use crate::config_types::{Config, ResolvedConfig};
-use crate::diagnostic::{Warning, WarningSubject, json_quoted};
+use crate::diagnostic::{Warning, WarningSubject};
 use crate::discovery::{SourceFile, SourceKind};
 
 /// Warn about configuration inputs that do not affect the catalogue.
@@ -36,10 +37,10 @@ pub(crate) fn collect(
         .map(|rule| Warning {
             code: "stylesheet-extglob",
             subject: subject.clone(),
-            message: MessageText::from(fixed!("stylesheet match "))
-                .input(json_quoted(&rule.r#match))
+            message: MessageText::from(fixed!("stylesheet match \""))
+                .escaped_input(&rule.r#match, Escape::QuotesAndControls)
                 .fixed(fixed!(
-                    " uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead."
+                    "\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead."
                 )),
         })
         .collect();
@@ -82,10 +83,10 @@ fn collect_storybook_mocks(
             warnings.push(Warning {
                 code: "storybook-mock-without-vite",
                 subject: subject.clone(),
-                message: MessageText::from(fixed!("preview file "))
-                    .input(json_quoted(&relative(&preview, &config.repo_root)))
+                message: MessageText::from(fixed!("preview file \""))
+                    .escaped_input(relative(&preview, &config.repo_root), Escape::QuotesAndControls)
                     .fixed(fixed!(
-                        " calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls."
+                        "\" calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls."
                     )),
             });
         }
@@ -160,11 +161,15 @@ fn collect_vite_replaced_settings(
         return;
     };
     let mut message = MessageText::from(fixed!(
-        "setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys "
+        "setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys \""
     ))
-    .input(json_quoted(first));
+    .escaped_input(first, Escape::QuotesAndControls)
+    .fixed(fixed!("\""));
     for key in rest {
-        message = message.fixed(fixed!(", ")).input(json_quoted(key));
+        message = message
+            .fixed(fixed!(", \""))
+            .escaped_input(key, Escape::QuotesAndControls)
+            .fixed(fixed!("\""));
     }
     warnings.push(warning(message.fixed(fixed!(
         ", because the Vite setup replaces them. Remove those keys, or move them to the Vite setup."

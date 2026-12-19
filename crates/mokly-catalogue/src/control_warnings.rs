@@ -2,12 +2,13 @@
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::controls;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::limits::pointer;
 use mokly_model::message_text::MessageText;
 use mokly_model::validation::accepts;
 
-use crate::diagnostic::{Warning, WarningSubject, json_quoted};
+use crate::diagnostic::{Warning, WarningSubject};
 
 pub(crate) fn collect(entries: &[ModelEntry]) -> Vec<Warning> {
     let mut warnings = Vec::new();
@@ -35,9 +36,9 @@ pub(crate) fn collect(entries: &[ModelEntry]) -> Vec<Warning> {
                 warnings.push(Warning {
                     code: "props-control-bounds",
                     subject: subject.clone(),
-                    message: MessageText::from(fixed!("saved prop "))
-                        .input(json_quoted(&path))
-                        .fixed(fixed!(" is outside its control bounds")),
+                    message: MessageText::from(fixed!("saved prop \""))
+                        .escaped_input(&path, Escape::QuotesAndControls)
+                        .fixed(fixed!("\" is outside its control bounds")),
                 });
             }
         }
