@@ -8,6 +8,7 @@
 //! the control characters of input. It returns [`SafeText`], which keeps the
 //! fixed copy and the computed values unchanged.
 
+mod block;
 mod message;
 mod message_text;
 mod redactor;

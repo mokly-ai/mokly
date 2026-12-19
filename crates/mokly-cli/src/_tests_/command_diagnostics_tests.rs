@@ -41,9 +41,14 @@ fn combined_failures_keep_each_original_cause_on_its_own_line() {
         primary: Box::new(BuildError::Cancelled),
         shutdown: Box::new(BuildError::Viewer),
     };
+    let lines = "Diagnostic causes:\n  Render shutdown failed\n  build cancelled\n  Build or reinstall the matching @mokly/viewer package.\n";
+    assert_eq!(causes(&error, &Redactor::default()), lines);
+    let joins =
+        Redactor::default().with_secrets(["failed\nbuild", "failed\n[mokly-cli/build] build"]);
     assert_eq!(
-        causes(&error, &Redactor::default()),
-        "Diagnostic causes:\n  Render shutdown failed\n  build cancelled\n  Build or reinstall the matching @mokly/viewer package.\n"
+        causes(&error, &joins),
+        lines,
+        "values that only two causes without the indent between them form"
     );
 }
 
@@ -84,35 +89,60 @@ fn a_secret_that_holds_tag_text_is_hidden_in_a_cause() {
 
 #[test]
 fn a_secret_across_a_line_break_of_a_cause_is_hidden() {
-    let cases = [
+    let cases: [(&str, &str, &[&str], &str); 8] = [
         (
             "a secret across a line feed",
             "consumer to\nken failed",
-            "to\nken",
+            &["to\nken"],
             "  consumer [redacted] failed\n",
         ),
         (
             "a secret across a tag on a last line of its own",
             "consumer to\n[mokly-x] ",
-            "to\n[mokly-x]",
+            &["to\n[mokly-x]"],
             "  consumer [redacted]\n",
         ),
         (
             "a secret through the indent of a line",
             "consumer to\nken failed",
-            "to\n  ken",
+            &["to\n  ken"],
             "  consumer [redacted] failed\n",
         ),
         (
             "a secret at the start of a line",
             "consumer\ntoken failed",
-            "token",
+            &["token"],
             "  consumer\n  [redacted] failed\n",
         ),
+        (
+            "a secret through the indent and a cut tag",
+            "consumer to\n[mokly-x] ken failed",
+            &["to\n  [mokly-x] ken"],
+            "  consumer [redacted] failed\n",
+        ),
+        (
+            "a secret across a carriage return and a line feed",
+            "consumer to\r\nken failed",
+            &["to\nken"],
+            "  consumer [redacted] failed\n",
+        ),
+        (
+            "a secret that starts in the indent",
+            "consumer to\nken failed",
+            &[" ken"],
+            "  consumer to\n [redacted] failed\n",
+        ),
+        (
+            "two secrets that overlap in the indent",
+            "consumer to\nken failed",
+            &["to\n  ", "  ken"],
+            "  consumer [redacted] failed\n",
+        ),
     ];
-    for (case, message, secret, lines) in cases {
+    for (case, message, secrets, lines) in cases {
+        let redactor = Redactor::default().with_secrets(secrets.iter().copied());
         assert_eq!(
-            causes(&rendering(message), &Redactor::collect(&[], Some(secret))),
+            causes(&rendering(message), &redactor),
             format!("Diagnostic causes:\n  rendering failed\n{lines}"),
             "{case}"
         );

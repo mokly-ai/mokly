@@ -1,6 +1,6 @@
 //! The texts of a message that the redactor searches, and the place of each
 //! of their bytes in the held text: the text of every part as the part holds
-//! it, the parts that do not print included, without Mokly's layout.
+//! it, the parts that do not print and Mokly's layout included.
 
 use std::ops::Range;
 
@@ -9,8 +9,7 @@ use mokly_publish::redaction::SecretMatcher;
 
 use super::message::{Message, Part};
 
-/// One part of a message and its byte range in the held text. The range of
-/// layout is empty.
+/// One part of a message and its byte range in the held text.
 pub(super) struct Span<'a> {
     pub(super) part: &'a Part,
     pub(super) range: Range<usize>,
@@ -18,6 +17,7 @@ pub(super) struct Span<'a> {
 
 /// A text that the redactor searches, and the place of each of its bytes in
 /// the held text.
+#[derive(PartialEq, Eq)]
 pub(super) struct Searched {
     text: String,
     pieces: Vec<Piece>,
@@ -27,12 +27,12 @@ pub(super) struct Searched {
 
 /// A run of a searched text that is not empty, the bytes of the held text that
 /// it shows, and whether they are input.
+#[derive(PartialEq, Eq)]
 struct Piece {
     searched: Range<usize>,
     held: Range<usize>,
     /// True when the run is the held bytes themselves. Otherwise the run is
-    /// one character of an escaped value in its escaped form, or layout,
-    /// which shows no held byte.
+    /// one character of an escaped value in its escaped form.
     same: bool,
     input: bool,
 }
@@ -40,14 +40,23 @@ struct Piece {
 /// Which text of the message a searched text holds.
 #[derive(Clone, Copy)]
 enum Form {
-    /// The text of every part, as the part holds it, without Mokly's layout.
+    /// The text of every part, as the part holds it.
     Held,
-    /// The text of each part that prints, as the part holds it, with Mokly's
-    /// layout.
+    /// The text of each part that prints, as the part holds it.
     Kept,
     /// The text of each part that prints, with each escaped value in its
     /// escaped form.
     Printed,
+}
+
+/// Whether a searched text holds Mokly's layout.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    /// The text holds the layout, as the message prints it.
+    With,
+    /// The text leaves the layout out, so a secret that the layout splits
+    /// matches.
+    Without,
 }
 
 /// Return each part of the message with its byte range in the held text.
@@ -56,7 +65,7 @@ pub(super) fn spans(message: &Message) -> Vec<Span<'_>> {
         .parts()
         .iter()
         .scan(0, |start, part| {
-            let range = *start..*start + part.held().len();
+            let range = *start..*start + part.text().len();
             *start = range.end;
             Some(Span { part, range })
         })
@@ -64,22 +73,26 @@ pub(super) fn spans(message: &Message) -> Vec<Span<'_>> {
 }
 
 /// Return the texts that the redactor searches: the held text, the kept text
-/// of the parts that print, and the printed text. A text that equals the text
-/// before it gives the same matches, so it is left out.
+/// of the parts that print, and the printed text, each with Mokly's layout
+/// and without it. A text that equals an earlier text, with the same place
+/// for each byte, gives the same hidden ranges, so it is left out.
 pub(super) fn searched_texts(spans: &[Span<'_>]) -> Vec<Searched> {
-    let mut texts: Vec<Searched> = Vec::with_capacity(3);
+    let mut texts: Vec<Searched> = Vec::with_capacity(6);
     for form in [Form::Held, Form::Kept, Form::Printed] {
-        let text = Searched::new(spans, form);
-        if texts.last().is_none_or(|last| last.text != text.text) {
-            texts.push(text);
+        for layout in [Layout::With, Layout::Without] {
+            let text = Searched::new(spans, form, layout);
+            if !texts.contains(&text) {
+                texts.push(text);
+            }
         }
     }
     texts
 }
 
 impl Searched {
-    /// Build the text of one form from the parts of a message.
-    fn new(spans: &[Span<'_>], form: Form) -> Self {
+    /// Build the text of one form from the parts of a message, with or
+    /// without Mokly's layout.
+    fn new(spans: &[Span<'_>], form: Form, layout: Layout) -> Self {
         let mut searched = Self {
             text: String::new(),
             pieces: Vec::new(),
@@ -88,7 +101,7 @@ impl Searched {
         for span in spans {
             match (form, span.part) {
                 (Form::Kept | Form::Printed, part) if !part.prints() => {}
-                (Form::Held, Part::Layout(_)) => {}
+                (_, Part::Layout(_)) if layout == Layout::Without => {}
                 (Form::Printed, Part::Escaped(value, escape)) => {
                     searched.push_printed(value, *escape, span.range.start);
                 }
@@ -96,8 +109,7 @@ impl Searched {
                     let start = searched.text.len();
                     searched.text.push_str(part.text());
                     let range = start..searched.text.len();
-                    let same = !matches!(part, Part::Layout(_));
-                    searched.push(range, span.range.clone(), same, part.is_input());
+                    searched.push(range, span.range.clone(), true, part.is_input());
                 }
             }
         }

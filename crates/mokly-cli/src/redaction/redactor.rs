@@ -7,7 +7,7 @@ use std::sync::RwLock;
 use mokly_publish::redaction::SecretMatcher;
 use url::Url;
 
-use super::message::{Message, Part};
+use super::message::Message;
 use super::safe_text::SafeText;
 use super::searched::{Span, searched_texts, spans};
 
@@ -91,14 +91,14 @@ impl Redactor {
 
     /// Hide each literal or percent-encoded secret that reaches into an input
     /// part, and escape the control characters of input. The redactor
-    /// searches three texts of the message, and hides each occurrence of each
-    /// secret in any of them:
+    /// searches three texts of the message, each also without Mokly's layout
+    /// so that a secret that the layout splits matches, and hides each
+    /// occurrence of each secret in any of them:
     ///
     /// - the held text: the text of every part, the text that does not print
-    ///   included, so a secret that spans that text matches. It leaves out
-    ///   Mokly's layout, so a secret that the layout splits matches.
-    /// - the kept text: the text of the parts that print, layout included, so
-    ///   a secret that the text that does not print splits matches.
+    ///   included, so a secret that spans that text matches.
+    /// - the kept text: the text of the parts that print, so a secret that the
+    ///   text that does not print splits matches.
     /// - the printed text: the kept text with each escaped value in its
     ///   escaped form, so a secret that matches the printed form matches.
     ///
@@ -149,21 +149,14 @@ fn merge(sorted: Vec<Range<usize>>) -> Vec<Range<usize>> {
 /// character of the range that prints. A hidden range that prints no
 /// character, such as a secret inside a crate tag that the line leaves out,
 /// writes no marker. Each other character is written as its part prints it:
-/// fixed and computed text unchanged, input in its escaped form, and text that
-/// does not print not at all. Layout prints unless it stands inside a hidden
-/// range: layout at the start or the end of a range prints.
+/// fixed text, layout, and computed text unchanged, input in its escaped
+/// form, and text that does not print not at all.
 fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String {
     let mut output = String::with_capacity(capacity);
     let mut hidden = hidden.iter().peekable();
     let mut resume = 0;
     let mut marker = false;
     for span in spans {
-        if let Part::Layout(text) = span.part {
-            if span.range.start >= resume {
-                output.push_str(text.as_str());
-            }
-            continue;
-        }
         for (offset, character) in span.part.text().char_indices() {
             let position = span.range.start + offset;
             if let Some(range) = hidden.next_if(|range| range.start <= position) {

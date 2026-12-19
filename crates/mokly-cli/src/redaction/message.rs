@@ -58,10 +58,11 @@ pub(super) enum Part {
     /// out. Its text keeps its place in the joined text, so the redactor
     /// matches a secret that spans it, as the kind of the part in it.
     LeftOut(Box<Part>),
-    /// Mokly's layout between input, such as the indent of a line of a
-    /// block. Only the [`fixed!`](mokly_model::fixed!) macro builds it. It
-    /// prints unchanged, but the held text leaves it out, so a secret that
-    /// the layout splits matches. It does not print inside a hidden secret.
+    /// Mokly's layout between the lines of one input: the indent of a later
+    /// line of a block. Only the [`fixed!`](mokly_model::fixed!) macro
+    /// builds it. It prints and hides as fixed text does, and the redactor
+    /// also searches each text without it, so a secret that it splits
+    /// matches.
     Layout(Fixed),
 }
 
@@ -135,10 +136,11 @@ impl Message {
         self
     }
 
-    /// Add Mokly's layout between input, such as the indent of a line of a
-    /// block: a string literal that prints unchanged. The redactor matches a
-    /// secret across it as if it were not there, and also through it.
-    pub fn layout(mut self, text: Fixed) -> Self {
+    /// Add Mokly's layout between the lines of one input: a string literal
+    /// that prints unchanged, as fixed text does. The redactor matches a
+    /// secret through it, and also across it as if it were not there. Only
+    /// [`Message::block`] adds it, before each later line of a block.
+    pub(super) fn layout(mut self, text: Fixed) -> Self {
         self.parts.push(Part::Layout(text));
         self
     }
@@ -196,15 +198,6 @@ impl Part {
             | Self::Escaped(text, _) => text,
             Self::EscapedLineFeed => "\n",
             Self::LeftOut(part) => part.text(),
-        }
-    }
-
-    /// Return the text that the part adds to the held text: its text, or no
-    /// text for layout.
-    pub(super) fn held(&self) -> &str {
-        match self {
-            Self::Layout(_) => "",
-            part => part.text(),
         }
     }
 
