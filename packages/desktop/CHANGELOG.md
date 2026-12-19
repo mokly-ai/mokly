@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.8.0...desktop-v0.9.0) (2026-12-19)
+
+
+### Features
+
+* **app:** add a static Pages build of the web app export ([#33](https://github.com/mokly-ai/mokly/issues/33)) ([7e912ea](https://github.com/mokly-ai/mokly/commit/7e912eabcfd5b087171d8e8e91d5383eda0b1346))
+
 ## [0.8.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.7.0...desktop-v0.8.0) (2026-12-18)
 
 
