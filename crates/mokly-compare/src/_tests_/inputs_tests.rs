@@ -1,6 +1,6 @@
 //! Content identities and complete dependency inventory from mocked sources.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_git::identity::{ObjectId, RepoPath};
 use mokly_git::tree::{Entry, Limits, Mode};
@@ -78,6 +78,58 @@ fn inventory_reads_every_workspace_manifest_but_no_dependency_or_source_file() {
             .files
             .len(),
         3
+    );
+}
+
+#[test]
+fn a_bun_lockfile_makes_the_bun_settings_beside_it_inputs() {
+    let object = ObjectId::parse(&"a".repeat(40)).unwrap();
+    let entries = [
+        "package.json",
+        "bunfig.toml",
+        ".npmrc",
+        "app/package.json",
+        "app/bun.lock",
+        "app/bunfig.toml",
+        "app/.npmrc",
+        "app/.yarnrc.yml",
+        "app/web/bunfig.toml",
+        "legacy/bun.lockb",
+        "legacy/bunfig.toml",
+        "node_modules/pkg/bun.lock",
+        "node_modules/pkg/bunfig.toml",
+    ]
+    .map(|path| Entry {
+        path: RepoPath::parse(path).unwrap(),
+        object: object.clone(),
+        mode: Mode::File,
+        size: 2,
+    });
+    let sources = Unimock::new((
+        SourcesMock::list
+            .next_call(matching!(_, _))
+            .returns(Ok(entries.to_vec())),
+        SourcesMock::read_many
+            .next_call(matching!(_, _))
+            .answers(&|_, paths, _| Ok(vec![b"{}".to_vec(); paths.len()])),
+    ));
+    let reader: &dyn InputReader = &SourceInputs;
+    let inputs = reader.read(&sources, Limits::default()).unwrap();
+    assert_eq!(
+        inputs
+            .files
+            .keys()
+            .map(RepoPath::as_str)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([
+            "package.json",
+            "app/package.json",
+            "app/bun.lock",
+            "app/bunfig.toml",
+            "app/.npmrc",
+            "legacy/bun.lockb",
+            "legacy/bunfig.toml",
+        ])
     );
 }
 

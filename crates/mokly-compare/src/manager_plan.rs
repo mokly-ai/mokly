@@ -5,6 +5,7 @@ use crate::error::{Error, Result};
 use crate::inputs::Inputs;
 use crate::local_packages;
 use crate::manager::{Manager, RepositoryPath, Root, version_major};
+use crate::manager_bun;
 use crate::manager_classic::{self, Configuration};
 use crate::manager_yaml;
 use crate::manager_yarnrc;
@@ -38,8 +39,10 @@ pub(crate) fn roots(inputs: &Inputs, configured: &[String]) -> Result<Vec<Root>>
             Manager::Npm
         } else if file(inputs, &directory, "pnpm-lock.yaml").is_some() {
             Manager::Pnpm
-        } else {
+        } else if file(inputs, &directory, "yarn.lock").is_some() {
             yarn(inputs, &directory)?
+        } else {
+            Manager::Bun
         };
         let mut requested = None;
         if let Some(pin) = pin {
@@ -55,9 +58,10 @@ pub(crate) fn roots(inputs: &Inputs, configured: &[String]) -> Result<Vec<Root>>
                     Some(4) => Manager::YarnBerry,
                     _ => return Err(Error::UnsupportedVersion),
                 },
+                "bun" => Manager::Bun,
                 _ => return Err(Error::UnsupportedManager),
             };
-            if manager != Manager::Npm {
+            if manager.pinned() {
                 if !manager.supports(version) {
                     return Err(Error::UnsupportedVersion);
                 }
@@ -74,9 +78,15 @@ pub(crate) fn roots(inputs: &Inputs, configured: &[String]) -> Result<Vec<Root>>
                 }
                 file(inputs, &directory, "yarn.lock")
             }
+            Manager::Bun => file(inputs, &directory, "bun.lock"),
         };
         if lock.is_none() {
             return Err(Error::UnsupportedManager);
+        }
+        if manager == Manager::Bun
+            && let Some(config) = file(inputs, &directory, "bunfig.toml")
+        {
+            manager_bun::validate(config, &path(&directory, "bunfig.toml"))?;
         }
         let berry_cache = if manager == Manager::YarnBerry {
             berry_config(inputs, &directory)?.1
@@ -191,3 +201,11 @@ fn path(root: &str, name: &str) -> String {
         format!("{root}/{name}")
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/manager_plan_tests.rs"]
+mod manager_plan_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bun_plan_tests.rs"]
+mod bun_plan_tests;

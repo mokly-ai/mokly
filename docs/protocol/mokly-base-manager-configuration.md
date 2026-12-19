@@ -1,7 +1,5 @@
 # Base Manager Configuration
 
-Status: Milestone 3 of the Bun package manager plan (`plans/bun-package-manager-support.md`) builds the Bun configuration, the Bun install policy, and the Bun scanner fallback.
-
 This page defines the configuration that each package manager reads in a
 [base dependency install](./mokly-base-dependencies.md#installation-and-bundle-settings),
 its credentials, its locked install command, and the settings that Mokly fixes.
@@ -55,7 +53,8 @@ same selected-directory mapping as npm. Yarn path redirection is disabled.
 
 Mokly passes Bun no linker option. The lockfile and `bunfig.toml` choose the
 linker, as in the project's own install. A base `bunfig.toml` that sets `install.security.scanner` uses the
-fallback tier, because Bun runs that scanner also while scripts are off.
+fallback tier with the `invalid dependency input` reason, because Bun runs
+that scanner also while scripts are off.
 
 ## Yarn Berry
 

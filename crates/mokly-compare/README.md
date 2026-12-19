@@ -165,8 +165,8 @@ new directory.
 `WorkingInputs` read manifests and lockfiles from the base blobs and from the
 working tree, and compare their Git clean identities. Equal inputs use the
 working third-party dependencies. Different inputs install locked npm, pnpm,
-Yarn Classic, or Yarn Berry dependencies into the dependency cache. In every
-tier, the sidecar maps resolved repository-owned paths into that side's
+Yarn Classic, Yarn Berry, or Bun dependencies into the dependency cache. In
+every tier, the sidecar maps resolved repository-owned paths into that side's
 sources. The
 [base dependencies contract](../../docs/protocol/mokly-base-dependencies.md)
 owns the supported managers, registry access, lifecycle scripts, cache keys,
@@ -534,8 +534,11 @@ manifest and local dependency files with
 The Node tests in `tests/static_base_managers.test.ts` and
 `tests/static_base_registry.test.ts` run cold builds from local archives and
 from a local registry that requires the user token. They install with Yarn
-Berry and the pinned pnpm 11 and 12 CLIs. The unit tests of this crate cover
-the arguments, versions, and environment of pnpm 10 and Yarn Classic. One
+Berry and the pinned pnpm 11 and 12 CLIs. `tests/static_base_bun.test.ts`
+installs a Bun workspace with the isolated linker from such a registry. It
+uses the `bun` on the PATH, which every Viewer suite host sets up at the
+version in `.bun-version`. The unit tests of this crate cover
+the arguments, versions, and environment of pnpm 10, Yarn Classic, and Bun. One
 cold build still installs with the pinned pnpm 10 CLI, and
 `tests/static_base_manager_mirror.test.ts` and
 `tests/static_base_classic_paths.test.ts` install with Yarn Classic. The
@@ -751,10 +754,18 @@ dependencies, and no test uses the internet.
 - [`src/inputs.rs`](./src/inputs.rs) and
   [`src/working_inputs.rs`](./src/working_inputs.rs) define `InputReader` and
   `WorkingInputs`, the base and working dependency identities.
+  [`src/input_selection.rs`](./src/input_selection.rs) selects the files of
+  one side that count as dependency inputs.
 - [`src/manager_plan.rs`](./src/manager_plan.rs) selects every locked install
   root among the configuration directory, the package roots, and their
   ancestors, and returns each root with its package manager. The other
   `manager_*.rs` files hold the per-manager rules.
+  [`src/local_packages.rs`](./src/local_packages.rs) keeps the local paths of
+  every manifest and lockfile in the repository. The Bun checks are in
+  [`src/bun_lockfile.rs`](./src/bun_lockfile.rs),
+  [`src/bun_manifest.rs`](./src/bun_manifest.rs), and
+  [`src/manager_bun.rs`](./src/manager_bun.rs), which keeps a base whose
+  `bunfig.toml` names a security scanner out of tier two.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.

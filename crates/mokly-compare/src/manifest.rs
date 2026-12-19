@@ -1,9 +1,11 @@
-//! Npm manifest values and all local dependency forms, including overrides.
+//! Npm manifest values and all local dependency forms, including overrides,
+//! patches, and Bun catalogs.
 
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::bun_manifest::{Catalogs, Strings};
 use crate::error::{Error, Result};
 
 #[derive(Default, Deserialize)]
@@ -23,6 +25,15 @@ pub(crate) struct Manifest {
     #[serde(default)]
     pnpm: Pnpm,
     workspaces: Option<Workspaces>,
+    /// Bun patch files by package, at the top level.
+    #[serde(default)]
+    patched_dependencies: Strings,
+    /// The default Bun catalog.
+    #[serde(default)]
+    catalog: Strings,
+    /// The named Bun catalogs.
+    #[serde(default)]
+    catalogs: Catalogs,
 }
 
 #[derive(Default, Deserialize)]
@@ -45,21 +56,46 @@ enum Override {
 #[serde(untagged)]
 enum Workspaces {
     List(Vec<String>),
-    Object { packages: Vec<String> },
+    Object {
+        packages: Vec<String>,
+        #[serde(default)]
+        catalog: Strings,
+        #[serde(default)]
+        catalogs: Catalogs,
+    },
 }
 
 impl Manifest {
     pub(crate) fn local(&self) -> bool {
         self.workspaces.is_some()
-            || !self.pnpm.patched_dependencies.is_empty()
+            || self.patches().next().is_some()
             || self
                 .specifications()
                 .iter()
                 .any(|value| value.starts_with("patch:") || local(value).is_some())
     }
 
+    /// The pnpm and Bun patch files, each relative to the manifest folder.
     pub(crate) fn patches(&self) -> impl Iterator<Item = &str> {
-        self.pnpm.patched_dependencies.values().map(String::as_str)
+        self.pnpm
+            .patched_dependencies
+            .values()
+            .map(String::as_str)
+            .chain(self.patched_dependencies.values())
+    }
+
+    /// The specifications of the Bun catalogs, at the top level and under
+    /// `workspaces`.
+    pub(crate) fn catalogs(&self) -> impl Iterator<Item = &str> {
+        let nested = match &self.workspaces {
+            Some(Workspaces::Object {
+                catalog, catalogs, ..
+            }) => Some((catalog, catalogs)),
+            _ => None,
+        };
+        std::iter::once((&self.catalog, &self.catalogs))
+            .chain(nested)
+            .flat_map(|(catalog, catalogs)| catalog.values().chain(catalogs.values()))
     }
 
     pub(crate) fn packages(&self) -> impl Iterator<Item = (&String, &String)> {
@@ -71,7 +107,12 @@ impl Manifest {
 
     pub(crate) fn workspaces(&self) -> &[String] {
         match &self.workspaces {
-            Some(Workspaces::List(values) | Workspaces::Object { packages: values }) => values,
+            Some(
+                Workspaces::List(values)
+                | Workspaces::Object {
+                    packages: values, ..
+                },
+            ) => values,
             None => &[],
         }
     }
@@ -82,6 +123,7 @@ impl Manifest {
             .map(|(_, value)| value.as_str())
             .collect::<Vec<_>>();
         values.extend(self.replacements());
+        values.extend(self.catalogs());
         values
     }
 

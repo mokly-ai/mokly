@@ -55,15 +55,19 @@ mod storage_tree;
 pub mod working_inputs;
 
 mod berry_sources;
+mod bun_lockfile;
+mod bun_manifest;
 mod cache_maintenance;
 mod cache_transient;
 pub mod dependency_types;
 mod durability;
+mod input_selection;
 mod install;
 mod install_node;
 mod local_packages;
 mod local_specifications;
 mod manager;
+mod manager_bun;
 mod manager_classic;
 mod manager_command;
 mod manager_environment;
@@ -215,10 +219,6 @@ mod git_asset_io;
 mod manager_tests;
 
 #[cfg(test)]
-#[path = "_tests_/manager_plan_tests.rs"]
-mod manager_plan_tests;
-
-#[cfg(test)]
 #[path = "_tests_/manager_lockfiles_tests.rs"]
 mod manager_lockfiles_tests;
 
@@ -241,14 +241,6 @@ mod berry_sources_tests;
 #[cfg(test)]
 #[path = "_tests_/classic_manifest_paths_tests.rs"]
 mod classic_manifest_paths_tests;
-
-#[cfg(test)]
-#[path = "_tests_/manager_command_tests.rs"]
-mod manager_command_tests;
-
-#[cfg(test)]
-#[path = "_tests_/manager_arguments_tests.rs"]
-mod manager_arguments_tests;
 
 #[cfg(test)]
 #[path = "_tests_/manager_confinement_tests.rs"]

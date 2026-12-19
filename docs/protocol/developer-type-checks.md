@@ -138,6 +138,9 @@ it runs the Viewer suite:
 - Each remote viewer command installs it on its box under the
   [suite wrapper contract](./remote-verification-testbox.md#suite-wrapper).
 
+The Node test of a Bun base install uses this same Bun from the `PATH`, so
+the tested Bun follows `.bun-version`.
+
 A Bun dev dependency would give every install the pinned Bun. It was rejected,
 because it adds a native binary to every install, including the browser and
 Windows jobs that set the CI duration.

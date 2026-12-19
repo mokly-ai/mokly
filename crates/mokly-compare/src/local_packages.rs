@@ -3,13 +3,16 @@
 //! Yarn Classic rewrites `file:` and `link:` dependency values from their
 //! manifest folder, so those use that folder. It resolves every other local
 //! value from its lockfile folder, so those use the Classic root. Other
-//! managers use the manifest folder.
+//! managers use the manifest folder. Bun catalogs are specifications of the
+//! manifest that declares them, as pnpm catalogs are of their configuration
+//! folder.
 
 use std::collections::BTreeMap;
 
 use mokly_git::identity::RepoPath;
 
 use crate::ancestor_roots;
+use crate::bun_lockfile;
 use crate::error::Result;
 use crate::local_specifications;
 use crate::manager_classic;
@@ -80,6 +83,9 @@ pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
         for patch in manifest.patches() {
             manifest::target(&directory, patch)?;
         }
+        for value in manifest.catalogs() {
+            local_specifications::validate(value, &directory, &directory)?;
+        }
     }
     for (path, bytes) in files {
         match path.as_str().rsplit('/').next() {
@@ -90,8 +96,13 @@ pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
             Some("package-lock.json" | "npm-shrinkwrap.json") => {
                 npm_lockfiles::validate(bytes, path.as_str())?
             }
+            Some("bun.lock") => bun_lockfile::validate(bytes, path.as_str())?,
             _ => {}
         }
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "_tests_/bun_confinement_tests.rs"]
+mod bun_confinement_tests;

@@ -4,9 +4,10 @@
 //! configuration select, as npm does. Mokly still pins every cache, store,
 //! mirror, and state folder inside the private entry, keeps lifecycle scripts
 //! off unless the working tree or the command line opts in, keeps hooks, Git
-//! transports, and Corepack downloads off, and starts each install from an
-//! allowed list of variables, so no base configuration or lifecycle script
-//! receives an inherited secret from Mokly's parent process.
+//! transports, project environment files, and Corepack downloads off, and
+//! starts each install from an allowed list of variables, so no base
+//! configuration or lifecycle script receives an inherited secret from
+//! Mokly's parent process.
 
 use std::ffi::OsString;
 use std::path::Path;
@@ -43,6 +44,13 @@ pub(crate) fn arguments(root: &Root, destination: &Path, scripts: bool) -> Vec<O
             "--no-progress",
         ],
         Manager::YarnBerry => &["install", "--immutable", "--mode=skip-build"],
+        Manager::Bun => &[
+            "install",
+            "--frozen-lockfile",
+            "--ignore-scripts",
+            "--no-env-file",
+            "--no-progress",
+        ],
     };
     let mut args = flags.iter().map(OsString::from).collect::<Vec<_>>();
     if root.manager == Manager::Pnpm && matches!(version_major(&root.version), Some(10 | 11)) {
@@ -74,9 +82,10 @@ pub(crate) fn arguments(root: &Root, destination: &Path, scripts: bool) -> Vec<O
             ("--link-folder", ".yarn-links"),
         ],
         Manager::YarnBerry => &[],
+        Manager::Bun => &[("--cache-dir", ".bun-cache")],
     };
     for (flag, path) in paths {
-        if root.manager == Manager::Pnpm {
+        if matches!(root.manager, Manager::Pnpm | Manager::Bun) {
             let mut argument = OsString::from(flag);
             argument.push("=");
             if *flag == "--config.modules-dir" {
@@ -117,11 +126,13 @@ pub(crate) fn caches(manager: Manager) -> &'static [&'static str] {
             ".yarn-mutex.lock",
         ],
         Manager::YarnBerry => &[".yarn/cache", ".yarn/global"],
+        Manager::Bun => &[".bun-cache"],
     }
 }
 
 /// Variables that the install receives. Each replaces every inherited
-/// spelling of its name.
+/// spelling of its name. Bun turns off its global store, which would link
+/// the installed packages into the private cache that the install removes.
 pub(crate) fn variables(request: &Command) -> Vec<(&'static str, OsString)> {
     let mut variables = fixed(&[
         ("npm_config_audit", "false"),
@@ -130,6 +141,13 @@ pub(crate) fn variables(request: &Command) -> Vec<(&'static str, OsString)> {
     ]);
     if !request.scripts {
         variables.push(("npm_config_ignore_scripts", "true".into()));
+    }
+    if request.program == "bun" {
+        variables.extend(fixed(&[
+            ("BUN_INSTALL_GLOBAL_STORE", "0"),
+            ("GIT_ALLOW_PROTOCOL", ""),
+        ]));
+        return variables;
     }
     if request.program != "pnpm" && request.program != "yarn" {
         return variables;
@@ -233,3 +251,11 @@ fn fixed(values: &[(&'static str, &str)]) -> Vec<(&'static str, OsString)> {
         .map(|(name, value)| (*name, OsString::from(value)))
         .collect()
 }
+
+#[cfg(test)]
+#[path = "_tests_/manager_command_tests.rs"]
+mod manager_command_tests;
+
+#[cfg(test)]
+#[path = "_tests_/manager_arguments_tests.rs"]
+mod manager_arguments_tests;

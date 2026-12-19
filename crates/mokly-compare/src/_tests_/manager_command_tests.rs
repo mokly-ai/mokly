@@ -34,6 +34,7 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
         Manager::Pnpm,
         Manager::YarnClassic,
         Manager::YarnBerry,
+        Manager::Bun,
     ] {
         let root = Root {
             directory: "frontend".into(),
@@ -53,7 +54,7 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
                 assert!(args.iter().any(|arg| arg == "--mode=skip-build"));
                 assert!(args.iter().any(|arg| arg == "--immutable"));
             }
-            Manager::Pnpm | Manager::YarnClassic => {
+            Manager::Pnpm | Manager::YarnClassic | Manager::Bun => {
                 for flag in ["--frozen-lockfile", "--ignore-scripts"] {
                     assert!(args.iter().any(|arg| arg == flag), "{manager:?} {flag}");
                 }
@@ -96,6 +97,12 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
         }
         if manager == Manager::Npm {
             assert_eq!(captured.len(), 4);
+            continue;
+        }
+        if manager == Manager::Bun {
+            assert_eq!(captured["BUN_INSTALL_GLOBAL_STORE"], "0");
+            assert_eq!(captured["GIT_ALLOW_PROTOCOL"], "");
+            assert_eq!(captured.len(), 6);
             continue;
         }
         assert_eq!(captured["GIT_ALLOW_PROTOCOL"], "");
@@ -159,6 +166,7 @@ fn scripts_on_install_commands_omit_only_script_suppression_flags() {
         Manager::Pnpm,
         Manager::YarnClassic,
         Manager::YarnBerry,
+        Manager::Bun,
     ] {
         let root = Root {
             directory: "frontend".into(),

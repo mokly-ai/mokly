@@ -140,7 +140,7 @@ fn cache(root: &Root, destination: &Path) -> Option<PathBuf> {
                 .map(|path| path.under(destination))
                 .unwrap_or_else(|| destination.join(&root.directory).join(PRIVATE_MIRROR)),
         ),
-        Manager::Npm | Manager::Pnpm => None,
+        Manager::Npm | Manager::Pnpm | Manager::Bun => None,
     }
 }
 
@@ -151,3 +151,7 @@ mod install_tests;
 #[cfg(test)]
 #[path = "_tests_/classic_install_tests.rs"]
 mod classic_install_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bun_install_tests.rs"]
+mod bun_install_tests;

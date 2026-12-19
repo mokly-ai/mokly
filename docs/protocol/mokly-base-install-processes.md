@@ -1,6 +1,6 @@
 # Base Install Processes
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). Milestone 3 of the Bun package manager plan (`plans/bun-package-manager-support.md`) builds the Bun environment and the Bun launcher rule.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`).
 
 This page defines how Mokly runs the package managers of a
 [base dependency install](./mokly-base-dependencies.md#installation-and-bundle-settings):

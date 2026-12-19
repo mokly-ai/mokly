@@ -1,6 +1,6 @@
 # Base Dependencies
 
-Status: In Serve, a `node_modules` directory that an earlier head state used still counts as used until Serve restarts. Examples are the former discovery directory of a root that now reads `main.*` only for its links, and the directory of a removed package import. The Serve dependency usage item (`plans/follow-ups/serve-keeps-stale-dependency-usage.md`) owns both cases. Milestone 3 of the Bun package manager plan (`plans/bun-package-manager-support.md`) builds the Bun base installs and their checks.
+Status: In Serve, a `node_modules` directory that an earlier head state used still counts as used until Serve restarts. Examples are the former discovery directory of a root that now reads `main.*` only for its links, and the directory of a removed package import. The Serve dependency usage item (`plans/follow-ups/serve-keeps-stale-dependency-usage.md`) owns both cases.
 
 This page defines dependency preparation for the [comparison sides](./mokly-comparison.md#sides).
 [Base preparation](./mokly-base-preparation.md) owns sources and cancellation.
@@ -63,10 +63,15 @@ and cloud only, because comparisons would still fall back.
 
 For pnpm and Yarn, an exact `packageManager` version must match the executable.
 An optional Corepack integrity suffix does not change the version comparison.
-Bun accepts any executable at 1.2.0 or later and does not compare it with the
+A pnpm or Yarn prerelease is an unsupported version. Bun accepts any
+executable at 1.2.0 or later and does not compare it with the
 `packageManager` version, because Bun ignores its own pin and a newer Bun
-reads older lockfiles. A lockfile that this Bun cannot read falls back with
-`installation failed`.
+reads older lockfiles. Bun versions compare in semantic-version order. A
+prerelease comes before its release, so `1.3.0-canary.5` installs and
+`1.2.0-canary.5` falls back. A `+` build suffix does not count. Decision:
+semantic-version order for Bun. Rejected: refusing every Bun prerelease,
+because a prerelease of a later release reads the lockfiles of 1.2.0. A
+lockfile that this Bun cannot read falls back with `installation failed`.
 Mokly does not download or update package-manager executables. A PATH-installed
 manager or Corepack shim must already supply the selected version. Corepack
 network access, remote version refresh, automatic pinning, and project
@@ -77,14 +82,15 @@ manager families and actual versions, manager configuration inputs, and the
 selected install roots, plus the scripts mode. When scripts run, the key also
 includes the Node version, operating system, and processor architecture used
 for the install. Local package paths, archives, overrides and
-workspaces also add the immutable source identity. pnpm and Yarn installs
-always include it because their lockfiles and configurations can select local
-archives, patches, and workspace sources.
+workspaces also add the immutable source identity. pnpm, Yarn, and Bun
+installs always include it, because their lockfiles and configurations can
+select local archives, patches, and workspace sources.
 
 Recognize `file:`, `link:`, Yarn `portal:` and patch paths, pnpm overrides and
 workspace paths, Bun `patchedDependencies` paths, bare relative and absolute
 paths, home paths and local `.tgz`, `.tar.gz` and `.tar` specifications. The
-manifest checks also cover the top-level Bun `catalog` and `catalogs` values.
+manifest checks also cover the Bun `catalog` and `catalogs` values at the top
+level and under `workspaces`.
 Normalize relative paths from the declaring manifest. A workspace pattern
 falls back when any of its brace expansions leaves the repository, with `**` counted as zero folders. Yarn
 Classic rewrites `file:` and `link:` dependency values from their manifest
