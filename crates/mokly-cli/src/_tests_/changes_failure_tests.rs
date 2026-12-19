@@ -248,6 +248,31 @@ fn source_limits_are_unavailable_and_name_the_limit_and_requested_path() {
 }
 
 #[test]
+fn a_secret_that_starts_in_the_tag_of_a_limit_is_hidden() {
+    let error = Error::Base {
+        commit: "a".repeat(40),
+        scripts_off: false,
+        source: Box::new(Error::Limit {
+            path: "src".into(),
+            source: mokly_git::error::Error::BlobLimit {
+                path: "src/a.png".into(),
+                limit: 9,
+            },
+        }),
+    };
+    let Some(BuildChanges::Unavailable { diagnostics, .. }) =
+        changes_diagnostics::unavailable(&error, "fixture-base")
+    else {
+        panic!("limit must be unavailable");
+    };
+    let redactor = Redactor::collect(&[], Some("read] src/a"));
+    assert_eq!(
+        redactor.redact(&diagnostics[0].message),
+        "src: [redacted].png: source bytes exceed 9 bytes"
+    );
+}
+
+#[test]
 fn scripts_off_limit_diagnostic_keeps_the_opt_in_hint() {
     let error = Error::Base {
         commit: "a".repeat(40),

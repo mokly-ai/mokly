@@ -3,7 +3,8 @@
 //! A line holds the `Display` text of the cause without implementation tags,
 //! as input. The text that the tag rule cuts stays in the line that holds it,
 //! as text that does not print, so the redactor still matches a secret that
-//! spans it.
+//! spans it. Text that does not print after the last line stays at the end of
+//! that line, after the line feed before it.
 
 use std::mem;
 
@@ -16,7 +17,9 @@ use crate::tag_prefixes::untagged;
 /// space before that text, split as `str::lines` splits the printed text.
 /// Text that does not print stays in the line between whose printed text it
 /// stands. Text that does not print right after a line feed goes to the next
-/// line, and a carriage return that `str::lines` drops does not print.
+/// line, and a carriage return that `str::lines` drops does not print. A last
+/// line that prints no text joins the line before it, with the line feed
+/// between them, as text that does not print.
 pub fn cause_lines(cause: &str, nested: Option<&str>) -> Vec<MessageText> {
     let text = untagged(cause);
     let printed = text.joined();
@@ -33,9 +36,11 @@ pub fn cause_lines(cause: &str, nested: Option<&str>) -> Vec<MessageText> {
 type Line = Vec<(String, bool)>;
 
 /// Split the first `length` printed bytes of the text at each line feed. A
-/// line feed ends its line, and the last line counts only when it prints text.
-/// Text that does not print after the last of these bytes stays in the last
-/// line, up to the next byte that prints.
+/// line feed ends its line. The last line is a line of its own only when it
+/// prints text. Otherwise its text, after the line feed before it, joins the
+/// line before it as text that does not print, so a secret that spans that
+/// line feed still matches. Text that does not print after the last of these
+/// bytes stays in the last line, up to the next byte that prints.
 fn split_lines(text: &MessageText, length: usize) -> Vec<MessageText> {
     let mut lines = Vec::new();
     let mut line = Line::new();
@@ -66,6 +71,13 @@ fn split_lines(text: &MessageText, length: usize) -> Vec<MessageText> {
         .any(|(piece, prints)| *prints && !piece.is_empty())
     {
         lines.push(text_of(line));
+    } else if let Some(last) = lines.last_mut()
+        && line.iter().any(|(piece, _)| !piece.is_empty())
+    {
+        last.push_left_out(MessagePart::Input("\n".to_owned()));
+        for (piece, _) in line.into_iter().filter(|(piece, _)| !piece.is_empty()) {
+            last.push_left_out(MessagePart::Input(piece));
+        }
     }
     lines
 }
