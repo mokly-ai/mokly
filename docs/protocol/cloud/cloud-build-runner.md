@@ -1,6 +1,6 @@
 # Cloud Build Runner
 
-Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. Milestones 7 and 8 of the Bun package manager plan (`plans/bun-package-manager-support.md`) build the Bun install, the Bun download, and the removal of `unsupported-lockfile`.
+Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. Milestone 7 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-7-one-install-rule-with-bun-private`) builds the Bun install and the Bun download. Milestone 8 of that plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes `unsupported-lockfile`.
 
 The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
 consumer repository and the viewer meet: the CLI failure codes, the steps that
@@ -77,7 +77,7 @@ that reports another version, writes one build-log line and fails the build at
 Decision: the template holds one pinned Bun, and a build downloads the Bun
 release that `packageManager` names when it differs, as `rustup` does for Rust. Rejected: the template's Bun only,
 because a lockfile newer than that Bun fails until the next template release.
-Rejected: a download in every build, because it costs about 80 MB per build.
+Rejected: a download in every build, because it costs about 52 MB per build.
 
 **Publish.** Candidates are the config file's directory and each ancestor up
 to D (or R without an install). The first `node_modules/.bin/mokly` found is

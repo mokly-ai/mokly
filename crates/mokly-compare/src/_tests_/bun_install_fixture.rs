@@ -172,8 +172,16 @@ pub(crate) fn link(path: &Path) -> Option<PathBuf> {
 }
 
 /// Build the Bun roots `roots` with one shared set of fakes, so the order of
-/// `calls` holds across the boundaries.
+/// `calls` holds across the boundaries. No project file of Bun opens.
 pub(crate) fn build(roots: &[&str], calls: impl Clause) -> Result<()> {
+    let closed = StorageMock::read
+        .each_call(matching!(_))
+        .answers(&|_, _| Ok(None));
+    build_from(roots, Inputs::default(), (closed, calls))
+}
+
+/// Build the Bun roots `roots` from the checked base inputs `base`.
+pub(crate) fn build_from(roots: &[&str], base: Inputs, calls: impl Clause) -> Result<()> {
     let boundaries = Unimock::new((
         StepsMock::step
             .next_call(matching!(Step::Installing))
@@ -184,7 +192,7 @@ pub(crate) fn build(roots: &[&str], calls: impl Clause) -> Result<()> {
         calls,
     ));
     let request = Request {
-        base: Inputs::default(),
+        base,
         head: Inputs::default(),
         source_root: "/base".into(),
         unmapped_directories: vec![],

@@ -56,6 +56,13 @@ linker, as in the project's own install. A base `bunfig.toml` that sets `install
 fallback tier with the `invalid dependency input` reason, because Bun runs
 that scanner also while scripts are off.
 
+Bun opens `bunfig.toml` and `.npmrc` of its root by name, so a file system that
+ignores letter case also opens a file whose tracked name differs in case.
+Before the first Bun command, each of these files in the private copy opens
+with the bytes of its checked input, or does not open when no input has its
+exact path. Any other file uses the fallback tier with the
+`invalid dependency input` reason.
+
 ## Yarn Berry
 
 Yarn Berry reads no project environment file: Mokly replaces Berry's

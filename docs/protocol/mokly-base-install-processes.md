@@ -33,11 +33,20 @@ without case. Mokly passes no inherited `MOKLY_` variable to a package manager
 or a lifecycle script.
 
 pnpm, Yarn, and Bun installs set `GIT_ALLOW_PROTOCOL` to an empty value, so
-they start no Git transport. A Bun install also sets
-`BUN_INSTALL_GLOBAL_STORE=0`, so Bun uses no global store, and runs with
-`--no-env-file`, so Bun reads no project `.env` file.
+they start no Git transport. A Bun install also sets these values:
 
-Bun 1.2.0 to 1.4.3 ignore that flag. They load `.env.production.local`,
+- `BUN_INSTALL_GLOBAL_STORE=0`, so Bun uses no global store.
+- `BUN_TMPDIR` to the `.tmp` folder of its private cache. Bun extracts each
+  package there, so the byte bound counts the extraction and the cache removal
+  deletes it.
+- `BUN_INSTALL_GLOBAL_DIR` to a path below the root `package.json`, so the
+  global folder never opens. Bun 1.2.0 to 1.4.3 resolve a locked `link:`
+  dependency from the global folder, outside the private copy, so such an
+  install fails and falls back. Bun 1.4.4 resolves a path link inside the
+  project and installs it.
+- `--no-env-file`, so Bun reads no project `.env` file.
+
+Bun 1.2.0 to 1.4.3 ignore `--no-env-file`. They load `.env.production.local`,
 `.env.local`, `.env.production`, and `.env` from the root that they select.
 So while each Bun command runs, these files, in any letter case, are absent
 from the install folder and from each folder above it in the private copy.

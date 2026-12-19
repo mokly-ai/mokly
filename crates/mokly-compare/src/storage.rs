@@ -19,8 +19,8 @@ use crate::durability::{publish_receipt, read_receipt, rename, sync_directory, s
 use crate::error::{Error, InternalError, IoResult, Result};
 use crate::render_sequence;
 use crate::storage_tree::{
-    canonical, check, copy_tree, names, remove, rename_entry, retire, size, validate_directory,
-    vanished,
+    canonical, check, copy_tree, names, read_file, remove, rename_entry, retire, size,
+    validate_directory, vanished,
 };
 
 /// Host storage composed with a canonical namespace root and cancellation.
@@ -263,6 +263,10 @@ impl Storage for SystemStorage {
 
     fn canonical(&self, path: &Path) -> Result<Option<PathBuf>> {
         canonical(path)
+    }
+
+    fn read(&self, path: &Path) -> Result<Option<Vec<u8>>> {
+        read_file(path)
     }
 }
 

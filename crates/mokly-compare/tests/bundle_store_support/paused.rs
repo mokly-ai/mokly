@@ -71,4 +71,5 @@ impl Storage for PausedStorage {
     delegate!(names(directory:&Path) -> Result<Vec<OsString>>);
     delegate!(rename(source:&Path,target:&Path) -> Result<()>);
     delegate!(canonical(path:&Path) -> Result<Option<PathBuf>>);
+    delegate!(read(path:&Path) -> Result<Option<Vec<u8>>>);
 }

@@ -4,7 +4,9 @@
 //! `pnpm-workspace.yaml`, `.yarnrc.yml`, `.yarnrc`, and `.npmrc` an input.
 //! Bun reads its project `bunfig.toml` and `.npmrc` from the root that it
 //! selects, and a Bun install runs only in a Bun root that Bun selects as
-//! itself, so a Bun lockfile makes the two files beside it inputs.
+//! itself, so a Bun lockfile makes the two files beside it inputs. Bun opens
+//! them by name, and a file system that ignores letter case opens a path
+//! that differs only in ASCII case, so those paths count too.
 //! Paths below `node_modules` select nothing.
 
 use std::collections::BTreeSet;
@@ -15,7 +17,7 @@ use crate::inputs::is_lock;
 pub(crate) struct Selection {
     /// Whether a pnpm or Yarn lockfile exists.
     manager_config: bool,
-    /// The folders that hold a Bun lockfile.
+    /// The folders that hold a Bun lockfile, in ASCII lower case.
     bun_folders: BTreeSet<String>,
 }
 
@@ -34,7 +36,7 @@ impl Selection {
             match name {
                 "pnpm-lock.yaml" | "yarn.lock" => selection.manager_config = true,
                 "bun.lock" | "bun.lockb" => {
-                    selection.bun_folders.insert(folder.to_owned());
+                    selection.bun_folders.insert(folder.to_ascii_lowercase());
                 }
                 _ => {}
             }
@@ -52,8 +54,14 @@ impl Selection {
                     name,
                     "pnpm-workspace.yaml" | ".yarnrc.yml" | ".yarnrc" | ".npmrc"
                 )
-            || matches!(name, "bunfig.toml" | ".npmrc") && self.bun_folders.contains(folder)
+            || bun_project_file(name) && self.bun_folders.contains(&folder.to_ascii_lowercase())
     }
+}
+
+/// Whether `name` opens as Bun's `bunfig.toml` or `.npmrc` on a file system
+/// that ignores ASCII letter case.
+fn bun_project_file(name: &str) -> bool {
+    name.eq_ignore_ascii_case("bunfig.toml") || name.eq_ignore_ascii_case(".npmrc")
 }
 
 /// The folder and the file name of a repository path.

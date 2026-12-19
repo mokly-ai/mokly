@@ -14,6 +14,7 @@ For JavaScript, the base input set contains every tracked repository package
 manifest and lockfile from blobs, including workspace manifests. With pnpm or Yarn lockfiles,
 additional manager configuration inputs include `pnpm-workspace.yaml`, `.yarnrc.yml`, `.yarnrc`, and `.npmrc`.
 With a Bun lockfile, they include the `bunfig.toml` and `.npmrc` beside it,
+in any ASCII letter case,
 because Bun reads both from the root that it selects, and a Bun install runs
 only in a root that Bun selects as itself.
 Npm-only repositories keep manifest and lockfile identity. The working input set

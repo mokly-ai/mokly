@@ -237,7 +237,8 @@ fn berry_config(inputs: &Inputs, root: &str) -> Result<(Option<String>, Option<R
     Ok((linker, cache))
 }
 
-fn file<'a>(inputs: &'a Inputs, root: &str, name: &str) -> Option<&'a [u8]> {
+/// The checked bytes of the input `name` in the folder `root`.
+pub(crate) fn file<'a>(inputs: &'a Inputs, root: &str, name: &str) -> Option<&'a [u8]> {
     let path = path(root, name);
     inputs
         .files
@@ -246,7 +247,8 @@ fn file<'a>(inputs: &'a Inputs, root: &str, name: &str) -> Option<&'a [u8]> {
         .map(|(_, bytes)| bytes.as_slice())
 }
 
-fn path(root: &str, name: &str) -> String {
+/// The repository path of `name` in the folder `root`.
+pub(crate) fn path(root: &str, name: &str) -> String {
     if root.is_empty() {
         name.to_owned()
     } else {

@@ -136,6 +136,10 @@ pub trait Storage: Send + Sync {
     /// The path of an existing file or folder with every link resolved, or
     /// none when the path does not exist.
     fn canonical(&self, path: &Path) -> Result<Option<PathBuf>>;
+    /// The bytes of the file that opens at `path` in a private install copy,
+    /// as a program that opens it by name gets them, or none when no file
+    /// opens there.
+    fn read(&self, path: &Path) -> Result<Option<Vec<u8>>>;
 }
 
 /// Terminal boundary. A process shares one reporter across both cache kinds.

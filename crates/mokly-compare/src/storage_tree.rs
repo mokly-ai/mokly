@@ -220,6 +220,15 @@ pub(crate) fn canonical(path: &Path) -> Result<Option<PathBuf>> {
     }
 }
 
+/// The bytes of the file at `path`, or none when it does not exist.
+pub(crate) fn read_file(path: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if vanished(&error) => Ok(None),
+        Err(source) => Err(InternalError::Io { source }.into()),
+    }
+}
+
 fn directory_link(metadata: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {

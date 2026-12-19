@@ -82,7 +82,7 @@ fn inventory_reads_every_workspace_manifest_but_no_dependency_or_source_file() {
 }
 
 #[test]
-fn a_bun_lockfile_makes_the_bun_settings_beside_it_inputs() {
+fn a_bun_lockfile_makes_the_bun_settings_beside_it_inputs_in_any_ascii_case() {
     let object = ObjectId::parse(&"a".repeat(40)).unwrap();
     let entries = [
         "package.json",
@@ -94,8 +94,10 @@ fn a_bun_lockfile_makes_the_bun_settings_beside_it_inputs() {
         "app/.npmrc",
         "app/.yarnrc.yml",
         "app/web/bunfig.toml",
+        "App/BunFig.toml",
         "legacy/bun.lockb",
         "legacy/bunfig.toml",
+        "legacy/.NPMRC",
         "node_modules/pkg/bun.lock",
         "node_modules/pkg/bunfig.toml",
     ]
@@ -127,8 +129,10 @@ fn a_bun_lockfile_makes_the_bun_settings_beside_it_inputs() {
             "app/bun.lock",
             "app/bunfig.toml",
             "app/.npmrc",
+            "App/BunFig.toml",
             "legacy/bun.lockb",
             "legacy/bunfig.toml",
+            "legacy/.NPMRC",
         ])
     );
 }

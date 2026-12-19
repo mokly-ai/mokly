@@ -133,6 +133,11 @@ pub(crate) fn caches(manager: Manager) -> &'static [&'static str] {
 /// Variables that the install receives. Each replaces every inherited
 /// spelling of its name. Bun turns off its global store, which would link
 /// the installed packages into the private cache that the install removes.
+/// A Bun install also extracts packages inside that cache, so the byte
+/// bound counts the extraction and the cache removal deletes it. Its global
+/// folder sits below the root manifest file, so it can never open: Bun 1.2.0
+/// to 1.4.3 resolve a locked link from that folder, outside the private copy,
+/// and such an install now fails and falls back.
 pub(crate) fn variables(request: &Command) -> Vec<(&'static str, OsString)> {
     let mut variables = fixed(&[
         ("npm_config_audit", "false"),
@@ -147,6 +152,12 @@ pub(crate) fn variables(request: &Command) -> Vec<(&'static str, OsString)> {
             ("BUN_INSTALL_GLOBAL_STORE", "0"),
             ("GIT_ALLOW_PROTOCOL", ""),
         ]));
+        if request.size_root.is_some() {
+            let scratch = request.directory.join(".bun-cache").join(".tmp");
+            variables.push(("BUN_TMPDIR", scratch.into_os_string()));
+            let global = request.directory.join("package.json").join(".bun-global");
+            variables.push(("BUN_INSTALL_GLOBAL_DIR", global.into_os_string()));
+        }
         return variables;
     }
     if request.program != "pnpm" && request.program != "yarn" {
@@ -259,3 +270,7 @@ mod manager_command_tests;
 #[cfg(test)]
 #[path = "_tests_/manager_arguments_tests.rs"]
 mod manager_arguments_tests;
+
+#[cfg(test)]
+#[path = "_tests_/manager_variable_tests.rs"]
+mod manager_variable_tests;

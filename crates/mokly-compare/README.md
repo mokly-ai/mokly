@@ -771,7 +771,8 @@ dependencies, and no test uses the internet.
   [`src/manager_bun.rs`](./src/manager_bun.rs), which keeps a base whose
   `bunfig.toml` names a security scanner out of tier two.
   [`src/install_bun.rs`](./src/install_bun.rs) runs each Bun install only in
-  the root that `bun pm bin` names, and
+  the root that `bun pm bin` names, after the `bunfig.toml` and `.npmrc` that
+  Bun opens there match their checked bytes, and
   [`src/bun_environment.rs`](./src/bun_environment.rs) keeps the base
   environment files out of Bun's reach while Bun runs.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,

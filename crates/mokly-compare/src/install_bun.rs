@@ -12,6 +12,12 @@
 //! fallback tier at once, because Mokly checked neither the lockfile nor the
 //! settings of that root. Both commands run while the base environment files
 //! are hidden.
+//!
+//! Bun opens `bunfig.toml` and `.npmrc` of its root by name. On a file system
+//! that ignores letter case, that open also finds a tracked file whose name
+//! differs in case, which no check read. So before the first Bun command,
+//! each of these files must open with the bytes that Mokly checked, or with
+//! none when Mokly checked none. Any other file keeps the fallback tier.
 
 use std::ffi::{OsStr, OsString};
 #[cfg(unix)]
@@ -23,6 +29,10 @@ use crate::error::{Error, Result};
 use crate::install::Install;
 use crate::manager::Root;
 use crate::manager_command;
+use crate::manager_plan;
+
+/// The project files that Bun reads from the root that it selects.
+const PROJECT_FILES: [&str; 2] = ["bunfig.toml", ".npmrc"];
 
 /// The arguments that print the `node_modules/.bin` folder of the root that
 /// Bun selects.
@@ -56,6 +66,14 @@ pub(crate) fn install(
     selections: &mut Selections,
 ) -> Result<()> {
     let storage = install.owner.storage.as_ref();
+    for name in PROJECT_FILES {
+        let opened = storage.read(&destination.join(&root.directory).join(name))?;
+        let checked = manager_plan::file(&install.request.base, &root.directory, name);
+        if opened.as_deref() != checked {
+            let path = manager_plan::path(&root.directory, name);
+            return Err(Error::InvalidInput { path });
+        }
+    }
     let hidden = bun_environment::hide(storage, destination, &root.directory)?;
     let result = select(install, root, destination, selections);
     let restored = bun_environment::restore(storage, hidden);
@@ -126,3 +144,7 @@ fn text(line: &[u8]) -> Option<&OsStr> {
 #[cfg(test)]
 #[path = "_tests_/bun_root_tests.rs"]
 mod bun_root_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bun_project_file_tests.rs"]
+mod bun_project_file_tests;
