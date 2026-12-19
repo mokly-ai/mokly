@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::Arc;
 
 use mokly_catalogue::template_render::HandleValue;
+use mokly_catalogue::template_types::TagName;
 use mokly_model::axes::Viewport;
 use mokly_model::fixed;
 
@@ -48,7 +49,9 @@ impl Engine<'_> {
         if element.name == "slot" {
             return self.slot(element, context);
         }
-        if let Some(component) = self.request.catalogue.elements.get(&element.name).cloned() {
+        if let Some(component) = TagName::new(&element.name, true)
+            .component(|name| self.request.catalogue.elements.get(name).cloned())
+        {
             return self.component(element, &component, &context);
         }
         if context.handles.is_none() {

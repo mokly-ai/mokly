@@ -1,5 +1,6 @@
 //! Parent-dependent discovery checks across template blocks.
 
+use mokly_catalogue::diagnostic::Code;
 use mokly_catalogue::error::CatalogueError;
 use serde_json::json;
 
@@ -139,12 +140,66 @@ fn discovery_leaves_a_path_unread_when_a_printed_name_can_be_reserved() {
     assert_no_diagnostics("<ui-panel {{ 'to' }}='$missing'></ui-panel>");
 }
 
+fn assert_computed_element_issue(body: &str) {
+    let result = memory::prepare(&json!({"files": {
+        "specs/home.screen.html": format!("---\ntitle: Home\n---\n{body}"),
+    }}));
+    let Err(CatalogueError::Invalid { issues, .. }) = result else {
+        panic!("expected an element diagnostic for {body}");
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    let issue = &issues[0];
+    assert_eq!(issue.code, Code::HtmlElement);
+    assert_eq!(
+        issue.message.joined(),
+        "a hyphenated element name must be literal"
+    );
+    let location = issue.location.as_ref().unwrap();
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        ("specs/home.screen.html", 5, 3)
+    );
+}
+
 #[test]
-fn a_branch_can_continue_a_tag_name() {
-    assert_no_diagnostics(concat!(
-        "<ui-{% if true %}panel{% else %}other{% endif %}>",
+fn a_print_cannot_complete_a_misspelled_component_tag_name() {
+    assert_computed_element_issue("{% set name = 'panle' %}\n  <ui-{{ name }}></ui-panle>");
+}
+
+#[test]
+fn a_branch_cannot_continue_a_component_tag_name() {
+    assert_computed_element_issue(concat!(
+        "{% set show = true %}\n  <ui-{% if show %}panel{% else %}other{% endif %}>",
         "<p slot=title>Title</p></ui-panel>"
     ));
+}
+
+#[test]
+fn a_print_cannot_continue_a_custom_element_name_in_a_saved_slot() {
+    let result = memory::prepare(&json!({"files": {
+        "specs/panel.component.html": concat!(
+            "---\ntitle: Panel\nelement: ui-panel\n",
+            "propSchema: {type: object, additionalProperties: false}\nslots: [children]\n",
+            "variants:\n  - slug: saved\n    title: Saved\n    props: {}\n",
+            "    slots:\n      children: |\n        <ui-{{ 'missing' }}></ui-missing>\n---\n",
+            "<slot></slot>"
+        ),
+    }}));
+    let Err(CatalogueError::Invalid { issues, .. }) = result else {
+        panic!("expected an element diagnostic for the computed name in the saved slot");
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    let issue = &issues[0];
+    assert_eq!(issue.code, Code::HtmlElement);
+    assert_eq!(
+        issue.message.joined(),
+        "a hyphenated element name must be literal"
+    );
+    let location = issue.location.as_ref().unwrap();
+    assert_eq!(
+        (location.path.as_str(), location.line, location.column),
+        ("specs/panel.component.html", 12, 9)
+    );
 }
 
 #[test]

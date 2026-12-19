@@ -10,9 +10,11 @@ pub mod html_layout;
 pub mod markup;
 mod mixed_markup;
 pub mod rendered;
+pub mod tag_name;
 
 mod analysis_expressions;
 mod attribute_values;
+mod captured_tags;
 mod compiled_body;
 mod context;
 mod dropped_ranges;

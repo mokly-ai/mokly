@@ -181,7 +181,13 @@ pub(crate) fn saved(request: &ComposeRequest<'_>, context: &mut Context) -> Resu
                 ));
             }
             let mut supplier = context.clone();
-            let nodes = source_locations::render_slot(request, body, name, &mut supplier)?;
+            let nodes = source_locations::render_slot(
+                request.catalogue,
+                request.entry,
+                body,
+                name,
+                &mut supplier,
+            )?;
             slots.insert(
                 name.clone(),
                 Slot {

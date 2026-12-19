@@ -66,12 +66,17 @@ attribute is ordinary HTML and is never interpreted. A component body uses
 the same template language with its own props and adds slot placeholders under the [HTML components contract](./mokly-html-components.md#body).
 Checks and warnings read each body in the parser's text modes, with scripting disabled, so raw text holds no elements.
 
-A hyphenated name resolves against the component registry. Its name comes from
-the `element` of an HTML component or JavaScript component; the sidecar
-`describe` call reports JavaScript names. An unknown hyphenated name fails with
-`html-element` because plain rendering would lose the component. Every `mokly-`
-name is reserved: `mokly-ignore` and `mokly-ignore-scope` are defined below,
-`mokly-slot` belongs to the [render sidecar](./mokly-sidecar-fragments.md#slots-for-javascript-components), and any other `mokly-` name fails with `html-element`.
+A literal hyphenated tag name resolves against the component registry. Its name
+comes from the `element` of an HTML component or JavaScript component; the
+sidecar `describe` call reports JavaScript names. An unknown hyphenated name
+fails with `html-element` because plain rendering would lose the component.
+Every `mokly-` name is reserved: `mokly-ignore` and `mokly-ignore-scope` are
+defined below, `mokly-slot` belongs to the [render sidecar](./mokly-sidecar-fragments.md#slots-for-javascript-components), and any other `mokly-` name fails with `html-element`.
+Another hyphenated name that template syntax writes or continues fails with
+`html-element` under the [template checks](./mokly-html-templates.md#checks).
+Decision by Cal on 2026-12-19: only a literal registered tag name calls a
+component, so every stage shares one test. Computed calls were rejected,
+because planning cannot see them before a render.
 
 ## Component Elements
 
@@ -175,7 +180,7 @@ catalogue starts a sidecar.
 | Code                    | Meaning                                                                                                                                                                                                                            |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `html-front-matter`     | missing block, YAML error, unknown or invalid key                                                                                                                                                                                  |
-| `html-element`          | forbidden element, unknown hyphenated element, component cycle                                                                                                                                                                     |
+| `html-element`          | forbidden element, unknown hyphenated element, hyphenated element name that template syntax writes, component cycle                                                                                                                |
 | `html-attribute`        | a value the prop schema rejects, or a reserved prop name                                                                                                                                                                           |
 | `html-props`            | a read of an undeclared name, a path that the prop schema does not have, printing an array or a map, a `mokly-if` value that is not a value path or not a boolean, or a value path that is undefined or has no JSON form at render |
 | `html-template`         | a template syntax error, a forbidden construct, a render failure, or a passed render limit                                                                                                                                         |

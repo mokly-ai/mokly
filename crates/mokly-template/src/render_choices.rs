@@ -8,6 +8,7 @@ use minijinja::{Error, ErrorKind, State, Value};
 use crate::format::{attribute, attribute_text, raw_text, text_value};
 use crate::handle_writer::HandleWriter;
 use crate::rendered::HandleValue;
+use crate::value_path::read;
 
 #[derive(Debug)]
 pub(crate) struct Choices {
@@ -135,10 +136,11 @@ impl Choices {
             authored,
             offset,
         } = path;
-        let resolved = path
-            .split('.')
-            .skip(1)
-            .try_fold(root, |parent, key| parent.get_item(&Value::from(key)));
+        let resolved = if let Some((_, keys)) = path.split_once('.') {
+            read(&root, keys)
+        } else {
+            Ok(root)
+        };
         let markup = resolved
             .and_then(|value| handles.attribute(state, name, &value, path, offset))
             .map(|value| value.as_str().unwrap_or_default().to_owned());

@@ -169,7 +169,8 @@ impl HtmlComposer {
                 mut context,
             } = start;
             let mut tree = if let Some(template) = request.catalogue.templates.get(&parent) {
-                let nodes = source_locations::render_template(request, template, &mut context)?;
+                let nodes =
+                    source_locations::render_template(request.catalogue, template, &mut context)?;
                 engine.expand(Expansion::native(nodes, Arc::new(context)))?
             } else {
                 let fragment = match fragment {

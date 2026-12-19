@@ -719,6 +719,10 @@ page. Each saved slot of a component variant is a template too. Read
 - `html-template` is a new error code. It names a template syntax error, a
   forbidden construct such as `include` or the `safe` filter, a render
   failure, or a render that passes a limit.
+- Template syntax can write a plain tag name, such as `<h{{ level }}>`. Only a
+  literal tag name calls a component, so a hyphenated tag name that template
+  syntax writes fails with `html-element`. Branch between complete component
+  tags instead.
 - Any duplicate attribute in a body or a saved slot now fails with
   `build-invalid`, such as two `class` attributes on one element. Before, only
   a duplicate navigation attribute, such as a second `href`, failed, and only

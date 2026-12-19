@@ -78,6 +78,8 @@ pub struct Analysis {
     pub read_props: BTreeSet<String>,
     /// Conditions whose attribute values do not have the value-path form.
     pub invalid_conditions: Vec<InvalidCondition>,
+    /// Registered literal tags in markup, including arms with another HTML text mode.
+    pub component_names: BTreeSet<String>,
     pub(crate) expression_tags: Vec<Range<usize>>,
 }
 

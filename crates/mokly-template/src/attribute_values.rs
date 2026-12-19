@@ -1,9 +1,39 @@
-//! Find attribute value boundaries without treating template syntax as HTML text.
+//! Locate authored attribute value boundaries and classify whole values.
 
 use std::ops::Range;
 
+use crate::analysis::InvalidCondition;
+use crate::control_attributes::path_role;
 use crate::lexer::{BlockBoundary, Lexed, Tag};
 use crate::markup::MarkupView;
+use crate::value_path::PathKind;
+
+pub(crate) struct Attribute {
+    pub(crate) name: String,
+    pub(crate) name_end: usize,
+    pub(crate) source: Range<usize>,
+    pub(crate) value: WholeValue,
+    pub(crate) dynamic_name: bool,
+    pub(crate) component: bool,
+    pub(crate) ambiguous: bool,
+    pub(crate) fallback: Fallback,
+}
+
+pub(crate) enum Fallback {
+    Attribute { before: String, after: String },
+    Path(String),
+}
+
+pub(crate) enum WholeValue {
+    Expression { opener: usize, unquoted: bool },
+    Path { path: String, kind: PathKind },
+}
+
+pub(crate) struct PendingAttribute {
+    pub(crate) name: Range<usize>,
+    pub(crate) path: Option<String>,
+    pub(crate) condition_value: Option<String>,
+}
 
 pub(crate) struct LocatedValue {
     /// The extent of the value in the HTML view, including adjacent template tags.
@@ -121,4 +151,98 @@ fn unquoted_end(
 
 pub(crate) fn html_space(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
+}
+
+pub(crate) fn whole_value(
+    view: &MarkupView<'_>,
+    lexed: &Lexed<'_>,
+    attribute: PendingAttribute,
+    located: Option<&LocatedValue>,
+    component: bool,
+    ambiguous: bool,
+) -> Option<Result<Attribute, InvalidCondition>> {
+    let PendingAttribute {
+        name,
+        path,
+        condition_value,
+    } = attribute;
+    let name_text = view
+        .text()
+        .get(name.clone())
+        .filter(|text| !text.is_empty())?;
+    let dynamic_name = !view.is_literal(name.clone());
+    let authored_name = view.authored_range(name);
+    let role = if dynamic_name {
+        Some(PathKind::ComputedName)
+    } else {
+        path_role(name_text, component)
+    };
+    let condition = condition_value.filter(|_| matches!(role, Some(PathKind::Condition)));
+    let Some(located) = located else {
+        return condition.map(|value| {
+            Err(InvalidCondition {
+                offset: authored_name.start,
+                value,
+            })
+        });
+    };
+    let text = view.text().get(located.text.clone())?;
+    let literal = view.is_literal(located.text.clone());
+    let path = path.filter(|_| literal);
+    let mut end = view.authored_range(located.text.start..located.end).end;
+    let value = if let Some(decoded) = condition {
+        let Some(path) = path else {
+            return Some(Err(InvalidCondition {
+                offset: authored_name.start,
+                value: if literal { decoded } else { text.to_owned() },
+            }));
+        };
+        WholeValue::Path {
+            path,
+            kind: PathKind::Condition,
+        }
+    } else if let (Some(path), Some(kind)) = (path, role) {
+        WholeValue::Path { path, kind }
+    } else {
+        let start = view.authored_offset(located.text.start);
+        let tag = lexed.tags_from(start).first()?;
+        if tag.statement
+            || view.view_offset(tag.source.end) != located.written_end
+            || tag.source.start != start
+        {
+            return None;
+        }
+        let unquoted = !located.quoted;
+        if unquoted {
+            end = tag.source.end;
+        }
+        WholeValue::Expression {
+            opener: start,
+            unquoted,
+        }
+    };
+    let tag_end = if matches!(value, WholeValue::Expression { unquoted: true, .. }) {
+        located.written_end
+    } else {
+        located.end
+    };
+    let name_start = view.view_offset(authored_name.start);
+    let fallback = if matches!(value, WholeValue::Path { .. }) {
+        Fallback::Path(view.text()[name_start..tag_end].to_owned())
+    } else {
+        Fallback::Attribute {
+            before: view.text()[name_start..located.text.start].to_owned(),
+            after: view.text()[located.written_end..tag_end].to_owned(),
+        }
+    };
+    Some(Ok(Attribute {
+        name: name_text.to_owned(),
+        name_end: authored_name.end,
+        source: authored_name.start..end,
+        value,
+        dynamic_name,
+        component,
+        ambiguous,
+        fallback,
+    }))
 }

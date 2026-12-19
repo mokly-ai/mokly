@@ -142,15 +142,17 @@ impl Engine<'_> {
             declared_slots: component.slots.clone(),
         };
         self.stack.push(component.path.clone());
-        let mut expansion =
-            if let Some(template) = self.request.catalogue.templates.get(&component.path) {
-                let nodes = source_locations::render_template(self.request, template, &mut nested)?;
-                Expansion::native(nodes, Arc::new(nested))
-            } else {
-                let fragment =
-                    self.javascript_fragment(&component.path, RenderKind::Component, &nested)?;
-                self.javascript_expansion(&component.path, Arc::new(nested), fragment)?
-            };
+        let mut expansion = if let Some(template) =
+            self.request.catalogue.templates.get(&component.path)
+        {
+            let nodes =
+                source_locations::render_template(self.request.catalogue, template, &mut nested)?;
+            Expansion::native(nodes, Arc::new(nested))
+        } else {
+            let fragment =
+                self.javascript_fragment(&component.path, RenderKind::Component, &nested)?;
+            self.javascript_expansion(&component.path, Arc::new(nested), fragment)?
+        };
         expansion.after.push(After::Component {
             region: Region {
                 id: String::new(),

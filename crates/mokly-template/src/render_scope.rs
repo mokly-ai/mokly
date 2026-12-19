@@ -8,6 +8,7 @@ use minijinja::{State, Value};
 use crate::control_attributes::path_role;
 use crate::handle_writer::HandleWriter;
 use crate::render_choices::{Choices, PathChoice, Quote};
+use crate::value_path::READ_PATH;
 
 #[derive(Debug)]
 struct Extended {
@@ -44,10 +45,17 @@ pub(crate) fn extend(
     let functions = base.get_attr(private).unwrap_or_default();
     let reads_path =
         Value::from_function(|name: &str, component: bool| path_role(name, component).is_some());
-    let mut fields: Vec<_> = ["props", "attribute", "attribute_text", "raw_text", "handle"]
-        .into_iter()
-        .filter_map(|name| Some((name, functions.get_attr(name).ok()?)))
-        .collect();
+    let mut fields: Vec<_> = [
+        "props",
+        "attribute",
+        "attribute_text",
+        "raw_text",
+        "handle",
+        READ_PATH,
+    ]
+    .into_iter()
+    .filter_map(|name| Some((name, functions.get_attr(name).ok()?)))
+    .collect();
     fields.push(("attribute_reads_path", reads_path));
     if let Some(choices) = choices.cloned() {
         let print = Arc::clone(&choices);

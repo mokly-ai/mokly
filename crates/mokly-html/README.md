@@ -115,7 +115,9 @@ as `href`, fails with `duplicate navigation attribute <name>`, and any other
 duplicate attribute fails with `duplicate attribute <name> in consumer output`.
 The template parse checks duplicate attributes in bodies and saved slots.
 It also checks the rendered structure of a page and forbidden elements
-produced by a template.
+produced by a template. It reports `html-element` for a hyphenated tag name
+outside `mokly-` that template output writes. A component call uses a literal
+tag name that the component registry holds.
 Ignore scopes resolve during composition. Ignore and link comments do not
 reach the output. Fragment markers require authenticated input and placement records. The
 provider returns those records separately from consumer HTML. The core
@@ -257,6 +259,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   attributes after coercion.
 - [`src/links.rs`](./src/links.rs) provides `rewrite` and `references`, which
   turn logical links into portable URLs and anchor records.
+- [`src/template_routes.rs`](./src/template_routes.rs) provides `inputs` for
+  planning logical destinations with the props of each HTML component call.
 - [`src/controls.rs`](./src/controls.rs) provides `adapt`, which validates and
   adapts link-control roots.
 - [`src/markdown.rs`](./src/markdown.rs) defines `LinkResolver` and `render`,

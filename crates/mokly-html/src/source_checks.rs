@@ -6,7 +6,7 @@ use mokly_catalogue::html_driver::TokenObserver;
 use mokly_catalogue::html_input::{DeliveredHtml, HtmlInput, HtmlShape};
 use mokly_catalogue::html_tokens::{self, Error, StartTag, Token, reserved_navigation_attribute};
 use mokly_catalogue::template_render::RenderedBody;
-use mokly_catalogue::template_types::forbidden_element;
+use mokly_catalogue::template_types::{TagName, forbidden_element};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -27,6 +27,7 @@ enum Violation {
     DuplicateNavigation(String),
     DuplicateAttribute(String),
     ForbiddenElement(String),
+    ComputedElementName,
 }
 
 #[derive(Clone, Copy)]
@@ -37,27 +38,36 @@ enum Input<'a> {
 }
 
 impl Input<'_> {
-    fn forbidden_offset(self, tag: &StartTag) -> Option<usize> {
+    fn element_violation(self, tag: &StartTag) -> Option<(Violation, usize)> {
         let (body, shape) = match self {
             Self::Raw { .. } => return None,
             Self::Body(body, shape) => (body, shape),
             Self::SavedSlot(body) => (body, HtmlShape::Fragment),
         };
-        if !forbidden_element(&tag.name, shape) {
-            return None;
-        }
+        let name = String::from_utf8_lossy(&tag.name);
         let start = tag.span.start + 1;
         let end = start + tag.name.len();
-        let index = body.spans.partition_point(|span| span.output.end <= start);
-        let spans = &body.spans[index..];
-        if matches!(self, Self::SavedSlot(_)) && body.is_literal(start..end) {
+        let violation = if forbidden_element(&tag.name, shape) {
+            if matches!(self, Self::SavedSlot(_)) && body.is_literal(start..end) {
+                return None;
+            }
+            Violation::ForbiddenElement(name.into_owned())
+        } else if TagName::new(&name, false).is_custom_element()
+            && !body.is_literal_tag(&name, tag.span.start..end)
+        {
+            Violation::ComputedElementName
+        } else {
             return None;
-        }
-        let expression = spans
+        };
+        let index = body.spans.partition_point(|span| span.output.end <= start);
+        let expression = body.spans[index..]
             .iter()
             .take_while(|span| span.output.start < end)
             .find(|span| !span.is_raw());
-        Some(expression.map_or(tag.span.start, |span| span.output.start))
+        Some((
+            violation,
+            expression.map_or(tag.span.start, |span| span.output.start),
+        ))
     }
 }
 
@@ -125,12 +135,7 @@ impl<'a> SourceChecks<'a> {
                     .unwrap_or(tag.span.start);
                 Some((Violation::ReservedNavigation, offset))
             }
-            Token::StartTag(tag) => self.input.forbidden_offset(tag).map(|offset| {
-                (
-                    Violation::ForbiddenElement(String::from_utf8_lossy(&tag.name).into_owned()),
-                    offset,
-                )
-            }),
+            Token::StartTag(tag) => self.input.element_violation(tag),
             Token::Error(error) if error.value == Error::DuplicateAttribute => {
                 let name = self
                     .source
@@ -218,6 +223,9 @@ impl<'a> SourceChecks<'a> {
                 Code::HtmlElement,
                 MessageText::from(fixed!("forbidden element ")).input(name),
             ),
+            Violation::ComputedElementName => {
+                ParseIssue::new(Code::HtmlElement, TagName::COMPUTED_ELEMENT)
+            }
         };
         Some((issue, offset))
     }

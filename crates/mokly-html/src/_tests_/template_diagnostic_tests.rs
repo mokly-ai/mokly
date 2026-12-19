@@ -13,7 +13,7 @@ use crate::serialize;
 
 use super::template_composition_tests::{compose, prepare};
 
-fn assert_diagnostic(
+pub(super) fn assert_diagnostic(
     error: &HtmlError,
     expected_code: Code,
     detail: &str,

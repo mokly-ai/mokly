@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use crate::attribute_values::html_space;
 use crate::html_layout::HtmlLayout;
 use crate::lexer::{BlockBoundary, Lexed};
 use crate::markup::MarkupView;
@@ -63,11 +64,8 @@ pub(crate) fn generated_elements(
 ) -> Vec<Range<usize>> {
     let is_generated = |tag: &Range<usize>, prefix: usize| {
         let name_start = tag.start + prefix;
-        let length = view.text().as_bytes()[name_start..tag.end]
-            .iter()
-            .take_while(|&&byte| !byte.is_ascii_whitespace() && !matches!(byte, b'/' | b'>'))
-            .count();
-        !view.literal_tag_name(name_start, length)
+        let name_end = tag_name_end(view, name_start, tag.end);
+        !view.literal_tag_name(name_start, name_end - name_start)
     };
     let mut boundaries = Vec::new();
     boundaries.extend(
@@ -84,16 +82,11 @@ pub(crate) fn generated_elements(
             .filter(|tag| is_generated(tag, 2))
             .map(|tag| (tag.start, false)),
     );
-    // A leading statement is blanked to spaces, so it can hide the whole tag.
-    for tag in lexed.tags.iter().filter(|tag| tag.statement) {
-        let start = view.view_offset(tag.source.start);
-        let before = &view.text().as_bytes()[..start];
-        if before.ends_with(b"</") {
-            boundaries.push((start - 2, false));
-        } else if before.ends_with(b"<")
-            && let Some(end) = view.text()[start..].find('>')
-        {
-            boundaries.push((start + end + 1, true));
+    for (opener, is_start) in statement_tag_openers(view, lexed) {
+        if !is_start {
+            boundaries.push((opener, false));
+        } else if let Some(end) = view.text()[opener..].find('>') {
+            boundaries.push((opener + end + 1, true));
         }
     }
     boundaries.sort_unstable();
@@ -111,6 +104,36 @@ pub(crate) fn generated_elements(
     ranges
 }
 
+pub(crate) fn tag_name_end(view: &MarkupView<'_>, start: usize, tag_end: usize) -> usize {
+    start
+        + view.text().as_bytes()[start..tag_end]
+            .iter()
+            .take_while(|&&byte| !html_space(byte) && !matches!(byte, b'/' | b'>'))
+            .count()
+}
+
+/// Find openers that the HTML tokenizer loses when a leading statement becomes spaces.
+pub(crate) fn statement_tag_openers<'a>(
+    view: &'a MarkupView<'_>,
+    lexed: &'a Lexed<'_>,
+) -> impl Iterator<Item = (usize, bool)> + 'a {
+    lexed
+        .tags
+        .iter()
+        .filter(|tag| tag.statement)
+        .filter_map(|tag| {
+            let start = view.view_offset(tag.source.start);
+            let before = &view.text().as_bytes()[..start];
+            if before.ends_with(b"</") {
+                Some((start - 2, false))
+            } else if before.ends_with(b"<") {
+                Some((start - 1, true))
+            } else {
+                None
+            }
+        })
+}
+
 /// Find prints that lose their output spans when MiniJinja captures generated HTML.
 pub(crate) fn captured_prints(
     view: &MarkupView<'_>,
@@ -118,21 +141,11 @@ pub(crate) fn captured_prints(
     layout: &HtmlLayout,
     split: usize,
     generated: &[Range<usize>],
+    captures: &[Range<usize>],
 ) -> Vec<usize> {
-    let mut captures = Vec::new();
     let mut prints = Vec::new();
     for tag in &lexed.tags {
-        match tag.block {
-            Some(BlockBoundary::Open(block)) => captures.push(matches!(
-                block,
-                "endmacro" | "endcall" | "endset" | "endfilter"
-            )),
-            Some(BlockBoundary::Close) => {
-                captures.pop();
-            }
-            _ => {}
-        }
-        if tag.statement || !captures.contains(&true) {
+        if tag.statement || !in_capture(captures, tag.source.start) {
             continue;
         }
         let offset = view.view_offset(tag.source.start);
@@ -147,4 +160,39 @@ pub(crate) fn captured_prints(
         }
     }
     prints
+}
+
+pub(crate) fn in_capture(captures: &[Range<usize>], offset: usize) -> bool {
+    let index = captures.partition_point(|capture| capture.end <= offset);
+    captures
+        .get(index)
+        .is_some_and(|capture| capture.contains(&offset))
+}
+
+/// Ranges whose output MiniJinja captures before it can return output spans.
+pub(crate) fn capture_ranges(lexed: &Lexed<'_>) -> Vec<Range<usize>> {
+    let mut stack = Vec::new();
+    let mut start = None;
+    let mut ranges = Vec::new();
+    for tag in &lexed.tags {
+        match tag.block {
+            Some(BlockBoundary::Open(end)) => {
+                let capture = matches!(end, "endmacro" | "endcall" | "endset" | "endfilter");
+                if capture && start.is_none() {
+                    start = Some(tag.source.end);
+                }
+                stack.push(capture);
+            }
+            Some(BlockBoundary::Close) => {
+                if stack.pop() == Some(true)
+                    && !stack.contains(&true)
+                    && let Some(open) = start.take()
+                {
+                    ranges.push(open..tag.source.start);
+                }
+            }
+            _ => {}
+        }
+    }
+    ranges
 }

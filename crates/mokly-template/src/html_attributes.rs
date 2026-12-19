@@ -1,51 +1,26 @@
 //! Locate authored start-tag attributes that the template compiler lowers.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use html5gum::emitters::callback::{CallbackEmitter, CallbackEvent};
 use html5gum::{Span, Tokenizer};
 
 use crate::analysis::InvalidCondition;
-use crate::attribute_values::{LocatedValue, locate};
-use crate::control_attributes::{CONDITION, path_role};
+use crate::attribute_values::{Attribute, PendingAttribute, locate, whole_value};
+use crate::captured_tags::CapturedTags;
+use crate::control_attributes::CONDITION;
 use crate::html_layout::{CompileHtml, TextMode};
 use crate::lexer::Lexed;
 use crate::lowering::quote_value;
 use crate::markup::MarkupView;
-use crate::mixed_markup::{captured_prints, generated_elements, split_markup};
+use crate::mixed_markup::{capture_ranges, captured_prints, generated_elements, split_markup};
 use crate::source_map::LiteralEdit;
-use crate::value_path::{PathKind, path};
+use crate::value_path::path;
 
 #[cfg(test)]
 #[path = "_tests_/attribute_edge_tests.rs"]
 mod attribute_edge_tests;
-
-pub(crate) struct Attribute {
-    pub(crate) name: String,
-    pub(crate) name_end: usize,
-    pub(crate) source: Range<usize>,
-    pub(crate) value: WholeValue,
-    pub(crate) dynamic_name: bool,
-    pub(crate) component: bool,
-    pub(crate) ambiguous: bool,
-    pub(crate) fallback: Fallback,
-}
-
-pub(crate) enum Fallback {
-    Attribute { before: String, after: String },
-    Path(String),
-}
-
-pub(crate) enum WholeValue {
-    Expression { opener: usize, unquoted: bool },
-    Path { path: String, kind: PathKind },
-}
-
-struct PendingAttribute {
-    name: Range<usize>,
-    path: Option<String>,
-    condition_value: Option<String>,
-}
 
 #[derive(Default)]
 pub(crate) struct WholeValues {
@@ -56,6 +31,8 @@ pub(crate) struct WholeValues {
     pub(crate) ambiguous_text: Vec<Range<usize>>,
     pub(crate) literal_edits: Vec<LiteralEdit>,
     pub(crate) captured_prints: Vec<usize>,
+    pub(crate) captured_tags: CapturedTags,
+    pub(crate) component_names: BTreeSet<String>,
 }
 
 pub(crate) fn whole_values(
@@ -70,7 +47,9 @@ pub(crate) fn whole_values(
     let alternate = split_markup(view, lexed, &layout);
     let start_of_split = alternate.as_ref().map_or(usize::MAX, |(_, start)| *start);
     let generated = generated_elements(view, lexed, &layout);
-    values.captured_prints = captured_prints(view, lexed, &layout, start_of_split, &generated);
+    let captures = capture_ranges(lexed);
+    values.captured_prints =
+        captured_prints(view, lexed, &layout, start_of_split, &generated, &captures);
     values.raw_text = layout
         .text_elements
         .iter()
@@ -83,19 +62,21 @@ pub(crate) fn whole_values(
         tags.sort_unstable_by_key(|tag| (tag.start, tag.end));
         tags.dedup_by_key(|tag| tag.start);
     }
-    for tag in tags {
+    for tag in &tags {
         let ambiguous =
             tag.start >= start_of_split || generated.iter().any(|range| range.contains(&tag.start));
         read_tag(
             source,
             view,
             lexed,
-            tag,
+            tag.clone(),
             html,
             ambiguous.then_some(private),
             &mut values,
         );
     }
+    values.captured_tags =
+        CapturedTags::collect(view, lexed, &tags, &captures, &mut values.literal_edits);
     values
 }
 
@@ -110,14 +91,16 @@ fn read_tag(
 ) {
     let ambiguous = alternative.is_some();
     let mut pending = Vec::new();
-    let mut component = false;
+    let mut component = None;
     let emitter = CallbackEmitter::new(|event: CallbackEvent<'_>, span: Span| {
         let start = tag.start + span.start;
         let end = tag.start + span.end;
         match event {
             CallbackEvent::OpenStartTag { name } => {
-                component = view.literal_tag_name(start + 1, name.len())
-                    && std::str::from_utf8(name).is_ok_and(html.registered);
+                component = std::str::from_utf8(name).ok().and_then(|name| {
+                    view.tag_name(start + 1, name, name.len())
+                        .component(|name| (html.registered)(name).then(|| name.to_owned()))
+                });
             }
             CallbackEvent::AttributeName { name } => pending.push(PendingAttribute {
                 name: start..end,
@@ -145,6 +128,8 @@ fn read_tag(
         Ok(()) => {}
         Err(error) => match error {},
     }
+    let is_component = component.is_some();
+    values.component_names.extend(component);
     let mut value_end = 0;
     for attribute in pending {
         if attribute.name.start < value_end {
@@ -159,7 +144,7 @@ fn read_tag(
             lexed,
             attribute,
             located.as_ref(),
-            component,
+            is_component,
             ambiguous,
         ) {
             Some(Ok(attribute)) => values.attributes.push(attribute),
@@ -192,98 +177,4 @@ fn read_tag(
             }
         }
     }
-}
-
-fn whole_value(
-    view: &MarkupView<'_>,
-    lexed: &Lexed<'_>,
-    attribute: PendingAttribute,
-    located: Option<&LocatedValue>,
-    component: bool,
-    ambiguous: bool,
-) -> Option<Result<Attribute, InvalidCondition>> {
-    let PendingAttribute {
-        name,
-        path,
-        condition_value,
-    } = attribute;
-    let name_text = view
-        .text()
-        .get(name.clone())
-        .filter(|text| !text.is_empty())?;
-    let dynamic_name = !view.is_literal(name.clone());
-    let authored_name = view.authored_range(name);
-    let role = if dynamic_name {
-        Some(PathKind::ComputedName)
-    } else {
-        path_role(name_text, component)
-    };
-    let condition = condition_value.filter(|_| matches!(role, Some(PathKind::Condition)));
-    let Some(located) = located else {
-        return condition.map(|value| {
-            Err(InvalidCondition {
-                offset: authored_name.start,
-                value,
-            })
-        });
-    };
-    let text = view.text().get(located.text.clone())?;
-    let literal = view.is_literal(located.text.clone());
-    let path = path.filter(|_| literal);
-    let mut end = view.authored_range(located.text.start..located.end).end;
-    let value = if let Some(decoded) = condition {
-        let Some(path) = path else {
-            return Some(Err(InvalidCondition {
-                offset: authored_name.start,
-                value: if literal { decoded } else { text.to_owned() },
-            }));
-        };
-        WholeValue::Path {
-            path,
-            kind: PathKind::Condition,
-        }
-    } else if let (Some(path), Some(kind)) = (path, role) {
-        WholeValue::Path { path, kind }
-    } else {
-        let start = view.authored_offset(located.text.start);
-        let tag = lexed.tags_from(start).first()?;
-        if tag.statement
-            || view.view_offset(tag.source.end) != located.written_end
-            || tag.source.start != start
-        {
-            return None;
-        }
-        let unquoted = !located.quoted;
-        if unquoted {
-            end = tag.source.end;
-        }
-        WholeValue::Expression {
-            opener: start,
-            unquoted,
-        }
-    };
-    let tag_end = if matches!(value, WholeValue::Expression { unquoted: true, .. }) {
-        located.written_end
-    } else {
-        located.end
-    };
-    let name_start = view.view_offset(authored_name.start);
-    let fallback = if matches!(value, WholeValue::Path { .. }) {
-        Fallback::Path(view.text()[name_start..tag_end].to_owned())
-    } else {
-        Fallback::Attribute {
-            before: view.text()[name_start..located.text.start].to_owned(),
-            after: view.text()[located.written_end..tag_end].to_owned(),
-        }
-    };
-    Some(Ok(Attribute {
-        name: name_text.to_owned(),
-        name_end: authored_name.end,
-        source: authored_name.start..end,
-        value,
-        dynamic_name,
-        component,
-        ambiguous,
-        fallback,
-    }))
 }

@@ -4,8 +4,8 @@ use std::ops::Range;
 
 use minijinja::machinery::parse_expr;
 
+use crate::attribute_values::{Attribute, Fallback, WholeValue};
 use crate::error::TemplateError;
-use crate::html_attributes::{Attribute, Fallback, WholeValue};
 use crate::lexer::{Lexed, Tag};
 use crate::source_map::SourceWriter;
 use crate::value_path::{expression, quoted as quoted_path};

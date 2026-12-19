@@ -69,7 +69,7 @@ pub(crate) fn documents(
             &mut BTreeSet::new(),
         )?;
     }
-    let routing_records = RoutingRecords::new(catalogue);
+    let mut routing_records = RoutingRecords::new(catalogue);
     let mut output = BTreeMap::new();
     for (index, entry) in catalogue.model.entries.iter().enumerate() {
         check_cancelled(graph.workers.as_ref())?;
@@ -110,7 +110,7 @@ pub(crate) fn documents(
         if matches!(entry.content, EntryContent::Component { .. }) {
             components.insert(parent.clone());
         }
-        let routing = routing_inputs::key(entry, &components, catalogue, &routing_records);
+        let routing = routing_inputs::key(entry, &components, catalogue, &mut routing_records);
         let component_paths: Vec<_> = components.iter().cloned().collect();
         let module = delivery
             .entry_modules

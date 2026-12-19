@@ -1,13 +1,16 @@
 //! Lower the existing prop and whole-attribute forms to MiniJinja source.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::Arc;
 
 use mokly_model::prop_schema::PropSchema;
 
 use crate::analysis::InvalidCondition;
+use crate::attribute_values::WholeValue;
+use crate::captured_tags::CapturedTags;
 use crate::error::TemplateError;
-use crate::html_attributes::{WholeValue, whole_values};
+use crate::html_attributes::whole_values;
 use crate::html_layout::CompileHtml;
 use crate::lexer::Lexed;
 use crate::source_map::{SourceMap, SourceWriter};
@@ -31,6 +34,8 @@ pub(crate) struct Lowered {
     pub(crate) has_choices: bool,
     pub(crate) deferred_paths: Vec<usize>,
     pub(crate) invalid_conditions: Vec<InvalidCondition>,
+    pub(crate) captured_tags: CapturedTags,
+    pub(crate) component_names: BTreeSet<String>,
 }
 
 pub(crate) fn lower(
@@ -168,6 +173,8 @@ pub(crate) fn lower(
         has_choices,
         deferred_paths,
         invalid_conditions: values.invalid_conditions,
+        captured_tags: values.captured_tags,
+        component_names: values.component_names,
     })
 }
 

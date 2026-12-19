@@ -29,7 +29,15 @@ impl ParseKey {
             ] {
                 key.number(boundary);
             }
-            key.flag(span.is_raw());
+            key.0.update([span.kind as u8]);
+        }
+        key.number(
+            body.captured_tag_names
+                .as_ref()
+                .map_or(0, |names| names.len()),
+        );
+        for name in body.captured_tag_names.as_deref().into_iter().flatten() {
+            key.text(name);
         }
         let sites = body.handles.sites_with_paths();
         key.number(sites.len());

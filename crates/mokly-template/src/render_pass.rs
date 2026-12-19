@@ -14,6 +14,26 @@ struct Edit {
     range: Range<usize>,
     text: String,
     handle: Option<DeferredHandle>,
+    kind: SpanKind,
+}
+
+pub(crate) fn unmark_tag_starts(text: &mut String, spans: &mut Vec<OutputSpan>, marker: &str) {
+    let edits: Vec<_> = text
+        .match_indices(marker)
+        .map(|(start, marker)| {
+            let end = start + marker.len();
+            let opener = text.as_bytes().get(end) == Some(&b'<');
+            Edit {
+                range: start..end + usize::from(opener),
+                text: if opener { "<".into() } else { String::new() },
+                handle: None,
+                kind: SpanKind::ComputedTag,
+            }
+        })
+        .collect();
+    if !edits.is_empty() {
+        apply_edits(text, spans, edits);
+    }
 }
 
 /// Resolve lowered output using the text modes and start tags of this render.
@@ -50,6 +70,7 @@ pub(crate) fn finish(
             range: occurrence.range,
             text: replacement,
             handle: in_markup.then_some(occurrence.handle).flatten(),
+            kind: SpanKind::Expression,
         });
     }
     alternate_edits.sort_unstable_by_key(|edit| edit.range.start);
@@ -86,6 +107,7 @@ pub(crate) fn finish(
                 range: span.output.clone(),
                 text: raw,
                 handle: None,
+                kind: SpanKind::Expression,
             });
         }
     }
@@ -180,7 +202,7 @@ fn apply_edits(text: &mut String, spans: &mut Vec<OutputSpan>, edits: Vec<Edit>)
             remapped.push(OutputSpan {
                 output: offset..replacement.len(),
                 source,
-                kind: SpanKind::Expression,
+                kind: edit.kind,
             });
         }
         cursor = edit.range.end;

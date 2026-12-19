@@ -7,6 +7,7 @@ use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 use mokly_template::engine::Engine;
 use mokly_template::markup::MarkupView;
+use mokly_template::tag_name::TagName;
 
 use crate::diagnostic::{Code, Issue, Warning};
 use crate::html_tokens::{self, Spanned, StartTag, Token};
@@ -61,6 +62,12 @@ pub(crate) fn validate(
             return result;
         }
     };
+    result.components.extend(
+        analysis
+            .component_names
+            .iter()
+            .filter_map(|name| registry.get(name).map(|component| component.path.clone())),
+    );
     result
         .issues
         .extend(template_props::issues(analysis, template, schema, role));
@@ -186,31 +193,25 @@ impl Checker<'_> {
         self.branches
             .advance(self.view.authored_offset(tag.span.start), &mut self.stack);
         let name = String::from_utf8_lossy(&tag.name).into_owned();
-        let literal = self
+        let tag_name = self
             .view
-            .literal_tag_name(tag.span.start + 1, tag.name.len());
+            .tag_name(tag.span.start + 1, &name, tag.name.len());
+        let literal = tag_name.is_literal();
         self.result.computed_tag_name |= !literal;
-        let component = literal.then(|| self.registry.get(&name)).flatten();
-        if literal
-            && self.role.check_elements()
-            && forbidden_element(&tag.name, self.template.html().shape())
-        {
-            self.fail(
-                Code::HtmlElement,
-                MessageText::from(fixed!("forbidden element ")).input(&name),
-                tag.span.start,
-            );
-        } else if literal
-            && self.role.check_elements()
-            && name.contains('-')
-            && !name.starts_with("mokly-")
-            && component.is_none()
-        {
-            self.fail(
-                Code::HtmlElement,
-                MessageText::from(fixed!("unknown element ")).input(&name),
-                tag.span.start,
-            );
+        let component = tag_name.component(|name| self.registry.get(name));
+        let issue = if !literal && tag_name.is_custom_element() {
+            Some(TagName::COMPUTED_ELEMENT.into())
+        } else if !literal || !self.role.check_elements() {
+            None
+        } else if forbidden_element(&tag.name, self.template.html().shape()) {
+            Some(MessageText::from(fixed!("forbidden element ")).input(&name))
+        } else if tag_name.is_custom_element() && component.is_none() {
+            Some(MessageText::from(fixed!("unknown element ")).input(&name))
+        } else {
+            None
+        };
+        if let Some(message) = issue {
+            self.fail(Code::HtmlElement, message, tag.span.start);
         }
         if let Some(slot_name) = self.literal_slot(&tag, b"slot", printed_name) {
             self.slot_content(&slot_name, tag.span.start);

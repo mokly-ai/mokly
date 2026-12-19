@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use minijinja::machinery::ast::Expr;
 use minijinja::machinery::parse_expr;
-use minijinja::{Error, ErrorKind};
+use minijinja::{Error, ErrorKind, Value};
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 
 use crate::analysis::{FreeName, NameUse};
@@ -123,21 +123,25 @@ pub(crate) fn needs_explicit_lookup(root: &str) -> bool {
     !parse_expr(root).is_ok_and(|expr| matches!(expr, Expr::Var(var) if var.id == root))
 }
 
+/// The private function used for lowered paths.
+pub(crate) const READ_PATH: &str = "read_path";
+
 /// Use ordinary lookup for roots that can be local variables.
 pub(crate) fn expression(path: &str, private: &str) -> String {
-    let mut keys = path.split('.');
-    let root = keys.next().unwrap_or_default();
-    let mut expression = if needs_explicit_lookup(root) {
-        format!("{private}.props[{}]", quoted(root))
-    } else {
+    let (root, keys) = path.split_once('.').unwrap_or((path, ""));
+    if needs_explicit_lookup(root) {
+        format!("{private}.{READ_PATH}({private}.props, {})", quoted(path))
+    } else if keys.is_empty() {
         root.to_owned()
-    };
-    for key in keys {
-        expression.push('[');
-        expression.push_str(&quoted(key));
-        expression.push(']');
+    } else {
+        format!("{private}.{READ_PATH}({root}, {})", quoted(keys))
     }
-    expression
+}
+
+/// Read each lowered key with the same hook as a dot read.
+pub(crate) fn read(value: &Value, path: &str) -> Result<Value, Error> {
+    path.split('.')
+        .try_fold(value.clone(), |value, key| value.get_attr(key))
 }
 
 /// Quote a string in generated MiniJinja source.

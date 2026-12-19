@@ -82,8 +82,9 @@ components it nests, with the same diagnostics. A component body adds:
   a named one. Supplied content replaces the element; the placeholder's own
   children are the default content when nothing is supplied. A placeholder for
   an undeclared slot fails with `html-slot`.
-- A body may use other components by element name. A cycle fails with
-  `html-element` naming the files in the cycle.
+- A body may call other components by their literal registered element names,
+  under the [screen body](./mokly-html-screens.md#screen-body) rules. A cycle
+  fails with `html-element` naming the files in the cycle.
 
 ## Variants
 
@@ -92,8 +93,8 @@ Each `variants` entry declares `slug`, `title`, `props`, and may declare
 keys of the component's own props, and the merged props must satisfy the
 schema. `slots` maps declared slot names to HTML fragments that fill them on
 the variant's page. Each saved slot is a template that renders with the
-variant's props. A variant flattens into an entry of kind `component` at
-the parent's path plus the slug, parent first, under the
+variant's props. A variant flattens into an entry of kind `component` at the parent's path plus the slug,
+parent first, under the
 [variant contract](./mokly-variants.md). Variants are optional: the
 component's own `props` render first on its page, under the
 [entry props contract](./mokly-entry-props.md).

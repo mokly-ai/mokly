@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_catalogue::html_input::HtmlShape;
+use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_catalogue::template_render::{RenderedBody, TemplateError};
 use mokly_catalogue::template_types::{SavedSlot, Template};
-use mokly_model::catalogue::SourceLocation;
+use mokly_model::catalogue::{ModelEntry, SourceLocation};
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
-use crate::composition::ComposeRequest;
 use crate::context::{Context, RenderHandles};
 use crate::diagnostic_code::Code;
 use crate::error::{HtmlError, Result, invalid};
@@ -21,16 +21,13 @@ use crate::pipeline::{locator::Locator, runner};
 use crate::tree::Node;
 
 pub(crate) fn render_template(
-    request: &ComposeRequest<'_>,
+    catalogue: &PreparedCatalogue,
     template: &Template,
     context: &mut Context,
 ) -> Result<Vec<Node>> {
     let locator = Locator::authored(&template.source, &template.source_path);
     let locate = |offset| locator.locate(template.body_offset + offset);
-    let body = match request
-        .catalogue
-        .render_template(template, &context.schema, &context.props)
-    {
+    let body = match catalogue.render_template(template, &context.schema, &context.props) {
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
@@ -47,19 +44,15 @@ pub(crate) fn render_template(
 }
 
 pub(crate) fn render_slot(
-    request: &ComposeRequest<'_>,
+    catalogue: &PreparedCatalogue,
+    entry: &ModelEntry,
     slot: &SavedSlot,
     name: &str,
     supplier: &mut Context,
 ) -> Result<Vec<Node>> {
-    let entry = request.entry;
-    let locate = |offset| {
-        request
-            .catalogue
-            .saved_slot_location(entry, name, slot, offset)
-    };
+    let locate = |offset| catalogue.saved_slot_location(entry, name, slot, offset);
     let template_name = slot.template_name(&entry.metadata.path, name);
-    let body = match request.catalogue.render_saved_slot(
+    let body = match catalogue.render_saved_slot(
         &entry.metadata.path,
         name,
         slot,
@@ -69,9 +62,7 @@ pub(crate) fn render_slot(
         Ok(body) => body,
         Err(error) => return Err(render_error(error, &locate)),
     };
-    let key = request
-        .catalogue
-        .saved_slot_parse_key(entry, name, slot, &body);
+    let key = catalogue.saved_slot_parse_key(entry, name, slot, &body);
     parse_body(
         key,
         body,

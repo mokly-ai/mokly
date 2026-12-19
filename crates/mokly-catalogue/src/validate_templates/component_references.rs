@@ -1,4 +1,4 @@
-//! Record which registered components each template body can call by name.
+//! Record the registered literal calls from checked template markup across branches.
 
 use std::collections::{BTreeMap, BTreeSet};
 

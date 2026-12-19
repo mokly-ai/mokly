@@ -11,7 +11,7 @@ use mokly_model::prop_schema::PropSchema;
 use crate::format::{attribute, attribute_text, raw_text};
 use crate::handle_writer::HandleWriter;
 use crate::schema_walk::{Step, children, properties};
-use crate::value_path::reads_path;
+use crate::value_path::{READ_PATH, read, reads_path};
 
 #[derive(Debug)]
 struct Absent;
@@ -30,7 +30,7 @@ pub(crate) fn is_absent(value: &Value) -> bool {
     value.downcast_object_ref::<Absent>().is_some()
 }
 
-/// A lookup can return an absent value without adding a key to the prop data.
+/// Dot reads can return an absent value. Map operations see only supplied keys.
 #[derive(Debug)]
 struct PropMap {
     supplied: BTreeMap<String, Value>,
@@ -40,7 +40,7 @@ struct PropMap {
 
 impl Object for PropMap {
     fn get_value(self: &Arc<Self>, key: &Value) -> Option<Value> {
-        self.get_value_by_str(key.as_str()?)
+        self.supplied.get(key.as_str()?).cloned()
     }
 
     fn get_value_by_str(self: &Arc<Self>, key: &str) -> Option<Value> {
@@ -103,6 +103,7 @@ pub(crate) fn context(
     };
     let mut private = vec![
         ("props", Value::from_dyn_object(Arc::clone(&props))),
+        (READ_PATH, Value::from_function(read)),
         ("attribute", Value::from_function(attribute)),
         ("attribute_text", Value::from_function(attribute_text)),
         ("raw_text", Value::from_function(raw_text)),
@@ -165,3 +166,7 @@ fn convert(value: &DataValue, schemas: &[&PropSchema], absent: &Value) -> Value 
         DataValue::Object(props) => Value::from_object(object(props, schemas, absent)),
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/prop_lookup_tests.rs"]
+mod prop_lookup_tests;

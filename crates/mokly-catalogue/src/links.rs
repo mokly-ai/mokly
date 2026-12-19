@@ -30,9 +30,10 @@ pub(crate) fn html(
             continue;
         };
         let element = String::from_utf8_lossy(&tag.name);
-        let supports_to = view.literal_tag_name(tag.span.start + 1, tag.name.len())
+        let tag_name = view.tag_name(tag.span.start + 1, &element, tag.name.len());
+        let supports_to = tag_name.is_literal()
             && (matches!(tag.name.as_slice(), b"a" | b"button" | b"div" | b"span")
-                || registry.contains_key(element.as_ref()));
+                || tag_name.component(|name| registry.get(name)).is_some());
         for (name, value) in &tag.attributes {
             let span = value.source_map.span;
             let name_start = value.span.start;

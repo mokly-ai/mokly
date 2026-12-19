@@ -9,6 +9,7 @@ use mokly_model::material::{digest, props_key};
 use mokly_model::prop_schema::PropSchema;
 
 use crate::analysis::Analysis;
+use crate::captured_tags::CapturedTags;
 use crate::context::context;
 use crate::dropped_ranges::DroppedRanges;
 use crate::error::TemplateError;
@@ -31,6 +32,7 @@ pub(crate) struct Body {
     pub(crate) layout: fn(&str) -> HtmlLayout,
     pub(crate) non_boolean_paths: Arc<BTreeSet<usize>>,
     pub(crate) schema: PropSchema,
+    pub(crate) captured_tags: CapturedTags,
 }
 
 impl Body {
@@ -79,6 +81,9 @@ impl Body {
             OutputSpan::append_minijinja(&mut spans, span, &self.map);
         }
         OutputSpan::join_dropped(&mut spans, &self.dropped);
+        if let Some(marker) = &self.captured_tags.marker {
+            render_pass::unmark_tag_starts(&mut text, &mut spans, marker);
+        }
         let deferred = if self.has_prints || self.has_choices {
             render_pass::finish(&mut text, &mut spans, self.layout, choices.as_deref())?
         } else {
@@ -91,6 +96,7 @@ impl Body {
             text,
             spans,
             handles,
+            captured_tag_names: self.captured_tags.literal_names.clone(),
         })
     }
 }

@@ -1,5 +1,6 @@
 //! Authored source positions of the rendered body text.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -18,6 +19,8 @@ pub enum SpanKind {
     JoinedRaw,
     /// Text written by template evaluation.
     Expression,
+    /// The opening delimiter of a tag whose name a capture computed.
+    ComputedTag,
 }
 
 /// One run of rendered bytes and the authored bytes that produced it.
@@ -95,6 +98,8 @@ pub struct RenderedBody {
     pub spans: Vec<OutputSpan>,
     /// Results for the value handles written during this render.
     pub handles: HandleTable,
+    /// Literal custom tag names from the authored capture bodies.
+    pub captured_tag_names: Option<Arc<BTreeSet<String>>>,
 }
 
 /// The result carried by a value handle.
@@ -210,9 +215,28 @@ impl RenderedBody {
             .filter(|span| span.output.contains(&output_offset))?;
         let offset = match span.kind {
             SpanKind::Raw | SpanKind::JoinedRaw => output_offset - span.output.start,
-            SpanKind::Expression => 0,
+            SpanKind::Expression | SpanKind::ComputedTag => 0,
         };
         Some(span.source.start + offset)
+    }
+
+    /// Whether the name bytes are literal or match an unmarked authored capture name.
+    pub fn is_literal_tag(&self, name: &str, output: Range<usize>) -> bool {
+        let end = output.end + 1;
+        if self.is_literal(output.start..end) {
+            return true;
+        }
+        let index = self
+            .spans
+            .partition_point(|span| span.output.end <= output.start);
+        self.spans.get(index).is_some_and(|span| {
+            span.kind == SpanKind::Expression
+                && span.output.start <= output.start
+                && span.output.end >= end
+        }) && self
+            .captured_tag_names
+            .as_ref()
+            .is_some_and(|names| names.contains(name))
     }
 
     /// Whether the output range contains an uninterrupted run of authored text.

@@ -6,6 +6,8 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::prop_schema::PropSchema;
 use serde::Serialize;
 
+pub use mokly_template::tag_name::TagName;
+
 use crate::html_input::{AuthoredHtml, HtmlOrigin, HtmlShape, line_and_column};
 
 /// A private authored body, retained outside catalogue JSON for composition.

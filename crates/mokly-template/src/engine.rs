@@ -204,6 +204,7 @@ impl Engine {
             read_props,
             invalid_conditions: lowered.invalid_conditions,
             expression_tags,
+            component_names: lowered.component_names,
         };
         if let Err(error) = self
             .environment
@@ -226,6 +227,7 @@ impl Engine {
                 layout: html.layout,
                 non_boolean_paths: Arc::new(non_boolean_paths),
                 schema: schema.clone(),
+                captured_tags: lowered.captured_tags,
             })
             .into_mut();
         Ok(&mut body.analysis)

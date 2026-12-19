@@ -207,23 +207,26 @@ before composition or graph planning parses the output. `saved_slot_location`
 maps a decoded slot offset to the location in the original YAML.
 
 Discovery records the registered component calls with literal names in each
-entry body and saved slot. The graph uses these records to plan component
-dependencies. Discovery also records which templates compute a tag name.
+entry body and saved slot. It includes calls in branches that use different
+HTML text modes. The graph uses these records to plan component dependencies.
 
 Discovery checks forbidden and unknown elements, reserved names, slots, and
 viewport values in a markup view with authored byte positions. The view omits
 template comments and other bytes that the template lexer discards. Slot checks
 use known parents and slot names. Composition checks unresolved slot names
-and placeholders in the rendered tree. Discovery skips the forbidden and
-unknown element checks for saved variant slots. Composition still rejects a
-forbidden element that template code builds in a saved slot. The template
+and placeholders in the rendered tree. Discovery reports `html-element` for
+a custom element name that a print or statement continues in either a body
+or a saved slot. This check applies outside `mokly-`. A saved slot can use
+literal custom elements outside the registry. The template
 analysis gives free names, prop paths, `mokly-if` types, and unused props.
 Literal link checks use the same markup view and report authored attribute
 locations.
 Prop path checks read declarations in `anyOf` members. Discovery checks a
 conditionally assigned name against the prop that it can still read.
 Composition checks the rendered page structure, duplicate attributes, and
-forbidden elements that template code builds. Unknown ignore-wrapper attributes
+forbidden elements that template code builds. It reports `html-element` when
+template output writes a hyphenated element name outside `mokly-`.
+Unknown ignore-wrapper attributes
 warn once per shared body and attribute, and their values are ignored. They do not validate
 logical links or select component slots. Every consumer of authored-HTML
 tokens must call `html_tokens::parse`, which removes these attributes before
@@ -412,7 +415,7 @@ The property test of the source maps over the vendored HTML corpus lives in
   folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
 - [`src/validate_templates/mod.rs`](./src/validate_templates/mod.rs) compiles
-  the HTML bodies and saved slots and retains their component references.
+  the HTML bodies and saved slots and retains their registered literal calls.
   [`src/templates.rs`](./src/templates.rs) checks
   their markup and [`src/template_props.rs`](./src/template_props.rs) checks
   the prop reads in their template analysis.

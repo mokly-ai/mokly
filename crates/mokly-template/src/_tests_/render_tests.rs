@@ -25,6 +25,27 @@ fn escapes_prop_text_and_preserves_markup_from_a_local_macro() {
 }
 
 #[test]
+fn a_macro_counts_the_literal_component_tag_bytes() {
+    let source = "{% macro m() %}<ui-card></ui-card>{% endmacro %}{{ m() | length }}";
+    assert_eq!(render(source, json!({}), json!({})).unwrap().text, "19");
+}
+
+#[test]
+fn a_caller_counts_the_literal_component_tag_bytes() {
+    let source = concat!(
+        "{% macro measure() %}{{ caller() | length }}{% endmacro %}",
+        "{% call measure() %}<ui-card></ui-card>{% endcall %}"
+    );
+    assert_eq!(render(source, json!({}), json!({})).unwrap().text, "19");
+}
+
+#[test]
+fn a_set_block_counts_the_literal_component_tag_bytes() {
+    let source = "{% set card %}<ui-card></ui-card>{% endset %}{{ card | length }}";
+    assert_eq!(render(source, json!({}), json!({})).unwrap().text, "19");
+}
+
+#[test]
 fn fills_nested_optional_props_but_keeps_null_and_required_props_distinct() {
     let schema = json!({
         "properties": {

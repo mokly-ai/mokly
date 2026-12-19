@@ -23,6 +23,7 @@ pub mod props;
 pub mod safety;
 pub mod serialize;
 pub mod source_checks;
+pub mod template_routes;
 pub mod tree;
 pub mod url_safety;
 
@@ -144,6 +145,9 @@ mod template_composition_tests;
 #[cfg(test)]
 #[path = "_tests_/template_diagnostic_tests.rs"]
 mod template_diagnostic_tests;
+#[cfg(test)]
+#[path = "_tests_/template_element_tests.rs"]
+mod template_element_tests;
 #[cfg(test)]
 #[path = "_tests_/template_instance_tests.rs"]
 mod template_instance_tests;

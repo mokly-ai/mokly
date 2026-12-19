@@ -86,6 +86,11 @@ require it. An inferred schema makes a key optional when only some items of a
 list have it. In an item that does not have the key, the key is absent, so
 `{{ task.note }}` prints nothing.
 
+Only a dot read, a value path, and a plain prop name give the absent value. A
+subscript reads only the keys that the props supply, so `{{ task['note'] }}`
+fails in that item. `'note' in task` is false there, and `==` and `!=` compare
+only the supplied keys.
+
 A value that does not exist is undefined, such as a key that a `set` value
 does not have. Printing an undefined value, looping over it, or reading a key
 of it fails with `html-template`. An `{% if %}` test treats it as false.
@@ -156,8 +161,19 @@ path passes `false`, `null`, `0`, `""`, arrays, and objects unchanged.
 Mokly reads value paths only on component elements and in `mokly-if`, which
 works on any element. On any other element, `$name` is ordinary text. A
 component element is an element whose tag name is the element name of a
-component in the catalogue. A tag name that template syntax builds never makes
-a component element.
+component in the catalogue.
+
+Only a literal tag name calls a component. A hyphenated tag name that template
+syntax writes, such as `<ui-{{ kind }}>`, fails with `html-element`. To choose
+a component from a prop, branch between complete tags:
+
+```html
+{% if compact %}
+<ui-chip label="$label"></ui-chip>
+{% else %}
+<ui-card label="$label"></ui-card>
+{% endif %}
+```
 
 ## Name saved states
 

@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use crate::attribute_values::html_space;
 use crate::lexer::Lexed;
+use crate::tag_name::TagName;
 
 /// HTML with comments, raw delimiters, and trimmed whitespace removed.
 pub struct MarkupView<'a> {
@@ -120,5 +121,20 @@ impl<'a> MarkupView<'a> {
                 .as_bytes()
                 .get(end)
                 .is_some_and(|&byte| html_space(byte) || matches!(byte, b'/' | b'>'))
+    }
+
+    /// Read a token's name in the comment-free markup view.
+    pub fn tag_name<'b>(&self, start: usize, name: &'b str, length: usize) -> TagName<'b> {
+        let literal = self.literal_tag_name(start, length);
+        if literal {
+            return TagName::new(name, true);
+        }
+        let index = self.template_tags.partition_point(|tag| tag.end <= start);
+        let prefix_len = self
+            .template_tags
+            .get(index)
+            .map_or(length, |tag| tag.start.saturating_sub(start).min(length));
+        let prefix = name.get(..prefix_len).unwrap_or(name);
+        TagName::in_markup(name, false, prefix)
     }
 }

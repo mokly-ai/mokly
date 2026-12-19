@@ -5,10 +5,11 @@ use std::ops::Range;
 use minijinja::machinery::ast::{Call, CallArg, Expr};
 
 use crate::analysis::{FreeName, NameUse, Walker};
+use crate::value_path::READ_PATH;
 
 impl<'source> Walker<'source, '_> {
     pub(crate) fn print(&mut self, expr: &Expr<'source>) {
-        if let Some((root, keys, range)) = access(expr) {
+        if let Some((root, keys, range)) = access(expr, self.private) {
             self.reference(root, keys, range, NameUse::Print);
         } else if let Expr::Call(call) = expr
             && let Expr::GetAttr(callee) = &call.expr
@@ -28,7 +29,7 @@ impl<'source> Walker<'source, '_> {
     }
 
     pub(crate) fn expression(&mut self, expr: &Expr<'source>) {
-        if let Some((root, keys, range)) = access(expr) {
+        if let Some((root, keys, range)) = access(expr, self.private) {
             self.reference(root, keys, range, NameUse::Expression);
             return;
         }
@@ -147,6 +148,7 @@ impl<'source> Walker<'source, '_> {
 /// A dynamic index keeps its own free reads and ends the static path.
 fn access<'a, 'source>(
     expression: &'a Expr<'source>,
+    private: Option<&str>,
 ) -> Option<(&'source str, Vec<&'a str>, Range<usize>)> {
     let end = expression.span().end_offset as usize;
     let mut keys = Vec::new();
@@ -167,6 +169,22 @@ fn access<'a, 'source>(
                 };
                 keys.push(key.value.as_str()?);
                 expr = &item.expr;
+            }
+            Expr::Call(call) => {
+                let Expr::GetAttr(function) = &call.expr else {
+                    return None;
+                };
+                if function.name != READ_PATH
+                    || !matches!(&function.expr, Expr::Var(var) if Some(var.id) == private)
+                {
+                    return None;
+                }
+                let [CallArg::Pos(value), CallArg::Pos(Expr::Const(path))] = call.args.as_slice()
+                else {
+                    return None;
+                };
+                keys.extend(path.value.as_str()?.rsplit('.'));
+                expr = value;
             }
             _ => return None,
         }

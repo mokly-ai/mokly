@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::html_input::AuthoredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_catalogue::template_types::SavedSlot;
+use mokly_catalogue::template_types::{SavedSlot, TagName};
 use mokly_html::{parse, tree};
 use mokly_model::fixed;
 
@@ -128,9 +128,8 @@ fn direct<'a>(
     Cow::Owned(
         tree::walk(&nodes)
             .filter_map(|node| match node {
-                tree::Node::Element(element) => catalogue
-                    .elements
-                    .get(&element.name)
+                tree::Node::Element(element) => TagName::new(&element.name, true)
+                    .component(|name| catalogue.elements.get(name))
                     .map(|component| component.path.clone()),
                 _ => None,
             })

@@ -179,7 +179,7 @@ fn separates_literal_text_from_verified_handle_sites() {
     let literal = RenderedBody {
         text: verified.text.clone(),
         spans: verified.spans.clone(),
-        handles: Default::default(),
+        ..Default::default()
     };
     let template = &catalogue.templates["status"];
     assert_ne!(template.parse_key(&verified), template.parse_key(&literal));

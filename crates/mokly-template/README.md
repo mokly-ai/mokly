@@ -25,6 +25,8 @@ top-level props that the expressions read. `FreeName::schema_at` returns each
 schema that declares the path, including declarations in nested `anyOf`
 members. `FreeName::checked_usage` gives the check for a read, including reads
 that can reach a prop when a conditional assignment does not run.
+The analysis also records the names of registered calls with literal tag names.
+It includes markup from branches that use different HTML text modes.
 Syntax and forbidden constructs report the offset of the authored template
 tag. Supply checked props to `Engine::render`.
 
@@ -53,10 +55,13 @@ registration, template compilation, and composition use for these calls.
 
 The environment uses MiniJinja 3.1.0 with HTML auto-escaping and no template
 loader. The `safe` filter and auto-escape control blocks are forbidden.
-A missing key that a schema node or any of its `anyOf` members declares
-optional acts as an empty value. It remains absent when an expression reads
-a child or item. `defined`, `undefined`, and `default` recognize it. Map
-iteration and length use only supplied keys.
+A schema node or one of its `anyOf` members can declare an optional key.
+When the props omit that key, dot reads, value paths, and simple prints of
+hyphenated keys give the absent value. A read below the absent value also
+gives the absent value. `defined`, `undefined`, and `default` treat it as
+undefined. A subscript on a prop object gives an undefined value for a
+missing key. Membership, equality, inequality, iteration, and length use
+only supplied keys.
 Whole-value expressions can omit HTML attributes or write an
 empty attribute. Numbers use Mokly's spelling. A direct print of an array or
 map gives a props error.
@@ -69,8 +74,10 @@ macro calls on a 2 MiB thread stack in the recursion test.
 
 Output spans refer to byte ranges in the authored body. Literal bytes map
 individually. Output from an expression maps to its opening template tag or
-the attribute it writes. Output from a macro maps to its call site. Template
-errors expose an authored byte offset when a source position is available.
+the attribute it writes. Output from a macro maps to its call site. Output
+spans identify computed tag starts that pass through a capture. The render
+also supplies the literal custom names from the authored capture bodies.
+Template errors expose an authored byte offset when a source position is available.
 Attribute prints keep existing character references in values that MiniJinja
 marks as safe. They escape both quote characters. Plain attribute values
 write carriage returns as `&#13;`. Safe values follow HTML line endings.
@@ -110,6 +117,7 @@ npm run dependencies:check:rust
 - [`src/engine.rs`](./src/engine.rs) defines `Engine` and the compile and render entry points.
 - [`src/analysis.rs`](./src/analysis.rs) defines the discovery evidence and walks template scopes.
 - [`src/control_attributes.rs`](./src/control_attributes.rs) defines the component control names and their prop spellings.
+- [`src/tag_name.rs`](./src/tag_name.rs) defines the component call rule for literal tag names and registry lookup.
 - [`src/lowering/mod.rs`](./src/lowering/mod.rs) rewrites existing prop and attribute forms.
 - [`src/rendered.rs`](./src/rendered.rs) defines `RenderedBody`, the output spans, and `HandleTable`.
 - [`src/error.rs`](./src/error.rs) defines `TemplateError` and forbidden construct records.

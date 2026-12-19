@@ -15,8 +15,9 @@ sidecar are not templates.
 
 Decision: the whole body renders as text before the HTML parse. Expressions and
 a `mokly-for` attribute on the parsed tree were rejected. That form could not
-build tag or attribute names from data, open and close a tag across branches,
-draw trees of any depth, or loop inside `<style>`, `<title>`, or `<textarea>`.
+build attribute names or plain tag names such as `h{{ level }}` from data, open
+and close a tag across branches, draw trees of any depth, or loop inside
+`<style>`, `<title>`, or `<textarea>`.
 
 ## Context
 
@@ -25,10 +26,10 @@ component instance, and nothing else. A page has no props, so its context is
 empty. A saved variant slot renders with the props of the variant that
 supplies it. Slot content renders with the props of the body that holds it.
 
-The viewport and the colour scheme are not in the context, so one rendered
-text serves every view of an entry. `mokly-viewport` selects content by
-viewport. Decision: a viewport or colour-scheme value in the context was
-rejected, because each view would then need its own render.
+The viewport and the colour scheme are not in the context, so one rendered text
+serves every view of an entry, and `mokly-viewport` selects content by viewport.
+Decision: a viewport or colour-scheme value in the context was rejected, because
+each view would then need its own render.
 
 ## Values
 
@@ -37,11 +38,16 @@ rejected, because each view would then need its own render.
   undefined value as false.
 - A prop or a key that the prop schema declares optional, and that the props do
   not supply, has the absent value. A key is also optional when one `anyOf`
-  member declares it and does not require it. The absent value prints as the
-  empty string, tests false, and iterates as empty. An attribute read of it
-  gives the absent value, so `{{a.b}}` with an absent `a` prints nothing.
-- Iteration, `items`, `length`, equality, and truth tests of an object from
-  props see only its supplied keys.
+  member declares it and does not require it. A root name, a dot read such as
+  `{{a.b}}` or `{{a.short-note}}`, and a value path read the absent value. A
+  subscript such as `{{a['b']}}` reads such a key as undefined.
+- The absent value prints as the empty string, tests false, and iterates as
+  empty. An attribute read of it gives the absent value, so `{{a.b}}` with an
+  absent `a` prints nothing.
+- Iteration, `items`, `length`, `in`, `==`, `!=`, and truth tests of an object
+  from props see only its supplied keys. Decision by Cal on 2026-12-19: one
+  lookup for all reads was rejected, because `==` was then one-sided and `in`
+  saw keys that are not supplied.
 - The `defined` and `undefined` tests and the `default` filter treat the
   absent value as undefined.
 - `none` prints as the empty string.
@@ -120,16 +126,16 @@ A segment reads a key of an object, never an index of an array.
 
 The core reads a value path in two places only:
 
-- A value that is exactly a value path, in an attribute of a component
-  element that is not [reserved](./mokly-html-screens.md#component-elements).
-  Here a component element is an element whose literal tag name the component
-  registry holds. A value that starts with `$$` is text without its first `$`.
-  A value with other text around a value path is text.
+- A value that is exactly a value path, in an attribute of a component element
+  that is not [reserved](./mokly-html-screens.md#component-elements). Here a
+  component element is an element whose literal tag name, under the
+  [comment rule](#syntax), the component registry holds. A value that starts
+  with `$$` is text without its first `$`. A value with other text around a
+  value path is text.
 - A `mokly-if` value on any element. A `mokly-if` value that is not exactly a
   value path fails with `html-props`.
 
-On any other element, an attribute value such as `$name` is ordinary text,
-also when template syntax builds a hyphenated tag name.
+On any other element, an attribute value such as `$name` is ordinary text.
 
 The root names the nearest template variable in scope: a loop variable, a `set`
 variable, or a macro argument hides a prop of the same name. A root with a
@@ -172,15 +178,12 @@ A value from props, or from a path into props, is equal to the prop value. A
 value that the template computes, such as a `set` list or a filtered loop,
 converts as props do: a map gives an object, a sequence gives an array, and a
 number follows the [number rule](./mokly-entry-props.md#schema-inference) of
-props. A value that has no JSON form, such as a macro, fails with
-`html-props`. Each render error of a value path names the start of its
-attribute, under [Locations](#locations).
+props. A value that has no JSON form, such as a macro, fails with `html-props`.
 
 Decision: a value path reads any template variable, so one form passes every
-value from a loop, a `set`, or a macro to a component unchanged. JSON text
-from `tojson`, a `component` function, and passing whole-value `{{ expr }}`
-were rejected, because each adds a second way to pass a value, and JSON text
-also passes values through text.
+value from a loop, a `set`, or a macro to a component unchanged. JSON text from
+`tojson`, a `component` function, and passing whole-value `{{ expr }}` were
+rejected, because each adds a second way to pass a value.
 
 ## Checks
 
@@ -188,11 +191,14 @@ The core checks each body in three places:
 
 1. Presence checks run before any render, on the literal markup of every branch,
    under the [comment rule](#syntax). They skip each name and value that
-   template syntax writes, and they name the authored location. They cover slots
-   and `mokly-viewport` values, and in the body of a screen, a component, or a
-   page also elements and reserved names. They check the slot of content only
-   where they know its parent and its literal slot name. In other cases,
-   composition checks the slot on each rendered tree.
+   template syntax writes, except a hyphenated tag name outside `mokly-` that
+   template syntax continues, such as `<ui-{{ name }}>`, which fails with
+   `html-element`. They cover slots and `mokly-viewport` values, and in the body
+   of a screen, a component, or a page also elements and reserved names. They
+   check the slot of content only where they know its parent and its literal
+   slot name. In other cases, composition checks the slot on each rendered tree.
+   Decision: a written `slot` name stays valid, because
+   composition checks it and it adds no render-graph dependency.
 2. The template analysis runs before any render, over every branch and every
    variant. It knows the scope of each loop and `set` variable. Every free name
    of an expression is a declared prop or a global function of the template
@@ -204,8 +210,11 @@ The core checks each body in three places:
    the props that no expression reads.
 3. Output checks run on each distinct rendered text. They cover duplicate
    attributes, page structure, parser repairs, and forbidden elements that data
-   builds. Decision: duplicate attributes are checked on the rendered text, not
-   over every branch at once, because two branches can each hold one `class`.
+   builds. A hyphenated tag name outside `mokly-` that template syntax writes,
+   such as `<{{ tag }}>` with `ui-card`, fails with `html-element` in a body, a
+   macro, and a saved slot. A written `div` stays valid. Decision: duplicate
+   attributes are checked on the rendered text, not over every branch at once,
+   because two branches can each hold one `class`.
 
 One render has a limit on the work that it does, and nesting of `if`, `for`, and
 macro calls has a depth limit. A template syntax error, a forbidden construct, a
