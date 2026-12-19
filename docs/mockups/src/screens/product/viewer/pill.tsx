@@ -10,13 +10,18 @@ import { sandboxTones } from "../../../fixtures/agent-session";
 import type { SandboxState } from "../../../fixtures/agent-session";
 import type { PublicationState } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
+import { AgentGlyph } from "../agent-icons";
 import { Icon, icons } from "../icons";
 import type { IconName } from "../icons";
 
 import type { SlotBar } from "./published-bar";
 
-/** The kind of reference a pill names, which its leading glyph shows. */
-export type ReferenceKind = "branch" | "pullRequest";
+/**
+ * The kind of reference a pill names, which its leading glyph shows: a
+ * branch, a pull request, or a member's connected machine, which only the
+ * machine-place review draws.
+ */
+export type ReferenceKind = "branch" | "pullRequest" | "machine";
 
 /** What a pill says the stage shows: a publication, or a branch's sandbox. */
 export type PillShows = PublicationState | SandboxState;
@@ -136,11 +141,18 @@ export function Pill({
   );
 }
 
-/** The pill's leading glyph: the branch or the pull request icon. */
+/**
+ * The pill's leading glyph: the branch or the pull request icon, or the
+ * agents panel's machine glyph.
+ */
 export function PillGlyph({ kind }: { kind: ReferenceKind }) {
   return (
     <span className="fo-canvas-pill-glyph">
-      <Icon name={kind} size={glyphSize} />
+      {kind === "machine" ? (
+        <AgentGlyph name="machine" size={glyphSize} />
+      ) : (
+        <Icon name={kind} size={glyphSize} />
+      )}
     </span>
   );
 }
@@ -161,7 +173,8 @@ export function PillReference({
   // A pull request's name starts with its number, which never holds a space.
   const space = reference.indexOf(" ");
   const number = space > 0 ? reference.slice(0, space) : reference;
-  const branch = kind === "branch";
+  // A machine's label reads in mono, as a branch does.
+  const branch = kind === "branch" || kind === "machine";
   return (
     <span className="fo-top-reference">
       {kind === "pullRequest" ? (

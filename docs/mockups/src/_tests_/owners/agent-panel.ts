@@ -44,6 +44,12 @@ const diffRead = {
   files: ["viewer/agent/copy.ts", "viewer/agent/file-diff.tsx"],
 } as const;
 
+/** The branch selector of the machine-place review. */
+const selector = {
+  region: "panel",
+  files: ["viewer/panels/switcher.tsx"],
+} as const;
+
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
@@ -135,6 +141,18 @@ export const agentPanelOwners = {
     region: "stage",
     files: ["viewer/stage.tsx"],
   },
+  // The machine-place review, whose Agent tab the tab's copy answers for
+  // and whose branch selector the switcher answers for.
+  "product/viewer/standalone/agent/machine-place": panel,
+  "product/viewer/standalone/agent/machine-place/option-a": panel,
+  "product/viewer/standalone/agent/machine-place/option-a/selector": selector,
+  "product/viewer/standalone/agent/machine-place/option-a/sandbox": panel,
+  "product/viewer/standalone/agent/machine-place/option-b": panel,
+  "product/viewer/standalone/agent/machine-place/option-b/selector": selector,
+  "product/viewer/standalone/agent/machine-place/option-b/detached": panel,
+  "product/viewer/standalone/agent/machine-place/option-c": panel,
+  "product/viewer/standalone/agent/machine-place/option-c/selector": selector,
+  "product/viewer/standalone/agent/machine-place/option-c/member": panel,
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [

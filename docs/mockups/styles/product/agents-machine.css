@@ -1,0 +1,76 @@
+/* The machine-place review's additions to the live stage: the machine's
+   label after Live in the stage's tag row, option A's choice of the stage's
+   source, and the review's note below each drawing. Only the review's
+   drawing module imports this sheet, so the application never loads it.
+   Every rule is scoped to the renderer's wrapper, which carries
+   `data-color-scheme`. */
+
+/* The tags of the stage's tag row side by side. */
+[data-color-scheme] .fo-machine-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+}
+
+/* The machine's label, in the frame of Live, in neutral ink. */
+[data-color-scheme] .fo-machine-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-tight);
+  background: var(--mk-color-surface);
+  color: var(--mk-color-text-secondary);
+  font-family: var(--mk-font-mono);
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* Option A's source choice: its label, then the two sources in one frame,
+   the chosen one filled. */
+[data-color-scheme] .fo-source-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mk-font-sans);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--mk-color-text-muted);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-source-options {
+  display: inline-flex;
+  padding: 1px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-tight);
+  background: var(--mk-color-surface-muted);
+}
+[data-color-scheme] .fo-source-option {
+  padding: 2px 6px;
+  border-radius: var(--mk-radius-tight);
+  color: var(--mk-color-text-muted);
+  text-decoration: none;
+}
+[data-color-scheme] .fo-source-option:last-child {
+  font-family: var(--mk-font-mono);
+}
+/* On a phone, the choice in its own row of the tab's head, in the inline
+   padding of the branch line above it. */
+[data-color-scheme] .fo-source-row {
+  padding: 4px 12px 8px;
+}
+/* The chosen source, filled in the ink of the screen's name beside it. */
+[data-color-scheme] .fo-source-option[aria-current="true"] {
+  background: var(--mk-color-text);
+  color: var(--mk-color-surface);
+  font-weight: var(--mk-font-semibold);
+}
+
+/* The review's note below a drawing, outside the screen. */
+[data-color-scheme] .fo-machine-caption {
+  flex-direction: column;
+  gap: var(--mk-space-2);
+  max-width: 72ch;
+  color: var(--mk-color-text-secondary);
+}

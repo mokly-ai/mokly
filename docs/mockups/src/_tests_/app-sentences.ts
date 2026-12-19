@@ -92,6 +92,24 @@ export const sentences: Partial<
     "Max",
   ],
   "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
+  // The machine-place review: Alex's detached machine and the branch that
+  // Cal's machine runs, read with no control of the Agent tab's own, and
+  // the branch selector, whose rows are links.
+  "product/viewer/standalone/agent/machine-place/option-b/detached": [
+    "Session history",
+  ],
+  "product/viewer/standalone/agent/machine-place/option-c/member": [
+    "Session history",
+  ],
+  "product/viewer/standalone/agent/machine-place/option-a/selector": [
+    "Branches and pull requests",
+  ],
+  "product/viewer/standalone/agent/machine-place/option-b/selector": [
+    "Branches and pull requests",
+  ],
+  "product/viewer/standalone/agent/machine-place/option-c/selector": [
+    "Branches and pull requests",
+  ],
   "product/viewer/standalone/agent/history/reviewer": ["Session history"],
   "product/viewer/standalone/agent/unreadable": [
     "The agent branch couldn’t load",

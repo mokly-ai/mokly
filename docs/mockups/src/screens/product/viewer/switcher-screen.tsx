@@ -38,7 +38,7 @@ const searchLabel = "Find a branch or pull request";
  * is something to search. It draws no ring of its own: the active row draws
  * the focus, and the caret marks it while no row is listed.
  */
-function SwitcherSearch({
+export function SwitcherSearch({
   value,
   disabled,
   viewport,

@@ -178,6 +178,27 @@ const agentSessionSituations = [
 ] as const satisfies readonly ProductSituation[];
 
 /**
+ * The machine-place review: where a member's connected machine shows in the
+ * viewer. The drawing of today stands beside the canonical drawing, with one
+ * screen for each option in its folder, each with the branch selector and
+ * the drawing that sets the option apart as its variants. The branch
+ * selector draws no Agent tab, so the review stays out of the agents
+ * panel's situations, whose tests require that tab.
+ */
+export const machinePlaceSituations = [
+  besideAgent("machine-place"),
+  screenIn("machine-place", "option-a"),
+  variantOf("machine-place/option-a", "selector"),
+  variantOf("machine-place/option-a", "sandbox"),
+  screenIn("machine-place", "option-b"),
+  variantOf("machine-place/option-b", "selector"),
+  variantOf("machine-place/option-b", "detached"),
+  screenIn("machine-place", "option-c"),
+  variantOf("machine-place/option-c", "selector"),
+  variantOf("machine-place/option-c", "member"),
+] as const satisfies readonly ProductSituation[];
+
+/**
  * Every situation of the agents panel open on its tab: a branch's sessions,
  * then its limits.
  */
