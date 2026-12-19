@@ -14,7 +14,8 @@ For JavaScript, the base input set contains every tracked repository package
 manifest and lockfile from blobs, including workspace manifests. With pnpm or Yarn lockfiles,
 additional manager configuration inputs include `pnpm-workspace.yaml`, `.yarnrc.yml`, `.yarnrc`, and `.npmrc`.
 With a Bun lockfile, they include the `bunfig.toml` and `.npmrc` beside it,
-because Bun reads both.
+because Bun reads both from the root that it selects, and a Bun install runs
+only in a root that Bun selects as itself.
 Npm-only repositories keep manifest and lockfile identity. The working input set
 comes from `git ls-files -z --cached --others --exclude-standard`. It does
 not walk ignored trees, nested clones or submodules. Dependency trees under
@@ -46,7 +47,10 @@ lockfile is valid.
 An independent configured lockfile gets its own install. A root's
 `packageManager` selects its manager when present, and `bun@` selects Bun.
 Otherwise its lockfile selects the manager, and a Bun lockfile selects Bun
-only when the root has no npm, pnpm, or Yarn lockfile. Prefer
+only when the root has no npm, pnpm, or Yarn lockfile. The Yarn Plug'n'Play
+and Berry configuration checks apply only to a root whose manager is Yarn, so
+they do not apply to a Yarn lockfile that a migration keeps beside another
+pin. Prefer
 `npm-shrinkwrap.json` over `package-lock.json` for npm, and `bun.lock` over
 `bun.lockb` for Bun. Support npm, pnpm 10 through 12, Yarn Classic 1, Yarn
 Berry 4 with `nodeLinker: node-modules`, and Bun 1.2.0 and later. Yarn
@@ -60,6 +64,19 @@ versions keep tier three. Equal identities need no manager validation.
 Decision: Mokly installs Bun bases in tier two, and Mokly Cloud builds install
 Bun repositories. Rejected: Mokly only, because cloud builds would still fail,
 and cloud only, because comparisons would still fall back.
+
+Bun can move from a nested package to the enclosing workspace root that lists
+it, and then reads the lockfile and the configuration of that root. Before
+each Bun install, Mokly asks the selected Bun which root it selects, with the
+environment and the bounds of the install. A Bun root that Bun selects as
+itself installs. A Bun root that Bun moves to another Bun root starts no
+install, and the base keeps tier two only when that other root installs as
+itself, because its install covers the moved root. Any other root, and an
+answer that names no root, keep tier three with the
+`package manager or lockfile unavailable` reason, because Mokly checked
+neither the lockfile nor the configuration of that root. Decision: Bun names
+its own root. Rejected: a copy of Bun's workspace rule in Mokly, because the
+copy can differ from the Bun release that installs.
 
 For pnpm and Yarn, an exact `packageManager` version must match the executable.
 An optional Corepack integrity suffix does not change the version comparison.
@@ -96,7 +113,9 @@ falls back when any of its brace expansions leaves the repository, with `**` cou
 Classic rewrites `file:` and `link:` dependency values from their manifest
 folder, so those normalize from the declaring manifest. Classic resolves every
 other local value from its lockfile folder, so those normalize from that
-folder.
+folder. A manifest follows these Yarn rules and the Berry Git and GitHub
+fallback only when the folder of its nearest `yarn.lock` pins Yarn or no
+manager. Another pinned manager does not read that lockfile.
 
 Normalize each lockfile value from the folder that its manager reads it from:
 pnpm importer specifiers and `link:` versions from their importer, other pnpm

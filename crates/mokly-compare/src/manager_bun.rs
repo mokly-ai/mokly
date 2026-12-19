@@ -1,12 +1,14 @@
 //! Bun configuration that keeps a base out of tier two.
 //!
-//! Bun reads `bunfig.toml` only from the folder where it runs, the install
-//! root, and from the user's own configuration. A security scanner that the
-//! base file names in `install.security.scanner` runs code during the
-//! install, also with lifecycle scripts off. Such a base uses the fallback
-//! tier with the invalid-input reason, as a Yarn Berry plugin does. Bun reads
-//! the file as TOML after a byte-order mark and refuses a repeated key or
-//! table, and so does this check.
+//! Bun reads `bunfig.toml` from the root that it selects and from the user's
+//! own configuration. A Bun install runs only in a Bun root that Bun selects
+//! as itself, so the file beside the Bun lockfile is the project file that Bun
+//! reads. A security scanner that the base file names in
+//! `install.security.scanner` runs code during the install, also with
+//! lifecycle scripts off. Such a base uses the fallback tier with the
+//! invalid-input reason, as a Yarn Berry plugin does. Bun reads the file as
+//! TOML after a byte-order mark and refuses a repeated key or table, and so
+//! does this check.
 
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};

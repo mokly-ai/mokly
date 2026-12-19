@@ -2,8 +2,9 @@
 //!
 //! Every manifest and lockfile counts. A pnpm or Yarn lockfile makes every
 //! `pnpm-workspace.yaml`, `.yarnrc.yml`, `.yarnrc`, and `.npmrc` an input.
-//! Bun reads its project `bunfig.toml` and `.npmrc` only from the folder
-//! where it runs, so a Bun lockfile makes the two files beside it inputs.
+//! Bun reads its project `bunfig.toml` and `.npmrc` from the root that it
+//! selects, and a Bun install runs only in a Bun root that Bun selects as
+//! itself, so a Bun lockfile makes the two files beside it inputs.
 //! Paths below `node_modules` select nothing.
 
 use std::collections::BTreeSet;

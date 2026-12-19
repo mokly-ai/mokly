@@ -66,6 +66,13 @@ enum Workspaces {
 }
 
 impl Manifest {
+    /// The manager name of the `packageManager` pin: its text before the
+    /// first `@`.
+    pub(crate) fn pinned_manager(&self) -> Option<&str> {
+        let pin = self.package_manager.as_deref()?;
+        Some(pin.split_once('@').map_or(pin, |(name, _)| name))
+    }
+
     pub(crate) fn local(&self) -> bool {
         self.workspaces.is_some()
             || self.patches().next().is_some()

@@ -11,6 +11,9 @@ use crate::manager_plan::roots;
 
 const LOCK: &str = r#"{"lockfileVersion": 1, "workspaces": {"": {"name": "app"}}, "packages": {}}"#;
 
+/// A Yarn Berry lockfile, which uses Plug'n'Play when no `.yarnrc.yml` sets a linker.
+const BERRY: &str = "__metadata:\n  version: 8\n";
+
 fn inputs(files: &[(&str, &str)]) -> Inputs {
     Inputs {
         files: files
@@ -42,10 +45,16 @@ fn a_bun_lockfile_selects_bun_only_after_npm_pnpm_and_yarn_lockfiles() {
         assert_eq!(selected.len(), 1, "{other:?}");
         assert_eq!(selected[0].manager, manager, "{other:?}");
     }
+    let unpinned = inputs(&[
+        ("package.json", "{}"),
+        ("bun.lock", LOCK),
+        ("yarn.lock", BERRY),
+    ]);
+    assert!(matches!(roots(&unpinned, &[]), Err(Error::YarnPnp)));
 }
 
 #[test]
-fn a_bun_pin_selects_bun_and_its_version_is_not_compared() {
+fn a_pin_selects_its_manager_before_other_lockfiles_and_a_bun_pin_compares_no_version() {
     let base = inputs(&[
         ("package.json", r#"{"packageManager":"bun@1.1.0"}"#),
         ("package-lock.json", "{}"),
@@ -55,6 +64,36 @@ fn a_bun_pin_selects_bun_and_its_version_is_not_compared() {
     assert_eq!(root.manager, Manager::Bun);
     root.validate_version(b"1.2.0\n").unwrap();
     assert_eq!(root.version, "1.2.0");
+    for (pin, others, manager) in [
+        ("bun@1.2.0", vec![("yarn.lock", BERRY)], Manager::Bun),
+        (
+            "bun@1.2.0",
+            vec![("yarn.lock", BERRY), (".yarnrc.yml", "nodeLinker: pnp")],
+            Manager::Bun,
+        ),
+        (
+            "bun@1.2.0",
+            vec![
+                ("yarn.lock", BERRY),
+                (".yarnrc.yml", "plugins:\n  - path: ./plugin.cjs"),
+            ],
+            Manager::Bun,
+        ),
+        (
+            "npm@11.0.0",
+            vec![("yarn.lock", BERRY), ("package-lock.json", "{}")],
+            Manager::Npm,
+        ),
+    ] {
+        let manifest = format!(r#"{{"packageManager":"{pin}"}}"#);
+        let mut files = vec![("package.json", manifest.as_str()), ("bun.lock", LOCK)];
+        files.extend(others.iter().copied());
+        let selected = roots(&inputs(&files), &[]);
+        assert!(
+            matches!(&selected, Ok(selected) if selected[0].manager == manager),
+            "{pin} {others:?}: {selected:?}"
+        );
+    }
     let base = inputs(&[
         ("package.json", r#"{"packageManager":"bun@1.3.0"}"#),
         ("package-lock.json", "{}"),

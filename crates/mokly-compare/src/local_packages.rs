@@ -3,7 +3,10 @@
 //! Yarn Classic rewrites `file:` and `link:` dependency values from their
 //! manifest folder, so those use that folder. It resolves every other local
 //! value from its lockfile folder, so those use the Classic root. Other
-//! managers use the manifest folder. Bun catalogs are specifications of the
+//! managers use the manifest folder. A manifest gets the Yarn rules of its
+//! nearest `yarn.lock` only when the folder of that lockfile pins no other
+//! manager, so a project that keeps its Yarn lockfile after a move to another
+//! manager gets that manager's rules. Bun catalogs are specifications of the
 //! manifest that declares them, as pnpm catalogs are of their configuration
 //! folder.
 
@@ -44,8 +47,9 @@ fn rewritten(value: &str) -> bool {
 }
 
 pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
-    for (directory, manifest) in manifests(files)? {
-        let lockfile = ancestor_roots::directories(&directory)
+    let manifests = manifests(files)?;
+    for (directory, manifest) in &manifests {
+        let lockfile = ancestor_roots::directories(directory)
             .into_iter()
             .find_map(|root| {
                 let path = if root.is_empty() {
@@ -57,6 +61,12 @@ pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
                     .iter()
                     .find(|(candidate, _)| candidate.as_str() == path)
                     .map(|(_, bytes)| (root, manager_classic::lockfile(bytes)))
+            })
+            .filter(|(root, _)| {
+                manifests
+                    .get(root)
+                    .and_then(Manifest::pinned_manager)
+                    .is_none_or(|name| name == "yarn")
             });
         let berry = lockfile.as_ref().is_some_and(|(_, classic)| !classic);
         let (project, classic) = lockfile.unwrap_or_else(|| (directory.clone(), false));
@@ -70,7 +80,7 @@ pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
                     .map(|value| (value, !classic)),
             );
         for (value, local) in values {
-            let base = if local { &directory } else { &project };
+            let base = if local { directory } else { &project };
             if berry {
                 local_specifications::validate_berry(value, base, &project)?;
             } else {
@@ -78,13 +88,13 @@ pub(crate) fn validate(files: &BTreeMap<RepoPath, Vec<u8>>) -> Result<()> {
             }
         }
         for workspace in manifest.workspaces() {
-            workspace_patterns::confine(&directory, workspace)?;
+            workspace_patterns::confine(directory, workspace)?;
         }
         for patch in manifest.patches() {
-            manifest::target(&directory, patch)?;
+            manifest::target(directory, patch)?;
         }
         for value in manifest.catalogs() {
-            local_specifications::validate(value, &directory, &directory)?;
+            local_specifications::validate(value, directory, directory)?;
         }
     }
     for (path, bytes) in files {

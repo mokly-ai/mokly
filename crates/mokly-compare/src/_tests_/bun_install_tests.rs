@@ -1,84 +1,129 @@
-//! A Bun install runs in its root and removes its private cache afterwards.
+//! A Bun install runs while the base environment files are hidden, and every
+//! result brings those files back.
 
-use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::Arc;
-use std::time::Duration;
+use unimock::{MockFn, matching};
 
-use mokly_git::control::ClockMock;
-use mokly_git::identity::RepoPath;
-use mokly_sidecar::methods::ModuleResolution;
-use unimock::{MockFn, Unimock, matching};
-
-use crate::cache_types::{Builder, StorageMock};
-use crate::commands::CommandsMock;
-use crate::comparison_steps::{Step, StepsMock};
-use crate::dependencies::DependencyTiers;
-use crate::dependency_types::Request;
-use crate::inputs::Inputs;
-use crate::install::Install;
-use crate::manager_plan;
+use crate::cache_types::StorageMock;
+use crate::error::{Error, InternalError, Result};
+use crate::install::bun_install_fixture::{
+    at, bin, build, clock, denied, install, links, listing, moving, select,
+};
 
 #[test]
-fn a_bun_install_runs_in_its_root_and_removes_its_private_cache() {
-    let base = Inputs {
-        files: [
-            ("app/package.json", "{}"),
-            ("app/bun.lock", r#"{"lockfileVersion": 1, "packages": {}}"#),
-        ]
-        .into_iter()
-        .map(|(path, bytes)| (RepoPath::parse(path).unwrap(), bytes.as_bytes().to_vec()))
-        .collect(),
-        objects: BTreeMap::new(),
-    };
-    let mut root = manager_plan::roots(&base, &["app".into()])
-        .unwrap()
-        .remove(0);
-    root.version = "1.2.0".into();
-    let request = Request {
-        base,
-        head: Inputs::default(),
-        source_root: "/base".into(),
-        unmapped_directories: vec![],
-        used_directories: Vec::new(),
-        install_scripts: false,
-        source_identity: "commit".into(),
-        head_root: "/repo".into(),
-        configuration: RepoPath::parse("mokly.config.json").unwrap(),
-        resolution: ModuleResolution::default(),
-    };
-    let owner = DependencyTiers {
-        steps: Arc::new(Unimock::new(
-            StepsMock::step.next_call(matching!(Step::Installing)).returns(()),
-        )),
-        cache: Arc::new(Unimock::new(())),
-        storage: Arc::new(Unimock::new((
-            StorageMock::copy
-                .next_call(matching!(_, _, 1000))
-                .returns(Ok(())),
+fn bun_installs_the_root_that_it_selects_while_the_base_environment_files_are_hidden() {
+    build(
+        &["app"],
+        (
+            listing!(
+                "app",
+                [
+                    ".env",
+                    ".ENV.Production",
+                    ".mokly-hidden-env-0",
+                    ".env.development",
+                    ".envrc",
+                    "package.json"
+                ]
+            ),
+            moving!("app/.env", "app/.mokly-hidden-env-1", Ok(())),
+            moving!("app/.ENV.Production", "app/.mokly-hidden-env-2", Ok(())),
+            listing!("", [".env.local", "app"]),
+            moving!(".env.local", ".mokly-hidden-env-0", Ok(())),
+            select!("app", Ok(bin("link"))),
+            install!("app", Ok(Vec::new())),
+            moving!(".mokly-hidden-env-0", ".env.local", Ok(())),
+            moving!("app/.mokly-hidden-env-2", "app/.ENV.Production", Ok(())),
+            moving!("app/.mokly-hidden-env-1", "app/.env", Ok(())),
             StorageMock::remove
-                .next_call(matching!((path) if *path == Path::new("/install/app/.bun-cache")))
+                .next_call(matching!((path) if *path == at("app/.bun-cache")))
                 .returns(Ok(())),
-        ))),
-        commands: Arc::new(Unimock::new(
-            CommandsMock::run
-                .next_call(matching!((command) if command.program == "bun" && command.directory == Path::new("/install/app") && command.cache.is_none()))
-                .returns(Ok(vec![])),
-        )),
-        clock: Arc::new(Unimock::new(
-            ClockMock::now
-                .next_call(matching!())
-                .returns(Duration::ZERO),
-        )),
-        timeout: Duration::from_secs(100),
-        install_bytes: 1000,
-    };
-    let builder: &dyn Builder = &Install {
-        request: &request,
-        owner: &owner,
-        roots: vec![root],
-        deadline: Duration::from_secs(100),
-        node: None,
-    };
-    builder.build(Path::new("/install")).unwrap();
+            clock!(),
+            links!(),
+        ),
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_base_environment_files_come_back_when_bun_fails_or_stops() {
+    type Failed = fn(&Result<()>) -> bool;
+    let failures: [(fn() -> Error, Failed); 3] = [
+        (
+            || Error::InstallFailed { status: Some(1) },
+            |result| matches!(result, Err(Error::InstallFailed { status: Some(1) })),
+        ),
+        (
+            || Error::Cancelled,
+            |result| matches!(result, Err(Error::Cancelled)),
+        ),
+        (
+            || Error::InstallTimeout,
+            |result| matches!(result, Err(Error::InstallTimeout)),
+        ),
+    ];
+    for (failure, failed) in failures {
+        let result = build(
+            &["app"],
+            (
+                listing!("app", [".env"]),
+                moving!("app/.env", "app/.mokly-hidden-env-0", Ok(())),
+                listing!("", []),
+                select!("app", Ok(bin("app"))),
+                install!("app", Err(failure())),
+                moving!("app/.mokly-hidden-env-0", "app/.env", Ok(())),
+                clock!(),
+                links!(),
+            ),
+        );
+        assert!(failed(&result), "{result:?}");
+    }
+    let result = build(
+        &["app"],
+        (
+            listing!("app", [".env"]),
+            moving!("app/.env", "app/.mokly-hidden-env-0", Ok(())),
+            listing!("", []),
+            select!("app", Err(Error::InstallFailed { status: Some(1) })),
+            moving!("app/.mokly-hidden-env-0", "app/.env", Ok(())),
+            clock!(),
+        ),
+    );
+    assert!(
+        matches!(result, Err(Error::InstallFailed { status: Some(1) })),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn moved_files_come_back_when_hiding_fails_and_a_failed_return_fails_the_install() {
+    let result = build(
+        &["app"],
+        (
+            listing!("app", [".env", ".env.local"]),
+            moving!("app/.env", "app/.mokly-hidden-env-0", Ok(())),
+            moving!("app/.env.local", "app/.mokly-hidden-env-1", Err(denied())),
+            moving!("app/.mokly-hidden-env-0", "app/.env", Ok(())),
+        ),
+    );
+    assert!(
+        matches!(result, Err(Error::Internal(InternalError::Io { .. }))),
+        "{result:?}"
+    );
+    let result = build(
+        &["app"],
+        (
+            listing!("app", [".env"]),
+            moving!("app/.env", "app/.mokly-hidden-env-0", Ok(())),
+            listing!("", []),
+            select!("app", Ok(bin("app"))),
+            install!("app", Ok(Vec::new())),
+            moving!("app/.mokly-hidden-env-0", "app/.env", Err(denied())),
+            clock!(),
+            links!(),
+        ),
+    );
+    assert!(
+        matches!(result, Err(Error::Internal(InternalError::Io { .. }))),
+        "{result:?}"
+    );
 }

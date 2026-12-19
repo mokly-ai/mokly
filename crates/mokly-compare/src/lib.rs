@@ -55,6 +55,7 @@ mod storage_tree;
 pub mod working_inputs;
 
 mod berry_sources;
+mod bun_environment;
 mod bun_lockfile;
 mod bun_manifest;
 mod cache_maintenance;
@@ -63,6 +64,7 @@ pub mod dependency_types;
 mod durability;
 mod input_selection;
 mod install;
+mod install_bun;
 mod install_node;
 mod local_packages;
 mod local_specifications;

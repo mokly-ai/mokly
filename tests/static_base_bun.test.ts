@@ -104,6 +104,12 @@ test(
         `node_modules/.bun/${dependency}@1.0.0/node_modules/${dependency}`,
       ),
     );
+    // The base `.env` is back in the entry, and no Bun command used its cache.
+    assert.equal(
+      await fs.readFile(path.join(installed, ".env"), "utf8"),
+      fixture.environment,
+    );
+    await assert.rejects(fs.stat(fixture.environmentCache), { code: "ENOENT" });
     for (const relative of [
       ".bun-cache",
       "lifecycle-ran",

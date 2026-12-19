@@ -37,6 +37,16 @@ they start no Git transport. A Bun install also sets
 `BUN_INSTALL_GLOBAL_STORE=0`, so Bun uses no global store, and runs with
 `--no-env-file`, so Bun reads no project `.env` file.
 
+Bun 1.2.0 to 1.4.3 ignore that flag. They load `.env.production.local`,
+`.env.local`, `.env.production`, and `.env` from the root that they select.
+So while each Bun command runs, these files, in any letter case, are absent
+from the install folder and from each folder above it in the private copy.
+Lifecycle scripts of the install do not see them either. The files return
+when Bun ends, also after a failure, the time limit, or a cancellation, so the
+retained entry keeps the base files. Decision: keep the files out of Bun's
+reach. Rejected: Bun 1.4.4 as the lowest supported version, because older Bun
+installations would fall back.
+
 The [token exposure rule](./mokly-upload.md#token-exposure) states the limit
 of this protection for code that runs as the same user. Decision: the scripts
 mode does not depend on a token. Rejected: scripts off when a token is present,

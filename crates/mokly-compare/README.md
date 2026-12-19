@@ -535,7 +535,8 @@ The Node tests in `tests/static_base_managers.test.ts` and
 `tests/static_base_registry.test.ts` run cold builds from local archives and
 from a local registry that requires the user token. They install with Yarn
 Berry and the pinned pnpm 11 and 12 CLIs. `tests/static_base_bun.test.ts`
-installs a Bun workspace with the isolated linker from such a registry. It
+installs a Bun workspace with the isolated linker from such a registry, and
+its base `.env` must not move the Bun cache out of the private entry. It
 uses the `bun` on the PATH, which every Viewer suite host sets up at the
 version in `.bun-version`. The unit tests of this crate cover
 the arguments, versions, and environment of pnpm 10, Yarn Classic, and Bun. One
@@ -766,6 +767,10 @@ dependencies, and no test uses the internet.
   [`src/bun_manifest.rs`](./src/bun_manifest.rs), and
   [`src/manager_bun.rs`](./src/manager_bun.rs), which keeps a base whose
   `bunfig.toml` names a security scanner out of tier two.
+  [`src/install_bun.rs`](./src/install_bun.rs) runs each Bun install only in
+  the root that `bun pm bin` names, and
+  [`src/bun_environment.rs`](./src/bun_environment.rs) keeps the base
+  environment files out of Bun's reach while Bun runs.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.

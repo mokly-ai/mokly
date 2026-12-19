@@ -1,5 +1,6 @@
 //! Cache boundaries and lease data shared by base preparation.
 
+use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -127,6 +128,14 @@ pub trait Storage: Send + Sync {
     fn copy(&self, source: &Path, destination: &Path, limit: u64) -> Result<()>;
     /// Create a private configuration file without replacing or following links.
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<()>;
+    /// List the entry names of one folder of a private install copy.
+    fn names(&self, directory: &Path) -> Result<Vec<OsString>>;
+    /// Rename one entry of a private install copy inside its copy, also after
+    /// a cancellation, and replace a file at the target.
+    fn rename(&self, source: &Path, target: &Path) -> Result<()>;
+    /// The path of an existing file or folder with every link resolved, or
+    /// none when the path does not exist.
+    fn canonical(&self, path: &Path) -> Result<Option<PathBuf>>;
 }
 
 /// Terminal boundary. A process shares one reporter across both cache kinds.

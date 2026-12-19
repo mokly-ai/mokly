@@ -21,7 +21,9 @@ const script = `node -e "require('node:fs').writeFileSync('lifecycle-ran', 'unex
  * registry and the user `.npmrc` holds its token. Its `bunfig.toml` also
  * turns on Bun's global store, which links each package into the Bun cache.
  * The branch moves the dependency from 1.0.0 to 2.0.0, so it changes
- * `bun.lock`. It also edits a source file and the workspace member.
+ * `bun.lock`. It also edits a source file and the workspace member. The base
+ * `.env` names a Bun cache outside the private entry, which Bun 1.2.0 to 1.4.3
+ * would use, because they load that file also with `--no-env-file`.
  */
 export async function baseBunFixture(context: TestContext) {
   const bun = await bunProgram();
@@ -107,6 +109,9 @@ render: () => '<!doctype html><html><head><title>Workspace</title></head><body><
     cwd: root,
     env: owner,
   });
+  const environmentCache = path.join(path.dirname(root), "environment-cache");
+  const environment = `BUN_INSTALL_CACHE_DIR=${environmentCache.split(path.sep).join("/")}`;
+  await write(root, ".env", environment);
   // A static build keeps base snapshots only when an entry is removed or a
   // row compares, and these entries are pages.
   await write(root, "specs/retired.md", "# Retired document\n");
@@ -130,11 +135,16 @@ render: () => '<!doctype html><html><head><title>Workspace</title></head><body><
     "module.exports = 'Working workspace';",
   );
   registry.requests.length = 0;
+  // The installs above take their cache from the process. Start without this
+  // folder all the same, so that only the build can create it.
+  await fs.rm(environmentCache, { recursive: true, force: true });
   const PATH = await bunPath(root, bun);
   return {
     ...fixture,
     base,
     registry,
+    environment,
+    environmentCache,
     env: {
       ...env,
       ...Object.fromEntries(

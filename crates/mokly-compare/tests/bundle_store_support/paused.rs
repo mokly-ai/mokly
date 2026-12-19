@@ -1,8 +1,9 @@
 //! A real storage adapter pauses one partial payload until the test releases it.
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Barrier, Mutex, mpsc};
 
 use mokly_compare::bundle_cache_types::{BundleReceipt, BundleRecord, CompilationRead, OpenBundle};
@@ -67,4 +68,7 @@ impl Storage for PausedStorage {
     delegate!(remove(path:&Path) -> Result<()>);
     delegate!(publish(stage:&Path,target:&Path) -> Result<()>);
     delegate!(copy(source:&Path,destination:&Path,limit:u64) -> Result<()>);
+    delegate!(names(directory:&Path) -> Result<Vec<OsString>>);
+    delegate!(rename(source:&Path,target:&Path) -> Result<()>);
+    delegate!(canonical(path:&Path) -> Result<Option<PathBuf>>);
 }

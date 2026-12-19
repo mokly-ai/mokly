@@ -1,5 +1,6 @@
 //! Host cache storage with durable receipts and metadata-only namespace scans.
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -17,7 +18,10 @@ use crate::cache_types::{Receipt, Record, Storage};
 use crate::durability::{publish_receipt, read_receipt, rename, sync_directory, sync_tree};
 use crate::error::{Error, InternalError, IoResult, Result};
 use crate::render_sequence;
-use crate::storage_tree::{check, copy_tree, remove, retire, size, validate_directory, vanished};
+use crate::storage_tree::{
+    canonical, check, copy_tree, names, remove, rename_entry, retire, size, validate_directory,
+    vanished,
+};
 
 /// Host storage composed with a canonical namespace root and cancellation.
 pub struct SystemStorage {
@@ -247,6 +251,18 @@ impl Storage for SystemStorage {
             limit,
             self.cancellation.as_ref(),
         )
+    }
+
+    fn names(&self, directory: &Path) -> Result<Vec<OsString>> {
+        names(&self.root, directory, self.cancellation.as_ref())
+    }
+
+    fn rename(&self, source: &Path, target: &Path) -> Result<()> {
+        rename_entry(&self.root, source, target)
+    }
+
+    fn canonical(&self, path: &Path) -> Result<Option<PathBuf>> {
+        canonical(path)
     }
 }
 
