@@ -80,10 +80,7 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
             },
         };
         if let Some(context) = combined {
-            output = output
-                .fixed(fixed!("  "))
-                .append(context)
-                .fixed(fixed!("\n"));
+            output = output.block(fixed!("  "), [context]);
             continue;
         }
         let current: Option<&(dyn Error + 'static)> =
@@ -95,9 +92,11 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
             pending.push(source);
         }
         let nested = current.map(|source| source.to_string());
-        for line in cause_lines(&cause.to_string(), nested.as_deref()) {
-            output = output.fixed(fixed!("  ")).text(&line).fixed(fixed!("\n"));
-        }
+        let lines = cause_lines(&cause.to_string(), nested.as_deref());
+        output = output.block(
+            fixed!("  "),
+            lines.iter().map(|line| Message::new().text(line)),
+        );
     }
     redactor.redact(&output)
 }

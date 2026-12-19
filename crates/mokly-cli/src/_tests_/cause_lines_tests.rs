@@ -1,6 +1,7 @@
 //! The detail lines of a cause print as `str::lines` splits the text without
 //! implementation tags, and each line keeps the text that the tag rule cuts
-//! from it, so the redactor matches a secret that spans that text.
+//! from it, so the redactor matches a secret that spans that text. A last line
+//! that prints nothing joins the line before it.
 
 use mokly_model::message_text::{MessagePart, MessageText};
 
@@ -63,6 +64,12 @@ fn each_line_prints_as_str_lines_and_keeps_the_tag_text_that_it_holds() {
             cause: "outer: [mokly-y] inner",
             nested: Some("[mokly-y] inner"),
             lines: &[("outer", "outer")],
+        },
+        Case {
+            name: "a tag on a last line of its own",
+            cause: "a\n[mokly-x] ",
+            nested: None,
+            lines: &[("a", "a\n[mokly-x] ")],
         },
         Case {
             name: "only a tag",

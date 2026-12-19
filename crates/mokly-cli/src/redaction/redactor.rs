@@ -91,8 +91,9 @@ impl Redactor {
 
     /// Hide each literal or percent-encoded secret that reaches into an input
     /// part, and escape the control characters of input. The redactor
-    /// searches three texts of the message, and hides each occurrence of each
-    /// secret in any of them:
+    /// searches three texts of the message, each also without Mokly's layout
+    /// so that a secret that the layout splits matches, and hides each
+    /// occurrence of each secret in any of them:
     ///
     /// - the held text: the text of every part, the text that does not print
     ///   included, so a secret that spans that text matches.
@@ -148,8 +149,8 @@ fn merge(sorted: Vec<Range<usize>>) -> Vec<Range<usize>> {
 /// character of the range that prints. A hidden range that prints no
 /// character, such as a secret inside a crate tag that the line leaves out,
 /// writes no marker. Each other character is written as its part prints it:
-/// fixed and computed text unchanged, input in its escaped form, and text that
-/// does not print not at all.
+/// fixed text, layout, and computed text unchanged, input in its escaped
+/// form, and text that does not print not at all.
 fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String {
     let mut output = String::with_capacity(capacity);
     let mut hidden = hidden.iter().peekable();
