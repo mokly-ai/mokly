@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+use crate::escaped_input::Escape;
 use crate::fixed;
 use crate::fixed::Fixed;
 use crate::message_text::MessageText;
@@ -110,8 +111,9 @@ impl Context {
 
 impl Diagnostic {
     /// The text of the diagnostic, as `Display` writes it: the code and
-    /// Mokly's words are fixed, the entry, the variant, and the quoted path
-    /// are input, and the message keeps its own parts.
+    /// Mokly's words are fixed, the entry, the variant, and the path are
+    /// input, the quotes around the path are fixed, and the message keeps its
+    /// own parts.
     pub fn text(&self) -> MessageText {
         let mut text = MessageText::from(self.code.as_fixed())
             .fixed(fixed!(": "))
@@ -119,9 +121,9 @@ impl Diagnostic {
         if let Some(variant) = &self.variant {
             text = text.fixed(fixed!(" variant ")).input(variant);
         }
-        text.fixed(fixed!(" at "))
-            .input(format!("{:?}", self.path))
-            .fixed(fixed!(": "))
+        text.fixed(fixed!(" at \""))
+            .escaped_input(&self.path, Escape::Debug)
+            .fixed(fixed!("\": "))
             .append(self.message.clone())
     }
 }

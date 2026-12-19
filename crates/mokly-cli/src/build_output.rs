@@ -6,6 +6,7 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
@@ -119,9 +120,9 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
                 return vec![style.block(Code::GitFailed, git_failed(base_ref), redactor)];
             }
             let prefix = Message::new()
-                .fixed(fixed!("comparison against base ref "))
-                .input(format!("{base_ref:?}"))
-                .fixed(fixed!(" failed: "));
+                .fixed(fixed!("comparison against base ref \""))
+                .escaped_input(base_ref, Escape::Debug)
+                .fixed(fixed!("\" failed: "));
             ErrorBlock {
                 code: changes_diagnostics::failure_code(source),
                 text: changes_diagnostics::failure(style, source, prefix, redactor),
@@ -263,6 +264,10 @@ mod build_output_tests;
 #[cfg(test)]
 #[path = "_tests_/static_failure_tests.rs"]
 mod static_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/static_secret_tests.rs"]
+mod static_secret_tests;
 
 #[cfg(test)]
 #[path = "_tests_/catalogue_failure_tests.rs"]

@@ -1,12 +1,13 @@
 //! Texts compare and sort by their joined text, whatever their parts, so
-//! warnings keep their order and deduplicate by their text.
+//! warnings keep their order and deduplicate by their text. A part that does
+//! not print adds nothing to the joined text.
 
 use std::cmp::Ordering;
 
 use crate::escaped_input::Escape;
 use crate::fixed;
 
-use super::MessageText;
+use super::{MessagePart, MessageText};
 
 #[test]
 fn texts_compare_and_sort_by_their_joined_text_only() {
@@ -27,6 +28,16 @@ fn texts_compare_and_sort_by_their_joined_text_only() {
                 .escaped_input("a\"b\n", Escape::Json)
                 .fixed(fixed!("\"")),
             MessageText::new().input("path \"a\\\"b\\n\""),
+            Ordering::Equal,
+        ),
+        (
+            "a text with parts that do not print and the same text without them",
+            MessageText::new()
+                .left_out(MessagePart::Fixed(fixed!("[mokly-x] ")))
+                .input("a")
+                .left_out(MessagePart::Input("  ".into()))
+                .input("b"),
+            MessageText::new().input("ab"),
             Ordering::Equal,
         ),
         (

@@ -443,9 +443,10 @@ The property test of the source maps over the vendored HTML corpus lives in
   oversized family file.
 - [`src/diagnostic.rs`](./src/diagnostic.rs) and
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
-  records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON
-  quoting helper for catalogue warning messages, with the escapes of the build
-  warnings contract. `diagnostic::invalid_source_path` builds every
+  records and `CatalogueError`. Each quoted value of a catalogue message is
+  an escaped input part, with its quotes as fixed text, so its escape, such
+  as the `QuotesAndControls` form of the build warnings contract, applies
+  after the secret match. `diagnostic::invalid_source_path` builds every
   `invalid-source-path` issue for discovery and preparation.
   `STORY_RENDER_FAILED` identifies a saved story error document.
   The message of an `Issue` or a `Warning` is a `MessageText` of

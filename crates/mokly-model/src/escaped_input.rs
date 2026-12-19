@@ -11,22 +11,32 @@ pub struct EscapedInput {
     escape: Escape,
 }
 
-/// How an escaped input value prints. Each form writes a control character
-/// that it names no shorter escape for as `\u` and four lowercase hex digits.
-/// An escape never writes `[`, `]`, or a space, so the tag rule of a reader
-/// cuts the raw value and its escaped form in the same places.
+/// How an escaped input value prints. Each form writes each character on its
+/// own, so each piece of a value prints as the same piece of its escaped form.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum Escape {
-    /// Each control character escaped.
+    /// Each control character as `\u` and four lowercase hex digits.
     Controls,
     /// Each quote and backslash after a backslash, and each control
-    /// character escaped.
+    /// character as `\u` and four lowercase hex digits.
     QuotesAndControls,
     /// The body of a JSON string: each quote and backslash after a
     /// backslash, a line feed, a carriage return, a tab, a backspace, and a
     /// form feed as `\n`, `\r`, `\t`, `\b`, and `\f`, and each other control
-    /// character escaped.
+    /// character as `\u` and four lowercase hex digits.
     Json,
+    /// The body of a JSON string as `serde_json` writes it: as
+    /// [`Escape::Json`], but each control character from U+007F to U+009F
+    /// stays as it is.
+    JsonValue,
+    /// The body of a string in Rust's `Debug` form, as `{value:?}` writes it:
+    /// each character as `char::escape_debug` writes it, except the single
+    /// quote, which stays as it is. A tab is `\t`, and U+007F is `\u{7f}`.
+    Debug,
+    /// An attribute value between double quotes, on one line: each white
+    /// space character as a space, each double quote as `&quot;`, and each
+    /// other control character as `\u` and four lowercase hex digits.
+    Attribute,
 }
 
 impl EscapedInput {
@@ -68,19 +78,34 @@ impl Escape {
     /// Write the character in this form: escaped, or unchanged.
     pub fn write(self, character: char, output: &mut String) {
         match (self, character) {
-            (Self::QuotesAndControls | Self::Json, '"' | '\\') => {
+            (Self::Debug, '\'') => output.push(character),
+            (Self::Debug, character) => output.extend(character.escape_debug()),
+            (Self::Attribute, character) if character.is_whitespace() => output.push(' '),
+            (Self::Attribute, '"') => output.push_str("&quot;"),
+            (Self::QuotesAndControls | Self::Json | Self::JsonValue, '"' | '\\') => {
                 output.push('\\');
                 output.push(character);
             }
-            (Self::Json, '\n') => output.push_str("\\n"),
-            (Self::Json, '\r') => output.push_str("\\r"),
-            (Self::Json, '\t') => output.push_str("\\t"),
-            (Self::Json, '\u{8}') => output.push_str("\\b"),
-            (Self::Json, '\u{c}') => output.push_str("\\f"),
+            (Self::Json | Self::JsonValue, '\n') => output.push_str("\\n"),
+            (Self::Json | Self::JsonValue, '\r') => output.push_str("\\r"),
+            (Self::Json | Self::JsonValue, '\t') => output.push_str("\\t"),
+            (Self::Json | Self::JsonValue, '\u{8}') => output.push_str("\\b"),
+            (Self::Json | Self::JsonValue, '\u{c}') => output.push_str("\\f"),
+            (Self::JsonValue, '\u{7f}'..='\u{9f}') => output.push(character),
             (_, character) if character.is_control() => {
                 output.push_str(&format!("\\u{:04x}", u32::from(character)));
             }
             (_, character) => output.push(character),
+        }
+    }
+
+    /// Write the character as a terminal prints it: in this form, and each
+    /// control character that the form keeps as `\u` and four lowercase hex
+    /// digits, as a terminal prints a control character of other input.
+    pub fn write_for_terminal(self, character: char, output: &mut String) {
+        match self {
+            Self::JsonValue if character.is_control() => Self::Json.write(character, output),
+            _ => self.write(character, output),
         }
     }
 }

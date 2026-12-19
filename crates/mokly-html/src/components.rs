@@ -5,6 +5,7 @@ use std::sync::Arc;
 use mokly_catalogue::numeric_warnings;
 use mokly_catalogue::template_types::RegisteredElement;
 use mokly_model::diagnostic::AuthoringKind;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::material::{instance_key, props_key};
 use mokly_model::message_text::MessageText;
@@ -55,8 +56,9 @@ impl Engine<'_> {
         {
             return Err(invalid(
                 Code::HtmlAttribute,
-                MessageText::from(fixed!("invalid component instance id "))
-                    .input(format!("{base:?}")),
+                MessageText::from(fixed!("invalid component instance id \""))
+                    .escaped_input(base, Escape::Debug)
+                    .fixed(fixed!("\"")),
             ));
         }
         let props = component_props::invocation(&element, component, context)?;

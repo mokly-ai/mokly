@@ -12,6 +12,7 @@ mod message;
 mod message_text;
 mod redactor;
 mod safe_text;
+mod searched;
 
 pub use message::{Computed, LineFeeds, Message};
 pub use redactor::Redactor;

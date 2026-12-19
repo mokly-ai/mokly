@@ -3,8 +3,9 @@
 use serde_json::json;
 
 use mokly_model::catalogue::ModelEntry;
+use mokly_model::message_text::MessagePart;
 
-use crate::diagnostic::{json_quoted, normalize_warnings};
+use crate::diagnostic::normalize_warnings;
 use crate::numeric_warnings::{for_controls, for_invocation};
 use crate::schema_warnings::schema_paths;
 
@@ -108,7 +109,7 @@ fn invocation_warnings_name_the_component_instance_and_nested_pointer() {
 }
 
 #[test]
-fn invocation_warnings_json_quote_control_characters_in_prop_pointers() {
+fn invocation_warnings_keep_prop_pointers_raw_and_json_quote_their_control_characters() {
     let props = serde_json::from_value(json!({
         "a\u{1}b": 9007199254740993_u64,
         "c\u{85}d": 9007199254740993_u64
@@ -123,19 +124,27 @@ fn invocation_warnings_json_quote_control_characters_in_prop_pointers() {
             "props":{},"controls":{},"controlOrder":[]},"useCasePaths":[]}
     }))
     .unwrap();
-    let messages: Vec<_> = for_invocation(&props, &entry, "components/card", "second")
-        .into_iter()
+    let warnings = for_invocation(&props, &entry, "components/card", "second");
+    let messages: Vec<_> = warnings
+        .iter()
         .map(|warning| warning.message.joined())
         .collect();
-    assert!(
-        messages
-            .iter()
-            .any(|message| message.contains("/a\\u0001b"))
-    );
-    assert!(
-        messages
-            .iter()
-            .any(|message| message.contains("/c\\u0085d"))
-    );
-    assert_eq!(json_quoted("a\u{1}b\u{85}c"), "\"a\\u0001b\\u0085c\"");
+    let raw: Vec<String> = warnings
+        .iter()
+        .map(|warning| {
+            warning
+                .message
+                .parts()
+                .iter()
+                .map(MessagePart::text)
+                .collect()
+        })
+        .collect();
+    for (printed, read) in [("/a\\u0001b", "/a\u{1}b"), ("/c\\u0085d", "/c\u{85}d")] {
+        assert!(
+            messages.iter().any(|message| message.contains(printed)),
+            "{messages:?}"
+        );
+        assert!(raw.iter().any(|message| message.contains(read)), "{raw:?}");
+    }
 }

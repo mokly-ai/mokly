@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::escaped_input::Escape;
 use mokly_model::evidence::EvidenceOwner;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
-use serde_json::Value;
 
 use crate::references::ResourceReference;
 use crate::urls::local_target;
@@ -31,10 +31,10 @@ pub(crate) fn queue(
         .map(|seed| Warning {
             code: "stylesheet-owner",
             subject: WarningSubject::Route(route.into()),
-            message: MessageText::from(fixed!("renderer resource "))
-                .input(Value::String(seed.clone()))
+            message: MessageText::from(fixed!("renderer resource \""))
+                .escaped_input(seed, Escape::JsonValue)
                 .fixed(fixed!(
-                    " is a stylesheet and supplies no CSS evidence. Import the CSS or declare it in stylesheets instead."
+                    "\" is a stylesheet and supplies no CSS evidence. Import the CSS or declare it in stylesheets instead."
                 )),
         })
         .collect();

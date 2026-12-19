@@ -3,6 +3,7 @@
 use mokly_catalogue::template_render::HandleValue;
 use mokly_catalogue::template_types::RegisteredElement;
 use mokly_model::data::Props;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -71,8 +72,9 @@ pub(crate) fn invocation(
                         .input(&component.path)
                         .fixed(fixed!(" prop /"))
                         .input(&name)
-                        .fixed(fixed!(" rejects "))
-                        .input(format!("{text:?}")),
+                        .fixed(fixed!(" rejects \""))
+                        .escaped_input(text, Escape::Debug)
+                        .fixed(fixed!("\"")),
                 )
             })?
         };

@@ -1,12 +1,13 @@
 //! Catalogue diagnostics for MiniJinja prop reads and value paths.
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 use mokly_template::analysis::{Analysis, FreeName, NameUse};
 use mokly_template::control_attributes::CONDITION;
 
-use crate::diagnostic::{Code, Issue, Warning, json_quoted};
+use crate::diagnostic::{Code, Issue, Warning};
 use crate::template_role::TemplateRole;
 use crate::template_types::Template;
 
@@ -54,9 +55,9 @@ fn reference_issue(schema: &PropSchema, name: &FreeName) -> Option<MessageText> 
 
 fn condition_message(value: &str) -> MessageText {
     MessageText::from(CONDITION)
-        .fixed(fixed!(" "))
-        .input(format!("{value:?}"))
-        .fixed(fixed!(" must name a declared boolean prop"))
+        .fixed(fixed!(" \""))
+        .escaped_input(value, Escape::Debug)
+        .fixed(fixed!("\" must name a declared boolean prop"))
 }
 
 fn boolean(schema: &PropSchema) -> bool {
@@ -89,9 +90,9 @@ pub(crate) fn unused(
         .map(|name| Warning {
             code: "html-unused-props",
             subject: role.warning_subject(),
-            message: MessageText::from(fixed!("prop "))
-                .input(json_quoted(name))
-                .fixed(fixed!(" is not read by the body")),
+            message: MessageText::from(fixed!("prop \""))
+                .escaped_input(name, Escape::QuotesAndControls)
+                .fixed(fixed!("\" is not read by the body")),
         })
         .collect()
 }
