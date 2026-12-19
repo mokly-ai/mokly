@@ -111,8 +111,9 @@ impl Context {
 
 impl Diagnostic {
     /// The text of the diagnostic, as `Display` writes it: the code and
-    /// Mokly's words are fixed, the entry, the variant, and the quoted path
-    /// are input, and the message keeps its own parts.
+    /// Mokly's words are fixed, the entry, the variant, and the path are
+    /// input, the quotes around the path are fixed, and the message keeps its
+    /// own parts.
     pub fn text(&self) -> MessageText {
         let mut text = MessageText::from(self.code.as_fixed())
             .fixed(fixed!(": "))

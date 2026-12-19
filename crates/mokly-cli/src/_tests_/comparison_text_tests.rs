@@ -2,6 +2,11 @@
 //! keeps Mokly's words when a short secret also occurs in them, and the secret
 //! in each value stays hidden.
 
+use std::ffi::OsString;
+#[cfg(unix)]
+use std::os::unix::ffi::OsStringExt;
+#[cfg(windows)]
+use std::os::windows::ffi::OsStringExt;
 use std::sync::Arc;
 
 use mokly_compare::comparison_types::ComparisonResult;
@@ -33,6 +38,28 @@ const PLAIN: Style = Style {
 /// value of these texts.
 fn secret() -> Redactor {
     Redactor::collect(&[], Some("e"))
+}
+
+/// A native path that is not valid Unicode: `/da`, a tab, `ig`, and a byte
+/// that is not UTF-8, with the plain line of its unsafe cache failure and the
+/// secret `a` and tab and `i`.
+#[cfg(unix)]
+fn path_that_is_not_unicode() -> (OsString, &'static str) {
+    (
+        OsString::from_vec(b"/da\tig\xff".to_vec()),
+        "[mokly/review-invalid] comparison against base ref \"main\" failed: [mokly-compare/cache] unsafe cache path \"/d[redacted]g\\xFF\"\n",
+    )
+}
+
+/// A native path that is not valid Unicode: `/da`, a tab, `ig`, and an
+/// unpaired surrogate, with the plain line of its unsafe cache failure and the
+/// secret `a` and tab and `i`.
+#[cfg(windows)]
+fn path_that_is_not_unicode() -> (OsString, &'static str) {
+    (
+        OsString::from_wide(&[0x2f, 0x64, 0x61, 0x09, 0x69, 0x67, 0xd800]),
+        "[mokly/review-invalid] comparison against base ref \"main\" failed: [mokly-compare/cache] unsafe cache path \"/d[redacted]g\\u{d800}\"\n",
+    )
 }
 
 /// A catalogue of one page entry at `path`, which can declare `movedFrom`.
@@ -103,6 +130,7 @@ fn short_secret_leaves_the_words_of_a_comparison_error_unchanged() {
 #[test]
 fn a_secret_with_a_control_character_is_hidden_in_each_quoted_value() {
     let redactor = Redactor::collect(&[], Some("a\ti"));
+    let (path, line) = path_that_is_not_unicode();
     for (case, base_ref, source, expected) in [
         (
             "a base ref and a local package path",
@@ -119,6 +147,12 @@ fn a_secret_with_a_control_character_is_hidden_in_each_quoted_value() {
                 path: "/da\tig".into(),
             },
             "[mokly/review-invalid] comparison against base ref \"main\" failed: [mokly-compare/cache] unsafe cache path \"/d[redacted]g\"\n",
+        ),
+        (
+            "an unsafe cache path that is not valid Unicode",
+            "main",
+            Error::UnsafeCache { path: path.into() },
+            line,
         ),
     ] {
         let failure = BuildError::Comparison {

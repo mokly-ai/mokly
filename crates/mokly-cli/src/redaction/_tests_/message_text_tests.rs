@@ -2,9 +2,10 @@
 //! its fixed words when a short secret is redacted, and its line feeds follow
 //! the layout of the line. A secret that spans a fixed line feed and input
 //! stays hidden when the line feed prints escaped. A secret in an escaped value
-//! matches the raw value, and the value prints in its form in each layout. A
-//! secret that spans text that does not print matches, and only the text that
-//! prints becomes the marker.
+//! matches the raw value, and also the printed form of the value, and the
+//! value prints in its form in each layout. A secret that spans text that does
+//! not print matches, and so does a secret that this text splits. Only the
+//! text that prints becomes the marker.
 
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -114,6 +115,24 @@ fn each_escape_form_prints_on_the_terminal_after_the_match() {
             Some("a\tb"),
             "[redacted]\\u007fc'd",
         ),
+        (
+            "debug, secret in the printed form",
+            Escape::Debug,
+            Some("a\\tb"),
+            "[redacted]\\u{7f}c'd",
+        ),
+        (
+            "debug, secret from inside an escape",
+            Escape::Debug,
+            Some("tb"),
+            "a[redacted]\\u{7f}c'd",
+        ),
+        (
+            "attribute, secret with the space that a tab prints as",
+            Escape::Attribute,
+            Some("a b"),
+            "[redacted]\\u007fc'd",
+        ),
     ];
     for (case, escape, secret, expected) in cases {
         let text = MessageText::new().escaped_input("a\tb\u{7f}c'd", escape);
@@ -157,6 +176,16 @@ fn a_secret_that_spans_text_that_does_not_print_becomes_one_marker_where_it_prin
             "a secret from the text into fixed words",
             Some("z]  en"),
             "path to\\u0009ken[redacted]d",
+        ),
+        (
+            "a secret that the text splits",
+            Some("to\tken"),
+            "path [redacted] end",
+        ),
+        (
+            "a secret that the text splits, into fixed words",
+            Some("ken en"),
+            "path to\\u0009[redacted]d",
         ),
     ];
     for (case, secret, expected) in cases {

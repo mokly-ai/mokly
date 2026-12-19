@@ -32,7 +32,7 @@ pub fn validate(nodes: &[Node], fallback: &SourceLocation) -> Result<()> {
 
 /// Build the diagnostic for a URL rejected by the document policy. The
 /// attribute name is one of Mokly's words, so it stays fixed. The element
-/// name and the JSON-quoted URL are input.
+/// name and the URL are input, and the quotes around the URL are fixed.
 pub(crate) fn rejection_reason(name: Fixed, tag: &str, url: &str) -> MessageText {
     let message = MessageText::from(fixed!("unsafe rendered document: "))
         .fixed(name)

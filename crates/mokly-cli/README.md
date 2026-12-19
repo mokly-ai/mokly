@@ -817,11 +817,16 @@ changed.
   `MessageText` of a diagnostic or an error that another Mokly crate writes:
   each fixed part as fixed copy, with `Message::line_feed` for each of its
   line feeds, each input part as input, and each part that does not print as
-  a part that the match reads and the writer leaves out. `Redactor::redact` hides each secret occurrence that overlaps an
-  input part, in one pass over the original text, escapes the control
-  characters of input and each line feed that `Message::line_feed` adds to
-  a line of the one-line layout, writes each escaped value of another Mokly
-  crate in its own form after the match, and returns `SafeText`. A hidden
+  a part that the match reads and the writer leaves out. `Redactor::redact`
+  hides each secret occurrence that overlaps an input part in one of three
+  texts of the message, which
+  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
+  text that every part holds, the text that does not print included, the
+  text of the parts that print, and that text with each escaped value in its
+  printed form. It escapes the control characters of input and each line
+  feed that `Message::line_feed` adds to a line of the one-line layout,
+  writes each escaped value of another Mokly crate in its own form after the
+  match, and returns `SafeText`. A hidden
   occurrence prints one marker at its first byte that prints, and no marker
   when none of its bytes prints. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
@@ -842,8 +847,8 @@ changed.
   each piece that it cuts stays in place as a part that does not print, so
   the redactor still matches a secret that holds tag text. `untagged`
   applies it to a library text that prints as input, and
-  `without_leading_tag` drops only the tag at the start of a producer's
-  text, so each value keeps its bytes.
+  `without_leading_tag` leaves out only the tag at the start of a producer's
+  text, as a part that does not print, so each value keeps its bytes.
 - [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
   tags. Each line keeps the tag text that it holds as text that does not

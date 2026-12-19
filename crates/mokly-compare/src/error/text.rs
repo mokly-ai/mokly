@@ -4,7 +4,6 @@
 //! parts. `Display` writes the same text, so each sentence has one copy.
 
 use std::fmt;
-use std::path::Path;
 
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
@@ -28,9 +27,10 @@ const INSTALL: Fixed = fixed!("[mokly-compare/install] ");
 impl Error {
     /// The text of the error, as `Display` writes it: the crate tag and
     /// Mokly's words are fixed. Each path, commit, limit, and exit status is
-    /// input, a quoted path with its quotes. The text of Git and of an output
-    /// sink is input too. A nested comparison, catalogue, graph, or internal
-    /// error keeps its own parts.
+    /// input. A quoted path prints in Rust's `Debug` form between fixed
+    /// quotes, as [`MessageText::debug_path`] adds a native path. The text of
+    /// Git and of an output sink is input too. A nested comparison,
+    /// catalogue, graph, or internal error keeps its own parts.
     pub fn text(&self) -> MessageText {
         match self {
             Self::Limit { path, source } => MessageText::from(fixed!("[mokly-compare/limit] "))
@@ -70,10 +70,9 @@ impl Error {
                 .fixed(fixed!("cache exceeds its "))
                 .input(limit)
                 .fixed(fixed!("-byte bound")),
-            Self::UnsafeCache { path } => quoted_path(
-                MessageText::from(CACHE).fixed(fixed!("unsafe cache path ")),
-                path,
-            ),
+            Self::UnsafeCache { path } => MessageText::from(CACHE)
+                .fixed(fixed!("unsafe cache path "))
+                .debug_path(path),
             Self::InstallFailed { status } => MessageText::from(INSTALL)
                 .fixed(fixed!("package manager exited with status "))
                 .input(format!("{status:?}")),
@@ -96,21 +95,6 @@ impl Error {
                 MessageText::from(fixed!("[mokly-compare/internal] ")).append(source.text())
             }
         }
-    }
-}
-
-/// Add a path in Rust's `Debug` form, between quotes. The path stays raw for a
-/// reader that hides secrets when the `Debug` text of the path is the `Debug`
-/// text of its UTF-8 text, as for each valid UTF-8 path on Unix. Each other
-/// path keeps its `Debug` text as input, so its bytes stay the same.
-fn quoted_path(text: MessageText, path: &Path) -> MessageText {
-    let debug = format!("{path:?}");
-    match path.to_str() {
-        Some(value) if debug == format!("{value:?}") => text
-            .fixed(fixed!("\""))
-            .escaped_input(value, Escape::Debug)
-            .fixed(fixed!("\"")),
-        _ => text.input(debug),
     }
 }
 

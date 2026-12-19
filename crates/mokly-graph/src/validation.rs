@@ -64,7 +64,7 @@ fn destination(
 }
 
 /// A logical fragment that no view of the destination holds: the routes and
-/// the Debug-quoted fragment are input.
+/// the fragment are input, and the quotes around the fragment are fixed.
 fn missing(source: &str, target: &str, fragment: &str) -> GraphError {
     invalid(
         source,

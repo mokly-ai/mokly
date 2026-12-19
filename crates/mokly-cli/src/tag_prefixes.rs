@@ -4,9 +4,9 @@
 //!
 //! The rule finds each `[mokly-` and removes it through the first `] ` after
 //! it. When no `] ` follows, it keeps the rest of the text. A line that printed
-//! a producer's sentence without the rule drops only the crate tag at the
+//! a producer's sentence without the rule leaves out only the crate tag at the
 //! start of the producer's text, so each value keeps its bytes. The text that
-//! the rule removes stays in place as text that does not print, so the
+//! a line leaves out stays in place as text that does not print, so the
 //! redactor still matches a secret that spans it.
 
 use std::ops::Range;
@@ -128,17 +128,18 @@ fn is_kept(kept: &[Range<usize>], position: usize) -> bool {
     kept.get(index).is_some_and(|range| range.start <= position)
 }
 
-/// The text without its first part when that part is one whole crate tag,
-/// such as `[mokly-catalogue/config-missing] `. Each other part keeps its kind
-/// and its bytes, so a value that holds a tag prints unchanged.
+/// The text with its first part left out when that part is one whole crate
+/// tag, such as `[mokly-catalogue/config-missing] `. The tag stays in place as
+/// a fixed part that does not print, so the redactor still matches a secret
+/// that starts in it. Each other part keeps its kind and its bytes, so a value
+/// that holds a tag prints unchanged.
 pub(crate) fn without_leading_tag(text: &MessageText) -> MessageText {
-    let parts = match text.parts() {
-        [MessagePart::Fixed(tag), rest @ ..] if whole_tag(tag.as_str()) => rest,
-        parts => parts,
-    };
     let mut result = MessageText::new();
-    for part in parts {
+    for (index, part) in text.parts().iter().enumerate() {
         match part {
+            MessagePart::Fixed(tag) if index == 0 && whole_tag(tag.as_str()) => {
+                result.push_left_out(part.clone());
+            }
             MessagePart::Fixed(words) => result.push_fixed(*words),
             MessagePart::Input(value) => result.push_input(value),
             MessagePart::Escaped(input) => {

@@ -7,8 +7,9 @@ use std::sync::RwLock;
 use mokly_publish::redaction::SecretMatcher;
 use url::Url;
 
-use super::message::{Message, Part};
+use super::message::Message;
 use super::safe_text::SafeText;
+use super::searched::{Span, searched_texts, spans};
 
 /// The text that replaces each hidden range.
 const MARKER: &str = "[redacted]";
@@ -29,12 +30,6 @@ impl Clone for Redactor {
             secrets: RwLock::new(secrets.clone()),
         }
     }
-}
-
-/// One part of a message and its byte range in the joined text.
-struct Span<'a> {
-    part: &'a Part,
-    range: Range<usize>,
 }
 
 impl Redactor {
@@ -95,63 +90,45 @@ impl Redactor {
     }
 
     /// Hide each literal or percent-encoded secret that reaches into an input
-    /// part, and escape the control characters of input. One pass over the
-    /// joined text finds every occurrence of every secret, so fixed and
-    /// computed text stay unchanged and a marker is never matched again. The
-    /// joined text holds the text that does not print too, so a secret that
-    /// spans it still matches.
+    /// part, and escape the control characters of input. The redactor
+    /// searches three texts of the message, and hides each occurrence of each
+    /// secret in any of them:
+    ///
+    /// - the held text: the text of every part, the text that does not print
+    ///   included, so a secret that spans that text matches.
+    /// - the kept text: the text of the parts that print, so a secret that the
+    ///   text that does not print splits matches.
+    /// - the printed text: the kept text with each escaped value in its
+    ///   escaped form, so a secret that matches the printed form matches.
+    ///
+    /// Each occurrence hides the bytes of the held text that it shows, so
+    /// fixed and computed text stay unchanged unless a secret also reaches
+    /// into input, and a marker is never matched again.
     pub fn redact(&self, message: &Message) -> SafeText {
         let spans = spans(message);
-        let text: String = message.parts().iter().map(Part::text).collect();
-        let hidden = self.hidden(&text, &spans);
-        SafeText::redacted(write(&spans, &hidden, text.len()))
+        let hidden = self.hidden(&spans);
+        let capacity = spans.last().map_or(0, |span| span.range.end);
+        SafeText::redacted(write(&spans, &hidden, capacity))
     }
 
-    /// Return the sorted byte ranges to hide: each occurrence of each secret
-    /// that overlaps an input part with text, with overlapping occurrences
-    /// merged into one range.
-    fn hidden(&self, text: &str, spans: &[Span<'_>]) -> Vec<Range<usize>> {
-        let inputs: Vec<&Range<usize>> = spans
-            .iter()
-            .filter(|span| span.part.is_input() && !span.range.is_empty())
-            .map(|span| &span.range)
-            .collect();
-        let mut found: Vec<Range<usize>> = self
+    /// Return the sorted byte ranges of the held text to hide: each
+    /// occurrence of each secret in a searched text that overlaps input, with
+    /// overlapping occurrences merged into one range.
+    fn hidden(&self, spans: &[Span<'_>]) -> Vec<Range<usize>> {
+        let secrets = self
             .secrets
             .read()
-            .unwrap_or_else(|error| error.into_inner())
+            .unwrap_or_else(|error| error.into_inner());
+        if secrets.is_empty() {
+            return Vec::new();
+        }
+        let mut found: Vec<Range<usize>> = searched_texts(spans)
             .iter()
-            .flat_map(|secret| secret.occurrences(text))
-            .filter(|occurrence| reaches_input(&inputs, occurrence))
+            .flat_map(|text| secrets.iter().flat_map(|secret| text.found(secret)))
             .collect();
         found.sort_unstable_by_key(|range| (range.start, range.end));
         merge(found)
     }
-}
-
-/// Return true when the occurrence overlaps an input range. The input ranges
-/// are in order, apart, and not empty, so only the first range that ends
-/// after the occurrence starts can overlap it. A binary search finds that
-/// range, so a message with many input parts costs a few checks for each
-/// occurrence.
-fn reaches_input(inputs: &[&Range<usize>], occurrence: &Range<usize>) -> bool {
-    let first = inputs.partition_point(|input| input.end <= occurrence.start);
-    inputs
-        .get(first)
-        .is_some_and(|input| input.start < occurrence.end)
-}
-
-/// Return each part of the message with its byte range in the joined text.
-fn spans(message: &Message) -> Vec<Span<'_>> {
-    message
-        .parts()
-        .iter()
-        .scan(0, |start, part| {
-            let range = *start..*start + part.text().len();
-            *start = range.end;
-            Some(Span { part, range })
-        })
-        .collect()
 }
 
 /// Merge the sorted ranges that overlap. Ranges that only touch stay apart,

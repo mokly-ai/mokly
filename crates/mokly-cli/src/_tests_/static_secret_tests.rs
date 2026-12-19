@@ -1,6 +1,7 @@
 //! A short secret hides only the values of a static failure, so Mokly's words
 //! print unchanged, and each path keeps its bytes. A secret matches each value
-//! before the value prints escaped, and before the line leaves out tag text.
+//! before the value prints escaped, and before the line leaves out tag text,
+//! the leading crate tag included.
 
 use std::path::PathBuf;
 
@@ -155,5 +156,27 @@ fn static_output_lines_keep_each_path_escaped_with_its_tag() {
             secret_lines(source),
             format!("[mokly/export-invalid] {expected}\n")
         );
+    }
+}
+
+#[test]
+fn a_secret_across_the_leading_tag_is_hidden_where_it_reaches_the_path() {
+    let cases = [
+        (
+            "a secret that starts in the tag",
+            "static] Unsafe output directory: /sr",
+            "[mokly/export-invalid] [redacted]v/site.\n",
+        ),
+        (
+            "a secret that the tag splits",
+            "invalid] Unsafe output directory: /sr",
+            "[mokly/export-[redacted]v/site.\n",
+        ),
+    ];
+    for (case, secret, expected) in cases {
+        let source = Error::Destination {
+            path: "/srv/site".into(),
+        };
+        assert_eq!(lines_with_secret(source, secret), expected, "{case}");
     }
 }

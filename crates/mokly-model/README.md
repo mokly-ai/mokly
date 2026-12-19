@@ -237,10 +237,12 @@ escaped input part: an `escaped_input::EscapedInput` holds the raw value and
 its `Escape` form. A reader that hides secrets matches the raw value, and
 `MessageText::joined` prints the escaped form. Each form reproduces the bytes
 of an earlier escape, such as the body of a JSON string, a Rust `Debug`
-string, or an attribute value on one line. A part that does not print,
-`MessagePart::LeftOut`, holds text that a reader matches but that `joined`
-leaves out, such as white space that an attribute value joins, or the
-implementation tag that the CLI cuts.
+string, or an attribute value on one line. `MessageText::debug_path` adds a
+native path in the `Debug` form: each run that is valid Unicode as an escaped
+value, and each other unit as input in the text of the standard library. A
+part that does not print, `MessagePart::LeftOut`, holds text that a reader
+matches but that `joined` leaves out, such as white space that an attribute
+value joins, or the implementation tag that the CLI cuts.
 
 `host_origin::HostOrigin` holds one valid host origin, under the rules of
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
@@ -491,6 +493,10 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/message_text.rs`](./src/message_text.rs) defines `MessageText`, the
   text of a diagnostic or an error as fixed words of Mokly's source code and
   input values, which compares and sorts by its joined text.
+- [`src/debug_path.rs`](./src/debug_path.rs) defines
+  `MessageText::debug_path`, which adds a native path in Rust's `Debug` form
+  between fixed quotes, and keeps the whole `Debug` text as input when its
+  parts would not give the same bytes.
 - [`src/escaped_input.rs`](./src/escaped_input.rs) defines `EscapedInput`, an
   input value that keeps its raw text and prints escaped, and `Escape`, its
   forms: control characters, quotes and control characters, the body of a
