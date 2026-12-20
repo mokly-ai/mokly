@@ -5,7 +5,7 @@ use mokly_publish::redaction::Secret;
 use mokly_server::host_origin::HostHeaders;
 
 pub use crate::login_options::{Login, Logout};
-pub use crate::skill_options::{Agent, Skill, SkillInstall};
+pub use crate::skills_options::{Agent, Skills, SkillsInstall};
 use crate::version::VERSION;
 
 mod values;
@@ -193,13 +193,13 @@ pub enum Verb {
     /// Sign the CLI out of a receiver.
     #[command(defer(standalone_help))]
     Logout(Logout),
-    /// Manage the Mokly skill for coding agents.
+    /// Manage the Mokly skills for coding agents.
     #[command(
         subcommand,
-        about = "Manage the Mokly skill for coding agents",
+        about = "Manage the Mokly skills for coding agents",
         defer(standalone_help)
     )]
-    Skill(Skill),
+    Skills(Skills),
     #[command(hide = true, about = "Link this checkout to a host")]
     /// Link this checkout to a host.
     Connect(Connect),
@@ -221,7 +221,7 @@ impl Verb {
             Self::Publish(_) => "publish",
             Self::Login(_) => "login",
             Self::Logout(_) => "logout",
-            Self::Skill(_) => "skill",
+            Self::Skills(_) => "skills",
             Self::Connect(_) => "connect",
             #[cfg(unix)]
             Self::Mcp(_) => "mcp",
@@ -236,7 +236,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Skill(_)) | None => {
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Skills(_)) | None => {
                 &self.common
             }
             #[cfg(unix)]
@@ -250,7 +250,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Skill(_)) | None => {
+            Some(Verb::Connect(_) | Verb::Login(_) | Verb::Logout(_) | Verb::Skills(_)) | None => {
                 &mut self.common
             }
             #[cfg(unix)]
@@ -284,8 +284,8 @@ pub(crate) fn standalone_help(command: Command) -> Command {
 mod grammar_tests;
 
 #[cfg(test)]
-#[path = "_tests_/skill_grammar_tests.rs"]
-mod skill_grammar_tests;
+#[path = "_tests_/skills_grammar_tests.rs"]
+mod skills_grammar_tests;
 
 #[cfg(test)]
 #[path = "_tests_/connect_grammar_tests.rs"]

@@ -51,7 +51,7 @@ const EXPECTED = [
   "cli/export",
   "cli/login",
   "cli/logout",
-  "cli/skill-install",
+  "cli/skills-install",
   "cli/publish",
   "cli/options-and-exit-status",
 ] as const;

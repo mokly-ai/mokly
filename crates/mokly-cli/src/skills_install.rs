@@ -1,4 +1,4 @@
-//! Install the embedded Mokly skill into one agent's skill folder.
+//! Install one embedded Mokly skill into one agent's skill folder.
 
 use std::fs;
 use std::io::{self, ErrorKind, Write};
@@ -7,13 +7,12 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use mokly_catalogue::front_matter_name;
+use mokly_cli::embedded_skills::EmbeddedSkill;
 use mokly_cli::fixed;
 use mokly_cli::grammar::Agent;
 use mokly_cli::redaction::Fixed;
 use tempfile::NamedTempFile;
 use thiserror::Error;
-
-const SKILL: &str = include_str!("../../../skills/mokly/SKILL.md");
 
 /// An agent's name and its skill path relative to the install root.
 pub(super) struct Target {
@@ -21,8 +20,8 @@ pub(super) struct Target {
     pub(super) agent: Agent,
     /// Name to print in the install result.
     pub(super) name: Fixed,
-    /// Path under the install root with slash separators on every platform.
-    pub(super) path: Fixed,
+    /// Skills folder under the install root.
+    pub(super) folder: Fixed,
 }
 
 /// Installation targets in the order in which the command handles them.
@@ -30,12 +29,12 @@ pub(super) const TARGETS: [Target; 2] = [
     Target {
         agent: Agent::Claude,
         name: fixed!("Claude Code"),
-        path: fixed!(".claude/skills/mokly/SKILL.md"),
+        folder: fixed!(".claude/skills"),
     },
     Target {
         agent: Agent::Codex,
         name: fixed!("Codex"),
-        path: fixed!(".agents/skills/mokly/SKILL.md"),
+        folder: fixed!(".agents/skills"),
     },
 ];
 
@@ -140,10 +139,10 @@ pub(super) enum Outcome {
 #[derive(Debug, Error)]
 pub(super) enum InstallError {
     /// The existing entry needs `--force` before a replacement.
-    #[error("[mokly-cli/skill-install] the file holds another skill")]
+    #[error("[mokly-cli/skills-install] the file holds another skill")]
     OtherSkill,
     /// The command could not inspect or write the target path.
-    #[error("[mokly-cli/skill-install] could not install the skill: {source}")]
+    #[error("[mokly-cli/skills-install] could not install the skill: {source}")]
     Write { source: io::Error },
 }
 
@@ -159,6 +158,7 @@ pub(super) fn project_root<'a>(current: &'a Path, files: &dyn Files) -> &'a Path
 pub(super) fn install(
     files: &dyn Files,
     path: &Path,
+    skill: &EmbeddedSkill,
     force: bool,
 ) -> Result<Outcome, InstallError> {
     let existing = match files.inspect_skill(path) {
@@ -169,7 +169,7 @@ pub(super) fn install(
         None => WriteMode::Create,
         Some(existing) => {
             let bytes = existing.bytes.as_deref();
-            if bytes == Some(SKILL.as_bytes()) {
+            if bytes == Some(skill.bytes()) {
                 return Ok(Outcome::Current);
             }
             if !force
@@ -177,14 +177,14 @@ pub(super) fn install(
                     .and_then(|bytes| str::from_utf8(bytes).ok())
                     .and_then(front_matter_name)
                     .as_deref()
-                    != Some("mokly")
+                    != Some(skill.name())
             {
                 return Err(InstallError::OtherSkill);
             }
             WriteMode::Replace(existing.permissions)
         }
     };
-    match files.write_skill(path, SKILL.as_bytes(), mode) {
+    match files.write_skill(path, skill.bytes(), mode) {
         Ok(()) => Ok(Outcome::Installed),
         Err(source) => Err(InstallError::Write { source }),
     }

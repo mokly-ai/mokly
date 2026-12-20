@@ -1,57 +1,48 @@
-# Mokly Skill Installation
+# Mokly Skills Installation
 
-`mokly skill install` adds the Mokly agent skill to the skill folders of
-Claude Code and Codex. The skill is one `SKILL.md` file in the
-[Agent Skills format](https://agentskills.io/specification). It tells a
-coding agent how to author and check Mokly mockups, and where the installed
-package keeps the guides.
-[Terminal help](./mokly-terminal-help.md#mokly-skill-install) gives the exact
+`mokly skills install` adds the Mokly skills to the skill folders of
+Claude Code and Codex. The skills use the
+[Agent Skills format](https://agentskills.io/specification).
+[Terminal help](./mokly-terminal-help.md#mokly-skills-install) gives the exact
 help of the command, and [terminal errors](./mokly-terminal-errors.md#rich-errors)
 give the headline and the hint of its error.
 
-## The Skill
+## The Skills
 
-The skill is `skills/mokly/SKILL.md` of the `mokly-ai/mokly` repository. Its
-frontmatter `name` is `mokly`. The `mokly` binary holds the bytes of that file
-from its own release, and the command writes exactly those bytes.
+Each `skills/{name}/SKILL.md` in the repository at build time is one embedded
+skill. The folder name equals the top-level front matter `name`. The command
+writes the exact bytes of the file from the release of the binary.
 
-The skill is version-neutral. It names no release, and it reads the guides of
-the installed package at `node_modules/@mokly/mokly/docs/guides/`. Without
-that folder, it reads the guides of the `main` branch on GitHub. The skill is
-one file, so the binary holds all of it.
-
-Decision: one `mokly` skill in this repository, which skills.sh lists, and the
-same file in the binary, which the command copies offline. Rejected:
-instructions to run `npx skills add` only, because they need a third-party
-command and install the file of `main`, not of the installed release.
-Rejected: a command that runs `npx skills add`, because it needs the network,
-sends telemetry, and clones the repository. Rejected: a plugin marketplace of
-each agent, because it installs for the user only and needs two manifest
-formats.
+Decision: skills.sh lists the skills in this repository, and the binary
+embeds every skill for offline installation. Rejected: skills.sh only or
+`npx skills sync`, because they need a separate tool and use the current
+repository content. Rejected: a separate repository or an online catalogue,
+because the skills ship with the Mokly release that uses them.
 
 The npm package does not ship the `skills/` folder.
 
 ## Command
 
 ```text
-mokly skill install [--global] [--agent <AGENT>] [--force]
+mokly skills install [--global] [--agent <AGENT>] [--skill <SKILL>] [--force]
 ```
 
 | Option            | Meaning                                                  |
 | ----------------- | -------------------------------------------------------- |
 | `--global`        | Install in the home folder instead of the repository     |
 | `--agent <AGENT>` | Install for one agent: `claude` or `codex`; default both |
+| `--skill <SKILL>` | Install one skill by name; default all                   |
 | `--force`         | Replace a `SKILL.md` that holds another skill            |
 
-A repeated option fails with `cli-invalid`, as for every command. The command
-reads no `mokly.config.json` and uses no network. It runs on Linux, macOS,
-and Windows.
+The command installs every embedded skill by default. `--skill` selects one
+embedded skill by its name. An unknown name fails with `cli-invalid` and lists
+the available names. A repeated option fails with `cli-invalid`, as for every
+command. The command reads no `mokly.config.json` and uses no network. It runs
+on Linux, macOS, and Windows.
 
-Decision: the command is `mokly skill install`, chosen by the user.
-Rejected: `mokly agents install`, because it suggests setting up the agents.
-Rejected: `mokly skill`, because it names the group without an action.
-Rejected: `mokly skill add`, because `add` could mean creating a new skill.
-Rejected: `mokly init`, because it suggests initializing the project.
+Decision: the command is `mokly skills install`, chosen by the user, because
+Mokly ships several skills.
+Rejected: `mokly skill install` and `mokly agents install` (earlier names), and `mokly init`.
 
 ## Scope
 
@@ -65,22 +56,29 @@ cannot find the home folder, it writes no file and fails.
 
 ## Targets
 
-The command handles the targets in this order:
+The command handles the selected skills in name order. For each skill, it
+handles the selected agents in the order shown below. `--agent` selects one
+agent for each skill. The command creates the missing folders of each target.
 
-| Target      | `--agent` | Path under the root             |
-| ----------- | --------- | ------------------------------- |
-| Claude Code | `claude`  | `.claude/skills/mokly/SKILL.md` |
-| Codex       | `codex`   | `.agents/skills/mokly/SKILL.md` |
+| Target      | `--agent` | Path under the root              |
+| ----------- | --------- | -------------------------------- |
+| Claude Code | `claude`  | `.claude/skills/{name}/SKILL.md` |
+| Codex       | `codex`   | `.agents/skills/{name}/SKILL.md` |
 
-`--agent` limits the run to one target. The command creates the missing
-folders of a target.
+The command follows symbolic links on the way to each target. A linked folder
+receives the file at the link target.
+
+Decision: the command follows links. Rejected: confining the writes to the
+install root, because the file name and the text are fixed, a file of another
+skill stays without `--force`, and users link skill folders on purpose.
 
 Each target has one outcome:
 
-- `SKILL.md` holds the same bytes as the skill of the binary: the target is
+- `SKILL.md` holds the same bytes as the embedded skill: the target is
   current, and the command writes nothing.
 - No `SKILL.md`: the command writes it.
-- A `SKILL.md` whose top-level YAML `name` is `mokly`: the command replaces it.
+- The top-level YAML `name` of `SKILL.md` equals the selected skill's name:
+  the command replaces it.
 - A folder at the `SKILL.md` path fails with a write error, also with `--force`.
 - Any other `SKILL.md` file stays, and the target fails. With `--force`, the
   command replaces it.
@@ -101,9 +99,9 @@ copy, because a Windows user can need extra rights to make one, and a
 committed link breaks in each other checkout.
 
 Decision: a `SKILL.md` of another skill stays unless `--force` is given,
-because the user or another tool wrote it. A `SKILL.md` of an earlier Mokly
-skill is replaced without `--force`, so that the command also updates the
-skill after an upgrade.
+because the user or another tool wrote it. A file with the same skill name
+is replaced without `--force`, so that the command also updates the skill
+after an upgrade.
 
 ## Output
 
@@ -112,8 +110,8 @@ In project scope, the path is relative to the root. In global scope, the path
 starts with `~/`.
 
 ```text
-Installed the Mokly skill for Claude Code: .claude/skills/mokly/SKILL.md
-The Mokly skill for Codex is current: .agents/skills/mokly/SKILL.md
+Installed the {name} skill for {agent}: {path}
+The {name} skill for {agent} is current: {path}
 ```
 
 A write and a replacement both give the `Installed` line. A current target
@@ -122,7 +120,7 @@ gives the `is current` line.
 ## Errors
 
 Each failed target, and a missing home folder, writes one error with the code
-`skill-install-failed` to standard error, in the plain or the rich form of
+`skills-install-failed` to standard error, in the plain or the rich form of
 [terminal errors](./mokly-terminal-errors.md). Its detail is one of these:
 
 | Cause                                  | Detail                                                        |

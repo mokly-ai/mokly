@@ -25,6 +25,7 @@ const VALUE_OPTIONS: &[&str] = &[
     "--repository",
     "--upload-concurrency",
     "--agent",
+    "--skill",
 ];
 
 const BOOLEAN_OPTIONS: &[&str] = &[

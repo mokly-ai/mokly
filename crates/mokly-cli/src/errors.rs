@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use clap::Error;
+use clap::error::{ContextKind, ContextValue, ErrorKind};
 use thiserror::Error;
 
 use crate::command_suggestion::CommandText;
@@ -227,11 +228,20 @@ impl Failure {
 }
 
 fn syntax_detail(source: &Error) -> String {
-    source
+    let mut detail = source
         .to_string()
         .lines()
         .next()
         .unwrap_or("invalid command")
         .trim_start_matches("error: ")
-        .to_owned()
+        .to_owned();
+    if source.kind() == ErrorKind::InvalidValue
+        && matches!(source.get(ContextKind::InvalidArg), Some(ContextValue::String(arg)) if arg == "--skill <SKILL>")
+        && let Some(ContextValue::Strings(values)) = source.get(ContextKind::ValidValue)
+    {
+        detail.push_str(" [possible values: ");
+        detail.push_str(&values.join(", "));
+        detail.push(']');
+    }
+    detail
 }

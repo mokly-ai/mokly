@@ -8,11 +8,11 @@ use crate::redaction::Redactor;
 #[test]
 fn mistyped_commands_suggest_a_public_command_that_runs() {
     let cases: &[(&[&str], &str, &str)] = &[
-        (&["skil", "install"], "skil", "mokly skill install"),
-        (&["skill", "instal"], "instal", "mokly skill install"),
-        (&["skil", "instal"], "skil", "mokly skill install"),
-        (&["skil"], "skil", "mokly skill --help"),
-        (&["skill", "unrelated"], "unrelated", "mokly skill --help"),
+        (&["skils", "install"], "skils", "mokly skills install"),
+        (&["skills", "instal"], "instal", "mokly skills install"),
+        (&["skils", "instal"], "skils", "mokly skills install"),
+        (&["skils"], "skils", "mokly skills --help"),
+        (&["skills", "unrelated"], "unrelated", "mokly skills --help"),
         (&["bulid"], "bulid", "mokly build"),
     ];
     let redactor = Redactor::collect(&[], Some("install"));
@@ -30,19 +30,19 @@ fn mistyped_commands_suggest_a_public_command_that_runs() {
 
 #[test]
 fn a_bare_group_names_the_required_subcommand() {
-    let failure = parse_failure(&["skill"]);
+    let failure = parse_failure(&["skills"]);
     let redactor = Redactor::collect(&[], Some("install"));
     assert_eq!(
         style(Mode::Rich).failure(&failure, &redactor),
         concat!(
             "✖ The command could not be understood.  [mokly/cli-invalid]\n",
-            "  mokly skill needs a command: install.\n",
-            "  Run `mokly skill install`.\n",
+            "  mokly skills needs a command: install.\n",
+            "  Run `mokly skills install`.\n",
         )
     );
     assert_eq!(
         style(Mode::Plain).failure(&failure, &redactor),
-        "[mokly/cli-invalid] mokly skill needs a command: install.\n"
+        "[mokly/cli-invalid] mokly skills needs a command: install.\n"
     );
 }
 

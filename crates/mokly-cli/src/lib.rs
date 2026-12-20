@@ -1,7 +1,6 @@
 //! Mokly command grammar and pure terminal presentation.
 
 #![warn(unreachable_pub)]
-mod skill_options;
 
 pub mod build;
 pub mod build_output;
@@ -15,6 +14,7 @@ pub mod computed_labels;
 pub mod computed_values;
 #[cfg(unix)]
 pub mod connect;
+pub mod embedded_skills;
 pub mod error_blocks;
 pub mod errors;
 pub mod grammar;
@@ -34,6 +34,7 @@ pub mod serve;
 pub mod serve_errors;
 pub mod serve_output;
 pub mod serve_settings;
+mod skills_options;
 pub mod version;
 pub mod warnings;
 

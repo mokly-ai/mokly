@@ -11,7 +11,7 @@ order: 9
 npx mokly build --config tools/mokly.config.json --no-changes
 ```
 
-Use `serve`, `build`, `publish`, `login`, `logout`, or `skill install`.
+Use `serve`, `build`, `publish`, `login`, `logout`, or `skills install`.
 With no command, Mokly starts watched Serve.
 Value options accept `--name=value`. Use that form when a value begins with a
 hyphen, such as `--token=-TOKEN` or `--config=-catalogue.config.json`.
@@ -43,9 +43,10 @@ Boolean options take no value. There are no silent positional arguments.
 | `--no-browser`                   | `login`                      | Print the sign-in address and read a pasted code.                            |
 | `--scope {scopes}`               | `login`                      | Add scopes to the defaults. Separate them with commas.                       |
 | `--status`                       | `login`                      | Show the account, receiver, scopes, and expiry of the login.                 |
-| `--global`                       | `skill install`              | Install in your home folder instead of this repository.                      |
-| `--agent {agent}`                | `skill install`              | Install for one agent: `claude` or `codex`.                                  |
-| `--force`                        | `skill install`              | Replace a `SKILL.md` that holds another skill.                               |
+| `--global`                       | `skills install`             | Install in your home folder instead of this repository.                      |
+| `--agent {agent}`                | `skills install`             | Install for one agent: `claude` or `codex`.                                  |
+| `--skill {skill}`                | `skills install`             | Install one skill by name.                                                   |
+| `--force`                        | `skills install`             | Replace a `SKILL.md` that holds another skill.                               |
 | `--help`, `-h`                   | all                          | Show command help.                                                           |
 | `--version`, `-v`                | all                          | Print the installed version.                                                 |
 
@@ -87,7 +88,7 @@ an explanation and recovery action.
 | `git-failed`                       | Git identity or comparison history could not be read.  |
 | `git-uncommitted`                  | Publish found uncommitted changes.                     |
 | `login-failed`                     | Sign-in or an operation on the saved login failed.     |
-| `skill-install-failed`             | Mokly could not install the skill for an agent.        |
+| `skills-install-failed`            | Mokly could not install the skill for an agent.        |
 | `publish-target-invalid`           | The lookup could not identify a project to publish to. |
 | `review-invalid`                   | Comparison creation failed.                            |
 | `server-failed`                    | The server or matching viewer package is unavailable.  |

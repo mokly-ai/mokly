@@ -110,6 +110,8 @@ repository.
 
 Do not run `mokly publish` unless the user asks. It uploads the catalogue.
 
+For design work, also use the design skills when they are installed: `mokly-screen-states` for the states of a screen, `mokly-user-flows` for a flow of screens, `mokly-design-review` before you say that a mockup is done, and `mokly-design-first` when the user asks to design before the code.
+
 ## Guides
 
 The installed package holds the guides of its own version at

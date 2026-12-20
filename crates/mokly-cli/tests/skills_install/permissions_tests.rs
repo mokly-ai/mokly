@@ -13,7 +13,7 @@ fn fresh_skills_follow_the_umask_and_replacements_keep_the_mode() {
         Command::new("/bin/sh")
             .args(["-c", "umask 022\nexec \"$@\"", "mokly"])
             .arg(env!("CARGO_BIN_EXE_mokly"))
-            .args(["skill", "install", "--agent", "claude"])
+            .args(["skills", "install", "--agent", "claude", "--skill", "mokly"])
             .current_dir(temp.path())
             .env_clear()
             .env("MOKLY_OUTPUT", "plain")

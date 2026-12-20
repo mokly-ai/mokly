@@ -5,7 +5,7 @@ Status: Serve does not show the issues of a base catalogue that fails validation
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, `publish`, `connect`, `login`, `logout`, and
-`skill install`. The [connect output contract](./mokly-connect-output.md)
+`skills install`. The [connect output contract](./mokly-connect-output.md)
 gives the stdout lines and the warnings of `connect`.
 
 ## Plain Compatibility
@@ -165,7 +165,7 @@ repeat the same sentence.
 | `publish-target-invalid`       | No single project to publish to was found.    | Pass `--project`, or a full Plan URL in `--endpoint`.    |
 | `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
 | `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
-| `skill-install-failed`         | The Mokly skill could not be installed.       | Check the reported cause and retry.                      |
+| `skills-install-failed`        | The Mokly skill could not be installed.       | Check the reported cause and retry.                      |
 | `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
 | `upload-invalid-bundle`        | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
 | `upload-too-large`             | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
@@ -175,8 +175,8 @@ repeat the same sentence.
 When the upload uses a stored login, `upload-unauthorized` gives the hint
 `Run mokly login and check repository access.`
 
-The [agent skill target rules](./mokly-skill-install.md#targets) define when
-`skill install` can replace a skill and when a destination fails.
+The [agent skill target rules](./mokly-skills-install.md#targets) define when
+`skills install` can replace a skill and when a destination fails.
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
@@ -227,7 +227,7 @@ option in the headline.
 
 A group that requires a command gives `cli-invalid` when run bare. Its
 detail names the group and the available commands, as in
-`mokly skill needs a command: install.` The rich hint names the command
+`mokly skills needs a command: install.` The rich hint names the command
 when there is one public choice, or the group with `--help` otherwise.
 
 Private publication-directory allocation failures use `export-invalid`. The

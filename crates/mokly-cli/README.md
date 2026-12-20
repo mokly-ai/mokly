@@ -6,7 +6,7 @@ wires the other core crates into the `serve`, `build`, `publish`, `login`, and
 `logout` commands.
 It also holds the hidden `connect` command, which links a checkout to a host,
 and the hidden `mcp` command, which serves the Mokly MCP tools.
-The `skill install` command copies the embedded Mokly skill into the skill
+The `skills install` command copies the embedded Mokly skills into the skill
 folders of Claude Code and Codex.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
@@ -566,7 +566,7 @@ requirements.
 cargo run -p mokly-cli --bin mokly -- --help
 cargo run -p mokly-cli --bin mokly -- --version
 cargo run -p mokly-cli --bin mokly -- build --help
-cargo run -p mokly-cli --bin mokly -- skill install --help
+cargo run -p mokly-cli --bin mokly -- skills install --help
 ```
 
 The [CLI guides](../../docs/guides/cli/serve.md) show each command in use.
@@ -611,14 +611,16 @@ changed.
   token. `Serve.host_origin` holds the `HostHeaders` of `mokly-server` that
   the grammar builds from the `HostOrigin` of `mokly-model` for
   `--host-origin`.
-- [`src/skill_options.rs`](./src/skill_options.rs) defines the `skill`
-  command group and the options of `skill install`.
+- [`src/skills_options.rs`](./src/skills_options.rs) defines the `skills`
+  command group and the options of `skills install`.
+- [`build.rs`](./build.rs) finds each `SKILL.md` under `skills/` and emits
+  the sorted list that [`src/embedded_skills.rs`](./src/embedded_skills.rs) embeds.
 - [`src/command_suggestion.rs`](./src/command_suggestion.rs) selects recovery
   commands from the public clap definitions.
-- [`src/entry_skill.rs`](./src/entry_skill.rs) selects the install scope
-  and reports each agent's result. [`src/skill_install.rs`](./src/skill_install.rs)
-  finds the repository root, checks the existing skill, and installs the
-  embedded file.
+- [`src/entry_skills.rs`](./src/entry_skills.rs) selects the scope, skills, and
+  agents, then reports each target's result.
+  [`src/skills_install.rs`](./src/skills_install.rs) finds the repository root,
+  checks the existing skill, and installs the embedded file.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
   records the input digests, and captures the head for head-only builds.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
@@ -1184,7 +1186,7 @@ changed.
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries)
   and the [render store](../../docs/protocol/mokly-render-store.md).
 - [Terminal errors](../../docs/protocol/mokly-terminal-errors.md) and the
-  [agent skill installer](../../docs/protocol/mokly-skill-install.md).
+  [agent skills installer](../../docs/protocol/mokly-skills-install.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md),
   [watch runtime](../../docs/protocol/mokly-watch-runtime.md), and the
   [serve host origin](../../docs/protocol/mokly-serve-host.md).
