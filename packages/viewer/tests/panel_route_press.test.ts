@@ -62,7 +62,6 @@ function standalone(elements: ShellElements) {
     navigate: async (href) => {
       navigated.push(new URL(href).pathname);
     },
-    setState: () => undefined,
     state: () => state,
     transition: async () => undefined,
   });

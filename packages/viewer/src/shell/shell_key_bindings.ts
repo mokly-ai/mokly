@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useLayoutEffect } from "react";
+import type { RefObject } from "react";
+
+import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
+
+import { useShellRoot, type ShellElements } from "./root_context.js";
+import {
+  routeFrameKey,
+  routeShellKeyDown,
+  type FrameCanvasKey,
+  type ShellKeyActions,
+} from "./shell_keys.js";
+import { useLatestShellStore, type ShellStore } from "./store_context.js";
+
+/** Actions that the top bar, canvas, Changes tab and inspection owners supply. */
+export interface ShellKeyBindings extends Omit<ShellKeyActions, "escape"> {
+  escapeCanvas?(): void;
+  endHighlight?(target: EventTarget | null): boolean;
+  endPick?(): boolean;
+}
+
+/** Register an action for the lifetime of the shell component that owns it. */
+export function useShellKeyAction<Action extends keyof ShellKeyBindings>(
+  name: Action,
+  action: ShellKeyBindings[Action],
+): void {
+  const actions = useShellRoot()?.elements.keyActions;
+  useLayoutEffect(() => {
+    if (!actions || !action) return;
+    actions[name] = action;
+    return () => {
+      if (actions[name] === action) delete actions[name];
+    };
+  }, [action, actions, name]);
+}
+
+/** An overlay or inspection takes Escape before the canvas selection does. */
+function escapeShell(
+  elements: ShellElements | undefined,
+  target: EventTarget | null,
+  store?: ShellStore,
+): boolean {
+  const actions = elements?.keyActions;
+  if (actions?.endHighlight?.(target)) return true;
+  if (store) {
+    if (
+      target instanceof Node &&
+      elements?.root.current?.contains(target) &&
+      actions?.endPick?.()
+    )
+      return true;
+    if (store.state.tagPickerOpen) {
+      store.setTagPicker(false);
+      elements?.tagToggle.current?.focus();
+      return true;
+    }
+  }
+  actions?.escapeCanvas?.();
+  return false;
+}
+
+/** Bind a standalone document or give the embedded root its keydown handler. */
+export function useShellKeyDown(
+  root: RefObject<HTMLElement | null>,
+  store: ShellStore,
+): (event: KeyboardEvent) => void {
+  const elements = useShellRoot()?.elements;
+  const latest = useLatestShellStore(store);
+  const {
+    interactive,
+    context: { embedded },
+  } = store;
+  const keydown = useCallback(
+    (event: KeyboardEvent) => {
+      const current = latest.current;
+      if (!current.interactive) return;
+      routeShellKeyDown(event, {
+        ...elements?.keyActions,
+        escape: () => escapeShell(elements, event.target, current),
+      });
+    },
+    [elements, latest],
+  );
+
+  useEffect(() => {
+    const document = root.current?.ownerDocument;
+    if (!document || embedded || !interactive) return;
+    document.addEventListener("keydown", keydown);
+    return () => document.removeEventListener("keydown", keydown);
+  }, [embedded, interactive, keydown, root]);
+  return keydown;
+}
+
+/** Frames already handled their keydown and keep their own canvas handle. */
+export function routeCanvasFrameKey(
+  key: FrameCanvasKey,
+  elements: ShellElements | undefined,
+  target: HTMLElement | null,
+  handle: CanvasStageHandle | null | undefined,
+): void {
+  const actions = elements?.keyActions;
+  routeFrameKey(key, {
+    ...actions,
+    escape: () => escapeShell(elements, target),
+    zoom: (command) => {
+      if (!handle) return false;
+      handle.run(command);
+      return true;
+    },
+  });
+}

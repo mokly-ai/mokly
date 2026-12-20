@@ -22,7 +22,11 @@ import {
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
 import { useShellRoot } from "../src/shell/root_context.js";
-import { useSearchKeys } from "../src/shell/search_keys.js";
+import {
+  useShellKeyAction,
+  useShellKeyDown,
+} from "../src/shell/shell_key_bindings.js";
+import { useShellStore } from "../src/shell/store_context.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
@@ -47,9 +51,10 @@ export function Root({
   children: ReactNode;
   plan: CanvasFramePlan;
 }) {
-  const root = useShellRoot();
+  const root = useShellRoot()!;
+  const keydown = useShellKeyDown(root.elements.root, useShellStore());
   return (
-    <div ref={root?.ref}>
+    <div onKeyDown={(event) => keydown(event.nativeEvent)} ref={root.ref}>
       <CanvasLiveFrame
         hasDarkFragments={false}
         plan={plan}
@@ -100,7 +105,12 @@ export function Selection({
 
 /** The top bar's search keys, for a bar that the test gives. */
 export function SearchKeys({ bar }: { bar: RefObject<TopBarHandle | null> }) {
-  useSearchKeys(bar);
+  useShellKeyAction("search", () => {
+    const handle = bar.current;
+    if (!handle) return false;
+    handle.focusSearch();
+    return true;
+  });
   return null;
 }
 

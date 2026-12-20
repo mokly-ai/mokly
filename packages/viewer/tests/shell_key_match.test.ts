@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+
+import type { CanvasCommand } from "@mokly/ui/canvas-stage";
+
+import { inTextField, matchesShellKey } from "../src/shell/shell_key_match.js";
+import {
+  routeShellKeyDown,
+  type ShellKeyDown,
+} from "../src/shell/shell_keys.js";
+
+import { unregisterDom } from "./dom_teardown.js";
+import { keyEvent as key, keyTarget as field } from "./shell_key_fixture.js";
+
+before(() => GlobalRegistrator.register());
+after(unregisterDom);
+
+function canvasKeyCommand(event: ShellKeyDown): CanvasCommand | undefined {
+  let zoom: CanvasCommand | undefined;
+  routeShellKeyDown(event, {
+    zoom: (command) => {
+      zoom = command;
+      return true;
+    },
+  });
+  return zoom;
+}
+
+test("+ and = zoom in, - zooms out, Shift+0 shows 100% and Shift+1 fits", () => {
+  const cases: readonly [Partial<ShellKeyDown>, string | undefined][] = [
+    [{ key: "+", code: "Equal", shiftKey: true }, "zoom-in"],
+    [{ key: "=", code: "Equal" }, "zoom-in"],
+    [{ key: "+", code: "NumpadAdd" }, "zoom-in"],
+    [{ key: "-", code: "Minus" }, "zoom-out"],
+    [{ key: ")", code: "Digit0", shiftKey: true }, "actual-size"],
+    [{ key: "!", code: "Digit1", shiftKey: true }, "fit"],
+    // A layout whose Shift+0 types "=" still shows 100%.
+    [{ key: "=", code: "Digit0", shiftKey: true }, "actual-size"],
+    [{ key: "0", code: "Digit0" }, undefined],
+    [{ key: "1", code: "Digit1" }, undefined],
+    [{ key: "_", code: "Minus", shiftKey: true }, undefined],
+    [{ key: "f", code: "KeyF" }, undefined],
+  ];
+  for (const [fields, command] of cases)
+    assert.equal(
+      canvasKeyCommand(key(fields)),
+      command,
+      JSON.stringify(fields),
+    );
+});
+
+test("zoom does nothing with ⌘, Ctrl or Alt, during composition, or once handled", () => {
+  for (const modifier of ["metaKey", "ctrlKey", "altKey"] as const) {
+    assert.equal(
+      canvasKeyCommand(key({ key: "=", code: "Equal", [modifier]: true })),
+      undefined,
+      modifier,
+    );
+    assert.equal(
+      canvasKeyCommand(
+        key({ key: "!", code: "Digit1", shiftKey: true, [modifier]: true }),
+      ),
+      undefined,
+      modifier,
+    );
+  }
+  assert.equal(
+    canvasKeyCommand(key({ key: "-", code: "Minus", defaultPrevented: true })),
+    undefined,
+  );
+  assert.equal(
+    canvasKeyCommand(key({ key: "-", isComposing: true })),
+    undefined,
+  );
+});
+
+test("the keys stay a text field's own, and act from a button or a switch", () => {
+  for (const markup of [
+    "<input>",
+    '<input type="search">',
+    '<input type="number">',
+    "<textarea></textarea>",
+    "<select><option>One</option></select>",
+    '<div contenteditable="true"></div>',
+  ])
+    assert.equal(
+      canvasKeyCommand(key({ key: "-", code: "Minus", target: field(markup) })),
+      undefined,
+      markup,
+    );
+  for (const markup of [
+    "<button>Fit</button>",
+    '<input type="checkbox">',
+    '<input type="radio">',
+  ])
+    assert.equal(
+      canvasKeyCommand(key({ key: "-", code: "Minus", target: field(markup) })),
+      "zoom-out",
+      markup,
+    );
+});
+
+test("text entry includes select and editable content and excludes controls that type nothing", () => {
+  for (const markup of [
+    "<input>",
+    '<input type="email">',
+    '<input type="number">',
+    '<input type="date">',
+    "<textarea></textarea>",
+    "<select></select>",
+    '<div contenteditable="true"></div>',
+  ])
+    assert.equal(inTextField(field(markup)), true, markup);
+  for (const type of [
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "hidden",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit",
+  ])
+    assert.equal(inTextField(field(`<input type="${type}">`)), false, type);
+  assert.equal(
+    inTextField(field('<div contenteditable="false"></div>')),
+    false,
+  );
+  for (const target of [document, null])
+    assert.equal(inTextField(target), false);
+});
+
+test("the matcher distinguishes named modifiers and uses the typed letter before its physical key", () => {
+  const cases: readonly [string, Partial<ShellKeyDown>, boolean][] = [
+    ["Shift+n", { key: "N", code: "KeyB", shiftKey: true }, true],
+    ["n", { key: "N", code: "KeyB", shiftKey: true }, false],
+    ["Shift+n", { key: "B", code: "KeyN", shiftKey: true }, false],
+    ["Shift+n", { key: "Т", code: "KeyN", shiftKey: true }, true],
+    ["Ctrl+k", { key: "k", metaKey: true }, false],
+    ["Ctrl+k", { key: "k", ctrlKey: true }, true],
+    ["Mod+k", { key: "k", metaKey: true }, true],
+    ["Mod+k", { key: "k", metaKey: true, ctrlKey: true }, false],
+    ["Shift+0", { key: ")", code: "Numpad0", shiftKey: true }, false],
+    ["Escape", { key: "Escape", altKey: true }, false],
+    ["Escape", { key: "Escape", shiftKey: true }, true],
+  ];
+  for (const [name, fields, expected] of cases)
+    assert.equal(
+      matchesShellKey(name, key(fields)),
+      expected,
+      `${name} ${JSON.stringify(fields)}`,
+    );
+});
+
+test("a held key repeats zoom steps and does not refit, reset the zoom, search, escape, or select a mode", () => {
+  const ran: string[] = [];
+  const record = (command: string): boolean => {
+    ran.push(command);
+    return true;
+  };
+  for (const fields of [
+    { key: "=" },
+    { key: "-" },
+    { key: "=", code: "Digit0", shiftKey: true },
+    { key: "!", code: "Digit1", shiftKey: true },
+    { key: "/" },
+    { key: "Escape" },
+    { key: "2" },
+  ])
+    routeShellKeyDown(key({ ...fields, repeat: true }), {
+      zoom: record,
+      search: () => record("search"),
+      escape: () => record("escape"),
+      compare: record,
+    });
+  assert.deepEqual(ran, ["zoom-in", "zoom-out"]);
+});

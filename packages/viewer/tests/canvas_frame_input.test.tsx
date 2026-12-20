@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { act } from "@testing-library/react";
+import type { ReactNode } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 import { wheelZoom, type CanvasStageHandle } from "@mokly/ui/canvas-stage";
@@ -9,10 +10,6 @@ import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
-import {
-  listenForShellKeys,
-  type ShellKey,
-} from "../src/shell/canvas_input.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 import { CanvasReadingStage } from "../src/shell/canvas_reading.js";
 import {
@@ -24,6 +21,7 @@ import {
   useDocumentFrame,
   type DocumentEntry,
 } from "../src/shell/document_stage_frame.js";
+import { useShellKeyAction } from "../src/shell/shell_key_bindings.js";
 
 import {
   canvasPlans,
@@ -92,6 +90,24 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
   };
 }
 
+function ShellKeyActions({
+  calls,
+  children,
+}: {
+  calls: unknown[][];
+  children: ReactNode;
+}) {
+  useShellKeyAction("endHighlight", (target) => {
+    calls.push(["escape", target]);
+    return true;
+  });
+  useShellKeyAction("search", () => {
+    calls.push(["search"]);
+    return true;
+  });
+  return children;
+}
+
 test("a screen or component frame asks for canvas input, hands its wheel, pinch and zoom keys to the canvas, and sends the shell's keys from the frame", async (t) => {
   registerDom(t);
   const [desktop] = canvasPlans("product/browse/home");
@@ -100,16 +116,19 @@ test("a screen or component frame asks for canvas input, hands its wheel, pinch 
     assert.ok(plan);
     const { adapter, mounts } = fakeAdapter();
     const { calls, control } = recordingControl();
+    const keys: unknown[][] = [];
     const frame = renderInShell(
       adapter,
       plan.entry.path,
-      <CanvasControlContext value={control}>
-        <CanvasLiveFrame
-          hasDarkFragments={false}
-          plan={plan}
-          size={DESKTOP_FRAME_SIZE}
-        />
-      </CanvasControlContext>,
+      <ShellKeyActions calls={keys}>
+        <CanvasControlContext value={control}>
+          <CanvasLiveFrame
+            hasDarkFragments={false}
+            plan={plan}
+            size={DESKTOP_FRAME_SIZE}
+          />
+        </CanvasControlContext>
+      </ShellKeyActions>,
     );
     try {
       await act(flush);
@@ -117,10 +136,7 @@ test("a screen or component frame asks for canvas input, hands its wheel, pinch 
       assert.equal(mounts[0]!.canvasInput, true, plan.key);
       const element = frame.container.querySelector("iframe");
       assert.ok(element, plan.key);
-      const keys: ShellKey[] = [];
-      const stop = listenForShellKeys(element, (key) => keys.push(key));
       act(() => EVENTS.forEach((event) => mounts[0]!.onEvent!(event)));
-      stop();
       // The frame is known, so the wheel and the pinch zoom about their
       // point in it: happy-dom lays the frame out at the page's top left.
       assert.deepEqual(calls, [
@@ -128,7 +144,7 @@ test("a screen or component frame asks for canvas input, hands its wheel, pinch 
         ["zoomAt", 1.5, 10, 20],
         ["run", "fit"],
       ]);
-      assert.deepEqual(keys, ["escape", "search"], plan.key);
+      assert.deepEqual(keys, [["escape", element], ["search"]], plan.key);
     } finally {
       frame.unmount();
     }

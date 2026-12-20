@@ -227,7 +227,6 @@ export function ViewerHostBridge({
     receive,
     registry,
     replaced,
-    root,
   });
 
   const highlightInstances = useHostBridgeHighlight({

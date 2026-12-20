@@ -10,6 +10,8 @@ import {
   type CanvasGestureEvent,
   type CanvasInputTarget,
 } from "../src/shell/canvas_input.js";
+import { routeCanvasFrameKey } from "../src/shell/shell_key_bindings.js";
+import type { FrameCanvasKey } from "../src/shell/shell_keys.js";
 
 /** A box on the page, as `getBoundingClientRect` gives it. */
 function box(left: number, top: number, width: number, height: number) {
@@ -122,7 +124,7 @@ test("a forwarded pinch zooms by its scale about its point, and a key runs its c
     frame(),
   );
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
-    routeFrameInput(control, { type: "canvas-key", key }, frame());
+    routeCanvasFrameKey(key, undefined, frame(), control.handle.current);
   assert.deepEqual(calls, [
     ["zoomAt", 1.25, 100, 50],
     ["run", "zoom-in"],
@@ -155,13 +157,15 @@ function canvasWithoutFrame() {
   return {
     calls,
     route: (event: CanvasGestureEvent) => routeFrameInput(control, event, null),
+    routeKey: (key: FrameCanvasKey) =>
+      routeCanvasFrameKey(key, undefined, null, handle),
   };
 }
 
 test("a canvas key from inside a frame runs the canvas's own command", () => {
   const canvas = canvasWithoutFrame();
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
-    canvas.route({ type: "canvas-key", key });
+    canvas.routeKey(key);
   assert.deepEqual(canvas.calls, [
     ["run", "zoom-in"],
     ["run", "zoom-out"],

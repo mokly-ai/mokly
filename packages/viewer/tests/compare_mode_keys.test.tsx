@@ -5,18 +5,25 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-import {
-  compareModeKey,
-  useCompareModeKeys,
-  type ModeKeyEvent,
-} from "../src/shell/compare_mode_keys.js";
+import type { CompareMode } from "@mokly/ui/compare-modes";
+
+import { useCompareModeKeyAction } from "../src/shell/compare_modes.js";
 import { catalogueNavSections } from "../src/shell/nav_model.js";
 import { ShellRootProvider, useShellRoot } from "../src/shell/root_context.js";
+import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
+import {
+  routeShellKeyDown,
+  type ShellKeyDown,
+} from "../src/shell/shell_keys.js";
 import { shellStore } from "../src/shell/store_actions.js";
-import { ShellStoreBoundary } from "../src/shell/store_context.js";
+import {
+  ShellStoreBoundary,
+  useShellStore,
+} from "../src/shell/store_context.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
 import { unregisterDom } from "./dom_teardown.js";
+import { keyEvent as key, keyTarget as element } from "./shell_key_fixture.js";
 import { catalogue, context } from "./shell_state_fixture.js";
 
 before(() => GlobalRegistrator.register());
@@ -24,36 +31,25 @@ after(unregisterDom);
 
 /** The compare modes in key order: Current is 1 and Swipe is 5. */
 const MODES = ["current", "side", "overlay", "difference", "swipe"] as const;
-type Mode = (typeof MODES)[number];
+type Mode = CompareMode;
 
-/** A key pressed on the page with no modifier, unless the case sets one. */
-function key(fields: Partial<ModeKeyEvent>): ModeKeyEvent {
-  return {
-    altKey: false,
-    code: "",
-    ctrlKey: false,
-    defaultPrevented: false,
-    isComposing: false,
-    key: "",
-    metaKey: false,
-    shiftKey: false,
-    target: document.body,
-    ...fields,
-  };
-}
-
-/** The first element of some markup, placed in the page. */
-function element(markup: string): Element {
-  const holder = document.createElement("div");
-  holder.innerHTML = markup;
-  document.body.append(holder);
-  const first = holder.firstElementChild;
-  assert.ok(first);
-  return first;
+function compareModeKey(
+  event: ShellKeyDown,
+  offered: readonly Mode[],
+): Mode | undefined {
+  let selected: Mode | undefined;
+  routeShellKeyDown(event, {
+    compare: (mode) => {
+      if (!offered.includes(mode)) return false;
+      selected = mode;
+      return true;
+    },
+  });
+  return selected;
 }
 
 test("keys 1 to 5 select the five modes in order, as the layout types the digit, the number pad's included", () => {
-  const cases: readonly [Partial<ModeKeyEvent>, Mode][] = [
+  const cases: readonly [Partial<ShellKeyDown>, Mode][] = [
     [{ key: "1", code: "Digit1" }, "current"],
     [{ key: "2", code: "Digit2" }, "side"],
     [{ key: "3", code: "Digit3" }, "overlay"],
@@ -65,7 +61,7 @@ test("keys 1 to 5 select the five modes in order, as the layout types the digit,
   ];
   for (const [fields, mode] of cases)
     assert.equal(
-      compareModeKey(key(fields), MODES, MODES),
+      compareModeKey(key(fields), MODES),
       mode,
       JSON.stringify(fields),
     );
@@ -74,11 +70,11 @@ test("keys 1 to 5 select the five modes in order, as the layout types the digit,
 test("a key selects only an offered mode, at its own place in the key order", () => {
   const offered: readonly Mode[] = ["current", "overlay"];
   assert.equal(
-    compareModeKey(key({ key: "2", code: "Digit2" }), MODES, offered),
+    compareModeKey(key({ key: "2", code: "Digit2" }), offered),
     undefined,
   );
   assert.equal(
-    compareModeKey(key({ key: "3", code: "Digit3" }), MODES, offered),
+    compareModeKey(key({ key: "3", code: "Digit3" }), offered),
     "overlay",
   );
 });
@@ -92,14 +88,13 @@ test("a key in a text field, with ⌘, Ctrl or Alt, during a composition, or aft
     '<div contenteditable="true"></div>',
   ])
     assert.equal(
-      compareModeKey(key({ ...two, target: element(markup) }), MODES, MODES),
+      compareModeKey(key({ ...two, target: element(markup) }), MODES),
       undefined,
       markup,
     );
   assert.equal(
     compareModeKey(
       key({ ...two, target: element("<button>Overlay</button>") }),
-      MODES,
       MODES,
     ),
     "side",
@@ -112,7 +107,7 @@ test("a key in a text field, with ⌘, Ctrl or Alt, during a composition, or aft
     { defaultPrevented: true },
   ])
     assert.equal(
-      compareModeKey(key({ ...two, ...fields }), MODES, MODES),
+      compareModeKey(key({ ...two, ...fields }), MODES),
       undefined,
       JSON.stringify(fields),
     );
@@ -120,11 +115,7 @@ test("a key in a text field, with ⌘, Ctrl or Alt, during a composition, or aft
 
 test("Shift+1 stays the canvas's Fit on a layout that types 1 with Shift", () => {
   assert.equal(
-    compareModeKey(
-      key({ key: "1", code: "Digit1", shiftKey: true }),
-      MODES,
-      MODES,
-    ),
+    compareModeKey(key({ key: "1", code: "Digit1", shiftKey: true }), MODES),
     undefined,
   );
 });
@@ -139,7 +130,7 @@ test("a key that types no mode's digit selects nothing", () => {
     { key: "Enter", code: "Enter" },
   ])
     assert.equal(
-      compareModeKey(key(fields), MODES, MODES),
+      compareModeKey(key(fields), MODES),
       undefined,
       JSON.stringify(fields),
     );
@@ -147,7 +138,9 @@ test("a key that types no mode's digit selects nothing", () => {
 
 /** The root element of a shell, which its layout attaches. */
 function ShellRoot({ children }: { children: ReactNode }) {
-  return <div ref={useShellRoot()?.ref}>{children}</div>;
+  const root = useShellRoot()!;
+  useShellKeyDown(root.elements.root, useShellStore());
+  return <div ref={root.ref}>{children}</div>;
 }
 
 /** A Changes tab's mode keys. */
@@ -156,7 +149,7 @@ function ModeKeys(props: {
   offered: readonly Mode[];
   onMode: (mode: Mode) => void;
 }) {
-  useCompareModeKeys({ ...props, modes: MODES });
+  useCompareModeKeyAction(props.enabled, props.offered, props.onMode);
   return null;
 }
 
@@ -176,7 +169,6 @@ function standaloneStore() {
     navigation: {
       navigateFrame() {},
       onShellClick() {},
-      onShellKeyDown() {},
       openFrame() {},
       openExternal() {},
     },

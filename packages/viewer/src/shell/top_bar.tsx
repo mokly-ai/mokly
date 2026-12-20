@@ -23,7 +23,8 @@ import {
 import { AppearanceSelect, type AppearanceState } from "./appearance.js";
 import type { Catalogue } from "./catalogue.js";
 import { useShellIdentifier } from "./identifier_context.js";
-import { useSearchKeys, useSearchShortcut } from "./search_keys.js";
+import { useSearchShortcut } from "./search_shortcut.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import { SearchTagPicker } from "./tags.js";
 
@@ -37,7 +38,12 @@ export function TopBar(props: {
   const latest = useLatestShellStore(store);
   const searchId = useShellIdentifier("mb-search");
   const bar = useRef<TopBarHandle>(null);
-  useSearchKeys(bar);
+  useShellKeyAction("search", () => {
+    const handle = bar.current;
+    if (!handle) return false;
+    handle.focusSearch();
+    return true;
+  });
   const searchShortcut = useSearchShortcut();
   const { embedded } = store.context;
   const { query } = store.state;

@@ -24,7 +24,6 @@ function standaloneStore() {
     navigation: {
       navigateFrame() {},
       onShellClick() {},
-      onShellKeyDown() {},
       openFrame() {},
       openExternal() {},
     },

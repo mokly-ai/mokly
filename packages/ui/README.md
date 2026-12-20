@@ -443,7 +443,7 @@ canvas keeps its view, the zoom and the position of the section, itself, so a
 pan or a zoom renders the canvas alone and not the host's tree. The host
 reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
 `zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `zoomBy`, `panBy`, and `run`, which
-runs the command that `canvasKeyCommand` gives for a key. `zoomAt` multiplies
+runs a zoom command supplied by the host. `zoomAt` multiplies
 the zoom by a factor about a point of the page, which keeps its place, for a
 wheel or a pinch that a frame's document forwards. `zoomBy` multiplies it about
 the stage's centre, for a wheel or a pinch over the host's chrome, and
@@ -1088,9 +1088,6 @@ override the desktop layout rules.
 - [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)
   — Safari's pinch: `bindGestureScale`, which reads the zoom factor of the
   gesture events on any target, and the canvas's pinch about their point
-- [`src/canvas-stage/canvas-keys.ts`](./src/canvas-stage/canvas-keys.ts) —
-  `canvasKeyCommand`: the keys of the canvas and the rules of a text field and
-  the modifiers
 - [`src/canvas-section/canvas-section.tsx`](./src/canvas-section/canvas-section.tsx)
   — `CanvasSection`: the section box or the variant set's outline, its head
   with its quiet label, and its grid of frames

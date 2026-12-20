@@ -37,7 +37,6 @@ function harness(
     navigation: {
       navigateFrame() {},
       onShellClick() {},
-      onShellKeyDown() {},
       openFrame() {},
       openExternal() {},
     },

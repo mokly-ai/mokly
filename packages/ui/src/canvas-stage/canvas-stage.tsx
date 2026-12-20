@@ -36,9 +36,7 @@ export {
   bindGestureScale,
   type GestureScaleHandlers,
 } from "./canvas-gesture-pinch.js";
-export { canvasKeyCommand, type CanvasCommand } from "./canvas-keys.js";
 export { wheelPixels } from "./canvas-gestures.js";
-export type { CanvasKeyEvent } from "./canvas-keys.js";
 export {
   fitView,
   wheelZoom,
@@ -53,6 +51,7 @@ export {
 } from "./canvas-view.js";
 export type { CanvasStageSection } from "./canvas-stage-props.js";
 export type {
+  CanvasCommand,
   CanvasFitFilter,
   CanvasHostViewChange,
   CanvasStageHandle,

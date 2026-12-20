@@ -1,13 +1,15 @@
 import type { CanvasSectionFrame } from "../canvas-section/canvas-section.js";
 import type { CanvasCell } from "../canvas-section/section-layout.js";
 
-import type { CanvasCommand } from "./canvas-keys.js";
 import type {
   CanvasExtent,
   CanvasMover,
   CanvasRect,
   CanvasView,
 } from "./canvas-view.js";
+
+/** A discrete zoom command that the canvas handle runs. */
+export type CanvasCommand = "actual-size" | "fit" | "zoom-in" | "zoom-out";
 
 /** What the host can ask of the canvas, such as from its keys or a dock. */
 export interface CanvasStageHandle<
@@ -31,7 +33,7 @@ export interface CanvasStageHandle<
    * view.
    */
   panBy(dx: number, dy: number, by?: CanvasMover): void;
-  /** Run the command of a key, from `canvasKeyCommand`. */
+  /** Run a zoom command, such as one chosen by the shell's key table. */
   run(command: CanvasCommand): void;
   /** Zoom in one step about the stage's centre. */
   zoomIn(): void;

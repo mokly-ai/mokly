@@ -94,7 +94,7 @@ export function EmbeddedViewerShell({
   const mainFragment = useShellFragment("mb-main");
   const statusId = useShellIdentifier("mb-status");
   usePanelBounds(root);
-  useShellBindings(root, store);
+  const keydown = useShellBindings(root, store);
   const { panelWidth: resizedPanelWidth, ...canvas } = useCanvasLayoutParts();
   const slots = useLayoutSlots(slotLayout);
   return (
@@ -132,7 +132,13 @@ export function EmbeddedViewerShell({
         markerLayer={<EmbeddedMarkers {...(callbacks ? { callbacks } : {})} />}
         navigation={<CatalogueNav context={store.context} />}
         onClick={store.onShellClick}
-        onKeyDown={store.onShellKeyDown}
+        onKeyDown={(event) => {
+          if (
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          )
+            keydown(event.nativeEvent);
+        }}
         ref={ref}
         slots={slots}
         statusId={statusId}

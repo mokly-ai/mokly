@@ -189,7 +189,6 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
     catalogue: input.catalogue,
     context: input.context,
     navigate,
-    setState: input.setState,
     state: () => stateRef.current,
     transition,
   });

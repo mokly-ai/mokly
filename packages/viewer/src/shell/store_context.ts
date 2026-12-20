@@ -11,7 +11,7 @@ import type { ViewerSelection } from "../host/types.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
-import type { ShellClickEvent, ShellKeyEvent } from "./store_browser_routes.js";
+import type { ShellClickEvent } from "./store_browser_routes.js";
 import type { ShellSheet, ShellState } from "./store_state.js";
 
 /** State and actions consumed by shell-owned interactive components. */
@@ -93,7 +93,6 @@ export interface ShellStore {
   setView(value: "all" | "changes"): void;
   toggleTag(tag: string): void;
   onShellClick(event: ShellClickEvent): void;
-  onShellKeyDown(event: ShellKeyEvent): void;
 }
 
 const ShellStoreContext = createContext<ShellStore | undefined>(undefined);

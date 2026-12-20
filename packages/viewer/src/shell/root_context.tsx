@@ -16,6 +16,7 @@ import type { ShellResizing } from "@mokly/ui/shell-layout";
 
 import { ElementRefs } from "./element_refs.js";
 import type { ShellRoute } from "./routes.js";
+import type { ShellKeyBindings } from "./shell_key_bindings.js";
 
 /** The dock's controls that a closed sheet returns focus to. */
 export type DockControl = "catalogue" | "tab";
@@ -40,6 +41,7 @@ export interface PanelRoute {
 /** The package elements that input, focus, and history need to reach. */
 export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
+  readonly keyActions: ShellKeyBindings = {};
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
   /** The Variants list, whose links open variants as rows do. */

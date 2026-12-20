@@ -19,8 +19,8 @@ import {
   type CompareMode,
 } from "@mokly/ui/compare-modes";
 
-import { useCompareModeKeys } from "./compare_mode_keys.js";
 import type { ComparisonFramePlan } from "./comparison_rows.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useScrollTogether } from "./use_scroll_together.js";
 import type { EntryStatus } from "./view_status.js";
 import type { WorkspaceComparison } from "./workspace_comparison.js";
@@ -31,6 +31,19 @@ const EVERY_MODE: readonly CompareMode[] = COMPARE_MODES.map(([mode]) => mode);
 const CURRENT_ALONE: readonly CompareMode[] = ["current"];
 
 const NO_MODE: readonly CompareMode[] = [];
+
+/** Select an offered compare mode while the Changes tab shows. */
+export function useCompareModeKeyAction(
+  selected: boolean,
+  offered: readonly CompareMode[],
+  selectMode: (mode: CompareMode) => void,
+): void {
+  useShellKeyAction("compare", (mode) => {
+    if (!selected || !offered.includes(mode)) return false;
+    selectMode(mode);
+    return true;
+  });
+}
 
 /** What decides the compare modes that an entry offers. */
 interface ModeOffer {
@@ -94,12 +107,7 @@ export function useCompareModes({
   const together = useScrollTogether();
   const { controller } = compare;
   const offered = offeredModes(offer);
-  useCompareModeKeys({
-    enabled: selected && offered.length > 0,
-    modes: EVERY_MODE,
-    offered,
-    onMode: controller.selectMode,
-  });
+  useCompareModeKeyAction(selected, offered, controller.selectMode);
   if (!offered.length) return undefined;
   return (
     <CompareModes
