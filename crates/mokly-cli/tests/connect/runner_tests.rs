@@ -32,7 +32,10 @@ async fn connect_runner_hello_reaches_the_receiver_with_checkout_and_claude() {
         assert_eq!(hello.runner_id.as_str(), fixture.checkout_id);
         assert_eq!(
             hello.capabilities,
-            [Capability::Known(KnownCapability::Attachments)]
+            [
+                Capability::Known(KnownCapability::ContextFolder),
+                Capability::Known(KnownCapability::Attachments),
+            ]
         );
         assert_eq!(
             hello
