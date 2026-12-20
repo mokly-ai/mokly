@@ -79,6 +79,7 @@ mokly                 Alias for `mokly serve`
 mokly serve           Serve the catalogue and comparisons; watch by default
 mokly build           Validate, render every view, and write the static site
 mokly publish         Build into a private directory and upload
+mokly skills install  Add the Mokly skills to Claude Code and Codex
 mokly --help          Show commands, options, and config discovery
 mokly --version       Show the installed package version
 ```
@@ -124,8 +125,8 @@ Unknown commands, invalid values, absent configuration, and invalid catalogue
 data exit non-zero. Expected author errors do not print stacks unless
 diagnostic output is explicitly requested.
 
-No command writes into the repository except `build` into its output
-directory. The [runtime contract](./mokly-runtime.md#render-graph-and-cache)
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands
+write into the repository. The [runtime contract](./mokly-runtime.md#render-graph-and-cache)
 owns the caches outside the repository.
 
 The [terminal output contract](./mokly-terminal-output.md) defines plain

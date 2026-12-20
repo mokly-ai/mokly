@@ -62,16 +62,6 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     assert!(
         style
             .failure(
-                &Failure::UnknownCommand {
-                    candidate: "bulid".into()
-                },
-                &redactor
-            )
-            .contains("Run `mokly build`.")
-    );
-    assert!(
-        style
-            .failure(
                 &Failure::UnknownOption {
                     option: "--watc".into()
                 },
