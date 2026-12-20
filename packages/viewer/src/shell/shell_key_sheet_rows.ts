@@ -8,7 +8,9 @@ import type { KeyPlatform } from "@mokly/ui/key-cap";
 import type { KeySheetGroup } from "@mokly/ui/key-sheet";
 import type { KeyHints } from "@mokly/ui/key-tooltip";
 
+import type { HostKeyCommand } from "./host_keys.js";
 import {
+  EMBEDDED_SHELL_KEY_COMMANDS,
   SHELL_KEY_COMMANDS,
   type ShellKeyGroup,
   type ShellKeyId,
@@ -64,9 +66,6 @@ const SHEET_PLACE: Readonly<Record<ShellKeyId, number>> = {
   refresh: 31,
 };
 
-/** The commands that only a standalone shell has. */
-const STANDALONE_ONLY: ReadonlySet<ShellKeyId> = new Set(["appearance"]);
-
 /**
  * The groups of the key sheet of a shell: each command of the table that the
  * shell has, in the sheet's order, with the keys that the sheet lists. An
@@ -75,9 +74,10 @@ const STANDALONE_ONLY: ReadonlySet<ShellKeyId> = new Set(["appearance"]);
 export function shellKeySheetGroups(
   standalone: boolean,
 ): readonly KeySheetGroup[] {
-  const commands = SHELL_KEY_COMMANDS.filter(
-    ({ id }) => standalone || !STANDALONE_ONLY.has(id),
-  ).sort((a, b) => SHEET_PLACE[a.id] - SHEET_PLACE[b.id]);
+  const table = standalone ? SHELL_KEY_COMMANDS : EMBEDDED_SHELL_KEY_COMMANDS;
+  const commands = [...table].sort(
+    (a, b) => SHEET_PLACE[a.id] - SHEET_PLACE[b.id],
+  );
   return GROUPS.map((title) => ({
     id: title.toLowerCase(),
     title,
@@ -89,6 +89,24 @@ export function shellKeySheetGroups(
         keys: keys.filter(({ unlisted }) => !unlisted).map(({ name }) => name),
       })),
   }));
+}
+
+/** Show the accepted host commands in one group, in the host's order. */
+export function projectKeySheetGroups(
+  hostKeys: readonly HostKeyCommand[],
+): readonly KeySheetGroup[] {
+  if (!hostKeys.length) return [];
+  return [
+    {
+      id: "project",
+      title: "Project",
+      rows: hostKeys.map(({ id, keys: [key], label }) => ({
+        id,
+        label,
+        keys: [key.name],
+      })),
+    },
+  ];
 }
 
 /** The key names of a command, in the table's order. */

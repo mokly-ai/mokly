@@ -7,6 +7,7 @@
 
 import { useRef, type KeyboardEvent, type Ref } from "react";
 
+import { ariaKeyShortcuts } from "../key-cap/key-cap.js";
 import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
@@ -85,19 +86,28 @@ function TabButton({
   tab: PanelTabItem<PanelStripTab>;
   tabId(tab: PanelStripTab): string;
 }) {
+  const platform = keyHints?.platform ?? "apple";
   const hint = useKeyTooltip({
-    keys: keyHints?.keys[tab.id],
+    keys: tab.keyNames ?? keyHints?.keys[tab.id],
     label: tab.label,
     named: true,
-    platform: keyHints?.platform,
+    platform,
     side: "below",
   });
+  // A host tab can bind a plus chord on its own. ARIA spells out its plus key.
+  const ariaNames = tab.keyNames?.map((name) =>
+    name.endsWith("+") ? `${name.slice(0, -1)}plus` : name,
+  );
+  const shortcuts =
+    ariaNames === undefined
+      ? hint.keyShortcuts
+      : ariaKeyShortcuts(ariaNames, platform);
   return (
     <>
       <button
         {...hint.anchor}
         aria-controls={panelId(tab.id)}
-        aria-keyshortcuts={hint.keyShortcuts}
+        aria-keyshortcuts={shortcuts}
         aria-selected={chosen}
         className="mbk-panel-tab mbk-reset"
         data-panel-tab={tab.id}

@@ -23,7 +23,7 @@
   <a href="#development">Development</a>
 </p>
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. The frame key list and `hostKeys` are not built yet.
+Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. Canvas frames still forward only the earlier key set.
 
 `@mokly/viewer` is an open-source React library that renders a Mokly catalogue
 inside another product. It reads the catalogue that `mokly serve` serves or
@@ -241,6 +241,19 @@ The live viewer reads the index and details directly. Supply a
 [`transport`](./docs/api/README.md#viewertransport) when the Serve host
 requires authentication.
 
+### Add host shortcuts
+
+Pass `hostKeys` to add commands to the Project group of the Keyboard
+shortcuts sheet. Each `ViewerHostKey` gives an `id`, a `key`, a `label` and a
+`run` callback. If the callback opens a host tab, set `tab` to its ID to show
+the shortcut in that tab's hint and `aria-keyshortcuts`. The viewer skips
+invalid and colliding keys and warns about each one in development.
+
+Pass `singleKeyShortcuts` to supply the switch's value. Use
+`onSingleKeyShortcutsChange` to receive each change and store it in your app.
+Without a value, the switch starts on and keeps the reader's choice for the
+mount. [Viewer host keys](../../docs/protocol/mokly-viewer-api-host-keys.md)
+
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,
@@ -280,10 +293,9 @@ registered commands use the shell's catalogue, canvas and right panel
 controls. `?` and the Keyboard shortcuts button open the
 [key sheet](../../docs/protocol/mokly-shell-key-sheet.md), whose Single-key
 shortcuts switch turns the single-character keys off. The standalone shell
-remembers the switch in the origin's storage, and an embedded viewer keeps it
-for its mount and never reads the storage. The controls with keys name them in
-key tooltips and `aria-keyshortcuts`. The canvas frame key list and host keys
-follow the [shell keys contract](../../docs/protocol/mokly-shell-keys.md).
+remembers the switch in the origin's storage. An embedded viewer uses no
+storage for the switch. Controls with keys name them in key tooltips and
+`aria-keyshortcuts`. [Shell keys](../../docs/protocol/mokly-shell-keys.md)
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer

@@ -1,6 +1,6 @@
 # Viewer Host Keys
 
-Status: Not implemented yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds `hostKeys` and the single-key switch props in its Milestone 8.
+Status: The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) adds frame forwarding in Milestone 4 and the cloud app's host keys and switch storage in Milestone 9.
 
 This continues the [embeddable viewer API](./mokly-viewer-api.md). It
 defines `hostKeys`, the host's own keys, which act under the

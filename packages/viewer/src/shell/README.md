@@ -388,22 +388,21 @@ the tag picker on an outside click, including a click outside an embedded
 root. It returns picker focus only when the panel held focus.
 `shell_key_bindings.ts` binds the [shell keys](../../../../docs/protocol/mokly-shell-keys.md)
 to the document of a standalone shell or to the embedded root. `shell_keys.ts`
-routes keydowns and the key values that a canvas frame forwards through the
-one table of `shell_key_table.ts`, `SHELL_KEY_COMMANDS`, and skips each
-single-character key while the off switch is off. `shell_key_match.ts` holds
-the key matcher and the text-field rule. `shell_key_sheet.tsx` holds the
+routes keydowns through the shell key table. It routes the earlier key
+values from canvas frames through `shell_key_table.ts`. `host_keys.ts`
+checks and adds the embedded viewer's host commands. `shell_key_match.ts`
+holds the key matcher and the text-field rule. `shell_key_sheet.tsx` holds the
 [key sheet](../../../../docs/protocol/mokly-shell-key-sheet.md) and the
-Single-key shortcuts switch of one shell: `ShellKeysProvider` keeps the switch,
-which a standalone shell stores as `mokly:single-key-shortcuts` in the
-origin's storage and an embedded viewer keeps in memory for its mount, and
-whether the sheet is open, and mirrors both into the root's `keyState`, which
-the key listener and the frame key route read. While the sheet is open, no
-other key of the shell acts. `ShellKeySheet` renders `@mokly/ui/key-sheet`
-and gives `?` its action. `shell_key_sheet_rows.ts` builds the sheet's groups
-from `SHELL_KEY_COMMANDS` in the sheet's order, with Appearance only in a
-standalone shell, and gives each part the `KeyHints` of its controls through
-`useShellKeyHints`. `switch_preference.ts` holds the stored and in-memory
-on-off preferences that the switch and Scroll together share.
+Single-key shortcuts switch. The standalone shell stores the switch as
+`mokly:single-key-shortcuts` in the origin's storage. `embedded_key_state.ts`
+keeps the embedded switch for the viewer's mount and applies the host's
+values. `ShellKeysProvider` gives the key routes the current commands,
+switch value, and open state of the sheet. While the sheet is open, no other
+key of the shell acts. `shell_key_sheet_rows.ts` builds the sheet's groups,
+including Project for host commands and Appearance only in a standalone
+shell. `useShellKeyHints` gives each part the `KeyHints` of its shell
+controls. `switch_preference.ts` holds the stored and in-memory choices
+that the switch and Scroll together share.
 The search command moves focus through the `TopBarHandle` in `top_bar.tsx`.
 `shell_pane_focus.ts` moves focus among the catalogue, main region and right
 panel through the shell's refs. The catalogue and change stepper register

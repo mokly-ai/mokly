@@ -65,6 +65,11 @@ compact layout.
 `{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
 `emptyState` replaces only the home body when no entry is selected.
 
+Pass `hostKeys` to add `ViewerHostKey` commands to the key sheet. Pass
+`singleKeyShortcuts` to give the switch a value and
+`onSingleKeyShortcutsChange` to hear each change.
+[Viewer host keys](../../../../docs/protocol/mokly-viewer-api-host-keys.md)
+
 When the viewer unmounts, its stage callbacks clear the last active pointer,
 view, and selection. [Viewer presence](../../../../docs/protocol/mokly-viewer-presence.md#end-of-reports)
 

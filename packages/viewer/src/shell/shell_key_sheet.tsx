@@ -1,9 +1,9 @@
 /**
  * The key sheet of the shell and the Single-key shortcuts switch. The
  * provider holds the switch, which a standalone shell keeps in origin
- * storage and an embedded viewer in memory for its mount, and whether the
- * sheet is open. It mirrors both into the shell's elements, where the key
- * listener and the frame key route read them. `ShellKeySheet` renders
+ * storage and an embedded viewer can get from its host, and whether the
+ * sheet is open. It mirrors both and the key table into the shell's elements,
+ * where the key listener and the frame key route read them. `ShellKeySheet` renders
  * `@mokly/ui/key-sheet` while the sheet is open, and gives the `?` key its
  * action. `useShellKeyHints` gives a part the keys that its controls name.
  */
@@ -23,11 +23,21 @@ import type { KeyPlatform } from "@mokly/ui/key-cap";
 import { KeySheet } from "@mokly/ui/key-sheet";
 import type { KeyHints } from "@mokly/ui/key-tooltip";
 
+import type { EmbeddedKeyState } from "./embedded_key_state.js";
+import {
+  embeddedKeyCommands,
+  NO_HOST_KEYS,
+  type HostKeyCommand,
+} from "./host_keys.js";
 import { useShellRoot } from "./root_context.js";
 import { useKeyPlatform } from "./search_shortcut.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
-import { shellKeyHints, shellKeySheetGroups } from "./shell_key_sheet_rows.js";
-import type { ShellKeyId } from "./shell_key_table.js";
+import {
+  projectKeySheetGroups,
+  shellKeyHints,
+  shellKeySheetGroups,
+} from "./shell_key_sheet_rows.js";
+import { SHELL_KEY_COMMANDS, type ShellKeyId } from "./shell_key_table.js";
 import {
   memorySwitch,
   storedSwitch,
@@ -39,6 +49,7 @@ export const SINGLE_KEYS_STORAGE_KEY = "mokly:single-key-shortcuts";
 
 interface ShellKeys {
   embedded: boolean;
+  hostKeys: readonly HostKeyCommand[];
   platform: KeyPlatform;
   /** Whether single-key shortcuts are on. */
   singleKeys: boolean;
@@ -58,10 +69,12 @@ function originStorage(): Storage | undefined {
 export function ShellKeysProvider({
   children,
   embedded,
+  embeddedKeys,
   preference: given,
 }: {
   children: ReactNode;
   embedded: boolean;
+  embeddedKeys?: EmbeddedKeyState | undefined;
   /** The switch's preference; by default the delivery's own. */
   preference?: SwitchPreference | undefined;
 }) {
@@ -72,31 +85,45 @@ export function ShellKeysProvider({
         ? memorySwitch()
         : storedSwitch(SINGLE_KEYS_STORAGE_KEY, originStorage)),
   );
-  const singleKeys = useSyncExternalStore(
+  const keptKeys = useSyncExternalStore(
     preference.subscribe,
     preference.read,
     () => true,
+  );
+  const hostKeys = embeddedKeys?.hostKeys ?? NO_HOST_KEYS;
+  const singleKeys = embeddedKeys?.singleKeys ?? keptKeys;
+  const setSingleKeys = embeddedKeys?.setSingleKeys ?? preference.write;
+  const commands = useMemo(
+    () => (embedded ? embeddedKeyCommands(hostKeys) : SHELL_KEY_COMMANDS),
+    [embedded, hostKeys],
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const platform = useKeyPlatform();
   const keyState = useShellRoot()?.elements.keyState;
   useLayoutEffect(() => {
     if (!keyState) return;
+    keyState.commands = commands;
     keyState.singleKeys = singleKeys;
     keyState.sheetOpen = sheetOpen;
-  }, [keyState, sheetOpen, singleKeys]);
+  }, [commands, keyState, sheetOpen, singleKeys]);
   const value = useMemo<ShellKeys>(
     () => ({
       embedded,
+      hostKeys,
       platform,
       singleKeys,
-      setSingleKeys: preference.write,
+      setSingleKeys,
       sheetOpen,
       setSheetOpen,
     }),
-    [embedded, platform, preference, sheetOpen, singleKeys],
+    [embedded, hostKeys, platform, setSingleKeys, sheetOpen, singleKeys],
   );
   return <ShellKeysContext value={value}>{children}</ShellKeysContext>;
+}
+
+/** The accepted host commands in the host's order. */
+export function useHostKeys(): readonly HostKeyCommand[] {
+  return useContext(ShellKeysContext)?.hostKeys ?? NO_HOST_KEYS;
 }
 
 /** The keys of a part's controls, by the command that each control runs. */
@@ -139,9 +166,15 @@ export function ShellKeySheet() {
   useShellKeyAction("keySheet", open);
   const embedded = keys?.embedded ?? false;
   const groups = useMemo(() => shellKeySheetGroups(!embedded), [embedded]);
+  const hostKeys = keys?.hostKeys ?? NO_HOST_KEYS;
+  const extraGroups = useMemo(
+    () => projectKeySheetGroups(hostKeys),
+    [hostKeys],
+  );
   if (!keys?.sheetOpen) return null;
   return (
     <KeySheet
+      extraGroups={extraGroups}
       groups={groups}
       onClose={() => keys.setSheetOpen(false)}
       onSingleKeysChange={keys.setSingleKeys}

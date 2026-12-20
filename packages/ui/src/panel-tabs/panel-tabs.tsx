@@ -40,6 +40,8 @@ export type PanelStripTab = string;
 export interface PanelTabItem<Id extends PanelStripTab = PanelTab> {
   id: Id;
   label: string;
+  /** The tab's shortcuts. The tooltip shows the first and `aria-keyshortcuts` names all. */
+  keyNames?: readonly string[];
 }
 
 /**

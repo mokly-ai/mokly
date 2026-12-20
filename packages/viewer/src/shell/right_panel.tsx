@@ -44,7 +44,7 @@ import { useRightPanelResize } from "./panel_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
-import { useShellKeyHints } from "./shell_key_sheet.js";
+import { useHostKeys, useShellKeyHints } from "./shell_key_sheet.js";
 import { useShellStore } from "./store_context.js";
 
 const BROWSE: PanelTabItem = { id: "browse", label: "Browse" };
@@ -109,6 +109,7 @@ export function EntryRightPanel({
 }) {
   const store = useShellStore();
   const hostTabs = useHostTabs();
+  const hostKeys = useHostKeys();
   const identifier = useShellIdentifierScope();
   const elements = useShellRoot()?.elements;
   const offered = {
@@ -152,7 +153,13 @@ export function EntryRightPanel({
     BROWSE,
     ...(offered.inspect ? [INSPECT] : []),
     ...(offered.changes ? [CHANGES] : []),
-    ...hostTabs.map(({ id, label }) => ({ id, label })),
+    ...hostTabs.map(({ id, label }) => ({
+      id,
+      label,
+      keyNames: hostKeys.flatMap(({ tab, keys: [key] }) =>
+        tab === id ? [key.name] : [],
+      ),
+    })),
   ];
   const compact = !useCanvasLayout();
   const sheet = usePanelSheet(tab);

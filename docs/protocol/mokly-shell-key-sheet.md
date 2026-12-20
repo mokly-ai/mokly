@@ -1,6 +1,6 @@
 # Shell Key Sheet
 
-Status: Partly implemented. The key sheet, its button, its switch and the key hints act. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the Project group and the key hints of host tabs in its Milestone 8.
+Status: The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) adds the cloud app's Project keys in Milestone 9.
 
 This continues the [shell keys](./mokly-shell-keys.md). It fixes the key
 sheet, which lists the keys of the shell, the Keyboard shortcuts button that

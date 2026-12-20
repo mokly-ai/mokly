@@ -618,8 +618,9 @@ Apple's platforms and the words Ctrl and Shift elsewhere, and
 name and its first key in the top layer on mouse hover and on keyboard
 focus, and its `aria-keyshortcuts`. A part with keys takes them as
 `KeyHints`, a prop that maps each of its controls to its key names, so no
-part reads a context. And
-`CanvasIcon` the canvas glyphs on the
+part reads a context. Each `PanelTabItem` can give its own `keyNames` for
+its tooltip and `aria-keyshortcuts`.
+`CanvasIcon` draws the canvas glyphs on the
 Canvas design's 16-unit grid. The canvas parts mix their rings, fills, and
 shadows from the Canvas roles through `light-dark()`, so they follow the
 colour scheme that the shell root states for its appearance.

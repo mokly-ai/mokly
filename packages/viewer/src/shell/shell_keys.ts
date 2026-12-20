@@ -1,3 +1,4 @@
+import type { HostKeyCommand } from "./host_keys.js";
 import {
   inTextField,
   matchesShellKey,
@@ -11,6 +12,8 @@ import {
 } from "./shell_key_table.js";
 
 export type { FrameCanvasKey } from "./shell_key_table.js";
+
+export type KeyCommand = ShellKeyCommand | HostKeyCommand;
 
 export type ShellKeyDown = Pick<
   KeyboardEvent,
@@ -47,18 +50,24 @@ export function routeShellKeyDown(
   event: ShellKeyDown,
   actions: ShellKeyActions,
   singleKeys = true,
+  commands: readonly KeyCommand[] = SHELL_KEY_COMMANDS,
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
   const typing = inTextField(event.target);
   let matchedName: string | undefined;
-  for (const command of SHELL_KEY_COMMANDS) {
+  for (const command of commands) {
     const key = command.keys.find(({ name }) => {
       // Compare modes still accept digits that a layout types with Shift.
       if (command.place === "changes" && event.shiftKey)
         return matchesShellKey(name, event, false);
       return matchesShellKey(name, event);
     });
-    if (!key || (matchedName !== undefined && key.name !== matchedName))
+    if (
+      !key ||
+      (command.place !== "host" &&
+        matchedName !== undefined &&
+        key.name !== matchedName)
+    )
       continue;
     // The same name can have a command in another tab. A different name
     // keeps its lower matching priority even when the first command is
@@ -68,10 +77,15 @@ export function routeShellKeyDown(
     if (typing && !key.inTextField) return;
     if (event.repeat && !command.repeat) return;
     if (
-      (key.name === "Enter" || key.name === "Space") &&
+      (event.key === "Enter" || event.key === " ") &&
       ownsActivationKey(event.target)
     )
       return;
+    if (command.place === "host") {
+      event.preventDefault();
+      command.run();
+      return;
+    }
     if (!run(command, actions)) {
       if (command.yields) matchedName = undefined;
       continue;

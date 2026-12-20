@@ -83,6 +83,7 @@ export function useShellKeyDown(
           escape: () => escapeShell(elements, event.target, current),
         },
         elements?.keyState.singleKeys,
+        elements?.keyState.commands,
       );
     },
     [elements, latest],

@@ -17,6 +17,8 @@ import type { ShellResizing } from "@mokly/ui/shell-layout";
 import { ElementRefs } from "./element_refs.js";
 import type { ShellRoute } from "./routes.js";
 import type { ShellKeyBindings } from "./shell_key_bindings.js";
+import { SHELL_KEY_COMMANDS } from "./shell_key_table.js";
+import type { KeyCommand } from "./shell_keys.js";
 
 /** The dock's controls that a closed sheet returns focus to. */
 export type DockControl = "catalogue" | "tab";
@@ -43,10 +45,14 @@ export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
   readonly keyActions: ShellKeyBindings = {};
   /**
-   * Whether single-key shortcuts are on and whether the key sheet is open,
-   * which the key provider keeps and the key routes read.
+   * The key table, the switch value and whether the key sheet is open.
+   * The key provider keeps these values and the key routes read them.
    */
-  readonly keyState = { sheetOpen: false, singleKeys: true };
+  readonly keyState: {
+    commands: readonly KeyCommand[];
+    sheetOpen: boolean;
+    singleKeys: boolean;
+  } = { commands: SHELL_KEY_COMMANDS, sheetOpen: false, singleKeys: true };
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
   readonly cataloguePanel = createRef<HTMLElement>();

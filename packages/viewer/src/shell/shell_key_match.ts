@@ -6,7 +6,30 @@ export type ShellKeyStroke = Pick<
 
 const LATIN_LETTER = /^[a-z]$/iu;
 const DIGIT = /^[0-9]$/u;
+const KEY_VALUE = /^(?:[a-z0-9/?+=-]|Escape|Enter|Space|F6)$/u;
 const SHIFT_INSENSITIVE = new Set(["/", "?", "+", "=", "-", "Escape"]);
+
+function keyParts(name: string) {
+  const mod = name.startsWith("Mod+");
+  const ctrl = name.startsWith("Ctrl+");
+  const unmodified = name.slice(mod ? 4 : ctrl ? 5 : 0);
+  const shift = unmodified.startsWith("Shift+");
+  return { mod, ctrl, shift, key: shift ? unmodified.slice(6) : unmodified };
+}
+
+/** Group valid names that match the same key, including Mod and Ctrl on Control. */
+export function shellKeyCollisionName(name: unknown): string | undefined {
+  if (typeof name !== "string") return undefined;
+  const { mod, ctrl, shift, key } = keyParts(name);
+  if (!KEY_VALUE.test(key)) return undefined;
+  return `${mod || ctrl ? "Ctrl+" : ""}${shift && !SHIFT_INSENSITIVE.has(key) ? "Shift+" : ""}${key}`;
+}
+
+/** Whether a name matches by the physical digit before the typed character. */
+export function isShiftedDigitKey(name: string): boolean {
+  const { key, shift } = keyParts(name);
+  return shift && DIGIT.test(key);
+}
 
 /** Match a key name from the shell key contract. */
 export function matchesShellKey(
@@ -15,8 +38,7 @@ export function matchesShellKey(
   shiftKey = event.shiftKey,
 ): boolean {
   if (event.altKey) return false;
-  const mod = name.startsWith("Mod+");
-  const ctrl = name.startsWith("Ctrl+");
+  const { mod, ctrl, key, shift } = keyParts(name);
   if (
     mod
       ? event.metaKey === event.ctrlKey
@@ -24,9 +46,6 @@ export function matchesShellKey(
   )
     return false;
 
-  const unmodified = name.slice(mod ? 4 : ctrl ? 5 : 0);
-  const shift = unmodified.startsWith("Shift+");
-  const key = shift ? unmodified.slice(6) : unmodified;
   if (!SHIFT_INSENSITIVE.has(key) && shiftKey !== shift) return false;
   if (shift && DIGIT.test(key)) return event.code === `Digit${key}`;
   if (LATIN_LETTER.test(key))

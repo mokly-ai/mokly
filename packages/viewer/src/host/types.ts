@@ -5,6 +5,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
+import type { ViewerKeyProps } from "./keys.js";
 import type { ViewerLiveSource } from "./live_source.js";
 import type {
   CatalogueReader,
@@ -265,6 +266,7 @@ export type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
 
 type ViewerCommonProps = SelectionProps &
   PanelTabProps &
+  ViewerKeyProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;

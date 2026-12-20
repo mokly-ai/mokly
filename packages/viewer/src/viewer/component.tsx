@@ -241,6 +241,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
                     callbacks={hosted.callbacks}
                     defaultSelection={defaultSelection.current}
                     detail={props.detail}
+                    embeddedKeys={hosted.keys}
                     identifierPrefix={identifierPrefix}
                     index={
                       props.index instanceof URL

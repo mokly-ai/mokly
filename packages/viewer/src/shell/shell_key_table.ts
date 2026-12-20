@@ -31,6 +31,7 @@ interface CommandKeys {
   label: string;
   group: ShellKeyGroup;
   repeat: boolean;
+  standaloneOnly?: true;
   /** The command value that wire version 8 sends in place of a key name. */
   frameKey?: FrameCanvasKey;
   /**
@@ -161,7 +162,10 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     singleCharacter: false,
     inTextField: true,
   }),
-  shellCommand("appearance", "Appearance", "General", character("t")),
+  {
+    ...shellCommand("appearance", "Appearance", "General", character("t")),
+    standaloneOnly: true,
+  },
   shellCommand("firstChild", "Select first child", "Canvas", {
     name: "Enter",
     singleCharacter: false,
@@ -202,6 +206,11 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     mode,
   })),
 ];
+
+/** Every key the embedded shell owns, even when its command cannot act. */
+export const EMBEDDED_SHELL_KEY_COMMANDS = SHELL_KEY_COMMANDS.filter(
+  ({ standaloneOnly }) => !standaloneOnly,
+);
 
 /** The id of a command of the table. */
 export type ShellKeyId = ShellKeyCommand["id"];
