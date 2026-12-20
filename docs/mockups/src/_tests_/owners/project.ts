@@ -77,6 +77,20 @@ export const projectOwners = {
       "settings/panes/project-builds.tsx",
     ],
   },
+  // The Branch builds switch while its own write runs, drawn the same way.
+  "product/settings/project/builds-saving/branch": {
+    region: "pane",
+    files: [
+      "settings/panes/project-pane.tsx",
+      "settings/panes/project-builds.tsx",
+    ],
+  },
+  // Automatic builds off, with Branch builds disabled beneath it. A switch
+  // draws no label the comparison reads, so the pane answers for the page.
+  "product/settings/project/builds-off": {
+    region: "pane",
+    files: ["settings/panes/project-pane.tsx"],
+  },
   // The pane asked for by its address while the settings scope loads. Every
   // control of the pane's wait is a placeholder or a switch, which draw no
   // label the comparison reads, so the scope's wait, which names the read,

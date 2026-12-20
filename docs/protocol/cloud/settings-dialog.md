@@ -121,13 +121,13 @@ preserves byte for byte.
 | Workspace | `members`          | People and pending invitations in one list, Invite, a three-dot row menu, modal forms        |
 | Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
 | Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
-| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic and Branch builds      |
 | Project   | `project-keys`     | Project API keys, a three-dot row menu, modal create/reveal/revoke                           |
 | Project   | `access`           | Inherited workspace access and project grants                                                |
 | Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
-builds switch is defined in
+builds and Branch builds switches are defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
 The rail is one group for each section, named by the section, so that
 assistive technology tells the two Agents panes apart.

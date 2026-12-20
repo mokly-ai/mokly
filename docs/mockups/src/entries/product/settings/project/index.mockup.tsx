@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Project",
   description:
-    "Project — default scenario, with the administrator's Automatic builds switch beneath the project's facts. Static controls depict the documented action; no live writes occur.",
+    "Project — default scenario, with the administrator's Automatic builds switch beneath the project's facts and Branch builds, off, beneath it. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
     "docs/protocol/cloud/settings-dialog.md",
@@ -53,7 +53,7 @@ export default defineScreen({
       slug: "loading",
       title: "Project · Loading",
       description:
-        "Project — saving the name: Save changes is busy with Saving…, Make public and the Automatic builds switch stay live because each is a write of its own, and screen readers hear Saving settings. Static controls depict the documented action; no live writes occur.",
+        "Project — saving the name: Save changes is busy with Saving…, Make public and the two build switches stay live because each is a write of its own, and screen readers hear Saving settings. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -69,7 +69,7 @@ export default defineScreen({
       slug: "no-builds",
       title: "Project · No builds",
       description:
-        "Project — a project that cannot build says how it publishes in one sentence where the Automatic builds switch would be.",
+        "Project — a project that cannot build says how it publishes in one sentence where the build switches would be.",
       tags: ["product", "folio", "settings", "no-builds"],
       props: { state: "no-builds" },
     },

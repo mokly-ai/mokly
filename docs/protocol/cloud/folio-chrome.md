@@ -127,7 +127,7 @@ or Stripe, is done when the page leaves, so its control stays busy until then.
 It leaves only while its screen is still shown: a reader who followed Back or
 another link while it ran stays where they went. A control that cannot show a
 working word, such as a switch, shows it in its own row, beside its label, and
-is disabled until the write is done, as the Automatic builds switch shows
+is disabled until the write is done, as each build switch of the project pane shows
 `Saving…`. Decision: the pressed control carries the wait, not an
 inserted block or a status line under every control, because the control
 already names the operation and a status line leaves every form an empty line

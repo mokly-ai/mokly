@@ -181,7 +181,7 @@ fn get_project() {}
     path = "/v1/projects/{projectId}",
     operation_id = "updateProject",
     tag = "Workspace",
-    summary = "Update project settings and Automatic builds.",
+    summary = "Update project settings, Automatic builds and Branch builds.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         Csrf,

@@ -13,6 +13,7 @@ export const project: Project = {
   canAdmin: true,
   publishingAllowed: false,
   automaticBuilds: false,
+  branchBuilds: false,
   repositoryConnected: false,
   buildsAvailable: false,
   canRequestBuilds: false,

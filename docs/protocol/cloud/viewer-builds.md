@@ -2,8 +2,8 @@
 
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card in the stage, references that have a build but no ready
-publication, builds in history and the switcher, and the Automatic builds
-setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
+publication, builds in history and the switcher, and the Automatic builds and Branch builds
+settings. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
 reads are the [build API](./cloud-build-api.md)'s. Builds are shown only to
 readers with member access.
 The [navigation contract](./viewer-build-navigation.md) owns the build route,

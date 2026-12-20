@@ -703,7 +703,7 @@ export interface paths {
         delete: operations["deleteProject"];
         options?: never;
         head?: never;
-        /** Update project settings and Automatic builds. */
+        /** Update project settings, Automatic builds and Branch builds. */
         patch: operations["updateProject"];
         trace?: never;
     };
@@ -3166,6 +3166,11 @@ export interface components {
             publishingAllowed: boolean;
             automaticBuilds: boolean;
             /**
+             * @description Pushes to branches other than the default branch build too. It has effect only while
+             *     `automaticBuilds` is on.
+             */
+            branchBuilds: boolean;
+            /**
              * @description The repository access rule holds: an installation still selects the linked repository,
              *     and that installation is connected, not suspended and bound to this workspace.
              */
@@ -3230,6 +3235,11 @@ export interface components {
              */
             publishingAllowed: boolean;
             automaticBuilds: boolean;
+            /**
+             * @description Pushes to branches other than the default branch build too. It has effect only while
+             *     `automaticBuilds` is on.
+             */
+            branchBuilds: boolean;
             /**
              * @description The repository access rule holds: an installation still selects the linked repository,
              *     and that installation is connected, not suspended and bound to this workspace.
@@ -3682,6 +3692,11 @@ export interface components {
         UpdateProject: {
             /** @description Optional; absent preserves the stored setting. Enabling requires builds to be available. */
             automaticBuilds?: boolean;
+            /**
+             * @description Optional; absent preserves the stored setting. Enabling requires builds to be available.
+             *     Pushes to other branches build only while Automatic builds is on.
+             */
+            branchBuilds?: boolean;
             name: string;
             slug: components["schemas"]["ProjectSlug"];
             /**

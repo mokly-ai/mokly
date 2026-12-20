@@ -104,7 +104,8 @@ pane's Upgrade as variants of the confirming Billing pane, the Project pane of
 a public project, the finished
 project's private drawings, the repository step's as a
 variant and the CLI form's beside it, the project pane's Automatic builds
-switch while it saves, the
+and Branch builds switches while each saves, the pane with Automatic builds
+off, the
 Account, Workspace, Members, Project, Delete project and Billing panes asked
 for by their address while the settings scope loads, the Account pane while
 the session loads, the Billing pane's durable route on a wide surface until it

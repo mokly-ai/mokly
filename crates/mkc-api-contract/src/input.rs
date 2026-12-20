@@ -91,6 +91,11 @@ pub struct UpdateProject {
     #[schema(nullable = false)]
     #[serde(default, deserialize_with = "deserialize_present")]
     pub automatic_builds: Option<bool>,
+    /// Optional; absent preserves the stored setting. Enabling requires builds to be available.
+    /// Pushes to other branches build only while Automatic builds is on.
+    #[schema(nullable = false)]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub branch_builds: Option<bool>,
     pub name: String,
     pub slug: ProjectSlug,
     #[schema(inline)]

@@ -32,6 +32,8 @@ export type AccountProject = Schemas["AccountProject"];
 export type ProjectSlugLookup = Schemas["ProjectSlugLookup"];
 /** What a project is created from: an installed repository or a CLI identity. */
 export type CreateProject = Schemas["CreateProject"];
+/** A full project update, with each build setting optional. */
+export type UpdateProject = Schemas["UpdateProject"];
 /** The input field a `slug-taken` or `slug-reserved` refusal names. */
 export type SlugField = Schemas["SlugField"];
 /** Direct or inherited access to one project. */

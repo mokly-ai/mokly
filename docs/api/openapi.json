@@ -3863,7 +3863,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Update project settings and Automatic builds.",
+        "summary": "Update project settings, Automatic builds and Branch builds.",
         "operationId": "updateProject",
         "parameters": [
           {
@@ -14152,6 +14152,7 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "branchBuilds",
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
@@ -14205,6 +14206,10 @@
           },
           "automaticBuilds": {
             "type": "boolean"
+          },
+          "branchBuilds": {
+            "type": "boolean",
+            "description": "Pushes to branches other than the default branch build too. It has effect only while\n`automaticBuilds` is on."
           },
           "repositoryConnected": {
             "type": "boolean",
@@ -14341,6 +14346,7 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "branchBuilds",
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
@@ -14396,6 +14402,10 @@
           },
           "automaticBuilds": {
             "type": "boolean"
+          },
+          "branchBuilds": {
+            "type": "boolean",
+            "description": "Pushes to branches other than the default branch build too. It has effect only while\n`automaticBuilds` is on."
           },
           "repositoryConnected": {
             "type": "boolean",
@@ -15803,6 +15813,10 @@
           "automaticBuilds": {
             "type": "boolean",
             "description": "Optional; absent preserves the stored setting. Enabling requires builds to be available."
+          },
+          "branchBuilds": {
+            "type": "boolean",
+            "description": "Optional; absent preserves the stored setting. Enabling requires builds to be available.\nPushes to other branches build only while Automatic builds is on."
           },
           "name": {
             "type": "string"
