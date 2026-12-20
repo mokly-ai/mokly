@@ -28,6 +28,11 @@ pub struct Branch {
     pub newest_build: Option<BuildSummary>,
     #[schema(format = DateTime)]
     pub updated_at: DateTime<Utc>,
+    /// Committer date of the branch's head commit, as the provider last
+    /// reported it; null for a branch without a provider observation, a deleted
+    /// branch, or a read that gave no date.
+    #[schema(required, format = DateTime)]
+    pub committed_at: Option<DateTime<Utc>>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

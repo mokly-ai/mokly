@@ -64,7 +64,11 @@ Each row retains `name`, nullable `latestPublicationId` and `updatedAt`.
 `latestPublicationId` is the newest ready, unexpired publication for this
 project and branch. `updatedAt` is the maximum provider observation time and
 publication admission time for the branch. Neither field is fabricated for
-provider-only or publication-only branches.
+provider-only or publication-only branches. Each row also carries required
+nullable `committedAt`: the committer date of the branch's head commit as the
+provider last reported it. It is null for a branch without a provider
+observation, a deleted branch, or a read that gave no date. The switcher names
+this day on a ready branch row.
 
 Both branch and PR rows also carry required nullable `newestPublication` with
 `id`, nullable `buildId`, lifecycle `state`, `publishedAt` (server admission

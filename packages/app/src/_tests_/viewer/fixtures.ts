@@ -46,6 +46,7 @@ export function branch(
     updatedAt,
     newestPublication: null,
     newestBuild: null,
+    committedAt: null,
   };
 }
 

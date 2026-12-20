@@ -74,7 +74,7 @@ test("each drawn state has its own mark, the same in the full and the compact pi
 
 /** The words of a switcher row for each state, which name its dot's state. */
 const rowWords = {
-  ready: "Published 15 Sep",
+  ready: "Committed 15 Sep",
   publishing: "Publishing now",
   failed: "Unable to publish",
   none: "No publication yet",

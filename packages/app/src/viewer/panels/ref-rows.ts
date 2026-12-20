@@ -62,6 +62,7 @@ export async function readRefs(
     ready: branch.latestPublicationId,
     newest: branch.newestPublication,
     newestBuild: branch.newestBuild,
+    committedAt: branch.committedAt,
   }));
   return {
     branches: branchEntries(branchRows, agentBranches.items),
@@ -89,8 +90,18 @@ export function refRowId(ref: PublicationRef): string {
     : "pull-request:" + ref.number;
 }
 
-/** What one reference's newest attempt says about itself. */
-function detailFor(row: ReferenceRowState): string {
+/**
+ * What one reference's newest attempt says about itself. A ready branch names
+ * the day of its head commit, and the day it published when the provider gave
+ * no commit date.
+ */
+function detailFor(
+  row: ReferenceRowState,
+  committedAt?: string | null,
+): string {
+  if (row.state === "ready" && committedAt) {
+    return "Committed " + publishedDay(committedAt);
+  }
   if (row.state === "ready" && row.publishedAt) {
     return "Published " + publishedDay(row.publishedAt);
   }
@@ -114,7 +125,7 @@ export function rowFor(
   current: PublicationRef | undefined,
 ): PanelRow {
   const { state, href } = rowTarget(row, workspaceSlug, projectSlug);
-  const detail = detailFor(state);
+  const detail = detailFor(state, row.committedAt);
   const shown: PanelRow = {
     id: refRowId(row.ref),
     title: row.title,

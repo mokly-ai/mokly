@@ -59,7 +59,7 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-/** The day a publication was admitted, for a switcher row's one line. */
+/** The day of a publication or a commit, for a switcher row's one line. */
 export function publishedDay(at: string): string {
   return dayFormat.format(new Date(at));
 }

@@ -10759,7 +10759,8 @@
           "latestPublicationId",
           "newestPublication",
           "newestBuild",
-          "updatedAt"
+          "updatedAt",
+          "committedAt"
         ],
         "properties": {
           "name": {
@@ -10797,6 +10798,14 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "committedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Committer date of the branch's head commit, as the provider last\nreported it; null for a branch without a provider observation, a deleted\nbranch, or a read that gave no date."
           }
         },
         "additionalProperties": false

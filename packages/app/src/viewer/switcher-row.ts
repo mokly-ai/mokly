@@ -20,6 +20,8 @@ export interface RefRow {
   newest: PublicationSummary | null;
   /** The newest build, for readers with member access; null otherwise. */
   newestBuild: BuildSummary | null;
+  /** A branch's head commit date, when the provider gave one. */
+  committedAt?: string | null;
 }
 
 /** What one switcher row says, and where it leads. */
