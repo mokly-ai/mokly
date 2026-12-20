@@ -46,6 +46,7 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not prepare the gh helper: <reason>.
 ! Connect could not prepare the agent runner files: <reason>.
 ! Connect could not prepare the agent runner filter: <reason>.
+! Connect could not prepare .context/attachments/.gitignore: <reason>.
 ```
 
 `could not start` comes each time serve cannot start, and `agent runner
@@ -59,7 +60,10 @@ over its limit. The `local serve origin`, `MCP server`, `gh helper`, `runner
 files` and `runner filter` warnings come when the command cannot open its
 origin, register the server, prepare the `gh` wrapper, or prepare the files or
 the output filter of the runner, as
-[Mokly Connect Agents](./mokly-connect-agents.md) says. The `local serve
+[Mokly Connect Agents](./mokly-connect-agents.md) says. The
+`.context/attachments/.gitignore` warning comes once when `.context` or
+`.context/attachments` is not a folder, or when the command cannot write that
+file, as [Attachments](./mokly-connect-agents.md#attachments) says. The `local serve
 request` warning comes each time the origin cannot accept a request, once each
 second while the cause lasts. `<reason>` is the error of the runner in `agent
 runner stopped`, or `it exited` when the runner ends with no error, and in

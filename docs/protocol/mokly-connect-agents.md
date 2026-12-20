@@ -1,7 +1,5 @@
 # Mokly Connect Agents
 
-Status: The runner has no attachments folder yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 6 (`plans/message-attachments.md#milestone-6-the-attachments-folder-of-mokly-connect`).
-
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.
@@ -31,21 +29,10 @@ The command keeps each child process of the runner waitable, as the
 [host rule](https://github.com/Firna-AI/agent-runner/blob/c853e2ff31a5f3b3f6eef832f907520a4fa49809/docs/turns-and-agents.md#agent-programs-and-processes)
 of the runner says.
 
-Self-update, ports, skills and the context folder stay off. Decision: these
-features stay off, because the command already knows the port of serve, and a
-source edit needs none of the rest. The host decides on secret runs and
-backend tools, because the runner always offers its `run_with_secrets` tool.
-
-The attachments folder of the runner is the folder `attachments` of the
-private folder of the run, outside the work tree. Only the user of the run can
-read it. The runner writes there each file that the host attaches to a
-message, and the agent gets the path of each file. The folder goes with the
-private folder when the command ends. Decision: a folder outside the work
-tree, rather than the context folder of the runner in the work tree, because
-Git never sees a folder outside the checkout, so no commit and no pull request
-takes an attachment.
-[Agent sessions: attachments](./cloud/agent-sessions-attachments.md#delivery-to-the-agent)
-gives what Mokly Cloud sends.
+Self-update, ports and skills stay off. Decision: these features stay off,
+because the command already knows the port of serve, and a source edit needs
+none of them. The host decides on secret runs and backend tools, because the
+runner always offers its `run_with_secrets` tool.
 
 When the runner stops before the command ends, the command starts it again
 after a delay. The first delay is 1 second. Each stop doubles it, up to 30
@@ -61,6 +48,32 @@ that only waits.
 
 When the command cannot prepare the files or the output filter of the runner,
 it starts no runner. The link and serve keep working.
+
+## Attachments
+
+The context folder of the runner is on. The runner adds `/.context/` to the
+local Git exclude file of the checkout and makes `.context/attachments/` in
+the work tree. It writes there each file that the host attaches to a message,
+and the agent gets the path of each file. The command sets no other
+attachments folder. The files stay in the checkout when the command ends.
+Decision: the attachments go into `.context/attachments/` of the checkout,
+because the agent and the member then find each file beside the code. The
+folder `attachments` of the private folder of the run, outside the checkout,
+was rejected for that reason.
+
+When `.context/attachments/.gitignore` does not exist, the command writes it
+with the one line `*`. It keeps an existing file. Decision: the command adds
+this file to the exclude rule, because a committed `!.context/` rule of the
+repository then still keeps each attachment out of `git status`, so no commit
+and no pull request takes an attachment.
+
+When `.context` is a file or a link, the runner leaves it alone. The command
+then prints one warning and goes on. Decision: warn and go on, because the
+link, serve and the messages without attachments still work. A stop of the
+command was rejected for that reason.
+
+[Agent sessions: attachments](./cloud/agent-sessions-attachments.md#delivery-to-the-agent)
+gives what Mokly Cloud sends.
 
 ## Agent Programs
 

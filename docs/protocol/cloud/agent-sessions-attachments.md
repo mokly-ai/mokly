@@ -1,6 +1,6 @@
 # Agent Sessions: Attachments
 
-Status: Not built yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds this page: the API contract in Milestone 5 (`plans/message-attachments.md#milestone-5-public-api-contract`), the routes and the retention in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`), the attachments of a message in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`), the delivery in Milestone 6 (`plans/message-attachments.md#milestone-6-the-attachments-folder-of-mokly-connect`), Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`) and Milestone 17 (`plans/message-attachments.md#milestone-17-branch-template-release`), the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`), the chips of the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`), and the New branch dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
+Status: Not built yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds this page: the API contract in Milestone 5 (`plans/message-attachments.md#milestone-5-public-api-contract`), the routes and the retention in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`), the attachments of a message in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`), the delivery in Milestone 11 (`plans/message-attachments.md#milestone-11-delivery-to-the-runner`) and Milestone 17 (`plans/message-attachments.md#milestone-17-branch-template-release`), the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`), the chips of the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`), and the New branch dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
 
 This is the attachments sub-contract of [Agent sessions](./agent-sessions.md).
 An attachment is a file that the starter of a session attaches to a message.
@@ -175,9 +175,13 @@ client sends:
 - Mokly writes each attachment of a message into the sandbox before the turn
   that the message starts, and before the message steers a running turn. The
   agent then gets the text of the message and the path of each file.
-- The files go into a folder of the private run folder of `mokly connect`,
-  outside the checkout, as [Mokly connect agents](../mokly-connect-agents.md)
-  says.
+- The files go into `.context/attachments/` of the checkout, which Git
+  ignores, as
+  [Mokly connect agents](../mokly-connect-agents.md#attachments) says.
+- Mokly keeps its stored copy of each file after the sandbox holds it.
+  Decision: Mokly keeps the copy, because a lost sandbox then still gets its
+  files again from the store. A deletion of the stored copy once the sandbox
+  holds the file was rejected for that reason.
 - A message that waits, such as the first message of a start, keeps its
   attachments until a turn takes it, as
   [Messages](./agent-sessions-turns.md#messages) says.
