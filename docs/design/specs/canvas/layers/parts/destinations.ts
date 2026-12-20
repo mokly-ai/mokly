@@ -11,18 +11,19 @@
  * starts with `layers`, so no key of another state kind replaces one.
  */
 export const LAYERS_PAGES = {
-  layersDefault: "design/canvas/layers/default",
-  layersDefaultClosed: "design/canvas/layers/default/closed",
-  layersHighlight: "design/canvas/layers/default/highlight",
-  layersNested: "design/canvas/layers/default/highlight-nested",
-  layersNestedClosed: "design/canvas/layers/default/highlight-nested-closed",
-  layersLoading: "design/canvas/layers/default/loading",
-  layersLoadingSelected: "design/canvas/layers/default/loading-selected",
-  layersElement: "design/canvas/layers/element",
-  layersHover: "design/canvas/layers/element/hover",
-  layersSlot: "design/canvas/layers/slot",
-  layersComponents: "design/canvas/layers/components",
-  layersSheet: "design/canvas/layers/sheet",
+  layersDefault: "viewer-design/canvas/layers/default",
+  layersDefaultClosed: "viewer-design/canvas/layers/default/closed",
+  layersHighlight: "viewer-design/canvas/layers/default/highlight",
+  layersNested: "viewer-design/canvas/layers/default/highlight-nested",
+  layersNestedClosed:
+    "viewer-design/canvas/layers/default/highlight-nested-closed",
+  layersLoading: "viewer-design/canvas/layers/default/loading",
+  layersLoadingSelected: "viewer-design/canvas/layers/default/loading-selected",
+  layersElement: "viewer-design/canvas/layers/element",
+  layersHover: "viewer-design/canvas/layers/element/hover",
+  layersSlot: "viewer-design/canvas/layers/slot",
+  layersComponents: "viewer-design/canvas/layers/components",
+  layersSheet: "viewer-design/canvas/layers/sheet",
 } as const;
 
 export type LayersDestination =

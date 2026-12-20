@@ -19,7 +19,7 @@ import { HistoryControl } from "./agent-history";
  */
 
 /** The folder of the agents panel's drawings. */
-export const agentPath = "product/viewer/standalone/agent";
+export const agentPath = "viewer/standalone/agent";
 
 /** The drawing that shows each session, which its tab opens. */
 const sessionPaths = {

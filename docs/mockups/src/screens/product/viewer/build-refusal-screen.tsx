@@ -15,7 +15,7 @@ export function ViewerBuildRefusedScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/refused"
+      screen="viewer/standalone/build/refused"
       build={builds.closed}
       refusal={{ cause: causes.closedPullRequest, retry: false }}
     />
@@ -36,7 +36,7 @@ export function ViewerBuildCancelRefusedScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/refused/cancel"
+      screen="viewer/standalone/build/refused/cancel"
       build={builds.running}
       refusal={{ cause: causes.busy, retry: true }}
     />

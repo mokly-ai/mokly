@@ -3,30 +3,30 @@
 This page is part of the [Product mockup inventory](./product-mockups.md).
 
 The site's separate tour belongs to Design at
-`design/site/tour`.
+`site/tour`.
 
-- `flows/product-onboarding`: product/account/sign-up → product/account/magic-link →
-  design/email/sign-in → product/account/create-workspace → product/account/install-app →
-  product/account/choose-repository → product/account/project-created →
-  product/viewer/standalone/publish/publishing.
-- `flows/product-browse`: product/viewer/standalone → product/viewer/switcher →
-  product/viewer/pull-request → product/viewer/history → product/viewer/share.
+- `flows/product-onboarding`: account/sign-up → account/magic-link →
+  email/sign-in → account/create-workspace → account/install-app →
+  account/choose-repository → account/project-created →
+  viewer/standalone/publish/publishing.
+- `flows/product-browse`: viewer/standalone → viewer/switcher →
+  viewer/pull-request → viewer/history → viewer/share.
 
-- `flows/product-invitation`: product/settings/members →
-  product/settings/members/invite → design/email/invitation →
-  product/account/sign-in → product/account/invitation-accept.
-- `flows/product-cli-login`: product/account/project-created/empty →
-  product/account/oauth-authorize → product/account/oauth-code.
-- `flows/product-desktop-sign-in`: product/account/sign-in/desktop →
-  product/account/sign-in/desktop/waiting → product/account/oauth-authorize/desktop →
-  product/account/oauth-authorize/desktop/done → product/account/callback.
-- `flows/product-private-project`: product/account/choose-repository →
-  product/account/choose-repository/private → product/account/choose-repository/private/opening →
-  product/settings/billing/repository-step → product/account/choose-repository/private/team →
-  product/account/project-created/private → product/viewer/standalone/publish/publishing.
-- `flows/product-agent`: product/viewer/standalone →
-  product/viewer/standalone/agent/new-branch → product/viewer/standalone/agent/loading →
-  product/viewer/standalone/agent/working → product/viewer/standalone/agent.
+- `flows/product-invitation`: settings/members →
+  settings/members/invite → email/invitation →
+  account/sign-in → account/invitation-accept.
+- `flows/product-cli-login`: account/project-created/empty →
+  account/oauth-authorize → account/oauth-code.
+- `flows/product-desktop-sign-in`: account/sign-in/desktop →
+  account/sign-in/desktop/waiting → account/oauth-authorize/desktop →
+  account/oauth-authorize/desktop/done → account/callback.
+- `flows/product-private-project`: account/choose-repository →
+  account/choose-repository/private → account/choose-repository/private/opening →
+  settings/billing/repository-step → account/choose-repository/private/team →
+  account/project-created/private → viewer/standalone/publish/publishing.
+- `flows/product-agent`: viewer/standalone →
+  viewer/standalone/agent/new-branch → viewer/standalone/agent/loading →
+  viewer/standalone/agent/working → viewer/standalone/agent.
 
 The two email steps use the Design screens in [Email](./email.md). A journey
 may include a Design screen when that document is what the reader sees next.

@@ -9,6 +9,7 @@ import { currentDocumentPath } from "@mokly/viewer/data";
 
 import { currentScreen } from "../fixtures/viewer-catalogue";
 
+import { catalogueIndex } from "./catalogue-index";
 import { catalogueRoot, outputRoot, screenView } from "./catalogue-paths";
 import {
   controlDocumentViolations,
@@ -49,9 +50,12 @@ const disabledStates = new Set(
  * keeps disabled where it keeps one so. Every other entry draws each action
  * enabled.
  */
+const componentPaths = new Set(
+  catalogueIndex().components.map(({ path }) => path),
+);
+
 function disabledByDesign(path: string): DisabledControls {
-  if (path.split("/")[0] === "design")
-    return path.endsWith("/disabled") ? "all" : [];
+  if (componentPaths.has(path)) return path.endsWith("/disabled") ? "all" : [];
   if (disabledStates.has(path) || pendingSituationPaths.includes(path))
     return "all";
   return gatedControls.get(path) ?? [];
@@ -67,27 +71,27 @@ test("the complete generated catalogue is present", () => {
   expect(new Set(expected).size).toBe(expected.length);
   expect(
     files.filter((file) =>
-      file.startsWith(currentDocumentPath("product/settings/project/")),
+      file.startsWith(currentDocumentPath("settings/project/")),
     ),
   ).toEqual(
     [
-      "product/settings/project",
-      "product/settings/project/builds-saving",
-      "product/settings/project/empty",
-      "product/settings/project/error",
-      "product/settings/project/loading",
-      "product/settings/project/no-builds",
-      "product/settings/project/public",
-      "product/settings/project/scope-loading",
-      "product/settings/project/visibility/plan",
-      "product/settings/project/visibility/plan-admin",
-      "product/settings/project/visibility/private",
-      "product/settings/project/slug",
-      "product/settings/project/slug/conflict",
-      "product/settings/project/slug/empty",
-      "product/settings/project/slug/error",
-      "product/settings/project/slug/loading",
-      "product/settings/project/visibility",
+      "settings/project",
+      "settings/project/builds-saving",
+      "settings/project/empty",
+      "settings/project/error",
+      "settings/project/loading",
+      "settings/project/no-builds",
+      "settings/project/public",
+      "settings/project/scope-loading",
+      "settings/project/visibility/plan",
+      "settings/project/visibility/plan-admin",
+      "settings/project/visibility/private",
+      "settings/project/slug",
+      "settings/project/slug/conflict",
+      "settings/project/slug/empty",
+      "settings/project/slug/error",
+      "settings/project/slug/loading",
+      "settings/project/visibility",
     ]
       .flatMap((id) =>
         (["mobile", "desktop"] as const).flatMap((viewport) =>
@@ -135,7 +139,7 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
     });
     expect(await page.evaluate(documentViolations)).toEqual([]);
     await checkDiskOverlay(page);
-    if (path.startsWith("product/settings/"))
+    if (path.startsWith("settings/"))
       expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
     expect(
       await page.evaluate(

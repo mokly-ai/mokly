@@ -47,7 +47,7 @@ import {
 
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "viewer/standalone/agent";
 
 const tabReading = pathOf(agentPanelSituations, "reading", agentPath);
 const tabFailed = pathOf(agentPanelSituations, "unreadable", agentPath);

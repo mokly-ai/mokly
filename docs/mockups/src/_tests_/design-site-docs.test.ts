@@ -65,8 +65,7 @@ function links(root: Root) {
 
 /** The documentation tree: in the Layers panel, or in the open sheet. */
 function tree(viewport: "mobile" | "desktop") {
-  const id =
-    viewport === "desktop" ? "design/site/docs" : "design/site/docs/layers";
+  const id = viewport === "desktop" ? "site/docs" : "site/docs/layers";
   return one(siteDocument(id, viewport).document, "site-doc-tree");
 }
 
@@ -95,10 +94,10 @@ for (const viewport of ["mobile", "desktop"] as const) {
     assert.match(attribute(current[0]!, "class") ?? "", /\bsite-doc-link\b/);
     // The pages that a mockup draws link it; every other page is plain text.
     assert.deepEqual(links(layers), [
-      ["Mokly CLI" + installedVersion(), "design/site/changelog"],
-      ["Install", "design/site/docs"],
-      ["Your first screen", "design/site/docs/first-screen"],
-      ["Changelog", "design/site/changelog"],
+      ["Mokly CLI" + installedVersion(), "site/changelog"],
+      ["Install", "site/docs"],
+      ["Your first screen", "site/docs/first-screen"],
+      ["Changelog", "site/changelog"],
     ]);
     assert.equal(
       label(one(one(layers, "site-doc-tree-foot"), "site-doc-link")),
@@ -107,7 +106,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: documentation search sits with the tree, not in the tool bar`, () => {
-    const { document } = siteDocument("design/site/docs", viewport);
+    const { document } = siteDocument("site/docs", viewport);
     const header = one(document, "site-header");
     assert.equal(byClass(header, "site-search").length, 0);
     // The sub-bar's control serves the mobile composition and the narrow
@@ -140,7 +139,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         byClass(document, "site-search").length,
         // The desktop document draws the panel's field and the sub-bar's
         // control, one for each width.
-        id === "design/site/docs" ? (viewport === "desktop" ? 2 : 1) : 0,
+        id === "site/docs" ? (viewport === "desktop" ? 2 : 1) : 0,
         id,
       );
     }
@@ -152,7 +151,7 @@ test("the installed package version heads only the documentation tree", () => {
     assert.deepEqual(byClass(tree(viewport), "site-version").map(label), [
       "Mokly CLI" + installedVersion(),
     ]);
-  for (const id of siteScreens.filter((id) => id !== "design/site/docs"))
+  for (const id of siteScreens.filter((id) => id !== "site/docs"))
     assert.equal(
       byClass(siteDocument(id, "desktop").document, "site-version").length,
       0,
@@ -176,8 +175,8 @@ test("the desktop Layers panel heads the tree with search and the version", () =
 });
 
 test("the sub-bar names the page and opens the tree sheet, open only in the mobile layers view", () => {
-  const closed = siteDocument("design/site/docs", "mobile").document;
-  const open = siteDocument("design/site/docs/layers", "mobile").document;
+  const closed = siteDocument("site/docs", "mobile").document;
+  const open = siteDocument("site/docs/layers", "mobile").document;
   for (const [document, expanded] of [
     [closed, "false"],
     [open, "true"],
@@ -201,7 +200,7 @@ test("the sub-bar names the page and opens the tree sheet, open only in the mobi
     attribute(one(open, "site-docs-sheet-scrim"), "aria-hidden"),
     "true",
   );
-  for (const id of ["design/site/docs", "design/site/docs/layers"]) {
+  for (const id of ["site/docs", "site/docs/layers"]) {
     const desktop = siteDocument(id, "desktop").document;
     const toggle = one(
       one(desktop, "site-docs-subbar"),
@@ -218,7 +217,7 @@ test("the sub-bar names the page and opens the tree sheet, open only in the mobi
 });
 
 test("every promised documentation control changes more than color on hover", () => {
-  assertHoverChangesMoreThanColor(hoverClasses, "design/site/docs");
+  assertHoverChangesMoreThanColor(hoverClasses, "site/docs");
 });
 
 test("documentation control boundaries use the strong border role", () => {
@@ -229,12 +228,12 @@ test("documentation control boundaries use the strong border role", () => {
       ".site-docs-edit",
       ".site-pager-item",
     ],
-    "design/site/docs",
+    "site/docs",
   );
 });
 
 test("the Layers and Inspect panels stick below the tool bar and the tree scrolls in its panel", () => {
-  const parsed = cssRules(siteStyles("design/site/docs"));
+  const parsed = cssRules(siteStyles("site/docs"));
   const exact = (selector: string) => {
     const rule = parsed.find(
       (candidate) => candidate.selector.trim() === selector,
@@ -256,7 +255,7 @@ test("the Layers and Inspect panels stick below the tool bar and the tree scroll
 });
 
 test("below 1280px the desktop document trades Inspect for the disclosure, and below 1024px Layers for the sub-bar", () => {
-  const rules = siteRules("design/site/docs");
+  const rules = siteRules("site/docs");
   const display = (at: string | null, part: string) =>
     rules
       .filter(
@@ -277,7 +276,7 @@ test("below 1280px the desktop document trades Inspect for the disclosure, and b
 
 test("split site styles own the documentation compositions", () => {
   assert.ok(
-    siteStyles("design/site/docs").includes(".site-doc-tree {"),
+    siteStyles("site/docs").includes(".site-doc-tree {"),
     ".site-doc-tree",
   );
 });

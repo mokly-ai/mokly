@@ -15,7 +15,7 @@ that every library component follows.
 
 ## Components And Saved Examples
 
-Each row defines parent `design/library/{group}/{slug}` and its variant entries
+Each row defines parent `viewer-design/library/{group}/{slug}` and its variant entries
 under the same rules as the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples).
 

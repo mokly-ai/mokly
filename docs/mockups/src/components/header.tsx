@@ -1,6 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../entries/design/button.mockup";
+import { Button } from "../entries/button.mockup";
 import { site } from "../fixtures/site";
 
 import { componentInput, componentMetadata } from "./metadata";
@@ -74,10 +74,10 @@ export const headerInput = componentInput({
         ),
         actions: (
           <>
-            <MockLink className="navigation-link" to="product/account/sign-in">
+            <MockLink className="navigation-link" to="account/sign-in">
               Sign in
             </MockLink>
-            <MockLink asChild to="product/account/sign-up">
+            <MockLink asChild to="account/sign-up">
               <Button label="Get started" tone="primary" />
             </MockLink>
           </>
@@ -91,7 +91,7 @@ export const headerInput = componentInput({
       slots: {
         navigation: <a href={site.docs}>Docs</a>,
         actions: (
-          <MockLink className="navigation-link" to="product/account/sign-in">
+          <MockLink className="navigation-link" to="account/sign-in">
             Sign in
           </MockLink>
         ),

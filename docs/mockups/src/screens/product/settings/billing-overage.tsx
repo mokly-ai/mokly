@@ -17,7 +17,7 @@ export function SettingsBillingOverageScreen({
     <SettingsSurface
       pane="billing"
       state="default"
-      screen="product/settings/billing/overage"
+      screen="settings/billing/overage"
       viewport={viewport}
       title="Billing"
     >
@@ -40,7 +40,7 @@ export function SettingsBillingOverageLimitScreen({
     <SettingsSurface
       pane="billing"
       state="default"
-      screen="product/settings/billing/overage/limit"
+      screen="settings/billing/overage/limit"
       viewport={viewport}
       title="Billing"
     >

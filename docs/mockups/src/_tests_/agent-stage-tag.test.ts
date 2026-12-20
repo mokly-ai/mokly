@@ -26,7 +26,7 @@ import { agentPanelSituations } from "./situations/agent-panel";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "viewer/standalone/agent";
 const buildFailed = pathOf(agentPanelSituations, "build-failed", agentPath);
 
 /** The head that names the entry on each viewport. */

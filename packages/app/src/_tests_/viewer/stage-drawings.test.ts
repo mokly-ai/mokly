@@ -52,40 +52,40 @@ const inventory: ReadonlySet<string> = new Set(
  * each.
  */
 const cardDrawings = {
-  "pull-request": { "pull-request": "product/viewer/pull-request/empty" },
+  "pull-request": { "pull-request": "viewer/pull-request/empty" },
   "closed-pull-request closed": {
-    "pull-request": "product/viewer/pull-request/closed",
+    "pull-request": "viewer/pull-request/closed",
   },
   "closed-pull-request merged": {
-    "pull-request": "product/viewer/pull-request/closed/merged",
+    "pull-request": "viewer/pull-request/closed/merged",
   },
-  "fork-pull-request": { "pull-request": "product/viewer/pull-request/fork" },
+  "fork-pull-request": { "pull-request": "viewer/pull-request/fork" },
   "pending-workspace": {
-    branch: "product/viewer/standalone/plan-loading",
-    "pull-request": "product/viewer/standalone/plan-loading",
+    branch: "viewer/standalone/plan-loading",
+    "pull-request": "viewer/standalone/plan-loading",
   },
   "unreadable-workspace": {
-    branch: "product/viewer/standalone/workspace-unreadable",
-    "pull-request": "product/viewer/standalone/workspace-unreadable",
+    branch: "viewer/standalone/workspace-unreadable",
+    "pull-request": "viewer/standalone/workspace-unreadable",
   },
   "plan-required owner": {
-    branch: "product/viewer/standalone/plan",
-    "pull-request": "product/viewer/pull-request/plan",
+    branch: "viewer/standalone/plan",
+    "pull-request": "viewer/pull-request/plan",
   },
   "plan-required reader": {
-    branch: "product/viewer/standalone/plan-reader",
-    "pull-request": "product/viewer/pull-request/plan/reader",
+    branch: "viewer/standalone/plan-reader",
+    "pull-request": "viewer/pull-request/plan/reader",
   },
   publish: {
-    branch: "product/viewer/standalone/publish",
-    "pull-request": "product/viewer/standalone/publish/pull-request",
+    branch: "viewer/standalone/publish",
+    "pull-request": "viewer/standalone/publish/pull-request",
   },
   "publish-reader": {
-    branch: "product/viewer/standalone/publish/reader",
-    "pull-request": "product/viewer/standalone/publish/reader-pull-request",
+    branch: "viewer/standalone/publish/reader",
+    "pull-request": "viewer/standalone/publish/reader-pull-request",
   },
-  "set-up administrator": { branch: "product/viewer/standalone/empty" },
-  "set-up reader": { branch: "product/viewer/standalone/reader" },
+  "set-up administrator": { branch: "viewer/standalone/empty" },
+  "set-up reader": { branch: "viewer/standalone/reader" },
 } as const satisfies Record<CardCase, Partial<Record<ReferenceKind, string>>>;
 
 /**
@@ -99,23 +99,23 @@ const cardDrawings = {
  */
 const bodyDrawings = {
   cancel: {
-    waiting: "product/viewer/standalone/build/empty",
-    none: "product/viewer/standalone/build",
+    waiting: "viewer/standalone/build/empty",
+    none: "viewer/standalone/build",
   },
-  "open-catalogue": { none: "product/viewer/standalone/build/published" },
-  "open-newer": { none: "product/viewer/standalone/build/superseded" },
-  upgrade: { none: "product/viewer/standalone/build/failed/plan" },
-  "publish-from-ci": { cause: "product/viewer/standalone/build/lockfile" },
+  "open-catalogue": { none: "viewer/standalone/build/published" },
+  "open-newer": { none: "viewer/standalone/build/superseded" },
+  upgrade: { none: "viewer/standalone/build/failed/plan" },
+  "publish-from-ci": { cause: "viewer/standalone/build/lockfile" },
   "try-again": {
-    cause: "product/viewer/standalone/build/failed",
-    none: "product/viewer/standalone/build/superseded/cancelled",
+    cause: "viewer/standalone/build/failed",
+    none: "viewer/standalone/build/superseded/cancelled",
   },
-  placeholder: { none: "product/viewer/standalone/build/reader/plan-loading" },
+  placeholder: { none: "viewer/standalone/build/reader/plan-loading" },
   none: {
-    cause: "product/viewer/standalone/build/reader",
-    plan: "product/viewer/standalone/build/reader/plan",
-    none: "product/viewer/standalone/build/reader/running",
-    waiting: "product/viewer/standalone/build/reader/queued",
+    cause: "viewer/standalone/build/reader",
+    plan: "viewer/standalone/build/reader/plan",
+    none: "viewer/standalone/build/reader/running",
+    waiting: "viewer/standalone/build/reader/queued",
   },
 } as const satisfies Record<ActionCase, Partial<Record<LineCase, string>>>;
 
@@ -130,14 +130,14 @@ const bodyDrawings = {
  */
 const refusalDrawings = {
   publish: {
-    "way-back": "product/viewer/standalone/publish-refused",
-    "own-label": "product/viewer/standalone/publish-refused/pull-request",
+    "way-back": "viewer/standalone/publish-refused",
+    "own-label": "viewer/standalone/publish-refused/pull-request",
   },
   "try-again": {
-    "way-back": "product/viewer/standalone/build/refused",
-    "own-label": "product/viewer/standalone/build/refused",
+    "way-back": "viewer/standalone/build/refused",
+    "own-label": "viewer/standalone/build/refused",
   },
-  cancel: { "own-label": "product/viewer/standalone/build/refused/cancel" },
+  cancel: { "own-label": "viewer/standalone/build/refused/cancel" },
 } as const satisfies Record<
   RequestControl,
   Partial<Record<RefusalCase, string>>
@@ -240,14 +240,14 @@ test("a body that depends on its reader is a body of its own", () => {
 });
 
 test("a drawing the inventory does not declare is reported", () => {
-  assert.deepEqual(undrawn("product/viewer/standalone/build", inventory), []);
+  assert.deepEqual(undrawn("viewer/standalone/build", inventory), []);
   assert.deepEqual(
-    undrawn("product/viewer/standalone/build/failed/plan", inventory),
+    undrawn("viewer/standalone/build/failed/plan", inventory),
     [],
     "a variant is a drawing",
   );
-  assert.deepEqual(undrawn("product/viewer/standalone/undrawn", inventory), [
-    "product/viewer/standalone/undrawn is not a drawing in the product inventory",
+  assert.deepEqual(undrawn("viewer/standalone/undrawn", inventory), [
+    "viewer/standalone/undrawn is not a drawing in the product inventory",
   ]);
   const card = cardDrawings["fork-pull-request"]["pull-request"];
   assert.deepEqual(cardProblems(without(inventory, card), cardDrawings), [

@@ -37,11 +37,11 @@ import {
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
 test("the Account pane waits for the session with its texts in their placeholder forms", () => {
-  const id = "product/settings/account/session-loading";
+  const id = "settings/account/session-loading";
   for (const viewport of viewports) {
     const where = id + " " + viewport;
     const page = drawnPage(id, viewport);
-    const loaded = drawnPage("product/settings/account", viewport);
+    const loaded = drawnPage("settings/account", viewport);
     // The wait is named once, for screen readers only.
     assert.deepEqual(
       pendingLabels(page),
@@ -92,11 +92,11 @@ test("the Account pane waits for the session with its texts in their placeholder
 });
 
 test("the Billing pane waits for settings with its own read's facts and the plan as a bar", () => {
-  const id = "product/settings/billing/scope-loading";
+  const id = "settings/billing/scope-loading";
   for (const viewport of viewports) {
     const where = id + " " + viewport;
     const page = drawnPage(id, viewport);
-    const own = drawnPage("product/settings/billing/loading", viewport);
+    const own = drawnPage("settings/billing/loading", viewport);
     // The pane's own read, which names itself in the plan's place, has not
     // started, so the wait is named for screen readers only.
     assert.deepEqual(
@@ -143,14 +143,11 @@ test("the Billing pane waits for settings with its own read's facts and the plan
 });
 
 test("the Billing route's wait draws each pane it has no address for disabled, with no link", () => {
-  const id = "product/settings/billing/route-loading";
+  const id = "settings/billing/route-loading";
   for (const viewport of viewports) {
     const where = id + " " + viewport;
     const page = drawnPage(id, viewport);
-    const scoped = drawnPage(
-      "product/settings/billing/scope-loading",
-      viewport,
-    );
+    const scoped = drawnPage("settings/billing/scope-loading", viewport);
     // The pane draws the dialog's own wait, named for screen readers only.
     assert.deepEqual(
       pendingLabels(page),
@@ -175,15 +172,15 @@ test("the Billing route's wait draws each pane it has no address for disabled, w
     ],
   );
   assert.deepEqual(entries, [
-    ["Account", "", "product/settings/account"],
-    ["Personal API keys", "", "product/settings/personal-keys"],
-    ["Signed-in apps", "", "product/settings/signed-in-apps"],
-    ["Agents", "", "product/settings/agents"],
-    ["Workspace", "", "product/settings/workspace"],
-    ["GitHub accounts", "", "product/settings/github"],
-    ["Members", "", "product/settings/members"],
-    ["Agents", "", "product/settings/workspace-agents"],
-    ["Billing", "", "product/settings/billing"],
+    ["Account", "", "settings/account"],
+    ["Personal API keys", "", "settings/personal-keys"],
+    ["Signed-in apps", "", "settings/signed-in-apps"],
+    ["Agents", "", "settings/agents"],
+    ["Workspace", "", "settings/workspace"],
+    ["GitHub accounts", "", "settings/github"],
+    ["Members", "", "settings/members"],
+    ["Agents", "", "settings/workspace-agents"],
+    ["Billing", "", "settings/billing"],
     ["Project", "true", ""],
     ["Project API keys", "true", ""],
     ["Access", "true", ""],

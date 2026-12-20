@@ -34,7 +34,7 @@ export function ViewerBuildReaderScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/reader"
+      screen="viewer/standalone/build/reader"
       build={builds.failed}
       reader={reviewer}
       account={namedReader(members[2])}
@@ -55,7 +55,7 @@ export function ViewerBuildReaderPlanScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/reader/plan"
+      screen="viewer/standalone/build/reader/plan"
       build={builds.plan}
       reader={{ canRequestBuilds: true, canCancel: true, role: "not-owner" }}
       account={namedReader(members[1])}
@@ -76,7 +76,7 @@ export function ViewerBuildReaderPlanLoadingScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/reader/plan-loading"
+      screen="viewer/standalone/build/reader/plan-loading"
       build={builds.plan}
       reader={{ canRequestBuilds: true, canCancel: true, role: "pending" }}
       access="read"
@@ -97,7 +97,7 @@ export function ViewerBuildReaderQueuedScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/reader/queued"
+      screen="viewer/standalone/build/reader/queued"
       build={builds.queued}
       reader={reviewer}
       account={namedReader(members[2])}
@@ -119,7 +119,7 @@ export function ViewerBuildReaderRunningScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/reader/running"
+      screen="viewer/standalone/build/reader/running"
       build={builds.running}
       reader={reviewer}
       account={namedReader(members[2])}

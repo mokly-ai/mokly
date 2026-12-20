@@ -15,8 +15,7 @@ import { drawnPage } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
 const viewports = ["desktop", "mobile"] as const;
-const panel = (slug = "") =>
-  "product/viewer/projects" + (slug ? "/" + slug : "");
+const panel = (slug = "") => "viewer/projects" + (slug ? "/" + slug : "");
 const named = githubAccounts.map((account) => account.name);
 
 /** Each workspace group's name and the detail lines beside it. */

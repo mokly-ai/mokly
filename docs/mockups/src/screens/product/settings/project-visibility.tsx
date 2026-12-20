@@ -1,4 +1,4 @@
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/write-failure.mockup";
 import { sample } from "../../../fixtures/product";
 import { billing, failureReference } from "../../../fixtures/product-states";
 import {
@@ -56,7 +56,7 @@ export function VisibilityModal({
         label={makingPrivate ? "Keep public" : "Keep private"}
         tone="quiet"
         size="md"
-        to="product/settings/project"
+        to="settings/project"
         disabled={working}
       />
       {planRefused && role === "owner" && (

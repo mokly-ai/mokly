@@ -32,8 +32,8 @@ function fixture(module: string, title = "Fixture", authoredPath?: string) {
   };
 }
 
-const index = "product/account/profile/index.mockup.tsx";
-const sibling = "product/account/profile/edit.mockup.tsx";
+const index = "account/profile/index.mockup.tsx";
+const sibling = "account/profile/edit.mockup.tsx";
 
 test("canonical source directories satisfy the independent structure checks", async () => {
   assert.deepEqual(sourceTreeViolations(await loadDefinitions()), []);
@@ -46,7 +46,7 @@ test("canonical source directories satisfy the independent structure checks", as
 for (const [name, entries, message] of [
   [
     "repeated owner name",
-    [fixture("product/account/profile/profile.mockup.tsx")],
+    [fixture("account/profile/profile.mockup.tsx")],
     "directory owner uses index",
   ],
   [
@@ -56,12 +56,12 @@ for (const [name, entries, message] of [
   ],
   [
     "nested file is not a sibling",
-    [fixture(index), fixture("product/account/profile/nested/edit.mockup.tsx")],
+    [fixture(index), fixture("account/profile/nested/edit.mockup.tsx")],
     "index requires a sibling module",
   ],
   [
     "authored path equal to the file path",
-    [fixture(sibling, "Fixture", "product/account/profile/edit")],
+    [fixture(sibling, "Fixture", "account/profile/edit")],
     "authored path is forbidden",
   ],
   [
@@ -82,11 +82,8 @@ for (const [name, entries, message] of [
   [
     "callback owner title",
     [
-      fixture(
-        "product/account/callback/index.mockup.tsx",
-        "Sign-in link landing",
-      ),
-      fixture("product/account/callback/email-invalid.mockup.tsx"),
+      fixture("account/callback/index.mockup.tsx", "Sign-in link landing"),
+      fixture("account/callback/email-invalid.mockup.tsx"),
     ],
     "callback owner keeps its pending title",
   ],
@@ -106,9 +103,9 @@ test("variants do not count as sibling source modules", () => {
     ...parent,
     definition: {
       ...parent.definition,
-      path: "product/account/profile/empty",
+      path: "account/profile/empty",
       slug: "empty",
-      variantOf: "product/account/profile",
+      variantOf: "account/profile",
     },
   };
   assert.ok(

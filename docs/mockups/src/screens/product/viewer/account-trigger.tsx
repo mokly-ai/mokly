@@ -2,7 +2,7 @@ import { sample } from "../../../fixtures/product";
 import { Action } from "../page-parts";
 
 /** The drawing of the open account menu, which the avatar and More open. */
-export const accountMenuPath = "product/viewer/standalone/account-menu";
+export const accountMenuPath = "viewer/standalone/account-menu";
 
 /**
  * What the bar calls the reader, and the initials of the avatar that stands

@@ -1,4 +1,4 @@
-import { CommentThread } from "../../entries/design/comment-thread.mockup";
+import { CommentThread } from "../../entries/comment-thread.mockup";
 
 /** Fictional design material contained entirely in the registered illustration. */
 export function ProductScene({ compact = false }: { compact?: boolean }) {

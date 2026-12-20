@@ -3,7 +3,7 @@ import type { ProductSituation } from "../product-situation";
 
 export const projectSettingsSituations = [
   {
-    path: "product/settings/project/visibility",
+    path: "settings/project/visibility",
     family: "settings",
     screen: "project",
     name: "visibility",
@@ -12,7 +12,7 @@ export const projectSettingsSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/project-keys/create",
+    path: "settings/project-keys/create",
     family: "settings",
     screen: "project-keys",
     name: "create",
@@ -20,63 +20,63 @@ export const projectSettingsSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/project-keys/create/reveal",
+    path: "settings/project-keys/create/reveal",
     family: "settings",
     screen: "project-keys",
     name: "reveal",
-    parent: "product/settings/project-keys/create",
+    parent: "settings/project-keys/create",
     states: ["default"],
     overlay: true,
   },
   {
-    path: "product/settings/project/visibility/plan",
+    path: "settings/project/visibility/plan",
     family: "settings",
     screen: "project",
     name: "plan",
-    parent: "product/settings/project/visibility",
+    parent: "settings/project/visibility",
     states: ["default"],
     overlay: true,
   },
   {
-    path: "product/settings/project/visibility/plan-admin",
+    path: "settings/project/visibility/plan-admin",
     family: "settings",
     screen: "project",
     name: "plan-admin",
-    parent: "product/settings/project/visibility",
+    parent: "settings/project/visibility",
     states: ["default"],
     overlay: true,
   },
   // The visibility write in flight for a public project made private.
   {
-    path: "product/settings/project/visibility/private",
+    path: "settings/project/visibility/private",
     family: "settings",
     screen: "project",
     name: "private",
-    parent: "product/settings/project/visibility",
+    parent: "settings/project/visibility",
     states: ["default"],
     pending: true,
     overlay: true,
   },
   {
-    path: "product/settings/project/slug",
+    path: "settings/project/slug",
     family: "settings",
     screen: "project",
     name: "slug",
     states: productStates,
   },
   {
-    path: "product/settings/project/slug/conflict",
+    path: "settings/project/slug/conflict",
     family: "settings",
     screen: "project",
     name: "conflict",
-    parent: "product/settings/project/slug",
+    parent: "settings/project/slug",
     states: ["default"],
   },
   // A public project at rest, which the compact way back of the Checkout
   // landing that the visibility question's Upgrade leads to returns to. The
   // pane's page already draws its four variants, so it is a screen beside it.
   {
-    path: "product/settings/project/public",
+    path: "settings/project/public",
     family: "settings",
     screen: "project",
     name: "public",
@@ -84,7 +84,7 @@ export const projectSettingsSituations = [
     states: ["default"],
   },
   {
-    path: "product/settings/project/no-builds",
+    path: "settings/project/no-builds",
     family: "settings",
     screen: "project",
     name: "no-builds",
@@ -93,7 +93,7 @@ export const projectSettingsSituations = [
   // The Automatic builds switch's own write. The pane's page already draws
   // its four variants, so the write is a screen beside it.
   {
-    path: "product/settings/project/builds-saving",
+    path: "settings/project/builds-saving",
     family: "settings",
     screen: "project",
     name: "builds-saving",
@@ -105,7 +105,7 @@ export const projectSettingsSituations = [
   // pane's page already draws its four variants, so the wait is a screen
   // beside it, and its controls wait as placeholders.
   {
-    path: "product/settings/project/scope-loading",
+    path: "settings/project/scope-loading",
     family: "settings",
     screen: "project",
     name: "scope-loading",
@@ -114,11 +114,11 @@ export const projectSettingsSituations = [
     pending: true,
   },
   {
-    path: "product/settings/project-keys/create/copy",
+    path: "settings/project-keys/create/copy",
     family: "settings",
     screen: "project-keys",
     name: "copy",
-    parent: "product/settings/project-keys/create",
+    parent: "settings/project-keys/create",
     states: ["default"],
     overlay: true,
   },
@@ -127,22 +127,22 @@ export const projectSettingsSituations = [
   // drawing of its own, so the reading is a screen beside the pane, with the
   // empty pane as its variant.
   {
-    path: "product/settings/project-keys/member",
+    path: "settings/project-keys/member",
     family: "settings",
     screen: "project-keys",
     name: "member",
     states: ["default"],
   },
   {
-    path: "product/settings/project-keys/member/empty",
+    path: "settings/project-keys/member/empty",
     family: "settings",
     screen: "project-keys",
     name: "empty",
-    parent: "product/settings/project-keys/member",
+    parent: "settings/project-keys/member",
     states: ["default"],
   },
   {
-    path: "product/settings/project-keys/revoke",
+    path: "settings/project-keys/revoke",
     family: "settings",
     screen: "project-keys",
     name: "revoke",
@@ -150,18 +150,18 @@ export const projectSettingsSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/project-keys/revoke/menu",
+    path: "settings/project-keys/revoke/menu",
     family: "settings",
     screen: "project-keys",
     name: "menu",
-    parent: "product/settings/project-keys/revoke",
+    parent: "settings/project-keys/revoke",
     states: ["default"],
     overlay: true,
   },
   // The Delete project pane asked for by its address while the settings
   // scope loads: the pane's fifth drawing, beside its four states.
   {
-    path: "product/settings/danger/scope-loading",
+    path: "settings/danger/scope-loading",
     family: "settings",
     screen: "danger",
     name: "scope-loading",

@@ -4,7 +4,7 @@ import { MockLink } from "@mokly/mokly";
 
 import type { ButtonIcon } from "../../components/button";
 import { HeldTooltip } from "../../components/button-parts";
-import { Button } from "../../entries/design/button.mockup";
+import { Button } from "../../entries/button.mockup";
 
 import { PendingName } from "./placeholders";
 

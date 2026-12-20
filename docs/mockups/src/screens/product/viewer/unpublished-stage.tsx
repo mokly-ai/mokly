@@ -29,7 +29,7 @@ export function StageUnpublished() {
             <Action
               instance="stage-set-up-publishing"
               label="Set up publishing"
-              to="product/account/project-created/empty"
+              to="account/project-created/empty"
               tone="primary"
               size="md"
               icon="external"
@@ -37,7 +37,7 @@ export function StageUnpublished() {
             <Action
               instance="stage-choose-publication"
               label="Choose another branch"
-              to="product/viewer/switcher"
+              to="viewer/switcher"
               tone="secondary"
               size="md"
             />
@@ -63,7 +63,7 @@ export function StageUnpublishedReader() {
           <Action
             instance="stage-reader-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="viewer/switcher"
             tone="primary"
             size="md"
           />
@@ -104,7 +104,7 @@ export function StagePlanRequired({
             <Action
               instance="stage-plan-choose-publication"
               label="Choose another branch"
-              to="product/viewer/switcher"
+              to="viewer/switcher"
               tone="secondary"
               size="md"
             />
@@ -130,7 +130,7 @@ export function StagePlanRequiredReader() {
           <Action
             instance="stage-plan-reader-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="viewer/switcher"
             tone="primary"
             size="md"
           />

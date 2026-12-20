@@ -13,31 +13,31 @@ export default defineUseCase({
   tags: ["product", "folio"],
   steps: [
     {
-      screenPath: "product/viewer/standalone",
+      screenPath: "viewer/standalone",
       title: "Read the branch",
       description:
         "The + joined to the branch selector opens the New branch dialog, and the right panel lists the Agent tab after Browse, Inspect and Changes.",
     },
     {
-      screenPath: "product/viewer/standalone/agent/new-branch",
+      screenPath: "viewer/standalone/agent/new-branch",
       title: "Write the first message",
       description:
         "The dialog starts from the shown branch and names the new branch. Create sends the message.",
     },
     {
-      screenPath: "product/viewer/standalone/agent/loading",
+      screenPath: "viewer/standalone/agent/loading",
       title: "Start the sandbox",
       description:
         "The Agent tab shows the start's steps, and the stage keeps the start branch's screens until the live screens start.",
     },
     {
-      screenPath: "product/viewer/standalone/agent/working",
+      screenPath: "viewer/standalone/agent/working",
       title: "Watch the turn",
       description:
         "Claude edits the files, and a message now steers the turn. The stage shows the live screens.",
     },
     {
-      screenPath: "product/viewer/standalone/agent",
+      screenPath: "viewer/standalone/agent",
       title: "Read the result",
       description:
         "The log shows the reply and a chip for each changed file, the stage shows the changed screen, and Open pull request is ready.",

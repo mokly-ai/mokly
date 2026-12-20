@@ -9,28 +9,28 @@ import {
 
 export const onboardingSituations = [
   {
-    path: "product/account/invitation-accept/expired",
+    path: "account/invitation-accept/expired",
     family: "account",
     screen: "invitation-accept",
     name: "expired",
     states: ["default"],
   },
   {
-    path: "product/account/invitation-accept/open-error",
+    path: "account/invitation-accept/open-error",
     family: "account",
     screen: "invitation-accept",
     name: "open-error",
     states: ["default"],
   },
   {
-    path: "product/account/create-workspace/slug",
+    path: "account/create-workspace/slug",
     family: "account",
     screen: "create-workspace",
     name: "slug",
     states: ["default", "empty", "error"],
   },
   {
-    path: "product/account/create-workspace/suggestion-loading",
+    path: "account/create-workspace/suggestion-loading",
     family: "account",
     screen: "create-workspace",
     name: "suggestion-loading",
@@ -39,7 +39,7 @@ export const onboardingSituations = [
   // The step's loading drawing is its session read, and its page already
   // draws five, so Create workspace's write is a screen beside it.
   {
-    path: "product/account/create-workspace/creating",
+    path: "account/create-workspace/creating",
     family: "account",
     screen: "create-workspace",
     name: "creating",
@@ -50,7 +50,7 @@ export const onboardingSituations = [
   // A reader whose device remembers a project, such as one who came from the
   // viewer, has Back to it. The page already draws five, so it is a sibling.
   {
-    path: "product/account/create-workspace/returning",
+    path: "account/create-workspace/returning",
     family: "account",
     screen: "create-workspace",
     name: "returning",
@@ -58,14 +58,14 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/choose-repository/slug-taken",
+    path: "account/choose-repository/slug-taken",
     family: "account",
     screen: "choose-repository",
     name: "slug-taken",
     states: ["default", "empty"],
   },
   {
-    path: "product/account/choose-repository/suggestion-loading",
+    path: "account/choose-repository/suggestion-loading",
     family: "account",
     screen: "choose-repository",
     name: "suggestion-loading",
@@ -74,7 +74,7 @@ export const onboardingSituations = [
   // The select open and the workspace with one account are screens beside the
   // step, so the pending address keeps its place among the step's variants.
   {
-    path: "product/account/choose-repository/open",
+    path: "account/choose-repository/open",
     family: "account",
     screen: "choose-repository",
     name: "open",
@@ -82,7 +82,7 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/choose-repository/one-account",
+    path: "account/choose-repository/one-account",
     family: "account",
     screen: "choose-repository",
     name: "one-account",
@@ -92,7 +92,7 @@ export const onboardingSituations = [
   // A repository with several configurations is a screen beside the step for
   // the same reason.
   {
-    path: "product/account/choose-repository/config-paths",
+    path: "account/choose-repository/config-paths",
     family: "account",
     screen: "choose-repository",
     name: "config-paths",
@@ -102,32 +102,32 @@ export const onboardingSituations = [
   // Another path found chosen, Custom path chosen, and a repository with no
   // configuration found, whose select holds Custom path.
   {
-    path: "product/account/choose-repository/config-paths/picked",
+    path: "account/choose-repository/config-paths/picked",
     family: "account",
     screen: "choose-repository",
     name: "picked",
-    parent: "product/account/choose-repository/config-paths",
+    parent: "account/choose-repository/config-paths",
     states: ["default"],
   },
   {
-    path: "product/account/choose-repository/config-paths/custom",
+    path: "account/choose-repository/config-paths/custom",
     family: "account",
     screen: "choose-repository",
     name: "custom",
-    parent: "product/account/choose-repository/config-paths",
+    parent: "account/choose-repository/config-paths",
     states: ["default"],
   },
   {
-    path: "product/account/choose-repository/config-paths/none",
+    path: "account/choose-repository/config-paths/none",
     family: "account",
     screen: "choose-repository",
     name: "none",
-    parent: "product/account/choose-repository/config-paths",
+    parent: "account/choose-repository/config-paths",
     states: ["default"],
   },
   // Create project's write is a screen beside the step for the same reason.
   {
-    path: "product/account/choose-repository/creating",
+    path: "account/choose-repository/creating",
     family: "account",
     screen: "choose-repository",
     name: "creating",
@@ -138,7 +138,7 @@ export const onboardingSituations = [
   ...privateChoice(repositoryStep),
   ...privateChoiceBeside,
   {
-    path: "product/account/choose-repository/cli",
+    path: "account/choose-repository/cli",
     family: "account",
     screen: "choose-repository",
     name: "cli",
@@ -147,19 +147,19 @@ export const onboardingSituations = [
   // The CLI form's loading drawing is its write, so its workspace read is the
   // form's fifth drawing.
   {
-    path: "product/account/choose-repository/cli/workspace-loading",
+    path: "account/choose-repository/cli/workspace-loading",
     family: "account",
     screen: "choose-repository",
     name: "workspace-loading",
-    parent: "product/account/choose-repository/cli",
+    parent: "account/choose-repository/cli",
     states: ["default"],
     pending: true,
   },
-  ...privateChoice("product/account/choose-repository/cli"),
+  ...privateChoice("account/choose-repository/cli"),
   // The private project that the repository step creates on Team: the
   // finished project's fifth drawing.
   {
-    path: "product/account/project-created/private",
+    path: "account/project-created/private",
     family: "account",
     screen: "project-created",
     name: "private",
@@ -169,7 +169,7 @@ export const onboardingSituations = [
   // The finished project's page already draws five, so it is a screen beside
   // it.
   {
-    path: "product/account/project-created/private-cli",
+    path: "account/project-created/private-cli",
     family: "account",
     screen: "project-created",
     name: "private-cli",
@@ -177,7 +177,7 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/install-app/member",
+    path: "account/install-app/member",
     family: "account",
     screen: "install-app",
     name: "member",
@@ -185,7 +185,7 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/install-app/reviewer",
+    path: "account/install-app/reviewer",
     family: "account",
     screen: "install-app",
     name: "reviewer",
@@ -193,7 +193,7 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/install-app/suspended-unreadable",
+    path: "account/install-app/suspended-unreadable",
     family: "account",
     screen: "install-app",
     name: "suspended-unreadable",
@@ -204,14 +204,14 @@ export const onboardingSituations = [
   // opens the web. The step's other single drawings are declared siblings, so
   // this one is its fourth variant.
   {
-    path: "product/account/install-app/desktop",
+    path: "account/install-app/desktop",
     family: "account",
     screen: "install-app",
     name: "desktop",
     states: ["default"],
   },
   {
-    path: "product/account/install-app/suspended-loading",
+    path: "account/install-app/suspended-loading",
     family: "account",
     screen: "install-app",
     name: "suspended-loading",
@@ -219,7 +219,7 @@ export const onboardingSituations = [
     states: ["default"],
   },
   {
-    path: "product/account/install-app/installing",
+    path: "account/install-app/installing",
     family: "account",
     screen: "install-app",
     name: "installing",
@@ -228,28 +228,28 @@ export const onboardingSituations = [
     pending: true,
   },
   {
-    path: "product/account/install-app/connect",
+    path: "account/install-app/connect",
     family: "account",
     screen: "install-app",
     name: "connect",
     states: productStates,
   },
   {
-    path: "product/account/install-app/connect/one-workspace",
+    path: "account/install-app/connect/one-workspace",
     family: "account",
     screen: "install-app",
     name: "one-workspace",
-    parent: "product/account/install-app/connect",
+    parent: "account/install-app/connect",
     states: ["default"],
   },
   // Continue on GitHub's write: the connect situation already draws five, so
   // its write is a screen beside it, in its folder.
   {
-    path: "product/account/install-app/connect/connecting",
+    path: "account/install-app/connect/connecting",
     family: "account",
     screen: "install-app",
     name: "connecting",
-    parent: "product/account/install-app/connect",
+    parent: "account/install-app/connect",
     sibling: true,
     states: ["default"],
     pending: true,

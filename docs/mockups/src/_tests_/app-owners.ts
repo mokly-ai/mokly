@@ -54,15 +54,15 @@ const owners = {
 /**
  * The callback landing pages a module of their own draws. One component draws
  * the pending landing and every failure, so those pages answer to
- * `product/account/callback`; each page named here answers for itself.
+ * `account/callback`; each page named here answers for itself.
  */
 const separateCallbacks = [
-  "product/account/callback/desktop-expired",
-  "product/account/callback/install-requested",
-  "product/account/callback/install-conflict",
-  "product/account/callback/install-denied",
-  "product/account/callback/install-setup",
-  "product/account/callback/install-authorize",
+  "account/callback/desktop-expired",
+  "account/callback/install-requested",
+  "account/callback/install-conflict",
+  "account/callback/install-denied",
+  "account/callback/install-setup",
+  "account/callback/install-authorize",
 ] as const;
 
 /**
@@ -74,10 +74,10 @@ export type ScreenId =
   | {
       [
         Family in keyof typeof productFamilies
-      ]: `product/${Family}/${(typeof productFamilies)[Family][number]}`;
+      ]: `${Family}/${(typeof productFamilies)[Family][number]}`;
     }[keyof typeof productFamilies]
   | (typeof productSituations)[number]["path"]
-  | "product/account/callback"
+  | "account/callback"
   | (typeof separateCallbacks)[number];
 
 /** The screen one callback landing page, or one of its variants, answers to. */
@@ -85,7 +85,7 @@ function callbackScreen(page: string): ScreenId {
   return (
     separateCallbacks.find(
       (screen) => page === screen || page.startsWith(screen + "/"),
-    ) ?? "product/account/callback"
+    ) ?? "account/callback"
   );
 }
 
@@ -117,13 +117,9 @@ export function parityPages(): {
     screens.flatMap((screen) =>
       productStates.map((state) => {
         const id =
-          "product/" +
-          family +
-          "/" +
-          screen +
-          (state === "default" ? "" : "/" + state);
+          family + "/" + screen + (state === "default" ? "" : "/" + state);
         return {
-          screen: ("product/" + family + "/" + screen) as ScreenId,
+          screen: (family + "/" + screen) as ScreenId,
           id,
           file: screenView(id, "desktop"),
         };

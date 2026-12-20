@@ -20,7 +20,7 @@ export function wrapperMarkup(
 ): string {
   return renderToStaticMarkup(
     createElement(MockupDocument, {
-      entry: { kind: "screen", path: "design/fixture", title: "Fixture" },
+      entry: { kind: "screen", path: "fixture", title: "Fixture" },
       ...context,
       children: node,
     }),

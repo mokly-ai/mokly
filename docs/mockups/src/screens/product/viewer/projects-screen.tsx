@@ -75,7 +75,7 @@ function Workspaces({ state }: { state: ScreenState }) {
                     addresses.root + "/" + workspace.slug + "/" + project.slug,
                   ...(project.name === sample.project
                     ? { current: true, mark: "Current" }
-                    : { to: "product/viewer/standalone" }),
+                    : { to: "viewer/standalone" }),
                 }))}
               />
             )
@@ -85,7 +85,7 @@ function Workspaces({ state }: { state: ScreenState }) {
               <Action
                 instance={"workspace-settings-" + workspace.id}
                 label="Workspace settings"
-                to="product/settings/workspace"
+                to="settings/workspace"
                 icon="settings"
                 iconOnly
                 tone="quiet"
@@ -143,7 +143,7 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
       <Action
         instance="projects-create"
         label="Create project"
-        to="product/account/choose-repository"
+        to="account/choose-repository"
         tone="primary"
         size="md"
         icon="start"
@@ -152,7 +152,7 @@ function ProjectsFoot({ waiting = false }: { waiting?: boolean }) {
       <Action
         instance="projects-create-workspace"
         label="Create workspace"
-        to="product/account/create-workspace/returning"
+        to="account/create-workspace/returning"
         size="md"
         icon="start"
         disabled={waiting}
@@ -170,11 +170,11 @@ function ProjectsPage({
 }) {
   return (
     <ViewerPanelScreen
-      id="product/viewer/projects"
+      id="viewer/projects"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="viewer/standalone"
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -194,7 +194,7 @@ function ProjectsPage({
               <Action
                 instance="projects-retry"
                 label="Try again"
-                to="product/viewer/projects"
+                to="viewer/projects"
                 tone="primary"
                 size="md"
                 icon="retry"

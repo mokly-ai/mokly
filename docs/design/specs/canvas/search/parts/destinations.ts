@@ -3,11 +3,11 @@
  * spreads them into `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const SEARCH_PAGES = {
-  tagPicker: "design/canvas/search/tags",
-  tagForms: "design/canvas/search/tags/forms",
-  tagFormsPicker: "design/canvas/search/tags/forms-picker",
-  tagOnboarding: "design/canvas/search/tags/onboarding",
-  tagOnboardingPicker: "design/canvas/search/tags/onboarding-picker",
+  tagPicker: "viewer-design/canvas/search/tags",
+  tagForms: "viewer-design/canvas/search/tags/forms",
+  tagFormsPicker: "viewer-design/canvas/search/tags/forms-picker",
+  tagOnboarding: "viewer-design/canvas/search/tags/onboarding",
+  tagOnboardingPicker: "viewer-design/canvas/search/tags/onboarding-picker",
 } as const;
 
 export type SearchDestination =

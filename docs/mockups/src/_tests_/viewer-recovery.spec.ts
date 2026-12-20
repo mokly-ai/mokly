@@ -15,7 +15,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "product/viewer/" + screen + (state ? "/" + state : ""),
+          "viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -44,7 +44,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       await page.getByRole("link", { name: "Choose another branch" }).click();
       await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
         "data-mkc-screen",
-        "product/viewer/switcher",
+        "viewer/switcher",
       );
     });
   }
@@ -59,9 +59,8 @@ for (const viewport of ["mobile", "desktop"] as const)
         height: 900,
       });
       await page.goto(
-        pathToFileURL(
-          screenFile("product/viewer/standalone/error", viewport, scheme),
-        ).href,
+        pathToFileURL(screenFile("viewer/standalone/error", viewport, scheme))
+          .href,
       );
       const link = page.getByRole("link", { name: "Viewer version failure" });
       await expect(

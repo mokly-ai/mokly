@@ -21,17 +21,17 @@ import { publishCards, publishGuide } from "./stage-drawings";
  */
 const pullRequestCards = [
   {
-    path: "product/viewer/pull-request/closed",
+    path: "viewer/pull-request/closed",
     pull: closedPullRequest,
     title: "This pull request is closed",
   },
   {
-    path: "product/viewer/pull-request/closed/merged",
+    path: "viewer/pull-request/closed/merged",
     pull: forkPullRequest,
     title: "This pull request was merged",
   },
   {
-    path: "product/viewer/pull-request/fork",
+    path: "viewer/pull-request/fork",
     pull: forkPullRequest,
     title: "This pull request is from a fork",
     line: "Review this pull request’s screens locally.",
@@ -84,13 +84,7 @@ test("a closed, merged or fork pull request names why and offers only the switch
       );
       assert.deepEqual(
         buttons(canvas),
-        [
-          [
-            "Choose another branch",
-            "firna-button-primary",
-            "product/viewer/switcher",
-          ],
-        ],
+        [["Choose another branch", "firna-button-primary", "viewer/switcher"]],
         where,
       );
       assert.equal(byClass(canvas, "fo-site-link").length, 0, where);

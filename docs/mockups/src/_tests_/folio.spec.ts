@@ -49,9 +49,9 @@ for (const viewport of ["mobile", "desktop"] as const)
             page.locator(
               "[data-mokly-stage] [data-canvas-frame] [data-mkc-sample-screen]",
             ),
-          ).toHaveCount(id.startsWith("product/viewer/") ? frames : 0);
+          ).toHaveCount(id.startsWith("viewer/") ? frames : 0);
           await expect(page.locator("iframe")).toHaveCount(0);
-          if (id.startsWith("product/settings/")) {
+          if (id.startsWith("settings/")) {
             const frame = page.locator(
               viewport === "desktop" ? ".fo-dialog" : ".fo-layer",
             );

@@ -35,20 +35,20 @@ test("the setup forms choose who opens the project at the free plan's Public", (
   // Each drawing of either form with its fields, and whether the choice waits:
   // while the workspace is read and while Create project's write runs.
   const forms = [
-    ["product/account/choose-repository", false],
-    ["product/account/choose-repository/empty", false],
-    ["product/account/choose-repository/loading", true],
-    ["product/account/choose-repository/suggestion-loading", false],
-    ["product/account/choose-repository/open", false],
-    ["product/account/choose-repository/one-account", false],
-    ["product/account/choose-repository/slug-taken", false],
-    ["product/account/choose-repository/slug-taken/empty", false],
-    ["product/account/choose-repository/creating", true],
-    ["product/account/choose-repository/cli", false],
-    ["product/account/choose-repository/cli/empty", false],
-    ["product/account/choose-repository/cli/loading", true],
-    ["product/account/choose-repository/cli/error", false],
-    ["product/account/choose-repository/cli/workspace-loading", true],
+    ["account/choose-repository", false],
+    ["account/choose-repository/empty", false],
+    ["account/choose-repository/loading", true],
+    ["account/choose-repository/suggestion-loading", false],
+    ["account/choose-repository/open", false],
+    ["account/choose-repository/one-account", false],
+    ["account/choose-repository/slug-taken", false],
+    ["account/choose-repository/slug-taken/empty", false],
+    ["account/choose-repository/creating", true],
+    ["account/choose-repository/cli", false],
+    ["account/choose-repository/cli/empty", false],
+    ["account/choose-repository/cli/loading", true],
+    ["account/choose-repository/cli/error", false],
+    ["account/choose-repository/cli/workspace-loading", true],
   ] as const;
   for (const viewport of viewports)
     for (const [id, waits] of forms) {
@@ -79,10 +79,9 @@ test("the setup forms choose who opens the project at the free plan's Public", (
   // A list that failed to load draws no form, so there is nothing to choose.
   for (const viewport of viewports)
     assert.ok(
-      !drawnPage(
-        "product/account/choose-repository/error",
-        viewport,
-      ).html.includes('role="radiogroup"'),
+      !drawnPage("account/choose-repository/error", viewport).html.includes(
+        'role="radiogroup"',
+      ),
     );
 });
 
@@ -111,8 +110,8 @@ test("Private on the free plan waits on Team and gives each reader their way on"
       );
     }
     for (const id of [
-      "product/account/choose-repository/private/member",
-      "product/account/choose-repository/cli/private/member",
+      "account/choose-repository/private/member",
+      "account/choose-repository/cli/private/member",
     ]) {
       const where = id + " " + viewport;
       const member = drawnPage(id, viewport);
@@ -136,12 +135,12 @@ test("on Team the choice starts at Private and asks nothing of the plan", () => 
   for (const viewport of viewports)
     for (const [id, finished] of [
       [
-        "product/account/choose-repository/private/team",
-        "product/account/project-created/private",
+        "account/choose-repository/private/team",
+        "account/project-created/private",
       ],
       [
-        "product/account/choose-repository/cli/private/team",
-        "product/account/project-created/private-cli",
+        "account/choose-repository/cli/private/team",
+        "account/project-created/private-cli",
       ],
     ] as const) {
       const where = id + " " + viewport;

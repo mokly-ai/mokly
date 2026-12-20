@@ -44,7 +44,7 @@ export function SettingsBillingLimitSavingScreen({
     <LimitWriteScreen
       viewport={viewport}
       write="saving"
-      screen="product/settings/billing/limit-saving"
+      screen="settings/billing/limit-saving"
     />
   );
 }
@@ -59,7 +59,7 @@ export function SettingsBillingLimitRefusedScreen({
     <LimitWriteScreen
       viewport={viewport}
       write="refused"
-      screen="product/settings/billing/limit-refused"
+      screen="settings/billing/limit-refused"
     />
   );
 }

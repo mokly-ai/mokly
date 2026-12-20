@@ -56,7 +56,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "product/viewer/" + screen + (state ? "/" + state : ""),
+          "viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),

@@ -42,10 +42,10 @@ function shape(mark: Element): string {
 
 /** The drawings whose pill shows each state, with both bars drawn. */
 const drawings = {
-  ready: "product/viewer/standalone",
-  publishing: "product/viewer/standalone/uploading",
-  failed: "product/viewer/standalone/failed",
-  none: "product/viewer/standalone/publish",
+  ready: "viewer/standalone",
+  publishing: "viewer/standalone/uploading",
+  failed: "viewer/standalone/failed",
+  none: "viewer/standalone/publish",
 } as const;
 
 test("each drawn state has its own mark, the same in the full and the compact pill", () => {
@@ -115,10 +115,7 @@ function stroke(mark: Element): string | undefined {
 
 test("each drawn mark takes the colour of its state's status dot", () => {
   const switcher = parse(
-    readFileSync(
-      screenFile("product/viewer/switcher", "desktop", "light"),
-      "utf8",
-    ),
+    readFileSync(screenFile("viewer/switcher", "desktop", "light"), "utf8"),
   );
   for (const [state, id] of Object.entries(drawings)) {
     const fill = rowDotFill(switcher, rowWords[state as keyof typeof rowWords]);

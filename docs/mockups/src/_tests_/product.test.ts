@@ -30,14 +30,14 @@ test("every standard product screen owns canonical, empty, loading and error sta
   const entries = catalogueEntries();
   assert.deepEqual(productInventoryViolations(entries, drawnPalette), []);
   for (const id of [
-    "product/settings/project",
-    "product/account/magic-link/empty",
-    "product/account/sign-in/loading",
-    "product/account/invitation-accept",
-    "product/account/invitation-accept/open-error",
-    "product/settings/danger/error",
-    "product/viewer/standalone",
-    "product/viewer/switcher/error",
+    "settings/project",
+    "account/magic-link/empty",
+    "account/sign-in/loading",
+    "account/invitation-accept",
+    "account/invitation-accept/open-error",
+    "settings/danger/error",
+    "viewer/standalone",
+    "viewer/switcher/error",
   ]) {
     assert.ok(
       productInventoryViolations(
@@ -54,10 +54,10 @@ test("every standard product screen owns canonical, empty, loading and error sta
     );
   }
   for (const id of [
-    "product/viewer/standalone",
-    "product/viewer/switcher/error",
-    "product/settings/project",
-    "product/account/sign-in/loading",
+    "viewer/standalone",
+    "viewer/switcher/error",
+    "settings/project",
+    "account/sign-in/loading",
   ])
     assert.ok(
       productInventoryViolations(entries, (path) =>
@@ -66,7 +66,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
       id + " paper",
     );
   const variants = entries.filter(
-    (entry) => variantParent(entry) === "product/settings/project",
+    (entry) => variantParent(entry) === "settings/project",
   );
   assert.ok(
     productInventoryViolations(
@@ -80,8 +80,8 @@ test("every standard product screen owns canonical, empty, loading and error sta
   assert.ok(
     productInventoryViolations(
       entries.map((entry) =>
-        entry.path === "product/settings/project/loading"
-          ? { ...entry, variantOf: "product/settings/account" }
+        entry.path === "settings/project/loading"
+          ? { ...entry, variantOf: "settings/account" }
           : entry,
       ),
       drawnPalette,
@@ -90,8 +90,8 @@ test("every standard product screen owns canonical, empty, loading and error sta
   assert.ok(
     productInventoryViolations(
       entries.map((entry) =>
-        entry.path === "product/settings/billing/trial"
-          ? { ...entry, path: "product/settings/trial" }
+        entry.path === "settings/billing/trial"
+          ? { ...entry, path: "settings/trial" }
           : entry,
       ),
       drawnPalette,
@@ -107,8 +107,7 @@ test("all 478 inventory pages render both widths and schemes with their stable i
         const html = readFileSync(screenFile(id, view, scheme), "utf8");
         assert.equal(viewPalette(id, view, scheme), "default", id);
         assert.ok(html.includes('data-mkc-screen="' + id + '"'), id);
-        if (!id.startsWith("product/viewer/"))
-          assert.ok(!html.includes("<iframe"), id);
+        if (!id.startsWith("viewer/")) assert.ok(!html.includes("<iframe"), id);
         const repeats = repeatedStates.some(
           (repeat) => repeat.screen + "/" + repeat.state === id,
         );
@@ -116,17 +115,17 @@ test("all 478 inventory pages render both widths and schemes with their stable i
           assert.ok(html.includes('aria-busy="true"'), id);
         assert.equal(
           html.includes(exampleKey),
-          id === "product/settings/project-keys/create/reveal" ||
-            id === "product/settings/project-keys/create/copy" ||
-            id === "product/settings/personal-keys/create/reveal",
+          id === "settings/project-keys/create/reveal" ||
+            id === "settings/project-keys/create/copy" ||
+            id === "settings/personal-keys/create/reveal",
           id + " secret boundary",
         );
         // The one-use code shows only where the code page holds one: never
         // on the approval page that issued it.
         assert.equal(
           html.includes(exampleCode),
-          id.startsWith("product/account/oauth-code") &&
-            id !== "product/account/oauth-code/empty",
+          id.startsWith("account/oauth-code") &&
+            id !== "account/oauth-code/empty",
           id + " code boundary",
         );
         rendered += 1;
@@ -167,14 +166,14 @@ test("the onboarding journey ends where the new project is set up", () => {
   assert.deepEqual(
     flow.steps.map((step) => step.screenPath),
     [
-      "product/account/sign-up",
-      "product/account/magic-link",
-      "design/email/sign-in",
-      "product/account/create-workspace",
-      "product/account/install-app",
-      "product/account/choose-repository",
-      "product/account/project-created",
-      "product/viewer/standalone/publish/publishing",
+      "account/sign-up",
+      "account/magic-link",
+      "email/sign-in",
+      "account/create-workspace",
+      "account/install-app",
+      "account/choose-repository",
+      "account/project-created",
+      "viewer/standalone/publish/publishing",
     ],
   );
   for (const step of flow.steps) {
@@ -185,19 +184,17 @@ test("the onboarding journey ends where the new project is set up", () => {
     );
   }
   const html = readFileSync(
-    screenFile("product/account/project-created", "desktop"),
+    screenFile("account/project-created", "desktop"),
     "utf8",
   );
   assert.ok(html.includes("Open project"));
   assert.ok(html.includes("Mokly is publishing main."));
   assert.ok(
-    html.includes(
-      'data-mokly-link="product/viewer/standalone/publish/publishing"',
-    ),
+    html.includes('data-mokly-link="viewer/standalone/publish/publishing"'),
   );
   assert.ok(!html.includes('data-mokly-link="workspace'));
   const landing = readFileSync(
-    screenFile("product/viewer/standalone/publish/publishing", "desktop"),
+    screenFile("viewer/standalone/publish/publishing", "desktop"),
     "utf8",
   );
   assert.ok(landing.includes("Publishing this branch"));
@@ -215,12 +212,12 @@ test("a new project with nothing publishing leads with Open project and shows no
   for (const viewport of ["desktop", "mobile"] as const) {
     // Open project is the one control. It opens the project's viewer, drawn
     // here as the Set up publishing stage of a project that cannot build.
-    const idle = drawnPage("product/account/project-created/empty", viewport);
+    const idle = drawnPage("account/project-created/empty", viewport);
     assert.ok(!idle.html.includes("Mokly is publishing"), viewport);
     assert.deepEqual(actions(idle), [["primary", "Open project"]], viewport);
     assert.deepEqual(
       links(idle, "Open project").map(destination),
-      ["product/viewer/standalone/empty"],
+      ["viewer/standalone/empty"],
       viewport,
     );
     // The CI setup guide is the link beneath the body, as on the page of a
@@ -233,10 +230,7 @@ test("a new project with nothing publishing leads with Open project and shows no
     assert.doesNotMatch(label(idle.main), /mokly (login|publish)/, viewport);
     // While the project is read, both answers hold Open project, so it draws
     // itself disabled, and the guide's address is known, so its link stays.
-    const waiting = drawnPage(
-      "product/account/project-created/loading",
-      viewport,
-    );
+    const waiting = drawnPage("account/project-created/loading", viewport);
     assert.deepEqual(
       controlStates(only(waiting.main, "fo-account-actions")),
       [["Open project", true]],

@@ -35,7 +35,7 @@ function tags(node: Node, name: string): Element[] {
 
 /** The pricing document's `main` in one viewport. */
 function pricingMain(viewport: "mobile" | "desktop"): Element {
-  const { document } = siteDocument("design/site/pricing", viewport);
+  const { document } = siteDocument("site/pricing", viewport);
   const main = tags(document, "main")[0];
   assert.ok(main, "pricing main");
   return main;
@@ -209,7 +209,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
 }
 
 test("split site styles own the pricing compositions", () => {
-  const css = siteStyles("design/site/pricing");
+  const css = siteStyles("site/pricing");
   for (const selector of [
     ".site-pricing-plan",
     ".site-pricing-props",

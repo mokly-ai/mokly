@@ -9,20 +9,20 @@ export default defineUseCase({
     "docs/protocol/cloud/platform-model.md",
   ],
   steps: [
-    { screenPath: "product/settings/members", title: "Choose Invite" },
-    { screenPath: "product/settings/members/invite", title: "Invite Riley" },
+    { screenPath: "settings/members", title: "Choose Invite" },
+    { screenPath: "settings/members/invite", title: "Invite Riley" },
     {
       description:
         "Riley reads who invited them and to which workspace before opening anything.",
-      screenPath: "design/email/invitation",
+      screenPath: "email/invitation",
       title: "Open the invitation",
     },
     {
-      screenPath: "product/account/sign-in",
+      screenPath: "account/sign-in",
       title: "Sign in with the invited address",
     },
     {
-      screenPath: "product/account/invitation-accept",
+      screenPath: "account/invitation-accept",
       title: "Accept the invitation",
     },
   ],

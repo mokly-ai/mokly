@@ -43,7 +43,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "product/viewer/" + screen + (state ? "/" + state : ""),
+          "viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -105,11 +105,11 @@ for (const viewport of ["desktop", "mobile"] as const)
               links.map((link) => link.getAttribute("data-mokly-link")),
             );
         expect(await details("Publishing now")).toEqual([
-          "product/viewer/standalone/build",
+          "viewer/standalone/build",
         ]);
         expect((await details("Unable to publish")).sort()).toEqual([
-          "product/viewer/standalone/build/failed",
-          "product/viewer/standalone/failed",
+          "viewer/standalone/build/failed",
+          "viewer/standalone/failed",
         ]);
         await expect(
           rows.filter({ hasText: referenceHistory[3].time }).getByRole("link"),
@@ -209,7 +209,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.getByRole("link", { name: "Close", exact: true }).click();
         await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
           "data-mkc-screen",
-          "product/viewer/standalone",
+          "viewer/standalone",
         );
       },
     );

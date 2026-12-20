@@ -117,9 +117,9 @@ A component can render other registered components. The
 [Layers tree](./mokly-viewer-layers.md) at the top of its Inspect shows them
 where they sit on the page of one frame, under the
 [inspector design](./mokly-component-inspector-design.md#inspect).
-`design/canvas/stage/component-set/toolbar` shows the Toolbar's variant set
+`viewer-design/canvas/stage/component-set/toolbar` shows the Toolbar's variant set
 with the Browse tab selected. The Layers tree of
-`design/canvas/stage/component-set/toolbar-inspect` shows the Toolbar's two
+`viewer-design/canvas/stage/component-set/toolbar-inspect` shows the Toolbar's two
 nested Actions. A leaf component, such as Action, renders no registered
 component, so its tree lists elements alone. On a screen page and on a
 component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
@@ -177,8 +177,8 @@ Parent status and variant status are distinct. Removing Compact from Action
 makes Compact its own Removed component variant entry, comparable with an
 explicit missing current side, while Action's status describes the parent
 only; Farewell is a Removed screen with no comparison controls.
-`design/canvas/components/removed` keeps Compact on the Action's variant set
-after the current variants, and `design/canvas/components/removed/changes`
+`viewer-design/canvas/components/removed` keeps Compact on the Action's variant set
+after the current variants, and `viewer-design/canvas/components/removed/changes`
 compares it with its missing current side. Status must never be inferred from
 usage counts.
 
@@ -195,10 +195,10 @@ Changes keeps it in the Browse tab, under
 Do not add a comparison disclosure below the canvas or a separate explanatory
 banner above it. Ordinary Unmodified mockups omit the comparison section unless
 there is retained or excluded rendered-resource evidence.
-`design/canvas/evidence/unchanged/action` depicts the unmodified Action with
+`viewer-design/canvas/evidence/unchanged/action` depicts the unmodified Action with
 excluded stylesheet evidence in the Browse tab and no Changes tab.
-`design/canvas/components/usage` depicts the changed Action with Welcome and
-Details under Affected screens. `design/canvas/components/affected` depicts
+`viewer-design/canvas/components/usage` depicts the changed Action with Welcome and
+Details under Affected screens. `viewer-design/canvas/components/affected` depicts
 the unmodified Welcome, which only the changed Action affects, in Side by
 side: its Changes tab offers the comparison, and its comparison details link
 the Action and end with the shared-component sentence in place of the
@@ -211,7 +211,7 @@ actually used by the screen. The [CSS evidence contract](./mokly-css-evidence-pr
 owns the exact component and variant sentences.
 Prop rows identify their component instance and show Before and Current values.
 The mockup fixtures share these values with the compared frames and the
-comparison details, as `design/canvas/components/affected/direct` draws them.
+comparison details, as `viewer-design/canvas/components/affected/direct` draws them.
 Do not invent explanations such as “corners and spacing changed”: the runtime
 can populate factual rows from validated comparison/usage records and paired
 inputs, but does not generate visual-analysis prose. Temporary control edits

@@ -10,7 +10,7 @@ import {
 } from "@mokly/ui/agent-composer";
 import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
-import { Textarea } from "../../../entries/design/textarea.mockup";
+import { Textarea } from "../../../entries/textarea.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";

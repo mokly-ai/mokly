@@ -47,13 +47,13 @@ test("each pane is registered once and shares one component across viewports", a
   assert.deepEqual(settingsRegistryViolations(entries), []);
   assert.equal(settingsSurfaces.length, 14);
   const screen = entries.find(
-    (entry) => entry.path === "product/settings/project-keys",
+    (entry) => entry.path === "settings/project-keys",
   );
   assert.ok(screen?.kind === "screen");
   assert.ok(
     settingsRegistryViolations(
       entries.map((entry) =>
-        entry.path === "product/settings/project-keys" &&
+        entry.path === "settings/project-keys" &&
         entry.kind === "screen" &&
         "render" in entry
           ? {
@@ -68,13 +68,11 @@ test("each pane is registered once and shares one component across viewports", a
             }
           : entry,
       ),
-    ).includes(
-      "dialog and layer share one component: product/settings/project-keys",
-    ),
+    ).includes("dialog and layer share one component: settings/project-keys"),
   );
   assert.ok(
     settingsRegistryViolations(
-      entries.filter((entry) => entry.path !== "product/settings/access"),
+      entries.filter((entry) => entry.path !== "settings/access"),
     ).length,
   );
   assert.ok(settingsRegistryViolations([...entries, screen]).length);
@@ -83,8 +81,8 @@ test("each pane is registered once and shares one component across viewports", a
 test("the dialog frame and the mobile layer are registered layouts", async () => {
   const entries = await loadCatalogue();
   for (const [id, input] of [
-    ["design/settings-dialog", settingsDialogInput],
-    ["design/settings-layer", settingsLayerInput],
+    ["settings-dialog", settingsDialogInput],
+    ["settings-layer", settingsLayerInput],
   ] as const) {
     const entry = entries.find((item) => item.path === id);
     assert.equal(entry?.kind, "component", id);
@@ -99,8 +97,8 @@ test("the dialog frame and the mobile layer are registered layouts", async () =>
     resolve(catalogueRoot, "src/screens/product/settings/surface.tsx"),
     "utf8",
   );
-  assert.ok(surface.includes("entries/design/settings-dialog.mockup"));
-  assert.ok(surface.includes("entries/design/settings-layer.mockup"));
+  assert.ok(surface.includes("entries/settings-dialog.mockup"));
+  assert.ok(surface.includes("entries/settings-layer.mockup"));
 });
 
 test("every generated pane document draws its frame and at most one overlay over an inert page", () => {
@@ -108,7 +106,7 @@ test("every generated pane document draws its frame and at most one overlay over
     ...settingsSurfaces.flatMap((surface) =>
       ["", "/empty", "/loading", "/error"].map((state) => ({
         surface,
-        id: "product/settings/" + surface + state,
+        id: "settings/" + surface + state,
         overlay: false,
       })),
     ),

@@ -33,13 +33,13 @@ export function fixtureState(slug: string): CatalogueDefinition {
     title: "Fixture state",
     description: "Policy fixture state",
     props: { state: slug },
-    path: "product/screen/" + slug,
-    variantOf: "product/screen",
+    path: "viewer/screen/" + slug,
+    variantOf: "viewer/screen",
   };
 }
 
 /**
- * `product/screen`, which draws `FixtureScreen` and its `empty` state
+ * `viewer/screen`, which draws `FixtureScreen` and its `empty` state
  * `FixtureState`, and `flows/journey`, which steps through it twice.
  */
 export function fixtureCatalogue(): CatalogueDefinition[] {
@@ -59,14 +59,14 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
     ],
   });
   return [
-    { ...screen, path: "product/screen" },
+    { ...screen, path: "viewer/screen" },
     fixtureState("empty"),
     {
       ...defineUseCase({
         ...fixtureMetadata,
         steps: [
-          { screenPath: "product/screen" },
-          { screenPath: "product/screen" },
+          { screenPath: "viewer/screen" },
+          { screenPath: "viewer/screen" },
         ],
       }),
       path: "flows/journey",
@@ -74,7 +74,7 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
   ];
 }
 
-/** `design/fixture`, with a `children` slot, and its saved variant `filled`. */
+/** `fixture`, with a `children` slot, and its saved variant `filled`. */
 export function fixtureComponent(): CatalogueDefinition[] {
   const registration = defineComponent({
     ...fixtureMetadata,
@@ -90,15 +90,15 @@ export function fixtureComponent(): CatalogueDefinition[] {
       createElement("div", null, label, children),
   });
   return [
-    { ...registration, path: "design/fixture" },
+    { ...registration, path: "fixture" },
     {
       kind: "component",
       slug: "filled",
       title: "Filled",
       props: { label: "Filled" },
       slots: { children: "Child" },
-      path: "design/fixture/filled",
-      variantOf: "design/fixture",
+      path: "fixture/filled",
+      variantOf: "fixture",
     },
   ];
 }

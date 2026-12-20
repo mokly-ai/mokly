@@ -34,7 +34,7 @@ import type { DrawnPage } from "./drawn-page";
 import { writes } from "./settings-write-cases";
 
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
-const settings = "product/settings/";
+const settings = "settings/";
 
 /**
  * The controls at rest with the pressed one relabelled to its working word. A
@@ -178,7 +178,7 @@ function setting(page: DrawnPage): {
 
 test("the Automatic builds switch says Saving… in its own row and holds still", () => {
   for (const viewport of viewports) {
-    const where = "product/settings/project/builds-saving " + viewport;
+    const where = "settings/project/builds-saving " + viewport;
     const resting = drawnPage(settings + "project", viewport);
     const running = drawnPage(settings + "project/builds-saving", viewport);
     assert.deepEqual(
@@ -215,14 +215,14 @@ test("the Automatic builds switch says Saving… in its own row and holds still"
 
 test("the Project pane's Save keeps its two other writes live", () => {
   for (const viewport of viewports) {
-    const where = "product/settings/project/loading " + viewport;
+    const where = "settings/project/loading " + viewport;
     const running = drawnPage(settings + "project/loading", viewport);
     // Each write keeps its own control while Save runs: Make public still asks
     // its question, and the Automatic builds switch still writes on its own.
     assert.deepEqual(busyActions(running), ["Saving…"], where);
     assert.deepEqual(
       links(running, "Make public").map(destination),
-      ["product/settings/project/visibility"],
+      ["settings/project/visibility"],
       where,
     );
     assert.deepEqual(

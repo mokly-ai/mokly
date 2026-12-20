@@ -27,26 +27,26 @@ export interface PublishCard {
  */
 export const publishCards: readonly PublishCard[] = [
   {
-    path: "product/viewer/standalone/publish",
+    path: "viewer/standalone/publish",
     title: "No publications yet",
     control: "Publish this branch",
-    opens: "product/viewer/standalone/build/empty",
+    opens: "viewer/standalone/build/empty",
   },
   {
-    path: "product/viewer/standalone/publish/pull-request",
+    path: "viewer/standalone/publish/pull-request",
     title: "No publication yet",
     control: "Publish this pull request",
-    opens: "product/viewer/standalone/build/empty",
+    opens: "viewer/standalone/build/empty",
   },
   {
-    path: "product/viewer/standalone/publish-refused",
+    path: "viewer/standalone/publish-refused",
     title: "No publications yet",
     control: "Try again",
-    opens: "product/viewer/standalone/build/empty",
+    opens: "viewer/standalone/build/empty",
     cause: causes.busy,
   },
   {
-    path: "product/viewer/standalone/publish-refused/pull-request",
+    path: "viewer/standalone/publish-refused/pull-request",
     title: "No publication yet",
     control: "Publish this pull request",
     cause: causes.buildsUnavailable,
@@ -62,19 +62,19 @@ export const publishGuide = {
 /** A build address that has not resolved a build, and what its stage says. */
 export const unresolved = [
   {
-    path: "product/viewer/standalone/build/loading",
+    path: "viewer/standalone/build/loading",
     detail: "Loading",
     stage: "Loading build…",
     actions: [],
   },
   {
-    path: "product/viewer/standalone/build/error",
+    path: "viewer/standalone/build/error",
     detail: "Build unavailable",
     stage: "This build is unavailable",
     actions: [["Choose another branch", "firna-button-primary"]],
   },
   {
-    path: "product/viewer/standalone/build/unreadable",
+    path: "viewer/standalone/build/unreadable",
     detail: "Build couldn’t load",
     stage: "This build couldn’t load",
     actions: [["Try again", "firna-button-primary"]],

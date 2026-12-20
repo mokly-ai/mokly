@@ -98,7 +98,7 @@ export function ViewerBuildScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build"
+      screen="viewer/standalone/build"
       build={builds.running}
     />
   );
@@ -109,7 +109,7 @@ export function ViewerBuildEmptyScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/empty"
+      screen="viewer/standalone/build/empty"
       build={builds.queued}
     />
   );
@@ -121,7 +121,7 @@ export function ViewerBuildLoadingScreen({ viewport }: { viewport: Viewport }) {
     <StandalonePage
       viewport={viewport}
       state="loading"
-      screen="product/viewer/standalone/build/loading"
+      screen="viewer/standalone/build/loading"
       subject="This build"
       reference="This build"
       stage={<BuildPending />}
@@ -135,7 +135,7 @@ export function ViewerBuildErrorScreen({ viewport }: { viewport: Viewport }) {
     <StandalonePage
       viewport={viewport}
       state="error"
-      screen="product/viewer/standalone/build/error"
+      screen="viewer/standalone/build/error"
       subject="This build"
       reference="This build"
       publicationMeta={{ state: "failed", detail: "Build unavailable" }}
@@ -157,7 +157,7 @@ export function ViewerBuildUnreadableScreen({
     <StandalonePage
       viewport={viewport}
       state="error"
-      screen="product/viewer/standalone/build/unreadable"
+      screen="viewer/standalone/build/unreadable"
       subject="This build"
       reference="This build"
       publicationMeta={{ state: "failed", detail: "Build couldn’t load" }}
@@ -175,7 +175,7 @@ export function ViewerBuildPublishedScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/published"
+      screen="viewer/standalone/build/published"
       build={builds.published}
     />
   );
@@ -186,7 +186,7 @@ export function ViewerBuildFailedScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/failed"
+      screen="viewer/standalone/build/failed"
       build={builds.failed}
     />
   );
@@ -201,7 +201,7 @@ export function ViewerBuildTimedOutScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/failed/timed-out"
+      screen="viewer/standalone/build/failed/timed-out"
       build={builds.timedOut}
     />
   );
@@ -216,7 +216,7 @@ export function ViewerBuildInfrastructureScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/failed/infrastructure"
+      screen="viewer/standalone/build/failed/infrastructure"
       build={builds.infrastructure}
     />
   );
@@ -230,7 +230,7 @@ export function ViewerBuildPlanScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/failed/plan"
+      screen="viewer/standalone/build/failed/plan"
       build={builds.plan}
       access="read"
     />
@@ -242,7 +242,7 @@ export function ViewerBuildVersionScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/failed/version"
+      screen="viewer/standalone/build/failed/version"
       build={builds.version}
     />
   );
@@ -260,7 +260,7 @@ export function ViewerBuildLockfileScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/lockfile"
+      screen="viewer/standalone/build/lockfile"
       build={builds.lockfile}
     />
   );
@@ -275,7 +275,7 @@ export function ViewerBuildSupersededScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/superseded"
+      screen="viewer/standalone/build/superseded"
       build={builds.superseded}
     />
   );
@@ -290,7 +290,7 @@ export function ViewerBuildCancelledScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/superseded/cancelled"
+      screen="viewer/standalone/build/superseded/cancelled"
       build={builds.cancelled}
     />
   );

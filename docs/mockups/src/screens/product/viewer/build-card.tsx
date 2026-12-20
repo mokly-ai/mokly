@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { StatusDot } from "../../../entries/design/status-dot.mockup";
+import { StatusDot } from "../../../entries/status-dot.mockup";
 import {
   causeSentence,
   elapsedDuration,

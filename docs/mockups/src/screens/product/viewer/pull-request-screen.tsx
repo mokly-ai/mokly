@@ -61,7 +61,7 @@ export function ViewerPullRequestPublishingScreen({
     <PullRequestPage
       viewport={viewport}
       state="default"
-      screen="product/viewer/pull-request/publishing"
+      screen="viewer/pull-request/publishing"
       pull={buildingPullRequest}
       current={{ state: "publishing", detail: "Publishing now" }}
       stage={<BuildStage build={builds.pullRequest} />}
@@ -82,7 +82,7 @@ export function ViewerPullRequestClosedScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/closed"
+      screen="viewer/pull-request/closed"
       pull={closedPullRequest}
       stage={<StageClosedPullRequest />}
     />
@@ -99,7 +99,7 @@ export function ViewerPullRequestMergedScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/closed/merged"
+      screen="viewer/pull-request/closed/merged"
       pull={forkPullRequest}
       stage={<StageClosedPullRequest merged />}
     />
@@ -119,7 +119,7 @@ export function ViewerPullRequestForkScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/fork"
+      screen="viewer/pull-request/fork"
       pull={forkPullRequest}
       stage={<StageForkPullRequest />}
     />
@@ -142,7 +142,7 @@ export function ViewerPullRequestPlanScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/plan"
+      screen="viewer/pull-request/plan"
       stage={<StagePlanRequired page="pull-request" />}
       access="read"
     />
@@ -162,7 +162,7 @@ export function ViewerPullRequestPlanReaderScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/pull-request/plan/reader"
+      screen="viewer/pull-request/plan/reader"
       account={namedReader(members[2])}
       stage={<StagePlanRequiredReader />}
       access="read"

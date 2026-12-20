@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { OptionsList } from "../../../entries/design/options-list.mockup";
-import { Selector } from "../../../entries/design/selector.mockup";
+import { OptionsList } from "../../../entries/options-list.mockup";
+import { Selector } from "../../../entries/selector.mockup";
 import { githubAccounts, sample } from "../../../fixtures/product";
 import type { GitHubAccount } from "../../../fixtures/product";
 import { ExternalLink } from "../page-parts";
@@ -46,7 +46,7 @@ function ManageAccess({ accounts }: { accounts: Accounts | "waiting" }) {
       ) : accounts === "one" ? (
         <ExternalLink to={githubAccounts[0].manageUrl} label={manage} newTab />
       ) : (
-        <MockLink to="product/settings/github" className="fo-site-link">
+        <MockLink to="settings/github" className="fo-site-link">
           <span>{manage}</span>
         </MockLink>
       )}

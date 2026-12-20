@@ -9,7 +9,7 @@ import { DesignRenderedScheme } from "./specs/parts/appearance.js";
 export default function render(input: RenderInput) {
   const sample =
     input.entry.kind === "component" &&
-    input.entry.path.startsWith("design/library/");
+    input.entry.path.startsWith("viewer-design/library/");
   return (
     <DesignRenderedScheme scheme={input.colorScheme}>
       <style>{domBackendCss}</style>

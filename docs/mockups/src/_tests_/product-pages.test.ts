@@ -58,7 +58,7 @@ test("invitation handoff shows the account that is actually signed in", () => {
   const page = (state: string) =>
     readFileSync(
       screenFile(
-        "product/account/invitation-accept" + (state ? "/" + state : ""),
+        "account/invitation-accept" + (state ? "/" + state : ""),
         "desktop",
       ),
       "utf8",
@@ -72,19 +72,18 @@ test("invitation handoff shows the account that is actually signed in", () => {
   assert.ok(!page("empty").includes("sam@example.com"));
   // "Joining the workspace" names the acceptance, so its name is heard only;
   // "Invitation accepted" does not name the workspace read, so its card does.
+  assert.deepEqual(pendingLabels(drawnPage("account/invitation-accept")), [
+    ["Accepting invitation…", "screen-reader-only"],
+  ]);
   assert.deepEqual(
-    pendingLabels(drawnPage("product/account/invitation-accept")),
-    [["Accepting invitation…", "screen-reader-only"]],
-  );
-  assert.deepEqual(
-    pendingLabels(drawnPage("product/account/invitation-accept/loading")),
+    pendingLabels(drawnPage("account/invitation-accept/loading")),
     [["Opening your workspace…", "visible"]],
   );
 });
 
 test("recovery has one dashboard action and no route, framework or product data", () => {
   const pages = inventoryPages().filter(({ path: id }) =>
-    id.startsWith("product/recovery/not-found"),
+    id.startsWith("recovery/not-found"),
   );
   assert.equal(pages.length, 4);
   for (const { path: id } of pages)
@@ -125,8 +124,8 @@ test("the account family leaves for the public site only where the contract allo
   // its field there. With several accounts the line opens the GitHub accounts
   // pane instead, which holds one such page per account.
   const managed = new Set([
-    "product/account/install-app/error",
-    "product/account/choose-repository/one-account",
+    "account/install-app/error",
+    "account/choose-repository/one-account",
   ]);
   // The code page reads nothing, the session included, so its header names
   // nobody and its wordmark leaves for the site, as a logged-out page's does.
@@ -143,10 +142,7 @@ test("the account family leaves for the public site only where the contract allo
   const accountPages = [
     ...productFamilies.account.flatMap((screen) =>
       productStates.map((state) => ({
-        id:
-          "product/account/" +
-          screen +
-          (state === "default" ? "" : "/" + state),
+        id: "account/" + screen + (state === "default" ? "" : "/" + state),
         screen,
         owner: screen as string,
         state,

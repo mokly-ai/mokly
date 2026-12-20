@@ -4,7 +4,7 @@ import type { ProductSituation } from "../product-situation";
 import { agentLimitSituations } from "./agent-limits";
 
 /** The folder of the agents panel's drawings. */
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "viewer/standalone/agent";
 
 /**
  * One screen beside the agents panel's canonical drawing, in its folder,

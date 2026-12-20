@@ -23,7 +23,7 @@ const versionFailure = {
 export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ViewerScreen
-      id="product/viewer/standalone/version"
+      id="viewer/standalone/version"
       state="default"
       viewport={viewport}
       heading={sample.project + " · " + publication.branch}

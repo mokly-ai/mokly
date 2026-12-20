@@ -39,7 +39,7 @@ const probes = [
     rule: "/" + output,
     paths: [
       output + indexPath,
-      output + screenView("product/account/project-created", "desktop"),
+      output + screenView("account/project-created", "desktop"),
       output + stylesheetPath("docs/mockups/styles/base.css"),
       output + ".mokly-export-artifact",
     ],
@@ -56,7 +56,7 @@ const probes = [
     rule: GENERATED_DIRECTORY + "/",
     paths: [
       legacy + "mokly-manifest.json",
-      legacy + "product/account/project-created/index.desktop.html",
+      legacy + "account/project-created/index.desktop.html",
       nested + "mokly-manifest.json",
       nested + "start/index.mobile.html",
       nested + "start/index.desktop.html",

@@ -86,10 +86,10 @@ section, `preview-password`, with its empty state, its refused password and
 its failure as variants and its write as a screen beside it, the populated
 workspace and repository forms while their address suggestions load,
 Create workspace's write, the workspace and project address editors,
-`product/settings/project/visibility`, the Members pane's row menu and modals,
+`settings/project/visibility`, the Members pane's row menu and modals,
 the install step's member, reviewer and connect drawings, its write and its
 suspension while its link is read or after that read failed, in the
-`product/account/install-app` folder, the repository step's open select, its
+`account/install-app` folder, the repository step's open select, its
 one-account select, its write, its Private choice on the free plan for an
 owner, with the write of the owner's Upgrade, its refusal, a member's choice
 and the choice on Team as its variants, and Upgrade refused for a deployment
@@ -113,33 +113,33 @@ of its pane draws, such as Connect GitHub, Add GitHub account, Upgrade to
 Team, Manage billing, Check again, Send invitation, Revoke invitation, Save
 role, the Workspace pane's Save and Make private, the
 GitHub accounts pane's suspended, member and row menu drawings,
-and the viewer's own, `product/viewer/standalone/reader` among them, with the
+and the viewer's own, `viewer/standalone/reader` among them, with the
 route's project read, the read of a publication's address, the workspace read
 that decides the Team card and a publication that CI still uploads, each over
 the stage's waiting card, and the build details one folder deeper:
-`product/viewer/standalone/build` owns that
+`viewer/standalone/build` owns that
 folder, and the failed, superseded, unreadable, lockfile, refused and reader
 builds are screens beside it because each is declared a sibling of its parent.
 The install step's and the GitHub accounts pane's single drawings are declared
 siblings the same way, so that the desktop app's window drawing of each, like
 the account pane's, is that screen's fourth variant, `desktop`: its GitHub
 action keeps its label, carries the external glyph and opens the same page on
-the web. The approval page, `product/account/oauth-authorize`, is a standard
+the web. The approval page, `account/oauth-authorize`, is a standard
 screen with no done state for the CLI, because the CLI's loopback listener
 answers after **Allow** or **Cancel** with a page of its own. Its session wait
 and its drawing for the desktop app, `desktop`, with its `done` variant, are
-screens beside it. The code page, `product/account/oauth-code`, repeats its
+screens beside it. The code page, `account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
-`product/viewer/pull-request` owns its folder the same way, with the closed,
+`viewer/pull-request` owns its folder the same way, with the closed,
 fork and Team pull request cards beside it. The refused publishing card is a screen
-beside `product/viewer/standalone/publish`, which already holds four variants;
+beside `viewer/standalone/publish`, which already holds four variants;
 it and the build card compose one control-with-guide fragment,
 `src/screens/product/viewer/control-guide.tsx`. A confirmation or
 reveal a settings pane opens over itself is drawn the same way:
-`product/settings/project/visibility` carries both role-specific free-plan refusals as
-variants, `product/settings/project-keys/create` carries naming a key through to
-`product/settings/project-keys/create/copy`, `product/settings/project-keys/revoke` carries the row menu, and
-`product/settings/members/remove` and `product/settings/github/remove` carry
+`settings/project/visibility` carries both role-specific free-plan refusals as
+variants, `settings/project-keys/create` carries naming a key through to
+`settings/project-keys/create/copy`, `settings/project-keys/revoke` carries the row menu, and
+`settings/members/remove` and `settings/github/remove` carry
 losing access. Recovery repeats its canonical
 drawing for Empty, Loading and Error because an unmatched route reads no
 product data. `src/_tests_/product-situations.ts` declares every one of them,
@@ -179,7 +179,7 @@ either an error state with no announced copy or a visible pending label that
 repeats its screen heading.
 
 The callback directory's third screen,
-`product/account/callback/desktop-expired`, draws the desktop landing in the
+`account/callback/desktop-expired`, draws the desktop landing in the
 app's window, as
 [Authentication callbacks](../protocol/cloud/auth-callbacks.md#desktop-callback)
 defines: its expired sign-in, with its generic failure as its variant. Both
@@ -201,19 +201,19 @@ approval page for the CLI and of the code page, and
 `src/_tests_/api-keys.test.ts` those of the two API key panes and the
 Signed-in apps pane.
 
-`design/settings-dialog`, `design/settings-layer` and `design/panel` are the
+`settings-dialog`, `settings-layer` and `panel` are the
 registered overlay frames: the desktop rail-and-pane settings dialog, the mobile
 full-screen settings layer, and the viewer's panel, which is a centered modal on
 desktop and a bottom sheet on mobile. A settings pane's own confirmation and
 reveal modals take that same panel, and so does the mobile sheet of
-`design/responsive-menu`, a row's three-dot menu, which opens as an anchored
+`responsive-menu`, a row's three-dot menu, which opens as an anchored
 popover on desktop. The panel frame and the menu live in `styles/overlays.css`,
 which `components.css` imports, so component previews and product pages draw
 them alike. Each takes its content as a slot and owns
 no `main` landmark or `h1`. The dialog is bounded between `min(700px, 90dvh)`
 and 90dvh, in the catalogue exactly as in the running app, so switching panes
 cannot resize it.
-`design/write-failure` is the one drawing of a refused write: the cause above
+`write-failure` is the one drawing of a refused write: the cause above
 the control, the control as the way back in its `control` slot, and the
 reference Mokly answered with in a collapsed disclosure. Every control that
 writes in the settings and account families references it, so no surface words
@@ -259,7 +259,7 @@ are read from `packages/app/src` on disk. Each direction has its own allowlist i
 any of them names the follow-up item in `plans/follow-ups/` that removes it.
 The follow-up items are private, so a test of the private repository checks
 that each named item exists.
-`design/review-illustration` registers the fictional product scene, browser/phone,
+`review-illustration` registers the fictional product scene, browser/phone,
 review panel, art tiles, and SVG motifs through the `detail` prop. Its five saved
 variants are Fieldnotes, Screen review, Screen art, Journey art, and Change art.
 It remains Design-only historical material, with every saved variant retained

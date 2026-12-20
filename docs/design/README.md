@@ -13,16 +13,16 @@ mockups import no AGPL path, such as `docs/mockups` or `packages/app`.
 
 ## What the folder holds
 
-| Path                                   | Holds                                          | Catalogue paths     |
-| -------------------------------------- | ---------------------------------------------- | ------------------- |
-| `specs/canvas/`                        | The Canvas viewer family                       | `design/canvas/**`  |
-| `specs/library/`                       | The shared design components                   | `design/library/**` |
-| `specs/parts/` and `specs/components/` | The parts that the designs share               | None                |
-| `renderer.tsx`                         | The renderer of the design part                | None                |
-| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                |
-| `design*.css`                          | The shared, layout, and global design styles   | None                |
-| `design-library/`                      | The own styles of each shared design component | None                |
-| `design-fonts/`                        | The self-hosted Geist faces                    | None                |
+| Path                                   | Holds                                          | Catalogue paths            |
+| -------------------------------------- | ---------------------------------------------- | -------------------------- |
+| `specs/canvas/`                        | The Canvas viewer family                       | `viewer-design/canvas/**`  |
+| `specs/library/`                       | The shared design components                   | `viewer-design/library/**` |
+| `specs/parts/` and `specs/components/` | The parts that the designs share               | None                       |
+| `renderer.tsx`                         | The renderer of the design part                | None                       |
+| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                       |
+| `design*.css`                          | The shared, layout, and global design styles   | None                       |
+| `design-library/`                      | The own styles of each shared design component | None                       |
+| `design-fonts/`                        | The self-hosted Geist faces                    | None                       |
 
 ## The catalogue
 
@@ -33,8 +33,10 @@ under `docs/mockups`. The
 the role of each part, and
 [mockup tooling](../protocol/cloud/mockup-tooling.md) gives the configuration.
 Every path of the design part resolves from this folder. Its root, `specs/`,
-takes the path prefix `design`, so each entry keeps its path, such as
-`design/canvas/overview`. The design part has its own renderer and its own
+takes the path prefix `viewer-design`, so each entry sits in the Viewer design
+folder of the catalogue, such as `viewer-design/canvas/overview`. That folder
+holds only these local `@mokly/viewer` designs. The cloud views of the other
+part fill the rest of the tree. The design part has its own renderer and its own
 stylesheet rules, and its rules apply only to its own entries.
 
 `renderer.tsx` gives each render the scheme that Mokly requested, and
@@ -125,7 +127,7 @@ page lists the shared parts and explains which ones render `@mokly/ui`
 components. The Presence folder shows other readers' pointers, selections,
 and avatars on catalogue rows. `specs/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties
-of a Canvas root. The `design/canvas/**` rule links the Canvas sheets, and
+of a Canvas root. The `viewer-design/canvas/**` rule links the Canvas sheets, and
 `design.css` imports Geist from `design-fonts/` on every design route. The
 [design library stylesheets README](./design-library/README.md)
 gives their order.

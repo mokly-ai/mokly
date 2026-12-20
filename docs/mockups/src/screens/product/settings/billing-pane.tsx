@@ -89,7 +89,7 @@ export function BillingPane({
           action={
             <Action
               label="Try again"
-              to="product/settings/billing"
+              to="settings/billing"
               tone="primary"
               size="md"
               icon="retry"
@@ -158,7 +158,7 @@ export function SettingsBillingConfirmingScreen({
       viewport={viewport}
       state="default"
       situation="confirming"
-      screen="product/settings/billing/confirming"
+      screen="settings/billing/confirming"
     />
   );
 }
@@ -174,7 +174,7 @@ export function SettingsBillingDelayedScreen({
       viewport={viewport}
       state="default"
       situation="delayed"
-      screen="product/settings/billing/delayed"
+      screen="settings/billing/delayed"
     />
   );
 }
@@ -190,7 +190,7 @@ export function SettingsBillingTrialScreen({
       viewport={viewport}
       state="default"
       plan="trial"
-      screen="product/settings/billing/trial"
+      screen="settings/billing/trial"
     />
   );
 }
@@ -206,7 +206,7 @@ export function SettingsBillingPastDueScreen({
       viewport={viewport}
       state="default"
       plan="past-due"
-      screen="product/settings/billing/past-due"
+      screen="settings/billing/past-due"
     />
   );
 }
@@ -222,7 +222,7 @@ export function SettingsBillingEndingScreen({
       viewport={viewport}
       state="default"
       plan="ending"
-      screen="product/settings/billing/ending"
+      screen="settings/billing/ending"
     />
   );
 }
@@ -238,7 +238,7 @@ export function SettingsBillingAdminScreen({
       viewport={viewport}
       state="default"
       role="admin"
-      screen="product/settings/billing/admin"
+      screen="settings/billing/admin"
     />
   );
 }
@@ -254,7 +254,7 @@ export function SettingsBillingAdminFreeScreen({
       viewport={viewport}
       state="empty"
       role="admin"
-      screen="product/settings/billing/admin-free"
+      screen="settings/billing/admin-free"
     />
   );
 }
@@ -270,7 +270,7 @@ export function SettingsBillingUnavailableScreen({
       viewport={viewport}
       state="default"
       situation="unavailable"
-      screen="product/settings/billing/unavailable"
+      screen="settings/billing/unavailable"
     />
   );
 }
@@ -286,7 +286,7 @@ export function SettingsBillingUnpricedScreen({
       viewport={viewport}
       state="empty"
       situation="unpriced"
-      screen="product/settings/billing/unpriced"
+      screen="settings/billing/unpriced"
     />
   );
 }

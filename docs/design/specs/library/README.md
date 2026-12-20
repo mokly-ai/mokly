@@ -166,7 +166,7 @@ without slot content; only its variants and the composing screens fill slots.
 `{slug}.view.tsx` implements its markup, or renders the `@mokly/ui` component
 that provides it. Each `{slug}.mockup.ts` re-exports the
 definition from its group directory, deriving
-`design/library/{group}/{slug}`. Variant slugs append one segment. Folder
+`viewer-design/library/{group}/{slug}`. Variant slugs append one segment. Folder
 records title the shared library and any named groups.
 
 Call the definition's `.Component` from screen adapters. Never import a `.view`

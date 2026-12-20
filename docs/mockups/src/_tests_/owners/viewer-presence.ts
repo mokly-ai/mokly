@@ -23,11 +23,11 @@ const followingBar: Owner = {
 };
 
 export const viewerPresenceOwners = {
-  "product/viewer/standalone/presence": presenceBar,
-  "product/viewer/standalone/presence/many": presenceBar,
-  "product/viewer/standalone/presence/following": followingBar,
-  "product/viewer/standalone/presence/reconnecting": presenceBar,
-  "product/viewer/standalone/person-menu": presenceBar,
-  "product/viewer/standalone/person-menu/people": presenceBar,
-  "product/viewer/standalone/person-menu/from-list": presenceBar,
+  "viewer/standalone/presence": presenceBar,
+  "viewer/standalone/presence/many": presenceBar,
+  "viewer/standalone/presence/following": followingBar,
+  "viewer/standalone/presence/reconnecting": presenceBar,
+  "viewer/standalone/person-menu": presenceBar,
+  "viewer/standalone/person-menu/people": presenceBar,
+  "viewer/standalone/person-menu/from-list": presenceBar,
 } as const satisfies Record<string, Owner>;

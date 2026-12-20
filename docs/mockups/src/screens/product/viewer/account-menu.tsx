@@ -6,7 +6,7 @@ import type { ViewStyle } from "react-native";
 
 import type { ColorScheme } from "@mokly/mokly";
 
-import { Segmented } from "../../../entries/design/segmented.mockup";
+import { Segmented } from "../../../entries/segmented.mockup";
 import { sample } from "../../../fixtures/product";
 import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";
@@ -87,7 +87,7 @@ const accountItems: readonly DrawnRow[] = [
     id: "settings",
     label: "Settings",
     glyph: <Icon name="settings" />,
-    to: "product/settings/sections",
+    to: "settings/sections",
   },
   {
     id: "docs",
@@ -105,7 +105,7 @@ const accountItems: readonly DrawnRow[] = [
     id: "sign-out",
     label: "Sign out",
     glyph: <Icon name="signOut" />,
-    to: "product/account/sign-in",
+    to: "account/sign-in",
   },
 ];
 
@@ -152,19 +152,19 @@ function MoreRows({ marked }: { marked: boolean }) {
           id: "project",
           label: sample.workspace + " / " + sample.project,
           glyph: <Icon name="project" />,
-          to: "product/viewer/projects",
+          to: "viewer/projects",
         },
         {
           id: "history",
           label: "History",
           glyph: <Icon name="history" />,
-          to: "product/viewer/history",
+          to: "viewer/history",
         },
         {
           id: "share",
           label: "Share",
           glyph: <ShareGlyph />,
-          to: "product/viewer/share",
+          to: "viewer/share",
         },
       ]}
     />

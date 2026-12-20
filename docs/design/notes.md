@@ -26,11 +26,11 @@ notes outside the rendered screens.
   link; they cannot silently open a different comparison scenario. Existing
   native comparison-details disclosures still open locally.
 - A saved variant of a design screen, such as a tag search state of
-  `design/canvas/search/tags`, has its own file-derived screen path and stays
+  `viewer-design/canvas/search/tags`, has its own file-derived screen path and stays
   grouped with its parent screen, which stands for it in navigation.
 - The catalogue depicts Welcome owning two variants, `Empty workspace` and
   `Save failed`. No artboard shows `Empty workspace`, so its rows are pictures.
-  `design/canvas/outcomes/removed-variant` depicts the branch that removed
+  `viewer-design/canvas/outcomes/removed-variant` depicts the branch that removed
   `Save failed`. The variants come from the static navigation fixtures in
   `specs/parts/nav_data.ts` and `variant_nav_data.ts`, which the shared
   catalogue-navigation samples reuse, so the saved samples and the artboards

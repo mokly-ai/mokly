@@ -38,8 +38,8 @@ export type Builds = "available" | "unavailable";
  */
 export function setupStep(installation: Installation): string {
   return installation === "connected"
-    ? "product/account/choose-repository"
-    : "product/account/install-app";
+    ? "account/choose-repository"
+    : "account/install-app";
 }
 
 /**
@@ -49,8 +49,8 @@ export function setupStep(installation: Installation): string {
  */
 export function cliForm(installation: Installation): string {
   return installation === "connected"
-    ? "product/account/choose-repository/cli"
-    : "product/account/choose-repository/cli/empty";
+    ? "account/choose-repository/cli"
+    : "account/choose-repository/cli/empty";
 }
 
 /**
@@ -63,8 +63,8 @@ export function cliForm(installation: Installation): string {
  */
 export function setupBilling(form: SetupForm): string {
   return form === "repository"
-    ? "product/settings/billing/repository-step"
-    : "product/settings/billing/cli-form";
+    ? "settings/billing/repository-step"
+    : "settings/billing/cli-form";
 }
 
 /**
@@ -86,7 +86,7 @@ export type SetupSurface =
  */
 export function setupUpgrade(surface: SetupSurface): string {
   return surface.host === "window"
-    ? "product/account/choose-repository/private/desktop/team"
+    ? "account/choose-repository/private/desktop/team"
     : setupBilling(surface.form);
 }
 
@@ -97,8 +97,8 @@ export function setupUpgrade(surface: SetupSurface): string {
  */
 export function setupBillingClose(form: SetupForm): string {
   return form === "repository"
-    ? "product/account/choose-repository/private"
-    : "product/account/choose-repository/cli/private";
+    ? "account/choose-repository/private"
+    : "account/choose-repository/cli/private";
 }
 
 /**
@@ -134,12 +134,12 @@ export function setupBillingBack(form: SetupForm): {
  */
 const finishedProjects = {
   available: {
-    public: "product/account/project-created",
-    private: "product/account/project-created/private",
+    public: "account/project-created",
+    private: "account/project-created/private",
   },
   unavailable: {
-    public: "product/account/project-created/empty",
-    private: "product/account/project-created/private-cli",
+    public: "account/project-created/empty",
+    private: "account/project-created/private-cli",
   },
 } as const satisfies Record<Builds, Record<Visibility, string>>;
 

@@ -172,7 +172,7 @@ already carry that address.
 label after a refusal or failure, including one that another request could
 overcome. The fragment still places the cause above the control and Details
 below it.
-`product/viewer/standalone/build/refused/cancel` draws this exception.
+`viewer/standalone/build/refused/cancel` draws this exception.
 
 **Control with guide** (`.fo-control-guide`). One shared fragment holds a
 write control and its optional secondary guide in a wrapping row with a

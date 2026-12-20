@@ -1,4 +1,4 @@
-import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
+import { ResponsiveMenu } from "../../../entries/responsive-menu.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { sessions } from "../../../fixtures/agent-session";
 import { Action } from "../page-parts";

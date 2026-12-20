@@ -48,7 +48,7 @@ function only(node: Element, name: string): Element {
 
 /** The download document's `main` in one viewport. */
 function downloadMain(viewport: "mobile" | "desktop"): Element {
-  const { document } = siteDocument("design/site/download", viewport);
+  const { document } = siteDocument("site/download", viewport);
   const main = elements(document, (node) => node.tagName === "main")[0];
   assert.ok(main, "download main");
   return main;

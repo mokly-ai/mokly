@@ -47,39 +47,39 @@ test("every reader who can create a project is offered the CLI form their worksp
   // The install step draws a workspace with no connected account, so its line
   // opens the untouched form whose way back is the install step; the
   // repository step draws a connected workspace, so its line opens that form.
-  const untouched = "product/account/choose-repository/cli/empty";
-  const connected = "product/account/choose-repository/cli";
+  const untouched = "account/choose-repository/cli/empty";
+  const connected = "account/choose-repository/cli";
   const offered = {
-    "product/account/install-app": untouched,
-    "product/account/install-app/empty": untouched,
-    "product/account/install-app/loading": undefined,
-    "product/account/install-app/error": untouched,
-    "product/account/install-app/desktop": untouched,
-    "product/account/install-app/installing": untouched,
-    "product/account/install-app/suspended-loading": untouched,
-    "product/account/install-app/member": untouched,
-    "product/account/install-app/reviewer": undefined,
-    "product/account/install-app/connect": undefined,
-    "product/account/install-app/connect/empty": undefined,
-    "product/account/choose-repository": connected,
-    "product/account/choose-repository/empty": connected,
-    "product/account/choose-repository/loading": undefined,
-    "product/account/choose-repository/error": connected,
-    "product/account/choose-repository/suggestion-loading": connected,
-    "product/account/choose-repository/open": connected,
-    "product/account/choose-repository/one-account": connected,
-    "product/account/choose-repository/slug-taken": connected,
-    "product/account/choose-repository/config-paths": connected,
-    "product/account/choose-repository/config-paths/loading": connected,
-    "product/account/choose-repository/config-paths/picked": connected,
-    "product/account/choose-repository/private": connected,
-    "product/account/choose-repository/private/opening": connected,
-    "product/account/choose-repository/private/refused": connected,
-    "product/account/choose-repository/private/opens-soon": connected,
-    "product/account/choose-repository/private/desktop": connected,
-    "product/account/choose-repository/private/desktop/team": connected,
-    "product/account/choose-repository/private/member": connected,
-    "product/account/choose-repository/private/team": connected,
+    "account/install-app": untouched,
+    "account/install-app/empty": untouched,
+    "account/install-app/loading": undefined,
+    "account/install-app/error": untouched,
+    "account/install-app/desktop": untouched,
+    "account/install-app/installing": untouched,
+    "account/install-app/suspended-loading": untouched,
+    "account/install-app/member": untouched,
+    "account/install-app/reviewer": undefined,
+    "account/install-app/connect": undefined,
+    "account/install-app/connect/empty": undefined,
+    "account/choose-repository": connected,
+    "account/choose-repository/empty": connected,
+    "account/choose-repository/loading": undefined,
+    "account/choose-repository/error": connected,
+    "account/choose-repository/suggestion-loading": connected,
+    "account/choose-repository/open": connected,
+    "account/choose-repository/one-account": connected,
+    "account/choose-repository/slug-taken": connected,
+    "account/choose-repository/config-paths": connected,
+    "account/choose-repository/config-paths/loading": connected,
+    "account/choose-repository/config-paths/picked": connected,
+    "account/choose-repository/private": connected,
+    "account/choose-repository/private/opening": connected,
+    "account/choose-repository/private/refused": connected,
+    "account/choose-repository/private/opens-soon": connected,
+    "account/choose-repository/private/desktop": connected,
+    "account/choose-repository/private/desktop/team": connected,
+    "account/choose-repository/private/member": connected,
+    "account/choose-repository/private/team": connected,
   };
   for (const [id, form] of Object.entries(offered))
     for (const viewport of viewports)
@@ -93,12 +93,12 @@ test("every reader who can create a project is offered the CLI form their worksp
 test("the install step tells a member and a reviewer who acts, and offers nothing it cannot do", () => {
   for (const [id, title, line] of [
     [
-      "product/account/install-app/member",
+      "account/install-app/member",
       "Install the Mokly app",
       "Ask an owner or admin to install it.",
     ],
     [
-      "product/account/install-app/reviewer",
+      "account/install-app/reviewer",
       "No projects yet",
       "Ask an owner or admin to create the first project.",
     ],
@@ -110,7 +110,7 @@ test("the install step tells a member and a reviewer who acts, and offers nothin
       assert.deepEqual(actions(page), [], id + " draws no action");
       assert.deepEqual(
         links(page, "Back").map(destination),
-        ["product/account/create-workspace"],
+        ["account/create-workspace"],
         id,
       );
       assert.equal(stepsDone(page), 1, id);
@@ -121,11 +121,11 @@ test("an installation from GitHub is connected to a workspace the reader adminis
   const continueOnGitHub = [["primary", "Continue on GitHub"]];
   for (const viewport of viewports) {
     const id = (slug: string) =>
-      "product/account/install-app/connect" + (slug ? "/" + slug : "");
+      "account/install-app/connect" + (slug ? "/" + slug : "");
     const chosen = drawnPage(id(""), viewport);
     assert.deepEqual(actions(chosen), continueOnGitHub);
     assert.deepEqual(links(chosen, "Continue on GitHub").map(destination), [
-      "product/account/choose-repository",
+      "account/choose-repository",
     ]);
     assert.ok(chosen.html.includes('data-testid="firna-selector"'));
     assert.ok(chosen.html.includes(sample.workspace));
@@ -143,7 +143,7 @@ test("an installation from GitHub is connected to a workspace the reader adminis
     );
     assert.deepEqual(actions(none), [["primary", "Create a workspace"]]);
     assert.deepEqual(links(none, "Create a workspace").map(destination), [
-      "product/account/create-workspace",
+      "account/create-workspace",
     ]);
     // The reader has no workspace yet, so the strip claims none.
     assert.equal(stepsDone(none), 0);
@@ -177,11 +177,11 @@ test("an installation from GitHub is connected to a workspace the reader adminis
   const glyphs: (string | undefined)[] = [];
   for (const entry of catalogueEntries()) {
     if (entry.kind !== "screen") continue;
-    if (!entry.path.startsWith("product/account/install-app/connect")) continue;
+    if (!entry.path.startsWith("account/install-app/connect")) continue;
     for (const view of viewUsage(entry.path))
       for (const instance of view.instances)
         if (
-          instance.componentId === "design/button" &&
+          instance.componentId === "button" &&
           stringProp(instance, "label") === "Continue on GitHub"
         )
           glyphs.push(stringProp(instance, "icon"));
@@ -193,31 +193,28 @@ test("an installation from GitHub is connected to a workspace the reader adminis
 test("the repository step sends its manage line to where the accounts are kept", () => {
   for (const viewport of viewports) {
     for (const id of [
-      "product/account/choose-repository",
-      "product/account/choose-repository/empty",
-      "product/account/choose-repository/suggestion-loading",
-      "product/account/choose-repository/open",
-      "product/account/choose-repository/slug-taken",
-      "product/account/choose-repository/private",
-      "product/account/choose-repository/private/opening",
-      "product/account/choose-repository/private/refused",
-      "product/account/choose-repository/private/opens-soon",
-      "product/account/choose-repository/private/desktop",
-      "product/account/choose-repository/private/desktop/team",
-      "product/account/choose-repository/private/member",
-      "product/account/choose-repository/private/team",
+      "account/choose-repository",
+      "account/choose-repository/empty",
+      "account/choose-repository/suggestion-loading",
+      "account/choose-repository/open",
+      "account/choose-repository/slug-taken",
+      "account/choose-repository/private",
+      "account/choose-repository/private/opening",
+      "account/choose-repository/private/refused",
+      "account/choose-repository/private/opens-soon",
+      "account/choose-repository/private/desktop",
+      "account/choose-repository/private/desktop/team",
+      "account/choose-repository/private/member",
+      "account/choose-repository/private/team",
     ]) {
       const [manage, ...more] = links(
         drawnPage(id, viewport),
         "Manage repository access",
       );
       assert.equal(more.length, 0, id);
-      assert.equal(destination(manage), "product/settings/github", id);
+      assert.equal(destination(manage), "settings/github", id);
     }
-    const one = drawnPage(
-      "product/account/choose-repository/one-account",
-      viewport,
-    );
+    const one = drawnPage("account/choose-repository/one-account", viewport);
     const [manage] = links(one, "Manage repository access");
     assert.equal(destination(manage), undefined);
     assert.ok(
@@ -235,7 +232,7 @@ test("the open select lists one titled section per account, the chosen repositor
     ...account.repositories.map((repository) => ">" + repository.name + "<"),
   ]);
   for (const viewport of viewports) {
-    const open = drawnPage("product/account/choose-repository/open", viewport);
+    const open = drawnPage("account/choose-repository/open", viewport);
     const list = open.html.slice(
       open.html.indexOf('data-testid="firna-options-list"'),
     );
@@ -253,8 +250,8 @@ test("the open select lists one titled section per account, the chosen repositor
     assert.match(list, /role="listbox"/);
     assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
     for (const id of [
-      "product/account/choose-repository",
-      "product/account/choose-repository/one-account",
+      "account/choose-repository",
+      "account/choose-repository/one-account",
     ])
       assert.ok(
         !drawnPage(id, viewport).html.includes("firna-options-list"),
@@ -279,7 +276,7 @@ test("the open select lists one titled section per account, the chosen repositor
   );
   const html = renderToStaticMarkup(
     createElement(MockupDocument, {
-      entry: { kind: "component", path: "design/selector", title: "Selector" },
+      entry: { kind: "component", path: "selector", title: "Selector" },
       ...context,
       children: select,
     }),

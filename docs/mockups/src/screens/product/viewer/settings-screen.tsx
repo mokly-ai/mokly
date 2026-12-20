@@ -3,7 +3,7 @@ import type { Viewport } from "@mokly/mokly";
 import { MembersPane } from "../settings/members-pane";
 
 /** The drawing of the settings dialog's Canvas look over the viewer. */
-export const viewerSettingsPath = "product/viewer/standalone/settings";
+export const viewerSettingsPath = "viewer/standalone/settings";
 
 /**
  * The settings dialog over the viewer in Canvas, on the Members pane that

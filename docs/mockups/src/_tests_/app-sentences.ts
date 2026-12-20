@@ -38,48 +38,42 @@ export type SentenceDeclaration =
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
-  "product/settings/billing/confirming": ["Confirming your subscription"],
-  "product/settings/billing/confirming/project": [
-    "Confirming your subscription",
-  ],
-  "product/settings/billing/confirming/workspace": [
-    "Confirming your subscription",
-  ],
-  "product/settings/billing/repository-step": ["Confirming your subscription"],
-  "product/settings/billing/cli-form": ["Confirming your subscription"],
-  "product/settings/billing/viewer": ["Confirming your subscription"],
-  "product/settings/billing/viewer/pull-request": [
-    "Confirming your subscription",
-  ],
-  "product/settings/billing/viewer/build": ["Confirming your subscription"],
-  "product/settings/billing/viewer/agent": ["Confirming your subscription"],
-  "product/settings/billing/admin": [
+  "settings/billing/confirming": ["Confirming your subscription"],
+  "settings/billing/confirming/project": ["Confirming your subscription"],
+  "settings/billing/confirming/workspace": ["Confirming your subscription"],
+  "settings/billing/repository-step": ["Confirming your subscription"],
+  "settings/billing/cli-form": ["Confirming your subscription"],
+  "settings/billing/viewer": ["Confirming your subscription"],
+  "settings/billing/viewer/pull-request": ["Confirming your subscription"],
+  "settings/billing/viewer/build": ["Confirming your subscription"],
+  "settings/billing/viewer/agent": ["Confirming your subscription"],
+  "settings/billing/admin": [
     {
       sentence: "An owner manages billing.",
       constant: { file: "api/labels.ts", name: "ownerManagesBilling" },
     },
   ],
-  "product/settings/billing/admin-free": [
+  "settings/billing/admin-free": [
     {
       sentence: "An owner manages billing.",
       constant: { file: "api/labels.ts", name: "ownerManagesBilling" },
     },
   ],
-  "product/settings/billing/on-hold/admin": [
+  "settings/billing/on-hold/admin": [
     {
       sentence: "An owner manages billing.",
       constant: { file: "api/labels.ts", name: "ownerManagesBilling" },
     },
   ],
-  "product/settings/billing/unavailable": ["Billing opens soon."],
-  "product/settings/agents/unavailable": ["Logins open soon."],
-  "product/settings/workspace-agents/unavailable": ["Logins open soon."],
-  "product/settings/workspace-agents/member": [
+  "settings/billing/unavailable": ["Billing opens soon."],
+  "settings/agents/unavailable": ["Logins open soon."],
+  "settings/workspace-agents/unavailable": ["Logins open soon."],
+  "settings/workspace-agents/member": [
     "Members without a login of their own use these.",
   ],
-  "product/settings/workspace-agents/member/refused": ["Stopped working"],
-  "product/viewer/standalone/agent/reviewer": ["Session history"],
-  "product/viewer/standalone/agent/draft/model": [
+  "settings/workspace-agents/member/refused": ["Stopped working"],
+  "viewer/standalone/agent/reviewer": ["Session history"],
+  "viewer/standalone/agent/draft/model": [
     "Model",
     "Effort",
     "Opus",
@@ -91,102 +85,84 @@ export const sentences: Partial<
     "Extra high",
     "Max",
   ],
-  "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
-  "product/viewer/standalone/agent/history/reviewer": ["Session history"],
-  "product/viewer/standalone/agent/unreadable": [
-    "The agent branch couldn’t load",
-  ],
-  "product/viewer/standalone/agent/new-branch/reading": [
-    "Reading the branches",
-  ],
-  "product/viewer/standalone/agent/new-branch/reading/search": [
-    "Reading the branches",
-  ],
-  "product/viewer/standalone/agent/new-branch/reading/failed": [
+  "viewer/standalone/agent/reviewer/hidden": ["Session history"],
+  "viewer/standalone/agent/history/reviewer": ["Session history"],
+  "viewer/standalone/agent/unreadable": ["The agent branch couldn’t load"],
+  "viewer/standalone/agent/new-branch/reading": ["Reading the branches"],
+  "viewer/standalone/agent/new-branch/reading/search": ["Reading the branches"],
+  "viewer/standalone/agent/new-branch/reading/failed": [
     "The branches couldn’t load",
     "Start from",
   ],
-  "product/viewer/standalone/agent/new-branch/limit": [
+  "viewer/standalone/agent/new-branch/limit": [
     "Two branches are running turns in this workspace. Try again when a turn ends.",
   ],
-  "product/settings/sections/mac-app": [
-    "Your name, email and GitHub connection",
-  ],
-  "product/settings/project/no-builds": [
+  "settings/sections/mac-app": ["Your name, email and GitHub connection"],
+  "settings/project/no-builds": [
     {
       sentence: "This project publishes from CI.",
       constant: { file: "api/labels.ts", name: "publishesFromCi" },
     },
   ],
-  "product/viewer/standalone/build/lockfile": [
+  "viewer/standalone/build/lockfile": [
     "Mokly installs with npm, pnpm or Yarn.",
   ],
-  "product/viewer/standalone/build/reader/plan": [
+  "viewer/standalone/build/reader/plan": [
     {
       sentence: "Ask an owner to upgrade to Team.",
       constant: { file: "api/labels.ts", name: "askAnOwnerToUpgrade" },
     },
   ],
-  "product/viewer/standalone/build/reader/queued": ["Waiting to start."],
-  "product/viewer/pull-request/fork": [
-    "Review this pull request’s screens locally.",
-  ],
+  "viewer/standalone/build/reader/queued": ["Waiting to start."],
+  "viewer/pull-request/fork": ["Review this pull request’s screens locally."],
   // The install step for a member and for a reviewer draws no control, so its
   // heading and line are the page; a member keeps the way to the CLI form,
   // which the repository step's own drawings say too.
-  "product/account/install-app/member": [
+  "account/install-app/member": [
     "Install the Mokly app",
     "Ask an owner or admin to install it.",
     "Publish with the CLI instead",
   ],
-  "product/account/install-app/reviewer": [
+  "account/install-app/reviewer": [
     "No projects yet",
     "Ask an owner or admin to create the first project.",
   ],
   // Upgrade refused for a deployment with no billing: the notice in place of
   // a refusal's cause is the page's subject, and no label carries it.
-  "product/account/choose-repository/private/opens-soon": [
-    "Billing opens soon.",
-  ],
-  "product/account/choose-repository/open": ["Publish with the CLI instead"],
-  "product/account/choose-repository/one-account": [
-    "Publish with the CLI instead",
-  ],
-  "product/account/choose-repository/slug-taken": [
-    "Publish with the CLI instead",
-  ],
-  "product/account/callback/install-requested": [
+  "account/choose-repository/private/opens-soon": ["Billing opens soon."],
+  "account/choose-repository/open": ["Publish with the CLI instead"],
+  "account/choose-repository/one-account": ["Publish with the CLI instead"],
+  "account/choose-repository/slug-taken": ["Publish with the CLI instead"],
+  "account/callback/install-requested": [
     "Installation requested",
     "An owner of the GitHub organization approves it on GitHub.",
   ],
-  "product/account/callback/install-conflict": [
+  "account/callback/install-conflict": [
     "This GitHub account is connected to another workspace",
     "Remove it from that workspace first.",
   ],
-  "product/account/callback/install-denied": [
+  "account/callback/install-denied": [
     "You don’t administer this GitHub account",
   ],
-  "product/settings/github/member": ["Connected accounts"],
-  "product/settings/project-keys/member": ["Active keys"],
-  "product/settings/project-keys/member/empty": [
-    "Ask a project admin to create one.",
-  ],
+  "settings/github/member": ["Connected accounts"],
+  "settings/project-keys/member": ["Active keys"],
+  "settings/project-keys/member/empty": ["Ask a project admin to create one."],
   // The GitHub accounts fact's failed read says so beside its quiet retry,
   // and so does the install step's suspension whose link could not be read.
-  "product/settings/workspace/accounts-unreadable": ["Couldn’t load"],
-  "product/account/install-app/suspended-unreadable": ["Couldn’t load"],
+  "settings/workspace/accounts-unreadable": ["Couldn’t load"],
+  "account/install-app/suspended-unreadable": ["Couldn’t load"],
   // The route's project read names itself in the frame's heading, for screen
   // readers, and the stage it answers for draws only placeholders.
-  "product/viewer/standalone/project-loading": ["Opening your project"],
+  "viewer/standalone/project-loading": ["Opening your project"],
   // History for a publication older than its page draws only rows, and no
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.
-  "product/viewer/history/older": ["Current publication"],
+  "viewer/history/older": ["Current publication"],
   // Signed-in apps in the desktop app's window draws only rows, so the mark
   // of the app's own sign-in is its subject, and the open menu of a row has
   // its one choice.
-  "product/settings/signed-in-apps/desktop": ["This app"],
-  "product/settings/signed-in-apps/revoke/menu": ["Revoke"],
+  "settings/signed-in-apps/desktop": ["This app"],
+  "settings/signed-in-apps/revoke/menu": ["Revoke"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */
@@ -206,7 +182,7 @@ const publicOnFree = {
 export const droppedSentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
-  "product/account/project-created": [publicOnFree],
-  "product/account/choose-repository": [publicOnFree],
-  "product/account/choose-repository/cli": [publicOnFree],
+  "account/project-created": [publicOnFree],
+  "account/choose-repository": [publicOnFree],
+  "account/choose-repository/cli": [publicOnFree],
 };

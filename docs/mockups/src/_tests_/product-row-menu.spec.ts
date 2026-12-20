@@ -24,13 +24,13 @@ for (const viewport of productViewports)
           exact: true,
           includeHidden: viewport === "mobile",
         });
-        await page.goto(url("product/settings/project-keys"));
+        await page.goto(url("settings/project-keys"));
         await expect(trigger).toBeVisible();
         await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(trigger).toHaveText("");
         await expect(page.getByRole("menu")).toHaveCount(0);
-        await page.goto(url("product/settings/project-keys/revoke/menu"));
+        await page.goto(url("settings/project-keys/revoke/menu"));
         await expect(trigger).toHaveAttribute("aria-expanded", "true");
         const menu = page.getByRole("menu", {
           name: "Actions for GitHub Actions",
@@ -67,14 +67,14 @@ for (const viewport of productViewports)
           expect(Math.round(sheet.width)).toBe(size.width);
         }
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
-        await page.goto(url("product/settings/project-keys/revoke"));
+        await page.goto(url("settings/project-keys/revoke"));
         await expect(
           page.getByText("Revoke GitHub Actions?", { exact: true }),
         ).toBeVisible();
         await expect(
           page.getByRole("button", { name: "Revoke key", exact: true }),
         ).toBeEnabled();
-        await page.goto(url("product/settings/project-keys/revoke/loading"));
+        await page.goto(url("settings/project-keys/revoke/loading"));
         // The working control refuses a second press through its busy state
         // and keeps focus, as Write in progress in `folio-chrome.md` defines.
         await expect(
@@ -88,7 +88,7 @@ for (const viewport of productViewports)
       "the settings overlay policy rejects a damaged row menu: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/settings/project-keys/revoke/menu"));
+        await page.goto(url("settings/project-keys/revoke/menu"));
         // Each damage finds the open menu by its name: the popover in its row
         // on desktop, and the sheet in the modal layer on mobile.
         const damaged = async (damage: () => void) => {

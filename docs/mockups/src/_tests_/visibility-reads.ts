@@ -71,13 +71,13 @@ export const privateChosen = [
  */
 export const upgradeLandings = [
   {
-    form: "product/account/choose-repository/private",
+    form: "account/choose-repository/private",
     title: "Choose a repository",
-    landing: "product/settings/billing/repository-step",
+    landing: "settings/billing/repository-step",
   },
   {
-    form: "product/account/choose-repository/cli/private",
+    form: "account/choose-repository/cli/private",
     title: "Publish with the CLI",
-    landing: "product/settings/billing/cli-form",
+    landing: "settings/billing/cli-form",
   },
 ] as const;

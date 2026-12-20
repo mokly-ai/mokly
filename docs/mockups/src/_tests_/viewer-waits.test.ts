@@ -43,37 +43,37 @@ const named = sample.workspace + " / " + sample.project;
  */
 const stageWaits = [
   {
-    wait: "product/viewer/standalone/loading",
+    wait: "viewer/standalone/loading",
     name: "Loading publication…",
     project: named,
   },
   {
-    wait: "product/viewer/standalone/publication-loading",
+    wait: "viewer/standalone/publication-loading",
     name: "Loading publication…",
     project: named,
   },
   {
-    wait: "product/viewer/pull-request/loading",
+    wait: "viewer/pull-request/loading",
     name: "Loading publication…",
     project: named,
   },
   {
-    wait: "product/viewer/standalone/catalogue/loading",
+    wait: "viewer/standalone/catalogue/loading",
     name: "Opening the catalogue…",
     project: named,
   },
   {
-    wait: "product/viewer/standalone/build/loading",
+    wait: "viewer/standalone/build/loading",
     name: "Loading build…",
     project: named,
   },
   {
-    wait: "product/viewer/standalone/plan-loading",
+    wait: "viewer/standalone/plan-loading",
     name: "Checking publishing access…",
     project: workspace.slug + " / " + sample.project,
   },
   {
-    wait: "product/viewer/standalone/uploading",
+    wait: "viewer/standalone/uploading",
     name: "Publishing this branch…",
     project: named,
   },
@@ -85,7 +85,7 @@ const stageWaits = [
  * its publication, is the read's to give.
  */
 const projectRead = {
-  id: "product/viewer/standalone/project-loading",
+  id: "viewer/standalone/project-loading",
   name: "Opening your project…",
 } as const;
 
@@ -144,7 +144,7 @@ test("the project read draws the cloud frame with its bar's controls waiting", (
   const { id, name } = projectRead;
   // The loaded bar the frame stands for, while the publication is read.
   const loaded = only(
-    drawnPage("product/viewer/standalone/loading").main,
+    drawnPage("viewer/standalone/loading").main,
     "fo-top-trail",
   );
   // History, Share and the account's avatar, whose control keeps the
@@ -263,7 +263,7 @@ test("the project read draws the cloud frame with its bar's controls waiting", (
 test("the build card's plan refusal waits for its reader on the owner's action", () => {
   for (const viewport of viewports) {
     const page = drawnPage(
-      "product/viewer/standalone/build/reader/plan-loading",
+      "viewer/standalone/build/reader/plan-loading",
       viewport,
     );
     const action = only(page.main, "fo-build-action");

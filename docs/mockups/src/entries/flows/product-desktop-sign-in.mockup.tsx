@@ -12,27 +12,27 @@ export default defineUseCase({
   tags: ["product", "folio"],
   steps: [
     {
-      screenPath: "product/account/sign-in/desktop",
+      screenPath: "account/sign-in/desktop",
       title: "Continue in browser",
     },
     {
-      screenPath: "product/account/sign-in/desktop/waiting",
+      screenPath: "account/sign-in/desktop/waiting",
       title: "Check the browser",
       description:
         "The window waits while the approval page is open in the browser, and Open browser again opens it again.",
     },
     {
-      screenPath: "product/account/oauth-authorize/desktop",
+      screenPath: "account/oauth-authorize/desktop",
       title: "Allow the Mokly app",
       description:
         "The browser names Cal's account and everything the app may do. Allow issues the code and opens the app.",
     },
     {
-      screenPath: "product/account/oauth-authorize/desktop/done",
+      screenPath: "account/oauth-authorize/desktop/done",
       title: "Return to the app",
     },
     {
-      screenPath: "product/account/callback",
+      screenPath: "account/callback",
       title: "Finish signing in",
       description:
         "The window's landing exchanges the code for the app's sign-in.",

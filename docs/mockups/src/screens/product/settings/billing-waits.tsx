@@ -38,7 +38,7 @@ export function SettingsBillingScopeLoadingScreen({
       state="default"
       viewport={viewport}
       title="Billing"
-      screen="product/settings/billing/scope-loading"
+      screen="settings/billing/scope-loading"
     >
       <BillingSettingsWait />
     </SettingsSurface>
@@ -65,7 +65,7 @@ export function SettingsBillingRouteLoadingScreen({
       state="default"
       viewport={viewport}
       title="Billing"
-      screen="product/settings/billing/route-loading"
+      screen="settings/billing/route-loading"
       unaddressed={projectPanes}
     >
       <BillingSettingsWait />

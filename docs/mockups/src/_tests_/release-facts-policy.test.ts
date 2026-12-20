@@ -79,7 +79,7 @@ function shownProse(markdown: string): string {
 }
 
 test("depicted releases remain facts from the installed package changelog", () => {
-  const { document } = siteDocument("design/site/changelog", "desktop");
+  const { document } = siteDocument("site/changelog", "desktop");
   const text = label(document);
   for (const fact of [
     "Mokly CLI 0.14.0",
@@ -156,7 +156,7 @@ test("each depicted compare link is the link of its release's heading", () => {
 });
 
 test("depicted upgrade notes come word for word from their release's own section", () => {
-  const { document } = siteDocument("design/site/changelog", "desktop");
+  const { document } = siteDocument("site/changelog", "desktop");
   const published = RELEASES.map((release) => release.version).filter(
     (version) => publishedUpgrade(version) !== undefined,
   );

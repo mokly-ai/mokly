@@ -12,7 +12,7 @@ import { memberHiddenPanes } from "./panes";
 import { SettingsSurface } from "./surface";
 
 /** The pane's own drawing, which its controls return to. */
-export const projectKeysPath = "product/settings/project-keys";
+export const projectKeysPath = "settings/project-keys";
 
 /**
  * The keys this project's CI and scripts use. A project key acts for the

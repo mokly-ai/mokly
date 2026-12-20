@@ -21,7 +21,7 @@ export function SettingsBillingCheckoutOpeningScreen({
       viewport={viewport}
       state="empty"
       writing="checkout"
-      screen="product/settings/billing/checkout-opening"
+      screen="settings/billing/checkout-opening"
     />
   );
 }
@@ -37,7 +37,7 @@ export function SettingsBillingPortalOpeningScreen({
       viewport={viewport}
       state="default"
       writing="portal"
-      screen="product/settings/billing/portal-opening"
+      screen="settings/billing/portal-opening"
     />
   );
 }
@@ -54,7 +54,7 @@ export function SettingsBillingCheckingScreen({
       state="default"
       situation="delayed"
       writing="check"
-      screen="product/settings/billing/delayed/checking"
+      screen="settings/billing/delayed/checking"
     />
   );
 }

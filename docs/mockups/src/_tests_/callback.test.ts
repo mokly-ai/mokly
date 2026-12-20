@@ -31,8 +31,8 @@ test("the callback landing owns every protocol state in screens of at most four 
     assert.equal(entry?.kind, "screen", screen.path);
     assert.equal(entry && variantParent(entry), undefined, screen.path);
     assert.deepEqual(
-      entry?.path.split("/").slice(0, 3),
-      ["product", "account", "callback"],
+      entry?.path.split("/").slice(0, 2),
+      ["account", "callback"],
       screen.path,
     );
     assert.deepEqual(
@@ -55,35 +55,35 @@ test("the callback landing owns every protocol state in screens of at most four 
   const requestAnother = "Request another sign-in link";
   const expected = [
     {
-      id: "product/account/callback",
+      id: "account/callback",
       title: "Signing you in",
       message: undefined,
       actions: [] as string[],
       details: false,
     },
     {
-      id: "product/account/callback/email-invalid",
+      id: "account/callback/email-invalid",
       title: "This link isn’t valid",
       message: "Request another sign-in link",
       actions: ["Back to sign in"],
       details: true,
     },
     {
-      id: "product/account/callback/email-invalid/expired",
+      id: "account/callback/email-invalid/expired",
       title: "This link has expired",
       message: "Request another sign-in link",
       actions: ["Back to sign in"],
       details: true,
     },
     {
-      id: "product/account/callback/email-invalid/used",
+      id: "account/callback/email-invalid/used",
       title: "This link has already been used",
       message: "Request another sign-in link",
       actions: ["Back to sign in"],
       details: true,
     },
     {
-      id: "product/account/callback/email-invalid/failure",
+      id: "account/callback/email-invalid/failure",
       title: "We couldn’t sign you in",
       message: "Request another sign-in link",
       actions: ["Back to sign in"],
@@ -91,14 +91,14 @@ test("the callback landing owns every protocol state in screens of at most four 
     },
     // The grant is single use, so neither desktop failure offers a retry.
     {
-      id: "product/account/callback/desktop-expired",
+      id: "account/callback/desktop-expired",
       title: "This sign-in has expired",
       message: undefined,
       actions: ["Back to sign in"],
       details: true,
     },
     {
-      id: "product/account/callback/desktop-expired/failure",
+      id: "account/callback/desktop-expired/failure",
       title: "We couldn’t sign you in",
       message: undefined,
       actions: ["Back to sign in"],
@@ -106,21 +106,21 @@ test("the callback landing owns every protocol state in screens of at most four 
     },
     // Nothing reached Mokly, so a request waiting for approval quotes nothing.
     {
-      id: "product/account/callback/install-requested",
+      id: "account/callback/install-requested",
       title: "Installation requested",
       message: "An owner of the GitHub organization approves it on GitHub.",
       actions: ["Back to install"],
       details: false,
     },
     {
-      id: "product/account/callback/install-conflict",
+      id: "account/callback/install-conflict",
       title: "This GitHub account is connected to another workspace",
       message: "Remove it from that workspace first.",
       actions: ["Back to install"],
       details: true,
     },
     {
-      id: "product/account/callback/install-denied",
+      id: "account/callback/install-denied",
       title: "You don’t administer this GitHub account",
       message: undefined,
       actions: ["Back to install"],
@@ -128,14 +128,14 @@ test("the callback landing owns every protocol state in screens of at most four 
     },
     // While they complete the installation, the landings offer nothing.
     {
-      id: "product/account/callback/install-setup",
+      id: "account/callback/install-setup",
       title: "Install the Mokly app",
       message: undefined,
       actions: [],
       details: false,
     },
     {
-      id: "product/account/callback/install-authorize",
+      id: "account/callback/install-authorize",
       title: "GitHub installation",
       message: undefined,
       actions: [],
@@ -170,7 +170,7 @@ test("the callback landing owns every protocol state in screens of at most four 
 
 test("the pending landing says Signing you in only in its heading and keeps its placeholder", () => {
   for (const view of ["mobile", "desktop"] as const) {
-    const page = drawnPage("product/account/callback", view);
+    const page = drawnPage("account/callback", view);
     // The heading names the operation, so the name is heard and not repeated.
     assert.deepEqual(
       pendingLabels(page),
@@ -187,8 +187,8 @@ test("the pending landing says Signing you in only in its heading and keeps its 
 
 test("a GitHub installation landing names Completing installation in its placeholder card", () => {
   for (const id of [
-    "product/account/callback/install-setup",
-    "product/account/callback/install-authorize",
+    "account/callback/install-setup",
+    "account/callback/install-authorize",
   ])
     for (const view of ["mobile", "desktop"] as const) {
       const page = drawnPage(id, view);

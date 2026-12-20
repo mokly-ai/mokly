@@ -1,4 +1,4 @@
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/write-failure.mockup";
 import { requestOperations } from "../../../fixtures/build-copy";
 import { failureReference } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";
@@ -61,7 +61,7 @@ export function StagePublish({
         <Action
           instance="stage-publish"
           label={publishLabel(branch, press)}
-          to={again ? "product/viewer/standalone/build/empty" : undefined}
+          to={again ? "viewer/standalone/build/empty" : undefined}
           tone="primary"
           size="md"
           busy={busy ? requestOperations[reference] : undefined}
@@ -111,7 +111,7 @@ export function StagePublishReader({
           <Action
             instance="stage-publish-reader-choose"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="viewer/switcher"
             tone="primary"
             size="md"
           />

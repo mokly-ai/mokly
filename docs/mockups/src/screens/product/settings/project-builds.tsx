@@ -1,4 +1,4 @@
-import { Switch } from "../../../entries/design/switch.mockup";
+import { Switch } from "../../../entries/switch.mockup";
 import { PendingName } from "../placeholders";
 
 /**

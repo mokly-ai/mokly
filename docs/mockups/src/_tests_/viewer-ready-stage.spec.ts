@@ -59,7 +59,7 @@ const frameDocument = {
 for (const viewport of ["desktop", "mobile"] as const)
   for (const scheme of ["light", "dark"] as const) {
     const url = pathToFileURL(
-      screenFile("product/viewer/standalone", viewport, scheme),
+      screenFile("viewer/standalone", viewport, scheme),
     ).href;
     const label = `${viewport} ${scheme}` as const;
     const size = {
@@ -205,9 +205,7 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
   page,
 }) => {
   const input = controlPolicyInput();
-  const url = pathToFileURL(
-    screenFile("product/viewer/standalone", "desktop"),
-  ).href;
+  const url = pathToFileURL(screenFile("viewer/standalone", "desktop")).href;
   for (const [part, problem] of [
     ["aria-label", "action label required"],
     ["title", "icon-only action needs its name as its tooltip"],
@@ -230,10 +228,7 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
 });
 
 /** The drawings of the right panel on Inspect and on the cloud's Agent tab. */
-const panelPaths = [
-  "product/viewer/standalone",
-  "product/viewer/standalone/agent",
-] as const;
+const panelPaths = ["viewer/standalone", "viewer/standalone/agent"] as const;
 
 /**
  * The right panel's width on each side of the package's 73.75rem panel step,
@@ -279,7 +274,7 @@ test("the frames stay clear of the right panel on Inspect and the Agent tab", as
 test("the narrowest Agent panel shows the full pull request action", async ({
   page,
 }) => {
-  const path = "product/viewer/standalone/agent/from-main";
+  const path = "viewer/standalone/agent/from-main";
   await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
   const panel = page.locator('[data-floating-panel="right"]');
   // The static drawing has no drag handler. Apply the viewer's minimum width.

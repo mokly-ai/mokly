@@ -145,7 +145,7 @@ has none.
 A project with no publication shows the stage's **Set up publishing** card:
 administrators get Set up publishing, and everyone else is told an
 administrator publishes this project and offered the publication switcher,
-which the catalogue draws as `product/viewer/standalone/reader`. A private project uses
+which the catalogue draws as `viewer/standalone/reader`. A private project uses
 the project response's `publishingAllowed` capability, which is always true for
 a public project and applies the plan only to a private project. A direct
 project administrator on Team is offered Set up publishing without gaining
@@ -157,16 +157,16 @@ or owner-specific copy. `not-found` means this reader is not an owner. Any
 other failure replaces the plan card with **This workspace couldn’t load**, its request
 reference and Try again, which repeats the workspace read. A failed read
 never tells an owner to ask an owner.
-`product/viewer/standalone/workspace-unreadable` draws this read failure.
+`viewer/standalone/workspace-unreadable` draws this read failure.
 Once the role resolves, the card is
 **Publishing to private projects is on Team**: an owner is offered **Upgrade**
 beside the switcher, and everyone else the one sentence asking an owner, which
-the catalogue draws as `product/viewer/standalone/plan` and
-`product/viewer/standalone/plan-reader`. The copy is in [Billing](./billing.md).
+the catalogue draws as `viewer/standalone/plan` and
+`viewer/standalone/plan-reader`. The copy is in [Billing](./billing.md).
 The [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
 selects the build, publication or plan card before Set up publishing. It also
 defines the Team card for a plan-refused pull request.
-`product/viewer/pull-request/plan` and its `reader` variant draw that card.
+`viewer/pull-request/plan` and its `reader` variant draw that card.
 The chrome stays mounted in every state, so the user is never outside the viewer.
 
 The cloud read operations, ordering and share validation are defined in
@@ -210,9 +210,9 @@ The ready canvas is a static depiction composed of the workspace `@mokly/ui`
 parts that the viewer renders its shell from, drawn with `interactive={false}`:
 the cloud controls sit in the embedded layout's host slots, and a sample screen
 fills each frame on the canvas. Non-ready cloud states stay
-cloud-owned. The six entries adopt `product/viewer/standalone`,
-`product/viewer/pull-request`, `product/viewer/projects`,
-`product/viewer/switcher`, `product/viewer/history` and `product/viewer/share`.
+cloud-owned. The six entries adopt `viewer/standalone`,
+`viewer/pull-request`, `viewer/projects`,
+`viewer/switcher`, `viewer/history` and `viewer/share`.
 Each renders the cloud chrome in the three top-bar slots around that depiction,
 in both viewports and schemes, with canonical, empty, loading and error entries.
 The open account menu, the check and the settings dialog over the viewer have
@@ -229,7 +229,7 @@ operation, or the unavailable publication with the switcher as recovery. The
 three answers the publication's own host can give before a catalogue mounts are
 the access pages: the exchange in flight, the refusal a retry can still fix, and
 the browser that keeps the host's cookie out of this page, whose final message
-offers no action. Their parent entry is `product/viewer/standalone/catalogue`.
+offers no action. Their parent entry is `viewer/standalone/catalogue`.
 The build card of [Viewer builds](./viewer-builds.md) fills the same canvas in
 the catalogue's build drawings, which the [viewer
 inventory](./product-mockups-viewer.md#builds) lists.

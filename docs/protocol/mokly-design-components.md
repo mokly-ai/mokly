@@ -10,7 +10,7 @@ affected unless they also have independent changes.
 
 The components live in the repository's
 [design mockups](./repository-layout.md#mockup-catalogues), and their pages are
-the `design/library` entries. The package's browser shell stays in the
+the `viewer-design/library` entries. The package's browser shell stays in the
 package source, and consumer fixtures stay out of package runtime code. An
 inventory component that the [shared UI package](./mokly-ui-package.md)
 provides renders that package component through its `defineComponent`
@@ -45,7 +45,7 @@ fixtures. Samples and artboards add no consumer scripts.
 
 Each Canvas screen uses the floating panels and the phone dock, and the zoom
 pill while the canvas holds a section. The startup states of
-`design/canvas/loading/catalogue` draw their one status line alone, because the
+`viewer-design/canvas/loading/catalogue` draw their one status line alone, because the
 shell draws no chrome before the catalogue arrives. Top-bar Appearance owns the
 scheme. The compare modes keep their one presentation. Component entry metadata
 stays outside the rendered sample. Samples contain no implementation notes,

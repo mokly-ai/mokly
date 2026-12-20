@@ -12,37 +12,37 @@ export default defineUseCase({
   ],
   tags: ["product", "folio"],
   steps: [
-    { screenPath: "product/account/sign-up", title: "Create an account" },
+    { screenPath: "account/sign-up", title: "Create an account" },
     {
-      screenPath: "product/account/magic-link",
+      screenPath: "account/magic-link",
       title: "Open the email link",
     },
     {
       description:
         "The message Cal opens: one action, the link written out beneath it, and how long it lasts.",
-      screenPath: "design/email/sign-in",
+      screenPath: "email/sign-in",
       title: "Read the sign-in email",
     },
     {
-      screenPath: "product/account/create-workspace",
+      screenPath: "account/create-workspace",
       title: "Create Mokly",
     },
     {
-      screenPath: "product/account/install-app",
+      screenPath: "account/install-app",
       title: "Install the Mokly app",
     },
     {
-      screenPath: "product/account/choose-repository",
+      screenPath: "account/choose-repository",
       title: "Choose Mokly Cloud",
     },
     {
-      screenPath: "product/account/project-created",
+      screenPath: "account/project-created",
       title: "Open the new project",
       description:
         "Mokly is already publishing the default branch; Open project opens the project's viewer, and the CI setup guide stays the other way to publish.",
     },
     {
-      screenPath: "product/viewer/standalone/publish/publishing",
+      screenPath: "viewer/standalone/publish/publishing",
       title: "Watch the first publication",
       description:
         "The viewer is the application, so onboarding ends inside it: the chrome is mounted and the stage shows the default branch's first build.",

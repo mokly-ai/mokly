@@ -12,7 +12,7 @@ import type { ListedPerson } from "./members-rows";
 import { SettingsSurface } from "./surface";
 
 /** The pane's own drawing, which its modals return to. */
-export const membersPath = "product/settings/members";
+export const membersPath = "settings/members";
 
 /**
  * The pane's one list under its heading, with Invite, which opens the invite

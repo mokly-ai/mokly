@@ -37,8 +37,8 @@ The configuration names no output directory, rebuild recipe or shared-impact
 list, because Mokly has none of these fields.
 
 Stylesheet rules match the entry route `<path>/index.html`, not the generated
-view route. Use `design/site/**/index.html`, then
-`design/email/**/index.html`, then
+view route. Use `site/**/index.html`, then
+`email/**/index.html`, then
 `product/{account,recovery,settings,viewer}/**/index.html`, then `**/*.html`.
 The site rule links only the Geist and Instrument Serif font sheets; each site
 screen imports its other sheets per
@@ -53,8 +53,10 @@ its base folder, `docs/mockups`. The rules apply only to the entries of the
 cloud part.
 
 The design part has its own root, renderer, and stylesheet rules, and its rules
-apply only to its own entries. Its root takes the path prefix `design`, so its
-entries keep paths such as `design/canvas/overview`.
+apply only to its own entries. Its root takes the path prefix `viewer-design`, so its
+entries sit in the Viewer design folder, with paths such as
+`viewer-design/canvas/overview`. That folder holds only the designs of the
+local `@mokly/viewer`; every other folder holds the cloud views.
 
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
@@ -174,27 +176,27 @@ boundary.
 ## Variant Slugs
 
 A variant declares an explicit slug beneath its file-derived parent path.
-`product/settings/workspace/slug-recovery/error` uses slug `error` beneath
-`product/settings/workspace/slug-recovery`. Case and authored order are
+`settings/workspace/slug-recovery/error` uses slug `error` beneath
+`settings/workspace/slug-recovery`. Case and authored order are
 preserved. These variants use the following authored slugs. Titles and
 filename suffixes do not determine them.
 
-| Parent path                                  | Slug             |
-| -------------------------------------------- | ---------------- |
-| `product/account/callback/email-invalid`     | `expired`        |
-| `product/account/callback/email-invalid`     | `used`           |
-| `product/account/callback/email-invalid`     | `failure`        |
-| `product/settings/project/visibility`        | `plan`           |
-| `product/settings/project/visibility`        | `plan-admin`     |
-| `product/settings/project-keys/create`       | `reveal`         |
-| `product/settings/project-keys/create`       | `copy`           |
-| `product/settings/project-keys/revoke`       | `menu`           |
-| `product/viewer/standalone/build/failed`     | `timed-out`      |
-| `product/viewer/standalone/build/failed`     | `infrastructure` |
-| `product/viewer/standalone/build/failed`     | `plan`           |
-| `product/viewer/standalone/build/failed`     | `version`        |
-| `product/viewer/standalone/build/superseded` | `cancelled`      |
-| `product/viewer/standalone/publish`          | `publishing`     |
+| Parent path                          | Slug             |
+| ------------------------------------ | ---------------- |
+| `account/callback/email-invalid`     | `expired`        |
+| `account/callback/email-invalid`     | `used`           |
+| `account/callback/email-invalid`     | `failure`        |
+| `settings/project/visibility`        | `plan`           |
+| `settings/project/visibility`        | `plan-admin`     |
+| `settings/project-keys/create`       | `reveal`         |
+| `settings/project-keys/create`       | `copy`           |
+| `settings/project-keys/revoke`       | `menu`           |
+| `viewer/standalone/build/failed`     | `timed-out`      |
+| `viewer/standalone/build/failed`     | `infrastructure` |
+| `viewer/standalone/build/failed`     | `plan`           |
+| `viewer/standalone/build/failed`     | `version`        |
+| `viewer/standalone/build/superseded` | `cancelled`      |
+| `viewer/standalone/publish`          | `publishing`     |
 
 Component saved variants use the same parent-path and slug rule. Policy tests
 check each variant's parent, kind and complete path.

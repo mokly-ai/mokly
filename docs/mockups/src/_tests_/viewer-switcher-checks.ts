@@ -81,28 +81,26 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
       .getByRole("link")
       .getAttribute("data-mokly-link");
   expect(await opens(buildingPullRequest.title)).toBe(
-    "product/viewer/pull-request/publishing",
+    "viewer/pull-request/publishing",
   );
-  expect(await opens("alex/token-rotation")).toBe(
-    "product/viewer/standalone/publish",
-  );
+  expect(await opens("alex/token-rotation")).toBe("viewer/standalone/publish");
   expect(await opens("calummoore/protocol-docs")).toBe(
-    "product/viewer/standalone/failed",
+    "viewer/standalone/failed",
   );
   expect(await opens("alex/bun-migration")).toBe(
-    "product/viewer/standalone/build/lockfile",
+    "viewer/standalone/build/lockfile",
   );
   await expect(rows.filter({ hasText: "alex/onboarding-copy" })).toContainText(
     "Unable to publish",
   );
-  expect(await opens("alex/onboarding-copy")).toBe("product/viewer/standalone");
+  expect(await opens("alex/onboarding-copy")).toBe("viewer/standalone");
   // An agent branch's row says what its sandbox gives the stage, as the pill
   // does, with no SHA, and opens the drawing of the branch's address.
   for (const agent of agentBranches) {
     const row = rows.filter({ hasText: agent.name });
     await expect(row).toContainText(agentCopy.states[agent.sandbox]);
     await expect(row.locator(".mono-value")).toHaveCount(0);
-    expect(await opens(agent.name)).toBe("product/viewer/standalone/agent");
+    expect(await opens(agent.name)).toBe("viewer/standalone/agent");
   }
 }
 

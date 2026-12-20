@@ -5,14 +5,14 @@ import { situationIdentityViolations } from "./product-situation-policy";
 import { productSituations } from "./product-situations";
 
 const owner = {
-  path: "product/settings/workspace/slug",
+  path: "settings/workspace/slug",
   family: "settings",
   screen: "workspace",
   name: "slug",
 } as const;
 const child = {
   ...owner,
-  path: "product/settings/workspace/slug/conflict",
+  path: "settings/workspace/slug/conflict",
   name: "conflict",
   parent: owner.path,
 };
@@ -25,27 +25,27 @@ test("situation identities match canonical screens and declared parents", () => 
 for (const [name, fixtures, prefix] of [
   [
     "another family",
-    [{ ...owner, path: "product/account/workspace/slug" }],
+    [{ ...owner, path: "account/workspace/slug" }],
     "situation stays under its owning screen",
   ],
   [
     "another screen",
-    [{ ...owner, path: "product/settings/project/slug" }],
+    [{ ...owner, path: "settings/project/slug" }],
     "situation stays under its owning screen",
   ],
   [
     "unknown screen",
-    [{ ...owner, screen: "unknown", path: "product/settings/unknown/slug" }],
+    [{ ...owner, screen: "unknown", path: "settings/unknown/slug" }],
     "situation names a known screen",
   ],
   [
     "leaf differs from its name",
-    [{ ...owner, path: "product/settings/workspace/other" }],
+    [{ ...owner, path: "settings/workspace/other" }],
     "situation path matches its screen or parent",
   ],
   [
     "missing parent",
-    [{ ...child, parent: "product/settings/workspace/missing" }],
+    [{ ...child, parent: "settings/workspace/missing" }],
     "situation needs a parent with the same owner",
   ],
   [
@@ -55,14 +55,14 @@ for (const [name, fixtures, prefix] of [
       {
         ...child,
         screen: "project",
-        path: "product/settings/project/slug/conflict",
+        path: "settings/project/slug/conflict",
       },
     ],
     "situation needs a parent with the same owner",
   ],
   [
     "child outside its parent",
-    [owner, { ...child, path: "product/settings/workspace/conflict" }],
+    [owner, { ...child, path: "settings/workspace/conflict" }],
     "situation path matches its screen or parent",
   ],
   ["duplicate path", [owner, owner], "duplicate situation path"],
@@ -78,8 +78,7 @@ for (const [name, fixtures, prefix] of [
 
 test("the documented recovery sibling preserves logical slug ownership", () => {
   const recovery = productSituations.find(
-    (situation) =>
-      situation.path === "product/settings/workspace/slug-recovery",
+    (situation) => situation.path === "settings/workspace/slug-recovery",
   );
   assert.ok(recovery);
   assert.deepEqual(situationIdentityViolations([owner, recovery]), []);

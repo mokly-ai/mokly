@@ -48,7 +48,7 @@ const tokenUnusable = agentPanelSituations.find(
 )?.path;
 
 /** Where Sign in with GitHub leads. */
-const signInPage = "product/account/sign-in";
+const signInPage = "account/sign-in";
 
 const refusedCopy = agentCopy.pullRequestRefused;
 

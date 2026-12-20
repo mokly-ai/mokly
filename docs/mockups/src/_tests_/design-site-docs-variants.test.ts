@@ -30,15 +30,15 @@ import {
 
 test("the documentation variants keep the shared landmarks in both schemes", () => {
   for (const id of [
-    "design/site/docs/first-screen",
-    "design/site/docs/first-screen-desktop",
-    "design/site/docs/layers",
+    "site/docs/first-screen",
+    "site/docs/first-screen-desktop",
+    "site/docs/layers",
   ]) {
     const entry = siteEntry(id);
     assert.equal(entry.kind, "screen", id);
     assert.equal(
       entry.kind === "screen" && "variantOf" in entry && entry.variantOf,
-      "design/site/docs",
+      "site/docs",
     );
     for (const viewport of ["mobile", "desktop"] as const)
       for (const scheme of ["light", "dark"] as const) {
@@ -85,7 +85,7 @@ const SAMPLE_VIEWS = [
   {
     body: ["Your workspace is ready.", "Compact navigation"],
     dimmed: [15],
-    entry: "design/site/docs/first-screen",
+    entry: "site/docs/first-screen",
     name: "Mobile",
     size: "390 × 844",
     viewports: [
@@ -96,7 +96,7 @@ const SAMPLE_VIEWS = [
   {
     body: ["Your workspace is ready.", "Full navigation"],
     dimmed: [14],
-    entry: "design/site/docs/first-screen-desktop",
+    entry: "site/docs/first-screen-desktop",
     name: "Desktop",
     size: "1280 × 800",
     viewports: [
@@ -207,9 +207,7 @@ const TOKEN_KINDS = [
 ];
 
 test("a dimmed code line keeps its text, tokens and line number at 4.5:1 in both schemes", () => {
-  const rules = siteRules("design/site/docs").filter(
-    (rule) => rule.at === null,
-  );
+  const rules = siteRules("site/docs").filter((rule) => rule.at === null);
   /** The last value that a rule with this exact selector declares. */
   const last = (selector: string, property: string) =>
     rules

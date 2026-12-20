@@ -1,5 +1,5 @@
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/input.mockup";
+import { WriteFailure } from "../../../entries/write-failure.mockup";
 import { poolCopy, usage } from "../../../fixtures/agent-usage";
 import { causes, failureReference } from "../../../fixtures/product-states";
 import { Action, Facts, Section } from "../page-parts";

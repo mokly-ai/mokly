@@ -1,4 +1,4 @@
-import { Button } from "../entries/design/button.mockup";
+import { Button } from "../entries/button.mockup";
 import { copyRefused } from "../fixtures/api-keys";
 import { causes, failureReference } from "../fixtures/product-states";
 

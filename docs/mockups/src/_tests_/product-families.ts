@@ -47,3 +47,10 @@ export const productFamilies = {
 
 /** The canonical drawing and the three state variants every screen owns. */
 export const productStates = ["default", "empty", "loading", "error"] as const;
+
+/** Whether an entry path lies in one of the product families. */
+export function isProductPath(path: string): boolean {
+  return Object.keys(productFamilies).some((family) =>
+    path.startsWith(family + "/"),
+  );
+}

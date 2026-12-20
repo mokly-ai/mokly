@@ -31,9 +31,9 @@ export function ViewerProjectLoadingScreen({
 }) {
   return (
     <ViewerScreen
-      id="product/viewer/standalone"
+      id="viewer/standalone"
       state="loading"
-      screen="product/viewer/standalone/project-loading"
+      screen="viewer/standalone/project-loading"
       viewport={viewport}
       publication={<SlotPlaceholder viewport={viewport} />}
       waiting="Opening your project"
@@ -58,7 +58,7 @@ export function ViewerPublicationLoadingScreen({
     <StandalonePage
       viewport={viewport}
       state="loading"
-      screen="product/viewer/standalone/publication-loading"
+      screen="viewer/standalone/publication-loading"
       unnamed
     />
   );
@@ -76,7 +76,7 @@ export function ViewerPlanLoadingScreen({ viewport }: { viewport: Viewport }) {
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/plan-loading"
+      screen="viewer/standalone/plan-loading"
       workspace={workspace.slug}
       stage={<StageWait label="Checking publishing access" />}
       access="read"
@@ -94,7 +94,7 @@ export function ViewerUploadingScreen({ viewport }: { viewport: Viewport }) {
     <StandalonePage
       viewport={viewport}
       state="loading"
-      screen="product/viewer/standalone/uploading"
+      screen="viewer/standalone/uploading"
       publicationMeta={{
         state: "publishing",
         detail: "Publishing now",

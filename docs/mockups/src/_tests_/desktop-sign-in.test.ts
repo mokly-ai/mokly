@@ -19,23 +19,15 @@ import { actions, destination, links } from "./drawn-page";
 
 test("the window's entry opens the desktop app's approval page and offers no other way in", () => {
   for (const [id, title, action] of [
+    ["account/sign-in/desktop", "Sign in to Mokly", "Continue in browser"],
+    ["account/sign-up/desktop", "Create your account", "Continue in browser"],
     [
-      "product/account/sign-in/desktop",
-      "Sign in to Mokly",
-      "Continue in browser",
-    ],
-    [
-      "product/account/sign-up/desktop",
-      "Create your account",
-      "Continue in browser",
-    ],
-    [
-      "product/account/sign-in/desktop/waiting",
+      "account/sign-in/desktop/waiting",
       "Check your browser",
       "Open browser again",
     ],
     [
-      "product/account/sign-up/desktop/waiting",
+      "account/sign-up/desktop/waiting",
       "Check your browser",
       "Open browser again",
     ],
@@ -45,7 +37,7 @@ test("the window's entry opens the desktop app's approval page and offers no oth
       assert.deepEqual(actions(page), [["primary", action]], where);
       assert.deepEqual(
         links(page, action).map(destination),
-        ["product/account/oauth-authorize/desktop"],
+        ["account/oauth-authorize/desktop"],
         where,
       );
       // No email field, and no switch to the other entry screen: the browser
@@ -56,9 +48,7 @@ test("the window's entry opens the desktop app's approval page and offers no oth
 });
 
 test("the desktop app asks for everything, and Allow and Cancel hand their answer to the app", () => {
-  for (const [where, page] of drawings(
-    "product/account/oauth-authorize/desktop",
-  )) {
+  for (const [where, page] of drawings("account/oauth-authorize/desktop")) {
     // The line names the account where the reader decides, so it stays even
     // when the header shows the same reader.
     assert.deepEqual(
@@ -80,19 +70,19 @@ test("the desktop app asks for everything, and Allow and Cancel hand their answe
     assert.ok(!page.html.includes(devices.laptop), where + " device");
     assert.deepEqual(
       links(page, "Allow").map(destination),
-      ["product/account/oauth-authorize/desktop/done"],
+      ["account/oauth-authorize/desktop/done"],
       where,
     );
     // The refusal opens the app too, which shows its entry again.
     assert.deepEqual(
       links(page, "Cancel").map(destination),
-      ["product/account/sign-in/desktop"],
+      ["account/sign-in/desktop"],
       where,
     );
   }
   // The code opened the app; Open Mokly opens it again, into the landing.
   for (const [where, page] of drawings(
-    "product/account/oauth-authorize/desktop/done",
+    "account/oauth-authorize/desktop/done",
   )) {
     assert.deepEqual(
       heading(page),
@@ -102,7 +92,7 @@ test("the desktop app asks for everything, and Allow and Cancel hand their answe
     assert.deepEqual(actions(page), [["primary", "Open Mokly"]], where);
     assert.deepEqual(
       links(page, "Open Mokly").map(destination),
-      ["product/account/callback"],
+      ["account/callback"],
       where,
     );
   }
@@ -110,27 +100,27 @@ test("the desktop app asks for everything, and Allow and Cancel hand their answe
 
 test("the window's landing returns to the window's entry", () => {
   for (const id of [
-    "product/account/callback/desktop-expired",
-    "product/account/callback/desktop-expired/failure",
+    "account/callback/desktop-expired",
+    "account/callback/desktop-expired/failure",
   ])
     for (const [where, page] of drawings(id))
       assert.deepEqual(
         links(page, "Back to sign in").map(destination),
-        ["product/account/sign-in/desktop"],
+        ["account/sign-in/desktop"],
         where,
       );
 });
 
 test("no desktop sign-in drawing shows the code, the verifier or the scheme address", () => {
   for (const id of [
-    "product/account/sign-in/desktop",
-    "product/account/sign-in/desktop/waiting",
-    "product/account/sign-up/desktop",
-    "product/account/sign-up/desktop/waiting",
-    "product/account/oauth-authorize/desktop",
-    "product/account/oauth-authorize/desktop/done",
-    "product/account/callback/desktop-expired",
-    "product/account/callback/desktop-expired/failure",
+    "account/sign-in/desktop",
+    "account/sign-in/desktop/waiting",
+    "account/sign-up/desktop",
+    "account/sign-up/desktop/waiting",
+    "account/oauth-authorize/desktop",
+    "account/oauth-authorize/desktop/done",
+    "account/callback/desktop-expired",
+    "account/callback/desktop-expired/failure",
   ])
     for (const [where, page] of drawings(id)) {
       assert.ok(!page.html.includes("mokly://"), where + " scheme address");

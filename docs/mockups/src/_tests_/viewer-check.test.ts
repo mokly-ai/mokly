@@ -31,7 +31,7 @@ import { currentPane, drawnPage } from "./drawn-page";
 
 type Node = DefaultTreeAdapterMap["node"];
 
-const pullRequestPath = "product/viewer/pull-request";
+const pullRequestPath = "viewer/pull-request";
 
 /** One whole drawn document, the package's slots included. */
 function page(id: string, viewport: Viewport, scheme: Scheme = "light"): Node {
@@ -122,15 +122,14 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
 test("a branch's ready viewer draws no check", () => {
   for (const viewport of ["desktop", "mobile"] as const)
     assert.equal(
-      byClass(page("product/viewer/standalone", viewport), "fo-canvas-check")
-        .length,
+      byClass(page("viewer/standalone", viewport), "fo-canvas-check").length,
       0,
       viewport,
     );
 });
 
 test("the settings drawing shows the dialog over the viewer on its Members pane", () => {
-  const settings = "product/viewer/standalone/settings";
+  const settings = "viewer/standalone/settings";
   for (const viewport of ["desktop", "mobile"] as const) {
     const drawn = drawnPage(settings, viewport);
     assert.ok(drawn.html.includes('data-mkc-screen="' + settings + '"'));

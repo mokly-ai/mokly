@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Badge } from "../../../entries/design/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
+import { Badge } from "../../../entries/badge.mockup";
+import { ResponsiveMenu } from "../../../entries/responsive-menu.mockup";
 import { kindLabels, loginCopy } from "../../../fixtures/agent-logins";
 import type {
   LoginAgent,

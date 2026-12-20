@@ -81,7 +81,7 @@ function NoLoginNotice({
           <Action
             instance="agent-connect"
             label={agentCopy.noLogin.action}
-            to="product/settings/agents"
+            to="settings/agents"
             tone="primary"
             size="sm"
           />
@@ -89,7 +89,7 @@ function NoLoginNotice({
             <Action
               instance="agent-open-billing"
               label={creditCopy.teamSpent.action}
-              to="product/settings/billing/overage/limit"
+              to="settings/billing/overage/limit"
               tone="secondary"
               size="sm"
             />
@@ -107,10 +107,10 @@ function NoLoginNotice({
  * leads.
  */
 const spentNotices = {
-  free: { copy: creditCopy.spent, to: "product/settings/billing/empty" },
+  free: { copy: creditCopy.spent, to: "settings/billing/empty" },
   team: {
     copy: creditCopy.teamSpent,
-    to: "product/settings/billing/overage/limit",
+    to: "settings/billing/overage/limit",
   },
 } as const satisfies Record<SpentPlan, { copy: object; to: string }>;
 
@@ -173,7 +173,7 @@ function SignInNotice({ frame }: { frame: AgentNoticeFrame }) {
         <Action
           instance="agent-github-sign-in"
           label={agentCopy.github.action}
-          to="product/account/sign-in"
+          to="account/sign-in"
           tone="primary"
           size="sm"
           icon="github"

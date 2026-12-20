@@ -47,7 +47,7 @@ function generatedMessage(html: string): string {
 test("the Design Email folder owns both email screens with all four documents", () => {
   assert.deepEqual(
     catalogueEntries()
-      .filter((entry) => entry.path.startsWith("design/email/"))
+      .filter((entry) => entry.path.startsWith("email/"))
       .map((entry) => entry.path)
       .sort(),
     messages.map((message) => message.id).sort(),
@@ -56,7 +56,7 @@ test("the Design Email folder owns both email screens with all four documents", 
     const entry = siteEntry(id);
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
-    assert.equal(dirname(entry.path), "design/email");
+    assert.equal(dirname(entry.path), "email");
     assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const scheme of schemes)
@@ -128,13 +128,10 @@ test("the catalogue's logos are the published lockups", () => {
 test("an email document links only the base sheet and the inbox frame", () => {
   const rules = cloudStylesheetRules();
   const matches = rules.map((rule) => rule.match);
-  const email = matches.indexOf("design/email/**/index.html");
+  const email = matches.indexOf("email/**/index.html");
   assert.ok(email >= 0);
   assert.ok(
-    email <
-      matches.indexOf(
-        "product/{account,recovery,settings,viewer}/**/index.html",
-      ),
+    email < matches.indexOf("{account,recovery,settings,viewer}/**/index.html"),
   );
   assert.ok(email < matches.indexOf("**/*.html"));
   assert.deepEqual(EMAIL_STYLE_FILES, [
@@ -178,8 +175,8 @@ test("both email screens are tagged and reached by the journeys that show them",
   if (onboarding?.kind !== "use-case") return;
   const steps = onboarding.steps.map((step) => step.screenPath);
   assert.equal(
-    steps.indexOf("design/email/sign-in"),
-    steps.indexOf("product/account/magic-link") + 1,
+    steps.indexOf("email/sign-in"),
+    steps.indexOf("account/magic-link") + 1,
   );
   const invitation = byId.get("flows/product-invitation");
   assert.ok(invitation?.kind === "use-case");
@@ -187,11 +184,11 @@ test("both email screens are tagged and reached by the journeys that show them",
   assert.deepEqual(
     invitation.steps.map((step) => step.screenPath),
     [
-      "product/settings/members",
-      "product/settings/members/invite",
-      "design/email/invitation",
-      "product/account/sign-in",
-      "product/account/invitation-accept",
+      "settings/members",
+      "settings/members/invite",
+      "email/invitation",
+      "account/sign-in",
+      "account/invitation-accept",
     ],
   );
   assert.equal(invitation.path, "flows/product-invitation");

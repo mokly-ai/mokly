@@ -65,7 +65,7 @@ export function GitHubAccounts({
           <Action
             label="Try again"
             instance="retry-github-accounts"
-            to="product/settings/workspace"
+            to="settings/workspace"
             tone="quiet"
             size="sm"
             icon="retry"
@@ -77,7 +77,7 @@ export function GitHubAccounts({
         <Action
           label="Manage"
           instance="manage-github-accounts"
-          to="product/settings/github"
+          to="settings/github"
           tone="quiet"
           size="sm"
         />

@@ -9,8 +9,8 @@ import { onboarding } from "../fixtures/product-states";
  */
 export const waits = [
   {
-    wait: "product/account/create-workspace/loading",
-    loaded: "product/account/create-workspace",
+    wait: "account/create-workspace/loading",
+    loaded: "account/create-workspace",
     heard: ["Opening Mokly…", "screen-reader-only"],
     place: undefined,
     heading: "known",
@@ -19,8 +19,8 @@ export const waits = [
     hidden: [onboarding.workspace, onboarding.workspaceSlug],
   },
   {
-    wait: "product/account/install-app/loading",
-    loaded: "product/account/install-app",
+    wait: "account/install-app/loading",
+    loaded: "account/install-app",
     heard: ["Loading your workspace…", "visible"],
     place: "fo-account-detail",
     heading: "known",
@@ -29,8 +29,8 @@ export const waits = [
     hidden: ["Choose the repositories Mokly can read."],
   },
   {
-    wait: "product/account/install-app/connect/loading",
-    loaded: "product/account/install-app/connect",
+    wait: "account/install-app/connect/loading",
+    loaded: "account/install-app/connect",
     heard: ["Loading your workspaces…", "visible"],
     place: "fo-wait-field",
     heading: "known",
@@ -39,8 +39,8 @@ export const waits = [
     hidden: [sample.workspace],
   },
   {
-    wait: "product/account/choose-repository/loading",
-    loaded: "product/account/choose-repository",
+    wait: "account/choose-repository/loading",
+    loaded: "account/choose-repository",
     heard: ["Loading repositories…", "visible"],
     place: "fo-wait-field",
     heading: "known",
@@ -49,8 +49,8 @@ export const waits = [
     hidden: [sample.repository, onboarding.config, onboarding.projectSlug],
   },
   {
-    wait: "product/account/choose-repository/cli/workspace-loading",
-    loaded: "product/account/choose-repository/cli",
+    wait: "account/choose-repository/cli/workspace-loading",
+    loaded: "account/choose-repository/cli",
     heard: ["Loading your workspace…", "visible"],
     place: "fo-address-preview",
     heading: "known",
@@ -63,8 +63,8 @@ export const waits = [
     ],
   },
   {
-    wait: "product/account/project-created/loading",
-    loaded: "product/account/project-created/empty",
+    wait: "account/project-created/loading",
+    loaded: "account/project-created/empty",
     heard: ["Opening your project…", "screen-reader-only"],
     place: undefined,
     heading: "bar",

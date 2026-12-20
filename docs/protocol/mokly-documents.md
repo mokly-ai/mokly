@@ -72,7 +72,7 @@ The output is one complete HTML document per effective colour scheme with a
 Mokly-owned template: `<html lang="en">`, the title in `<head>`, a
 package-owned stylesheet inlined with shell-consistent typography, and no
 script. The stylesheet uses the shell's palette and the typography that the
-document design `design/canvas/stage/document` depicts: 14.5px body text on
+document design `viewer-design/canvas/stage/document` depicts: 14.5px body text on
 a 720px measure, 26px and 17px headings, semibold underlined links, bordered
 inline code, and full-width tables; below 600px the body is 14px and the
 title 22px. Elements that the design does not show follow the same scale.
@@ -83,9 +83,9 @@ under `--out`. Nothing is written into the repository. A
 document without a dark document keeps its light one under Dark. When the
 catalogue has a dark axis, the shell names that fallback with the
 `Light only` note. A current document's note follows the file name in the
-label of its reading frame, as the `design/canvas/stage/document/light-only`
+label of its reading frame, as the `viewer-design/canvas/stage/document/light-only`
 design shows. A removed document's note follows `Showing previous version`,
-as the `design/canvas/outcomes/removed-document/light-only` design shows. The
+as the `viewer-design/canvas/outcomes/removed-document/light-only` design shows. The
 shell opens the document in the preview colour scheme that the
 [appearance contract](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes)
 defines, and documents have no viewport axis. Documents pass the same

@@ -5,8 +5,8 @@ import { PopoverSurface } from "@firna/ui/popover";
 import { View } from "react-native";
 import type { ViewStyle } from "react-native";
 
-import { Button as RegisteredButton } from "../entries/design/button.mockup";
-import { Panel } from "../entries/design/panel.mockup";
+import { Button as RegisteredButton } from "../entries/button.mockup";
+import { Panel } from "../entries/panel.mockup";
 import { icons } from "../screens/product/icons";
 
 import { componentInput, componentMetadata } from "./metadata";

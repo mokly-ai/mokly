@@ -24,8 +24,8 @@ const defaultBranch = builds.setup.reference.name;
  * project's empty viewer.
  */
 const openProject = {
-  default: "product/viewer/standalone/publish/publishing",
-  empty: "product/viewer/standalone/empty",
+  default: "viewer/standalone/publish/publishing",
+  empty: "viewer/standalone/empty",
 } as const;
 
 /**
@@ -108,7 +108,7 @@ function ProjectCreatedBody({
         <div className="fo-account-actions">
           <Action
             label="Try again"
-            to="product/account/project-created"
+            to="account/project-created"
             tone="primary"
             icon="retry"
             block
@@ -158,7 +158,7 @@ function ProjectCreatedPage({
 }) {
   return (
     <AccountShell
-      id={screen ?? stateScreenPath("product/account/project-created", state)}
+      id={screen ?? stateScreenPath("account/project-created", state)}
       title={
         state === "loading"
           ? { bar: "min(10em, 100%)" }
@@ -207,7 +207,7 @@ export function ProjectCreatedPrivateScreen(_props: { viewport: Viewport }) {
     <ProjectCreatedPage
       state="default"
       visibility="private"
-      screen="product/account/project-created/private"
+      screen="account/project-created/private"
     />
   );
 }
@@ -222,7 +222,7 @@ export function ProjectCreatedPrivateCliScreen(_props: { viewport: Viewport }) {
     <ProjectCreatedPage
       state="empty"
       visibility="private"
-      screen="product/account/project-created/private-cli"
+      screen="account/project-created/private-cli"
     />
   );
 }

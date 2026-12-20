@@ -7,11 +7,11 @@
  * `browse`, so no key of another state kind replaces one.
  */
 export const BROWSE_PAGES = {
-  browseLink: "design/canvas/browse/link",
-  browseHighlight: "design/canvas/browse/highlight",
-  browseVariant: "design/canvas/browse/variant",
-  browsePage: "design/canvas/browse/page",
-  browseSelection: "design/canvas/browse/selection",
+  browseLink: "viewer-design/canvas/browse/link",
+  browseHighlight: "viewer-design/canvas/browse/highlight",
+  browseVariant: "viewer-design/canvas/browse/variant",
+  browsePage: "viewer-design/canvas/browse/page",
+  browseSelection: "viewer-design/canvas/browse/selection",
 } as const;
 
 export type BrowseDestination =

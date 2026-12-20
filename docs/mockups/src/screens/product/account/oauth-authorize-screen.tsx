@@ -47,7 +47,7 @@ function AuthorizePage({
         <Allow client={client} state={state} />
         <Action
           label="Use another account"
-          to={waits ? undefined : "product/account/sign-in"}
+          to={waits ? undefined : "account/sign-in"}
           tone="secondary"
           block
           disabled={waits}
@@ -90,7 +90,7 @@ function AuthorizePage({
         <div className="fo-account-actions">
           <Action
             label="Open Mokly"
-            to="product/account/callback"
+            to="account/callback"
             tone="primary"
             icon="external"
             block
@@ -114,7 +114,7 @@ export function OAuthAuthorizeScreen(_props: { viewport: Viewport }) {
     <>
       <AuthorizePage client={cli} state="default" />
       <CatalogueLinks>
-        <MockLink to="product/account/oauth-code">
+        <MockLink to="account/oauth-code">
           After Allow, for a CLI on another computer
         </MockLink>
       </CatalogueLinks>

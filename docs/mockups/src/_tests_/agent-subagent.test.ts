@@ -29,7 +29,7 @@ import { agentPanelSituations } from "./situations/agent-panel";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "viewer/standalone/agent";
 const folded = pathOf(agentPanelSituations, "subagent", agentPath);
 const opened = pathOf(agentPanelSituations, "open", folded);
 const untitled = pathOf(agentPanelSituations, "untitled", folded);

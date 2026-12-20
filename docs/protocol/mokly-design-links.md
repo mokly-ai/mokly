@@ -26,7 +26,7 @@ subject or comparison mode. The actual Appearance setting stays with the outer
 viewer.
 
 Every design screen has mobile and desktop views. The Canvas screens
-(`design/canvas/**`) render in both schemes. Every other design screen
+(`viewer-design/canvas/**`) render in both schemes. Every other design screen
 renders light-only documents, also where it depicts a dark product screen.
 The outer viewer's canvas shows the Light and Dark frames of each dual-scheme
 screen at once. It shows every other design screen as its Light frames alone,
@@ -64,7 +64,7 @@ the [shell design inventory](./mokly-shell-design-inventory.md) list every
 destination under its stable name, with the [depicted
 catalogue's](./mokly-shell-design-catalogue.md#transitions) transitions. File
 names derive from paths ([artifact paths](./mokly-artifact-paths.md)). A saved
-variant, such as each tag filter of `design/canvas/search/tags`, is a
+variant, such as each tag filter of `viewer-design/canvas/search/tags`, is a
 destination at its own path below its parent's, not a folder member.
 
 Only runtime transitions reach some design states. Catalogue navigation

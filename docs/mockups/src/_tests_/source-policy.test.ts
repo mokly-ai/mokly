@@ -109,7 +109,7 @@ test("screen entries own imported components and flows only reference screens", 
     "textarea",
   ]) {
     assert.ok(
-      consumers.includes("/entries/design/" + name + ".mockup"),
+      consumers.includes("/entries/" + name + ".mockup"),
       name + " needs a real consumer",
     );
   }
@@ -145,7 +145,7 @@ test("registrations keep source attribution in their owning entries", () => {
   assert.equal(
     registrationViolations([
       {
-        path: "src/entries/design/button.mockup.tsx",
+        path: "src/entries/button.mockup.tsx",
         text: "defineComponent(input)",
       },
     ]).length,

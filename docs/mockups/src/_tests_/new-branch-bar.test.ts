@@ -22,7 +22,7 @@ import { buttonsIn, destination, drawnPage } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
 /** The drawing of the dialog that the + opens. */
-const dialog = "product/viewer/standalone/agent/new-branch";
+const dialog = "viewer/standalone/agent/new-branch";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
@@ -48,18 +48,18 @@ function hasClass(element: Element, name: string): boolean {
  * the private project on Free starts no branch; and Sam is a reviewer.
  */
 const bars = [
-  ["product/viewer/standalone/empty", "control"],
-  ["product/viewer/standalone/reader", "control"],
-  ["product/viewer/standalone/version", "control"],
-  ["product/viewer/standalone/build", "control"],
-  ["product/viewer/pull-request/empty", "control"],
-  ["product/viewer/standalone/project-loading", "waiting"],
-  ["product/viewer/standalone/publication-loading", "waiting"],
-  ["product/viewer/standalone/plan", "none"],
-  ["product/viewer/standalone/plan-loading", "none"],
-  ["product/viewer/pull-request/plan", "none"],
-  ["product/viewer/standalone/publish/reader", "none"],
-  ["product/viewer/standalone/build/reader", "none"],
+  ["viewer/standalone/empty", "control"],
+  ["viewer/standalone/reader", "control"],
+  ["viewer/standalone/version", "control"],
+  ["viewer/standalone/build", "control"],
+  ["viewer/pull-request/empty", "control"],
+  ["viewer/standalone/project-loading", "waiting"],
+  ["viewer/standalone/publication-loading", "waiting"],
+  ["viewer/standalone/plan", "none"],
+  ["viewer/standalone/plan-loading", "none"],
+  ["viewer/pull-request/plan", "none"],
+  ["viewer/standalone/publish/reader", "none"],
+  ["viewer/standalone/build/reader", "none"],
 ] as const;
 
 test("the cloud's own bar joins New branch's + to its pill for a reader who can start a branch", () => {

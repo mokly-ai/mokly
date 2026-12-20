@@ -29,7 +29,7 @@ function children(node: Element, className: string): Element[] {
 
 for (const viewport of ["mobile", "desktop"] as const) {
   test(`${viewport}: each depicted release is a frame labelled Mokly CLI and its version`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const frames = byClass(document, "site-release");
     assert.deepEqual(
       frames.map((frame) => "#" + attribute(frame, "id")),
@@ -94,7 +94,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the six newest releases stay full frames with their notes open`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const full = byClass(document, "site-release").filter(
       (frame) => !hasClass(frame, "site-release--compact"),
     );
@@ -109,7 +109,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the earlier releases are compact frames in one section`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const section = only(
       byClass(document, "site-changelog-earlier"),
       "earlier section",
@@ -154,7 +154,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: each compact frame holds its notes in a closed disclosure that counts them`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const compact = byClass(document, "site-release--compact");
     const shows = compact.map((frame) => {
       const id = attribute(frame, "id") ?? "";
@@ -177,7 +177,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: each release with upgrade notes holds them in a closed row`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const groups = byClass(document, "site-release-group--upgrade");
     assert.deepEqual(
       groups.map((group) => {
@@ -226,7 +226,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the newest frame is selected with its note count`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const frames = byClass(document, "site-release");
     const none = frames.slice(1).map(() => 0);
     assert.deepEqual(
@@ -247,7 +247,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: breaking changes are a callout pinned to their frame`, () => {
-    const { document } = siteDocument("design/site/changelog", viewport);
+    const { document } = siteDocument("site/changelog", viewport);
     const callouts = byClass(document, "site-release-group--breaking");
     assert.deepEqual(
       callouts.map((callout) => attribute(callout, "id")),
@@ -271,7 +271,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
 }
 
 test("a breaking callout is a ringed, tinted box without an edge accent", () => {
-  const own = cssRules(siteStyles("design/site/changelog")).filter((rule) =>
+  const own = cssRules(siteStyles("site/changelog")).filter((rule) =>
     rule.selector
       .split(",")
       .some((part) => /\.site-release-group--breaking\S*$/.test(part.trim())),

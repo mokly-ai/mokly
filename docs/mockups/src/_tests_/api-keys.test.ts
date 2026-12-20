@@ -49,7 +49,7 @@ test("each key row says what the key may do, how long and when it was last used"
       ["personal-keys", personalKeys, areas],
     ] as const) {
       const where = pane + " " + viewport;
-      const text = label(drawnPage("product/settings/" + pane, viewport).main);
+      const text = label(drawnPage("settings/" + pane, viewport).main);
       for (const apiKey of keys)
         for (const part of [
           apiKey.name,
@@ -60,26 +60,23 @@ test("each key row says what the key may do, how long and when it was last used"
           assert.ok(text.includes(part), where + " shows " + part);
     }
   // A personal key limited to one project says so; the others reach all.
-  const limited = label(drawnPage("product/settings/personal-keys").main);
+  const limited = label(drawnPage("settings/personal-keys").main);
   assert.ok(limited.includes(personalKeys[1].project + " only"));
 });
 
 test("a member reads the project's keys with no control", () => {
   for (const viewport of viewports) {
-    const admin = drawnPage("product/settings/project-keys", viewport);
-    const member = drawnPage("product/settings/project-keys/member", viewport);
+    const admin = drawnPage("settings/project-keys", viewport);
+    const member = drawnPage("settings/project-keys/member", viewport);
     const creates = (page: typeof admin) =>
       actions(page).filter(([, name]) => name === "Create key").length;
     assert.equal(creates(admin), 1, viewport);
     assert.equal(creates(member), 0, viewport);
     // A project with no key offers its admin the first key, and a member
     // reads who makes one instead.
-    const adminEmpty = drawnPage(
-      "product/settings/project-keys/empty",
-      viewport,
-    );
+    const adminEmpty = drawnPage("settings/project-keys/empty", viewport);
     const memberEmpty = drawnPage(
-      "product/settings/project-keys/member/empty",
+      "settings/project-keys/member/empty",
       viewport,
     );
     assert.equal(creates(adminEmpty), 1, viewport);
@@ -124,7 +121,7 @@ test("the create forms offer each area's levels within what the key may hold", (
 
 test("each signed-in app names its client, its device label, its access and its last use, with Revoke behind its menu", () => {
   for (const viewport of viewports) {
-    const page = drawnPage("product/settings/signed-in-apps", viewport);
+    const page = drawnPage("settings/signed-in-apps", viewport);
     const text = label(page.main);
     for (const login of logins) {
       for (const part of [
@@ -143,9 +140,9 @@ test("each signed-in app names its client, its device label, its access and its 
 test("a personal key's projects are a multi-select that an empty field leaves at every project", () => {
   const site = workspace.projects[1].name;
   for (const viewport of viewports) {
-    const open = drawnPage("product/settings/personal-keys/create", viewport);
+    const open = drawnPage("settings/personal-keys/create", viewport);
     const limited = drawnPage(
-      "product/settings/personal-keys/create/projects",
+      "settings/personal-keys/create/projects",
       viewport,
     );
     for (const page of [open, limited]) {
@@ -162,23 +159,17 @@ test("a personal key's projects are a multi-select that an empty field leaves at
 test("the desktop app marks its own sign-in, and revoking it warns that this app signs out", () => {
   for (const viewport of viewports) {
     // A browser runs on its session, which is no row of the list.
-    const browser = drawnPage("product/settings/signed-in-apps", viewport);
+    const browser = drawnPage("settings/signed-in-apps", viewport);
     assert.equal(badges(browser.html), 0, viewport);
-    const inWindow = drawnPage(
-      "product/settings/signed-in-apps/desktop",
-      viewport,
-    );
+    const inWindow = drawnPage("settings/signed-in-apps/desktop", viewport);
     assert.equal(badges(inWindow.html), 1, viewport);
     assert.ok(label(inWindow.main).includes("This app"), viewport);
-    const own = drawnPage(
-      "product/settings/signed-in-apps/revoke/current",
-      viewport,
-    );
+    const own = drawnPage("settings/signed-in-apps/revoke/current", viewport);
     assert.ok(
       label(own.main).includes("This signs you out of this app."),
       viewport,
     );
-    const other = drawnPage("product/settings/signed-in-apps/revoke", viewport);
+    const other = drawnPage("settings/signed-in-apps/revoke", viewport);
     assert.ok(
       label(other.main).includes(
         "It stops working until you sign it in again.",

@@ -22,7 +22,7 @@ for (const viewport of productViewports)
         await page.setViewportSize(size);
         for (const state of [undefined, "empty", "loading", "error"] as const) {
           await page.goto(
-            url("product/recovery/not-found" + (state ? "/" + state : "")),
+            url("recovery/not-found" + (state ? "/" + state : "")),
           );
           await expect(
             page.getByRole("heading", { name: "Page not found" }),
@@ -50,10 +50,10 @@ for (const viewport of productViewports)
       async ({ page }) => {
         await page.setViewportSize(size);
         for (const [id, field] of [
-          ["product/account/create-workspace", "Workspace slug"],
-          ["product/account/choose-repository", "Project slug"],
-          ["product/settings/workspace/slug", "Workspace slug"],
-          ["product/settings/project/slug", "Project slug"],
+          ["account/create-workspace", "Workspace slug"],
+          ["account/choose-repository", "Project slug"],
+          ["settings/workspace/slug", "Workspace slug"],
+          ["settings/project/slug", "Project slug"],
         ] as const) {
           await page.goto(url(id));
           const slug = page.getByRole("textbox", { name: field, exact: true });
@@ -62,7 +62,7 @@ for (const viewport of productViewports)
           await expect(slug, id).toHaveAttribute("spellcheck", "false");
         }
 
-        await page.goto(url("product/account/create-workspace"));
+        await page.goto(url("account/create-workspace"));
         const name = page.getByRole("textbox", {
           name: "Workspace name",
           exact: true,

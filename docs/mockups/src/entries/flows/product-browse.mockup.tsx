@@ -11,23 +11,23 @@ export default defineUseCase({
   ],
   tags: ["product", "folio"],
   steps: [
-    { screenPath: "product/viewer/standalone", title: "Read the branch" },
+    { screenPath: "viewer/standalone", title: "Read the branch" },
     {
-      screenPath: "product/viewer/switcher",
+      screenPath: "viewer/switcher",
       title: "Choose another reference",
       description:
         "Branches come first with the default at the top, then pull requests; every row carries its publication state.",
     },
     {
-      screenPath: "product/viewer/pull-request",
+      screenPath: "viewer/pull-request",
       title: "Open the pull request",
     },
     {
-      screenPath: "product/viewer/history",
+      screenPath: "viewer/history",
       title: "Look at what was published before",
       description:
         "Each publication keeps its own immutable link, so an earlier one opens without moving the branch.",
     },
-    { screenPath: "product/viewer/share", title: "Copy the link" },
+    { screenPath: "viewer/share", title: "Copy the link" },
   ],
 });

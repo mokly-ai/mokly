@@ -7,20 +7,20 @@ in-place comparisons. The shell draws the Canvas design language: a dot-grid
 canvas, labelled frames, panels that float over the canvas, Geist type and one
 signal green. The visual source of truth is the
 [design mockups](./repository-layout.md#mockup-catalogues), whose entry paths
-start with `design/canvas` and `design/library`. This contract fixes the
+start with `viewer-design/canvas` and `viewer-design/library`. This contract fixes the
 palette, the type, the dimensions and the responsive behaviour that the
 implementation and the tests must keep. Runtime behaviour stays in
 [mokly-runtime.md](./mokly-runtime.md).
 
 ## Design Mockups
 
-The design screens are the `design/canvas` entries of the design mockups.
+The design screens are the `viewer-design/canvas` entries of the design mockups.
 Decision: one Canvas family of Browse designs (decision 11, option D), not a second
 family that draws the one-frame stage with the inspector below it, because the
 canvas stage and the right panel replace that layout.
 
 The [Canvas design inventory](./mokly-shell-canvas-inventory.md), with the
-pages that it links, lists the `design/canvas` screens, and it owns their
+pages that it links, lists the `viewer-design/canvas` screens, and it owns their
 family rules. They depict the canvas stage, the floating panels, the Browse
 tab, Inspect with its Layers tree, Changes and the compact layout. They also
 depict a use case, loading and recovery, the tag search, the added and moved
@@ -196,17 +196,17 @@ scrolling and controls, and the
 [Changes tab](./mokly-changes-controls.md#changes-tab) section of the Changes
 controls fixes the tab.
 
-The canonical Canvas states are `design/canvas/changes/current`,
-`design/canvas/changes/side-by-side`, `design/canvas/changes/overlay`,
-`design/canvas/changes/difference` and `design/canvas/changes/swipe`, each with
+The canonical Canvas states are `viewer-design/canvas/changes/current`,
+`viewer-design/canvas/changes/side-by-side`, `viewer-design/canvas/changes/overlay`,
+`viewer-design/canvas/changes/difference` and `viewer-design/canvas/changes/swipe`, each with
 path-derived `index.<viewport>.html` documents and mobile and desktop
-artboards. `design/canvas/outcomes/added/changes` depicts an added entry, which
-offers Current alone. `design/canvas/outcomes/moved` depicts a moved entry,
+artboards. `viewer-design/canvas/outcomes/added/changes` depicts an added entry, which
+offers Current alone. `viewer-design/canvas/outcomes/moved` depicts a moved entry,
 which compares with the version at its previous path. The
-`design/canvas/components` screens depict a component's comparison on its
-variant set, and the `design/canvas/evidence` screens the comparison evidence.
-`design/canvas/outcomes/removed`, `design/canvas/outcomes/removed-document`
-and `design/canvas/outcomes/removed-variant` depict the previous versions of a
+`viewer-design/canvas/components` screens depict a component's comparison on its
+variant set, and the `viewer-design/canvas/evidence` screens the comparison evidence.
+`viewer-design/canvas/outcomes/removed`, `viewer-design/canvas/outcomes/removed-document`
+and `viewer-design/canvas/outcomes/removed-variant` depict the previous versions of a
 removed screen, document and screen variant. None of them offers a compare
 mode. See [Changes](./mokly-changes.md),
 [component designs](./mokly-component-design.md), and

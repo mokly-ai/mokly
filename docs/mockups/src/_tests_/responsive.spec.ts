@@ -5,6 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { catalogueEntries } from "./catalogue-index";
 import { screenFile, screenView } from "./catalogue-paths";
+import { isProductPath } from "./product-families";
 import { inventoryPages } from "./product-inventory";
 
 /** Every product screen and variant, in its light mobile view. */
@@ -31,9 +32,7 @@ test("the focus sweep reaches only active plain links", async ({ page }) => {
 test("the responsive sweep covers the whole product inventory", () => {
   expect([...screens].sort()).toEqual(
     catalogueEntries()
-      .filter(
-        (entry) => entry.kind === "screen" && entry.path.startsWith("product/"),
-      )
+      .filter((entry) => entry.kind === "screen" && isProductPath(entry.path))
       .map((entry) => entry.path)
       .sort(),
   );
@@ -129,9 +128,7 @@ for (const scheme of ["light", "dark"] as const) {
       const heights: number[] = [];
       for (const [screen, identity] of identities) {
         await page.goto(
-          pathToFileURL(
-            screenFile("product/account/" + screen, "mobile", scheme),
-          ).href,
+          pathToFileURL(screenFile("account/" + screen, "mobile", scheme)).href,
         );
         const header = page.locator(".fo-account-header");
         const panel = page.locator(".fo-account-panel");

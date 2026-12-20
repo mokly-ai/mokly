@@ -1,4 +1,4 @@
-import { Table } from "../../../entries/design/table.mockup";
+import { Table } from "../../../entries/table.mockup";
 import { workspace } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { billing } from "../../../fixtures/product-states";

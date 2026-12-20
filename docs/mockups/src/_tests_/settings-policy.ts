@@ -27,12 +27,11 @@ export function settingsRegistryViolations(
   const problems: string[] = [];
   const byPath = new Map(entries.map((entry) => [entry.path, entry]));
   const screens = entries.filter(
-    (entry) =>
-      entry.kind === "screen" && entry.path.startsWith("product/settings/"),
+    (entry) => entry.kind === "screen" && entry.path.startsWith("settings/"),
   );
   for (const surface of settingsSurfaces) {
     const canonical = screens.filter(
-      (entry) => entry.path === "product/settings/" + surface,
+      (entry) => entry.path === "settings/" + surface,
     );
     if (canonical.length !== 1)
       problems.push("pane registered exactly once: " + surface);

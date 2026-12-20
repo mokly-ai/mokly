@@ -130,7 +130,7 @@ export function AgentPage({
   const shown = stageSubject(stage);
   return (
     <ViewerScreen
-      id="product/viewer/standalone"
+      id="viewer/standalone"
       state="default"
       screen={screen}
       viewport={viewport}

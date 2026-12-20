@@ -35,18 +35,18 @@
       "renderer": "src/render.tsx",
       "stylesheets": [
         {
-          "match": "design/site/**/index.html",
+          "match": "site/**/index.html",
           "stylesheets": [
             "styles/fonts/geist.css",
             "styles/site/fonts/instrument-serif.css"
           ]
         },
         {
-          "match": "design/email/**/index.html",
+          "match": "email/**/index.html",
           "stylesheets": ["styles/base.css", "styles/email/frame.css"]
         },
         {
-          "match": "product/{account,recovery,settings,viewer}/**/index.html",
+          "match": "{account,recovery,settings,viewer}/**/index.html",
           "stylesheets": [
             "styles/base.css",
             "styles/components.css",
@@ -70,12 +70,12 @@
     },
     {
       "dir": "docs/design",
-      "roots": [{ "dir": "specs", "path": "design" }],
+      "roots": [{ "dir": "specs", "path": "viewer-design" }],
       "renderer": "renderer.tsx",
       "postcss": "postcss.config.mjs",
       "stylesheets": [
         {
-          "match": "design/library/**/index*.html",
+          "match": "viewer-design/library/**/index*.html",
           "stylesheets": [
             "design.css",
             "design-preview.css",
@@ -88,7 +88,7 @@
           ]
         },
         {
-          "match": "design/canvas/**/index*.html",
+          "match": "viewer-design/canvas/**/index*.html",
           "stylesheets": [
             "design.css",
             "design-preview.css",

@@ -7,7 +7,7 @@ page, the Workspace settings are panes of the
 [settings dialog](./settings-dialog.md), and the Viewer family draws its ready
 canvas from workspace `@mokly/ui` parts as static depictions while
 keeping cloud-owned non-ready states and overlays. The public
-site sits under Design rather than Product. Read [Navigation](./product-navigation.md),
+site has its own Site folder beside the product families. Read [Navigation](./product-navigation.md),
 [Viewer](./viewer.md) and [Catalogue rules](./mockups.md). The inventory
 adopts screen path identities. It is not a second runtime router.
 
@@ -39,11 +39,11 @@ stage, section, record row, form, dialog, layer, state and account entry —
 through the shared screen helpers that the
 [authoring guide](../../mockups/README.md#key-code) names. A screen never
 introduces its own layout rule. One
-entry module, `src/entries/product/<family>/<screen>.mockup.tsx` or a directory-owning
+entry module, `src/entries/<family>/<screen>.mockup.tsx` or a directory-owning
 `<screen>/index.mockup.tsx`, defines a screen and its variants.
 A screen with sibling screens takes a folder named
 after it, and its module and theirs move into the matching directory, such as
-`src/entries/product/settings/project-keys/index.mockup.tsx`. State variants use
+`src/entries/settings/project-keys/index.mockup.tsx`. State variants use
 slugs `empty`, `loading`, `error`, giving `<parent-path>/<slug>`.
 
 A state variant draws a situation the running route can reach. A situation the
@@ -69,7 +69,7 @@ running build are. The situations declaration lists every one of them and the
 inventory tests derive where each belongs, so the inventory stays exact and no
 entry appears without saying what it draws.
 
-Every situation path starts with `product/<family>/<screen>/`. Its final
+Every situation path starts with `<family>/<screen>/`. Its final
 segment matches its `name`, beneath its screen or declared logical parent.
 A parent must exist under the same family and screen. The address recovery
 situation is the explicit sibling exception: `workspace/slug-recovery`
@@ -97,8 +97,8 @@ change, including a declared sentence its owner does not write yet, live in an
 allowlist that names the item closing each one, and a line that stops
 diverging fails the suite until it is removed.
 
-Sign-in and sign-up are product screens under `product/account/`, paths
-`product/account/sign-in` and `product/account/sign-up`, each with the three state children.
+Sign-in and sign-up are product screens under `account/`, paths
+`account/sign-in` and `account/sign-up`, each with the three state children.
 They draw the [account entry](./folio-chrome-account.md), and the wordmark,
 Terms and Privacy are external `href`s derived from the one site-origin
 fixture (see [Marketing site](./marketing-site.md)), not `MockLink` catalogue
@@ -177,8 +177,8 @@ Workspace and project fixtures carry `slug: "mokly-team"` and
 
 Workspace creation and repository selection each draw a pending and a failed
 address suggestion. The pending drawings are the
-`product/account/create-workspace/suggestion-loading` and
-`product/account/choose-repository/suggestion-loading` variants of their form screens; each keeps the populated owning
+`account/create-workspace/suggestion-loading` and
+`account/choose-repository/suggestion-loading` variants of their form screens; each keeps the populated owning
 form and shows “Finding an available address” in the address preview under the
 slug field, in place of the address, rather than replacing the form with the
 screen's wait or inserting a line. The supplied name or repository remains

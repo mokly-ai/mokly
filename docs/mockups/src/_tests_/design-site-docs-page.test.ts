@@ -25,7 +25,7 @@ import {
 /** The two guides that the documentation draws, and what the site says. */
 const pages = [
   {
-    entry: "design/site/docs",
+    entry: "site/docs",
     file: "start/install.md",
     ids: [
       "install-the-package",
@@ -39,7 +39,7 @@ const pages = [
     title: "Install",
   },
   {
-    entry: "design/site/docs/first-screen",
+    entry: "site/docs/first-screen",
     file: "start/your-first-screen.md",
     ids: [
       "add-one-html-file",

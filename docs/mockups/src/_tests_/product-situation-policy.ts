@@ -20,7 +20,7 @@ export function situationIdentityViolations(
   if (byPath.size !== situations.length)
     problems.push("duplicate situation path");
   for (const situation of situations) {
-    const owner = "product/" + situation.family + "/" + situation.screen;
+    const owner = situation.family + "/" + situation.screen;
     const screens: readonly string[] = productFamilies[situation.family];
     if (!screens.includes(situation.screen))
       problems.push("situation names a known screen: " + situation.path);
@@ -40,8 +40,8 @@ export function situationIdentityViolations(
       );
     const base = situation.parent ?? owner;
     const siblingRecovery =
-      situation.path === "product/settings/workspace/slug-recovery" &&
-      situation.parent === "product/settings/workspace/slug" &&
+      situation.path === "settings/workspace/slug-recovery" &&
+      situation.parent === "settings/workspace/slug" &&
       situation.name === "recovery";
     if (!siblingRecovery && situation.path !== base + "/" + situation.name)
       problems.push(

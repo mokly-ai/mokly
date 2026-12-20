@@ -21,11 +21,11 @@ also while the selected entry's detail loads.
 The approved design is the Comparison evidence folder of the Canvas family,
 recorded in the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md):
-`design/canvas/evidence/styles` with its `excluded`, `unresolved` and
-`unnamed` variants, `design/canvas/evidence/unchanged` with its `action`
-variant, `design/canvas/evidence/page` with its `inspect` variant, and
-`design/canvas/evidence/ignored`. The affected screen of the component
-explorer, `design/canvas/components/affected`, recorded in the
+`viewer-design/canvas/evidence/styles` with its `excluded`, `unresolved` and
+`unnamed` variants, `viewer-design/canvas/evidence/unchanged` with its `action`
+variant, `viewer-design/canvas/evidence/page` with its `inspect` variant, and
+`viewer-design/canvas/evidence/ignored`. The affected screen of the component
+explorer, `viewer-design/canvas/components/affected`, recorded in the
 [component design inventory](./mokly-component-design-inventory.md),
 completes it. These designs draw the comparison details and the evidence of
 the Browse tab that these presentation rules fix:
@@ -80,11 +80,11 @@ the Browse tab that these presentation rules fix:
   variant's terminal line reads "No changes to this variant." The wording
   follows the entry kind.
 - The linked Excluded and Matched styles,
-  `design/canvas/evidence/styles/excluded` and `design/canvas/evidence/styles`,
+  `viewer-design/canvas/evidence/styles/excluded` and `viewer-design/canvas/evidence/styles`,
   show the same changed Welcome in All and in Changes. They show the same
   comparison details: the retained file with its matched selectors, then the
   excluded file. They add no explanatory sentence that the viewer does not
-  show. `design/canvas/evidence/unchanged` depicts the excluded-only state for
+  show. `viewer-design/canvas/evidence/unchanged` depicts the excluded-only state for
   Details in the same branch: the Details row of the catalogue in the Excluded
   styles opens it, and its evidence stays in the Browse tab after the head.
 - The evidence container and the approved designs both render eight pixels
@@ -98,7 +98,7 @@ the Browse tab that these presentation rules fix:
   comparison details keep the full matched styles of each file, link each
   changed component, and end with the shared-component sentence in place of
   the terminal line: “Changed components that this screen uses affect its
-  preview.” for a screen, as `design/canvas/components/affected` depicts, and
+  preview.” for a screen, as `viewer-design/canvas/components/affected` depicts, and
   “Changed components that this variant uses affect its preview.” for a
   component. In a loaded comparison, each of its affected views reads the
   view heading "Components this screen uses changed", or "Components this

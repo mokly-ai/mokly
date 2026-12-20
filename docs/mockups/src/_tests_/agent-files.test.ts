@@ -26,7 +26,7 @@ import { drawnPage, only } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
 /** The canonical drawing, whose chips are at rest. */
-const canonical = "product/viewer/standalone/agent";
+const canonical = "viewer/standalone/agent";
 
 /** The same branch with the first file's diff open. */
 const opened = canonical + "/diff";

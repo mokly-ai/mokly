@@ -40,7 +40,7 @@ for (const scheme of ["light", "dark"] as const) {
   const url = (screen: string, state?: string) =>
     pathToFileURL(
       screenFile(
-        "product/viewer/" + screen + (state ? "/" + state : ""),
+        "viewer/" + screen + (state ? "/" + state : ""),
         "desktop",
         scheme,
       ),

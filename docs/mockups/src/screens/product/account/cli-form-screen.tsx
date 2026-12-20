@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { MockLink } from "@mokly/mokly";
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/input.mockup";
+import { WriteFailure } from "../../../entries/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -136,7 +136,7 @@ export function CliFormPage({
         {state === "error" && (
           <p className="fo-copy" role="alert">
             {causes.duplicate}{" "}
-            <MockLink to="product/viewer/standalone">Open it</MockLink>.
+            <MockLink to="viewer/standalone">Open it</MockLink>.
           </p>
         )}
         <div className="fo-account-actions">
@@ -157,8 +157,7 @@ export function CliFormPage({
   const complete: readonly SetupStep[] =
     installation === "connected" ? [1, 2] : [1];
   const frame = {
-    id:
-      screen ?? stateScreenPath("product/account/choose-repository/cli", state),
+    id: screen ?? stateScreenPath("account/choose-repository/cli", state),
     title: "Publish with the CLI",
     identity: { kind: "signed-in" },
     step: 3,

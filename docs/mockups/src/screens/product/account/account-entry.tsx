@@ -1,8 +1,8 @@
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../../../entries/design/button.mockup";
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Button } from "../../../entries/button.mockup";
+import { Input } from "../../../entries/input.mockup";
+import { WriteFailure } from "../../../entries/write-failure.mockup";
 import {
   causes,
   failureReference,
@@ -119,7 +119,7 @@ export function AccountEntry({
         // running screen is a button in every situation; here so is this.
         connect
       ) : (
-        <MockLink asChild to="product/account/create-workspace">
+        <MockLink asChild to="account/create-workspace">
           {connect}
         </MockLink>
       )}

@@ -11,12 +11,12 @@ test("every earlier entry has its exact file-derived path and variant slug", () 
   const entries = new Map(
     catalogueEntries(index).map((entry) => [entry.path, entry]),
   );
-  // `design/skeleton/comments` drew the three bars that the placeholder forms
-  // replaced, so it left the catalogue with them. `design/site/pricing` left
-  // with the site's pricing page, `product/account/callback/preview-invalid`
+  // `skeleton/comments` drew the three bars that the placeholder forms
+  // replaced, so it left the catalogue with them. `site/pricing` left
+  // with the site's pricing page, `account/callback/preview-invalid`
   // and its failure left with the preview's sign-in link,
-  // `product/viewer/standalone/catalogue/comparison` left with the private
-  // comparison overlay, and `product/settings/members/identity` left when the
+  // `viewer/standalone/catalogue/comparison` left with the private
+  // comparison overlay, and `settings/members/identity` left when the
   // Members list began to show an address-only person on its canonical page.
   assert.equal(new Set(mapping.map(({ oldId }) => oldId)).size, 271);
   for (const expected of mapping) {

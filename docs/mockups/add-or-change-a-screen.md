@@ -41,7 +41,7 @@ This is the screen authoring guide for the [Mockup catalogue](./README.md).
 5. Build, check, test, typecheck and lint, then open every changed generated
    page from disk and every changed flow through Serve.
 
-The entry shape, from `src/entries/product/settings/project-keys/index.mockup.tsx`,
+The entry shape, from `src/entries/settings/project-keys/index.mockup.tsx`,
 shortened to its first variant and with its descriptions shortened:
 
 ```tsx

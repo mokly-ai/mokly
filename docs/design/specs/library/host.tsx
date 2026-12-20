@@ -23,7 +23,7 @@ export function LibraryHost({
   input: RenderInput;
   children: ReactNode;
 }) {
-  // Library paths are design/library/{group}/{slug}, then a variant's slug.
+  // Library paths are viewer-design/library/{group}/{slug}, then a variant's slug.
   const slug = input.entry.path.split("/")[3] ?? "";
   const content =
     slug === "metadata-row" && input.props.presentation === "props" ? (

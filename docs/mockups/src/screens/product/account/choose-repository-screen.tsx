@@ -49,7 +49,7 @@ export function ChooseRepositoryPage({
   host?: Host;
 }) {
   const frame = {
-    id: screen ?? stateScreenPath("product/account/choose-repository", state),
+    id: screen ?? stateScreenPath("account/choose-repository", state),
     title: "Choose a repository",
     identity: { kind: "signed-in" },
     step: 3,
@@ -110,7 +110,7 @@ export function ChooseRepositorySlugTakenScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       slugRefused
-      screen="product/account/choose-repository/slug-taken"
+      screen="account/choose-repository/slug-taken"
     />
   );
 }
@@ -122,7 +122,7 @@ export function ChooseRepositorySuggestionErrorScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       activity="suggestion-error"
-      screen="product/account/choose-repository/slug-taken/empty"
+      screen="account/choose-repository/slug-taken/empty"
     />
   );
 }
@@ -134,7 +134,7 @@ export function ChooseRepositorySuggestionLoadingScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       activity="suggestion-loading"
-      screen="product/account/choose-repository/suggestion-loading"
+      screen="account/choose-repository/suggestion-loading"
     />
   );
 }
@@ -145,7 +145,7 @@ export function ChooseRepositoryCreatingScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       activity="creating"
-      screen="product/account/choose-repository/creating"
+      screen="account/choose-repository/creating"
     />
   );
 }
@@ -156,7 +156,7 @@ export function ChooseRepositoryOpenScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       open
-      screen="product/account/choose-repository/open"
+      screen="account/choose-repository/open"
     />
   );
 }
@@ -169,7 +169,7 @@ export function ChooseRepositoryOneAccountScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       accounts="one"
-      screen="product/account/choose-repository/one-account"
+      screen="account/choose-repository/one-account"
     />
   );
 }
@@ -185,7 +185,7 @@ export function ChooseRepositoryConfigPathsScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="several"
-      screen="product/account/choose-repository/config-paths"
+      screen="account/choose-repository/config-paths"
     />
   );
 }
@@ -201,7 +201,7 @@ export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="reading"
-      screen="product/account/choose-repository/config-paths/loading"
+      screen="account/choose-repository/config-paths/loading"
     />
   );
 }
@@ -214,7 +214,7 @@ export function ChooseRepositoryConfigPathsPickedScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="picked"
-      screen="product/account/choose-repository/config-paths/picked"
+      screen="account/choose-repository/config-paths/picked"
     />
   );
 }
@@ -230,7 +230,7 @@ export function ChooseRepositoryConfigPathsCustomScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="custom"
-      screen="product/account/choose-repository/config-paths/custom"
+      screen="account/choose-repository/config-paths/custom"
     />
   );
 }
@@ -246,7 +246,7 @@ export function ChooseRepositoryConfigPathsNoneScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="none"
-      screen="product/account/choose-repository/config-paths/none"
+      screen="account/choose-repository/config-paths/none"
     />
   );
 }

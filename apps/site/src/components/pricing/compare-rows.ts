@@ -5,7 +5,7 @@
  * pools in `docs/protocol/cloud/billing.md`, of the plan gates in
  * `docs/protocol/cloud/billing-plan-gates.md`, of the pool rules in
  * `docs/protocol/cloud/agent-usage.md` or of the MIT-licensed Mokly CLI, in
- * the words of the site mockup `design/site/pricing`.
+ * the words of the site mockup `site/pricing`.
  */
 
 import {
