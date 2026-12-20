@@ -11,12 +11,14 @@
  * current. Besides Browse, Inspect and Changes, the strip can list a host's
  * own tabs, each of whose bodies holds the host's content in a host slot.
  * Tabs that pass the strip's width scroll sideways with no scroll bar, under
- * a fade at each edge past which tabs stand, and never shrink or wrap.
+ * a fade at each edge past which tabs stand, and never shrink or wrap. A tab
+ * with a key names it in `aria-keyshortcuts` and in its key tooltip.
  */
 
 import type { JSX, ReactNode, Ref } from "react";
 
 import { HostSlot } from "../embedded-layout/host-slot.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import { InteractiveTabs, StaticTabs } from "./strip-tabs.js";
 
@@ -53,6 +55,8 @@ interface PanelTabsProps<Id extends PanelStripTab = PanelTab> {
    * picture of itself, the selected one marked as the current one.
    */
   interactive?: boolean;
+  /** The keys of the tabs by their ids, which their tooltips name. */
+  keyHints?: KeyHints<PanelStripTab> | undefined;
   /** The tab list's accessible name. */
   label?: string;
   /** Receives each tab that the reader chooses. */
@@ -108,6 +112,7 @@ export function PanelTabs<Id extends PanelStripTab = PanelTab>(
 export function PanelTabs(props: PanelTabsProps): JSX.Element;
 export function PanelTabs({
   interactive = true,
+  keyHints,
   label = "Panel",
   onSelect,
   panelId,
@@ -118,6 +123,7 @@ export function PanelTabs({
 }: PanelTabsProps<PanelStripTab>) {
   return interactive ? (
     <InteractiveTabs
+      keyHints={keyHints}
       label={label}
       onSelect={onSelect}
       panelId={panelId}

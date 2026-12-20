@@ -19,6 +19,7 @@ import { changePosition } from "./change_position.js";
 import { useChangesStart } from "./changes_start.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { useShellStore } from "./store_context.js";
 import type { EntryStatus } from "./view_status.js";
 
@@ -44,6 +45,9 @@ export function comparedOutcome(
  * not list has no stepper. The host's slot registers its container, so the
  * shell leaves the host's content alone.
  */
+/** The commands of the change stepper's steps. */
+const STEP_KEYS = { next: "nextChange", previous: "previousChange" } as const;
+
 export function ChangesTab({
   compares = false,
   details,
@@ -79,6 +83,7 @@ export function ChangesTab({
       }),
     [context, path, sections],
   );
+  const stepKeys = useShellKeyHints(STEP_KEYS);
   const step = (direction: "next" | "previous"): boolean => {
     const href = position?.[direction]?.href;
     if (state.panelShown !== "changes" || !href) return false;
@@ -102,6 +107,7 @@ export function ChangesTab({
       stepper={
         position ? (
           <ChangeStepper
+            keyHints={stepKeys}
             nextHref={position.next?.href}
             position={position.position}
             previousHref={position.previous?.href}

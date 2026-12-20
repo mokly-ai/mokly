@@ -1,14 +1,14 @@
 // The glyphs of the canvas, on the 16-unit grid of the Canvas design: the
 // kinds of frame that a frame's label starts with, the zoom pill's controls,
 // the controls of the compact layout: the dock, a sheet's close control,
-// the frame picker's chevron, the catalogue foot's branch, and the grip of
-// Swipe's divider, the parts of the right panel: the Frames filter's toggles
-// and switch, the chip of a selected frame, and the arrow of a link that
-// leaves the catalogue, the glyphs of what a selection names: an element's
-// tag and the entry's screen, and the slot glyph of a Layers row, and the
-// parts of presence: Go to, Follow, and the retry of a reconnect. They stroke
-// at 1.5 units in `currentColor`, as the Canvas design library draws them,
-// and the icons entry exports them.
+// the frame picker's chevron, the keyboard of the key sheet's button, the
+// catalogue foot's branch, and the grip of Swipe's divider, the parts of the
+// right panel: the Frames filter's toggles and switch, the chip of a selected
+// frame, and the arrow of a link that leaves the catalogue, the glyphs of
+// what a selection names: an element's tag and the entry's screen, and the
+// slot glyph of a Layers row, and the parts of presence: Go to, Follow, and
+// the retry of a reconnect. They stroke at 1.5 units in `currentColor`, as
+// the Canvas design library draws them, and the icons entry exports them.
 
 import type { ReactNode } from "react";
 
@@ -32,6 +32,7 @@ export type CanvasIconName =
   | "grip"
   | "highlight"
   | "inspect"
+  | "keyboard"
   | "layers"
   | "light"
   | "mobile"
@@ -128,6 +129,13 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
     </>
   ),
   inspect: () => <path d="M3.2 2.4 13 7.3l-4.3 1.3-1.9 4.3z" />,
+  // A keyboard: the control that opens the key sheet.
+  keyboard: () => (
+    <>
+      <rect height={8.8} rx={1.8} width={12.8} x={1.6} y={3.6} />
+      <path d="M4.4 6.4h.01M6.8 6.4h.01M9.2 6.4h.01M11.6 6.4h.01M4.4 8.6h.01M6.8 8.6h.01M9.2 8.6h.01M11.6 8.6h.01M5.8 10.4h4.4" />
+    </>
+  ),
   layers: () => (
     <>
       <path d="M8 2 14 5.2 8 8.4 2 5.2z" />

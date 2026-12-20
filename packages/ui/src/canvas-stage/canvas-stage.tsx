@@ -27,6 +27,7 @@ import {
   type CanvasSectionFrame,
 } from "../canvas-section/canvas-section.js";
 import { CanvasZoomPill } from "../canvas-zoom-pill/canvas-zoom-pill.js";
+import { KeysButton } from "../keys-button/keys-button.js";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 import { bindCanvasGestures } from "./canvas-gestures.js";
@@ -129,7 +130,9 @@ export function CanvasStage<
   fitKey = "",
   interactive = true,
   keptView,
+  keyHints,
   onEmptyClick,
+  onKeys,
   onViewChange,
   onViewCommit,
   overlay,
@@ -249,11 +252,20 @@ export function CanvasStage<
           <div className="mbk-canvas-pill mbk-reset" ref={pill}>
             <CanvasZoomPill
               interactive={interactive}
+              keyHints={keyHints}
+              onActualSize={() => handle.run("actual-size")}
               onFit={handle.fit}
               onZoomIn={handle.zoomIn}
               onZoomOut={handle.zoomOut}
               zoom={shown.zoom}
             />
+            {interactive && onKeys !== undefined ? (
+              <KeysButton
+                keyHints={keyHints}
+                onPress={onKeys}
+                presentation="pill"
+              />
+            ) : null}
           </div>
         </>
       ) : null}

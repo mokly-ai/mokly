@@ -15,6 +15,7 @@ import {
   type NavigationTargets,
 } from "../catalogue-tree/catalogue-tree.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import { FilterGroup, StatusLine } from "./navigation-filter.js";
 import type {
@@ -56,6 +57,7 @@ export function CatalogueNavigation({
   filterHref,
   id,
   interactive,
+  keyHints,
   maximumWidth,
   onCollapseAll,
   onDisclosure,
@@ -99,6 +101,8 @@ export function CatalogueNavigation({
    * `onDisclosure` instead of their native toggle.
    */
   interactive: boolean;
+  /** The key of the All and Changes filter, which its tooltips name. */
+  keyHints?: KeyHints<"filter"> | undefined;
   /** The widest column, in pixels. */
   maximumWidth: number;
   onCollapseAll?: (() => void) | undefined;
@@ -188,6 +192,7 @@ export function CatalogueNavigation({
         <FilterGroup
           filter={filter}
           href={filterHref}
+          keyHints={keyHints}
           onView={onView}
           operable={operable}
         />

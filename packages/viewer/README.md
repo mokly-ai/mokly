@@ -277,8 +277,13 @@ Comparison and appearance state reach package components through props.
 The viewer owns the shell's key table and listener. The standalone shell
 listens on its document. An embedded viewer listens inside its root. The
 registered commands use the shell's catalogue, canvas and right panel
-controls. The canvas frame key list and host keys follow the
-[shell keys contract](../../docs/protocol/mokly-shell-keys.md).
+controls. `?` and the Keyboard shortcuts button open the
+[key sheet](../../docs/protocol/mokly-shell-key-sheet.md), whose Single-key
+shortcuts switch turns the single-character keys off. The standalone shell
+remembers the switch in the origin's storage, and an embedded viewer keeps it
+for its mount and never reads the storage. The controls with keys name them in
+key tooltips and `aria-keyshortcuts`. The canvas frame key list and host keys
+follow the [shell keys contract](../../docs/protocol/mokly-shell-keys.md).
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer

@@ -21,6 +21,7 @@ import {
 
 import type { ComparisonFramePlan } from "./comparison_rows.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { useScrollTogether } from "./use_scroll_together.js";
 import type { EntryStatus } from "./view_status.js";
 import type { WorkspaceComparison } from "./workspace_comparison.js";
@@ -96,6 +97,12 @@ export function compareFrames(
  * none, and their keys while `selected`, which Changes is while it is the
  * selected tab.
  */
+/** The commands of Scroll together and Refresh. */
+const SYNC_KEYS = {
+  refresh: "refresh",
+  scrollTogether: "scrollTogether",
+} as const;
+
 export function useCompareModes({
   compare,
   selected,
@@ -123,12 +130,14 @@ export function useCompareModes({
     controller.refresh();
     return true;
   });
+  const keyHints = useShellKeyHints(SYNC_KEYS);
   if (!offered.length) return undefined;
   return (
     <CompareModes
       comparable={offered.length === EVERY_MODE.length}
       frame={controller.comparedFrame}
       frames={compareFrames(compare.canvas.plans, compare.compared)}
+      keyHints={keyHints}
       loaded={loaded}
       mode={controller.mode}
       onFrame={controller.setComparedFrame}

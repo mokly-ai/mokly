@@ -7,23 +7,25 @@ that the `design/canvas/**` family composes.
 
 ## Parts
 
-The `keys` group holds the keyboard parts, which draw what the shell does not
-ship yet: the key sheet, the key hints and the control that opens the sheet.
-`keys/key-cap` draws one chord, a cap for each key, with the drawn `⌘`, `⌃`
-and `⇧` of an Apple platform or the words Ctrl and Shift of the other
-platforms; a single-character chord carries a mark that the key sheet dims
-while its switch is off. `keys/key-tooltip` draws a control's name and its
-key on the ink fill, above or below the control. `keys/key-sheet` draws the
-modal key sheet: its head with Keyboard shortcuts and Close, the Single-key
-shortcuts switch, a native switch on its own row, and every key by group in
-two columns, one on a narrow sheet. `keys/key_table.ts` holds its groups,
-which the key hints also read through `keys/key_hint.tsx`. `keys/keys-button`
-draws the Keyboard shortcuts button beside the zoom pill, and in the dock of a
-narrow window on a computer, which `panels/phone-dock` holds where its `keys`
-prop asks for it. The zoom pill's zoom level zooms to 100%, and the pill, the
-tabs and the button each name their key and draw their tooltip under a hover
-that their `hint` prop names. A group index holds at most five components, so
-the four keyboard parts take a group of their own.
+The `keys` group holds the keyboard parts, which render the package's parts:
+the key caps, the key tooltip, the key sheet and the control that opens the
+sheet. `keys/key-cap` renders `KeyCap` of `@mokly/ui`, a cap for each key,
+with the drawn `⌘`, `⌃` and `⇧` of an Apple platform or the words Ctrl and
+Shift of the other platforms; a single-character key carries the mark that
+the key sheet dims while its switch is off. `keys/key-tooltip` renders the
+package's key tooltip: a control's name and its key on the ink fill, above or
+below the control. `keys/key-sheet` renders the static form of `KeySheet`:
+its head with Keyboard shortcuts and Close, the Single-key shortcuts switch, a
+native switch on its own row, and every key by group in two columns, one on a
+narrow sheet. `keys/key_table.ts` holds its groups, and `keyName` turns each
+drawn chord into the package's key name, which the key hints also read
+through `keys/key_hint.tsx`. `keys/keys-button` renders the package's
+Keyboard shortcuts button beside the zoom pill, and in the dock of a narrow
+window on a computer, which `panels/phone-dock` holds where its `keys` prop
+asks for it. The zoom pill's zoom level zooms to 100%, and the pill, the tabs
+and the button each name their key and draw their tooltip under a hover that
+their `hint` prop names. A group index holds at most five components, so the
+four keyboard parts take a group of their own.
 
 The `canvas` group, the `panels` group, the inspector's Frames filter,
 box model, and Layers tree, and the row readers of the `chrome` group draw the

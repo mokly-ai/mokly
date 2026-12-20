@@ -1,6 +1,6 @@
 /* The switch of the Canvas parts, such as the Frames filter's Highlight
-   components and the key sheet's Single-key shortcuts: its name, then a drawn
-   track and knob under a transparent native switch. */
+   components: its name, then a drawn track and knob under a transparent
+   native switch. */
 .cv-switch {
   align-items: center;
   color: var(--cv-text-secondary);

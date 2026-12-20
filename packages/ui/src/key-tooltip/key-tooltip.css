@@ -1,0 +1,58 @@
+/* The key tooltip of a control: the control's name and its key caps on the
+   ink fill, whose caps take a tint of the fill. It lets the pointer through.
+   A floating tooltip stands in the top layer at the place that its control
+   gives it; an anchored one, as a static depiction draws it, stands centred
+   above or below the control that holds it. */
+.mbk-key-tip {
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 4px 4px 9px;
+  overflow: visible;
+  border: 0;
+  border-radius: 7px;
+  background: var(--cv-text);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--cv-text) 12%, transparent),
+    0 6px 16px -4px color-mix(in srgb, var(--cv-text) 24%, transparent);
+  color: var(--cv-surface);
+  font: 500 12px/1.2 var(--cv-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A tooltip without a key keeps the same edge on both sides. */
+.mbk-key-tip:not(:has(> .mbk-keycap)) {
+  padding: 5px 9px;
+}
+
+.mbk-key-tip .mbk-key {
+  background: color-mix(in srgb, var(--cv-surface) 16%, transparent);
+  box-shadow: none;
+  color: var(--cv-surface);
+}
+
+.mbk-key-tip[data-placement="floating"] {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  height: auto;
+}
+
+.mbk-key-tip[data-placement="anchored"] {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.mbk-key-tip[data-placement="anchored"][data-side="above"] {
+  bottom: calc(100% + 10px);
+}
+
+.mbk-key-tip[data-placement="anchored"][data-side="below"] {
+  top: calc(100% + 8px);
+}

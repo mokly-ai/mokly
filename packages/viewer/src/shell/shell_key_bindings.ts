@@ -4,11 +4,11 @@ import type { RefObject } from "react";
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
 
 import { useShellRoot, type ShellElements } from "./root_context.js";
+import type { ShellKeyActions } from "./shell_key_table.js";
 import {
   routeFrameKey,
   routeShellKeyDown,
   type FrameCanvasKey,
-  type ShellKeyActions,
 } from "./shell_keys.js";
 import { useLatestShellStore, type ShellStore } from "./store_context.js";
 
@@ -74,10 +74,16 @@ export function useShellKeyDown(
     (event: KeyboardEvent) => {
       const current = latest.current;
       if (!current.interactive) return;
-      routeShellKeyDown(event, {
-        ...elements?.keyActions,
-        escape: () => escapeShell(elements, event.target, current),
-      });
+      // The open key sheet takes every key.
+      if (elements?.keyState.sheetOpen) return;
+      routeShellKeyDown(
+        event,
+        {
+          ...elements?.keyActions,
+          escape: () => escapeShell(elements, event.target, current),
+        },
+        elements?.keyState.singleKeys,
+      );
     },
     [elements, latest],
   );
@@ -99,13 +105,18 @@ export function routeCanvasFrameKey(
   handle: CanvasStageHandle | null | undefined,
 ): void {
   const actions = elements?.keyActions;
-  routeFrameKey(key, {
-    ...actions,
-    escape: () => escapeShell(elements, target),
-    zoom: (command) => {
-      if (!handle) return false;
-      handle.run(command);
-      return true;
+  if (elements?.keyState.sheetOpen) return;
+  routeFrameKey(
+    key,
+    {
+      ...actions,
+      escape: () => escapeShell(elements, target),
+      zoom: (command) => {
+        if (!handle) return false;
+        handle.run(command);
+        return true;
+      },
     },
-  });
+    elements?.keyState.singleKeys,
+  );
 }

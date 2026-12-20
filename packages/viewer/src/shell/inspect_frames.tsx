@@ -28,6 +28,7 @@ import {
 } from "./identifier_context.js";
 import { useShownCanvas } from "./root_context.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { VIEW_CHANGED_TEXT, type ChangedView } from "./view_marks.js";
 
 /** A size as a toggle's note, such as `390 × 844`. */
@@ -49,6 +50,13 @@ export interface FramesSectionModel {
 }
 
 /** The toggles of a screen's or a variant set's filter, with their marks. */
+/** The commands of the Frames filter's controls that name their keys. */
+const FRAMES_KEYS = {
+  desktop: "desktopFrames",
+  highlight: "highlight",
+  mobile: "mobileFrames",
+} as const;
+
 function useToggles(model: FramesSectionModel): FramesToggle[] {
   const identifier = useShellIdentifierScope();
   const toggle = (
@@ -145,6 +153,7 @@ export function InspectFrames({
   const descriptionId = useShellIdentifier(HIGHLIGHT_DESCRIPTION_ID);
   const toggles = useToggles(model);
   const section = useFramesKeyActions(toggles, onToggle);
+  const keyHints = useShellKeyHints(FRAMES_KEYS);
   useShellKeyAction("highlight", () => {
     if (
       !section ||
@@ -162,6 +171,7 @@ export function InspectFrames({
         descriptionId={descriptionId}
         highlight={highlight.state}
         highlightRef={highlight.ref}
+        keyHints={keyHints}
         onHighlight={highlight.onHighlight}
         onToggle={onToggle}
         toggles={toggles}
@@ -199,11 +209,13 @@ export function UseCaseFrames({
     if (checked) onChoose(name);
   };
   useFramesKeyActions(toggles, onToggle, true);
+  const keyHints = useShellKeyHints(FRAMES_KEYS);
   return (
     <InspectSection count={count} label="Frames" name="frames">
       <FramesFilter
         descriptionId={descriptionId}
         highlight={highlight}
+        keyHints={keyHints}
         onToggle={onToggle}
         single
         toggles={toggles}

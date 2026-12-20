@@ -1,6 +1,6 @@
 # @mokly/ui
 
-Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes. The key sheet, the key tooltip, the Keyboard shortcuts button and the zoom level button of the zoom pill are not built yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 7.
+Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes.
 
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
@@ -601,10 +601,24 @@ without a section, so without the pill, and holds a state, such as an
 `EmptyState`, in a card in the middle of the stage. `CanvasPreviousVersion`
 is the host of a removed entry's previous version, which carries
 `data-mokly-preview` and announces each state. `CanvasZoomPill` draws the
-pill, a group named Zoom, from the zoom and three callbacks. The package will
-also hold the key sheet, the key tooltip, and the Keyboard shortcuts button
-of the [key sheet contract](../../docs/protocol/mokly-shell-key-sheet.md),
-and
+pill, a group named Zoom, from the zoom and its callbacks. Its zoom level is
+a button named `Zoom to 100%` that names the current zoom, and a click zooms
+to 100%. `KeysButton` draws the Keyboard shortcuts button of the
+[key sheet contract](../../docs/protocol/mokly-shell-key-sheet.md): beside
+the zoom pill in the pill's surface, and at the end of the dock on a device
+whose primary pointer is fine. `KeySheet` draws the key sheet, a modal
+dialog that lists the host's groups of keys and then its extra groups, such
+as a host's own keys, with the Single-key shortcuts switch. With `onClose` it
+opens as a modal dialog and returns focus when it closes; without it, it is
+the static depiction, whose native switch still dims the single-character
+keys. `KeyCap` draws one key name as caps, with the drawn ⌘ ⌃ ⇧ glyphs on
+Apple's platforms and the words Ctrl and Shift elsewhere, and
+`ariaKeyShortcuts` gives the names in the form of `aria-keyshortcuts`.
+`useKeyTooltip` gives a control its key tooltip, which shows the control's
+name and its first key in the top layer on mouse hover and on keyboard
+focus, and its `aria-keyshortcuts`. A part with keys takes them as
+`KeyHints`, a prop that maps each of its controls to its key names, so no
+part reads a context. And
 `CanvasIcon` the canvas glyphs on the
 Canvas design's 16-unit grid. The canvas parts mix their rings, fills, and
 shadows from the Canvas roles through `light-dark()`, so they follow the
@@ -983,7 +997,8 @@ override the desktop layout rules.
   — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
-  change marks, and the Highlight components switch
+  change marks and key tooltips, and the Highlight components switch of
+  `highlight-switch.tsx`
 - [`src/inspect-selection/inspect-selection.tsx`](./src/inspect-selection/inspect-selection.tsx)
   — `InspectSelection`: the Selection section for nothing, an instance, an
   element, or a frame, with the element's parts of `inspect-element.tsx`, the
@@ -1077,8 +1092,9 @@ override the desktop layout rules.
   one version with the line of an added or a removed entry
 - [`src/compare-modes/compare-modes.tsx`](./src/compare-modes/compare-modes.tsx)
   — `CompareModes`, `CompareMode`, `COMPARE_MODES`, and `CompareFrame`: the
-  tiles of `mode-tile.tsx`, the frame chips of `frame-chips.tsx`, Scroll
-  together, and Refresh, with the private glyphs of `compare-icons.tsx`
+  tiles of `mode-tile.tsx`, whose digits dim while single-key shortcuts are
+  off, the frame chips of `frame-chips.tsx`, Scroll together and Refresh of
+  `compare-sync.tsx`, with the private glyphs of `compare-icons.tsx`
 - [`src/text-button/text-button.tsx`](./src/text-button/text-button.tsx) —
   `TextButton`, the text button of the right panel's sections
 - [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)
@@ -1137,12 +1153,25 @@ override the desktop layout rules.
   — `CanvasPreviousVersion`: the host of a removed entry's previous version on
   the canvas
 - [`src/canvas-zoom-pill/canvas-zoom-pill.tsx`](./src/canvas-zoom-pill/canvas-zoom-pill.tsx)
-  — `CanvasZoomPill`: Zoom out, the zoom, Zoom in, and Fit, as buttons or as
-  the pictures of a static depiction
+  — `CanvasZoomPill`: Zoom out, the zoom level that zooms to 100%, Zoom in,
+  and Fit, as buttons with their key tooltips or as the pictures of a static
+  depiction
+- [`src/keys-button/keys-button.tsx`](./src/keys-button/keys-button.tsx) —
+  `KeysButton`: the Keyboard shortcuts button beside the zoom pill or at the
+  end of the dock, as a button, a link or a picture
+- [`src/key-sheet/key-sheet.tsx`](./src/key-sheet/key-sheet.tsx) —
+  `KeySheet`: the key sheet, modal or static, with its head, its switch and
+  the groups and columns of `key-sheet-groups.tsx`
+- [`src/key-cap/key-cap.tsx`](./src/key-cap/key-cap.tsx) — `KeyCap`,
+  `isSingleCharacterKey` and `ariaKeyShortcuts`: the caps of a key name, and
+  the key name's kind and attribute form
+- [`src/key-tooltip/key-tooltip.tsx`](./src/key-tooltip/key-tooltip.tsx) —
+  `useKeyTooltip`, `KeyTooltip` and `KeyHints`: the key tooltip of a
+  control, placed in the top layer, and the keys that a part takes
 - [`src/canvas-dock/canvas-dock.tsx`](./src/canvas-dock/canvas-dock.tsx) —
   `CanvasDock`: the compact layout's group of Catalogue, the current tab, a
-  host's tab included, and Fit, as buttons or as the pictures of a static
-  depiction
+  host's tab included, Fit and the Keyboard shortcuts button, as buttons or
+  as the pictures of a static depiction
 - [`src/entry-bar/entry-bar.tsx`](./src/entry-bar/entry-bar.tsx) —
   `EntryBar`: the compact layout's entry name, status, and frame picker
 - [`src/floating-panel/floating-panel.tsx`](./src/floating-panel/floating-panel.tsx)
@@ -1152,9 +1181,9 @@ override the desktop layout rules.
   separator of `panel-resize.tsx`, which the catalogue's separator also
   draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
-  the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
-  frame picker, the external link, an element and the entry that a
-  selection names, and the slot of a Layers row
+  the glyphs of the frames' kinds, the zoom pill, the keyboard, the dock,
+  the sheet, the frame picker, the external link, an element and the entry
+  that a selection names, and the slot of a Layers row
 - [`src/preview-frame/preview-frame.tsx`](./src/preview-frame/preview-frame.tsx)
   — `FrameUnavailable`, `FrameFailure`, and `PreviewIframe`: the lines of an
   unavailable or a failed preview, and the `<iframe>` element

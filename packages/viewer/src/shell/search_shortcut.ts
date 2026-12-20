@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+import type { KeyPlatform } from "@mokly/ui/key-cap";
 import type { SearchShortcut } from "@mokly/ui/top-bar";
 
 /** A user agent of Apple's platforms, an iPad's desktop agent included. */
@@ -25,4 +26,12 @@ export function useSearchShortcut(): SearchShortcut {
       ),
     () => "command",
   );
+}
+
+/**
+ * The platform whose modifiers the key caps draw: Apple's, whose search key
+ * is ⌘K, or the other platforms'.
+ */
+export function useKeyPlatform(): KeyPlatform {
+  return useSearchShortcut() === "command" ? "apple" : "other";
 }

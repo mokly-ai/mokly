@@ -164,3 +164,37 @@ test("Scroll together and Refresh report through their callbacks and keep the co
   fireEvent.click(refresh);
   assert.deepEqual(calls, [["together", false], ["refresh"]]);
 });
+
+test("while single-key shortcuts are off the tiles dim their digits, and Scroll together and Refresh name their keys", () => {
+  const keys = { refresh: ["r"], scrollTogether: ["s"] };
+  const { rerender } = render(
+    <CompareModes
+      {...props("overlay")}
+      keyHints={{ keys, platform: "apple", singleKeys: true }}
+    />,
+  );
+  const dimmed = () =>
+    [...document.querySelectorAll(".mbk-compare-key")].map((key) =>
+      key.hasAttribute("data-key-off"),
+    );
+  assert.deepEqual(dimmed(), [false, false, false, false, false]);
+  assert.equal(
+    screen
+      .getByRole("switch", { name: "Scroll together" })
+      .getAttribute("aria-keyshortcuts"),
+    "s",
+  );
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Refresh comparison" })
+      .getAttribute("aria-keyshortcuts"),
+    "r",
+  );
+  rerender(
+    <CompareModes
+      {...props("overlay")}
+      keyHints={{ keys, platform: "apple", singleKeys: false }}
+    />,
+  );
+  assert.deepEqual(dimmed(), [true, true, true, true, true]);
+});

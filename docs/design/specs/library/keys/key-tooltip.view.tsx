@@ -1,11 +1,14 @@
-import { keyCap } from "./key-cap.js";
+import { KeyTooltip } from "../../../../../packages/ui/src/key-tooltip/key-tooltip.js";
+
 import type { KeyTooltipProps } from "./key-tooltip.js";
+import { keyName } from "./key_table.js";
 
 /**
- * The tooltip of a control that has a key, as the pointer's hover or the
- * keyboard's focus shows it: the control's name and its key, on the ink
- * fill, above or below the control. The control names its key itself, in
- * `aria-keyshortcuts`, so assistive technology skips the tooltip.
+ * The shipped tooltip of a control that has a key, as the pointer's hover or
+ * the keyboard's focus shows it: the control's name and its key, on the ink
+ * fill, centred above or below the control that holds it. The control names
+ * its key itself, in `aria-keyshortcuts`, so assistive technology skips the
+ * tooltip.
  */
 export function KeyTooltipView({
   keys,
@@ -14,9 +17,11 @@ export function KeyTooltipView({
   side,
 }: KeyTooltipProps) {
   return (
-    <span aria-hidden="true" className="cv-tip" data-side={side}>
-      {label}
-      <keyCap.Component keys={keys} platform={platform} />
-    </span>
+    <KeyTooltip
+      keyName={keyName(keys)}
+      label={label}
+      platform={platform}
+      side={side}
+    />
   );
 }

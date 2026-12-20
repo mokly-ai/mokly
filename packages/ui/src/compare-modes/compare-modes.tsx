@@ -4,10 +4,13 @@
  * in Side by side, the chips of the frames that it can compare; and in every
  * mode other than Current, the Scroll together switch and, once a comparison
  * loaded, Refresh. The host holds the mode, the compared frame, and the
- * switch, and binds the keys.
+ * switch, and binds the keys. While single-key shortcuts are off, the tiles
+ * dim their keys.
  */
 
-import { RefreshGlyph } from "./compare-icons.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
+
+import { CompareSync, type CompareSyncControl } from "./compare-sync.js";
 import { FrameChips } from "./frame-chips.js";
 import { ModeTile } from "./mode-tile.js";
 
@@ -37,45 +40,9 @@ export interface CompareFrame {
   kind: "desktop" | "mobile" | "component";
 }
 
-/** Refresh, or its picture in a static depiction. */
-function Refresh({
-  interactive,
-  onRefresh,
-}: {
-  interactive: boolean;
-  onRefresh: (() => void) | undefined;
-}) {
-  if (!interactive)
-    return (
-      <span
-        aria-label="Refresh comparison"
-        className="mbk-compare-refresh mbk-reset"
-        data-diff-refresh=""
-        role="img"
-        title="Refresh comparison"
-      >
-        <RefreshGlyph />
-      </span>
-    );
-  return (
-    <button
-      aria-label="Refresh comparison"
-      className="mbk-compare-refresh mbk-reset"
-      data-diff-refresh=""
-      onClick={onRefresh}
-      title="Refresh comparison"
-      type="button"
-    >
-      <RefreshGlyph />
-    </button>
-  );
-}
-
 /**
  * The key of each mode is its place in `COMPARE_MODES`, so Current keeps key 1
- * when it is the only tile. The switch is a native checkbox with switch
- * semantics laid over a drawn track, so its label is its hit area and its
- * name. It stays native in every form, because it acts in place.
+ * when it is the only tile.
  */
 export function CompareModes({
   comparable,
@@ -83,6 +50,7 @@ export function CompareModes({
   frameHref,
   frames = [],
   interactive = true,
+  keyHints,
   loaded,
   mode,
   modeHref,
@@ -101,6 +69,11 @@ export function CompareModes({
   modeHref?: ((mode: CompareMode) => string | undefined) | undefined;
   /** Default true. `false` draws a mode without an address as inert text and Refresh as a picture. */
   interactive?: boolean | undefined;
+  /**
+   * The keys of Scroll together and Refresh, which their tooltips name, and
+   * whether single-key shortcuts are on; off dims the tiles' keys.
+   */
+  keyHints?: KeyHints<CompareSyncControl> | undefined;
   /** The frames that Side by side can compare, one chip each. */
   frames?: readonly CompareFrame[] | undefined;
   /** The key of the compared frame. */
@@ -128,6 +101,7 @@ export function CompareModes({
               href={modeHref?.(value)}
               interactive={interactive}
               key={value}
+              keyOff={keyHints?.singleKeys === false}
               mode={value}
               name={name}
               onMode={onMode}
@@ -147,28 +121,14 @@ export function CompareModes({
         />
       ) : null}
       {mode === "current" ? null : (
-        <div className="mbk-compare-sync mbk-reset">
-          <label className="mbk-compare-switch mbk-reset">
-            <span className="mbk-compare-switch-name mbk-reset">
-              Scroll together
-            </span>
-            <input
-              checked={together}
-              className="mbk-reset"
-              data-diff-scroll-together=""
-              onChange={(event) => onTogether?.(event.currentTarget.checked)}
-              role="switch"
-              type="checkbox"
-            />
-            <span
-              aria-hidden="true"
-              className="mbk-compare-switch-track mbk-reset"
-            />
-          </label>
-          {loaded ? (
-            <Refresh interactive={interactive} onRefresh={onRefresh} />
-          ) : null}
-        </div>
+        <CompareSync
+          interactive={interactive}
+          keyHints={keyHints}
+          loaded={loaded}
+          onRefresh={onRefresh}
+          onTogether={onTogether}
+          together={together}
+        />
       )}
     </div>
   );

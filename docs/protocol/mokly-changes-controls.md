@@ -1,6 +1,6 @@
 # Changes Screen Controls
 
-Status: When a changed component affects only a component's Mobile view, that component's detail stays comparison-eligible, and the Affected link to that view still carries comparison intent. The shown-view rule item (`plans/follow-ups/shown-view-rule-has-two-copies.md`) limits both to the views that the frames show. The keys `n`, Shift+N, `s` and `r`, and the off switch of the compare mode keys, are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestones 5 and 7.
+Status: When a changed component affects only a component's Mobile view, that component's detail stays comparison-eligible, and the Affected link to that view still carries comparison intent. The shown-view rule item (`plans/follow-ups/shown-view-rule-has-two-copies.md`) limits both to the views that the frames show.
 
 Continuation of [Changes serving](./mokly-changes-serving.md).
 

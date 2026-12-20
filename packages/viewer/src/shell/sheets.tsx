@@ -4,7 +4,8 @@
  * and hides while one is open; a sheet's close control then returns focus to
  * the dock's control that opens it. `@mokly/ui/floating-panel` draws each
  * sheet and `@mokly/ui/canvas-dock` the dock, which names the tab that the
- * right panel shows, a host tab by its glyph and its label.
+ * right panel shows, a host tab by its glyph and its label. The key sheet
+ * shows over the shell while it is open.
  */
 
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -22,6 +23,11 @@ import {
 import { useNavigationWidth } from "./nav_resize.js";
 import { usePanelWidth } from "./panel_resize.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
+import {
+  ShellKeySheet,
+  useOpenKeySheet,
+  useShellKeyHints,
+} from "./shell_key_sheet.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import type { ShellSheet } from "./store_state.js";
 
@@ -37,7 +43,12 @@ export function useCanvasLayoutParts() {
   return {
     catalogueRef: elements?.cataloguePanel,
     catalogueSheet: useSheet("catalogue"),
-    dock: <ShellDock />,
+    dock: (
+      <>
+        <ShellDock />
+        <ShellKeySheet />
+      </>
+    ),
     drawerOpen: store.state.sheet === "catalogue",
     navigationWidth: useNavigationWidth(),
     panelWidth: usePanelWidth(),
@@ -99,9 +110,13 @@ export function usePanelSheet(tab: PanelStripTab): FloatingPanelSheet {
   return sheet;
 }
 
+/** The command of the dock's Keyboard shortcuts button. */
+const DOCK_KEYS = { keys: "keySheet" } as const;
+
 /**
  * The dock: Catalogue, the tab that the right panel shows while an entry is
- * selected, and Fit while the canvas holds a section, also during a compare.
+ * selected, and Fit and the Keyboard shortcuts button while the canvas holds
+ * a section, also during a compare.
  * It hides while a sheet is open. A host tab names itself by its glyph and
  * its label while the host gives it, and Browse shows in its place
  * otherwise.
@@ -123,18 +138,22 @@ function ShellDock() {
   );
   const tab =
     shown === undefined || isShellTab(shown) ? shown : (hostTab ?? "browse");
+  const keyHints = useShellKeyHints(DOCK_KEYS);
+  const openKeys = useOpenKeySheet();
   return useMemo(
     () =>
       hidden ? null : (
         <CanvasDock
           catalogueRef={elements?.dock.ref("catalogue")}
+          keyHints={keyHints}
           onCatalogue={() => latest.current.setSheet("catalogue")}
           onFit={canvas ? () => canvas.fit() : undefined}
+          onKeys={canvas ? openKeys : undefined}
           onTab={() => latest.current.setSheet("panel")}
           tab={tab}
           tabRef={elements?.dock.ref("tab")}
         />
       ),
-    [canvas, elements, hidden, latest, tab],
+    [canvas, elements, hidden, keyHints, latest, openKeys, tab],
   );
 }

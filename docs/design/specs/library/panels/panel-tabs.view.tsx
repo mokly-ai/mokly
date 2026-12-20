@@ -1,8 +1,9 @@
 import { mockLink } from "@mokly/mokly";
 
+import { ariaKeyShortcuts } from "../../../../../packages/ui/src/key-cap/key-cap.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import { KeyHint } from "../keys/key_hint.js";
-import { ariaShortcut } from "../keys/key_table.js";
+import { keyName } from "../keys/key_table.js";
 
 import type { PanelTabsProps } from "./panel-tabs.js";
 
@@ -60,7 +61,9 @@ export function PanelTabsView({ hint, selected, step, tabs }: PanelTabsProps) {
               current(tab.destination) ?? (chosen ? "true" : undefined)
             }
             aria-keyshortcuts={
-              tab.keys === undefined ? undefined : ariaShortcut(tab.keys)
+              tab.keys === undefined
+                ? undefined
+                : ariaKeyShortcuts([keyName(tab.keys)], "apple")
             }
             className="cv-ptab"
             data-selected={chosen ? "" : undefined}

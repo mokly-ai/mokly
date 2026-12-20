@@ -49,8 +49,8 @@ the compact form clear, because every frame is active there, and every frame
 clear while the Frames filter hides the active frame, which the stage marks
 on its slot. It also imports `design-canvas-presence.css`, which places
 people's pointers and anchors their avatars to catalogue rows, and
-`design-canvas-switch.css`, the switch that the Frames filter and the key
-sheet share. The library route links `design-canvas.css` too, so a sample
+`design-canvas-switch.css`, the switch of the Frames filter. The key sheet
+draws the package's own switch. The library route links `design-canvas.css` too, so a sample
 draws the same switch.
 
 `design-canvas-inspect.css` styles the right panel's sections.

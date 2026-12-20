@@ -1,6 +1,6 @@
 # Shell Keys
 
-Status: Partly implemented. The key table, the key matching, the text-field rule and the keys of the shell act. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the rest: the frame key list in its Milestone 4, the off switch in Milestone 7, and the host keys in Milestone 8.
+Status: Partly implemented. The key table, the key matching, the text-field rule, the off switch and the keys of the shell act. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the rest: the frame key list in its Milestone 4 and the host keys in Milestone 8.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the keys of the Browse shell: the key table, where the keys act, how a

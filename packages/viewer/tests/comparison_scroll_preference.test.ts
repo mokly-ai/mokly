@@ -7,8 +7,8 @@ import {
   parseScrollTogether,
   SCROLL_TOGETHER_STORAGE_KEY,
   storedScrollTogether,
-  type PreferenceStorage,
 } from "../src/shell/comparison_scroll_preference.js";
+import type { PreferenceStorage } from "../src/shell/switch_preference.js";
 
 /** An origin store that records every access and can refuse them. */
 function store(initial?: string) {

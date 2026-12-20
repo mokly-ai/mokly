@@ -3,6 +3,7 @@
  * name them: one record for each command, in its group, with its label and
  * its chords. A chord lists its modifiers, then its key: `mod` is ⌘ on Apple
  * platforms and Ctrl elsewhere, `ctrl` the Control key, and `shift` Shift.
+ * `keyName` gives a chord as the key name that the `@mokly/ui` parts draw.
  */
 
 /** One chord, such as `["mod", "K"]` or `["shift", "N"]`. */
@@ -25,35 +26,29 @@ export interface KeyGroup {
   readonly rows: readonly KeyRow[];
 }
 
-/** Keys that type no character, so the off switch leaves them on. */
-const NAMED_KEYS = new Set(["Esc", "Enter", "F6", "Space"]);
-
-/**
- * Whether a chord is a single-character key, which the off switch turns off:
- * a chord without ⌘ or Ctrl whose key types a character. Shift does not
- * change it, so Shift+N is one, and Shift+F6 is none.
- */
-export function isSingleKey(chord: KeyChord): boolean {
-  if (chord.includes("mod") || chord.includes("ctrl")) return false;
-  return !NAMED_KEYS.has(chord.at(-1) ?? "");
-}
-
-/** The names of the modifiers in `aria-keyshortcuts`. */
-const ARIA_MODIFIERS: Readonly<Record<string, string>> = {
-  mod: "Meta",
-  ctrl: "Control",
+/** The modifier of a key name for each modifier of a chord. */
+const MODIFIER_NAMES: Readonly<Record<string, string>> = {
+  mod: "Mod",
+  ctrl: "Ctrl",
   shift: "Shift",
 };
 
+/** The key of a key name for each named key that a chord shows as a word. */
+const KEY_NAMES: Readonly<Record<string, string>> = { Esc: "Escape", "−": "-" };
+
 /**
- * A chord as `aria-keyshortcuts` names it, such as `b` or `Shift+N`: a
- * letter without a modifier in lower case, as its key value is.
+ * A chord as the key name of the shell keys, which the `@mokly/ui` key parts
+ * draw: `["shift", "N"]` is `Shift+n`, `["mod", "K"]` is `Mod+k`.
  */
-export function ariaShortcut(chord: KeyChord): string {
-  const [key] = chord;
-  if (chord.length === 1 && key !== undefined && /^[A-Z]$/.test(key))
-    return key.toLowerCase();
-  return chord.map((part) => ARIA_MODIFIERS[part] ?? part).join("+");
+export function keyName(chord: KeyChord): string {
+  return chord
+    .map((part) => {
+      const modifier = MODIFIER_NAMES[part];
+      if (modifier !== undefined) return modifier;
+      if (/^[A-Z]$/u.test(part)) return part.toLowerCase();
+      return KEY_NAMES[part] ?? part;
+    })
+    .join("+");
 }
 
 const GENERAL: KeyGroup = {

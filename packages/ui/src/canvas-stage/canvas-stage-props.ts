@@ -4,6 +4,8 @@ import type {
   CanvasSection,
   CanvasSectionFrame,
 } from "../canvas-section/canvas-section.js";
+import type { ZoomPillControl } from "../canvas-zoom-pill/canvas-zoom-pill.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type {
   CanvasFitFilter,
@@ -42,6 +44,16 @@ export interface CanvasStageProps<Frame extends CanvasSectionFrame> {
    * keeps that view when its tracks are the same; otherwise it fits.
    */
   keptView?: (() => CanvasKeptView | undefined) | undefined;
+  /**
+   * The keys of the zoom pill's buttons and of the Keyboard shortcuts
+   * button, which their tooltips name.
+   */
+  keyHints?: KeyHints<ZoomPillControl | "keys"> | undefined;
+  /**
+   * Receives each press of the Keyboard shortcuts button, which stands at
+   * the right of the zoom pill. Without it, the canvas shows no button.
+   */
+  onKeys?: (() => void) | undefined;
   /**
    * Hears of each click on the empty canvas, around the frames and away
    * from every control, that no drag made, such as to clear a selection.

@@ -1,7 +1,5 @@
 # Shell Top Bar Design
 
-Status: The off switch of `/` is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 7.
-
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the top bar of the shell: its columns and host slots, the Mokly mark, the
 end control, and the search field with its keys. The

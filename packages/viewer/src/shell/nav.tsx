@@ -20,9 +20,13 @@ import { useNavigationScroll } from "./nav_scroll.js";
 import { useCatalogueReaders } from "./remote_presence.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 
 /** The served catalogue navigation column. */
+/** The command of the All and Changes filter. */
+const FILTER_KEYS = { filter: "filter" } as const;
+
 export function CatalogueNav({ context }: { context: ShellContext }) {
   const store = useShellStore();
   const latest = useLatestShellStore(store);
@@ -99,6 +103,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     actions.onView(filter.view === "all" ? "changes" : "all");
     return true;
   });
+  const keyHints = useShellKeyHints(FILTER_KEYS);
   return useMemo(() => {
     return (
       <CatalogueNavigation
@@ -114,6 +119,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
         filter={filter}
         id={navigationId}
         interactive={interactive}
+        keyHints={keyHints}
         sections={rows}
         status={navStatus(context, navSelection, rows)}
       />
@@ -124,6 +130,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     context,
     filter,
     interactive,
+    keyHints,
     navSelection,
     navigationId,
     resize,

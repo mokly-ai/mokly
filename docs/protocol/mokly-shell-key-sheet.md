@@ -1,6 +1,6 @@
 # Shell Key Sheet
 
-Status: Not implemented yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the key sheet, its button, its switch and the key hints in its Milestone 7, and the Project group in Milestone 8. Today only the search field and the compare mode tiles show their keys.
+Status: Partly implemented. The key sheet, its button, its switch and the key hints act. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the Project group and the key hints of host tabs in its Milestone 8.
 
 This continues the [shell keys](./mokly-shell-keys.md). It fixes the key
 sheet, which lists the keys of the shell, the Keyboard shortcuts button that

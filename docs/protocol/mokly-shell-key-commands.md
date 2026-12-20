@@ -1,6 +1,6 @@
 # Shell Key Commands
 
-Status: Partly implemented. Every command of this page acts, except the key sheet, which the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds in its Milestone 7.
+Status: Partly implemented. Every command of this page acts, except the host keys, which the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds in its Milestone 8.
 
 This continues the [shell keys](./mokly-shell-keys.md). It gives the rule of
 each command of the [key table](./mokly-shell-keys.md#key-table). Each rule

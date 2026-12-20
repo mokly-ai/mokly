@@ -2,7 +2,8 @@
  * The canvas of the routed entry. This container gives
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys (the zoom keys, Zoom to selection and Space's
- * hand), registers the canvas for the dock's Fit while it
+ * hand), gives the zoom pill its key hints and the Keyboard shortcuts button
+ * beside it, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
  * after each pan and zoom, which fire no scroll or resize event. The zoom
  * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
@@ -55,12 +56,22 @@ import {
 } from "./frame_registry.js";
 import { RemoteCursorLayer } from "./remote_cursor_layer.js";
 import { useShownCanvas } from "./root_context.js";
+import { useOpenKeySheet, useShellKeyHints } from "./shell_key_sheet.js";
 import { StageCursorFeed } from "./stage_cursor_feed.js";
 import { useStageFrameGeometry } from "./stage_frame_geometry.js";
 import { StagePresenceContext } from "./stage_presence.js";
 import { useStatusEnd } from "./status_end.js";
 import { useShellStore } from "./store_context.js";
 import { useStagePresence } from "./use_stage_presence.js";
+
+/** The commands of the zoom pill's buttons and the Keyboard shortcuts button. */
+const ZOOM_KEYS = {
+  actualSize: "actual-size",
+  fit: "fit",
+  keys: "keySheet",
+  zoomIn: "zoom-in",
+  zoomOut: "zoom-out",
+} as const;
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
@@ -208,6 +219,8 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const statusEnd = useStatusEnd();
+  const keyHints = useShellKeyHints(ZOOM_KEYS);
+  const openKeys = useOpenKeySheet();
   const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
@@ -223,7 +236,9 @@ export function CanvasEntryStage({
             fitFilter={fitFilter}
             fitKey={fitKey}
             keptView={keptView}
+            keyHints={keyHints}
             onEmptyClick={emptyClick}
+            onKeys={openKeys}
             onViewChange={viewChange}
             onViewCommit={reportView}
             overlay={

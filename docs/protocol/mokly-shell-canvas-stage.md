@@ -11,7 +11,7 @@ the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load
 closes that window. A two-finger touch pinch
 over a frame on Android and on touch-screen Windows still zooms the page, until
 the touch pinch item (`plans/follow-ups/canvas-touch-pinch-over-frames.md`)
-forwards it. The zoom level button and the Keyboard shortcuts button beside the pill are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 7.
+forwards it.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected

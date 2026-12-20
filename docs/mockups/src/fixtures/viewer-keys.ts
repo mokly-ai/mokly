@@ -1,129 +1,109 @@
 /**
- * The key sheet of the cloud viewer: the keys of the embedded Browse shell,
- * which has no Appearance key because the cloud sets the theme, and then
- * the cloud's own host keys in their own group. A chord lists its modifiers,
- * then its key: `mod` is ⌘, `ctrl` the Control key and `shift` Shift, as an
- * Apple platform draws them.
+ * The key sheet of the cloud viewer, as the groups of `@mokly/ui/key-sheet`:
+ * the keys of the embedded Browse shell, which has no Appearance key because
+ * the cloud sets the theme, and then the cloud's own host keys in their own
+ * group. Each key is a key name of the package: `Mod+`, `Ctrl+` and `Shift+`,
+ * then one key, such as `Mod+k` or `Shift+n`.
  */
 
-/** One chord, such as `["mod", "K"]` or `["shift", "N"]`. */
-export type ViewerKeyChord = readonly string[];
+import type { KeySheetGroup } from "@mokly/ui/key-sheet";
 
-/** One command of the sheet: its label and the chords that run it. */
-export interface ViewerKeyRow {
-  readonly id: string;
-  readonly label: string;
-  readonly chords: readonly ViewerKeyChord[];
-}
-
-/** One group of the sheet, with its heading. */
-export interface ViewerKeyGroup {
-  readonly id: string;
-  readonly title: string;
-  readonly rows: readonly ViewerKeyRow[];
-}
-
-const general: ViewerKeyGroup = {
+const general: KeySheetGroup = {
   id: "general",
   title: "General",
   rows: [
-    { id: "search", label: "Search", chords: [["mod", "K"], ["/"]] },
+    { id: "search", label: "Search", keys: ["Mod+k", "/"] },
     {
       id: "keys",
       label: "Keyboard shortcuts",
-      chords: [["?"], ["ctrl", "shift", "?"]],
+      keys: ["?", "Ctrl+Shift+?"],
     },
-    { id: "next-pane", label: "Next pane", chords: [["F6"]] },
-    { id: "previous-pane", label: "Previous pane", chords: [["shift", "F6"]] },
+    { id: "next-pane", label: "Next pane", keys: ["F6"] },
+    { id: "previous-pane", label: "Previous pane", keys: ["Shift+F6"] },
   ],
 };
 
-const canvas: ViewerKeyGroup = {
+const canvas: KeySheetGroup = {
   id: "canvas",
   title: "Canvas",
   rows: [
-    { id: "zoom-in", label: "Zoom in", chords: [["+"]] },
-    { id: "zoom-out", label: "Zoom out", chords: [["−"]] },
-    { id: "actual-size", label: "Zoom to 100%", chords: [["shift", "0"]] },
-    { id: "fit", label: "Fit", chords: [["shift", "1"]] },
-    {
-      id: "zoom-selection",
-      label: "Zoom to selection",
-      chords: [["shift", "2"]],
-    },
-    { id: "pan", label: "Hold and drag to pan", chords: [["Space"]] },
-    { id: "parent", label: "Select parent or deselect", chords: [["Esc"]] },
-    { id: "child", label: "Select first child", chords: [["Enter"]] },
+    { id: "zoom-in", label: "Zoom in", keys: ["+"] },
+    { id: "zoom-out", label: "Zoom out", keys: ["-"] },
+    { id: "actual-size", label: "Zoom to 100%", keys: ["Shift+0"] },
+    { id: "fit", label: "Fit", keys: ["Shift+1"] },
+    { id: "zoom-selection", label: "Zoom to selection", keys: ["Shift+2"] },
+    { id: "pan", label: "Hold and drag to pan", keys: ["Space"] },
+    { id: "parent", label: "Select parent or deselect", keys: ["Escape"] },
+    { id: "child", label: "Select first child", keys: ["Enter"] },
   ],
 };
 
-const frames: ViewerKeyGroup = {
+const frames: KeySheetGroup = {
   id: "frames",
   title: "Frames",
   rows: [
-    { id: "mobile", label: "Mobile frames", chords: [["M"]] },
-    { id: "desktop", label: "Desktop frames", chords: [["D"]] },
-    { id: "schemes", label: "Light and dark", chords: [["L"]] },
-    { id: "highlight", label: "Highlight components", chords: [["H"]] },
+    { id: "mobile", label: "Mobile frames", keys: ["m"] },
+    { id: "desktop", label: "Desktop frames", keys: ["d"] },
+    { id: "schemes", label: "Light and dark", keys: ["l"] },
+    { id: "highlight", label: "Highlight components", keys: ["h"] },
   ],
 };
 
-const panel: ViewerKeyGroup = {
+const panel: KeySheetGroup = {
   id: "panel",
   title: "Panel",
   rows: [
-    { id: "browse", label: "Browse", chords: [["B"]] },
-    { id: "inspect", label: "Inspect", chords: [["I"]] },
-    { id: "changes", label: "Changes", chords: [["C"]] },
+    { id: "browse", label: "Browse", keys: ["b"] },
+    { id: "inspect", label: "Inspect", keys: ["i"] },
+    { id: "changes", label: "Changes", keys: ["c"] },
   ],
 };
 
-const catalogue: ViewerKeyGroup = {
+const catalogue: KeySheetGroup = {
   id: "catalogue",
   title: "Catalogue",
   rows: [
-    { id: "next-entry", label: "Next entry", chords: [["N"]] },
-    { id: "previous-entry", label: "Previous entry", chords: [["shift", "N"]] },
-    { id: "filter", label: "All or Changes", chords: [["shift", "C"]] },
+    { id: "next-entry", label: "Next entry", keys: ["n"] },
+    { id: "previous-entry", label: "Previous entry", keys: ["Shift+n"] },
+    { id: "filter", label: "All or Changes", keys: ["Shift+c"] },
   ],
 };
 
-const changes: ViewerKeyGroup = {
+const changes: KeySheetGroup = {
   id: "changes",
   title: "Changes",
   rows: [
-    { id: "current", label: "Current", chords: [["1"]] },
-    { id: "side-by-side", label: "Side by side", chords: [["2"]] },
-    { id: "overlay", label: "Overlay", chords: [["3"]] },
-    { id: "difference", label: "Difference", chords: [["4"]] },
-    { id: "swipe", label: "Swipe", chords: [["5"]] },
-    { id: "next-change", label: "Next change", chords: [["N"]] },
-    {
-      id: "previous-change",
-      label: "Previous change",
-      chords: [["shift", "N"]],
-    },
-    { id: "scroll", label: "Scroll together", chords: [["S"]] },
-    { id: "refresh", label: "Refresh comparison", chords: [["R"]] },
+    { id: "current", label: "Current", keys: ["1"] },
+    { id: "side-by-side", label: "Side by side", keys: ["2"] },
+    { id: "overlay", label: "Overlay", keys: ["3"] },
+    { id: "difference", label: "Difference", keys: ["4"] },
+    { id: "swipe", label: "Swipe", keys: ["5"] },
+    { id: "next-change", label: "Next change", keys: ["n"] },
+    { id: "previous-change", label: "Previous change", keys: ["Shift+n"] },
+    { id: "scroll", label: "Scroll together", keys: ["s"] },
+    { id: "refresh", label: "Refresh comparison", keys: ["r"] },
   ],
 };
 
-/** The cloud's host keys, which the app gives the viewer. */
-const project: ViewerKeyGroup = {
-  id: "project",
-  title: "Project",
-  rows: [
-    { id: "agent", label: "Agent", chords: [["A"]] },
-    { id: "branch", label: "Switch branch", chords: [["shift", "B"]] },
-    { id: "history", label: "History", chords: [["shift", "H"]] },
-  ],
-};
+/** The keys of the embedded shell, in the shell's order. */
+export const viewerKeyGroups: readonly KeySheetGroup[] = [
+  general,
+  canvas,
+  frames,
+  panel,
+  catalogue,
+  changes,
+];
 
-/**
- * The sheet's two columns of groups: the shell's groups, with the host group
- * last. The columns hold about the same number of rows.
- */
-export const viewerKeyColumns: readonly (readonly ViewerKeyGroup[])[] = [
-  [general, canvas, frames],
-  [panel, catalogue, changes, project],
+/** The cloud's host keys, which the app gives the viewer's sheet. */
+export const viewerHostKeyGroups: readonly KeySheetGroup[] = [
+  {
+    id: "project",
+    title: "Project",
+    rows: [
+      { id: "agent", label: "Agent", keys: ["a"] },
+      { id: "branch", label: "Switch branch", keys: ["Shift+b"] },
+      { id: "history", label: "History", keys: ["Shift+h"] },
+    ],
+  },
 ];

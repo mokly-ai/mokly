@@ -60,7 +60,12 @@ test("two host tabs follow Browse, Inspect and Changes in the host's order, and 
     ["Agent", "tabpanel", true, true, ["hostTab"], "Agent panel Open Action"],
   ]);
   // The dock names the current host tab by its own glyph and label.
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Review", "Fit"]);
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Review",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
   assert.equal(
     viewer.container.querySelectorAll("[data-dock-control] [data-review-glyph]")
       .length,

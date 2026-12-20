@@ -5,14 +5,21 @@
  * viewport and one scheme, as a use case's does, a native radio button of
  * its axis. A disabled toggle names why in its note, such as `Light only`.
  * A toggle behind which a changed view hides carries the change mark and
- * names its wording through `aria-describedby`. The host holds the state and
- * receives each change.
+ * names its wording through `aria-describedby`. A toggle or the switch with
+ * a key names it in `aria-keyshortcuts` and in its key tooltip. The host
+ * holds the state and receives each change.
  */
 
 import { useId, type Ref } from "react";
 
 import { ChangeMark } from "../change-mark/change-mark.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
+import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
+
+import { HighlightSwitch } from "./highlight-switch.js";
+
+/** The filter's controls that a host can give keys. */
+export type FramesFilterControl = FramesToggleName | "highlight";
 
 /** A toggle of the filter: one viewport or one scheme. */
 export type FramesToggleName = "dark" | "desktop" | "light" | "mobile";
@@ -50,30 +57,35 @@ export interface FramesHighlight {
   reason?: string | undefined;
 }
 
-/** What the switch describes while highlighting is available. */
-const HIGHLIGHT_DESCRIPTION =
-  "Inspect component regions and their supplied props.";
-
 function Toggle({
   group,
+  keyHints,
   onToggle,
   single,
   toggle,
 }: {
   group: string;
+  keyHints: KeyHints<FramesFilterControl> | undefined;
   onToggle(name: FramesToggleName, checked: boolean): void;
   single: boolean;
   toggle: FramesToggle;
 }) {
   const { axis, label } = TOGGLES[toggle.name];
+  const hint = useKeyTooltip({
+    keys: keyHints?.keys[toggle.name],
+    label,
+    named: true,
+    platform: keyHints?.platform,
+  });
   const marked = toggle.mark?.marked === true;
   // The mark stands beside the label, so its wording describes the toggle
   // without joining its name.
   return (
     <span className="mbk-frames-cell mbk-reset">
-      <label className="mbk-frames-toggle mbk-reset">
+      <label {...hint.anchor} className="mbk-frames-toggle mbk-reset">
         <input
           aria-describedby={marked ? toggle.mark?.id : undefined}
+          aria-keyshortcuts={hint.keyShortcuts}
           checked={toggle.checked}
           className="mbk-reset"
           data-frames-toggle={toggle.name}
@@ -90,6 +102,7 @@ function Toggle({
           <small className="mbk-frames-note mbk-reset">{toggle.note}</small>
         )}
       </label>
+      {hint.tooltip}
       {toggle.mark === undefined ? null : (
         <ChangeMark
           id={toggle.mark.id}
@@ -106,6 +119,7 @@ export function FramesFilter({
   descriptionId,
   highlight,
   highlightRef,
+  keyHints,
   onHighlight,
   onToggle,
   single = false,
@@ -120,6 +134,8 @@ export function FramesFilter({
   highlight?: FramesHighlight | undefined;
   /** Receives the switch, which the host focuses when a pick in a frame ends. */
   highlightRef?: Ref<HTMLInputElement> | undefined;
+  /** The keys of the toggles and the switch, which their tooltips name. */
+  keyHints?: KeyHints<FramesFilterControl> | undefined;
   /** Receives each change of the switch. */
   onHighlight?: (() => void) | undefined;
   /** Receives each toggle that the reader changes, with its new state. */
@@ -131,9 +147,6 @@ export function FramesFilter({
 }) {
   const group = useId();
   const generated = useId();
-  const description = descriptionId ?? generated;
-  const available = highlight?.available === true;
-  const reason = available ? undefined : highlight?.reason;
   return (
     <div aria-label="Frames" className="mbk-frames mbk-reset" role="group">
       <div className="mbk-frames-grid mbk-reset">
@@ -141,36 +154,20 @@ export function FramesFilter({
           <Toggle
             group={group}
             key={toggle.name}
+            keyHints={keyHints}
             onToggle={onToggle}
             single={single}
             toggle={toggle}
           />
         ))}
       </div>
-      <label
-        className="mbk-frames-switch mbk-reset"
-        title={reason ?? "Highlight components"}
-      >
-        <CanvasIcon name="highlight" size={14} />
-        <span className="mbk-frames-switch-name mbk-reset">
-          Highlight components
-        </span>
-        <input
-          aria-describedby={description}
-          checked={available && highlight?.active === true}
-          className="mbk-reset"
-          data-workspace-highlight=""
-          disabled={!available}
-          onChange={() => onHighlight?.()}
-          ref={highlightRef}
-          role="switch"
-          type="checkbox"
-        />
-        <span aria-hidden="true" className="mbk-frames-track mbk-reset" />
-      </label>
-      <span className="mbk-frames-description mbk-reset" id={description}>
-        {reason ?? HIGHLIGHT_DESCRIPTION}
-      </span>
+      <HighlightSwitch
+        descriptionId={descriptionId ?? generated}
+        highlight={highlight}
+        highlightRef={highlightRef}
+        keyHints={keyHints}
+        onHighlight={onHighlight}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Product Mockups: Viewer
 
-Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The keys drawing draws its own key sheet, not a package part, until `@mokly/ui` ships the key sheet in Milestone 7 of the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`).
+Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
 
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.

@@ -44,11 +44,19 @@ import { useRightPanelResize } from "./panel_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { useShellStore } from "./store_context.js";
 
 const BROWSE: PanelTabItem = { id: "browse", label: "Browse" };
 const INSPECT: PanelTabItem = { id: "inspect", label: "Inspect" };
 const CHANGES: PanelTabItem = { id: "changes", label: "Changes" };
+
+/** The commands of the shell's tabs, which the tabs name in their hints. */
+const TAB_KEYS = {
+  browse: "browse",
+  changes: "changes",
+  inspect: "inspect",
+} as const;
 
 /** The tabs that an entry has besides Browse, which every entry has. */
 export interface EntryPanelTabs {
@@ -164,6 +172,7 @@ export function EntryRightPanel({
     }
     return true;
   };
+  const tabKeys = useShellKeyHints(TAB_KEYS);
   useShellKeyAction("browse", () => chooseByKey("browse"));
   useShellKeyAction("inspect", () => chooseByKey("inspect"));
   useShellKeyAction("changes", () => chooseByKey("changes"));
@@ -171,6 +180,7 @@ export function EntryRightPanel({
     <FloatingPanel
       head={
         <PanelTabs
+          keyHints={tabKeys}
           onSelect={choose}
           panelId={panelId}
           selected={tab}

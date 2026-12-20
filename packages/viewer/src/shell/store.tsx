@@ -30,6 +30,7 @@ import { catalogueNavSections } from "./nav_model.js";
 import { shellContext } from "./projection.js";
 import { ShellRootProvider } from "./root_context.js";
 import type { ShellRoute } from "./routes.js";
+import { ShellKeysProvider } from "./shell_key_sheet.js";
 import { shellStore } from "./store_actions.js";
 import { useShellBrowser } from "./store_browser.js";
 import { ShellStoreBoundary, type ShellStore } from "./store_context.js";
@@ -73,7 +74,9 @@ interface ShellStoreProviderProps {
 export function ShellStoreProvider(props: ShellStoreProviderProps) {
   return (
     <ShellRootProvider>
-      <ShellStoreContents {...props} />
+      <ShellKeysProvider embedded={props.context.embedded ?? false}>
+        <ShellStoreContents {...props} />
+      </ShellKeysProvider>
     </ShellRootProvider>
   );
 }

@@ -42,6 +42,11 @@ export interface PanelRoute {
 export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
   readonly keyActions: ShellKeyBindings = {};
+  /**
+   * Whether single-key shortcuts are on and whether the key sheet is open,
+   * which the key provider keeps and the key routes read.
+   */
+  readonly keyState = { sheetOpen: false, singleKeys: true };
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
   readonly cataloguePanel = createRef<HTMLElement>();
