@@ -169,6 +169,12 @@ its Project group:
 Each key follows the package's key rules, the off switch included, so the
 cloud binds no key listener of its own.
 
+The host keeps the package's
+[single-key switch](../mokly-viewer-api-host-keys.md#single-key-switch) on
+the reader's device, as it keeps the
+[Theme](./viewer-chrome-account.md#theme). The switch is on until the reader
+turns it off, and the choice holds for each viewer on that device.
+
 ### Version Failure
 
 The public readers check the version of the index and every detail.
