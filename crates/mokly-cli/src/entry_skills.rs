@@ -7,10 +7,11 @@ use std::process::ExitCode;
 
 use mokly_cli::codes::Code;
 use mokly_cli::embedded_skills::{EMBEDDED_SKILLS, EmbeddedSkill};
-use mokly_cli::fixed;
 use mokly_cli::grammar::SkillsInstall;
 use mokly_cli::output::Style;
-use mokly_cli::redaction::{Computed, Fixed, Message, Redactor};
+use mokly_cli::redaction::{Computed, Message, Redactor};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use crate::skills_install::{InstallError, Outcome, SystemFiles, TARGETS, install, project_root};
 use crate::terminal::Terminal;

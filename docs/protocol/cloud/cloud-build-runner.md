@@ -1,5 +1,7 @@
 # Cloud Build Runner
 
+Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`.
+
 The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
 consumer repository and the viewer meet: the CLI failure codes, the steps that
 a consumer sees, and the budgets. The runner runs the published
@@ -50,20 +52,27 @@ Yarn runs `corepack yarn --version`, then `corepack yarn install
 --no-fund`. Lifecycle scripts run: they are the consumer's build.
 No install command omits optional dependencies. The CLI's native binary
 is an optional dependency of `@mokly/mokly`, so an install that omits optional
-dependencies leaves a local CLI without its binary. That CLI fails its version
-probe, and the build fails with `unsupported-mokly-version`.
+dependencies leaves a local CLI without its binary. That CLI cannot start, so
+the runner uses the fallback CLI of Publish.
 A successful Yarn version probe with malformed SemVer is an infrastructure
 failure; the runner does not guess an install generation.
 
 **Publish.** Candidates are the config file's directory and each ancestor up
 to D (or R without an install). The first `node_modules/.bin/mokly` found is
-the repository's CLI. The runner first runs `<that path> --version`; a
-nonzero exit, output that is not a SemVer, or a version below the CLI floor
-fails the build with `unsupported-mokly-version`.
-Otherwise it runs `<that path> publish --config
-<config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
+the repository's CLI. The runner first runs `<that path> --version`. When the
+probe exits 0, output that is not a SemVer or a version below the CLI floor
+fails the build with `unsupported-mokly-version`. Otherwise it runs
+`<that path> publish --config <config_path> --repository
+github.com/<owner>/<name> <mode>`.
+The repository's CLI cannot start when its version probe does not exit 0. A
+workspace CLI whose package is not built and a CLI without its native binary
+are two examples. When no candidate has a CLI, or when the repository's CLI
+cannot start, the runner uses the fallback CLI, the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
-arguments. `--config` names the project's JSON configuration file.
+arguments. Before it falls back from a CLI that cannot start, the runner
+writes one line to the build log:
+`Mokly in this repository could not start. This build uses the newest Mokly release.`
+`--config` names the project's JSON configuration file.
 `<mode>` is `--no-changes` or `--base origin/B`. The environment
 adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
 token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,

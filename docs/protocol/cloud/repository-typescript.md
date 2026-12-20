@@ -33,8 +33,8 @@ formatting, lint and import rules.
   itself. No consumer imports internals. The
   [viewer contract](./viewer.md#private-artifact-limit) records the viewer's
   private-artifact limit.
-- A cloud build of a repository that installs no Mokly package runs the
-  newest npm release, `@mokly/mokly@latest`.
+- A cloud build of a repository that installs no Mokly package, or whose
+  Mokly CLI cannot start, runs the newest npm release, `@mokly/mokly@latest`.
   [Cloud build runner](./cloud-build-runner.md) defines that fallback and the
   runner's minimum supported version. The receiver accepts only the versions
   of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). The

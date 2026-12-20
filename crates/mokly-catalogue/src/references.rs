@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 
 pub(crate) fn reference<'a>(schema: &'a PropSchema, path: &str) -> Option<&'a PropSchema> {
@@ -44,17 +46,21 @@ pub(crate) fn substitutions(text: &str) -> Vec<(usize, &str)> {
     found
 }
 
+/// Mark the top-level prop of a reference as used, or give the message of an
+/// undeclared reference, or of a reference that must name a scalar value.
 pub(crate) fn use_reference(
     schema: &PropSchema,
     name: &str,
     scalar_only: bool,
     used: &mut BTreeSet<String>,
-) -> Result<(), String> {
+) -> Result<(), MessageText> {
     let Some(prop) = reference(schema, name) else {
-        return Err(format!("undeclared prop reference {name}"));
+        return Err(MessageText::from(fixed!("undeclared prop reference ")).input(name));
     };
     if scalar_only && !scalar(prop) {
-        return Err(format!("prop reference {name} must name a scalar value"));
+        return Err(MessageText::from(fixed!("prop reference "))
+            .input(name)
+            .fixed(fixed!(" must name a scalar value")));
     }
     used.insert(name.split('.').next().unwrap_or(name).into());
     Ok(())

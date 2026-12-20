@@ -4,7 +4,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::fixed;
+use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::SourceTree;
@@ -23,7 +24,12 @@ pub trait AssetRead: Send {
     fn read_bytes(&mut self) -> Result<Vec<u8>> {
         let length = match usize::try_from(self.length()) {
             Ok(length) => length,
-            Err(_) => return Err(invalid("asset", "asset length cannot fit in memory")),
+            Err(_) => {
+                return Err(invalid(
+                    "asset",
+                    fixed!("asset length cannot fit in memory"),
+                ));
+            }
         };
         let mut bytes = Vec::with_capacity(length);
         self.copy_to(&mut bytes)?;
@@ -84,10 +90,7 @@ fn source<T>(result: mokly_source_interface::error::Result<T>) -> Result<T> {
         Ok(value) => Ok(value),
         Err(SourceError::Changed { path }) => Err(GraphError::InputsChanged { path }),
         Err(SourceError::Cancelled { .. }) => Err(GraphError::Runtime {
-            source: RuntimeDiagnostic {
-                code: RuntimeCode::Cancelled,
-                message: "build cancelled".into(),
-            },
+            source: RuntimeDiagnostic::build_cancelled(),
         }),
         Err(source) => Err(InternalError::Provider {
             source: Box::new(source),

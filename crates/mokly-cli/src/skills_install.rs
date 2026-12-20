@@ -8,9 +8,9 @@ use std::path::Path;
 
 use mokly_catalogue::front_matter_name;
 use mokly_cli::embedded_skills::EmbeddedSkill;
-use mokly_cli::fixed;
 use mokly_cli::grammar::Agent;
-use mokly_cli::redaction::Fixed;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use tempfile::NamedTempFile;
 use thiserror::Error;
 

@@ -7,10 +7,10 @@ pub mod build_output;
 pub mod cancellation;
 pub mod cancelled_work;
 pub mod capture_workers;
+pub mod cause_lines;
 pub mod changes_output;
 pub mod codes;
 pub mod command_suggestion;
-pub mod computed_labels;
 pub mod computed_values;
 #[cfg(unix)]
 pub mod connect;
@@ -49,6 +49,8 @@ pub mod watch_output;
 pub mod pre_installation;
 
 pub mod static_errors;
+
+mod tag_prefixes;
 
 pub mod static_admission;
 

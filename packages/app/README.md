@@ -83,6 +83,21 @@ defines the site-link origins and the app-origin fallback for browser tabs,
 native surfaces and the desktop shell. See
 deployment (`docs/ops/deploy.md`).
 
+The static build turns the same export into a folder for a static
+host that reads the `_headers` format of Cloudflare Pages, under the serving
+rules of [Builds and serving](../../docs/protocol/cloud/web-app.md#builds-and-serving):
+
+```sh
+npm run build:web --workspace @mokly-cloud/app
+node packages/app/scripts/app-build-config.mjs > build-config.json
+node packages/app/scripts/app-pages.mjs packages/app/dist build-config.json
+```
+
+`app-build-config.mjs` reads the two origins, `MKC_CATALOGUE_BASE_DOMAIN` and
+`MKC_BUILD_SHA`, the full Git revision. `app-pages.mjs` adds `build-config.json`, `_config`, `_health`, an empty
+`404.html` and `_headers` to the export, and fails when `_headers` would need
+more than the host's 100 rules.
+
 ## Quick Start
 
 Build and serve the app from the repository root:
@@ -301,6 +316,8 @@ The [cloud builds guide](./cloud-builds.md) covers the card, its tests, and the 
 - `src/_tests_/protocol-symbols.test.ts` — fails when a listed protocol doc names a `symbol()` this package does not declare.
 - `src/viewer/bar-width.tsx` — chooses the bar layout and History's label from the rules in the shared `docs/mockups/styles/product/viewer-bar.css`, whose widths count New branch's + only while the bar draws it, through probes that only the full bar and only the labelled drawings draw, and gives the centre's caps the room of the App's search and end slot: its search can hold the tag picker, and its key hint names `⌘K` on Apple platforms and the wider `Ctrl K` elsewhere, so each kind of platform has its own room. Other views and touch targets keep `useCompact()`.
 - `scripts/build-web.mjs` and `scripts/serve-dist.mjs` — the verified export and the local static server; `sync-styles.mjs` copies the stylesheets and `verify-web-build.mjs` proves the stylesheet, font and bundle bytes.
+- `scripts/app-build-config.mjs` — writes the baked origins, catalogue base domain and Git revision of a build.
+- `scripts/app-server.mjs` and `scripts/app-pages.mjs` — the Node static server of the export, and the static build that writes its serving rules as files. `scripts/app-headers.mjs` holds the Content Security Policy and the hashed-file cache rule that both use and that the desktop shell's contract test compares.
 - `metro.config.js` — Expo's resolver with the two npm workspace module roots and hierarchical lookup disabled.
 - `src/_tests_/browser-shards.ts` — places the browser spec files of `apps/app-browser-tests` on shards by their measured seconds.
 

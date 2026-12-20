@@ -1,7 +1,6 @@
 //! Report actual head imports that a later Git base cannot load.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write;
 use std::path::Path;
 
 use mokly_catalogue::config::relative;
@@ -13,6 +12,9 @@ use mokly_git::identity::RepoPath;
 use mokly_git::repository::{Repository, WorkingPathStatus};
 use mokly_graph::comparison_input::ModuleImports;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{Error, GitResult, Result};
 
@@ -108,41 +110,46 @@ pub(crate) fn warnings(
         .into_iter()
         .filter_map(|(path, (kind, named))| {
             let status = statuses.get(path)?;
-            let reason = match status {
-                WorkingPathStatus::Tracked | WorkingPathStatus::Untracked => return None,
-                WorkingPathStatus::Ignored => "is ignored by Git".to_owned(),
-                WorkingPathStatus::NestedRepository(directory) => {
-                    format!(
-                        "is inside the nested repository {}",
-                        escape_controls(directory.as_str())
-                    )
-                }
-                WorkingPathStatus::Submodule(directory) => {
-                    format!(
-                        "is inside the submodule {}",
-                        escape_controls(directory.as_str())
-                    )
-                }
-            };
-            let mut message = format!(
-                "module {} {reason}, so a later base cannot load it",
-                escape_controls(path)
-            );
-            if *status == WorkingPathStatus::Ignored
-                && matches!(kind, ImportKind::Package | ImportKind::NodePackage)
-                && let Some(package) =
-                    resolution.workspace_override_hint(imports.tree, root, &root.join(named))
-            {
-                message.push_str("; set moduleResolution.sourcePackages for ");
-                message.push_str(&escape_controls(&package));
-            }
-            Some(Warning {
+            let hint = (*status == WorkingPathStatus::Ignored
+                && matches!(kind, ImportKind::Package | ImportKind::NodePackage))
+            .then(|| resolution.workspace_override_hint(imports.tree, root, &root.join(named)))
+            .flatten();
+            message(path, status, hint.as_deref()).map(|message| Warning {
                 code: "ignored-module",
                 subject: subject.clone(),
                 message,
             })
         })
         .collect())
+}
+
+/// The text of the warning of one loaded module, or none for a tracked or an
+/// untracked path. The module path, the directory of a nested repository or a
+/// submodule, and the package of the hint are input that prints with each
+/// control character escaped.
+fn message(path: &str, status: &WorkingPathStatus, hint: Option<&str>) -> Option<MessageText> {
+    let reason = match status {
+        WorkingPathStatus::Tracked | WorkingPathStatus::Untracked => return None,
+        WorkingPathStatus::Ignored => MessageText::from(fixed!("is ignored by Git")),
+        WorkingPathStatus::NestedRepository(directory) => {
+            MessageText::from(fixed!("is inside the nested repository "))
+                .escaped_input(directory.as_str(), Escape::Controls)
+        }
+        WorkingPathStatus::Submodule(directory) => {
+            MessageText::from(fixed!("is inside the submodule "))
+                .escaped_input(directory.as_str(), Escape::Controls)
+        }
+    };
+    let mut message = MessageText::from(fixed!("module "))
+        .escaped_input(path, Escape::Controls)
+        .fixed(fixed!(" "))
+        .append(reason)
+        .fixed(fixed!(", so a later base cannot load it"));
+    if let Some(package) = hint {
+        message.push_fixed(fixed!("; set moduleResolution.sourcePackages for "));
+        message.push_escaped_input(package, Escape::Controls);
+    }
+    Some(message)
 }
 
 struct PackagePaths {
@@ -209,14 +216,6 @@ fn working_layout(config: &ResolvedConfig) -> Resolution {
     }
 }
 
-fn escape_controls(value: &str) -> String {
-    let mut escaped = String::new();
-    for character in value.chars() {
-        if character.is_control() {
-            let _ = write!(escaped, "\\u{:04x}", u32::from(character));
-        } else {
-            escaped.push(character);
-        }
-    }
-    escaped
-}
+#[cfg(test)]
+#[path = "_tests_/ignored_modules_tests.rs"]
+mod ignored_modules_tests;

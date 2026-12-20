@@ -1,7 +1,7 @@
 //! Stable terminal categories and fixed recovery copy.
 
-use crate::fixed;
-use crate::redaction::Fixed;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 /// Stable terminal categories, independent of process exit status.
 #[derive(Clone, Copy, Debug)]

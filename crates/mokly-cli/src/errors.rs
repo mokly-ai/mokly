@@ -4,11 +4,12 @@ use std::borrow::Cow;
 
 use clap::Error;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use thiserror::Error;
 
 use crate::command_suggestion::CommandText;
-use crate::fixed;
-use crate::redaction::{Fixed, Message};
+use crate::redaction::Message;
 
 /// Invalid command input.
 #[derive(Debug, Error)]

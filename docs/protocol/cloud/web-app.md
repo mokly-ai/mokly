@@ -67,20 +67,49 @@ their system preference until they choose; the hosted viewer's interface
 The app exposes no generated route list and no sitemap. An unmatched address
 and the reserved `/_sitemap` address render the same Mokly recovery screen.
 
-Production images require `EXPO_PUBLIC_MKC_API_ORIGIN` and
+## Builds And Serving
+
+Production builds require `EXPO_PUBLIC_MKC_API_ORIGIN` and
 `EXPO_PUBLIC_MKC_APP_ORIGIN` and bake them into the browser bundle.
 [Outbound links](./web-product-shell.md#outbound-links) defines the site-link
 origins and the app-origin fallback. Change origins by rebuilding the app.
+Each build records its origins, its catalogue domain and its Git revision in
+one nonsecret build configuration.
 Frontend server configuration
 (`docs/protocol/cloud/frontend-server-configuration.md#app-server`) gives the
 release-time configuration of the app server.
 
-The Node static server mounts `dist` at `/`. Existing files resolve from that
-root, every extensionless product route falls back to `index.html`, and missing
-assets return 404. `/_health` is no-store and `/_config` returns the nonsecret
-build origins and revision. Hashed assets are immutable, other files revalidate
-and there is no server-side rendering. Every path is root-relative; the app
-serves no path prefix.
+The Node static server and the static build meet these rules. Existing files
+resolve from the export root, every extensionless product route falls back to
+`index.html`, and missing assets return 404. `/_health` returns `{"status":"ok"}` and
+`/_config` returns the build configuration, both as `application/json` and
+no-store. Every response carries the Content Security Policy of
+[Viewer](./viewer.md#catalogue-isolation) and `X-Content-Type-Options: nosniff`.
+A file whose base name carries a content hash is
+`public, max-age=31536000, immutable`; other files revalidate with
+`no-cache`. The hash is a `-` or `.` and then 16 or more lowercase
+hexadecimal characters. A `.` follows the hash, or a scale suffix such as
+`@2x` and then a `.`. A scale variant keeps the hash of its image, because the
+bundler hashes every scale of one image together. There is no server-side rendering. Every path is root-relative;
+the app serves no path prefix.
+
+The Node static server mounts the export at `/` and applies these rules
+itself. The static build applies them as files, for a static host that reads
+the `_headers` format of Cloudflare Pages. It adds five files to the export:
+`build-config.json` and `_config`, both the build configuration; `_health`;
+an empty top-level `404.html`; and `_headers`. The empty `404.html` makes a
+missing path return 404, not the app document with 200. So the layer that
+serves the static build answers an extensionless product route that returns
+404 with `index.html`. `_headers` holds these rules, in this order:
+
+- `/*`, with the policy, `nosniff` and `Cache-Control: no-cache`;
+- `/_health` and `/_config`, each with `no-store` and `application/json`;
+- one exact rule for each hashed file, with the immutable value.
+
+The host joins the values of every rule that matches a path with commas, so
+each later rule first detaches the inherited value with `! Cache-Control`.
+The host reads at most 100 rules, so the build fails with the rule count when
+the export needs more.
 
 ## Routes
 

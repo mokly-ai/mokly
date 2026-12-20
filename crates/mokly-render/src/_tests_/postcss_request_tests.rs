@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use mokly_model::fixed;
 use mokly_sidecar::error::Error;
 use mokly_sidecar::methods::{Call, ModuleResolution};
 use mokly_sidecar::pool::PoolMock;
@@ -61,7 +62,7 @@ fn timeout_labels_use_the_logical_source_even_with_external_dependency_roots() {
                     "/installed/two/node_modules".into(),
                 ],
             },
-            modules: BTreeMap::from([("postcss.mjs".into(), "postcss".into())]),
+            modules: BTreeMap::from([("postcss.mjs".into(), fixed!("postcss").into())]),
             cache: Arc::new(Mutex::new(CssCache::default())),
             turns: Default::default(),
             module_digests: Default::default(),
@@ -70,7 +71,7 @@ fn timeout_labels_use_the_logical_source_even_with_external_dependency_roots() {
             .process_css(postcss.process_request("postcss.mjs", path, "a {}"))
             .unwrap_err();
         assert_eq!(
-            error.diagnostic().unwrap().message,
+            error.diagnostic().unwrap().message.joined(),
             format!("postcss.mjs for {path} exceeded 60000ms")
         );
     }

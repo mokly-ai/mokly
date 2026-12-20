@@ -1,7 +1,9 @@
 //! Validate configured inputs and retain their source-tree identities.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::{invalid_path_text, relative};
@@ -58,7 +60,7 @@ pub(crate) fn validate_inputs(
             let module = confined_at(
                 tree,
                 config,
-                &config.part_setting(part_index, "renderer"),
+                &config.part_setting(part_index, fixed!("renderer")),
                 &config.part_local_path(part_index, path),
                 path,
                 false,
@@ -79,8 +81,10 @@ pub(crate) fn validate_inputs(
                         && !path.starts_with("https://")
                         && !path.starts_with("http://")
                     {
-                        let setting =
-                            config.part_setting(part_index, &format!("stylesheets[{rule_index}]"));
+                        let field = MessageText::from(fixed!("stylesheets["))
+                            .input(rule_index)
+                            .fixed(fixed!("]"));
+                        let setting = config.part_setting(part_index, field);
                         sources.extend(
                             confined_at(
                                 tree,
@@ -104,7 +108,7 @@ pub(crate) fn validate_inputs(
         let module = confined(
             tree,
             config,
-            "compiler.config",
+            &MessageText::from(fixed!("compiler.config")),
             path,
             false,
             LinkDiagnostic::KeepExisting,
@@ -113,18 +117,14 @@ pub(crate) fn validate_inputs(
         sources.extend(module.sources());
     }
     for (index, path) in config.authored_package_roots().enumerate() {
-        confined(
-            tree,
-            config,
-            &format!("moduleResolution.packageRoots[{index}]"),
-            path,
-            true,
-            LinkDiagnostic::NameLink,
-        )?;
+        let setting = MessageText::from(fixed!("moduleResolution.packageRoots["))
+            .input(index)
+            .fixed(fixed!("]"));
+        confined(tree, config, &setting, path, true, LinkDiagnostic::NameLink)?;
         if !has_manifest(tree, config, path) {
-            return Err(invalid(format!(
-                "moduleResolution.packageRoots[{index}]: {path} must contain package.json"
-            )));
+            return Err(invalid(
+                setting_value(&setting, path).fixed(fixed!(" must contain package.json")),
+            ));
         }
     }
     for path in config
@@ -143,9 +143,11 @@ pub(crate) fn validate_inputs(
             match tree.project(&candidate) {
                 Ok(Some(node)) => {
                     if !confined_to_repository(&config.repo_root, &[&candidate, &node.identity]) {
-                        return Err(invalid(format!(
-                            "watch.rules.paths: {path} cannot be classified safely outside repoRoot"
-                        )));
+                        return Err(invalid(
+                            MessageText::from(fixed!("watch.rules.paths: "))
+                                .input(path)
+                                .fixed(fixed!(" cannot be classified safely outside repoRoot")),
+                        ));
                     }
                     break;
                 }
@@ -155,10 +157,12 @@ pub(crate) fn validate_inputs(
                     }
                 }
                 Err(error) => {
-                    return Err(invalid(format!(
-                        "watch.rules.paths: {path}: {}",
-                        error.code()
-                    )));
+                    return Err(invalid(
+                        MessageText::from(fixed!("watch.rules.paths: "))
+                            .input(path)
+                            .fixed(fixed!(": "))
+                            .input(error.code()),
+                    ));
                 }
             }
         }
@@ -178,7 +182,7 @@ enum LinkDiagnostic {
 fn confined(
     tree: &dyn SourceTree,
     config: &ResolvedConfig,
-    setting: &str,
+    setting: &MessageText,
     value: &str,
     directory: bool,
     link_diagnostic: LinkDiagnostic,
@@ -197,21 +201,30 @@ fn confined(
 fn confined_at(
     tree: &dyn SourceTree,
     config: &ResolvedConfig,
-    setting: &str,
-    path: &std::path::Path,
+    setting: &MessageText,
+    path: &Path,
     value: &str,
     directory: bool,
     link_diagnostic: LinkDiagnostic,
 ) -> Result<ProjectedInput> {
     if invalid_path_text(value) || value.contains(':') {
-        return Err(invalid(format!(
-            "{setting}: path traversal or invalid path {value}"
-        )));
+        return Err(invalid(
+            setting
+                .clone()
+                .fixed(fixed!(": path traversal or invalid path "))
+                .input(value),
+        ));
     }
     let path = path.to_owned();
     let node = match tree.project(&path) {
         Ok(node) => node,
-        Err(error) => return Err(invalid(format!("{setting}: {value}: {}", error.code()))),
+        Err(error) => {
+            return Err(invalid(
+                setting_value(setting, value)
+                    .fixed(fixed!(": "))
+                    .input(error.code()),
+            ));
+        }
     };
     let Some(node) = node else {
         if matches!(link_diagnostic, LinkDiagnostic::NameLink)
@@ -220,7 +233,9 @@ fn confined_at(
         {
             return Err(error);
         }
-        return Err(invalid(format!("{setting}: {value} does not exist")));
+        return Err(invalid(
+            setting_value(setting, value).fixed(fixed!(" does not exist")),
+        ));
     };
     let expected = if directory {
         FileKind::Directory
@@ -228,7 +243,9 @@ fn confined_at(
         FileKind::File
     };
     if !confined_to_repository(&config.repo_root, &[&path, &node.identity]) {
-        return Err(invalid(format!("{setting}: {value} is outside repoRoot")));
+        return Err(invalid(
+            setting_value(setting, value).fixed(fixed!(" is outside repoRoot")),
+        ));
     }
     if node.kind != expected {
         if matches!(link_diagnostic, LinkDiagnostic::NameLink)
@@ -237,19 +254,22 @@ fn confined_at(
         {
             return Err(error);
         }
-        return Err(invalid(format!(
-            "{setting}: {value} must be a {}",
-            if directory {
-                "directory"
-            } else {
-                "regular file"
-            }
-        )));
+        return Err(invalid(setting_value(setting, value).fixed(if directory {
+            fixed!(" must be a directory")
+        } else {
+            fixed!(" must be a regular file")
+        })));
     }
     Ok(ProjectedInput {
         path,
         identity: node.identity,
     })
+}
+
+/// The start of a message about the value of a setting: the setting, then the
+/// authored value as input.
+fn setting_value(setting: &MessageText, value: &str) -> MessageText {
+    setting.clone().fixed(fixed!(": ")).input(value)
 }
 
 /// The normalized root needs `package.json`. A symbolic link before `..` in

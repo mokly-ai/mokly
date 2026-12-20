@@ -689,10 +689,12 @@ changed.
   `ServeDiagnostics`, which redacts each diagnostic line of Serve once,
   bounds it in rich mode, and writes it through `ServeProgress`.
 - [`src/diagnostic_lines.rs`](./src/diagnostic_lines.rs) defines
-  `DiagnosticLines`, the diagnostic stream of a command. Sidecar text
-  arrives through `Diagnostics::emit` as one input part, and Mokly's own
-  warnings arrive through `DiagnosticLines::line` as a `Message`, so their
-  fixed words print unchanged.
+  `DiagnosticLines`, the diagnostic stream of a command. Sidecar diagnostics
+  arrive through `Diagnostics::emit` as a `MessageText`: the words of the
+  sidecar host and of a sidecar error stay fixed, and the text of the
+  sidecar child process is input. Mokly's own warnings arrive through
+  `DiagnosticLines::line` as a `Message`. So the fixed words of both print
+  unchanged.
 - [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
@@ -818,14 +820,32 @@ changed.
   build, Serve, and cache warning writers share. Each terminal line is
   a `Message` of fixed, computed, and input parts. A fixed part is a
   `Fixed`: a string literal compiled into the binary, which only the
-  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  `fixed!` macro of `mokly-model` builds, so no runtime text can
   become fixed. A computed part is a value whose type implements
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
   comment proves that its text holds no input, such as `MoklyVersion` for
   `VERSION`. An input part holds every
-  other text. `Redactor::redact` hides each secret occurrence that overlaps an
-  input part, in one pass over the original text, escapes the control
-  characters of input, and returns `SafeText`. `SafeText` is the only text
+  other text. `Message::text` and `Message::text_with` in
+  [`src/redaction/message_text.rs`](./src/redaction/message_text.rs) add the
+  `MessageText` of a diagnostic or an error that another Mokly crate writes:
+  each fixed part as fixed copy, with `Message::line_feed` for each of its
+  line feeds, each input part as input, and each part that does not print as
+  a part that the match reads and the writer leaves out. `Message::block`
+  in [`src/redaction/block.rs`](./src/redaction/block.rs) adds the lines of
+  one input, such as the lines of one cause, each after an indent: fixed
+  copy before the first line, and layout before each later line. Layout
+  prints as fixed copy does. `Redactor::redact` hides each secret occurrence
+  that overlaps an input part in one of three texts of the message, each
+  with the layout and without it, which
+  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
+  text that every part holds, the text that does not print included, the
+  text of the parts that print, and that text with each escaped value in its
+  printed form. It escapes the control characters of input and each line
+  feed that `Message::line_feed` adds to a line of the one-line layout,
+  writes each escaped value of another Mokly crate in its own form after the
+  match, and returns `SafeText`. A hidden
+  occurrence prints one marker at its first byte that prints, and no marker
+  when none of its bytes prints. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
   methods, such as the display width bound `SafeText::bounded`, only removes
   text or adds fixed, computed, or safe text. The redactor collects the
@@ -837,9 +857,21 @@ changed.
   newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
   which format elapsed times, clock times, and the Serve URL from values
   that Mokly measures or binds.
-  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
-  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
-  which print the code labels and the warning subject kinds of other crates.
+- [`src/tag_prefixes.rs`](./src/tag_prefixes.rs) holds the rule that leaves
+  the implementation tags of Mokly's crates, such as
+  `[mokly-catalogue/config-missing] `, out of a terminal line.
+  `without_prefixes` applies it to the printed text of a `MessageText`, and
+  each piece that it cuts stays in place as a part that does not print, so
+  the redactor still matches a secret that holds tag text. `untagged`
+  applies it to a library text that prints as input, and
+  `without_leading_tag` leaves out only the tag at the start of a producer's
+  text, as a part that does not print, so each value keeps its bytes.
+- [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
+  of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
+  tags. Each line keeps the tag text that it holds as text that does not
+  print, and a last line that prints nothing joins the line before it as
+  such text. The chain adds the lines of each cause with `Message::block`,
+  so a secret that crosses a line break of a cause matches.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

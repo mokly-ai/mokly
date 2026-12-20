@@ -170,7 +170,7 @@ fn block_and_anchor_components_that_escape_their_parent_lose_the_region() {
         assert_eq!(document.warnings.len(), 1);
         assert_eq!(document.warnings[0].code, "html-foster-parented");
         assert_eq!(
-            document.warnings[0].message,
+            document.warnings[0].message.joined(),
             format!("component element ui-card is moved out of <{parent}> by HTML parsing")
         );
         assert_eq!(generation.render_all().unwrap().warnings.len(), 1);

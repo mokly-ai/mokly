@@ -105,7 +105,9 @@ current address and keep the viewer selection.
 
 The origin router, a Cloudflare Worker, handles the public origin and the
 preview hosts. It passes site paths through to Pages on the production
-host and proxies product paths to the private app workload. Published
+host and sends product paths to the app.
+[Builds and serving](../protocol/cloud/web-app.md#builds-and-serving) gives
+the serving rules of the app and the format of its static build. Published
 catalogues are served only from their own sandbox origin, one host per
 publication. See the
 origin router (`docs/protocol/cloud/origin-router.md`),

@@ -180,8 +180,8 @@ test("a component index is the first row of its folder in Components only", () =
     ["entry:kit/demo"],
   );
   const defaults = defaultDisclosures(all, undefined);
-  assert.equal(defaults["folder:specs:kit"], true);
-  assert.equal(defaults["folder:components:kit"], true);
+  assert.equal(defaults["folder:specs:kit"], false);
+  assert.equal(defaults["folder:components:kit"], false);
 });
 
 test("search matches titles and path segments, not the Overview label", () => {

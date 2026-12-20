@@ -12,6 +12,8 @@ use mokly_css::types::StylesheetBundler;
 use mokly_html::composition::Composer;
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::cache::Artifact;
@@ -249,10 +251,11 @@ impl Graph {
             if let Err(reason) = policy.stylesheet_input(&path, !private_before.contains(&path)) {
                 return Err(error::invalid(
                     &path,
-                    format!(
-                        "stylesheet is not a public file: {path} ({})",
-                        reason.reason()
-                    ),
+                    MessageText::from(fixed!("stylesheet is not a public file: "))
+                        .input(&path)
+                        .fixed(fixed!(" ("))
+                        .append(reason.reason())
+                        .fixed(fixed!(")")),
                 ));
             }
         }

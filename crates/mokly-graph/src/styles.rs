@@ -8,6 +8,8 @@ use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::{ResolvedConfig, StylesheetRule};
 use mokly_css::names::ModuleNames;
 use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::delivery_inputs::{DeclaredStylesheets, DeliveryInputs};
 use crate::error::{GraphError, Result, invalid};
@@ -173,7 +175,7 @@ fn matcher(rule: &StylesheetRule) -> Result<GlobMatcher> {
         Ok(glob) => Ok(glob.compile_matcher()),
         Err(source) => Err(invalid(
             &rule.r#match,
-            format!("invalid stylesheet match: {source}"),
+            MessageText::from(fixed!("invalid stylesheet match: ")).input(source),
         )),
     }
 }

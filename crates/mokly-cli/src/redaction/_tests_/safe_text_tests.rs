@@ -1,6 +1,6 @@
 //! Width truncation keeps complete ANSI sequences and Unicode columns.
 
-use crate::fixed;
+use mokly_model::fixed;
 
 use super::SafeText;
 

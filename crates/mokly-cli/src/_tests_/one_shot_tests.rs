@@ -4,10 +4,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::publication::command::BuildReporter;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
+use mokly_model::fixed;
 use mokly_publish::accounting::{Progress, Receipt};
 use mokly_publish::completion::{Completion, Outcome};
 use mokly_publish::runtime::Reporter;

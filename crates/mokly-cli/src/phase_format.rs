@@ -1,10 +1,10 @@
 //! Pure progress frame and phase line formatting.
 
-use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::Phase;
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
 
 /// The shared one-shot phase labels. Their words are fixed, and the base ref
 /// of a comparison is input.

@@ -136,45 +136,6 @@ release numbers out of fixture drift.
 The [test repository contract](./ci-test-repository-inputs.md) defines fixture
 Git state, checked-out lockfiles, and remote-state protection.
 
-## Pull Request Title Contract
-
-A separate pull-request workflow validates titles on `opened`, `edited`,
-`reopened` and `synchronize`. It passes the untrusted title through an
-environment variable to a repository script; workflow expressions never
-interpolate the title into shell source. The workflow runs
-`scripts/verification/pull-request-title.mjs`, which reads only
-`PULL_REQUEST_TITLE` and needs no installed dependencies.
-
-The complete title is at most 72 Unicode code points, has no leading or
-trailing whitespace or newline, and has this Conventional Commits shape:
-
-```text
-<type>(<optional-scope>)<optional-!>: <description>
-```
-
-`type` is exactly one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`,
-`refactor`, `revert`, `style` or `test`. When present, `scope` is lowercase
-ASCII matching `[a-z0-9._/-]+`. `!` may follow the type or closing scope. The
-separator is exactly colon plus one space. `description` is nonempty, begins
-and ends with a non-whitespace character, and contains no newline. Examples
-include `fix: preserve upload counts`, `chore(main): release 0.13.0` and
-`feat(publish)!: upload catalogue content deltas`.
-
-This type list is fixed. It does not derive from Git history,
-remote-tracking references, or the commit examples in the shared `git-commit`
-skill.
-
-An invalid title exits unsuccessfully and prints exactly:
-
-```text
-Pull request titles must use type(scope)!: description with type build, chore, ci, docs, feat, fix, perf, refactor, revert, style, or test. Keep any scope lowercase and the whole title to 72 characters or fewer.
-```
-
-The check protects release notes because this repository squash-merges pull
-requests and release-please reads the squash title on `main`. A breaking title
-keeps its `BREAKING CHANGE:` explanation in the squash body; title validation
-does not inspect or synthesize that body.
-
 ## CI Workflow Graph
 
 The hosted job graph, checkout ownership, runtime profiles, runner policy,
