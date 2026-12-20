@@ -1,5 +1,7 @@
 # @mokly/frame
 
+Status: `canvasKeys` and wire version 9 are not built yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 4.
+
 `@mokly/frame` holds Mokly's frame adapter interface, the built-in adapters,
 and the frame probe that runs inside published pages. The Browse shell uses
 these adapters to read and inspect catalogue previews. A host that embeds a
@@ -103,8 +105,11 @@ pinches, presses, canvas keys and document focus while it has a listener.
 It also reports the mouse or pen pointer in document coordinates and the
 document's scroll position as `canvas-pointer`. Both adapters do this while
 instance usage is pending or unavailable. A cross-origin mount needs a
-version 8 probe for `canvas-pointer`. The canvas keys are the zoom keys of
-the canvas, and Escape and the search keys of the shell. With
+version 8 probe for `canvas-pointer`. The canvas keys are the keys that the
+mount's `canvasKeys` lists, under the
+[shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
+needs a version 9 probe for that list, and an earlier probe forwards the zoom
+keys of the canvas, and Escape and the search keys of the shell. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
@@ -235,6 +240,7 @@ of spelling them in source.
 - [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
 - [Frame probe wire protocol v7](../../docs/protocol/mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](../../docs/protocol/mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v9](../../docs/protocol/mokly-frame-probe-wire-v9.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

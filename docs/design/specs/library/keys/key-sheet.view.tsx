@@ -2,16 +2,16 @@ import { mockLink } from "@mokly/mokly";
 
 import { CanvasGlyph } from "../canvas/glyphs.js";
 import { DesignInstances, useDesignInstance } from "../composition.js";
-import { keyCap } from "../controls/key-cap.js";
+
+import { keyCap } from "./key-cap.js";
+import type { KeySheetProps } from "./key-sheet.js";
 import {
   isSingleKey,
   KEY_COLUMNS,
   type KeyGroup,
   type KeyPlatform,
   type KeyRow,
-} from "../controls/key_table.js";
-
-import type { KeySheetProps } from "./key-sheet.js";
+} from "./key_table.js";
 
 /** The id of the sheet's title, one sheet per document. */
 const TITLE_ID = "cv-keys-title";

@@ -11,7 +11,7 @@ the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load
 closes that window. A two-finger touch pinch
 over a frame on Android and on touch-screen Windows still zooms the page, until
 the touch pinch item (`plans/follow-ups/canvas-touch-pinch-over-frames.md`)
-forwards it.
+forwards it. The zoom level button, Zoom to selection, Space panning, and the Keyboard shortcuts button beside the pill are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestones 6 and 7.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
@@ -42,12 +42,19 @@ frame that scrolls its document with the wheel.
   a panel.
 - While the canvas holds a section, the zoom pill floats at the bottom centre
   of the stage, 12px above the canvas's bottom edge. It is a group named
-  `Zoom` that holds Zoom out, the zoom as a whole percentage, Zoom in, and
-  Fit. While the canvas holds no section, such as with nothing selected or
-  while the selected entry's preview loads or failed, it has no zoom pill.
+  `Zoom` that holds Zoom out, the zoom level, Zoom in, and Fit. The zoom level
+  shows the zoom as a whole percentage. It is a button that zooms to 100%,
+  and its name, such as `Zoom to 100%, now 64%`, names the current zoom. The
+  [Keyboard shortcuts button](./mokly-shell-key-sheet.md#keyboard-shortcuts-button)
+  stands at the right of the pill. While the canvas holds no section, such as
+  with nothing selected or while the selected entry's preview loads or
+  failed, it has no zoom pill.
   Decision: the zoom controls show only while the canvas holds a section, not
   whenever an entry is selected and not as a disabled pill, because they act
   only on a section, and a control that does nothing adds noise.
+  Decision by Cal on 2026-12-20: the zoom level is the Zoom to 100% control.
+  A separate 100% button was rejected, because it widens the pill. No visible
+  control for 100% was rejected too.
 - The panels, the zoom pill, the section head, and the frames' labels and size
   tags keep their size at every zoom.
 
@@ -178,9 +185,20 @@ meaning, the preview scheme.
   embedded shell takes only the input over its own root. A two-finger pinch
   on a touch screen over the rest of the shell keeps the page's zoom.
 - The pill's Zoom in and Zoom out, and the keys `+` (or `=`) and `-`, step the
-  zoom about the stage's centre. Shift+0 shows 100%. Shift+1 and the pill's
-  Fit refit the stage. These keys act while focus is not in a text field, and
-  not while ⌘, Ctrl or Alt is held.
+  zoom about the stage's centre. Shift+0 and the zoom level show 100%.
+  Shift+1 and the pill's Fit refit the stage. These keys act under the
+  [shell keys](./mokly-shell-keys.md): not while focus is in a text field,
+  and not while ⌘, Ctrl or Alt is held.
+- Shift+2 zooms to the selection: the selected frame, or in Inspect the
+  selected instance or element. It chooses the largest zoom, within the
+  canvas's zoom limits, at which the selection fits the stage, and it centres
+  the selection. Without a selection that the canvas draws, Shift+2 does
+  nothing.
+- While the reader holds Space, a drag on the canvas pans it, also over a
+  frame. Space pans only while the pointer is over the canvas, and while
+  focus is neither in a text field nor in a canvas frame, whose page keeps
+  its Space, such as to scroll its own document. Space then cancels its
+  default action, so the page does not scroll.
 - Opening another entry fits it, unless its section has the same layout as
   the section that the reader panned or zoomed: the same frame sizes in the
   same rows and columns. That entry keeps the zoom and the position, also
@@ -222,3 +240,4 @@ defines that section.
 - [Comparison panes](./mokly-comparison-panes.md)
 - [Removed content previews](./mokly-removed-previews.md)
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)
+- [Shell keys](./mokly-shell-keys.md)

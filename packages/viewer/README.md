@@ -23,7 +23,7 @@
   <a href="#development">Development</a>
 </p>
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The host content cleanup item (`plans/follow-ups/host-content-cleanup-errors.md`) owns that fix. The one key table, its listener, the frame key list and `hostKeys` are not built yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestones 3 to 8.
 
 `@mokly/viewer` is an open-source React library that renders a Mokly catalogue
 inside another product. It reads the catalogue that `mokly serve` serves or
@@ -274,6 +274,9 @@ says, so the viewer renders only package components, fragments, providers, and
 portals. The containers reach measured and focused elements
 through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
+The viewer owns the key table of the shell, its one key listener, the key
+list that it sends each canvas frame, and the host keys, under the
+[shell keys](../../docs/protocol/mokly-shell-keys.md).
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer

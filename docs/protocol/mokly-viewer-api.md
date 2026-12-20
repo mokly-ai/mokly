@@ -1,10 +1,11 @@
 # Embeddable Viewer API
 
-Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
+Status: `hostKeys` is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 8. A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The sections below define
-[host tabs](#host-tab) and [showing the panel](#show-the-panel).
+[host tabs](#host-tab) and [showing the panel](#show-the-panel). The
+[host keys contract](./mokly-viewer-api-host-keys.md) defines `hostKeys`.
 The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
 The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
 
@@ -130,6 +131,7 @@ type ViewerCommonProps = {
   markers?: readonly ViewerMarker[];
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   slots?: ViewerSlots;
+  hostKeys?: readonly import("@mokly/viewer").ViewerHostKey[];
   panelTab?: ViewerPanelTab;
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;

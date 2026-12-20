@@ -4,8 +4,8 @@ import { mockLink } from "@mokly/mokly";
 
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { DesignDestination } from "../../parts/destinations.js";
-import { KeyHint } from "../controls/key_hint.js";
-import { keyRow } from "../controls/key_table.js";
+import { KeyHint } from "../keys/key_hint.js";
+import { keyRow } from "../keys/key_table.js";
 
 import { CanvasGlyph } from "./glyphs.js";
 import type { ZoomPillProps } from "./zoom-pill.js";

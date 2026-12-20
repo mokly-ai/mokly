@@ -10,6 +10,7 @@ one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [presence inventory](./mokly-shell-canvas-inventory-presence.md), the
+[keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 and the [component design inventory](./mokly-component-design-inventory.md)
 list that family. Together the pages define the complete set of Mokly shell

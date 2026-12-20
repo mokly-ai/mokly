@@ -218,6 +218,13 @@ except its element messages. The
 [frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md) defines the
 element layers, the element messages, and the `layers` event.
 
+## Wire Protocol v9
+
+Version 9 keeps the messages and rules of
+[version 8](./mokly-frame-probe-wire-v8.md), except the field of
+`canvas-key`. The [frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
+defines the key list.
+
 ## Earlier Probes
 
 The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
@@ -234,6 +241,7 @@ inert metadata, presentation, and the size budget.
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](./mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

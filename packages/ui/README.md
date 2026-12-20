@@ -1,6 +1,6 @@
 # @mokly/ui
 
-Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes.
+Status: The panel's tab strip can scroll farther than needed after an arrow key, miss a resize that comes with a change of its tabs, miss a change of its tabs alone, fade the wrong edge in a right-to-left host, and leave a long selected label under a fade, which the follow-up item for the strip's reveal (`plans/follow-ups/panel-strip-reveal-misses-cases.md`) fixes. While the host keeps `selected` on one tab, a second arrow key does not move past the next tab, which the follow-up item for the strip's arrow keys (`plans/follow-ups/panel-strip-arrow-keys.md`) fixes. The key sheet, the key tooltip, the Keyboard shortcuts button and the zoom level button of the zoom pill are not built yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 7.
 
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
@@ -594,7 +594,10 @@ without a section, so without the pill, and holds a state, such as an
 `EmptyState`, in a card in the middle of the stage. `CanvasPreviousVersion`
 is the host of a removed entry's previous version, which carries
 `data-mokly-preview` and announces each state. `CanvasZoomPill` draws the
-pill, a group named Zoom, from the zoom and three callbacks, and
+pill, a group named Zoom, from the zoom and three callbacks. The package will
+also hold the key sheet, the key tooltip, and the Keyboard shortcuts button
+of the [key sheet contract](../../docs/protocol/mokly-shell-key-sheet.md),
+and
 `CanvasIcon` the canvas glyphs on the
 Canvas design's 16-unit grid. The canvas parts mix their rings, fills, and
 shadows from the Canvas roles through `light-dark()`, so they follow the

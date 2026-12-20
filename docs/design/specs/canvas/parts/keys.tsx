@@ -1,7 +1,7 @@
-import { keysButton } from "../../library/canvas/keys-button.js";
 import { zoomPill } from "../../library/canvas/zoom-pill.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
-import { keySheet } from "../../library/panels/key-sheet.js";
+import { keySheet } from "../../library/keys/key-sheet.js";
+import { keysButton } from "../../library/keys/keys-button.js";
 import { useDesignNavigation } from "../../parts/design_navigation.js";
 
 import type { PanelTab } from "./panel.js";

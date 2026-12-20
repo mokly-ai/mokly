@@ -5,8 +5,8 @@ import { mockLink } from "@mokly/mokly";
 import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { DesignDestination } from "../../parts/destinations.js";
 import { CanvasGlyph } from "../canvas/glyphs.js";
-import { keysButton } from "../canvas/keys-button.js";
 import { zoomPill } from "../canvas/zoom-pill.js";
+import { keysButton } from "../keys/keys-button.js";
 
 import type { PhoneDockProps } from "./phone-dock.js";
 

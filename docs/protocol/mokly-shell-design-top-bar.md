@@ -1,5 +1,7 @@
 # Shell Top Bar Design
 
+Status: The off switch of `/` is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 7.
+
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the top bar of the shell: its columns and host slots, the Mokly mark, the
 end control, and the search field with its keys. The
@@ -46,12 +48,15 @@ All/Changes filter.
 
 ## Search Keys
 
-`⌘K` and Ctrl+K move focus to the search field from anywhere in the shell, and
-from a canvas frame
-[outside its editable elements](./mokly-frame-canvas-input.md#keys). `/` does
-the same while focus is not in a text field. At or above 900px, a key hint
-before the tag picker names `⌘K` on Apple's platforms and `Ctrl K` elsewhere.
-Assistive technology skips the hint, and the field names its keys to it.
+`⌘K` and Ctrl+K move focus to the search field from anywhere in the shell, a
+text field of the shell included, and from a canvas frame
+[outside its text fields](./mokly-frame-canvas-input.md#keys). `/` does the
+same while focus is not in a text field. Each search key cancels its default
+action. The [shell keys](./mokly-shell-keys.md) give the scope, the key
+matching, the text-field rule, and the off switch, which turns `/` off and
+keeps `⌘K` and Ctrl+K. At or above 900px, a key hint before the tag picker
+names `⌘K` on Apple's platforms and `Ctrl K` elsewhere. Assistive technology
+skips the hint, and the field names its keys to it.
 
 ## Related Docs
 
@@ -61,3 +66,4 @@ Assistive technology skips the hint, and the field names its keys to it.
 - [Embeddable Mokly viewer](./mokly-viewer.md)
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)
+- [Shell keys](./mokly-shell-keys.md)

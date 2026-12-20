@@ -30,7 +30,7 @@ const zoomIn = {
 
 export const keyTooltip = defineComponent({
   ...libraryMetadata(
-    "controls",
+    "keys",
     "key-tooltip",
     "Key tooltip",
     "The tooltip of a control that has a key: the control's name and its key.",

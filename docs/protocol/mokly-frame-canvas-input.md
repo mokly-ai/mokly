@@ -1,5 +1,7 @@
 # Frame Canvas Input
 
+Status: The key list is not implemented yet. Today each frame forwards the six fixed `canvas-key` values of the [earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys). The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds `canvasKeys` and wire version 9 in its Milestone 4.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters
@@ -33,10 +35,7 @@ type CanvasInputEvent =
       scrollX: number;
       scrollY: number;
     }
-  | {
-      type: "canvas-key";
-      key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
-    }
+  | { type: "canvas-key"; key: string }
   | { type: "canvas-focus"; visible: boolean }
   | { type: "canvas-blur" };
 ```
@@ -167,67 +166,80 @@ the [earlier probe rules](./mokly-frame-probe-wire-earlier.md#pages-of-earlier-r
 
 ## Keys
 
-`canvas-key` reports a keydown immediately, including a repeated keydown. The
-document keeps its own key handling. Besides the zoom keys of the canvas, the
-frame forwards Escape and the shell's search keys: `/`, `⌘K` and Ctrl+K.
-Decision: Escape and the search keys travel as `canvas-key` values, not as a
-host listener on the frame's keys, because a host cannot read a cross-origin
-frame's key events, and the canvas key forwarding already carries keys to the
-host.
+`FrameMount.canvasKeys` lists the keys that a mount with `canvasInput`
+forwards, each a [key name](./mokly-shell-keys.md#key-names).
+`MountedFrame.canvasKeys(keys)` replaces the list of a mounted frame. In
+`postMessageAdapter`, a call settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel).
+Without `canvasInput`, both are ignored.
 
-A keydown with Alt held does not qualify. A zoom key, Escape or `/` with Ctrl
-or Command held does not qualify. A keydown whose target is an `input` of any
-type, a `select`, a `textarea` or an element whose `isContentEditable` is true
-does not qualify. Decision: `⌘K` and Ctrl+K do not qualify in an editable
-element, not from anywhere as in the shell, because the frame cannot tell
-whether the page binds them in its own fields.
+```ts
+interface FrameMount {
+  canvasKeys?: readonly string[];
+}
+interface MountedFrame {
+  canvasKeys?(keys: readonly string[]): Promise<void>;
+}
+```
 
-| Input                                                 | Event `key` |
-| ----------------------------------------------------- | ----------- |
-| Shift with code `Digit0`                              | `zoom-100`  |
-| Shift with code `Digit1`                              | `fit`       |
-| Key `+` or `=`                                        | `zoom-in`   |
-| Key `-`                                               | `zoom-out`  |
-| Key `Escape`                                          | `escape`    |
-| Key `/`                                               | `search`    |
-| K with exactly one of Ctrl and Command, without Shift | `search`    |
+Without `canvasKeys`, the list holds the keys that the frames of earlier
+releases forward: `+`, `=`, `-`, `Shift+0`, `Shift+1`, `Escape`, `/` and
+`Mod+k`. An empty list forwards no key. The list holds at most 64 key names.
+A name that is no key name, and a second name of one key, are left out of
+the list. Decision: the host lists the keys that the frame forwards, not a
+fixed set, because the shell's keys change with its key table, its host keys
+and its [off switch](./mokly-shell-keys.md#off-switch).
 
-Check the Shift and digit combinations first. On some layouts Shift+0 types
-`=`. Shift does not stop Escape, nor `/`, which some layouts type with Shift.
-A keydown is K when its `key` is `k` or `K`, or when its `key` is not a single
-ASCII letter and its `code` is `KeyK`, as on a Cyrillic layout. Other keys send
-no canvas key event.
+`canvas-key` reports a keydown that matches a key of the list under the
+[key matching](./mokly-shell-keys.md#key-matching), with the name of that key
+of the list in `key`. It reports a repeated keydown too, at once. The document
+keeps its own key handling. Decision: keys travel as `canvas-key` events, not
+as a host listener on the frame's keys, because a host cannot read a
+cross-origin frame's key events.
 
-Escape and the search keys also need the document to leave the keydown
+A keydown during the composition of an input method does not qualify. A
+keydown in a text field, under the
+[text-field rule](./mokly-shell-keys.md#text-fields), does not qualify, also
+for `Mod+k`, `F6`, `Shift+F6` and `Ctrl+Shift+?`. Decision: no key qualifies
+in a text field of the page, not the keys that act in a text field of the
+shell, because the frame cannot tell whether the page binds them in its own
+fields.
+
+The zoom keys, `+`, `=`, `-`, `Shift+0` and `Shift+1`, qualify as the frame
+hears them. Every other key also needs the document to leave the keydown
 unhandled: no listener in the document cancels it or stops its propagation
-before it reaches the frame's window. Decision: Escape and the search keys
-wait for the document's own handling, not precede it, because a page's own
-dialog, menu or command palette can use the same keys. While a highlight or a
-pick is active in the frame, Escape ends it under the
-[pick rule](./mokly-frame-adapter.md#public-interface) and sends no `escape`.
+before it reaches the frame's window. Decision: these keys wait for the
+document's own handling, not precede it, because a page's own dialog, menu or
+command palette can use the same keys. While a highlight or a pick is active
+in the frame, Escape ends it under the
+[pick rule](./mokly-frame-adapter.md#public-interface), and the frame sends
+no `canvas-key` for it.
 
-A forwarded zoom key or Escape keeps its default action. A forwarded `search`
-cancels its default action. While the subscription does not name `canvas-key`,
-the frame forwards no key, and the search keys keep their default action.
-Decision: the zoom keys keep their default action, not a cancelled one,
-because outside an editable element they have no browser action. Decision: a
-forwarded `search` cancels its default action, not keeps it as the other
-canvas keys do, because `⌘K` and Ctrl+K start the browser's own search and `/`
-opens a find bar in some browsers, as the shell's own search keys cancel
-theirs. Escape keeps its default action, so that the page's own browser
-behaviour for Escape, such as closing a native dialog, stays. The frame still
-forwards such an Escape, because no listener handled it.
+A forwarded zoom key or Escape keeps its default action. Every other forwarded
+key cancels its default action. While the subscription does not name
+`canvas-key`, the frame forwards no key, and every key keeps its default
+action. Decision: the zoom keys keep their default action, because outside a
+text field they have no browser action. Decision: the other forwarded keys
+cancel their default action, because the shell runs a command for each, and
+a browser runs its own action for some of them: ⌘K and Ctrl+K start the
+browser's search, `/` opens a find bar in some browsers, and F6 moves focus
+to the address bar. Escape keeps its default action, so that the page's own
+browser behaviour for Escape, such as closing a native dialog, stays. The
+frame still forwards such an Escape, because no listener handled it.
 
-The viewer treats a forwarded `escape` or `search` from any canvas frame as the
-same key pressed in the shell, under the
-[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
-[search keys](./mokly-shell-design-top-bar.md#search-keys).
+The viewer treats a forwarded key from any canvas frame as the same key
+pressed in the shell, under the
+[canvas frames](./mokly-shell-keys.md#canvas-frames) rules of the shell keys.
+A frame of an earlier release forwards fixed keys instead, under the
+[earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys).
 
 ## Related Docs
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
+- [Shell keys](./mokly-shell-keys.md)
 - [Frame canvas pointer and focus](./mokly-frame-canvas-pointer-focus.md)
 - [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Canvas pan, zoom and fit](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)

@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds the check.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds the check. Frame probe wire version 9 is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 4.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, together. The
@@ -204,7 +204,8 @@ its own deploy, as catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md#
 so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
 wire version. A frame in a version 7 or later session reports its own
 [element layers](../mokly-frame-elements.md#element-layers). Version 8 adds
-the pointer report. The adapter also runs
+the pointer report, and version 9 the
+[key list](../mokly-frame-probe-wire-v9.md#key-list). The adapter also runs
 [earlier sessions](../mokly-frame-probe-wire-earlier.md). The
 page data that the probe reads has no version of its own. A change to it
 raises a catalogue format version. Stored publications keep their original format.

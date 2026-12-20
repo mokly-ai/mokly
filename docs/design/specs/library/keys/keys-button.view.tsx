@@ -1,10 +1,10 @@
 import { mockLink } from "@mokly/mokly";
 
 import { useCurrentPage } from "../../parts/design_navigation.js";
-import { KeyHint } from "../controls/key_hint.js";
-import { keyRow } from "../controls/key_table.js";
+import { CanvasGlyph } from "../canvas/glyphs.js";
 
-import { CanvasGlyph } from "./glyphs.js";
+import { KeyHint } from "./key_hint.js";
+import { keyRow } from "./key_table.js";
 import type { KeysButtonProps } from "./keys-button.js";
 
 /** The button's name, which its tooltip shows with its key. */

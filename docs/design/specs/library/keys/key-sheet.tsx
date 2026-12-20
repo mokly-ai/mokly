@@ -34,7 +34,7 @@ const apple = {
 
 export const keySheet = defineComponent({
   ...libraryMetadata(
-    "panels",
+    "keys",
     "key-sheet",
     "Key sheet",
     "Every key of the shell by group, with the Single-key shortcuts switch.",

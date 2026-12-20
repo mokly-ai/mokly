@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until the late 401 item (`plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`) shares one. The host keys are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 9.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
@@ -151,6 +151,23 @@ The package has no ready or loading callback, and the host does not
 manufacture lifecycle events. Cloud consumes only the documented `onError`
 codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 `markers`.
+
+### Host Keys
+
+The host passes the package three
+[host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
+its Project group:
+
+- `a`, labelled `Agent`, makes the
+  [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current. Its `tab` names
+  the `agent` host tab, so that tab's key hint names `a`. The host passes the
+  key only to a reader who has that tab.
+- Shift+B, labelled `Switch branch`, opens the publication switcher, as the
+  publication pill does.
+- Shift+H, labelled `History`, opens History, as its control in the bar does.
+
+Each key follows the package's key rules, the off switch included, so the
+cloud binds no key listener of its own.
 
 ### Version Failure
 

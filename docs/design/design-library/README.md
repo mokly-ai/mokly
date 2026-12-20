@@ -91,8 +91,9 @@ between the entry bar and the sheet, it moves the frame until the top of the
 selection's name tag, or of a selected frame's label, meets the bottom of the
 entry bar.
 
-The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`
-and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
+The Canvas part sheets under `canvas/`, `panels/`, `keys/`,
+`inspector/frames-filter.css` and `inspector/box-model.css` read the `--cv-*`
+roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
 Swipe divider's line and grip take the surface of the document under them,
 and the pointer's hand takes the Canvas surface with an ink outline.

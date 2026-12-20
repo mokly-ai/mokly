@@ -23,7 +23,7 @@ const letter = { keys: ["N"], platform: "apple" } as const;
 
 export const keyCap = defineComponent({
   ...libraryMetadata(
-    "controls",
+    "keys",
     "key-cap",
     "Key cap",
     "One chord of a key, one cap for each key: ⌘, ⌃ and ⇧ on Apple platforms, and Ctrl and Shift on the others.",

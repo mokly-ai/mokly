@@ -1,6 +1,6 @@
 # Cross-Origin Frame Adapter
 
-Status: A newer clear that replaces a waiting clear can still go out after an `inspect` call that came later, until the state channel order item (`plans/follow-ups/state-channel-no-message-step-order.md`) keeps the place of the replaced call.
+Status: The key list is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 4. A newer clear that replaces a waiting clear can still go out after an `inspect` call that came later, until the state channel order item (`plans/follow-ups/state-channel-no-message-step-order.md`) keeps the place of the replaced call.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
@@ -17,11 +17,12 @@ that the static build injects.
 
 ## State Channel
 
-The state channel of a mount holds four kinds of state: the instance
-highlight, the element pick, the subscription, and the
-[Inspect state](./mokly-frame-inspect-state.md). `highlight`, `pickElements`,
-`inspect`, `updateUsage`, `canvasScroll`, and each listener change send their
-state changes through the channel. `sameOriginAdapter` applies each state
+The state channel of a mount holds five kinds of state: the instance
+highlight, the element pick, the subscription, the
+[Inspect state](./mokly-frame-inspect-state.md), and the
+[key list](./mokly-frame-canvas-input.md#keys). `highlight`, `pickElements`,
+`inspect`, `updateUsage`, `canvasScroll`, `canvasKeys`, and each listener
+change send their state changes through the channel. `sameOriginAdapter` applies each state
 change at once, so it has no channel.
 
 The channel sends at most one request of each kind at a time. While a request
@@ -38,7 +39,9 @@ A state request waits for a free slot under the
 [limit of pending requests](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
 so a state change never rejects with `limit`. States that wait for a slot go
 out in the order of their calls. While the mount has no listener, a
-`canvasScroll` call sends no request and resolves at once. A subscription
+`canvasScroll` call sends no request and resolves at once. A `canvasKeys` call
+on a session of version 8 or earlier sends no request and resolves at once,
+because such a probe has no key list. A subscription
 request carries the newest event set when it goes out. That set follows the
 newest listeners, usage, and `canvasScroll` choice. When the mount is disposed
 or times out, each waiting call rejects with `disposed` or `timeout`, as the

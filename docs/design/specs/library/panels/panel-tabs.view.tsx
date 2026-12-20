@@ -1,8 +1,8 @@
 import { mockLink } from "@mokly/mokly";
 
 import { useCurrentPage } from "../../parts/design_navigation.js";
-import { KeyHint } from "../controls/key_hint.js";
-import { ariaShortcut } from "../controls/key_table.js";
+import { KeyHint } from "../keys/key_hint.js";
+import { ariaShortcut } from "../keys/key_table.js";
 
 import type { PanelTabsProps } from "./panel-tabs.js";
 

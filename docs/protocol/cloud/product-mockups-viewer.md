@@ -1,6 +1,6 @@
 # Product Mockups: Viewer
 
-Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
+Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The keys drawing draws its own key sheet, not a package part, until `@mokly/ui` ships the key sheet in Milestone 7 of the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`).
 
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
@@ -195,6 +195,17 @@ link below its artboard.
 Its cloud chrome surrounds the cloud stage card; the package is not mounted
 for that failed source.
 The drawing and the app use the same version-failure card.
+
+## Keyboard Shortcuts
+
+`product/viewer/standalone/keys` draws the
+[key sheet](../mokly-shell-key-sheet.md) that `?` opens over the ready
+viewer, as a screen beside `product/viewer/standalone`. The sheet lists every
+key of the embedded viewer by group, with the Single-key shortcuts switch on,
+as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end
+the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and
+History (Shift+H). The sheet has no Appearance row, because the account menu
+sets the theme. A phone draws the sheet as a bottom sheet with one column.
 
 ## Builds
 

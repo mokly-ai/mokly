@@ -33,7 +33,7 @@ const pill = {
 
 export const keysButton = defineComponent({
   ...libraryMetadata(
-    "canvas",
+    "keys",
     "keys-button",
     "Keyboard shortcuts button",
     "The button that opens the key sheet: beside the zoom pill, or in the dock of a narrow window.",
