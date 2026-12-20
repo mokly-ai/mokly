@@ -132,9 +132,7 @@ proof against the real API is private. It lives in
 what the smoke and the proof check, and the evidence that a failed run keeps.
 
 Installs that never run Electron set `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
-The desktop CI job caches the Electron download. The build context of the web
-app's static build excludes the desktop bundle, release output and test
-runtime.
+The desktop CI job caches the Electron download.
 
 ### Releases
 
