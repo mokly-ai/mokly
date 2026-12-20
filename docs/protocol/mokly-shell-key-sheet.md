@@ -22,8 +22,11 @@ and the [Keyboard shortcuts button](#keyboard-shortcuts-button) open it.
   two keys shows both, such as ⌘K and `/` for Search.
 - At or above the shell's 900px
   [layout breakpoint](./mokly-shell-device-chrome.md#compact-layout), the
-  sheet stands in the centre of the shell over a scrim and lists the groups
-  in two columns. Below it, the sheet is a bottom sheet with one column.
+  sheet stands in the centre of the window over a scrim and lists the
+  groups in two columns. Decision: the sheet is a modal dialog of the
+  browser, which gives it the focus trap and Escape of the platform, so it
+  stands in the centre of the window also when an embedded viewer is
+  smaller than the window. Below it, the sheet is a bottom sheet with one column.
 - The sheet lists only the keys of the current shell. The Appearance row
   shows only in a standalone shell. The Project group shows only while the
   host gives [host keys](./mokly-viewer-api-host-keys.md), with one row for

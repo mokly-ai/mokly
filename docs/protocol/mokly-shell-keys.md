@@ -149,8 +149,13 @@ keys with a modifier only, were rejected.
 
 - The switch is `Single-key shortcuts` in the
   [key sheet](./mokly-shell-key-sheet.md#key-sheet). It is on by default.
-  The browser remembers the reader's choice for the shell's origin, also
-  after a reload.
+  A standalone shell remembers the reader's choice in the browser for the
+  shell's origin, also after a reload. An embedded viewer uses no storage,
+  as its [shell state](./mokly-viewer-shell-state.md) says. Its host gives
+  the switch's value and hears each change through the
+  [viewer API](./mokly-viewer-api-host-keys.md), and the host keeps it.
+  Without a value from the host, the switch starts on and lasts for the
+  mount.
 - While the switch is off, no single-character key acts. A single-character
   key is a key name without `Mod` or `Ctrl` whose key types a character: the
   letters, the digits, `/`, `?`, `+`, `=` and `-`, with or without Shift.

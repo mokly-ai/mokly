@@ -1,6 +1,6 @@
 # Viewer Host Keys
 
-Status: Not implemented yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds `hostKeys` in its Milestone 8.
+Status: Not implemented yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds `hostKeys` and the single-key switch props in its Milestone 8.
 
 This continues the [embeddable viewer API](./mokly-viewer-api.md). It
 defines `hostKeys`, the host's own keys, which act under the
@@ -69,6 +69,25 @@ A host key never replaces a key of the shell.
 Decision: a colliding host key is left out with a warning in development,
 not refused and not given precedence, so a host's mistake never stops the
 viewer, and the reader's keys are the same in every host.
+
+## Single-Key Switch
+
+The viewer props also carry the
+[off switch](./mokly-shell-keys.md#off-switch) of an embedded viewer:
+
+```ts
+/** The switch's value, which the host keeps. */
+singleKeyShortcuts?: boolean;
+/** Hears each change of the switch in the key sheet. */
+onSingleKeyShortcutsChange?: (on: boolean) => void;
+```
+
+- With `singleKeyShortcuts`, the switch shows and applies the host's value.
+  A change in the key sheet calls `onSingleKeyShortcutsChange`, and the
+  switch shows the new value until the host gives the next one.
+- Without `singleKeyShortcuts`, the switch starts on and lasts for the mount.
+- Decision: the host keeps the switch, because an embedded viewer uses no
+  storage, and the host knows where the reader's preferences live.
 
 ## Related Docs
 
