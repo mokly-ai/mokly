@@ -62,9 +62,12 @@ fn a_long_skill_of_another_tool_keeps_the_force_step_in_the_rich_hint() {
 }
 
 /// Run in rich mode at 80 columns and return standard error after a failure.
+/// A known terminal selects the Unicode glyphs on every host. Without one,
+/// Windows prints the ASCII fallback, which `output_tests` covers.
 fn rich_stderr(command: &mut Command) -> String {
     let output = command
         .env("MOKLY_OUTPUT", "rich")
+        .env("TERM", "xterm")
         .env("MOKLY_TEST_STATIC_COLUMNS", "80")
         .output()
         .unwrap();
