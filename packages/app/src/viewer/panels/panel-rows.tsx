@@ -17,7 +17,7 @@ type TitleForm = "plain" | "reference" | "pullRequest";
  * One row of a panel's list: the switcher's references, History's
  * publications and builds, Share's screens and the projects panel's projects.
  * A row that goes somewhere is the link as a whole, and a row that chooses is
- * the button as a whole. The row the reader is on takes the signal-soft fill,
+ * the button as a whole. The row the reader is on takes the neutral fill,
  * and its `mark` says so at the row's end.
  */
 export type PanelRow = {

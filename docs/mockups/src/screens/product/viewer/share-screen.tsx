@@ -52,7 +52,7 @@ const chosen = { current: true, mark: "Selected" } as const;
 /**
  * Which screen the link points at: the whole catalogue or one offer. Each
  * other row is one button that selects it. The selected row is no button: it
- * takes the signal-soft fill and says Selected. While the screens are read,
+ * takes the neutral fill and says Selected. While the screens are read,
  * the whole catalogue keeps its known name, one placeholder row stands for
  * the screens, and which row is selected is the read's, so no row is a
  * button or says Selected yet.
