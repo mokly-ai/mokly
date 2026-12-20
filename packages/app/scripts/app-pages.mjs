@@ -1,5 +1,6 @@
 // Turns a verified web export into a static folder that a static host which
-// reads a `_headers` file serves under the app server's rules.
+// reads a `_headers` file serves under the rules of the section "Builds And
+// Serving" of docs/protocol/cloud/web-app.md.
 // Usage: node app-pages.mjs {export-directory} {build-config.json}
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";

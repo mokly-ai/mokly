@@ -75,11 +75,8 @@ Production builds require `EXPO_PUBLIC_MKC_API_ORIGIN` and
 origins and the app-origin fallback. Change origins by rebuilding the app.
 Each build records its origins, its catalogue domain and its Git revision in
 one nonsecret build configuration.
-Frontend server configuration
-(`docs/protocol/cloud/frontend-server-configuration.md#app-server`) gives the
-release-time configuration of the app server.
 
-The Node static server and the static build meet these rules. Existing files
+The static build meets these rules. Existing files
 resolve from the export root, every extensionless product route falls back to
 `index.html`, and missing assets return 404. `/_health` returns `{"status":"ok"}` and
 `/_config` returns the build configuration, both as `application/json` and
@@ -93,14 +90,11 @@ hexadecimal characters. A `.` follows the hash, or a scale suffix such as
 bundler hashes every scale of one image together. There is no server-side rendering. Every path is root-relative;
 the app serves no path prefix.
 
-The Node static server mounts the export at `/` and applies these rules
-itself. The static build applies them as files, for a static host that reads
+The static build applies these rules as files, for a static host that reads
 the `_headers` format of Cloudflare Pages. It adds five files to the export:
 `build-config.json` and `_config`, both the build configuration; `_health`;
-an empty top-level `404.html`; and `_headers`. The empty `404.html` makes a
-missing path return 404, not the app document with 200. So the layer that
-serves the static build answers an extensionless product route that returns
-404 with `index.html`. `_headers` holds these rules, in this order:
+an empty top-level `404.html`; and `_headers`. `_headers` holds these rules,
+in this order:
 
 - `/*`, with the policy, `nosniff` and `Cache-Control: no-cache`;
 - `/_health` and `/_config`, each with `no-store` and `application/json`;
@@ -110,6 +104,17 @@ The host joins the values of every rule that matches a path with commas, so
 each later rule first detaches the inherited value with `! Cache-Control`.
 The host reads at most 100 rules, so the build fails with the rule count when
 the export needs more.
+
+The empty `404.html` makes a missing path return 404, not the app document
+with 200. So the layer that serves the static build answers every
+extensionless path except `/_health` and `/_config` with the app document at
+`/`, whatever the host answers for that path. A path with a file extension
+goes to the host unchanged, so a missing asset keeps its 404. Decision: the
+rule covers every extensionless path, not only the paths that the host
+answers with 404, because the host answers some product paths itself, such as
+`/404` with the empty `404.html` and a path that ends in `/index` with a
+redirect. Rewrites of such paths in the static build were rejected, because
+each new path that the host answers itself would need its own rewrite.
 
 ## Routes
 
