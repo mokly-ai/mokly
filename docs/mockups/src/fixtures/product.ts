@@ -21,6 +21,13 @@ export const members = [
 
 export const roles = ["Reviewer", "Member", "Admin"] as const;
 
+/** What each role can do, in the one line under the role choice. */
+export const roleDescriptions: Record<(typeof roles)[number], string> = {
+  Reviewer: "Opens and reads the workspace’s projects.",
+  Member: "Opens projects and creates new ones.",
+  Admin: "Manages projects, people and invitations.",
+};
+
 /**
  * The GitHub accounts Mokly Team connects, one installation of the App each:
  * the GitHub organization the team's repositories live in, then a personal

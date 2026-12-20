@@ -114,6 +114,7 @@ test("public delivery stays off outside the mokly-ai/mokly repository", () => {
   event.pull_request.head.repo.full_name = temporary;
   const delivery: Readonly<Record<string, readonly string[]>> = {
     "catalogue-preview.yml": [],
+    "cloud-pin-trigger.yml": [],
     "desktop-release.yml": ["package"],
     "pr-previews.yml": [],
     "release.yml": ["desktop-tag"],

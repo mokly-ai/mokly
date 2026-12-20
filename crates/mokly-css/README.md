@@ -17,6 +17,7 @@ calls the matching and attribution functions for Changes.
 - Return parsed source bytes, opaque input metadata, and importing-source attribution.
 - Collect unoptimized rules and diff occurrences without losing declaration order.
 - Match selectors on composed-document arenas with a conservative keep list.
+- Trace changed design tokens to the rules and `style` attributes that read them.
 - Join equal rule copies and filter nested own-page matches before attribution.
 - Cache parsed sheets by content under an explicit retained-byte bound.
 
@@ -96,6 +97,11 @@ failure. `rules::diff` cancels equal occurrences before pairing declaration
 edits. `rule_matching::match_document` uses Servo `selectors` against both
 available document arenas. It keeps every element that a resolved selector
 matches. An unresolved selector keeps no elements.
+A rule change that changes only custom properties is a token change. Each
+parsed source has a reader index from each custom property name to the rules
+that read it through `var()`, so the matching looks up only the changed names
+and the names that read them. The reader matches stand for the matches of the
+token change, under [CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
 Deep documents follow the `:has()` rule of the
 [attribution rules](../../docs/protocol/mokly-css-attribution-rules.md), with
 the depth bound in `rule_matching::MAX_HAS_TREE_DEPTH`. `MatchTree` preserves
@@ -253,7 +259,12 @@ also fails when that exception no longer differs.
   `ReferenceCache` and `MemoryReferenceCache`, the byte-bounded cache of
   reference scans.
 - [`src/error.rs`](./src/error.rs) defines `CssError`, the typed stylesheet
-  failure with authored diagnostics.
+  failure with authored diagnostics. `CssError::text` gives its text as a
+  `MessageText` of `mokly-model`, with Mokly's words as fixed parts and each
+  value as an input part, and its `Display` prints the joined text. One list
+  of Mokly's words is an input part: the hint of the supported asset
+  extensions, which `stylesheet_extensions` of `mokly-content-types` writes,
+  because that crate does not depend on `mokly-model`.
 
 ### Related Docs
 
@@ -265,4 +276,5 @@ also fails when that exception no longer differs.
 - [Package selection](../../docs/protocol/mokly-comparison-packages.md).
 - [CSS change attribution](../../docs/protocol/mokly-css-attribution.md).
 - [CSS attribution rules](../../docs/protocol/mokly-css-attribution-rules.md).
+- [CSS token tracing](../../docs/protocol/mokly-css-token-tracing.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

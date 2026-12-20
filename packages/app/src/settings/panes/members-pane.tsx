@@ -1,155 +1,168 @@
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { Member, Workspace } from "../../api/types";
+import type { Member, Role, User, Workspace } from "../../api/types";
+import { Action } from "../../components/action";
 import { Pending, Section } from "../../components/page-parts";
-import type { SectionTitle } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
 import { useResource } from "../../data/use-resource";
-import { listMembers, removeMember } from "../../data/workspaces";
+import { listMembers } from "../../data/workspaces";
 
-import { MemberDetails } from "./member-details";
-import { InviteForm, InviteWait } from "./member-invite";
-import {
-  InvitationRows,
-  InvitationsWait,
-  MemberRows,
-  PeopleWait,
-} from "./member-rows";
+import { ChangeRole } from "./member-details";
+import { InviteMember } from "./member-invite";
+import { RemoveMember } from "./member-remove";
+import { RevokeInvitation } from "./member-revoke";
+import { MemberList, PeopleWait } from "./member-rows";
+import type { RowAction } from "./member-rows";
 import { useSeatCosts } from "./seat-cost";
 
+/** Whether a role manages the workspace's people and invitations. */
+function manages(role: Role): boolean {
+  return role === "owner" || role === "admin";
+}
+
 /**
- * The Members pane's layout, which the pane and its waits both draw: the
- * people beside the invitations, then the invite form beside the person the
- * reader manages. `named` gives a heading that names the workspace.
+ * The pane's one list under its heading, with Invite, which opens the invite
+ * modal, for a reader who manages people. While the list is read, the heading
+ * and Invite, whose label is known, keep their places, and Invite waits
+ * disabled. The pane and its wait both draw it.
  */
-function MembersLayout({
-  named,
-  people,
-  invitations,
-  invite,
-  managed,
+function PeopleSection({
+  manage,
+  onInvite,
+  children,
 }: {
-  named: (words: string) => SectionTitle;
-  people: ReactNode;
-  invitations: ReactNode;
-  invite: ReactNode;
-  managed?: ReactNode;
+  manage: boolean;
+  /** Opens the invite modal; nothing while the list is read. */
+  onInvite?: () => void;
+  children: ReactNode;
 }) {
   return (
     <div className="fo-stack">
-      <div className="fo-two-columns">
-        <Section title={named("People in")}>{people}</Section>
-        <Section title="Invitations">{invitations}</Section>
-      </div>
-      <div className="fo-two-columns">
-        <Section title={named("Invite to")}>{invite}</Section>
-        {managed}
-      </div>
+      <Section
+        title="People"
+        action={
+          manage ? (
+            <Action
+              label="Invite"
+              tone="secondary"
+              size="sm"
+              icon="start"
+              disabled={onInvite === undefined}
+              onPress={onInvite}
+              testID="invite-member"
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </Section>
     </div>
   );
 }
 
 /**
  * The pane while the members are read, or, with no `workspace`, while the
- * settings scope loads. Every part keeps its place and draws its waiting form:
- * each list draws one placeholder row, the field waits in its frame, and the
- * roles and Send invitation, whose labels are known, draw themselves disabled.
- * Nobody is managed, because the pane selects nobody until the reader asks.
- * The seat's price waits as a bar where the form names one: on Team, for the
- * readers who administer the workspace, the most common form while the scope
- * is not known. A heading that names the workspace keeps its known words
- * beside a bar while the scope loads.
+ * settings scope loads. The heading and Invite keep their places, and one
+ * placeholder row stands for the list. Without a workspace the reader's role
+ * is not known yet, so the wait draws the controls of a reader who manages
+ * people, the most common reader of this pane.
  */
 export function MembersWait({ workspace }: { workspace?: Workspace }) {
-  const administers =
-    workspace === undefined ||
-    workspace.role === "owner" ||
-    workspace.role === "admin";
-  const seat = administers && (workspace?.plan ?? "team") === "team";
+  const manage = workspace === undefined || manages(workspace.role);
   return (
-    <MembersLayout
-      named={(words) =>
-        workspace ? words + " " + workspace.name : { before: words, bar: "3em" }
-      }
-      people={<PeopleWait />}
-      invitations={<InvitationsWait />}
-      invite={<InviteWait seat={seat} />}
-    />
+    <PeopleSection manage={manage}>
+      <PeopleWait manage={manage} />
+    </PeopleSection>
   );
 }
 
-/** People, roles, pending invitations and the invite form. */
-export function MembersPane({ workspace }: { workspace: Workspace }) {
+/** What the reader asked of the pane, which a modal over it answers. */
+type Asked =
+  { kind: "invite" } | { kind: RowAction; person: Member } | undefined;
+
+/**
+ * Everyone in the workspace and every pending invitation in one list. Inviting,
+ * changing a role, removing someone and revoking an invitation each ask in a
+ * modal over the pane, so the list keeps its place, and each write that lands
+ * reads the list again. `reader` is the signed-in account, whose own row says
+ * You.
+ */
+export function MembersPane({
+  workspace,
+  reader,
+}: {
+  workspace: Workspace;
+  reader: User;
+}) {
   const members = useResource(
     () => listMembers(workspace.id),
     "members:" + workspace.id,
   );
   // Read beside the members, so the seat's price is there with the form.
   const costs = useSeatCosts(workspace);
-  const [selected, setSelected] = useState<Member | undefined>(undefined);
-
-  const revoke = useCallback(
-    async (person: Member) => {
-      await removeMember(workspace.id, person.id, person.version);
-      members.reload();
-    },
-    [workspace.id, members],
-  );
+  const [asked, setAsked] = useState<Asked>(undefined);
+  const close = useCallback(() => setAsked(undefined), []);
+  const manage = manages(workspace.role);
 
   return (
-    <PaneResource
-      resource={members.state}
-      waiting={
-        <Pending label="Loading members" labelMode="screen-reader-only">
-          <MembersWait workspace={workspace} />
-        </Pending>
-      }
-      failure="Members couldn’t load"
-      onRetry={members.reload}
-    >
-      {(items) => (
-        <MembersLayout
-          named={(words) => words + " " + workspace.name}
-          people={
-            <MemberRows
-              members={items.filter((person) => person.status === "active")}
-              onSelect={setSelected}
+    <>
+      <PaneResource
+        resource={members.state}
+        waiting={
+          <Pending label="Loading members" labelMode="screen-reader-only">
+            <MembersWait workspace={workspace} />
+          </Pending>
+        }
+        failure="Members couldn’t load"
+        onRetry={members.reload}
+      >
+        {(items) => (
+          <PeopleSection
+            manage={manage}
+            onInvite={() => setAsked({ kind: "invite" })}
+          >
+            <MemberList
+              members={items}
+              reader={workspace.role}
+              readerEmail={reader.email}
+              onAct={(kind, person) => setAsked({ kind, person })}
             />
-          }
-          invitations={
-            <InvitationRows
-              invited={items.filter((person) => person.status === "invited")}
-              revoke={revoke}
-            />
-          }
-          invite={
-            <InviteForm
-              workspace={workspace}
-              costs={costs}
-              onInvited={members.reload}
-            />
-          }
-          managed={
-            selected && (
-              // Keyed by the person: the panel's role and its removal
-              // confirmation belong to whoever is selected, and must not be
-              // handed to the next one.
-              <Section title={"Manage " + selected.name} labelled>
-                <MemberDetails
-                  key={selected.id}
-                  member={selected}
-                  workspace={workspace}
-                  onChanged={() => {
-                    setSelected(undefined);
-                    members.reload();
-                  }}
-                />
-              </Section>
-            )
-          }
+          </PeopleSection>
+        )}
+      </PaneResource>
+      {asked?.kind === "invite" && (
+        <InviteMember
+          workspace={workspace}
+          costs={costs}
+          onClose={close}
+          onInvited={members.reload}
         />
       )}
-    </PaneResource>
+      {asked?.kind === "role" && (
+        <ChangeRole
+          member={asked.person}
+          workspace={workspace}
+          onClose={close}
+          onChanged={members.reload}
+        />
+      )}
+      {asked?.kind === "remove" && (
+        <RemoveMember
+          member={asked.person}
+          workspace={workspace}
+          onClose={close}
+          onRemoved={members.reload}
+        />
+      )}
+      {asked?.kind === "revoke" && (
+        <RevokeInvitation
+          invitation={asked.person}
+          workspace={workspace}
+          onClose={close}
+          onRevoked={members.reload}
+        />
+      )}
+    </>
   );
 }

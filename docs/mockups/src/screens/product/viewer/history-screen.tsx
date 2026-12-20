@@ -42,7 +42,7 @@ function detail(entry: HistoryEntry): string {
 
 /**
  * Newest first. The head of the publications is where the reader already is,
- * so it carries no destination and takes the signal-soft fill, and its state
+ * so it carries no destination and takes the neutral fill, and its state
  * line already says Current publication. A row says when Mokly admitted the
  * publication or created the build, what became of it and which commit it
  * came from: everything `listHistory` returns about one, and it returns no

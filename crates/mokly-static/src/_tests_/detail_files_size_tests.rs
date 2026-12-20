@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::types::RenderGenerationMock;
-use mokly_model::{fixture_entry_details, readers};
+use mokly_model::{fixed, fixture_entry_details, readers};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly_views_support::reversed;
@@ -42,7 +42,7 @@ fn reports_the_parent_component_when_writing_a_family_with_a_large_variant() {
         [Warning {
             code: "detail-size",
             subject: WarningSubject::Component("components/action".into()),
-            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+            message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
         }]
     );
 }

@@ -1,16 +1,13 @@
 import type { ProductSituation } from "../product-situation";
 
+/**
+ * The Members pane's single drawings, each a screen beside the pane: its page
+ * draws the pane's four states, and every modal and write here is a screen of
+ * its own.
+ */
 export const memberSituations = [
-  {
-    path: "product/settings/members/identity",
-    family: "settings",
-    screen: "members",
-    name: "identity",
-    states: ["default"],
-  },
-  // The pane asked for by its address while the settings scope loads. The
-  // pane's page already draws four variants, so the wait is a screen beside
-  // it, and its controls wait disabled.
+  // The pane asked for by its address while the settings scope loads. Its
+  // controls wait disabled.
   {
     path: "product/settings/members/scope-loading",
     family: "settings",
@@ -20,9 +17,27 @@ export const memberSituations = [
     states: ["default"],
     pending: true,
   },
-  // The pane's three writes on its own controls: Send invitation, Revoke
-  // invitation and Save role. The pane's page already draws four variants,
-  // so each write is a screen beside it.
+  // A person's row menu, open over the list.
+  {
+    path: "product/settings/members/menu",
+    family: "settings",
+    screen: "members",
+    name: "menu",
+    sibling: true,
+    states: ["default"],
+    overlay: true,
+  },
+  // The invite and role modals, and the revoke confirmation, each with its
+  // write running on its own control.
+  {
+    path: "product/settings/members/invite",
+    family: "settings",
+    screen: "members",
+    name: "invite",
+    sibling: true,
+    states: ["default"],
+    overlay: true,
+  },
   {
     path: "product/settings/members/invitation-sending",
     family: "settings",
@@ -31,15 +46,16 @@ export const memberSituations = [
     sibling: true,
     states: ["default"],
     pending: true,
+    overlay: true,
   },
   {
-    path: "product/settings/members/invitation-revoking",
+    path: "product/settings/members/role",
     family: "settings",
     screen: "members",
-    name: "invitation-revoking",
+    name: "role",
     sibling: true,
     states: ["default"],
-    pending: true,
+    overlay: true,
   },
   {
     path: "product/settings/members/role-saving",
@@ -49,5 +65,25 @@ export const memberSituations = [
     sibling: true,
     states: ["default"],
     pending: true,
+    overlay: true,
+  },
+  {
+    path: "product/settings/members/revoke",
+    family: "settings",
+    screen: "members",
+    name: "revoke",
+    sibling: true,
+    states: ["default"],
+    overlay: true,
+  },
+  {
+    path: "product/settings/members/invitation-revoking",
+    family: "settings",
+    screen: "members",
+    name: "invitation-revoking",
+    sibling: true,
+    states: ["default"],
+    pending: true,
+    overlay: true,
   },
 ] as const satisfies readonly ProductSituation[];

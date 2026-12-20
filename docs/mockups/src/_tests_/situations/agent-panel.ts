@@ -86,6 +86,9 @@ const agentSessionSituations = [
   // The running turn while serve's newest rebuild failed, which the stage's
   // tag row says in place of Live.
   besideAgent("build-failed"),
+  // The finished branch started from main, whose short name shares its row
+  // with the commits and Open pull request.
+  besideAgent("from-main"),
   // The tab's read of the shown branch while it runs, and after it failed,
   // beside the canonical drawing, which holds four variants.
   { ...besideAgent("reading"), pending: true },

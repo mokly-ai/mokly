@@ -2,8 +2,7 @@
  * The host tabs of the browser harness's viewer. `fill` content fills the
  * right panel as a column: a log that scrolls itself and a composer under
  * it. `tall` content is a block taller than the panel that does not scroll
- * itself. A `width` gives the right panel the tab's width while the tab is
- * current, and a `sheetHeight` the height of the compact layout's sheet.
+ * itself. A `sheetHeight` gives the height of the compact layout's sheet.
  */
 
 import type { ViewerHostTab } from "@mokly/viewer";
@@ -14,7 +13,6 @@ export interface HarnessHostTab {
   label: string;
   /** The content kind of the tab's body. */
   content: "fill" | "tall";
-  width?: number;
   sheetHeight?: ViewerHostTab["sheetHeight"];
 }
 
@@ -56,7 +54,6 @@ export function harnessHostTab(options: HarnessHostTab): ViewerHostTab {
     label: options.label,
     icon: <svg data-host-glyph={options.id} height="19" width="19" />,
     content,
-    ...(options.width === undefined ? {} : { width: options.width }),
     ...(options.sheetHeight === undefined
       ? {}
       : { sheetHeight: options.sheetHeight }),

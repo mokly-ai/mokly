@@ -1,21 +1,17 @@
 //! Validate both resource closures, prove relocation aliases, and collect rule evidence.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
-
 use mokly_css::attribution::{PageObservation, observe};
-use mokly_css::match_tree::MatchTree;
-use mokly_css::rule_matching::match_document;
 use mokly_css::rules;
 use mokly_graph::closure::Closure;
 use mokly_graph::comparison_input::RetainedComparisonInput;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::review_affected::ReviewSide;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_read_limit::{self, SideReadLimit};
-use crate::css_documents;
+use crate::css_documents::matching::DocumentCss;
 use crate::error::Result;
 use crate::material::mapped;
 use crate::material_urls;
@@ -125,34 +121,16 @@ pub(crate) fn aliases(
 
 pub(crate) struct ResourceInput<'a> {
     pub(crate) resources: &'a Resources,
-    pub(crate) memo: &'a dyn ResourceMemo,
-    pub(crate) before_tree: Option<&'a Arc<MatchTree>>,
-    pub(crate) after_tree: Option<&'a Arc<MatchTree>>,
     pub(crate) paths: &'a BTreeMap<String, String>,
-    pub(crate) before_route: &'a str,
-    pub(crate) after_route: &'a str,
 }
 
 #[tracing::instrument(name = "review.css-analysis", skip_all, err)]
 pub(crate) fn evidence(
     input: ResourceInput<'_>,
+    css: &mut DocumentCss<'_>,
     observation: &mut PageObservation,
 ) -> Result<Vec<ResourceEvidence>> {
     let resources = input.resources;
-    let before_documents = css_documents::collect(
-        input.memo,
-        ReviewSide::Before,
-        input.before_route,
-        input.before_tree,
-        &resources.aliases,
-    )?;
-    let after_documents = css_documents::collect(
-        input.memo,
-        ReviewSide::After,
-        input.after_route,
-        input.after_tree,
-        &BTreeMap::new(),
-    )?;
     let mut candidates: BTreeSet<_> = resources
         .before
         .evidence
@@ -180,31 +158,18 @@ pub(crate) fn evidence(
     let mut output = Vec::new();
     for path in candidates {
         let before_path = inverse.get(&path).copied().unwrap_or(&path);
-        if input.memo.equal(before_path, &path, &resources.aliases)? {
+        if css.memo.equal(before_path, &path, &resources.aliases)? {
             continue;
         }
         if path.ends_with(".css") {
-            let diff = input.memo.diff(before_path, &path, &resources.aliases)?;
+            let diff = css.memo.diff(before_path, &path, &resources.aliases)?;
             if matches!(diff.as_ref(), rules::RuleDiff::Resolved { added, removed, changed } if added.is_empty() && removed.is_empty() && changed.is_empty())
             {
                 continue;
             }
-            let contexts: BTreeSet<_> = before_documents
-                .iter()
-                .chain(&after_documents)
-                .filter(|document| document.stylesheets.contains(&path))
-                .map(|document| document.id.as_str())
-                .collect();
-            for context in contexts {
-                let left = before_documents
-                    .iter()
-                    .find(|document| document.id == context)
-                    .map(|document| document.tree.as_ref());
-                let right = after_documents
-                    .iter()
-                    .find(|document| document.id == context)
-                    .map(|document| document.tree.as_ref());
-                let matches = match_document(&diff, left, right);
+            for context in css.contexts(&path) {
+                let matches = css.matching(&context, &diff);
+                let [left, right] = css.trees(&context);
                 observation
                     .rules
                     .extend(observe(&path, &matches, left, right));

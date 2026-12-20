@@ -2,13 +2,15 @@
 
 use std::path::Path;
 
+use mokly_model::fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
 
-use crate::build::{BUILD_CANCELLED, BuildError, VIEWER_UNAVAILABLE};
-use crate::fixed;
+use crate::build::{BuildError, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
-use crate::static_errors::{detail, display_path, without_prefixes};
+use crate::static_errors::detail;
+use crate::tag_prefixes::untagged;
 
 /// Display a path relative to the invocation directory only when it is inside it.
 pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
@@ -23,7 +25,7 @@ fn shown(path: &Path, cwd: &Path) -> Message {
     } else {
         relative
     };
-    Message::new().input(display_path(relative))
+    Message::new().input(relative.to_string_lossy())
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.
@@ -86,7 +88,7 @@ pub(crate) fn cause(error: &BuildError) -> Message {
             .append(cause(shutdown)),
         BuildError::Cancelled => Message::from(BUILD_CANCELLED),
         BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
-        _ => Message::new().input_lines(without_prefixes(&error.to_string())),
+        _ => Message::new().text_with(&untagged(&error.to_string()), LineFeeds::Keep),
     }
 }
 

@@ -1,110 +1,92 @@
-import { useId } from "react";
+import { DropdownSelector } from "@firna/ui/dropdown";
 
-import { Action } from "../../components/action";
 import { Field } from "../../components/field";
+import { Pending } from "../../components/page-parts";
+import { SelectorPlaceholder } from "../../components/placeholders";
+import { useCompact } from "../../layout/viewport";
 
-/** The config path field, named once for the form and for its wait. */
-const configPathField = {
-  label: "Config path",
-  name: "config-path",
-  type: "text",
-} as const;
+import { customConfigPath } from "./config-path";
 
-/** The name of the read, which describes the field while it runs. */
+/** The select's label, which its waiting form shows too. */
+const label = "Config path";
+
+/** The name of the read, which the select holds while it runs. */
 const findingConfigPaths = "Finding config files";
 
-/**
- * What sits beneath the field when the repository holds more than one
- * configuration: a line that names them, then every path found as a control,
- * in the order of the read. The path the field holds is pressed, and a press
- * on another puts it in the field and moves the pressed state to it. Each
- * control is keyed by its path, so the row keeps its elements and the pressed
- * control keeps focus. The controls wrap as one row of their own, so a
- * wrapped path lines up with the first. The line names the row as a group, so
- * a reader who reaches a path by Tab hears what the paths are.
- */
-function Found({
-  paths,
-  selected,
-  onPick,
-  disabled,
-}: {
-  paths: readonly string[];
-  selected: string | undefined;
-  onPick: (path: string) => void;
-  disabled: boolean;
-}) {
-  const labelId = useId();
-  return (
-    <>
-      <p className="fo-copy fo-selector-note" id={labelId}>
-        Found:
-      </p>
-      <div className="review-inline" role="group" aria-labelledby={labelId}>
-        {paths.map((path) => (
-          <Action
-            key={path}
-            label={path}
-            tone="secondary"
-            size="sm"
-            pressed={path === selected}
-            disabled={disabled}
-            onPress={() => onPick(path)}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
+/** The words of the select's last choice, and the label of its field. */
+const customLabel = "Custom path";
 
-/** What the field draws: the reader's value and the found paths, or its wait. */
+/** What the field draws: the select and its custom field, or its wait. */
 type ConfigPathFieldProps =
   | {
-      value: string;
       found: readonly string[];
-      selected: string | undefined;
+      /** A found path or `customConfigPath`; none while the read runs. */
+      choice: string | undefined;
+      custom: string;
       reading: boolean;
+      onChoose: (choice: string) => void;
       onChange: (value: string) => void;
-      onFocus: (shown: string) => void;
-      onBlur: () => void;
-      onPick: (path: string) => void;
       disabled: boolean;
       waiting?: false;
     }
   | { waiting: true };
 
 /**
- * Config path on the repository step. While the chosen repository's
- * configurations are read, the field holds the default name and stays
- * editable, with the package's spinner at its end. Then it holds the first
- * path found, or the default name when none was found. With several found,
- * all of them are offered beneath it, and the field, the line and the row form
- * one block. While the step reads its repositories, the field draws its
- * waiting form; while the project is created, the field and the found paths
- * are disabled.
+ * Config path on the repository step: one select over every path found in the
+ * chosen repository, in the order of the read, then Custom path. While the
+ * read runs, the select draws its waiting form over the read's name. With
+ * Custom path chosen, the Custom path field beneath it holds the path to
+ * send, also while a read for another repository runs. While the step reads
+ * its repositories, the select draws its waiting form; while the project is
+ * created, the select is read only and the field is disabled.
  */
 export function ConfigPathField(props: ConfigPathFieldProps) {
-  if (props.waiting) return <Field {...configPathField} waiting />;
-  const { value, found, selected, reading, disabled } = props;
-  // The block wraps the field even with nothing found, so a result that
-  // arrives while the reader types adds the row without remounting the
-  // field, which would take the reader's focus away.
+  const compact = useCompact();
+  // Every form keeps the one block, so the wait, the read and the loaded
+  // step draw the same parts in the same places.
+  if (props.waiting)
+    return (
+      <div className="fo-account-selector">
+        <SelectorPlaceholder label={label} />
+      </div>
+    );
+  const { found, choice, custom, reading, disabled } = props;
+  const select = reading ? (
+    <Pending label={findingConfigPaths}>
+      {(held) => <SelectorPlaceholder label={label} hold={held} />}
+    </Pending>
+  ) : (
+    <DropdownSelector
+      label={label}
+      // The trigger carries the chosen path, so its composed name would
+      // change with the value; naming it once keeps the control the same.
+      triggerLabel={label}
+      value={choice ?? ""}
+      options={[
+        ...found.map((path) => ({ value: path, label: path })),
+        { value: customConfigPath, label: customLabel },
+      ]}
+      variant="field"
+      size={compact ? "lg" : "md"}
+      searchable
+      readOnly={disabled}
+      onValueChange={props.onChoose}
+      testID="config-path-select"
+    />
+  );
+  // The block wraps the select even without the field, so choosing Custom
+  // path adds the field without remounting the select, which would take the
+  // reader's focus away.
   return (
     <div className="fo-account-selector">
-      <Field
-        {...configPathField}
-        value={value}
-        onChange={props.onChange}
-        onFocus={props.onFocus}
-        onBlur={props.onBlur}
-        disabled={disabled}
-        reading={reading ? findingConfigPaths : undefined}
-      />
-      {found.length > 0 && (
-        <Found
-          paths={found}
-          selected={selected}
-          onPick={props.onPick}
+      {select}
+      {choice === customConfigPath && (
+        <Field
+          label={customLabel}
+          name="config-path"
+          type="text"
+          value={custom}
+          onChange={props.onChange}
           disabled={disabled}
         />
       )}

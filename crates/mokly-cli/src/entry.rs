@@ -12,8 +12,7 @@ use mokly_cli::connect::{
     environment::{SEARCH_PATHS, absolute_entries},
     runner::{gh_helper, helpers::Helper},
 };
-use mokly_cli::fixed;
-use mokly_cli::grammar::Verb;
+use mokly_cli::grammar::{Skills, Verb};
 use mokly_cli::options::{Environment, validate};
 use mokly_cli::output::{Style, select};
 use mokly_cli::parsing::{ParseError, parse};
@@ -21,6 +20,7 @@ use mokly_cli::parsing::{ParseError, parse};
 use mokly_cli::redaction::Message;
 use mokly_cli::redaction::{Computed, Redactor, SafeText};
 use mokly_cli::version::MoklyVersion;
+use mokly_model::fixed;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
@@ -29,7 +29,7 @@ use crate::entry_mcp;
 use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
-use crate::{entry_connect, entry_login, entry_publish, entry_serve};
+use crate::{entry_connect, entry_login, entry_publish, entry_serve, entry_skills};
 
 pub(super) fn main() -> ExitCode {
     let terminal: Arc<dyn Terminal> = Arc::new(SystemTerminal::default());
@@ -109,6 +109,9 @@ pub(super) fn main() -> ExitCode {
     }
     if let Some(status) = entry_login::run(cli.command.as_ref(), &style, &redactor, &terminal) {
         return status;
+    }
+    if let Some(Verb::Skills(Skills::Install(options))) = &cli.command {
+        return entry_skills::run(options, &style, &redactor, terminal.as_ref());
     }
     #[cfg(unix)]
     if let Some(Verb::Mcp(_)) = &cli.command {

@@ -3,8 +3,8 @@
    hairline ring and the Canvas design's second shadow, which follows the
    colour scheme that the shell root states for its appearance. The catalogue
    takes the reader's width. The right panel takes the width from the resize
-   control or the current host tab. Below the 73.75rem panel step the defaults
-   narrow and the host tab's width is 28px less. The panel draws no clip of
+   control on every tab. Below the 73.75rem panel step the defaults
+   narrow. The panel draws no clip of
    its own, so a resize separator can straddle its edge. A body that scrolls
    clips to the radius. */
 .mbk-float {
@@ -62,7 +62,7 @@
 
 .mbk-float[data-floating-panel="right"] {
   right: 8px;
-  width: var(--mbk-resized-panel-width, var(--mbk-panel-width, 312px));
+  width: var(--mbk-resized-panel-width, 312px);
 }
 
 .mbk-float-head {
@@ -100,10 +100,7 @@
   }
 
   .mbk-float[data-floating-panel="right"] {
-    width: var(
-      --mbk-resized-panel-width,
-      calc(var(--mbk-panel-width, 312px) - 28px)
-    );
+    width: var(--mbk-resized-panel-width, 284px);
   }
 }
 

@@ -58,9 +58,9 @@ beside the branch selector and the New branch dialog.
   stage, a right panel that closes while a panel beside the stage is open, or
   a panel that collapses the catalogue. The canvas then keeps its room, and
   Inspect and the agent never show at once.
-- While the Agent tab shows, the right panel is 440px wide in place of 312px.
-  Below 73.75rem, where the package's right panel is 284px, it is 412px wide.
-  Reason: the tab stays 128px wider than Inspect at every width.
+- The Agent tab keeps the right panel's width and its separator, as every
+  tab does. Decision by Cal on 2026-12-16: the reader resizes the panel, not
+  the tab, so a tab switch never changes the width.
 - The tab shows the sessions of the shown branch. The
   [branch selector](#the-branch-selector) lists every agent branch of the
   project.
@@ -103,13 +103,14 @@ beside the branch selector and the New branch dialog.
 - The tab row is the control of the × and of the history's writes, by the
   [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
   Screen readers hear a hide as "Closing the tab", a show as "Showing the tab".
-- Under the tab row, the branch line says "From {start branch}" at its start.
-  Its end gives the branch's commits: "No commits yet", "1 commit" or
-  "{n} commits". The commits and what the line offers of the pull request
-  stand on their own row under the start branch, at the line's end. Reason:
-  no change of their words, such as Open pull request's working word, moves
-  them or the log. The line never shortens the start branch's name, and a
-  name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
+- Below the tabs, the branch line starts with "From {start branch}". The
+  full name wraps because phones have no tooltip. At the end, the count
+  ("No commits yet", "1 commit" or "{n} commits") and pull request control
+  share the name's row if they fit. Otherwise they wrap together below it.
+  They reserve space for "No commits yet" beside Open pull request, up to
+  the available width. Short names like `main` save a row in wider panels.
+  Changes to the count or button text move neither the controls nor the log.
+  Once the branch is on GitHub, **Open pull request** follows the count
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the
@@ -151,10 +152,9 @@ beside the branch selector and the New branch dialog.
   there says "No sessions on this branch", with no composer.
 - The log shows the member's message with the chips of its
   [attachments](./agent-sessions-attachments.md#the-log), then the turn's
-  steps as one group,
-  "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
-  A finished turn ends with its time, such as "1m 48s", and a chip for each
-  changed file with "+{added} −{removed}".
+  steps as one group, "{n} tool calls, {m} messages", with the icons of its
+  tools, then the reply. A finished turn ends with its time, such as "1m 48s",
+  and a chip for each changed file with "+{added} −{removed}".
 - A turn that stopped or failed ends with its stop line or its failure. When
   it changed files, the same time and chips follow, and a press on a chip
   opens the diff as for a finished turn (call 2870).
@@ -193,12 +193,13 @@ beside the branch selector and the New branch dialog.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
-- Send is disabled while the field is blank, that is, empty or only white
-  space, as the [route's rule](./agent-sessions-routes.md) says, and while an
-  attachment holds it, as [The Composer](./agent-sessions-attachments.md#the-composer)
-  says. When Send
-  reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
-  messages again, it stays enabled. Decision: a disabled Send, rather than a
+- Enter in the field sends, as Send does, and Shift+Enter starts a new line.
+  The field draws no focus ring, because the composer's box frames it.
+- Send is disabled while the field is blank, that is, empty or only white space,
+  as the [route's rule](./agent-sessions-routes.md) says, and while an attachment
+  holds it, as [The Composer](./agent-sessions-attachments.md#the-composer) says.
+  When Send reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends
+  kept messages again, it stays enabled. Decision: a disabled Send, rather than a
   press that reports the blank field, because such a press can only fail.
 - The composer stays ready while the sandbox starts, as
   [Messages](./agent-sessions-turns.md#messages) says.

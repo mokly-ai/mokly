@@ -159,13 +159,20 @@ export function tab(container: HTMLElement, label: string): HTMLElement {
 }
 
 /**
- * The right panel's width that the viewer's root gives the stylesheets, or
- * an empty string while the panel keeps its own width.
+ * The right panel's width that the viewer's root gives the stylesheets, and
+ * the number of the panel's separators. Without a layout the bounds leave no
+ * range, so the separator draws only its grip.
  */
-export function panelWidth(container: HTMLElement): string {
+export function panelResize(container: HTMLElement): {
+  separators: number;
+  width: string;
+} {
   const root = container.querySelector<HTMLElement>("[data-mokly-shell]");
   if (!root) throw new Error("No viewer root");
-  return root.style.getPropertyValue("--mbk-panel-width");
+  return {
+    separators: container.querySelectorAll("[data-mokly-panel-resize]").length,
+    width: root.style.getPropertyValue("--mbk-resized-panel-width"),
+  };
 }
 
 /** The labels of the dock's controls, in order. */

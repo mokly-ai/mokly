@@ -42,7 +42,11 @@ fn screen_and_use_case_tags_share_grammar_without_filesystem_device_restrictions
                 let CatalogueError::Invalid { issues, .. } = result.unwrap_err() else {
                     panic!("metadata validation failure")
                 };
-                assert!(issues.iter().any(|issue| issue.message.contains("tags")));
+                assert!(
+                    issues
+                        .iter()
+                        .any(|issue| issue.message.joined().contains("tags"))
+                );
             }
         }
     }
@@ -69,7 +73,8 @@ fn use_case_steps_reject_pages_and_missing_screens() {
             panic!("relationship validation failure")
         };
         assert!(issues.iter().any(|issue| {
-            issue.message.contains(target) && issue.message.contains("current screen")
+            let message = issue.message.joined();
+            message.contains(target) && message.contains("current screen")
         }));
     }
 }

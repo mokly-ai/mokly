@@ -1,8 +1,9 @@
 //! Reporter precedence, redaction, glyph and width behaviour.
 
+use mokly_model::fixed;
+
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::fixed;
 use crate::output::{Mode, Reporter, Style, select};
 use crate::parsing::{ParseError, parse};
 use crate::redaction::{Message, Redactor};
@@ -58,16 +59,6 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
         Message::new().input("specs/home.screen.html:2:1 unknown element"),
         &redactor
     ));
-    assert!(
-        style
-            .failure(
-                &Failure::UnknownCommand {
-                    candidate: "bulid".into()
-                },
-                &redactor
-            )
-            .contains("Run `mokly build`.")
-    );
     assert!(
         style
             .failure(

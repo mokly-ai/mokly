@@ -1,6 +1,7 @@
 //! Vite configuration warnings report settings that the adapter replaces.
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::message_text::MessageText;
 use tempfile::TempDir;
 
 #[path = "support/definitions.rs"]
@@ -38,9 +39,9 @@ fn replaced_warning(field: &str) -> Warning {
     Warning {
         code: "vite-replaced-setting",
         subject: WarningSubject::Configuration(CONFIG.into()),
-        message: format!(
+        message: MessageText::new().input(format!(
             "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
-        ),
+        )),
     }
 }
 
@@ -116,7 +117,7 @@ fn vite_warns_once_for_only_replaced_loader_keys_in_sorted_order() {
         [Warning {
             code: "vite-replaced-setting",
             subject: WarningSubject::Configuration("tools/mokly.json".into()),
-            message: "setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys \".bin\", \".scss\", \".txt\", because the Vite setup replaces them. Remove those keys, or move them to the Vite setup.".into(),
+            message: MessageText::new().input("setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys \".bin\", \".scss\", \".txt\", because the Vite setup replaces them. Remove those keys, or move them to the Vite setup."),
         }]
     );
 }

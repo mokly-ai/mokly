@@ -278,3 +278,6 @@ fn a_build_pass_keeps_rule_records_only_in_the_classification() {
         ]
     );
 }
+
+#[path = "build_pass_tests/token_tests.rs"]
+mod token_tests;

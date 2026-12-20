@@ -137,7 +137,7 @@ fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
         summary
             .warnings
             .iter()
-            .map(|warning| warning.message.as_str())
+            .map(|warning| warning.message.joined())
             .collect::<Vec<_>>(),
         ["warning 1"]
     );

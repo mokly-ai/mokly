@@ -1,7 +1,5 @@
 # Repository Layout
 
-Status: The bot that moves the pin cannot open its pull request yet, because the organization does not let GitHub Actions create pull requests. The first deploy and release item (`plans/follow-ups/repository-split-watch-first-deploy-and-release.md`) checks the bot after that setting changes.
-
 Mokly is the open-source toolkit: the Rust core, the `mokly` command, and the
 npm packages that build, serve, and view mockup catalogues. Mokly Cloud is its
 hosted companion. It publishes the catalogue of each branch, posts a GitHub
@@ -62,6 +60,7 @@ the site public, and a hand-written API document were rejected.
 | `scripts/cloud/`          | Private    | The cloud developer and smoke scripts                                                                                 |
 | `rules/`                  | Public     | The ast-grep rules and their cases, `sgconfig.yml`, which configures them, and the ESLint rules of the cloud projects |
 | `fixtures/`               | Public     | The shared inputs of the cloud tests and smokes, which public tests read                                              |
+| `skills/`                 | Public     | The Mokly agent skills, which skills.sh lists and the `mokly` binary embeds                                           |
 | `plans/`                  | Private    | The plans and follow-up items                                                                                         |
 | `.github/`                | Public     | The actions and the workflows, except the private workflows                                                           |
 | `mokly.config.json`       | Public     | The catalogue of every product design: the cloud mockups and the Mokly design mockups                                 |
@@ -214,8 +213,12 @@ The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
 Dockerfiles check out that commit, and build the app image and the frame probe
 from it. The private CI deploys the production site from that commit, with the
-Worker and the API. A bot opens a pull request that moves the pin after each
-public push.
+Worker and the API. Each push to public `main` starts the private pin
+workflow, as the
+[cloud workflows](./ci-workflow-cloud-frontends.md#cloud-workflows) say. It
+opens a pull request that moves the pin. The pull request merges itself when
+the private CI passes on the commit of the workflow. After a person pushes a fix
+to it, a person merges it.
 
 Decision: the production site deploy is private and runs at the pin, because a
 new site route must reach the Worker and the reserved workspace names before

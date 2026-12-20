@@ -1,6 +1,7 @@
 //! Validate and annotate one physical control root through ownership regions.
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
 
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
@@ -11,13 +12,13 @@ pub(crate) fn mark(nodes: &mut [Node], target: &str, fragment: Option<&str>) -> 
     if root_count(nodes) != 1 {
         return Err(invalid(
             Code::HtmlAttribute,
-            "MockLink child control must render exactly one root element",
+            fixed!("MockLink child control must render exactly one root element"),
         ));
     }
     let root = first_root(nodes).ok_or_else(|| {
         invalid(
             Code::HtmlAttribute,
-            "MockLink child control has no root element",
+            fixed!("MockLink child control has no root element"),
         )
     })?;
     root.set("to", target);

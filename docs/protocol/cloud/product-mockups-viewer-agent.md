@@ -7,8 +7,9 @@ Its paths match the current source and generated catalogue.
 ## Agents Panel
 
 Each drawing is the ready viewer of `product/viewer/standalone` with the
-right panel open on the Agent tab, after Browse, Inspect and Changes. On desktop the tab is 440px wide, and 412px below
-the package's 73.75rem panel step, so it stays 128px wider than Inspect. The
+right panel open on the Agent tab, after Browse, Inspect and Changes. On
+desktop the tab keeps the right panel's width, as
+[every tab](./viewer-chrome-agent.md#the-agent-tab) does. The
 right panel floats over the canvas's edge, as it does for Inspect, so the
 canvas keeps its room. On a phone the tab opens in the panel's bottom sheet,
 and while the sheet is closed the dock names the Agent tab. The bar draws New
@@ -66,6 +67,7 @@ dimmed. Every other situation is a variant or a screen beside it, as the
 | ------------------------------------------------------------------- | -------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `product/viewer/standalone/agent/working`                           | `product/viewer/standalone/agent`                        | Variant  | A turn that runs: its open group of tool calls, Working with the time, and Stop beside Send                                                                                                                                              |
 | `product/viewer/standalone/agent/build-failed`                      | `product/viewer/standalone/agent`                        | Screen   | A turn that runs while serve's newest rebuild failed: Build failed in the stage's tag row in place of Live, on the section's head and on a phone's entry bar, and Live in the pill                                                       |
+| `product/viewer/standalone/agent/from-main`                         | `product/viewer/standalone/agent`                        | Screen   | The finished branch started from main: 1 commit and Open pull request sit beside From main on the phone and below it in the default desktop panel                                                                                        |
 | `product/viewer/standalone/agent/reading`                           | `product/viewer/standalone/agent`                        | Screen   | The tab while it reads the agent branch: its state part with a placeholder glyph and Reading the agent branch, no head and no composer, and the branch's publication on the pill and the stage                                           |
 | `product/viewer/standalone/agent/unreadable`                        | `product/viewer/standalone/agent`                        | Screen   | The tab's failed read of the branch: The agent branch couldn’t load, with Try again and Details, centred in its body                                                                                                                     |
 | `product/viewer/standalone/agent/subagent`                          | `product/viewer/standalone/agent`                        | Screen   | A turn whose work Cal opened, with a subagent's read-only thread folded under Ran Agent: its description and the count of its steps                                                                                                      |

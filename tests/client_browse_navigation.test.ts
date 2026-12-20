@@ -54,10 +54,10 @@ test("label paths and earlier section ids naming a current folder are ignored", 
   const state = fixtureShellState({
     href: "https://example.test/",
     initial: {
-      disclosures: { "/product": false, "folder:pages:product": false },
+      disclosures: { "/product": true, "folder:pages:product": true },
     },
   });
-  assert.equal(state.disclosures["folder:specs:product"], true);
+  assert.equal(state.disclosures["folder:specs:product"], false);
 });
 
 test("earlier keys do not discard a current folder preference", () => {
@@ -73,7 +73,7 @@ test("earlier keys do not discard a current folder preference", () => {
     },
   });
   assert.equal(state.disclosures["folder:specs:product"], false);
-  assert.equal(state.disclosures["folder:components:components"], true);
+  assert.equal(state.disclosures["folder:components:components"], false);
 });
 
 test("removed pages and screens appear only in Changes", () => {

@@ -3,12 +3,12 @@
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_cli::build::BuildChanges;
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::comparison_steps::Step;
 use mokly_compare::comparison_types::{ComparisonCounts, ComparisonResult};
+use mokly_model::fixed;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use mokly_sidecar::workers::ClockMock;

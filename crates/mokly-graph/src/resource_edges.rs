@@ -3,6 +3,8 @@
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::{paths, syntax};
 use mokly_html::parse;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{Result, invalid};
 use crate::references::collect;
@@ -15,10 +17,13 @@ pub(crate) fn urls(path: &str, bytes: &[u8]) -> Result<Vec<String>> {
             if reference.image_set_string && !paths::external(&reference.value) {
                 return Err(invalid(
                     path,
-                    format!(
-                        "image-set() string URL is unsupported in {path}: {}; wrap the URL in url() so Mokly can validate and deliver the asset",
-                        reference.value
-                    ),
+                    MessageText::from(fixed!("image-set() string URL is unsupported in "))
+                        .input(path)
+                        .fixed(fixed!(": "))
+                        .input(&reference.value)
+                        .fixed(fixed!(
+                            "; wrap the URL in url() so Mokly can validate and deliver the asset"
+                        )),
                 ));
             }
             urls.push(reference.value);

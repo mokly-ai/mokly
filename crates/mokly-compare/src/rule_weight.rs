@@ -6,6 +6,7 @@
 use std::mem;
 
 use mokly_css::attribution::{MatchProof, RuleIdentity, RuleObservation, SelectorProof};
+use mokly_css::selector_evidence::SelectorOutcome;
 
 pub(crate) fn rules(rules: &Vec<RuleObservation>) -> usize {
     rules.capacity() * mem::size_of::<RuleObservation>()
@@ -20,15 +21,19 @@ pub(crate) fn rules(rules: &Vec<RuleObservation>) -> usize {
                         .selectors
                         .iter()
                         .map(|selector| {
-                            selector.selector.capacity()
-                                + selector.matches.capacity() * mem::size_of::<MatchProof>()
-                                + selector
-                                    .matches
-                                    .iter()
-                                    .map(|proof| {
-                                        proof.trusted_owner.as_ref().map_or(0, String::capacity)
-                                    })
-                                    .sum::<usize>()
+                            let bytes = selector.selector.capacity();
+                            if let SelectorOutcome::Matched(matches) = &selector.outcome {
+                                bytes
+                                    + matches.capacity() * mem::size_of::<MatchProof>()
+                                    + matches
+                                        .iter()
+                                        .map(|proof| {
+                                            proof.trusted_owner.as_ref().map_or(0, String::capacity)
+                                        })
+                                        .sum::<usize>()
+                            } else {
+                                bytes
+                            }
                         })
                         .sum::<usize>()
             })

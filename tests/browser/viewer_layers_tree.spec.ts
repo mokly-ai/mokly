@@ -64,10 +64,10 @@ test("the embedded viewer keeps the reader's split while it stays mounted, and s
   const viewer = page.locator("#one");
   const inspect = viewer.getByRole("tab", { name: "Inspect", exact: true });
   await inspect.click();
-  await expect.poll(() => share(viewer)).toBe(40);
+  await expect.poll(() => share(viewer)).toBe(50);
   await viewer.getByRole("separator", { name: "Resize Layers" }).focus();
   await page.keyboard.press("ArrowDown");
-  await expect.poll(() => share(viewer)).toBeGreaterThan(40);
+  await expect.poll(() => share(viewer)).toBeGreaterThan(50);
   const kept = await share(viewer);
   await viewer.getByRole("tab", { name: "Browse", exact: true }).click();
   await inspect.click();

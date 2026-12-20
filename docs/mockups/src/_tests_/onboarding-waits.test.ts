@@ -110,9 +110,13 @@ test("an onboarding wait draws its step's own layout and names its read once", (
         actions(loaded).length,
         where,
       );
+      // A step can draw several parts of the place's kind, such as two
+      // selects, so the read's one name is counted over all of them.
       if (entry.place)
         assert.equal(
-          byClass(only(region, entry.place), "fo-pending-label").length,
+          byClass(region, entry.place).flatMap((part) =>
+            byClass(part, "fo-pending-label"),
+          ).length,
           1,
           where + " names its read in " + entry.place,
         );

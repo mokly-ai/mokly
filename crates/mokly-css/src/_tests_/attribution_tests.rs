@@ -7,6 +7,7 @@ use mokly_model::evidence::{EvidenceOwner, RuleStatus};
 use crate::attribution::{MatchProof, PageObservation, RuleObservation, SelectorProof, attribute};
 use crate::match_tree::Containment;
 use crate::observation;
+use crate::selector_evidence::SelectorOutcome;
 
 fn proof(stylesheet: &str, selector: &str, regions: &[(&str, bool)]) -> RuleObservation {
     RuleObservation {
@@ -17,8 +18,7 @@ fn proof(stylesheet: &str, selector: &str, regions: &[(&str, bool)]) -> RuleObse
         )),
         selectors: vec![SelectorProof {
             selector: selector.into(),
-            unresolved: false,
-            matches: vec![MatchProof {
+            outcome: SelectorOutcome::Matched(vec![MatchProof {
                 inputs: None,
                 regions: regions
                     .iter()
@@ -29,7 +29,7 @@ fn proof(stylesheet: &str, selector: &str, regions: &[(&str, bool)]) -> RuleObse
                     })
                     .collect(),
                 trusted_owner: None,
-            }],
+            }]),
         }],
     }
 }
@@ -92,9 +92,9 @@ fn unfiltered_nested_matches_take_parent_proof_without_a_fixed_point() {
 #[test]
 fn unresolved_rules_coexist_with_component_rules_and_exclusions_are_single_records() {
     let mut missing = proof("static/unused.css", ".none", &[]);
-    missing.selectors[0].matches.clear();
+    missing.selectors[0].outcome = SelectorOutcome::Matched(Vec::new());
     let mut unresolved = proof("static/card.css", "body", &[]);
-    unresolved.selectors[0].unresolved = true;
+    unresolved.selectors[0].outcome = SelectorOutcome::Unresolved;
     let pages = [PageObservation {
         component: Some("card".into()),
         rules: vec![
@@ -164,13 +164,16 @@ fn the_innermost_changed_component_owns_a_nested_match() {
 fn owned_and_unowned_copies_share_nested_proof_and_one_record_reducer() {
     let owned = |route: &str, owner: &str, regions: &[(&str, bool)]| {
         let mut rule = proof(route, ".hit", regions);
-        rule.selectors[0].matches[0].trusted_owner = Some(owner.into());
+        let SelectorOutcome::Matched(matches) = &mut rule.selectors[0].outcome else {
+            panic!("expected a resolved selector");
+        };
+        matches[0].trusted_owner = Some(owner.into());
         rule
     };
     let mut missing = proof("document", ".missing", &[]);
-    missing.selectors[0].matches.clear();
+    missing.selectors[0].outcome = SelectorOutcome::Matched(Vec::new());
     let mut unresolved = proof("document", ".hit", &[]);
-    unresolved.selectors[0].unresolved = true;
+    unresolved.selectors[0].outcome = SelectorOutcome::Unresolved;
     let pages = [
         PageObservation {
             component: Some("parent".into()),
@@ -217,7 +220,14 @@ fn owned_and_unowned_copies_share_nested_proof_and_one_record_reducer() {
             }
         );
     }
-    assert_eq!(result.pages[3].len(), 1);
-    assert_eq!(result.pages[3][0].status, RuleStatus::Unresolved);
-    assert_eq!(result.pages[3][0].owner, EvidenceOwner::Entry);
+    assert_eq!(result.pages[3].len(), 2);
+    assert_eq!(result.pages[3][0].status, RuleStatus::Matched);
+    assert_eq!(
+        result.pages[3][0].owner,
+        EvidenceOwner::Component {
+            path: "parent".into()
+        }
+    );
+    assert_eq!(result.pages[3][1].status, RuleStatus::Unresolved);
+    assert_eq!(result.pages[3][1].owner, EvidenceOwner::Entry);
 }

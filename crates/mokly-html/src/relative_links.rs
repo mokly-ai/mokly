@@ -3,6 +3,9 @@
 use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryMetadata, ModelEntry};
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_entry_path;
 use mokly_model::routes;
 use mokly_model::usage::ComponentInputOwner;
@@ -33,7 +36,9 @@ pub(crate) fn destination(path: &str, base: &str) -> Result<String> {
     complete.filter(|path| is_entry_path(path)).ok_or_else(|| {
         invalid(
             Code::HtmlAttribute,
-            format!("invalid logical destination {path:?}"),
+            MessageText::from(fixed!("invalid logical destination \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\"")),
         )
     })
 }

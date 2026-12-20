@@ -16,19 +16,16 @@ interface CanvasWidths {
    */
   navigationWidth?: number | undefined;
   /**
-   * The right panel's width at and above the panel step, in pixels. The root
-   * gives it unchanged as `--mbk-panel-width`, which the floating right panel
-   * and the canvas's end inset read.
+   * The right panel's width from the resize control, in pixels. The root
+   * rounds it to whole pixels as `--mbk-resized-panel-width`, which the
+   * floating right panel and the canvas's end inset read.
    */
-  panelWidth?: number | undefined;
-  /** The right panel's width from the resize control, in pixels. */
   resizedPanelWidth?: number | undefined;
 }
 
 /** The root's style that holds the widths of its floating panels. */
 type CanvasWidthStyle = CSSProperties & {
   "--mbk-nav-width"?: string;
-  "--mbk-panel-width"?: string;
   "--mbk-resized-panel-width"?: string;
 };
 
@@ -39,14 +36,13 @@ type CanvasWidthStyle = CSSProperties & {
  */
 export function canvasLayoutMarks(
   canvas: boolean,
-  { navigationWidth, panelWidth, resizedPanelWidth }: CanvasWidths,
+  { navigationWidth, resizedPanelWidth }: CanvasWidths,
 ): { "data-canvas-layout"?: string; style?: CSSProperties } {
   if (!canvas) return {};
   const style: CanvasWidthStyle = {};
   if (navigationWidth !== undefined)
     style["--mbk-nav-width"] = `${Math.round(navigationWidth)}px`;
-  if (panelWidth !== undefined) style["--mbk-panel-width"] = `${panelWidth}px`;
-  else if (resizedPanelWidth !== undefined)
+  if (resizedPanelWidth !== undefined)
     style["--mbk-resized-panel-width"] = `${Math.round(resizedPanelWidth)}px`;
   return {
     "data-canvas-layout": "",

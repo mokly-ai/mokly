@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use mokly_html::composition::Composed;
 use mokly_html::serialize;
 use mokly_html::tree::{self, Node};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::usage::{CatalogueUsage, ComponentRangeTarget};
 use serde::Serialize;
 
@@ -41,7 +43,10 @@ enum Target {
 }
 
 /// The attributes that only the frame probe writes.
-const RESERVED: [&str; 2] = ["data-mokly-frame-probe", "data-mokly-frame-probe-link"];
+const RESERVED: [Fixed; 2] = [
+    fixed!("data-mokly-frame-probe"),
+    fixed!("data-mokly-frame-probe-link"),
+];
 
 /// Check that a document can take the frame probe, without building the hosted copy:
 /// its markup holds no reserved probe attribute, and it has a head. [`inject`] runs this
@@ -52,7 +57,7 @@ pub fn check(document: &Composed, route: &str) -> Result<()> {
         if let Node::Element(element) = node {
             if let Some(attribute) = RESERVED
                 .into_iter()
-                .find(|attribute| element.get(attribute).is_some())
+                .find(|attribute| element.get(attribute.as_str()).is_some())
             {
                 return Err(Error::FrameProbe {
                     route: route.into(),

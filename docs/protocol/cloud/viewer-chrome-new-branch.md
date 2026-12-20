@@ -46,6 +46,8 @@ beside the branch selector and the New branch dialog that it opens.
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which
   sends the message.
+- Enter in the field presses Create, and Shift+Enter starts a new line, as
+  in the Agent tab's composer.
 - Create is disabled while the name's read runs and while no start branch is
   known. It is also disabled while the field is blank, that is, empty or only
   white space, as the [route's rule](./agent-sessions-routes.md) says, and

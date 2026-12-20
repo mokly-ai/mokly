@@ -1,7 +1,7 @@
 /** The declared Node support range and the local verification representatives. */
 export const SUPPORTED_NODE_RANGE =
   ">=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0";
-export const TESTED_NODE_VERSIONS = ["22.15.0", "24.21.0"];
+export const TESTED_NODE_VERSIONS = ["22.15.0", "24.24.0"];
 
 /**
  * The published npm `engines` range. npm installs the newest release whose

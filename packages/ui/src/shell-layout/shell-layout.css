@@ -98,7 +98,7 @@
    its 8px margin and an 8px gap, and the end inset the right panel's width,
    margin and gap while that panel shows. Each inset reads its panel's width
    from the root, as the panel does, so the two keep in step. Below the
-   73.75rem panel step the starting widths and host tab widths narrow.
+   73.75rem panel step the starting widths narrow.
    Below the layout breakpoint the panels are sheets, the entry bar takes
    the canvas's top and the dock the bottom. */
 .mbk[data-canvas-layout] > .mbk-body {
@@ -118,9 +118,7 @@
 
 .mbk[data-canvas-layout]
   .mbk-main:has(.mbk-float[data-floating-panel="right"]) {
-  --mbk-canvas-inset-end: calc(
-    var(--mbk-resized-panel-width, var(--mbk-panel-width, 312px)) + 16px
-  );
+  --mbk-canvas-inset-end: calc(var(--mbk-resized-panel-width, 312px) + 16px);
 }
 
 /* A state without a canvas, such as the loading state or a removed entry's
@@ -137,13 +135,7 @@
 
   .mbk[data-canvas-layout]
     .mbk-main:has(.mbk-float[data-floating-panel="right"]) {
-    --mbk-canvas-inset-end: calc(
-      var(
-          --mbk-resized-panel-width,
-          calc(var(--mbk-panel-width, 312px) - 28px)
-        ) +
-        16px
-    );
+    --mbk-canvas-inset-end: calc(var(--mbk-resized-panel-width, 284px) + 16px);
   }
 }
 

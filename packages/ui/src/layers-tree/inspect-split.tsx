@@ -2,8 +2,9 @@
  * Inspect's split: the Layers tree at the top, and under its separator the
  * details, which scroll apart from the tree. The split fills the panel's
  * body, and in the phone's Inspect sheet the sheet's body. The tree takes
- * the height of its open rows, up to its share of the split, or two fifths
- * in the sheet, which draws no separator.
+ * its share of the split, whatever the number of its open rows. In the
+ * sheet, which draws no separator, the tree takes the height of its open
+ * rows, up to two fifths.
  */
 
 import type { ReactNode, Ref } from "react";

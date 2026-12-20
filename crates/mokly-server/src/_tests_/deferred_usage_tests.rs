@@ -13,6 +13,8 @@ use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_graph::write_activity::{WriteActivityMock, WriteLease};
 use mokly_model::axes::ColorScheme;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
 use tokio::sync::Notify;
@@ -89,7 +91,7 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
                         Err(GraphError::Runtime {
                             source: RuntimeDiagnostic {
                                 code: RuntimeCode::Cancelled,
-                                message: "foreground failed".into(),
+                                message: MessageText::from(fixed!("foreground failed")),
                             },
                         })
                     } else {

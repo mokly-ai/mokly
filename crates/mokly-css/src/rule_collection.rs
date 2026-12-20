@@ -5,12 +5,17 @@ use lightningcss::stylesheet::{ParserOptions, PrinterOptions, StyleSheet};
 use lightningcss::traits::ToCss;
 
 use crate::css_boundaries;
+use crate::reader_index::ReaderIndex;
 use crate::rule_syntax::parts;
 use crate::rule_walk::walk;
 use crate::rules::ParsedCss;
 
 /// Parse without browser recovery. A failed sheet supplies no partial evidence.
 pub fn collect(source: &[u8]) -> ParsedCss {
+    parse(source, &mut ReaderIndex::default())
+}
+
+pub(crate) fn parse(source: &[u8], readers: &mut ReaderIndex) -> ParsedCss {
     let Ok(source) = str::from_utf8(source) else {
         return ParsedCss::Failed("stylesheet is not UTF-8".into());
     };
@@ -23,7 +28,7 @@ pub fn collect(source: &[u8]) -> ParsedCss {
     }
     let source = css_boundaries::strip(source);
     let mut output = Vec::new();
-    match walk(&source, &mut output) {
+    match walk(&source, &mut output, readers) {
         Ok(()) => ParsedCss::Rules(output),
         Err(cause) => ParsedCss::Failed(cause),
     }

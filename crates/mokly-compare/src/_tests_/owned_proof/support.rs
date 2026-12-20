@@ -10,6 +10,8 @@ use mokly_html::tree::{self, Node, Region, RegionKind};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use unimock::Unimock;
 
+use crate::css_documents::RootDocument;
+use crate::css_documents::matching::DocumentCss;
 use crate::owned_styles::{self, Changes};
 use crate::resource_memo::Memo;
 use crate::{matching_tree, view_material};
@@ -114,9 +116,10 @@ pub(super) fn compare_views(
     );
     let before_nodes = before.map_or(&[][..], |document| document.tree.as_slice());
     let after_nodes = after.map_or(&[][..], |document| document.tree.as_slice());
-    let before_tree = before.map(|document| matching_tree::document(&document.tree, paths));
+    let before_tree =
+        before.map(|document| Arc::new(matching_tree::document(&document.tree, paths)));
     let after_tree =
-        after.map(|document| matching_tree::document(&document.tree, &BTreeMap::new()));
+        after.map(|document| Arc::new(matching_tree::document(&document.tree, &BTreeMap::new())));
     let comparison = match (before, after) {
         (Some(before), Some(after)) => Some(view_material::compare(
             before,
@@ -129,12 +132,26 @@ pub(super) fn compare_views(
         )),
         _ => None,
     };
+    let mut css = DocumentCss::root_pair(
+        &memo,
+        [
+            RootDocument {
+                source: "before.html",
+                nodes: before_nodes,
+                tree: before_tree.as_ref(),
+            },
+            RootDocument {
+                source: "after.html",
+                nodes: after_nodes,
+                tree: after_tree.as_ref(),
+            },
+        ],
+    );
     let mut changes = owned_styles::compare(
         [before_nodes, after_nodes],
-        [before_tree.as_ref(), after_tree.as_ref()],
         paths,
         "document.html",
-        &memo,
+        &mut css,
         comparison
             .as_ref()
             .map_or(&[], |comparison| comparison.instances.as_slice()),

@@ -8,6 +8,7 @@ use mokly_model::evidence::{EvidenceOwner, RuleEvidence, RuleStatus};
 
 use crate::attribution::{self, OwnPageMatches, PageObservation, RuleIdentity, RuleObservation};
 use crate::containment::ContainmentPath;
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{Containment, MatchElement, MatchTree};
 use crate::observation;
 use crate::rule_collection::collect;
@@ -48,6 +49,7 @@ fn observe_view(
         &diff(&collect(b""), &collect(css.as_bytes())),
         None,
         Some(&tree),
+        &DocumentReaders::default(),
     );
     attribution::observe_owned(route, &matching, None, Some(&tree), owner)
 }
@@ -75,7 +77,7 @@ fn proofs(rules: &[RuleObservation]) -> Vec<(&str, Vec<KeptProof<'_>>)> {
         .flat_map(|rule| &rule.selectors)
         .map(|selector| {
             let proofs = selector
-                .matches
+                .matches()
                 .iter()
                 .map(|proof| {
                     (
@@ -99,11 +101,15 @@ fn kept(rules: &[RuleObservation]) -> Vec<(&str, &RuleIdentity, Vec<KeptSelector
                 .iter()
                 .map(|selector| {
                     let matches = selector
-                        .matches
+                        .matches()
                         .iter()
                         .map(|proof| proof.regions().map(|region| region.path.as_str()).collect())
                         .collect();
-                    (selector.selector.as_str(), selector.unresolved, matches)
+                    (
+                        selector.selector.as_str(),
+                        selector.is_unresolved(),
+                        matches,
+                    )
                 })
                 .collect();
             (&*rule.stylesheet, &*rule.identity, selectors)

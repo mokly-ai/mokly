@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.8.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.7.0...desktop-v0.8.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** `ViewerHostTab.width` is removed. A host tab keeps the right panel's shared width. `EmbeddedLayout` no longer takes `panelWidth`.
+
+### Features
+
+* **app:** choose the config path from a select with Custom path ([#15](https://github.com/mokly-ai/mokly/issues/15)) ([436b79a](https://github.com/mokly-ai/mokly/commit/436b79ab21e7e4d1099f3b7d546c7d6e832562d0))
+* **app:** send the composer's message on Enter ([#13](https://github.com/mokly-ai/mokly/issues/13)) ([0f09889](https://github.com/mokly-ai/mokly/commit/0f09889a22e91b5c992342552a226e67a3bdb181))
+* redesign the Members pane as one list with row menus ([#26](https://github.com/mokly-ai/mokly/issues/26)) ([ef168e6](https://github.com/mokly-ai/mokly/commit/ef168e68d051da44956755c02f805854971eee9c))
+* **ui:** fold a long entry description to three lines ([#21](https://github.com/mokly-ai/mokly/issues/21)) ([7bb0844](https://github.com/mokly-ai/mokly/commit/7bb0844ea7b3568360151873cdb013d98dce4ff6))
+* **ui:** let the Layers tree take its whole share, one half at first ([#30](https://github.com/mokly-ai/mokly/issues/30)) ([7602fb0](https://github.com/mokly-ai/mokly/commit/7602fb0cd9cc38ac65cd44013717525eb15ede96))
+* **ui:** put the branch line's commits on the start branch's row ([#16](https://github.com/mokly-ai/mokly/issues/16)) ([f5629d2](https://github.com/mokly-ai/mokly/commit/f5629d295904b655528ba33857c64acc26050f4f))
+* **viewer:** share one right panel width and separator across all tabs ([#14](https://github.com/mokly-ai/mokly/issues/14)) ([7b85bdd](https://github.com/mokly-ai/mokly/commit/7b85bddf49910de96972a420cb2c668789e73147))
+
+
+### Bug Fixes
+
+* **tokens:** draw the focus indicator in the accent ink ([#18](https://github.com/mokly-ai/mokly/issues/18)) ([223f9a9](https://github.com/mokly-ai/mokly/commit/223f9a9335901a46b1746f6792fad61317357436))
+* **ui:** align Inspect metadata labels to the top of their values ([#22](https://github.com/mokly-ai/mokly/issues/22)) ([bf107c7](https://github.com/mokly-ai/mokly/commit/bf107c7c4c243d462026b3a19dd281ac0616a612))
+
 ## [0.7.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.6.0...desktop-v0.7.0) (2026-12-15)
 
 

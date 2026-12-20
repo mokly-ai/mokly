@@ -52,7 +52,7 @@ fn html_invocations_name_component_and_instance_for_each_unsafe_prop() {
     let messages: Vec<_> = document
         .warnings
         .iter()
-        .map(|warning| warning.message.as_str())
+        .map(|warning| warning.message.joined())
         .collect();
     assert_eq!(
         messages,
@@ -148,7 +148,7 @@ fn repeated_html_component_elements_number_once_across_slot_placements() {
             .map(|warning| (
                 warning.code,
                 warning.printed_subject(),
-                warning.message.as_str()
+                warning.message.joined()
             ))
             .collect::<Vec<_>>(),
         [
@@ -156,16 +156,19 @@ fn repeated_html_component_elements_number_once_across_slot_placements() {
                 "instance-numbered",
                 "entry \"home\"".into(),
                 "component \"note\" instance \"note-2\" at \"specs/home.screen.html\":7:1 has a numbered id; give the use a mokly-instance that is unique in its input scope"
+                    .into()
             ),
             (
                 "instance-numbered",
                 "entry \"home\"".into(),
                 "component \"note\" instance \"note-4\" at \"specs/home.screen.html\":8:1 has a numbered id; give the use a mokly-instance that is unique in its input scope"
+                    .into()
             ),
             (
                 "instance-numbered",
                 "entry \"home\"".into(),
                 "component \"note\" instance \"note-2-2\" at \"specs/home.screen.html\":9:1 has a numbered id; give the use a mokly-instance that is unique in its input scope"
+                    .into()
             ),
         ],
     );

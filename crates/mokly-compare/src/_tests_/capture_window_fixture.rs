@@ -18,6 +18,7 @@ use mokly_html::composition::{Composed, ComposerMock};
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use mokly_source_interface::tree::SourceTreeMock;
 use serde_json::json;
@@ -200,7 +201,7 @@ pub(super) fn generation(
                 vec![Warning {
                     code: "base-dependencies",
                     subject: WarningSubject::Entry(index.to_string()),
-                    message: format!("warning {index}"),
+                    message: MessageText::new().input(format!("warning {index}")),
                 }]
             } else {
                 vec![]

@@ -48,7 +48,7 @@ Closing a same-repository pull request marks its sticky comment inactive and
 attempts to delete all Cloudflare deployments carrying that PR branch alias.
 Cleanup failures keep the deployment and report why rather than hiding the
 failure. Superseded runs for the same `main` ref or pull request are cancelled.
-The preview jobs pin Node 24.21.0 and npm 11.21.0, use immutable action commit
+The preview jobs pin Node 24.24.0 and npm 11.21.0, use immutable action commit
 hashes, and deploy with the lockfile-pinned Wrangler of the default branch. The
 [dependency security contract](./dependency-security.md) owns the audit gate
 and exact tooling pins, including their update conditions.

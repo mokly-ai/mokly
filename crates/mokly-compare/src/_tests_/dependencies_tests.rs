@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use mokly_git::control::ClockMock;
 use mokly_git::identity::RepoPath;
+use mokly_model::message_text::MessagePart;
 use mokly_sidecar::methods::ModuleResolution;
 use unimock::{MockFn, Unimock, matching};
 
@@ -150,7 +151,7 @@ fn each_install_failure_uses_a_typed_reason_and_the_lockfile_warning() {
         let warning = resolved.warning.unwrap();
         assert_eq!(warning.reason, reason);
         assert_eq!(
-            warning.message(),
+            warning.message().joined(),
             format!(
                 "base dependencies at \"package-lock.json\" could not be installed ({}); using working-tree dependencies",
                 match reason {
@@ -176,6 +177,34 @@ fn warnings_without_a_lockfile_name_the_actual_reason_without_a_fake_path() {
         warning.message(),
         "base dependencies could not be installed (package manager or lockfile unavailable); using working-tree dependencies"
     );
+}
+
+#[test]
+fn warning_paths_stay_raw_for_the_redactor_and_print_escaped() {
+    let lockfile = || Some(RepoPath::parse("a\"b/to\tken.json").unwrap());
+    let cases = [
+        (
+            Fallback::MissingDirectory("pkg\\to\tken".into()),
+            "base dependencies at \"a\"b/to\tken.json\" lack \"pkg\\to\tken\"; using working-tree dependencies",
+            "base dependencies at \"a\\\"b/to\\u0009ken.json\" lack \"pkg\\\\to\\u0009ken\"; using working-tree dependencies",
+        ),
+        (
+            Fallback::UnmappedDirectory("pkg\\to\tken".into()),
+            "base dependency lookup at \"a\"b/to\tken.json\" cannot preserve \"pkg\\to\tken\"; using working-tree dependencies (configure moduleResolution.packageRoots)",
+            "base dependency lookup at \"a\\\"b/to\\u0009ken.json\" cannot preserve \"pkg\\\\to\\u0009ken\"; using working-tree dependencies (configure moduleResolution.packageRoots)",
+        ),
+    ];
+    for (reason, raw, printed) in cases {
+        let warning = crate::dependency_types::Warning {
+            configuration: RepoPath::parse("mokly.config.json").unwrap(),
+            lockfile: lockfile(),
+            reason,
+        };
+        let message = warning.message();
+        let read: String = message.parts().iter().map(MessagePart::text).collect();
+        assert_eq!(read, raw);
+        assert_eq!(message.joined(), printed);
+    }
 }
 
 #[test]

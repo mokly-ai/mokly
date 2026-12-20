@@ -116,8 +116,8 @@ function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
 
 /**
  * One drawing of the agents panel: the ready viewer with its right panel on
- * the Agent tab, 440px wide, or 412px below the package's 73.75rem panel
- * step, or the panel's sheet on that tab on a phone, as `panel` draws it.
+ * the Agent tab, at the width that every tab shares, or the panel's sheet
+ * on that tab on a phone, as `panel` draws it.
  * The canvas keeps its room, because the tab floats over its edge as
  * Inspect does. `stage` says what the stage shows and what the pill says of
  * it.

@@ -47,13 +47,13 @@ it carries only the identity and the two legal links.
   decision.
 - **Body**. One column, 20px between fields, every action of the screen full
   width. A control that acts on one field or one fact, not on the screen, keeps
-  its own width at `sm`. It is `secondary` when it offers a value, such as a
-  config path found for its field, and `quiet` when it repeats a read, such as
-  the install step's **Try again** beside a fact that could not load. Offers
-  under a free-text field are such controls, not a **Selection field**,
-  because the reader can still type a value that no offer holds. Full-width
-  offers, a closed selector and a radio list were rejected, because this rule
-  keeps the layout that `@firna/ui` allows and holds on every account page. Entry
+  its own width at `sm`. It is `secondary` when it offers a value, and `quiet`
+  when it repeats a read, such as the install step's **Try again** beside a
+  fact that could not load. Values found for a field that also takes free
+  text, such as the config paths of the repository step, are a **Selection
+  field** whose last choice, Custom path, adds a text field beneath it. A row
+  of `sm` offers under a text field was rejected, because many long paths wrap
+  into a stack of controls that crowds the form. Entry
   stacks the GitHub action in the `secondary` tone with its mark, the `or`
   rule, the email field, then the one `primary` submit. Where the
   configuration answer names a shared account, sign in adds a second `or`
