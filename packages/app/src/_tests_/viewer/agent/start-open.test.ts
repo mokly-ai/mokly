@@ -11,6 +11,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useRef,
 } from "react";
 import type { ReactNode, Ref } from "react";
 
@@ -24,7 +25,8 @@ import { MountSignal, useStartOpen } from "../../../viewer/agent/start-open";
  * waits until the package gives its handle and the content mounts. Then the
  * host names the tab, and after that the handle opens the right panel's
  * sheet, once. The request survives a remount of the viewer, and the viewer
- * of another branch drops it.
+ * of another branch drops it. The tab's key makes the same request at each
+ * press, only while the content and the handle show.
  */
 
 /** What the stage shows at one step of a test. */
@@ -42,6 +44,8 @@ interface Stage {
   viewer?: { mount: number; handle: boolean };
   /** Whether the package shows an entry, beside which the right panel stands. */
   entry: boolean;
+  /** How many times the reader has pressed the Agent tab's key so far. */
+  pressed?: number;
 }
 
 /** A handle whose `showPanel` names the package's mount that gave it. */
@@ -109,11 +113,19 @@ function Host({ stage, did }: { stage: Stage; did: string[] }) {
     [did],
   );
   const opening = useStartOpen({ tab: "agent", branch: stage.branch, onNamed });
-  const { request } = opening;
+  const { request, show } = opening;
   // As the viewer asks once it takes a start's answer.
   useEffect(() => {
     if (stage.started !== undefined) request(stage.started, stage.sheet);
   }, [stage.started, stage.sheet, request]);
+  // As the viewer runs the key's command at each press.
+  const pressed = useRef(0);
+  useEffect(() => {
+    const presses = stage.pressed ?? 0;
+    if (presses === pressed.current) return;
+    pressed.current = presses;
+    show();
+  }, [stage.pressed, show]);
   const viewer = stage.viewer;
   if (viewer === undefined) return null;
   return createElement(Package, {
@@ -206,5 +218,43 @@ test("a request with no sheet names the Agent tab once and opens no sheet", () =
       { ...shown, entry: true },
     ]),
     [[], ["tab agent", "name agent"], [], []],
+  );
+});
+
+test("the Agent tab's key beside an entry names the tab and then opens the sheet, at each press", () => {
+  const shown = {
+    branch: "main",
+    viewer: { mount: 1, handle: true },
+    entry: true,
+  };
+  assert.deepEqual(
+    steps([shown, { ...shown, pressed: 1 }, { ...shown, pressed: 2 }]),
+    [[], opened, opened],
+  );
+});
+
+test("the Agent tab's key does nothing while no entry or no handle shows, also once they show later", () => {
+  const viewer = { mount: 1, handle: true };
+  const home = { branch: "main", viewer, entry: false };
+  assert.deepEqual(
+    steps([
+      home,
+      { ...home, pressed: 1 },
+      { ...home, pressed: 1, entry: true },
+    ]),
+    [[], [], []],
+  );
+  const waiting = {
+    branch: "main",
+    viewer: { mount: 1, handle: false },
+    entry: true,
+  };
+  assert.deepEqual(
+    steps([
+      waiting,
+      { ...waiting, pressed: 1 },
+      { ...waiting, pressed: 1, viewer },
+    ]),
+    [[], [], []],
   );
 });

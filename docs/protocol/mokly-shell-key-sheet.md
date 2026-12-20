@@ -1,7 +1,5 @@
 # Shell Key Sheet
 
-Status: The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) adds the cloud app's Project keys in Milestone 9.
-
 This continues the [shell keys](./mokly-shell-keys.md). It fixes the key
 sheet, which lists the keys of the shell, the Keyboard shortcuts button that
 opens it, and the key hints of the controls. The

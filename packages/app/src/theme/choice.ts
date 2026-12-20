@@ -1,5 +1,7 @@
 import type { TokenColorScheme } from "@mokly-cloud/tokens/tokens";
 
+import { deviceStorage } from "../device-storage";
+
 /**
  * The browser storage key that keeps the Theme the reader chose in the
  * account menu, on this device only. It is the only place the choice is kept:
@@ -10,16 +12,6 @@ export const themeChoiceKey = "mokly.theme";
 /** The scheme a stored value names, when it names one. */
 export function parseThemeChoice(value: unknown): TokenColorScheme | undefined {
   return value === "light" || value === "dark" ? value : undefined;
-}
-
-/** This page's local storage, or nothing where the browser refuses it. */
-function deviceStorage(): Storage | undefined {
-  if (typeof window === "undefined") return undefined;
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
 }
 
 /**

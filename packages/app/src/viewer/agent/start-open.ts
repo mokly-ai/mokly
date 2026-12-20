@@ -17,6 +17,12 @@ export interface StartOpen {
    */
   request: (branch: string, sheet?: boolean) => void;
   /**
+   * Make the tab current now, as the reader's press on it in the panel's strip
+   * does, and on a phone open the right panel's sheet. The strip stands only
+   * beside an entry, so while no entry shows, nothing happens.
+   */
+  show: () => void;
+  /**
    * The tab that the host names to the package while the request shows it,
    * and nothing otherwise, so the reader's choices keep the tab.
    */
@@ -36,6 +42,8 @@ export interface StartOpen {
  * panel's sheet on a phone, once. The request lives in the app, so it
  * survives a remount of the viewer, and it belongs to the branch that the
  * start made: once the viewer shows another branch, the request is gone.
+ * The tab's `a` key makes the same request, only while an entry shows, so the
+ * key never acts later on another entry.
  */
 export function useStartOpen(input: {
   /** The ID of the Agent tab. */
@@ -69,6 +77,10 @@ export function useStartOpen(input: {
       setRequested(undefined);
   }, [requested, branch]);
 
+  const show = useCallback(() => {
+    if (branch !== undefined && shown && mounted) request(branch);
+  }, [branch, shown, mounted, request]);
+
   const named = requested !== undefined && shown && mounted ? tab : undefined;
   const sheet = requested?.sheet === true;
   useEffect(() => {
@@ -78,7 +90,7 @@ export function useStartOpen(input: {
     if (sheet) handle.current?.showPanel();
   }, [named, sheet, onNamed]);
 
-  return { request, named, viewerRef, onContentMounted: setMounted };
+  return { request, show, named, viewerRef, onContentMounted: setMounted };
 }
 
 /**

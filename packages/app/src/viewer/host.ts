@@ -11,6 +11,7 @@ import type {
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerHostKey,
   ViewerHostTab,
   ViewerLiveTransport,
   ViewerTransport,
@@ -186,6 +187,8 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /** The cloud's keys, which the package's key sheet lists in its Project group. */
+  hostKeys?: readonly ViewerHostKey[];
 }
 
 /** The selection a route falls back to before any URL state is read. */
