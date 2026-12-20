@@ -11,7 +11,7 @@ the reloaded page item (`plans/follow-ups/reloaded-pages-lack-inspect-until-load
 closes that window. A two-finger touch pinch
 over a frame on Android and on touch-screen Windows still zooms the page, until
 the touch pinch item (`plans/follow-ups/canvas-touch-pinch-over-frames.md`)
-forwards it. The zoom level button, Zoom to selection, Space panning, and the Keyboard shortcuts button beside the pill are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestones 6 and 7.
+forwards it. The zoom level button and the Keyboard shortcuts button beside the pill are not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds them in its Milestone 7.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
@@ -198,7 +198,10 @@ meaning, the preview scheme.
   frame. Space pans only while the pointer is over the canvas, and while
   focus is neither in a text field nor in a canvas frame, whose page keeps
   its Space, such as to scroll its own document. Space then cancels its
-  default action, so the page does not scroll.
+  default action, so the page does not scroll. While Space is held, a click
+  on the canvas selects nothing and clears nothing. The pan ends when the
+  reader releases Space or the window loses focus. The pan covers the frames
+  and stays under the zoom pill.
 - Opening another entry fits it, unless its section has the same layout as
   the section that the reader panned or zoomed: the same frame sizes in the
   same rows and columns. That entry keeps the zoom and the position, also

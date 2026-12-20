@@ -1,6 +1,6 @@
 # Shell Keys
 
-Status: Not implemented yet. The search keys, the zoom keys, Escape and the compare mode keys act today, each under its own rule. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the rest: the one key table, the key matching and the text-field rule in its Milestone 3, the frame key list in Milestone 4, the new keys in Milestones 5 and 6, the off switch in Milestone 7, and the host keys in Milestone 8.
+Status: Partly implemented. The key table, the key matching, the text-field rule and the keys of the shell act. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the rest: the frame key list in its Milestone 4, the off switch in Milestone 7, and the host keys in Milestone 8.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the keys of the Browse shell: the key table, where the keys act, how a
@@ -73,7 +73,9 @@ tabs.
   its propagation.
 - A repeated keydown of a held key runs Zoom in, Zoom out, Next entry,
   Previous entry, Next change and Previous change again. It runs no other
-  command, so a held key does not turn a switch on and off.
+  command, so a held key does not turn a switch on and off. A repeated
+  keydown of a held Space keeps the pan and cancels its default action, so
+  the page does not scroll during the pan.
 - No key acts during the composition of an input method, or after another
   listener cancelled the keydown.
 - While the [key sheet](./mokly-shell-key-sheet.md#key-sheet) is open, only
@@ -107,7 +109,10 @@ A keydown matches a key name under these rules:
 - A digit with Shift matches the `code` of the digit, such as `Digit0`,
   because Shift types another character on most layouts. This rule comes
   first, so Shift+0 zooms to 100% on a layout that types `=` with it, and
-  Shift+1 never selects a compare mode.
+  Shift+1 never selects a compare mode. Where Zoom to selection does not
+  act, such as on the Changes tab, Shift+2 goes on to match the digit that
+  the `key` names, so a layout that types digits with Shift keeps compare
+  mode 2.
 - A digit without Shift matches the digit that the `key` names, also from the
   number pad.
 - `/`, `?`, `+`, `=`, `-` and the named keys match the `key`. Space matches

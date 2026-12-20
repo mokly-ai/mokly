@@ -1,6 +1,6 @@
 # Shell Key Commands
 
-Status: Not implemented yet. The search keys, the zoom keys, Escape and the compare mode keys act today. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds the other commands: Next pane, Appearance, the Frames, Panel and Catalogue keys, Select first child, Next change, Scroll together and Refresh in its Milestone 5, Zoom to selection and Space panning in Milestone 6, and the key sheet in Milestone 7.
+Status: Partly implemented. Every command of this page acts, except the key sheet, which the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds in its Milestone 7.
 
 This continues the [shell keys](./mokly-shell-keys.md). It gives the rule of
 each command of the [key table](./mokly-shell-keys.md#key-table). Each rule
