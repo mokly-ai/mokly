@@ -26,6 +26,15 @@ export interface CanvasStageHandle<
   /** Refit the stage, as the pill's Fit and Shift+1 do. */
   fit(): void;
   /**
+   * Hold the hand while the pointer is over the canvas, such as while the
+   * reader holds Space: a layer then covers the section, its frames
+   * included, with the grab cursor, so a drag anywhere on the canvas pans it
+   * and a press there selects nothing. Returns whether the canvas holds the
+   * hand: it does not while the pointer is elsewhere or the canvas holds no
+   * section. The hand stays until `releaseHand`.
+   */
+  holdHand(): boolean;
+  /**
    * Move the section by a distance in CSS pixels, as the reader, such as for
    * a wheel that a frame's document forwards, or as the host, such as to show
    * a selection above a sheet. Without a mover, the reader moves. A host move
@@ -33,6 +42,8 @@ export interface CanvasStageHandle<
    * view.
    */
   panBy(dx: number, dy: number, by?: CanvasMover): void;
+  /** End the hand that `holdHand` started, such as when Space is released. */
+  releaseHand(): void;
   /** Run a zoom command, such as one chosen by the shell's key table. */
   run(command: CanvasCommand): void;
   /** Zoom in one step about the stage's centre. */
@@ -52,7 +63,18 @@ export interface CanvasStageHandle<
    * wheel or a pinch that a frame's document forwards does.
    */
   zoomAt(factor: number, clientX: number, clientY: number): void;
+  /**
+   * Zoom to a box of the drawn section, in CSS pixels from the viewport's
+   * top left, such as the drawn selection: the largest zoom within the
+   * canvas's limits at which the box fits the stage, with the box centred.
+   * It is the reader's move.
+   */
+  zoomToBox(box: CanvasRect): void;
 }
+
+/** The handle's commands of the view, which the stage completes with its hand. */
+export type CanvasViewHandle<Frame extends CanvasCell = CanvasSectionFrame> =
+  Omit<CanvasStageHandle<Frame>, "holdHand" | "releaseHand">;
 
 export interface CanvasViewCommit {
   view: CanvasView;

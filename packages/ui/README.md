@@ -442,8 +442,15 @@ holds one section, with the zoom pill at the bottom centre of its stage. The
 canvas keeps its view, the zoom and the position of the section, itself, so a
 pan or a zoom renders the canvas alone and not the host's tree. The host
 reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
-`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `zoomBy`, `panBy`, and `run`, which
-runs a zoom command supplied by the host. `zoomAt` multiplies
+`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `zoomBy`, `zoomToBox`, `panBy`,
+`holdHand`, `releaseHand`, and `run`, which runs a zoom command supplied by
+the host. `zoomToBox` takes a box of the page, such as the drawn selection,
+and zooms so that it fills the stage less Fit's margins, centred, at any zoom
+from 8% to 400%. `holdHand` starts the hand while the pointer is over a
+canvas that holds a section, and says whether it did: a layer with the grab
+cursor then covers the section, its frames included, so a drag pans the
+canvas also over a frame, and a press selects nothing, until `releaseHand`.
+The host holds it while the reader holds Space. `zoomAt` multiplies
 the zoom by a factor about a point of the page, which keeps its place, for a
 wheel or a pinch that a frame's document forwards. `zoomBy` multiplies it about
 the stage's centre, for a wheel or a pinch over the host's chrome, and
@@ -1076,16 +1083,23 @@ override the desktop layout rules.
   `TextButton`, the text button of the right panel's sections
 - [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)
   — `CanvasStage` and `CanvasStageHandle`: the dot-grid canvas with its
-  section and its zoom pill, the handle with Fit and the zoom steps, the
-  click on the empty canvas, the zoom rule of the fixed-size tags, and the
-  view that a static depiction gives
+  section and its zoom pill, the handle with Fit, the zoom steps and the
+  hand, the click on the empty canvas, the zoom rule of the fixed-size tags,
+  and the view that a static depiction gives
+- [`src/canvas-stage/use-canvas-hand.ts`](./src/canvas-stage/use-canvas-hand.ts)
+  — the hand that a drag pans with over the frames, while the host holds it
 - [`src/canvas-stage/use-canvas-view.ts`](./src/canvas-stage/use-canvas-view.ts)
-  — Fit and the handle's commands for the measured stage
+  — Fit for the measured stage, and the view that the handle's commands move
+- [`src/canvas-stage/canvas-view-handle.ts`](./src/canvas-stage/canvas-view-handle.ts)
+  — the handle's commands of the view, the zooms about a point and to a box
+  of the page included
 - [`src/canvas-stage/canvas-view-command.ts`](./src/canvas-stage/canvas-view-command.ts)
   — the rules for applying reader, layout, and host moves in order
 - [`src/canvas-stage/canvas-view.ts`](./src/canvas-stage/canvas-view.ts) —
   Fit, the zoom steps, a zoom about a point, and a pan, over the section's
   fixed and scaled lengths
+- [`src/canvas-stage/canvas-view-box.ts`](./src/canvas-stage/canvas-view-box.ts)
+  — the zoom to a box of the drawn section, such as the selection
 - [`src/canvas-stage/canvas-gestures.ts`](./src/canvas-stage/canvas-gestures.ts)
   — the drag, the wheel, and the pinch of the canvas, and `wheelPixels`
 - [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)

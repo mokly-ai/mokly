@@ -705,8 +705,15 @@ named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under
 Dark, and while the catalogue has a dark axis its reading frame's label adds
 `Light only` after the file name. `canvas_stage.tsx`
-gives the section the head band's title, path chip copy and status. It supplies
-the shell's zoom key action while the canvas shows. `canvas_chrome_zoom.ts`
+gives the section the head band's title, path chip copy and status.
+`canvas_stage_keys.ts` supplies its key actions while the canvas shows: the
+zoom keys; Zoom to selection, which zooms the canvas to the box of the
+selection that the canvas draws, through the handle's `zoomToBox`; and
+Space, which holds the canvas's hand while the pointer is over the canvas
+and releases it when Space is released or the window loses focus. A held
+Space's repeats keep the hand and cancel the page's scroll. Zoom to
+selection, which never acts on the Changes tab, leaves a digit that the
+layout types with Shift to the compare modes. `canvas_chrome_zoom.ts`
 binds the zoom wheel and Safari's pinch over the chrome on the same target.
 It zooms the canvas about the stage's centre with the handle's `zoomBy` and
 leaves a touch pinch to the page. `canvas_stage.tsx` also asks the registry's geometry for one

@@ -120,6 +120,24 @@ test("Shift+1 stays the canvas's Fit on a layout that types 1 with Shift", () =>
   );
 });
 
+test("Shift+2 zooms to a drawn selection first, and a layout that types 2 with Shift selects Side by side where none is drawn", () => {
+  const azerty = key({ key: "2", code: "Digit2", shiftKey: true });
+  for (const drawn of [true, false]) {
+    const ran: string[] = [];
+    routeShellKeyDown(azerty, {
+      zoomToSelection: () => {
+        if (drawn) ran.push("zoom to selection");
+        return drawn;
+      },
+      compare: (mode) => {
+        ran.push(mode);
+        return true;
+      },
+    });
+    assert.deepEqual(ran, [drawn ? "zoom to selection" : "side"], `${drawn}`);
+  }
+});
+
 test("a key that types no mode's digit selects nothing", () => {
   for (const fields of [
     { key: "a", code: "KeyA" },

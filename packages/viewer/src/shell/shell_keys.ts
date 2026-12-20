@@ -41,6 +41,12 @@ interface CommandKeys {
   repeat: boolean;
   /** The command value that wire version 8 sends in place of a key name. */
   frameKey?: FrameCanvasKey;
+  /**
+   * Whether a keydown for which it runs nothing can still match a later key
+   * name. Zoom to selection never acts on the Changes tab, so a layout that
+   * types 2 with Shift keeps compare mode 2 there.
+   */
+  yields?: true;
 }
 
 type ShellKeyCommand = CommandKeys &
@@ -87,6 +93,15 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     frameKey: "fit",
   },
   {
+    ...shellCommand(
+      "zoomToSelection",
+      "Zoom to selection",
+      "Canvas",
+      character("Shift+2"),
+    ),
+    yields: true,
+  },
+  {
     id: "search",
     keys: [
       { name: "Mod+k", singleCharacter: false, inTextField: true },
@@ -125,6 +140,14 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     repeat: false,
     frameKey: "escape",
   },
+  // A held Space keeps the hand, so its repeats cancel the page's scroll too.
+  shellCommand(
+    "holdHand",
+    "Hold and drag to pan",
+    "Canvas",
+    { name: "Space", singleCharacter: false },
+    true,
+  ),
   shellCommand("nextPane", "Next pane", "General", {
     name: "F6",
     singleCharacter: false,
@@ -183,6 +206,9 @@ export interface ShellKeyActions {
   compare?(mode: CompareMode): boolean;
   /** Selection keeps Escape's default action. An overlay can cancel it. */
   escape?(): boolean;
+  zoomToSelection?(): boolean;
+  /** Hold the canvas's hand, which a drag pans with, until Space is released. */
+  holdHand?(): boolean;
   nextPane?(): boolean;
   previousPane?(): boolean;
   appearance?(): boolean;
@@ -232,12 +258,20 @@ export function routeShellKeyDown(
     if (!key || (matchedName !== undefined && key.name !== matchedName))
       continue;
     // The same name can have a command in another tab. A different name
-    // keeps its lower matching priority even when the first command is absent.
+    // keeps its lower matching priority even when the first command is
+    // absent, unless that command yields.
     matchedName = key.name;
     if (typing && !key.inTextField) return;
     if (event.repeat && !command.repeat) return;
-    if (key.name === "Enter" && ownsActivationKey(event.target)) return;
-    if (!run(command, actions)) continue;
+    if (
+      (key.name === "Enter" || key.name === "Space") &&
+      ownsActivationKey(event.target)
+    )
+      return;
+    if (!run(command, actions)) {
+      if (command.yields) matchedName = undefined;
+      continue;
+    }
     event.preventDefault();
     return;
   }

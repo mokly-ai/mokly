@@ -21,13 +21,16 @@ import {
 
 const HANDLE: CanvasStageHandle = {
   fit() {},
+  holdHand: () => false,
   panBy() {},
+  releaseHand() {},
   run() {},
   zoomAt() {},
   zoomBy() {},
   zoomIn() {},
   zoomOut() {},
   zoomTo() {},
+  zoomToBox() {},
 };
 
 function ShownSection() {

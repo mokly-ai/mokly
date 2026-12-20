@@ -79,7 +79,7 @@ const ACTIVATION_CONTROLS = [
   '[role="radio"]',
 ].join(", ");
 
-/** Whether Enter belongs to the focused control. */
+/** Whether Enter and Space press the focused control. */
 export function ownsActivationKey(target: EventTarget | null): boolean {
   const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
     target;

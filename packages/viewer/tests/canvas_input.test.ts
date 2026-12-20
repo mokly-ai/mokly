@@ -46,6 +46,11 @@ function target() {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    holdHand: () => {
+      calls.push(["holdHand"]);
+      return false;
+    },
+    releaseHand: () => calls.push(["releaseHand"]),
     panBy: (dx, dy, by) => calls.push(["panBy", dx, dy, by]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
@@ -53,6 +58,7 @@ function target() {
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
+    zoomToBox: (box) => calls.push(["zoomToBox", box]),
   };
   const control: CanvasInputTarget = {
     canvas: { current: { clientHeight: 600 } },
@@ -142,6 +148,11 @@ function canvasWithoutFrame() {
   const calls: (readonly [string, number | string])[] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit", ""]),
+    holdHand: () => {
+      calls.push(["holdHand", ""]);
+      return false;
+    },
+    releaseHand: () => calls.push(["releaseHand", ""]),
     panBy: () => calls.push(["panBy", ""]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor) => calls.push(["zoomAt", factor]),
@@ -149,6 +160,7 @@ function canvasWithoutFrame() {
     zoomIn: () => calls.push(["zoomIn", ""]),
     zoomOut: () => calls.push(["zoomOut", ""]),
     zoomTo: (value) => calls.push(["zoomTo", value]),
+    zoomToBox: () => calls.push(["zoomToBox", ""]),
   };
   const control = {
     canvas: { current: { clientHeight: 500 } },

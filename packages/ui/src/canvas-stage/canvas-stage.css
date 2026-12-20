@@ -62,6 +62,20 @@
   pointer-events: none;
 }
 
+/* The hand, while the reader holds Space over the canvas: it covers the
+   section, its frames included, over the overlay and under the zoom pill, so
+   a drag on a frame pans the canvas. */
+.mbk-canvas-hand {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: grab;
+}
+
+.mbk-canvas[data-canvas-panning] .mbk-canvas-hand {
+  cursor: grabbing;
+}
+
 /* The zoom pill floats at the bottom centre of the stage, 12px above the
    canvas's bottom edge, over the section, its highlight masks and its
    labels and markers. */

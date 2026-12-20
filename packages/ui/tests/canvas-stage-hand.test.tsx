@@ -1,0 +1,127 @@
+/**
+ * The canvas's hand and its zoom to a box of the page, through the handle
+ * that a host receives.
+ */
+import "./dom.js";
+
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+
+import { act, render } from "@testing-library/react";
+import { createRef } from "react";
+
+import {
+  CanvasStage,
+  type CanvasStageHandle,
+} from "../src/canvas-stage/canvas-stage.js";
+
+import { SECTION, laidOut, placed, zoomText } from "./canvas-stage-fixture.js";
+
+/** A canvas element whose `:hover` state the test sets. */
+function hoverable(t: TestContext, canvas: Element) {
+  const pointer = { over: false };
+  const matches = canvas.matches.bind(canvas);
+  t.mock.method(canvas, "matches", (selector: string) =>
+    selector === ":hover" ? pointer.over : matches(selector),
+  );
+  return pointer;
+}
+
+function press(target: Element, type: string, x: number, y: number): void {
+  act(() => {
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        button: 0,
+        clientX: x,
+        clientY: y,
+        pointerId: 1,
+        pointerType: "mouse",
+      }),
+    );
+  });
+}
+
+test("the hand starts over the canvas, pans with a drag, selects nothing with a press, and ends on release", (t) => {
+  const handle = createRef<CanvasStageHandle>();
+  let emptyClicks = 0;
+  const { container } = render(
+    <CanvasStage
+      canvasRef={laidOut}
+      onEmptyClick={() => (emptyClicks += 1)}
+      ref={handle}
+      section={SECTION}
+    />,
+  );
+  const canvas = container.firstElementChild!;
+  const pointer = hoverable(t, canvas);
+  const hand = () => container.querySelector(".mbk-canvas-hand");
+  assert.equal(handle.current?.holdHand(), false, "the pointer is elsewhere");
+  assert.equal(hand(), null);
+  pointer.over = true;
+  let held: boolean | undefined;
+  act(() => {
+    held = handle.current?.holdHand();
+  });
+  assert.equal(held, true);
+  const layer = hand();
+  assert.ok(layer);
+  // A press without movement on the hand clears nothing.
+  press(layer, "pointerdown", 100, 100);
+  press(layer, "pointerup", 100, 100);
+  act(() => layer.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  assert.equal(emptyClicks, 0);
+  // A drag on the hand pans the canvas.
+  assert.equal(placed(container), "translate(330px, 16px)");
+  press(layer, "pointerdown", 100, 100);
+  press(layer, "pointermove", 140, 130);
+  press(layer, "pointerup", 140, 130);
+  assert.equal(placed(container), "translate(370px, 46px)");
+  act(() => handle.current?.releaseHand());
+  assert.equal(hand(), null);
+});
+
+test("a canvas without a section takes no hand", (t) => {
+  const handle = createRef<CanvasStageHandle>();
+  const { container } = render(
+    <CanvasStage canvasRef={laidOut} ref={handle} />,
+  );
+  hoverable(t, container.firstElementChild!).over = true;
+  assert.equal(handle.current?.holdHand(), false);
+});
+
+test("the handle zooms to a box of the page, whose place the canvas's box gives", (t) => {
+  // The Light Mobile frame at the fitted zoom: 638 / 1688 of its 390 × 844.
+  const zoom = 638 / 1688;
+  const left = 330 + 22 + 1280 * zoom + 44;
+  const frame = { left, top: 16 + 64, width: 390 * zoom, height: 844 * zoom };
+  const atOrigin = createRef<CanvasStageHandle>();
+  const first = render(
+    <CanvasStage canvasRef={laidOut} ref={atOrigin} section={SECTION} />,
+  );
+  act(() => atOrigin.current?.zoomToBox(frame));
+  // The frame's 844px height fills the stage less its margins: 772 / 844.
+  assert.equal(zoomText(), "91%");
+  const zoomed = placed(first.container);
+  first.unmount();
+
+  // A canvas 50px right and 20px down of the page's top left draws the box
+  // of the page 50px and 20px further.
+  const moved = createRef<CanvasStageHandle>();
+  const second = render(
+    <CanvasStage canvasRef={laidOut} ref={moved} section={SECTION} />,
+  );
+  t.mock.method(
+    second.container.firstElementChild!,
+    "getBoundingClientRect",
+    () => DOMRect.fromRect({ x: 50, y: 20, width: 1440, height: 900 }),
+  );
+  act(() =>
+    moved.current?.zoomToBox({
+      ...frame,
+      left: frame.left + 50,
+      top: frame.top + 20,
+    }),
+  );
+  assert.equal(placed(second.container), zoomed);
+});

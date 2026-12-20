@@ -1,7 +1,8 @@
 /**
  * The canvas of the routed entry. This container gives
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
- * binds the canvas's keys, registers the canvas for the dock's Fit while it
+ * binds the canvas's keys (the zoom keys, Zoom to selection and Space's
+ * hand), registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
  * after each pan and zoom, which fire no scroll or resize event. The zoom
  * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
@@ -41,10 +42,11 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
-import { canvasShown, useChromeZoom } from "./canvas_chrome_zoom.js";
+import { useChromeZoom } from "./canvas_chrome_zoom.js";
 import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
+import { useCanvasStageKeys } from "./canvas_stage_keys.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
@@ -53,7 +55,6 @@ import {
 } from "./frame_registry.js";
 import { RemoteCursorLayer } from "./remote_cursor_layer.js";
 import { useShownCanvas } from "./root_context.js";
-import { useShellKeyAction } from "./shell_key_bindings.js";
 import { StageCursorFeed } from "./stage_cursor_feed.js";
 import { useStageFrameGeometry } from "./stage_frame_geometry.js";
 import { StagePresenceContext } from "./stage_presence.js";
@@ -150,13 +151,7 @@ export function CanvasEntryStage({
   const control = useMemo(() => ({ canvas, handle }), []);
   const embedded = store.context.embedded ?? false;
   useChromeZoom(canvas, handle, embedded);
-  useShellKeyAction("zoom", (command) => {
-    const element = canvas.current;
-    const stage = handle.current;
-    if (!element || !stage || !canvasShown(element)) return false;
-    stage.run(command);
-    return true;
-  });
+  useCanvasStageKeys(canvas, handle);
   const registry = useOptionalShellFrameRegistry();
   const refresh = useGeometryRefresh(registry);
   const compact = !useCanvasLayout();

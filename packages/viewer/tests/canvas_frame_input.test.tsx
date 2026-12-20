@@ -73,6 +73,11 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    holdHand: () => {
+      calls.push(["holdHand"]);
+      return false;
+    },
+    releaseHand: () => calls.push(["releaseHand"]),
     panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
@@ -80,6 +85,7 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
+    zoomToBox: (box) => calls.push(["zoomToBox", box]),
   };
   return {
     calls,

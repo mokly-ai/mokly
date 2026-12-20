@@ -4,8 +4,10 @@
  * the zoom and the position of the section, itself: an entry opens fitted,
  * or in the view that the host keeps for a section of the same layout, and
  * the reader pans and zooms with the pointer, the wheel, a pinch and the
- * pill. A host reaches Fit and the zoom steps through the handle that `ref`
- * receives, such as from its keys, and hears of each change of the view. A
+ * pill. A host reaches Fit, the zoom steps, the zoom to a box and the hand
+ * through the handle that `ref` receives, such as from its keys, and hears
+ * of each change of the view. While the host holds the hand, a drag pans the
+ * canvas also over a frame. A
  * host that runs no script, such as a static mockup, cannot measure the
  * stage, so it gives the view that the canvas draws, and its zoom pill's
  * controls are pictures of themselves.
@@ -29,7 +31,9 @@ import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 import { bindCanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
+import type { CanvasStageHandle } from "./canvas-view-command.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
+import { useCanvasHand } from "./use-canvas-hand.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
 export {
@@ -102,13 +106,18 @@ function onHeldFrame(target: EventTarget | null): boolean {
   );
 }
 
-/** Whether a click lands on the empty canvas: on no frame and no control. */
+/**
+ * Whether a click lands on the empty canvas: on no frame, no control, and
+ * not on the hand, whose press selects nothing.
+ */
 function onEmptyCanvas(target: EventTarget | null): boolean {
   return (
     target !== null &&
     "closest" in target &&
     !onControl(target) &&
-    (target as Element).closest(".mbk-canvas-frame, .mbk-canvas-pill") === null
+    (target as Element).closest(
+      ".mbk-canvas-frame, .mbk-canvas-pill, .mbk-canvas-hand",
+    ) === null
   );
 }
 
@@ -137,7 +146,13 @@ export function CanvasStage<
   const { change, extent, handle, reading, readerRevision, stage, view } =
     useCanvasView(stageBox, section, fitKey, keptView, fitFilter);
   const shown = given ?? view;
-  useImperativeHandle(ref, () => handle, [handle]);
+  const holds = section !== undefined;
+  const hand = useCanvasHand(canvas, holds);
+  const stageHandle = useMemo<CanvasStageHandle<Frame>>(
+    () => ({ ...handle, holdHand: hand.hold, releaseHand: hand.release }),
+    [hand.hold, hand.release, handle],
+  );
+  useImperativeHandle(ref, () => stageHandle, [stageHandle]);
 
   const viewChange = useRef(onViewChange);
   viewChange.current = onViewChange;
@@ -166,7 +181,6 @@ export function CanvasStage<
     return () => element.removeEventListener("click", click);
   }, []);
 
-  const holds = section !== undefined;
   useEffect(() => {
     const element = canvas.current;
     if (!element || !holds) return;
@@ -229,6 +243,9 @@ export function CanvasStage<
           {overlay === undefined ? null : (
             <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
           )}
+          {hand.held ? (
+            <div aria-hidden="true" className="mbk-canvas-hand mbk-reset" />
+          ) : null}
           <div className="mbk-canvas-pill mbk-reset" ref={pill}>
             <CanvasZoomPill
               interactive={interactive}
