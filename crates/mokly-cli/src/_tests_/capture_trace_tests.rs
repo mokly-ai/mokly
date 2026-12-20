@@ -10,6 +10,8 @@ use mokly_graph::error::GraphError;
 use mokly_graph::key::{NodeKind, key};
 use mokly_graph::types::{ComparisonCapture, DocumentPlan, RenderGenerationMock, RenderSummary};
 use mokly_model::axes::ColorScheme;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -63,7 +65,7 @@ fn failed_capture_never_records_ok_or_success_counts() {
                 .returns(Err(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Cancelled,
-                        message: "private cancellation detail".into(),
+                        message: MessageText::new().input("private cancellation detail"),
                     },
                 })),
         )));
@@ -184,7 +186,7 @@ fn empty_base_capture_emits_successful_zero_view_counts() {
                 .returns(Err(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Cancelled,
-                        message: "stop after capture".into(),
+                        message: MessageText::from(fixed!("stop after capture")),
                     },
                 })),
         ));
@@ -254,7 +256,7 @@ fn reused_full_partial_and_zero_captures_count_uncaptured_base_views() {
                     .returns(Err(GraphError::Runtime {
                         source: RuntimeDiagnostic {
                             code: RuntimeCode::Cancelled,
-                            message: "stop after capture reuse".into(),
+                            message: MessageText::from(fixed!("stop after capture reuse")),
                         },
                     })),
             ));

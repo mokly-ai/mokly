@@ -63,7 +63,7 @@ function ScreenChoice({
           // view, with those the viewer shows through its light fallback under
           // Dark. Each other row is one button that selects it. The selected
           // screen comes from the same rule, and its row is no button: it
-          // takes the signal-soft fill and says Selected.
+          // takes the neutral fill and says Selected.
           const items = shareableScreens(all.items, selection);
           return (
             <PanelList

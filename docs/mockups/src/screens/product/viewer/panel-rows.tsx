@@ -20,7 +20,7 @@ type TitleForm = "plain" | "reference" | "pullRequest";
  * publications and builds, Share's screens and the projects panel's
  * projects. A row that leads somewhere is the link as a whole, and a row
  * that chooses is the button as a whole. The row the reader is on takes the
- * signal-soft fill, and its `mark` says so at the row's end.
+ * neutral fill, and its `mark` says so at the row's end.
  */
 export type PanelRow = LoadedPanelRow | WaitingPanelRow;
 

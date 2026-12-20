@@ -303,6 +303,9 @@ The property test of the source maps over the vendored HTML corpus lives in
 
 ### Key Code
 
+- [`src/front_matter.rs`](./src/front_matter.rs) finds front matter delimiters.
+  Its `front_matter_name` function reads a top-level YAML name with the
+  catalogue's bounded reader.
 - [`src/config.rs`](./src/config.rs) defines `ConfigLoader` and `Loader`,
   which find and load the configuration into a `ResolvedConfig`.
   [`src/config_roots.rs`](./src/config_roots.rs) resolves the roots of every
@@ -426,11 +429,19 @@ The property test of the source maps over the vendored HTML corpus lives in
   oversized family file.
 - [`src/diagnostic.rs`](./src/diagnostic.rs) and
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
-  records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON
-  quoting helper for catalogue warning messages, with the escapes of the build
-  warnings contract. `diagnostic::invalid_source_path` builds every
+  records and `CatalogueError`. Each quoted value of a catalogue message is
+  an escaped input part, with its quotes as fixed text, so its escape, such
+  as the `QuotesAndControls` form of the build warnings contract, applies
+  after the secret match. `diagnostic::invalid_source_path` builds every
   `invalid-source-path` issue for discovery and preparation.
   `STORY_RENDER_FAILED` identifies a saved story error document.
+  The message of an `Issue` or a `Warning` is a `MessageText` of
+  `mokly-model`: Mokly's words are fixed parts, and each value is an input
+  part. `CatalogueError::text` gives the text of an error in the same form,
+  and its `Display` prints the joined text. One Mokly word is an input part:
+  the code of a source-tree failure, such as `ENOENT`, which
+  `SourceError::code` of `mokly-source-interface` returns, because that
+  crate does not depend on `mokly-model`.
 
 ### Related Docs
 

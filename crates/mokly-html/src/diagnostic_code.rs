@@ -1,6 +1,11 @@
 //! Typed render diagnostic categories shared by HTML, graph, and terminal adapters.
+//!
+//! The local macro `words!` names the word of each code once. It gives the
+//! word to [`Code::as_fixed`], and the compiler joins it into the crate tag of
+//! `Code::tag`, so each word has one copy.
 
-use std::fmt;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 /// Stable public diagnostic code for rendering failures.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -21,23 +26,36 @@ pub enum Code {
     MovedLinkTarget,
 }
 
-impl Code {
-    /// Exact diagnostic spelling for terminal presentation.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::BuildInvalid => "build-invalid",
-            Self::HtmlElement => "html-element",
-            Self::HtmlAttribute => "html-attribute",
-            Self::HtmlProps => "html-props",
-            Self::HtmlSlot => "html-slot",
-            Self::UnknownLinkTarget => "unknown-link-target",
-            Self::MovedLinkTarget => "moved-link-target",
+/// Give each variant of [`Code`] its word, from one literal: the word itself
+/// and the crate tag that holds it.
+macro_rules! words {
+    ($($variant:ident => $word:literal,)+) => {
+        impl Code {
+            /// Exact diagnostic spelling for terminal presentation, as fixed
+            /// text of a message.
+            pub fn as_fixed(self) -> Fixed {
+                match self {
+                    $(Self::$variant => fixed!($word),)+
+                }
+            }
+
+            /// The crate tag of an authoring failure with this code, such as
+            /// `[mokly-html/html-props] `, as one fixed part of its text.
+            pub(crate) fn tag(self) -> Fixed {
+                match self {
+                    $(Self::$variant => fixed!("[mokly-html/", $word, "] "),)+
+                }
+            }
         }
-    }
+    };
 }
 
-impl fmt::Display for Code {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.as_str())
-    }
+words! {
+    BuildInvalid => "build-invalid",
+    HtmlElement => "html-element",
+    HtmlAttribute => "html-attribute",
+    HtmlProps => "html-props",
+    HtmlSlot => "html-slot",
+    UnknownLinkTarget => "unknown-link-target",
+    MovedLinkTarget => "moved-link-target",
 }

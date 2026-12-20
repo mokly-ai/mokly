@@ -11,6 +11,8 @@ use crate::detail_placement::{family_paths_valid, owns_head_fields, schema_field
 use crate::detail_slot;
 use crate::detail_table::TableWriter;
 use crate::error::ModelError;
+use crate::fixed;
+use crate::fixed::Fixed;
 use crate::output::validation::{FILE_LIMIT, digest};
 use crate::public_detail::{DetailEntry, DetailView, EntryDetail, Workspace};
 use crate::public_detail_file::{
@@ -39,33 +41,27 @@ pub struct EncodedDetail {
     pub revision_range: Option<Range<usize>>,
 }
 
-/// Invalid writer inputs or encoding failure.
+/// Invalid writer inputs or encoding failure. Its text is
+/// `EncodeError::text` in `detail_encode_text.rs`.
 #[derive(Debug, Error)]
 pub enum EncodeError {
     /// A build family exceeds the export limit.
-    #[error(
-        "Family {path:?} exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data."
-    )]
     TooLarge {
         /// Path of the family parent.
         path: String,
     },
     /// Typed detail fields cannot be represented without data loss.
-    #[error("[mokly-model/internal] Cannot encode detail {path:?}: {reason}.")]
     Placement {
         /// Path of the file's head.
         path: String,
-        /// Rule violated by the input members.
-        reason: &'static str,
+        /// Rule violated by the input members: words of Mokly's source.
+        reason: Fixed,
     },
     /// Canonical JSON serialization failed.
-    #[error("[mokly-model/detail] {0}")]
     Model(#[source] Box<ModelError>),
     /// Canonical JSON did not contain the expected identity fields.
-    #[error("[mokly-model/internal] Canonical detail lacks the expected identity slots")]
     Slots,
     /// Reading the identity slots failed.
-    #[error("[mokly-model/internal] Cannot read canonical detail identity slots: {0}")]
     Json(#[from] serde_json::Error),
 }
 
@@ -83,17 +79,17 @@ pub fn family(
     warn: &dyn Fn(&DetailEntry),
 ) -> Result<EncodedDetail, EncodeError> {
     let Some(parent) = details.first() else {
-        return Err(placement("", "family has no parent"));
+        return Err(placement("", fixed!("family has no parent")));
     };
     let path = &parent.entry.path;
     let revision = parent
         .revision
-        .ok_or_else(|| placement(path, "family has no revision"))?;
+        .ok_or_else(|| placement(path, fixed!("family has no revision")))?;
     if details
         .iter()
         .any(|detail| detail.entry.snapshot_id.is_some())
     {
-        return Err(placement(path, "family has a historical member"));
+        return Err(placement(path, fixed!("family has a historical member")));
     }
     let file = project(parent, details, false)?;
     let encoded = encode(
@@ -115,7 +111,7 @@ pub fn historical(detail: &EntryDetail) -> Result<EncodedDetail, EncodeError> {
     let (None, Some(snapshot_id)) = (detail.revision, detail.entry.snapshot_id.clone()) else {
         return Err(placement(
             path,
-            "historical detail requires only a snapshot id",
+            fixed!("historical detail requires only a snapshot id"),
         ));
     };
     let file = project(detail, &[detail], true)?;
@@ -158,7 +154,7 @@ fn project(
         historical,
         details.iter().map(|detail| detail.entry.path.as_str()),
     ) {
-        return Err(placement(path, "invalid detail member paths"));
+        return Err(placement(path, fixed!("invalid detail member paths")));
     }
     let used_by = parent
         .workspace
@@ -172,7 +168,7 @@ fn project(
     if used_by.is_some() != settled || affected.is_some() != settled || (settled && !visual(kind)) {
         return Err(placement(
             path,
-            "family usage lists are misplaced or incomplete",
+            fixed!("family usage lists are misplaced or incomplete"),
         ));
     }
     let mut table = TableWriter::default();
@@ -185,13 +181,13 @@ fn project(
         {
             return Err(placement(
                 path,
-                "member identity, kind or revision differs from its family",
+                fixed!("member identity, kind or revision differs from its family"),
             ));
         }
         if !schema_fields_placed(parent, detail, kind, position) {
             return Err(placement(
                 path,
-                "member schema or controls are misplaced or differ from its family",
+                fixed!("member schema or controls are misplaced or differ from its family"),
             ));
         }
         let owns_fields = owns_head_fields(kind, position);
@@ -208,7 +204,7 @@ fn project(
         {
             return Err(placement(
                 path,
-                "member usage lists are misplaced or differ from its family",
+                fixed!("member usage lists are misplaced or differ from its family"),
             ));
         }
         entries.push(entry(detail, own_controls, &mut table));
@@ -216,7 +212,7 @@ fn project(
     let Some(records) = table.into_records() else {
         return Err(placement(
             path,
-            "a usage record names a key that no record of the family holds",
+            fixed!("a usage record names a key that no record of the family holds"),
         ));
     };
     Ok(DetailFile {
@@ -284,7 +280,7 @@ fn file_view<'a>(view: &'a DetailView, table: &mut TableWriter<'a>) -> DetailFil
     }
 }
 
-fn placement(path: &str, reason: &'static str) -> EncodeError {
+fn placement(path: &str, reason: Fixed) -> EncodeError {
     EncodeError::Placement {
         path: path.to_owned(),
         reason,

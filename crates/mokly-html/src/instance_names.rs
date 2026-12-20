@@ -1,7 +1,11 @@
 //! Local instance id collisions and their build warning.
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject, json_quoted};
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::ComponentInstanceRecord;
 
 pub(crate) fn first_available<T>(
@@ -19,19 +23,27 @@ pub(crate) fn first_available<T>(
     }
 }
 
+/// The warning of an instance whose id got a number. The hint names the
+/// attribute or the key that gives the use its own id.
 pub(crate) fn numbered_warning(
     instance: &ComponentInstanceRecord,
     entry: &ModelEntry,
-    hint: &str,
+    hint: Fixed,
 ) -> Warning {
-    let site = instance.source.as_ref().map_or_else(String::new, |source| {
-        format!(
-            " at {}:{}:{}",
-            json_quoted(&source.path),
-            source.line,
-            source.column
-        )
-    });
+    let mut message = MessageText::from(fixed!("component \""))
+        .escaped_input(&instance.component_id, Escape::QuotesAndControls)
+        .fixed(fixed!("\" instance \""))
+        .escaped_input(&instance.id, Escape::QuotesAndControls)
+        .fixed(fixed!("\""));
+    if let Some(source) = &instance.source {
+        message = message
+            .fixed(fixed!(" at \""))
+            .escaped_input(&source.path, Escape::QuotesAndControls)
+            .fixed(fixed!("\":"))
+            .input(source.line)
+            .fixed(fixed!(":"))
+            .input(source.column);
+    }
     let path = entry.metadata.path.clone();
     let subject = if matches!(entry.content, EntryContent::Component { .. }) {
         WarningSubject::Component(path)
@@ -41,10 +53,9 @@ pub(crate) fn numbered_warning(
     Warning {
         code: "instance-numbered",
         subject,
-        message: format!(
-            "component {} instance {}{site} has a numbered id; give the use a {hint} that is unique in its input scope",
-            json_quoted(&instance.component_id),
-            json_quoted(&instance.id),
-        ),
+        message: message
+            .fixed(fixed!(" has a numbered id; give the use a "))
+            .fixed(hint)
+            .fixed(fixed!(" that is unique in its input scope")),
     }
 }

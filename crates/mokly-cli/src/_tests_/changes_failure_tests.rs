@@ -9,6 +9,8 @@ use mokly_catalogue::error::CatalogueError;
 use mokly_catalogue::preparation::CatalogueBuilderMock;
 use mokly_compare::base_render::{BasePreparationError, ChangesServiceMock};
 use mokly_compare::error::Error;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_server::error::ServerError;
 use unimock::{MockFn, Unimock, matching};
 
@@ -34,12 +36,12 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
     let head = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "unused".into(),
+        message: MessageText::from(fixed!("unused")),
     };
     let preparation = Warning {
         code: "base-dependencies",
         subject: WarningSubject::Entry("base".into()),
-        message: "fallback".into(),
+        message: MessageText::from(fixed!("fallback")),
     };
     let (graphs, _guards) = graphs(vec![head.clone()]);
     let service: &dyn BuildService = &CatalogueBuild {
@@ -96,7 +98,7 @@ fn failed_base_install_diagnostic_names_the_scripts_opt_in() {
         source: Box::new(Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed".into(),
+                message: fixed!("render failed").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         }),
@@ -116,7 +118,7 @@ fn capture_failure_with_scripts_off_base_keeps_the_hint_in_each_detail_path() {
         source: Box::new(Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed.".into(),
+                message: fixed!("render failed.").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         }),
@@ -181,7 +183,7 @@ fn scripts_off_base_validation_adds_a_separate_opt_in_diagnostic() {
         let source = Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed".into(),
+                message: fixed!("render failed").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         };
@@ -243,6 +245,31 @@ fn source_limits_are_unavailable_and_name_the_limit_and_requested_path() {
                 || text(&diagnostics[0].message).contains("128")
         );
     }
+}
+
+#[test]
+fn a_secret_that_starts_in_the_tag_of_a_limit_is_hidden() {
+    let error = Error::Base {
+        commit: "a".repeat(40),
+        scripts_off: false,
+        source: Box::new(Error::Limit {
+            path: "src".into(),
+            source: mokly_git::error::Error::BlobLimit {
+                path: "src/a.png".into(),
+                limit: 9,
+            },
+        }),
+    };
+    let Some(BuildChanges::Unavailable { diagnostics, .. }) =
+        changes_diagnostics::unavailable(&error, "fixture-base")
+    else {
+        panic!("limit must be unavailable");
+    };
+    let redactor = Redactor::collect(&[], Some("read] src/a"));
+    assert_eq!(
+        redactor.redact(&diagnostics[0].message),
+        "src: [redacted].png: source bytes exceed 9 bytes"
+    );
 }
 
 #[test]

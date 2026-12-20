@@ -7,10 +7,10 @@ use std::task::Poll;
 use std::time::Duration;
 
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
 use mokly_server::changes::{ChangeCancellation, ChangeToken};
 use tokio::sync::{mpsc, watch};
 use unimock::{MockFn, Unimock, matching};

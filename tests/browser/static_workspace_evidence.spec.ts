@@ -11,8 +11,8 @@ import { expect, type Page } from "@playwright/test";
 
 import { openChangesEvidence } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { navRow } from "./comparison_ui.js";
 import { inspectTitle } from "./inspect_head.js";
+import { openNavRow } from "./nav_reveal.js";
 import { openInspectFold, openPanelTab } from "./workspace_actions.js";
 
 const CARD = `/view/${comparisonPaths.component}/`;
@@ -63,10 +63,10 @@ test("client navigation keeps the document and shows each destination's own evid
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
   await expect(inspectTitle(page)).toHaveText("Stable screen");
   await markDocument(page);
-  await navRow(page, comparisonPaths.component).click();
+  await openNavRow(page, comparisonPaths.component);
   await expect(page).toHaveURL(new RegExp(`${CARD}$`, "u"));
   await expectAffectedConsumers(page);
-  await navRow(page, comparisonPaths.changed).click();
+  await openNavRow(page, comparisonPaths.changed);
   await expectChangedComponent(page);
   await expectKeptDocument(page);
 });

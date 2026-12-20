@@ -13,6 +13,8 @@ use mokly_compare::comparison_types::ComparisonMock;
 use mokly_graph::cache::Artifact;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::RenderGenerationMock;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_server::changes::{ChangeCancellation, ChangeSource, ChangeToken};
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
@@ -70,7 +72,7 @@ fn kept_reader_survives_origin_replacement_and_later_captures_after_one_running_
                         Err(GraphError::Runtime {
                             source: RuntimeDiagnostic {
                                 code: RuntimeCode::Cancelled,
-                                message: "base cancelled".into(),
+                                message: MessageText::from(fixed!("base cancelled")),
                             },
                         })
                     } else {

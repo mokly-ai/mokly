@@ -77,7 +77,7 @@ fn page_callback_warning_names_the_first_wrapper_in_document_order() {
         let document = compose_page(&callback_document(body)).unwrap();
         assert_eq!(document.warnings.len(), 1);
         assert_eq!(
-            document.warnings[0].message,
+            document.warnings[0].message.joined(),
             format!("unknown attribute extra on <{element}> is ignored")
         );
     }

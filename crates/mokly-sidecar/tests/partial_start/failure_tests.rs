@@ -4,6 +4,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::error;
 use mokly_platform::processes::{
     AttachFailure, ProcessGroup, ProcessGroupMock, ProcessGroups, ProcessGroupsMock, ProcessTree,
@@ -22,7 +23,7 @@ use crate::partial_start::threads::FailThread;
 
 struct Quiet;
 impl Diagnostics for Quiet {
-    fn emit(&self, _: &str) {}
+    fn emit(&self, _: &MessageText) {}
 }
 
 #[test]

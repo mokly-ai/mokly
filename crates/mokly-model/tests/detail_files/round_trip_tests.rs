@@ -156,7 +156,7 @@ fn a_reference_to_a_key_that_no_family_record_holds_is_not_encoded() {
             &result,
             Err(EncodeError::Placement { path, reason })
                 if path == "card"
-                    && *reason == "a usage record names a key that no record of the family holds"
+                    && reason.as_str() == "a usage record names a key that no record of the family holds"
         ),
         "{:?}",
         result.as_ref().map(|encoded| encoded.detail_id.as_str())

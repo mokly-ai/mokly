@@ -18,7 +18,8 @@ into its own private directory outside the repository, then runs the
 [upload exchange](./mokly-upload.md). Only `publish` reads its own installed
 output back for its upload under the
 [consistent publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
-No command writes into the repository except `build` into its output directory.
+[No Writes](./mokly-runtime.md#no-writes) lists the files that commands write
+into the repository.
 
 ## Command
 

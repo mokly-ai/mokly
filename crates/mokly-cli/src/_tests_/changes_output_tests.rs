@@ -4,10 +4,11 @@ use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::CatalogueError;
 use mokly_compare::comparison_types::ComparisonCounts;
 use mokly_compare::error::Error;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::changes_diagnostics;
 use crate::changes_output::ready;
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Message, Redactor};
 use crate::{build::BuildChanges, changes_output, serve_output};
@@ -112,11 +113,13 @@ fn base_catalogue_diagnostics_keep_location_lines_and_escape_authored_controls()
                 issues: vec![
                     Issue::new(
                         Code::DuplicatePath,
-                        "path home is defined twice:\n  specs/first\u{1b}\u{85}.html\n  specs/secret-token.html",
+                        MessageText::new().input(
+                            "path home is defined twice:\n  specs/first\u{1b}\u{85}.html\n  specs/secret-token.html",
+                        ),
                     ),
                     Issue::new(
                         Code::InvalidMetadata,
-                        "invalid title secret-token\nforged\t\u{1b}",
+                        MessageText::new().input("invalid title secret-token\nforged\t\u{1b}"),
                     ),
                 ],
                 warnings: Vec::new(),

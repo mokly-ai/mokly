@@ -128,6 +128,13 @@ fn unsupported_pins_and_pnp_fall_back_without_starting_an_installer() {
             .resolve(&request)
             .unwrap();
         assert_eq!(resolved.tier, Tier::Fallback);
-        assert!(resolved.warning.unwrap().message().contains(reason));
+        assert!(
+            resolved
+                .warning
+                .unwrap()
+                .message()
+                .joined()
+                .contains(reason)
+        );
     }
 }

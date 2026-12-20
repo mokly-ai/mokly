@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use mokly_cli::fixed;
 use mokly_cli::redaction::SafeText;
+use mokly_model::fixed;
 
 use crate::terminal::Terminal;
 

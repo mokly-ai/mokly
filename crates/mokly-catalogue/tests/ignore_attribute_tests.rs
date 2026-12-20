@@ -58,7 +58,7 @@ fn check_wrapper_kinds(kind: &str) {
         assert_eq!(prepared.warnings.len(), 1, "{kind}, first wrapper {first}");
         assert_eq!(prepared.warnings[0].code, "html-ignore-attribute");
         assert_eq!(
-            prepared.warnings[0].message,
+            prepared.warnings[0].message.joined(),
             format!("unknown attribute extra on <{first}> is ignored")
         );
     }
@@ -103,7 +103,7 @@ fn ignore_attributes_warn_once_per_shared_screen_component_and_page_body() {
             .map(|warning| {
                 assert_eq!(warning.code, "html-ignore-attribute");
                 assert_eq!(warning.subject, subject);
-                warning.message.as_str()
+                warning.message.joined()
             })
             .collect();
         assert_eq!(

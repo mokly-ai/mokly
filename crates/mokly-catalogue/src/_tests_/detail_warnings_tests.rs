@@ -1,6 +1,7 @@
 //! Family size warnings name the parent with the subject for its entry kind.
 
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
 use mokly_model::public_detail::DetailEntry;
 
 use crate::diagnostic::{Warning, WarningSubject};
@@ -19,7 +20,7 @@ fn uses_component_and_entry_subjects_for_component_and_screen_parents() {
         Warning {
             code: "detail-size",
             subject: WarningSubject::Component("ui/button".into()),
-            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+            message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
         },
     );
 
@@ -33,7 +34,7 @@ fn uses_component_and_entry_subjects_for_component_and_screen_parents() {
         Warning {
             code: "detail-size",
             subject: WarningSubject::Entry("product/home".into()),
-            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+            message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
         },
     );
 }

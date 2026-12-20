@@ -94,7 +94,7 @@ fn missing_and_non_directory_storybook_paths_name_the_field() {
             };
             assert_eq!(issue.code, Code::ConfigInvalid);
             assert_eq!(
-                issue.message,
+                issue.message.joined(),
                 format!("{setting}: not an existing directory: {folder}")
             );
         }
@@ -125,7 +125,7 @@ fn directory_settings_cannot_escape_lexically_or_through_a_link() {
             };
             assert_eq!(issue.code, Code::ConfigInvalid);
             assert_eq!(
-                issue.message,
+                issue.message.joined(),
                 format!("{setting}: {folder} is outside repoRoot"),
                 "{config}"
             );

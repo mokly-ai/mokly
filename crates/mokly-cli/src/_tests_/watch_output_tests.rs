@@ -4,10 +4,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use chrono::NaiveTime;
+use mokly_model::fixed;
 use mokly_watch::event::{Action, Batch, Event, Kind};
 
 use crate::computed_values::ClockTime;
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Redactor, SafeText};
 use crate::watch_output::line;

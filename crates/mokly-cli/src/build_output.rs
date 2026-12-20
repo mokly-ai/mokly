@@ -2,21 +2,23 @@
 
 use std::path::Path;
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
+use mokly_model::escaped_input::Escape;
+use mokly_model::fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
+use crate::build::{BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
-use crate::computed_labels::SubjectKind;
 use crate::error_blocks::{self, ErrorBlock};
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
+use crate::tag_prefixes::without_leading_tag;
 use crate::{recovery_output, render_errors, static_errors};
 
 /// Format a warning with one exact subject and no change to its diagnostic payload.
@@ -26,23 +28,15 @@ pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> Saf
         .map(|warning| {
             let line = Message::new()
                 .fixed(style.mode.warning_prefix())
-                .append(subject(&warning.subject))
+                .text(&warning.subject.text())
                 .fixed(fixed!(": "))
-                .input(&warning.message);
+                .text(&warning.message);
             if style.mode == Mode::Plain {
                 return redactor.redact(&line.fixed(fixed!("\n")));
             }
             redactor.redact(&line).bounded(style.columns) + &SafeText::from(fixed!("\n"))
         })
         .collect()
-}
-
-/// The subject that `Warning::printed_subject` prints, from the same parts:
-/// the kind word is computed, and the printed path is input.
-fn subject(subject: &WarningSubject) -> Message {
-    SubjectKind::of(subject)
-        .map_or_else(Message::new, |kind| Message::new().computed(kind))
-        .input(subject.printed_path())
 }
 
 /// Catalogue counts shared by build and Serve without comparison status. The
@@ -126,9 +120,9 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
                 return vec![style.block(Code::GitFailed, git_failed(base_ref), redactor)];
             }
             let prefix = Message::new()
-                .fixed(fixed!("comparison against base ref "))
-                .input(format!("{base_ref:?}"))
-                .fixed(fixed!(" failed: "));
+                .fixed(fixed!("comparison against base ref \""))
+                .escaped_input(base_ref, Escape::Debug)
+                .fixed(fixed!("\" failed: "));
             ErrorBlock {
                 code: changes_diagnostics::failure_code(source),
                 text: changes_diagnostics::failure(style, source, prefix, redactor),
@@ -227,16 +221,17 @@ pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) 
             redactor,
         ),
         BuildError::Catalogue {
-            source: CatalogueError::ConfigMissing { searched },
-        } => {
-            let message = Message::new()
-                .fixed(fixed!("no mokly.config.json found; searched: "))
-                .input(searched.join(", "));
-            style.block(Code::ConfigMissing, message, redactor)
-        }
-        BuildError::Catalogue { source } => {
-            style.block(Code::BuildInvalid, Message::new().input(source), redactor)
-        }
+            source: source @ CatalogueError::ConfigMissing { .. },
+        } => style.block(
+            Code::ConfigMissing,
+            Message::new().text(&without_leading_tag(&source.text())),
+            redactor,
+        ),
+        BuildError::Catalogue { source } => style.block(
+            Code::BuildInvalid,
+            Message::new().text(&source.text()),
+            redactor,
+        ),
     };
     vec![block]
 }
@@ -269,3 +264,15 @@ mod build_output_tests;
 #[cfg(test)]
 #[path = "_tests_/static_failure_tests.rs"]
 mod static_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/static_secret_tests.rs"]
+mod static_secret_tests;
+
+#[cfg(test)]
+#[path = "_tests_/catalogue_failure_tests.rs"]
+mod catalogue_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/render_failure_tests.rs"]
+mod render_failure_tests;

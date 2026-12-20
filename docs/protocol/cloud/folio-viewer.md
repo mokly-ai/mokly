@@ -157,8 +157,8 @@ default branch first, then the remaining branches, then pull requests — and a
 group named after something the user wrote, such as a workspace, takes a
 sentence-case label instead, because uppercasing a name the user chose changes
 it. A row that cannot be opened links to its details instead. The row the
-reader is already on is no link or button. It takes `signalSoft` with the 8px chrome
-radius, and at its end it carries its mark in semibold `signalDeep`: `Current`
+reader is already on is no link or button. It takes a neutral fill, the `text`
+ink at 8% with no hue of its own, with the 8px chrome radius, and at its end it carries its mark in semibold `signalDeep`: `Current`
 in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current
 publication carries no mark, because its state line already says Current
 publication.
@@ -214,8 +214,7 @@ its group labels are uppercase mono. Rail rows reuse the section, group label
 and 32px navigation row of the record vocabulary, in secondary ink. The
 current row takes `signalSoft`, with its label in semibold `signalDeep` and its
 glyph in `signalDeep`, and no hairline or shadow, as the current rows of the
-panels and the catalogue do, so one mark shows the reader's place across the
-viewer. Below the breakpoint the rail stacks above the pane. The discard
+catalogue do. Below the breakpoint the rail stacks above the pane. The discard
 confirmation renders inside the pane. A question about one row or field is a
 modal over the frame instead, drawn with the registered panel, and nothing
 opens a third layer. The dialog sits centered over the stage behind the scrim.
