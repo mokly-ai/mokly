@@ -11,6 +11,7 @@ import type { ViewerSelection } from "../host/types.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
+import type { ShellBrowserActions } from "./store_browser_actions.js";
 import type { ShellClickEvent } from "./store_browser_routes.js";
 import type { ShellSheet, ShellState } from "./store_state.js";
 
@@ -24,6 +25,7 @@ export interface ShellStore {
   collapseAll(): void;
   copy(text: string, announcement?: string): void;
   navigateFrame(href: string, navigation?: FrameNavigation): void;
+  navigateLink: ShellBrowserActions["navigateLink"];
   /**
    * Open another entry with the viewport and scheme that it shows, such as
    * the picked row of a variant set, as one selection change: an embedded

@@ -28,6 +28,8 @@ import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
 import { publicEntryStatus } from "./public_workspace.js";
 import { useRetryContent } from "./retry_focus.js";
 import { useShellRoot } from "./root_context.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
+import { focusShellPane } from "./shell_pane_focus.js";
 import { TargetStage } from "./stages.js";
 import { useShellStore } from "./store_context.js";
 import type { RouteTarget } from "./target.js";
@@ -125,6 +127,8 @@ export function ShellMain(props: {
 }) {
   const elements = useShellRoot()?.elements;
   const mainId = useShellIdentifier("mb-main");
+  useShellKeyAction("nextPane", () => focusShellPane(elements, 1));
+  useShellKeyAction("previousPane", () => focusShellPane(elements, -1));
   const { snapshot } = useShellStore().state.route;
   const original = props.view.kind === "target" ? props.view.target : undefined;
   const held = original

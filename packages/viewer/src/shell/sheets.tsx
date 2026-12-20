@@ -33,7 +33,9 @@ import type { ShellSheet } from "./store_state.js";
  */
 export function useCanvasLayoutParts() {
   const store = useShellStore();
+  const elements = useShellRoot()?.elements;
   return {
+    catalogueRef: elements?.cataloguePanel,
     catalogueSheet: useSheet("catalogue"),
     dock: <ShellDock />,
     drawerOpen: store.state.sheet === "catalogue",

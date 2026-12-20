@@ -144,6 +144,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
     <EntryRightPanel
       browse={
         <WorkspaceBrowse
+          shown={tab === "browse"}
           model={{
             evidence: input.changes ? undefined : (
               <Evidence changes={false} input={input} />

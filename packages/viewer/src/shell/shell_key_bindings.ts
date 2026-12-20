@@ -12,7 +12,7 @@ import {
 } from "./shell_keys.js";
 import { useLatestShellStore, type ShellStore } from "./store_context.js";
 
-/** Actions that the top bar, canvas, Changes tab and inspection owners supply. */
+/** Actions that the shell's controls and regions supply. */
 export interface ShellKeyBindings extends Omit<ShellKeyActions, "escape"> {
   escapeCanvas?(): void;
   endHighlight?(target: EventTarget | null): boolean;

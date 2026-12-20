@@ -2,7 +2,11 @@ import type { CanvasInputEvent } from "@mokly/frame/internal";
 import type { CanvasCommand } from "@mokly/ui/canvas-stage";
 import { COMPARE_MODES, type CompareMode } from "@mokly/ui/compare-modes";
 
-import { inTextField, matchesShellKey } from "./shell_key_match.js";
+import {
+  inTextField,
+  matchesShellKey,
+  ownsActivationKey,
+} from "./shell_key_match.js";
 
 export type FrameCanvasKey = Extract<
   CanvasInputEvent,
@@ -33,7 +37,7 @@ interface KeyBinding {
 interface CommandKeys {
   keys: readonly KeyBinding[];
   label: string;
-  group: "General" | "Canvas" | "Changes";
+  group: "General" | "Canvas" | "Frames" | "Panel" | "Catalogue" | "Changes";
   repeat: boolean;
   /** The command value that wire version 8 sends in place of a key name. */
   frameKey?: FrameCanvasKey;
@@ -41,13 +45,25 @@ interface CommandKeys {
 
 type ShellKeyCommand = CommandKeys &
   (
-    | { id: "search" | "escape"; place: "shell" }
+    | { id: ShellAction; place: "shell" }
     | { id: CanvasCommand; place: "canvas" }
     | { id: `compare-${CompareMode}`; place: "changes"; mode: CompareMode }
   );
 
 function character(name: string): KeyBinding {
   return { name, singleCharacter: true };
+}
+
+type ShellAction = Exclude<keyof ShellKeyActions, "compare" | "zoom">;
+
+function shellCommand(
+  id: ShellAction,
+  label: string,
+  group: CommandKeys["group"],
+  key: KeyBinding,
+  repeat = false,
+): ShellKeyCommand {
+  return { id, keys: [key], label, group, place: "shell", repeat };
 }
 
 /** Shifted digit bindings come before the characters the layout types. */
@@ -109,6 +125,47 @@ export const SHELL_KEY_COMMANDS: readonly ShellKeyCommand[] = [
     repeat: false,
     frameKey: "escape",
   },
+  shellCommand("nextPane", "Next pane", "General", {
+    name: "F6",
+    singleCharacter: false,
+    inTextField: true,
+  }),
+  shellCommand("previousPane", "Previous pane", "General", {
+    name: "Shift+F6",
+    singleCharacter: false,
+    inTextField: true,
+  }),
+  shellCommand("appearance", "Appearance", "General", character("t")),
+  shellCommand("firstChild", "Select first child", "Canvas", {
+    name: "Enter",
+    singleCharacter: false,
+  }),
+  shellCommand("mobileFrames", "Mobile frames", "Frames", character("m")),
+  shellCommand("desktopFrames", "Desktop frames", "Frames", character("d")),
+  shellCommand("schemes", "Light and dark", "Frames", character("l")),
+  shellCommand("highlight", "Highlight components", "Frames", character("h")),
+  shellCommand("browse", "Browse", "Panel", character("b")),
+  shellCommand("inspect", "Inspect", "Panel", character("i")),
+  shellCommand("changes", "Changes", "Panel", character("c")),
+  shellCommand("nextEntry", "Next entry", "Catalogue", character("n"), true),
+  shellCommand(
+    "previousEntry",
+    "Previous entry",
+    "Catalogue",
+    character("Shift+n"),
+    true,
+  ),
+  shellCommand("filter", "All or Changes", "Catalogue", character("Shift+c")),
+  shellCommand("nextChange", "Next change", "Changes", character("n"), true),
+  shellCommand(
+    "previousChange",
+    "Previous change",
+    "Changes",
+    character("Shift+n"),
+    true,
+  ),
+  shellCommand("scrollTogether", "Scroll together", "Changes", character("s")),
+  shellCommand("refresh", "Refresh comparison", "Changes", character("r")),
   ...COMPARE_MODES.map(([mode, label], index): ShellKeyCommand => ({
     id: `compare-${mode}`,
     keys: [character(String(index + 1))],
@@ -126,6 +183,24 @@ export interface ShellKeyActions {
   compare?(mode: CompareMode): boolean;
   /** Selection keeps Escape's default action. An overlay can cancel it. */
   escape?(): boolean;
+  nextPane?(): boolean;
+  previousPane?(): boolean;
+  appearance?(): boolean;
+  firstChild?(): boolean;
+  mobileFrames?(): boolean;
+  desktopFrames?(): boolean;
+  schemes?(): boolean;
+  highlight?(): boolean;
+  browse?(): boolean;
+  inspect?(): boolean;
+  changes?(): boolean;
+  nextEntry?(): boolean;
+  previousEntry?(): boolean;
+  filter?(): boolean;
+  nextChange?(): boolean;
+  previousChange?(): boolean;
+  scrollTogether?(): boolean;
+  refresh?(): boolean;
 }
 
 function run(command: ShellKeyCommand, actions: ShellKeyActions): boolean {
@@ -139,13 +214,14 @@ function run(command: ShellKeyCommand, actions: ShellKeyActions): boolean {
   }
 }
 
-/** Route a keydown to its first matching command and cancel it if it acts. */
+/** Route the matched key to its first available command. */
 export function routeShellKeyDown(
   event: ShellKeyDown,
   actions: ShellKeyActions,
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
   const typing = inTextField(event.target);
+  let matchedName: string | undefined;
   for (const command of SHELL_KEY_COMMANDS) {
     const key = command.keys.find(({ name }) => {
       // Compare modes still accept digits that a layout types with Shift.
@@ -153,13 +229,16 @@ export function routeShellKeyDown(
         return matchesShellKey(name, event, false);
       return matchesShellKey(name, event);
     });
-    if (!key) continue;
-    if (
-      (!typing || key.inTextField) &&
-      (!event.repeat || command.repeat) &&
-      run(command, actions)
-    )
-      event.preventDefault();
+    if (!key || (matchedName !== undefined && key.name !== matchedName))
+      continue;
+    // The same name can have a command in another tab. A different name
+    // keeps its lower matching priority even when the first command is absent.
+    matchedName = key.name;
+    if (typing && !key.inTextField) return;
+    if (event.repeat && !command.repeat) return;
+    if (key.name === "Enter" && ownsActivationKey(event.target)) return;
+    if (!run(command, actions)) continue;
+    event.preventDefault();
     return;
   }
 }

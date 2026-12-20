@@ -16,7 +16,7 @@
  * every tab, also a host tab, shares the one width.
  */
 
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
@@ -30,6 +30,7 @@ import {
 
 import type { ViewerHostTab } from "../host/types.js";
 
+import { useCanvasLayout } from "./canvas_layout.js";
 import { tabCanvasMode } from "./canvas_modes.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
@@ -42,6 +43,7 @@ import { useShellIdentifierScope } from "./identifier_context.js";
 import { useRightPanelResize } from "./panel_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useShellStore } from "./store_context.js";
 
 const BROWSE: PanelTabItem = { id: "browse", label: "Browse" };
@@ -144,11 +146,32 @@ export function EntryRightPanel({
     ...(offered.changes ? [CHANGES] : []),
     ...hostTabs.map(({ id, label }) => ({ id, label })),
   ];
+  const compact = !useCanvasLayout();
+  const sheet = usePanelSheet(tab);
+  const focusOnOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (!sheet.open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    elements?.panelTab.current?.focus({ preventScroll: true });
+  }, [elements, sheet.open]);
+  const choose = (next: PanelStripTab) => store.choosePanelTab(next);
+  const chooseByKey = (next: PanelTab): boolean => {
+    if (!tabs.some(({ id }) => id === next)) return false;
+    choose(next);
+    if (compact && !sheet.open) {
+      focusOnOpen.current = true;
+      store.setSheet("panel");
+    }
+    return true;
+  };
+  useShellKeyAction("browse", () => chooseByKey("browse"));
+  useShellKeyAction("inspect", () => chooseByKey("inspect"));
+  useShellKeyAction("changes", () => chooseByKey("changes"));
   return (
     <FloatingPanel
       head={
         <PanelTabs
-          onSelect={(next) => store.choosePanelTab(next)}
+          onSelect={choose}
           panelId={panelId}
           selected={tab}
           selectedRef={elements?.panelTab}
@@ -162,7 +185,7 @@ export function EntryRightPanel({
       ref={elements?.panel}
       resize={resize}
       scroll
-      sheet={usePanelSheet(tab)}
+      sheet={sheet}
       side="right"
     >
       {body("browse", browse)}

@@ -391,6 +391,11 @@ to the document of a standalone shell or to the embedded root. `shell_keys.ts`
 routes keydowns and the key values that a canvas frame forwards through one
 table. `shell_key_match.ts` holds the key matcher and the text-field rule.
 The search command moves focus through the `TopBarHandle` in `top_bar.tsx`.
+`shell_pane_focus.ts` moves focus among the catalogue, main region and right
+panel through the shell's refs. The catalogue and change stepper register
+their own entry steps. The stepper uses the same address for its key and its
+link. The Frames filter, Appearance, right panel strip, comparison controls
+and Inspect Layers tree register their commands where they handle input.
 `useSearchShortcut` makes the field's key hint name `⌘K` on Apple's platforms
 and `Ctrl K` on the others.
 `routes.ts`,
@@ -1320,7 +1325,8 @@ none otherwise or for a removed screen; the tiles of
 compares, or for each view of a removed component or variant; Scroll
 together of `use_scroll_together.ts`; and Refresh while the comparison holds
 a row's generation. While Changes is the selected tab, the shell key table
-routes the keys 1 to 5 to the offered modes. The tab's
+routes the keys 1 to 5 to the offered modes, and the Scroll together and
+Refresh keys to their controls while they show. The tab's
 comparison details list the outcome line of each compared frame, such as
 `Desktop · Light · Screen changed` (`comparison_outcome.ts`). The canvas
 shows the chosen mode only while Changes is the selected tab: the workspace

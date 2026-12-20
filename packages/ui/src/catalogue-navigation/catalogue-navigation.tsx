@@ -50,6 +50,7 @@ export type {
 export function CatalogueNavigation({
   base,
   busy,
+  collapseAllRef,
   currentRowRef,
   filter,
   filterHref,
@@ -82,6 +83,8 @@ export function CatalogueNavigation({
   base?: string | undefined;
   /** Whether the tree waits for change detection, which `aria-busy` reports. */
   busy: boolean;
+  /** Receives the Collapse all button, which can take focus for the catalogue. */
+  collapseAllRef?: Ref<HTMLButtonElement> | undefined;
   /** The All and Changes filter; absent where the catalogue has no Changes. */
   filter?: NavigationFilter | undefined;
   /**
@@ -170,6 +173,7 @@ export function CatalogueNavigation({
             className="mbk-nav-collapse mbk-reset"
             data-mokly-collapse=""
             onClick={() => onCollapseAll?.()}
+            ref={collapseAllRef}
             type="button"
           >
             Collapse all

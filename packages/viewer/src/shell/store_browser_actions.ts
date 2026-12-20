@@ -33,6 +33,8 @@ export const EXTERNAL_TAB = "noopener,noreferrer";
 /** Browser-only actions returned to the React shell provider. */
 export interface ShellBrowserActions {
   navigateFrame(href: string, navigation?: FrameNavigation): void;
+  /** Activate the same in-shell link as a catalogue or change step. */
+  navigateLink(href: string, source: "catalogue" | "stepper"): void;
   onShellClick(event: ShellClickEvent): void;
   openFrame(href: string, target: string): void;
   /** Open a frame's external link in a new tab, with no opener or referrer. */
@@ -47,6 +49,13 @@ export function shellBrowserActions(
     navigateFrame: (href) => {
       setTimeout(() => void input.navigate(href), 0);
     },
+    navigateLink: (href, source) => {
+      activateLink(
+        input,
+        new URL(href, window.location.href),
+        source === "catalogue",
+      );
+    },
     openFrame: (href, target) => window.open(href, target, "noopener"),
     openExternal: (url) => window.open(url, "_blank", EXTERNAL_TAB),
     onShellClick: (event) => handleShellClick(event, input),
@@ -59,17 +68,34 @@ function handleShellClick(
 ): void {
   const target = event.target instanceof Element ? event.target : undefined;
   if (!target) return;
-  const state = input.state();
   if (input.elements?.inTagPicker(target)) return;
   const anchor = target.closest<HTMLAnchorElement>("a[href]");
   if (!anchor || !eligibleShellAnchor(event, anchor, window.location)) return;
   event.preventDefault();
-  const requested = new URL(anchor.href, window.location.href);
+  activateLink(
+    input,
+    new URL(anchor.href, window.location.href),
+    changesRow(anchor, input.elements),
+    anchor,
+  );
+}
+
+function activateLink(
+  input: ShellBrowserActionInput,
+  requested: URL,
+  fromCatalogue: boolean,
+  anchor?: HTMLAnchorElement,
+): void {
   const route = routeFromUrl(input.catalogue, requested);
-  const activated = changesRow(anchor, input.elements)
-    ? changesActivation(input.catalogue, input.context, state.selection, route)
+  const activated = fromCatalogue
+    ? changesActivation(
+        input.catalogue,
+        input.context,
+        input.state().selection,
+        route,
+      )
     : route;
-  input.elements?.pressRoute(anchor, activated);
+  if (anchor) input.elements?.pressRoute(anchor, activated);
   if (activated === route || activated.view.kind !== "target") {
     void input.navigate(requested.href);
     return;

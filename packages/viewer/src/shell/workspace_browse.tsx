@@ -33,7 +33,13 @@ export interface WorkspaceBrowseModel {
   variants: readonly InspectVariant[];
 }
 
-export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
+export function WorkspaceBrowse({
+  model,
+  shown,
+}: {
+  model: WorkspaceBrowseModel;
+  shown: boolean;
+}) {
   const variantsRef = useShellRoot()?.elements.variants;
   return (
     <InspectPanel>
@@ -41,6 +47,7 @@ export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
       {model.evidence}
       <InspectVariants sectionRef={variantsRef} variants={model.variants} />
       <InspectFrames
+        browse={shown}
         highlight={model.highlight}
         model={model.frames}
         onToggle={model.onFrames}

@@ -168,6 +168,7 @@ function standaloneStore() {
     interactive: true,
     navigation: {
       navigateFrame() {},
+      navigateLink() {},
       onShellClick() {},
       openFrame() {},
       openExternal() {},

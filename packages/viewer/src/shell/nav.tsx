@@ -12,11 +12,14 @@ import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 
 import type { ShellContext } from "./context.js";
 import { useShellIdentifier } from "./identifier_context.js";
+import { navEntryLinks, navEntryStep } from "./nav_entry_step.js";
 import { navFilter, navStatus } from "./nav_filter.js";
 import { useNavigationResize } from "./nav_resize.js";
 import { navSection } from "./nav_rows.js";
 import { useNavigationScroll } from "./nav_scroll.js";
 import { useCatalogueReaders } from "./remote_presence.js";
+import { useShellRoot } from "./root_context.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 
 /** The served catalogue navigation column. */
@@ -24,6 +27,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
   const store = useShellStore();
   const latest = useLatestShellStore(store);
   const navigationId = useShellIdentifier("mb-nav");
+  const collapseAllRef = useShellRoot()?.elements.collapseAll;
 
   const resize = useNavigationResize(store, latest);
   const { context: runtimeContext, interactive, sections } = store;
@@ -58,6 +62,10 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
       sections,
     ],
   );
+  const entries = useMemo(
+    () => rows.flatMap((section) => navEntryLinks(section.rows)),
+    [rows],
+  );
   const scroll = useNavigationScroll(store, rows);
   const actions = useMemo(
     () => ({
@@ -69,8 +77,29 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     }),
     [latest],
   );
+  const filter = useMemo(
+    () => navFilter(context, navSelection.view),
+    [context, navSelection.view],
+  );
+  const step = (direction: 1 | -1): boolean => {
+    if (latest.current.state.panelShown === "changes") return false;
+    const entry = navEntryStep(
+      entries,
+      direction,
+      context.snapshotId !== undefined,
+    );
+    if (!entry?.href) return false;
+    latest.current.navigateLink(entry.href, "catalogue");
+    return true;
+  };
+  useShellKeyAction("nextEntry", () => step(1));
+  useShellKeyAction("previousEntry", () => step(-1));
+  useShellKeyAction("filter", () => {
+    if (!filter) return false;
+    actions.onView(filter.view === "all" ? "changes" : "all");
+    return true;
+  });
   return useMemo(() => {
-    const filter = navFilter(context, navSelection.view);
     return (
       <CatalogueNavigation
         {...actions}
@@ -81,6 +110,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
           navSelection.view === "changes" &&
           (filter?.status === "pending" || filter?.status === "preparing")
         }
+        collapseAllRef={collapseAllRef}
         filter={filter}
         id={navigationId}
         interactive={interactive}
@@ -90,7 +120,9 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     );
   }, [
     actions,
+    collapseAllRef,
     context,
+    filter,
     interactive,
     navSelection,
     navigationId,

@@ -44,6 +44,8 @@ export class ShellElements {
   readonly keyActions: ShellKeyBindings = {};
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
+  readonly cataloguePanel = createRef<HTMLElement>();
+  readonly collapseAll = createRef<HTMLButtonElement>();
   /** The Variants list, whose links open variants as rows do. */
   readonly variants = createRef<HTMLElement>();
   /**

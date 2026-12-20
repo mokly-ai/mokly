@@ -686,6 +686,9 @@ drag's cursor.
 The package gives a host each element that the host measures, focuses, or
 scrolls through a ref. `WorkspaceLayout` gives its preview pane to
 `previewRef`. `MainRegion` gives its element to `ref`.
+`CatalogueNavigation` gives its Collapse all button to `collapseAllRef` so
+the host can focus it. `ShellLayout` and `EmbeddedLayout` give the outer
+catalogue panel to `catalogueRef`.
 `CanvasStage` gives its canvas, which clips its frames, to `canvasRef`, and
 its stage's invisible box, the canvas between the floating panels and above
 the zoom pill, to `stageRef`. `TagPicker` gives its button and its picker to

@@ -108,15 +108,28 @@ export function useCompareModes({
   const { controller } = compare;
   const offered = offeredModes(offer);
   useCompareModeKeyAction(selected, offered, controller.selectMode);
+  // Any compared row's generation can be renewed, also when the routed
+  // row does not compare.
+  const loaded = (controller.generations?.size ?? 0) > 0;
+  const compareShown =
+    selected && offered.length > 0 && controller.mode !== "current";
+  useShellKeyAction("scrollTogether", () => {
+    if (!compareShown) return false;
+    together.set(!together.on);
+    return true;
+  });
+  useShellKeyAction("refresh", () => {
+    if (!compareShown || !loaded) return false;
+    controller.refresh();
+    return true;
+  });
   if (!offered.length) return undefined;
   return (
     <CompareModes
       comparable={offered.length === EVERY_MODE.length}
       frame={controller.comparedFrame}
       frames={compareFrames(compare.canvas.plans, compare.compared)}
-      // Any compared row's generation can be renewed, also when the routed
-      // row does not compare.
-      loaded={(controller.generations?.size ?? 0) > 0}
+      loaded={loaded}
       mode={controller.mode}
       onFrame={controller.setComparedFrame}
       onMode={controller.selectMode}

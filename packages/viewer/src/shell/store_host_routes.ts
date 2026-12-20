@@ -180,12 +180,36 @@ export function hostClick(
   const url = new URL(href, environment.baseUrl);
   if (!ownedCatalogueUrl(url, environment.baseUrl, anchor.ownerDocument))
     return;
-  const requested = routeFromUrl(catalogue, url);
-  const route = changesRow(anchor, elements)
-    ? changesActivation(catalogue, context, state.selection, requested)
-    : requested;
   event.preventDefault();
+  const route = hostLinkRoute(
+    catalogue,
+    context,
+    state,
+    url,
+    changesRow(anchor, elements),
+  );
   elements?.pressRoute(anchor, route);
+  requestHostLink(route, environment, request);
+}
+
+export function hostLinkRoute(
+  catalogue: Catalogue,
+  context: ShellContext,
+  state: ShellState,
+  url: URL,
+  fromCatalogue: boolean,
+): ShellRoute {
+  const route = routeFromUrl(catalogue, url);
+  return fromCatalogue
+    ? changesActivation(catalogue, context, state.selection, route)
+    : route;
+}
+
+export function requestHostLink(
+  route: ShellRoute,
+  environment: EmbeddedShellEnvironment,
+  request: (route: ShellRoute) => void,
+): void {
   if (route.view.kind === "missing") {
     environment.events().onError?.({
       code: "selection",

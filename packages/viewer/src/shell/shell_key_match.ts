@@ -64,3 +64,24 @@ export function inTextField(target: EventTarget | null): boolean {
     return !NON_TEXT_INPUTS.has(field.type ?? "text");
   return field.localName === "textarea" || field.localName === "select";
 }
+
+const ACTIVATION_CONTROLS = [
+  "a[href]",
+  "button",
+  "input",
+  "summary",
+  '[role="button"]',
+  '[role="link"]',
+  '[role="tab"]',
+  '[role="switch"]',
+  '[role="treeitem"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+].join(", ");
+
+/** Whether Enter belongs to the focused control. */
+export function ownsActivationKey(target: EventTarget | null): boolean {
+  const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
+    target;
+  return Boolean(element?.closest?.(ACTIVATION_CONTROLS));
+}

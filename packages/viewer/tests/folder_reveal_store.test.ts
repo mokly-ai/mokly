@@ -36,6 +36,7 @@ function harness(
     interactive: true,
     navigation: {
       navigateFrame() {},
+      navigateLink() {},
       onShellClick() {},
       openFrame() {},
       openExternal() {},

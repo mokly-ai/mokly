@@ -25,12 +25,14 @@ import {
   type LayersOpenRows,
 } from "./layers_open_rows.js";
 import {
+  firstChildLayer,
   layersPath,
   layersRows,
   type LayersLayer,
   type LayersRow,
 } from "./layers_rows.js";
 import { frameName } from "./selection_details.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 
 /** What the workspace gives Inspect for its Layers tree. */
 export interface WorkspaceLayersInput {
@@ -67,17 +69,17 @@ function useOpenRows(
 export function WorkspaceLayers({
   input,
   model,
+  shown,
 }: {
   input: WorkspaceLayersInput;
   /** The Layers model of the tree's frame. */
   model: LayersModel;
+  shown?: boolean;
 }) {
   const { frame, selected } = input;
   const tree = model.tree;
-  const path = layersPath(
-    tree,
-    frame && selected?.frame === frame.key ? selected : undefined,
-  );
+  const inFrame = frame && selected?.frame === frame.key ? selected : undefined;
+  const path = layersPath(tree, inFrame);
   const [open, setOpen] = useOpenRows(frame?.key, path);
   const marked = path.at(-1);
   const rows = useMemo(
@@ -88,6 +90,15 @@ export function WorkspaceLayers({
     () => new Map<string, LayersRow>(rows.map((row) => [row.id, row])),
     [rows],
   );
+  const select = (layer: LayersLayer | undefined): boolean => {
+    if (!layer || layer.kind === "slot") return false;
+    input.select(layer);
+    return true;
+  };
+  useShellKeyAction(
+    "firstChild",
+    () => shown === true && select(firstChildLayer(tree, inFrame)),
+  );
   return (
     <LayersTree
       frame={frame ? frameName(frame) : ""}
@@ -96,10 +107,7 @@ export function WorkspaceLayers({
       onHover={(id) =>
         input.hover(id === undefined ? undefined : byId.get(id)?.layer)
       }
-      onSelect={(id) => {
-        const layer = byId.get(id)?.layer;
-        if (layer && layer.kind !== "slot") input.select(layer);
-      }}
+      onSelect={(id) => select(byId.get(id)?.layer)}
       rows={rows}
       separator={input.separator}
     />

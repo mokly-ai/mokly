@@ -274,9 +274,11 @@ says, so the viewer renders only package components, fragments, providers, and
 portals. The containers reach measured and focused elements
 through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
-The viewer owns the key table of the shell, its one key listener, the key
-list that it sends each canvas frame, and the host keys, under the
-[shell keys](../../docs/protocol/mokly-shell-keys.md).
+The viewer owns the shell's key table and listener. The standalone shell
+listens on its document. An embedded viewer listens inside its root. The
+registered commands use the shell's catalogue, canvas and right panel
+controls. The canvas frame key list and host keys follow the
+[shell keys contract](../../docs/protocol/mokly-shell-keys.md).
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer

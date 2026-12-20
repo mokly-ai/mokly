@@ -23,6 +23,7 @@ function standaloneStore() {
     interactive: false,
     navigation: {
       navigateFrame() {},
+      navigateLink() {},
       onShellClick() {},
       openFrame() {},
       openExternal() {},

@@ -27,7 +27,9 @@ import {
   committedHostRoute,
   frameMissState,
   hostClick,
+  hostLinkRoute,
   proposeHostSelection,
+  requestHostLink,
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
@@ -261,6 +263,18 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         return;
       }
       requestRoute(route, navigation);
+    },
+    navigateLink(href, source) {
+      const environment = environmentRef.current;
+      if (!environment) return;
+      const route = hostLinkRoute(
+        input.catalogue,
+        input.context,
+        stateRef.current,
+        new URL(href, environment.baseUrl),
+        source === "catalogue",
+      );
+      requestHostLink(route, environment, requestRoute);
     },
     onShellClick(event) {
       hostClick(
