@@ -5,6 +5,15 @@ use mokly_model::message_text::MessageText;
 
 use crate::diagnostic::{Code, Issue};
 use crate::locations::at;
+use crate::yaml;
+
+/// Read a top-level string `name` from a closed YAML front matter block.
+/// Return `None` when the bounded YAML reader rejects the block or the name is absent.
+pub fn front_matter_name(text: &str) -> Option<String> {
+    let header = split(text, "", false).ok()?.header?;
+    let document = yaml::parse(header, "", 2).ok()?;
+    document.value.get("name")?.as_str().map(str::to_owned)
+}
 
 /// Byte slices and offsets retain exact original source coordinates.
 pub(crate) struct Block<'a> {
@@ -67,3 +76,7 @@ fn line(text: &str) -> &str {
         .strip_suffix('\r')
         .unwrap_or(text.strip_suffix('\n').unwrap_or(text))
 }
+
+#[cfg(test)]
+#[path = "_tests_/front_matter_tests.rs"]
+mod front_matter_tests;

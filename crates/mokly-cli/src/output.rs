@@ -8,7 +8,7 @@ use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 
 use crate::codes::Code;
-use crate::command_suggestion::closest_command;
+use crate::command_suggestion::CommandText;
 use crate::errors::Failure;
 use crate::redaction::{Message, Redactor, SafeText};
 
@@ -85,6 +85,8 @@ pub struct Style {
 
 impl Style {
     /// Render a typed CLI failure without changing its fixed code prefix.
+    /// The rich hint of an invalid option value lists the accepted values,
+    /// because the width bound can cut the detail line.
     ///
     /// Only the input passes through the redactor: a typed command or option,
     /// and the clap text of a syntax failure, which echoes the raw input. The
@@ -95,23 +97,31 @@ impl Style {
         if self.mode == Mode::Plain {
             return plain_line(code, failure.message(), redactor);
         }
+        if let Some(choices) = failure.choices() {
+            let mut recovery = SafeText::from(fixed!("Use one of: "));
+            recovery.push_computed(&choices);
+            recovery.push_fixed(fixed!("."));
+            let detail = redactor.redact(&failure.detail());
+            return self.rich(code, &headline.into(), &recovery, Some(&detail));
+        }
         match failure {
-            Failure::UnknownCommand { candidate } => {
+            Failure::UnknownCommand {
+                candidate,
+                suggestion,
+            } => {
                 let headline = Message::new()
                     .fixed(fixed!("Unknown command \""))
                     .input(candidate)
                     .fixed(fixed!("\"."));
-                let hint = closest_command(candidate).map_or_else(
-                    || SafeText::from(hint),
-                    |command| {
-                        let mut hint = SafeText::from(fixed!("Run `mokly "));
-                        hint.push_fixed(command);
-                        hint.push_fixed(fixed!("`."));
-                        hint
-                    },
-                );
-                self.rich(code, &redactor.redact(&headline), &hint, None)
+                let recovery = command_hint(hint, suggestion.as_ref());
+                self.rich(code, &redactor.redact(&headline), &recovery, None)
             }
+            Failure::MissingCommand { suggestion, .. } => self.rich(
+                code,
+                &headline.into(),
+                &command_hint(hint, Some(suggestion)),
+                Some(&redactor.redact(&failure.message())),
+            ),
             Failure::UnknownOption { option } => {
                 let headline = Message::new()
                     .fixed(fixed!("Unknown option \""))
@@ -156,7 +166,7 @@ impl Style {
     }
 
     /// Keep a case-specific recovery in the plain line or the single rich hint.
-    pub(crate) fn error_with_recovery(
+    pub fn error_with_recovery(
         &self,
         code: Code,
         message: impl Into<Message>,
@@ -215,6 +225,16 @@ impl Style {
         output.push_fixed(fixed!("\n"));
         output
     }
+}
+
+fn command_hint(default: Fixed, suggestion: Option<&CommandText>) -> SafeText {
+    let Some(command) = suggestion else {
+        return default.into();
+    };
+    let mut hint = SafeText::from(fixed!("Run `"));
+    hint.push_computed(command);
+    hint.push_fixed(fixed!("`."));
+    hint
 }
 
 /// The plain line of an error: the code prefix, the message, and a line feed.

@@ -7,7 +7,9 @@ use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use thiserror::Error;
 
+use crate::command_suggestion::CommandText;
 use crate::redaction::Message;
+use crate::value_choices::ValueChoices;
 
 /// Invalid command input.
 #[derive(Debug, Error)]
@@ -17,6 +19,16 @@ pub enum Failure {
     UnknownCommand {
         /// Typed command candidate.
         candidate: String,
+        /// A public command or group help selected by the parser.
+        suggestion: Option<CommandText>,
+    },
+    /// A public group needs a subcommand.
+    #[error("[mokly/cli-invalid] {detail}")]
+    MissingCommand {
+        /// The group and its available commands.
+        detail: CommandText,
+        /// A public command or group help.
+        suggestion: CommandText,
     },
     /// Unknown option for this command.
     #[error("[mokly/cli-invalid] unknown option: {option}")]
@@ -106,26 +118,36 @@ pub enum Failure {
 impl Failure {
     /// The detail without the stable protocol prefix, as a message: Mokly's
     /// fixed copy, and as input the typed command or option, or the clap text
-    /// of a syntax failure, which echoes the raw input.
+    /// of a syntax failure, which echoes the raw input. An invalid option
+    /// value ends with the accepted values.
     pub fn message(&self) -> Message {
-        let (before, input, after) = self.parts();
-        let message = Message::new().fixed(before);
-        match input {
-            Some(input) => message.input(input),
-            None => message,
+        let detail = self.detail();
+        match self.choices() {
+            Some(choices) => detail
+                .fixed(fixed!(" [possible values: "))
+                .computed(&choices)
+                .fixed(fixed!("]")),
+            None => detail,
         }
-        .fixed(after)
     }
 
-    /// Return the fixed copy before the input, the input, and the fixed copy
-    /// after it.
-    fn parts(&self) -> (Fixed, Option<Cow<'_, str>>, Fixed) {
+    /// The accepted values of an option whose given value is not one of them.
+    pub(crate) fn choices(&self) -> Option<ValueChoices> {
         match self {
-            Self::UnknownCommand { candidate } => (
+            Self::Syntax { source } => ValueChoices::of(source),
+            _ => None,
+        }
+    }
+
+    /// The message without the accepted values of an invalid option value.
+    pub(crate) fn detail(&self) -> Message {
+        let (before, input, after): (Fixed, Option<Cow<'_, str>>, Fixed) = match self {
+            Self::UnknownCommand { candidate, .. } => (
                 fixed!("unknown command: "),
                 Some(candidate.into()),
                 fixed!(""),
             ),
+            Self::MissingCommand { detail, .. } => return Message::new().computed(detail),
             Self::UnknownOption { option } => {
                 (fixed!("unknown option: "), Some(option.into()), fixed!(""))
             }
@@ -149,7 +171,7 @@ impl Failure {
                 Some(option.into()),
                 fixed!(" needs a value; use its assigned form for a value starting with -"),
             ),
-            Self::Syntax { source } => (fixed!(""), Some(syntax_detail(source).into()), fixed!("")),
+            Self::Syntax { source } => (fixed!(""), Some(syntax_line(source).into()), fixed!("")),
             Self::StrictOutsideBuild => (
                 fixed!("--strict belongs to build or publish"),
                 None,
@@ -217,11 +239,25 @@ impl Failure {
                 None,
                 fixed!(""),
             ),
+        };
+        let message = Message::new().fixed(before);
+        match input {
+            Some(input) => message.input(input),
+            None => message,
         }
+        .fixed(after)
     }
 }
 
 fn syntax_detail(source: &Error) -> String {
+    let mut detail = syntax_line(source);
+    if let Some(choices) = ValueChoices::of(source) {
+        detail.push_str(&format!(" [possible values: {choices}]"));
+    }
+    detail
+}
+
+fn syntax_line(source: &Error) -> String {
     source
         .to_string()
         .lines()
