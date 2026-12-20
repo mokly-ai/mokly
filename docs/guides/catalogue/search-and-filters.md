@@ -7,7 +7,10 @@ order: 2
 
 ## Search the tree
 
-Type in the search field to narrow the navigation tree. An entry matches when
+Press ⌘K or Ctrl+K, or `/`, to move to the search field. Type in it to
+narrow the navigation tree. Outside Changes, `n` and Shift+N then open the
+next and the previous entry that the tree shows, as
+[Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains. An entry matches when
 the text you type appears, ignoring letter case, in its path, its title, one
 of its tags, the name of the Storybook story that its page renders, or the
 title of a folder that contains it. A matching variant keeps its parent's row
@@ -31,6 +34,7 @@ same.
 
 Two filters sit above the tree. All is the whole catalogue. Changes is the
 entries that changed or moved since the branch point your configuration names.
+Shift+C switches between them.
 
 Changes is calculated in the background. Until it is ready, the filter shows a
 spinner rather than a count, and selecting it shows a loading tree without
