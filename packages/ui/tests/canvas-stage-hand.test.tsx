@@ -7,7 +7,7 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 
 import {
@@ -79,6 +79,48 @@ test("the hand starts over the canvas, pans with a drag, selects nothing with a 
   assert.equal(placed(container), "translate(370px, 46px)");
   act(() => handle.current?.releaseHand());
   assert.equal(hand(), null);
+});
+
+test("releasing the hand ends a press on it, moved or not, so a held button pans nothing and the next click on Zoom in acts", (t) => {
+  const handle = createRef<CanvasStageHandle>();
+  const { container } = render(
+    <CanvasStage canvasRef={laidOut} ref={handle} section={SECTION} />,
+  );
+  const canvas = container.firstElementChild!;
+  hoverable(t, canvas).over = true;
+  const hand = () => container.querySelector(".mbk-canvas-hand");
+  act(() => void handle.current?.holdHand());
+  let layer = hand();
+  assert.ok(layer);
+  press(layer, "pointerdown", 100, 100);
+  press(layer, "pointermove", 140, 130);
+  assert.equal(placed(container), "translate(370px, 46px)");
+  // Space goes up before the button: the layer leaves, and the browser
+  // sends no click for the press whose target left.
+  act(() => handle.current?.releaseHand());
+  press(canvas, "pointermove", 160, 150);
+  press(canvas, "pointerup", 160, 150);
+  assert.equal(placed(container), "translate(370px, 46px)");
+  assert.equal(zoomText(), "38%");
+  act(() =>
+    screen
+      .getByRole("button", { name: "Zoom in" })
+      .dispatchEvent(new MouseEvent("click", { bubbles: true })),
+  );
+  // One step of 1.25 from the fitted 638 / 1688.
+  assert.equal(zoomText(), "47%");
+
+  // A press below the drag threshold ends with the hand too.
+  act(() => void handle.current?.holdHand());
+  layer = hand();
+  assert.ok(layer);
+  press(layer, "pointerdown", 100, 100);
+  press(layer, "pointermove", 102, 101);
+  act(() => handle.current?.releaseHand());
+  const before = placed(container);
+  press(canvas, "pointermove", 140, 130);
+  press(canvas, "pointerup", 140, 130);
+  assert.equal(placed(container), before);
 });
 
 test("a canvas without a section takes no hand", (t) => {

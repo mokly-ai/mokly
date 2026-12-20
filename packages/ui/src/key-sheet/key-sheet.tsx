@@ -61,7 +61,10 @@ function Close({
 
 /**
  * The modal dialog around the sheet's content. Escape closes the dialog
- * natively, and its `close` event reaches `onClose`.
+ * natively, and its `cancel` event, the reader's close request, reaches
+ * `onClose`. Its `close` event does not, because the effect's own `close()`
+ * fires it too, such as when React's StrictMode or a host's `<Activity>`
+ * runs the cleanup while the sheet stays.
  */
 function ModalSheet({
   children,
@@ -90,7 +93,7 @@ function ModalSheet({
       aria-labelledby={labelId}
       className="mbk-keys mbk-reset"
       data-keys-modal=""
-      onClose={() => close.current()}
+      onCancel={() => close.current()}
       // Only the sheet's own keys act while it is open.
       onKeyDown={(event) => event.stopPropagation()}
       ref={dialog}

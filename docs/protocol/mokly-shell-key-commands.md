@@ -1,7 +1,5 @@
 # Shell Key Commands
 
-Status: Partly implemented. Every command of this page acts, except the host keys, which the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds in its Milestone 8.
-
 This continues the [shell keys](./mokly-shell-keys.md). It gives the rule of
 each command of the [key table](./mokly-shell-keys.md#key-table). Each rule
 applies after the [scope](./mokly-shell-keys.md#scope), the
@@ -76,6 +74,10 @@ toggles and their rules.
   tab through `onPanelTabChange`, under the
   [host tab rules](./mokly-viewer-api.md#host-tab). In the compact layout,
   the key also opens the panel's sheet on that tab.
+
+If a tab change hides a focused control in the panel body, focus moves to
+the selected tab. When the panel's sheet opens and hides a focused dock
+control, focus moves to the selected tab too.
 
 ## Catalogue
 

@@ -50,6 +50,20 @@ export function isSingleCharacterKey(name: string): boolean {
   return !NAMED_KEYS.has(key);
 }
 
+/**
+ * The key names that act now, in their order: every name while single-key
+ * shortcuts are on, and only the names that are not single-character keys
+ * while they are off.
+ */
+export function actingKeys(
+  names: readonly string[],
+  singleKeys: boolean,
+): readonly string[] {
+  return singleKeys
+    ? names
+    : names.filter((name) => !isSingleCharacterKey(name));
+}
+
 /** The names of the modifiers in `aria-keyshortcuts`. */
 function ariaModifier(modifier: KeyModifier, platform: KeyPlatform): string {
   if (modifier === "Shift") return "Shift";
@@ -58,26 +72,33 @@ function ariaModifier(modifier: KeyModifier, platform: KeyPlatform): string {
 
 /**
  * One key name as `aria-keyshortcuts` names it, such as `b`, `Shift+N`,
- * `Meta+K` or `Shift+0`, or nothing for `+`, which that attribute cannot
- * name, because `+` joins its keys.
+ * `Meta+K` or `Shift+0`. `+` joins that attribute's keys, so the plus key is
+ * `Plus`, as WAI-ARIA spells it.
  */
-function ariaKey(name: string, platform: KeyPlatform): string | undefined {
+function ariaKey(name: string, platform: KeyPlatform): string {
   const { modifiers, key } = parseKey(name);
-  if (key === "+") return undefined;
   const shown =
-    /^[a-z]$/u.test(key) && modifiers.length > 0 ? key.toUpperCase() : key;
+    key === "+"
+      ? "Plus"
+      : /^[a-z]$/u.test(key) && modifiers.length > 0
+        ? key.toUpperCase()
+        : key;
   return [...modifiers.map((m) => ariaModifier(m, platform)), shown].join("+");
 }
 
 /**
- * The `aria-keyshortcuts` value of a control's keys, each in that
- * attribute's form, or `undefined` without a key that it can name.
+ * The `aria-keyshortcuts` value of a control's keys that act now, each in
+ * that attribute's form, or `undefined` when no key acts. While single-key
+ * shortcuts are off, it leaves out each single-character key.
  */
 export function ariaKeyShortcuts(
   names: readonly string[],
   platform: KeyPlatform,
+  singleKeys: boolean,
 ): string | undefined {
-  const shortcuts = names.flatMap((name) => ariaKey(name, platform) ?? []);
+  const shortcuts = actingKeys(names, singleKeys).map((name) =>
+    ariaKey(name, platform),
+  );
   return shortcuts.length === 0 ? undefined : shortcuts.join(" ");
 }
 

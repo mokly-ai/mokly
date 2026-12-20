@@ -200,8 +200,9 @@ meaning, the preview scheme.
   its Space, such as to scroll its own document. Space then cancels its
   default action, so the page does not scroll. While Space is held, a click
   on the canvas selects nothing and clears nothing. The pan ends when the
-  reader releases Space or the window loses focus. The pan covers the frames
-  and stays under the zoom pill.
+  reader releases Space or the window loses focus, also while the pointer's
+  button stays down: a press that began while Space was held then moves
+  nothing more. The pan covers the frames and stays under the zoom pill.
 - Opening another entry fits it, unless its section has the same layout as
   the section that the reader panned or zoomed: the same frame sizes in the
   same rows and columns. That entry keeps the zoom and the position, also

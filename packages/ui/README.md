@@ -176,7 +176,8 @@ The search field shows a key hint before the tag picker, a picture of the keys
 that `searchShortcut` names: `⌘K` by default, or `Ctrl K` for `control`. The
 hint hides below the layout breakpoint. The field of an interactive bar names
 the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
-`aria-keyshortcuts`, and its host binds them.
+`aria-keyshortcuts`, and its host binds them. With `singleKeys` false, as
+while the host's single-key shortcuts are off, the field leaves out `/`.
 
 `TagPicker` draws the tag button of the search field and the picker that it
 opens. The host holds the open state and the focused chip. It receives the
@@ -450,7 +451,9 @@ from 8% to 400%. `holdHand` starts the hand while the pointer is over a
 canvas that holds a section, and says whether it did: a layer with the grab
 cursor then covers the section, its frames included, so a drag pans the
 canvas also over a frame, and a press selects nothing, until `releaseHand`.
-The host holds it while the reader holds Space. `zoomAt` multiplies
+The host holds it while the reader holds Space. `releaseHand` also ends a
+press that started on the hand, moved or not, so it moves nothing more while
+its button stays down. `zoomAt` multiplies
 the zoom by a factor about a point of the page, which keeps its place, for a
 wheel or a pinch that a frame's document forwards. `zoomBy` multiplies it about
 the stage's centre, for a wheel or a pinch over the host's chrome, and
@@ -613,13 +616,20 @@ opens as a modal dialog and returns focus when it closes; without it, it is
 the static depiction, whose native switch still dims the single-character
 keys. `KeyCap` draws one key name as caps, with the drawn ⌘ ⌃ ⇧ glyphs on
 Apple's platforms and the words Ctrl and Shift elsewhere, and
-`ariaKeyShortcuts` gives the names in the form of `aria-keyshortcuts`.
-`useKeyTooltip` gives a control its key tooltip, which shows the control's
-name and its first key in the top layer on mouse hover and on keyboard
-focus, and its `aria-keyshortcuts`. A part with keys takes them as
-`KeyHints`, a prop that maps each of its controls to its key names, so no
-part reads a context. Each `PanelTabItem` can give its own `keyNames` for
-its tooltip and `aria-keyshortcuts`.
+`actingKeys` selects the names that act under the state of the single-key
+switch, and `ariaKeyShortcuts` gives those names in the form of
+`aria-keyshortcuts`, with the plus key as `Plus`. `useKeyTooltip` gives a
+control, from its part's `KeyHints`, its key tooltip, which shows the
+control's name and its first key that acts in the top layer on the hover of
+a mouse or a pen and on keyboard focus, and its `aria-keyshortcuts`. The
+pointer can move onto the tooltip, at most one shows in a document, and
+Escape hides it wherever focus is without taking the key. `hideKeyTooltips`
+hides the shown tooltip of a document, for an Escape that the document does
+not hear, such as one that a frame forwards. A part with keys takes them as
+`KeyHints`, a prop that maps each of its controls to its key names, with the
+platform and the switch's state, so no part reads a context. Each
+`PanelTabItem` can give its own `keyNames` for its tooltip and
+`aria-keyshortcuts`.
 `CanvasIcon` draws the canvas glyphs on the
 Canvas design's 16-unit grid. The canvas parts mix their rings, fills, and
 shadows from the Canvas roles through `light-dark()`, so they follow the
@@ -1093,8 +1103,8 @@ override the desktop layout rules.
   one version with the line of an added or a removed entry
 - [`src/compare-modes/compare-modes.tsx`](./src/compare-modes/compare-modes.tsx)
   — `CompareModes`, `CompareMode`, `COMPARE_MODES`, and `CompareFrame`: the
-  tiles of `mode-tile.tsx`, whose digits dim while single-key shortcuts are
-  off, the frame chips of `frame-chips.tsx`, Scroll together and Refresh of
+  tiles of `mode-tile.tsx`, whose digits dim and name no shortcut while
+  single-key shortcuts are off, the frame chips of `frame-chips.tsx`, Scroll together and Refresh of
   `compare-sync.tsx`, with the private glyphs of `compare-icons.tsx`
 - [`src/text-button/text-button.tsx`](./src/text-button/text-button.tsx) —
   `TextButton`, the text button of the right panel's sections
@@ -1104,7 +1114,8 @@ override the desktop layout rules.
   hand, the click on the empty canvas, the zoom rule of the fixed-size tags,
   and the view that a static depiction gives
 - [`src/canvas-stage/use-canvas-hand.ts`](./src/canvas-stage/use-canvas-hand.ts)
-  — the hand that a drag pans with over the frames, while the host holds it
+  — the hand that a drag pans with over the frames, while the host holds it,
+  whose end also ends the press of `canvas-gestures.ts` that started on it
 - [`src/canvas-stage/use-canvas-view.ts`](./src/canvas-stage/use-canvas-view.ts)
   — Fit for the measured stage, and the view that the handle's commands move
 - [`src/canvas-stage/canvas-view-handle.ts`](./src/canvas-stage/canvas-view-handle.ts)
@@ -1164,11 +1175,14 @@ override the desktop layout rules.
   `KeySheet`: the key sheet, modal or static, with its head, its switch and
   the groups and columns of `key-sheet-groups.tsx`
 - [`src/key-cap/key-cap.tsx`](./src/key-cap/key-cap.tsx) — `KeyCap`,
-  `isSingleCharacterKey` and `ariaKeyShortcuts`: the caps of a key name, and
-  the key name's kind and attribute form
+  `isSingleCharacterKey`, `actingKeys` and `ariaKeyShortcuts`: the caps of a
+  key name, the key name's kind, the names that act under the switch, and
+  their attribute form
 - [`src/key-tooltip/key-tooltip.tsx`](./src/key-tooltip/key-tooltip.tsx) —
-  `useKeyTooltip`, `KeyTooltip` and `KeyHints`: the key tooltip of a
-  control, placed in the top layer, and the keys that a part takes
+  `useKeyTooltip` and `KeyHints`: the key tooltip of a control and the keys
+  that a part takes, with the drawn `KeyTooltip` and its top-layer placement
+  of `key-tooltip-view.tsx`, and the one shown tooltip of each document and
+  `hideKeyTooltips` of `key-tooltip-owner.ts`
 - [`src/canvas-dock/canvas-dock.tsx`](./src/canvas-dock/canvas-dock.tsx) —
   `CanvasDock`: the compact layout's group of Catalogue, the current tab, a
   host's tab included, Fit and the Keyboard shortcuts button, as buttons or

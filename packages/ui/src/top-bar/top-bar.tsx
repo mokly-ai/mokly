@@ -21,6 +21,7 @@ import {
 } from "react";
 
 import { IconSvg, SearchIcon } from "../icons/icons.js";
+import { ariaKeyShortcuts } from "../key-cap/key-cap.js";
 
 import { SearchHint, type SearchShortcut } from "./search-hint.js";
 import { Brand } from "./top-bar-links.js";
@@ -28,10 +29,12 @@ import { Brand } from "./top-bar-links.js";
 export type { SearchShortcut } from "./search-hint.js";
 
 /**
- * The shortcuts that move focus to the search field, which the field of an
- * interactive bar names to assistive technology. Its host binds them.
+ * The key names that move focus to the search field, which the field of an
+ * interactive bar names to assistive technology while they act. Its host
+ * binds them. ⌘K and Ctrl+K act on every platform, so the field names them
+ * as Apple's platform does: `Mod` as Meta.
  */
-const SEARCH_SHORTCUTS = "Control+K Meta+K /";
+const SEARCH_KEYS = ["Ctrl+k", "Mod+k", "/"];
 
 /** What a host can ask of the top bar that it renders. */
 export interface TopBarHandle {
@@ -63,6 +66,7 @@ export function TopBar({
   ref,
   searchId,
   searchShortcut = "command",
+  singleKeys = true,
   tagPicker,
 }: {
   /**
@@ -114,6 +118,11 @@ export function TopBar({
    * default, names `⌘K` and `control` names `Ctrl K`.
    */
   searchShortcut?: SearchShortcut | undefined;
+  /**
+   * Whether the host's single-key shortcuts are on, as by default. While they
+   * are off, `/` does not act, so the field names only ⌘K and Ctrl+K.
+   */
+  singleKeys?: boolean | undefined;
   /** The control at the end of the search field, such as a tag picker. */
   tagPicker?: ReactNode;
 }) {
@@ -183,7 +192,11 @@ export function TopBar({
           <div className="mbk-search mbk-reset">
             <SearchIcon />
             <input
-              aria-keyshortcuts={interactive ? SEARCH_SHORTCUTS : undefined}
+              aria-keyshortcuts={
+                interactive
+                  ? ariaKeyShortcuts(SEARCH_KEYS, "apple", singleKeys)
+                  : undefined
+              }
               aria-label="Search catalogue"
               className="mbk-reset"
               data-mokly-search=""

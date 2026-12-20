@@ -5,7 +5,8 @@
  * sheet is open. It mirrors both and the key table into the shell's elements,
  * where the key listener and the frame key route read them. `ShellKeySheet` renders
  * `@mokly/ui/key-sheet` while the sheet is open, and gives the `?` key its
- * action. `useShellKeyHints` gives a part the keys that its controls name.
+ * action. `useShellKeyHints` gives a part the keys that its controls name,
+ * and `useSingleKeys` gives the switch to a part that names keys alone.
  */
 
 import {
@@ -124,6 +125,11 @@ export function ShellKeysProvider({
 /** The accepted host commands in the host's order. */
 export function useHostKeys(): readonly HostKeyCommand[] {
   return useContext(ShellKeysContext)?.hostKeys ?? NO_HOST_KEYS;
+}
+
+/** Whether single-key shortcuts are on; on outside a provider. */
+export function useSingleKeys(): boolean {
+  return useContext(ShellKeysContext)?.singleKeys ?? true;
 }
 
 /** The keys of a part's controls, by the command that each control runs. */

@@ -32,9 +32,9 @@ export function KeysButton({
   presentation: KeysButtonPresentation;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.keys,
+    control: "keys",
+    keyHints,
     label: LABEL,
-    platform: keyHints?.platform,
   });
   const glyph = (
     <CanvasIcon name="keyboard" size={presentation === "dock" ? 19 : 17} />

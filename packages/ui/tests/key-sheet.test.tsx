@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 
 import { CanvasDock } from "../src/canvas-dock/canvas-dock.js";
 import { KeySheet, type KeySheetGroup } from "../src/key-sheet/key-sheet.js";
@@ -79,7 +80,7 @@ test("the sheet lists each group's rows with their keys in two columns, extra gr
   );
 });
 
-test("the switch reports each change, and Close and the dialog's close reach onClose", () => {
+test("the switch reports each change, and Close and the dialog's cancel reach onClose", () => {
   const changes: boolean[] = [];
   let closed = 0;
   render(
@@ -97,10 +98,30 @@ test("the switch reports each change, and Close and the dialog's close reach onC
   assert.deepEqual(changes, [false]);
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   assert.equal(closed, 1);
-  // Escape closes the native dialog, whose close event reaches onClose.
+  // Escape asks the native dialog to close, whose cancel event reaches onClose.
   const dialog = screen.getByRole("dialog");
-  act(() => (dialog as HTMLDialogElement).close());
+  fireEvent(dialog, new Event("cancel"));
   assert.equal(closed, 2);
+});
+
+test("under StrictMode the sheet stays open, and only the reader's close reaches onClose", () => {
+  let closed = 0;
+  render(
+    <StrictMode>
+      <KeySheet
+        groups={GROUPS}
+        onClose={() => (closed += 1)}
+        platform="apple"
+        singleKeys
+      />
+    </StrictMode>,
+  );
+  // StrictMode runs the effect's cleanup, whose close() fires `close`.
+  const dialog = screen.getByRole("dialog") as HTMLDialogElement;
+  assert.equal(dialog.open, true);
+  assert.equal(closed, 0);
+  fireEvent(dialog, new Event("cancel"));
+  assert.equal(closed, 1);
 });
 
 test("the open sheet is modal, keeps its keys from the page, and returns focus when it closes", () => {

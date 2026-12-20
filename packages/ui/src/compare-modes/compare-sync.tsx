@@ -28,9 +28,9 @@ function Refresh({
   onRefresh: (() => void) | undefined;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.refresh,
+    control: "refresh",
+    keyHints,
     label: REFRESH,
-    platform: keyHints?.platform,
   });
   if (!interactive)
     return (
@@ -78,10 +78,10 @@ export function CompareSync({
   together: boolean;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.scrollTogether,
+    control: "scrollTogether",
+    keyHints,
     label: "Scroll together",
     named: true,
-    platform: keyHints?.platform,
   });
   return (
     <div className="mbk-compare-sync mbk-reset">

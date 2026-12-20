@@ -210,6 +210,7 @@ const start = (id: string, options: HostOptions = {}) => {
       run: () => {
         host.props.panelTab = key.tab;
         host.render();
+        ref.current?.showPanel();
       },
     }));
   hosts.set(id, host);

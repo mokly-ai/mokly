@@ -30,7 +30,7 @@ import { CanvasZoomPill } from "../canvas-zoom-pill/canvas-zoom-pill.js";
 import { KeysButton } from "../keys-button/keys-button.js";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
-import { bindCanvasGestures } from "./canvas-gestures.js";
+import { bindCanvasGestures, type CanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
 import type { CanvasStageHandle } from "./canvas-view-command.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
@@ -145,12 +145,14 @@ export function CanvasStage<
   const canvas = useRef<HTMLDivElement>(null);
   const stageBox = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
+  const handLayer = useRef<HTMLDivElement>(null);
+  const gestures = useRef<CanvasGestures>(undefined);
   const [panning, setPanning] = useState(false);
   const { change, extent, handle, reading, readerRevision, stage, view } =
     useCanvasView(stageBox, section, fitKey, keptView, fitFilter);
   const shown = given ?? view;
   const holds = section !== undefined;
-  const hand = useCanvasHand(canvas, holds);
+  const hand = useCanvasHand(canvas, holds, gestures);
   const stageHandle = useMemo<CanvasStageHandle<Frame>>(
     () => ({ ...handle, holdHand: hand.hold, releaseHand: hand.release }),
     [hand.hold, hand.release, handle],
@@ -187,11 +189,13 @@ export function CanvasStage<
   useEffect(() => {
     const element = canvas.current;
     if (!element || !holds) return;
-    return bindCanvasGestures(element, () => ({
+    const bound = bindCanvasGestures(element, () => ({
       holds: onHeldFrame,
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
+      onHand: (target) =>
+        target instanceof Node && handLayer.current?.contains(target) === true,
       pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
       zoomBy: (factor, point) =>
@@ -203,6 +207,11 @@ export function CanvasStage<
           zoomAbout(current, extent, wheelZoom(current.zoom, deltaY), point),
         ),
     }));
+    gestures.current = bound;
+    return () => {
+      gestures.current = undefined;
+      bound.unbind();
+    };
   }, [change, holds]);
 
   // A pan or a zoom changes no prop of the section, so it does not render
@@ -247,7 +256,11 @@ export function CanvasStage<
             <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
           )}
           {hand.held ? (
-            <div aria-hidden="true" className="mbk-canvas-hand mbk-reset" />
+            <div
+              aria-hidden="true"
+              className="mbk-canvas-hand mbk-reset"
+              ref={handLayer}
+            />
           ) : null}
           <div className="mbk-canvas-pill mbk-reset" ref={pill}>
             <CanvasZoomPill

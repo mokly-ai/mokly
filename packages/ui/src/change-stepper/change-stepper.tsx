@@ -37,9 +37,9 @@ function Step({
   label: string;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys[direction],
+    control: direction,
+    keyHints,
     label,
-    platform: keyHints?.platform,
   });
   const icon = <CanvasIcon name="chevron" size={15} />;
   if (end)

@@ -36,9 +36,9 @@ function ZoomStep({
   onPress(): void;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys[keys],
+    control: keys,
+    keyHints,
     label,
-    platform: keyHints?.platform,
   });
   if (!interactive)
     return (
@@ -79,10 +79,10 @@ function ZoomFit({
   onFit(): void;
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.fit,
+    control: "fit",
+    keyHints,
     label: "Fit",
     named: true,
-    platform: keyHints?.platform,
   });
   const content = (
     <>
@@ -134,9 +134,9 @@ function ZoomLevel({
 }) {
   const label = "Zoom to 100%";
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.actualSize,
+    control: "actualSize",
+    keyHints,
     label,
-    platform: keyHints?.platform,
   });
   const percent = zoomPercent(zoom);
   if (!interactive || onActualSize === undefined)

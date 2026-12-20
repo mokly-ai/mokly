@@ -1,5 +1,7 @@
 # Frame Probe Handshake And Wire Protocol
 
+Status: The probe speaks version 8. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds version 9 in Milestone 4.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
 exchanges messages with the [frame probe](./mokly-frame-probe.md).

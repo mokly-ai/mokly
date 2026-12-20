@@ -401,7 +401,10 @@ switch value, and open state of the sheet. While the sheet is open, no other
 key of the shell acts. `shell_key_sheet_rows.ts` builds the sheet's groups,
 including Project for host commands and Appearance only in a standalone
 shell. `useShellKeyHints` gives each part the `KeyHints` of its shell
-controls. `switch_preference.ts` holds the stored and in-memory choices
+controls, and `useSingleKeys` gives the top bar the switch, so its search
+field names `/` only while `/` acts. The shell's Escape command, in
+`shell_key_bindings.ts`, also hides the shown key tooltip, so an Escape that
+a canvas frame forwards hides it too. `switch_preference.ts` holds the stored and in-memory choices
 that the switch and Scroll together share.
 The search command moves focus through the `TopBarHandle` in `top_bar.tsx`.
 `shell_pane_focus.ts` moves focus among the catalogue, main region and right

@@ -159,9 +159,10 @@ The host passes the package three
 its Project group:
 
 - `a`, labelled `Agent`, makes the
-  [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current. Its `tab` names
-  the `agent` host tab, so that tab's key hint names `a`. The host passes the
-  key only to a reader who has that tab.
+  [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current while the right
+  panel offers it beside an entry. Its `tab` names the `agent` host tab, so
+  that tab's key hint names `a`. The host passes the key only to a reader
+  who has that tab.
 - Shift+B, labelled `Switch branch`, opens the publication switcher, as the
   publication pill does.
 - Shift+H, labelled `History`, opens History, as its control in the bar does.

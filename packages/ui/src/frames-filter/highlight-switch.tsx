@@ -37,10 +37,10 @@ export function HighlightSwitch({
   // A reason has no other visible place, so its tooltip shows also without
   // a key.
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.highlight,
+    control: "highlight",
+    keyHints,
     label: reason ?? NAME,
     named: reason === undefined,
-    platform: keyHints?.platform,
   });
   return (
     <>

@@ -48,7 +48,7 @@ command.
 | Changes   | Next change, Previous change                     | `n`, Shift+N      | The Changes tab                               |
 | Changes   | Scroll together                                  | `s`               | The Changes tab, in a mode other than Current |
 | Changes   | Refresh comparison                               | `r`               | The Changes tab, in a mode other than Current |
-| Project   | Each [host key](./mokly-viewer-api-host-keys.md) | Its key           | An embedded viewer whose host gives it        |
+| Project   | Each [host key](./mokly-viewer-api-host-keys.md) | Its key           | An embedded viewer under the host key's rules |
 
 Decision by Cal on 2026-12-18: this key list. It follows Figma and Paper
 where their keys overlap: zoom, frame stepping, selection, and the key sheet.
@@ -106,32 +106,37 @@ A keydown matches a key name under these rules:
 - A letter matches the keydown's `key` when that `key` is one Latin letter,
   in either case. Otherwise it matches the `code` of the letter's place, such
   as `KeyN`, as on a Cyrillic layout.
-- A digit with Shift matches the `code` of the digit, such as `Digit0`,
-  because Shift types another character on most layouts. This rule comes
+- A key name with Shift and a digit matches the `code` of the digit, such
+  as `Digit0`, because Shift types another character on most layouts. This rule comes
   first, so Shift+0 zooms to 100% on a layout that types `=` with it, and
   Shift+1 never selects a compare mode. Where Zoom to selection does not
   act, such as on the Changes tab, Shift+2 goes on to match the digit that
   the `key` names, so a layout that types digits with Shift keeps compare
   mode 2.
-- A digit without Shift matches the digit that the `key` names, also from the
-  number pad.
+- A digit key name without Shift matches the digit that the `key` names,
+  also from the number pad. Compare mode digits match the typed digit with
+  or without Shift, after the Shift+digit commands above.
 - `/`, `?`, `+`, `=`, `-` and the named keys match the `key`. Space matches
   the `key` `" "`.
-- Shift is part of the key for a letter, a digit, Enter, Space and F6, so `n`
-  and Shift+N are two keys. Shift does not change `/`, `?`, `+`, `=`, `-` or
-  Escape, because some layouts type these characters with Shift.
+- Shift is part of the key for a letter, a digit other than a compare mode
+  digit, Enter, Space and F6. So `n` and Shift+N are two keys. Shift does not
+  change `/`, `?`, `+`, `=`, `-` or Escape, because some layouts type these
+  characters with Shift.
 - A keydown with Alt held matches no key name. A keydown with ⌘ or Ctrl held
   matches only a name that holds `Mod` or `Ctrl`, and such a name matches
   only while its modifier is held.
 
 ## Text Fields
 
-Focus is in a text field when the keydown's target is one of these:
+Focus is in a text field when the keydown starts on one of these:
 
 - an `input` whose type types text: every type except `button`, `checkbox`,
   `color`, `file`, `hidden`, `image`, `radio`, `range`, `reset` and `submit`,
 - a `textarea` or a `select`,
 - an element whose `isContentEditable` is true.
+
+An open shadow root exposes the control where the keydown starts. A closed
+shadow root exposes only its host.
 
 No key acts while focus is in a text field, except ⌘K, Ctrl+K, F6, Shift+F6
 and Ctrl+Shift+?, which act also in a text field of the shell. Decision: these
@@ -166,6 +171,8 @@ keys with a modifier only, were rejected.
 - While the switch is off, the sheet dims each single-character key, and the
   [compare mode](./mokly-changes-controls.md#changes-tab) tiles dim their
   digits.
+- While the switch is off, each key hint names only the keys that act, and
+  it dims a key that does not act.
 
 ## Canvas Frames
 

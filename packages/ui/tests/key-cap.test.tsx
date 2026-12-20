@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { render } from "@testing-library/react";
 
 import {
+  actingKeys,
   ariaKeyShortcuts,
   isSingleCharacterKey,
   KeyCap,
@@ -67,15 +68,36 @@ test("only a key that types a character without Ctrl or Command is a single-char
 });
 
 test("aria-keyshortcuts names each key in that attribute's form", () => {
-  assert.equal(ariaKeyShortcuts(["b"], "apple"), "b");
-  assert.equal(ariaKeyShortcuts(["Shift+n"], "other"), "Shift+N");
-  assert.equal(ariaKeyShortcuts(["Mod+k", "/"], "apple"), "Meta+K /");
-  assert.equal(ariaKeyShortcuts(["Mod+k", "/"], "other"), "Control+K /");
+  assert.equal(ariaKeyShortcuts(["b"], "apple", true), "b");
+  assert.equal(ariaKeyShortcuts(["Shift+n"], "other", true), "Shift+N");
+  assert.equal(ariaKeyShortcuts(["Mod+k", "/"], "apple", true), "Meta+K /");
+  assert.equal(ariaKeyShortcuts(["Mod+k", "/"], "other", true), "Control+K /");
   assert.equal(
-    ariaKeyShortcuts(["?", "Ctrl+Shift+?"], "apple"),
+    ariaKeyShortcuts(["?", "Ctrl+Shift+?"], "apple", true),
     "? Control+Shift+?",
   );
-  // `+` joins the attribute's keys, so Zoom in names its `=`.
-  assert.equal(ariaKeyShortcuts(["+", "="], "apple"), "=");
-  assert.equal(ariaKeyShortcuts(["+"], "apple"), undefined);
+  // `+` joins the attribute's keys, so WAI-ARIA spells the plus key `Plus`.
+  assert.equal(ariaKeyShortcuts(["+", "="], "apple", true), "Plus =");
+  assert.equal(ariaKeyShortcuts(["+"], "apple", true), "Plus");
+  assert.equal(ariaKeyShortcuts(["Ctrl++"], "other", true), "Control+Plus");
+});
+
+test("while single-key shortcuts are off, only the keys that still act remain", () => {
+  assert.deepEqual(actingKeys(["?", "Ctrl+Shift+?"], false), ["Ctrl+Shift+?"]);
+  assert.deepEqual(actingKeys(["?", "Ctrl+Shift+?"], true), [
+    "?",
+    "Ctrl+Shift+?",
+  ]);
+  assert.equal(
+    ariaKeyShortcuts(["?", "Ctrl+Shift+?"], "apple", false),
+    "Control+Shift+?",
+  );
+  assert.equal(
+    ariaKeyShortcuts(["Mod+k", "/", "Escape"], "apple", false),
+    "Meta+K Escape",
+  );
+  assert.equal(
+    ariaKeyShortcuts(["+", "=", "Shift+n"], "apple", false),
+    undefined,
+  );
 });

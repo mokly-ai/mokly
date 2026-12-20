@@ -16,7 +16,14 @@
  * every tab, also a host tab, shares the one width.
  */
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import {
@@ -41,7 +48,7 @@ import {
 } from "./host_tab.js";
 import { useShellIdentifierScope } from "./identifier_context.js";
 import { useRightPanelResize } from "./panel_resize.js";
-import { useShellRoot } from "./root_context.js";
+import { useShellRoot, type ShellElements } from "./root_context.js";
 import { usePanelSheet } from "./sheets.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useHostKeys, useShellKeyHints } from "./shell_key_sheet.js";
@@ -84,6 +91,49 @@ function shownPanelTab(
 export function useShownPanelTab(offered: EntryPanelTabs): PanelStripTab {
   const stored = useShellStore().state.panelTab;
   return shownPanelTab(stored, offered, useHostTabs());
+}
+
+function focusRoot(element: Element): Document | ShadowRoot {
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot ? root : element.ownerDocument;
+}
+
+interface PanelFocusProps {
+  bodyId: string;
+  children: ReactNode;
+  elements: ShellElements | undefined;
+  open: boolean;
+  snapshot: RefObject<Element | null>;
+}
+
+/** Read focus before React can remove the old body or the dock. */
+class PanelFocusSnapshot extends Component<PanelFocusProps> {
+  override getSnapshotBeforeUpdate(previous: PanelFocusProps): Element | null {
+    const { bodyId, elements, open } = this.props;
+    if (!elements || (bodyId === previous.bodyId && open === previous.open))
+      return null;
+    const panel = elements.panel.current;
+    if (!panel) return null;
+    const root = focusRoot(panel);
+    const active = root.activeElement;
+    if (!active) return null;
+    if (root.getElementById(previous.bodyId)?.contains(active)) return active;
+    // CanvasDock gives a ref to its Catalogue button in the controls group.
+    const dock = elements.dock.ref("catalogue").current?.parentElement;
+    return open && !previous.open && dock?.contains(active) ? active : null;
+  }
+
+  override componentDidUpdate(
+    _previous: PanelFocusProps,
+    _state: unknown,
+    active: Element | null,
+  ): void {
+    this.props.snapshot.current = active;
+  }
+
+  override render(): ReactNode {
+    return this.props.children;
+  }
 }
 
 export function EntryRightPanel({
@@ -163,27 +213,35 @@ export function EntryRightPanel({
   ];
   const compact = !useCanvasLayout();
   const sheet = usePanelSheet(tab);
-  const focusOnOpen = useRef(false);
+  const focusBeforeChange = useRef<Element | null>(null);
   useLayoutEffect(() => {
-    if (!sheet.open || !focusOnOpen.current) return;
-    focusOnOpen.current = false;
-    elements?.panelTab.current?.focus({ preventScroll: true });
-  }, [elements, sheet.open]);
+    const before = focusBeforeChange.current;
+    focusBeforeChange.current = null;
+    const selected = elements?.panelTab.current;
+    if (!before || !selected?.getClientRects().length) return;
+    const doc = selected.ownerDocument;
+    const active = focusRoot(selected).activeElement ?? doc.activeElement;
+    if (active && active !== before && active !== doc.body) return;
+    // A browser can keep activeElement on a hidden control until paint.
+    if (before.getClientRects().length === 0)
+      selected.focus({ preventScroll: true });
+  }, [elements, sheet.open, tab]);
   const choose = (next: PanelStripTab) => store.choosePanelTab(next);
   const chooseByKey = (next: PanelTab): boolean => {
     if (!tabs.some(({ id }) => id === next)) return false;
     choose(next);
-    if (compact && !sheet.open) {
-      focusOnOpen.current = true;
-      store.setSheet("panel");
-    }
+    if (compact && !sheet.open) store.setSheet("panel");
     return true;
   };
   const tabKeys = useShellKeyHints(TAB_KEYS);
   useShellKeyAction("browse", () => chooseByKey("browse"));
   useShellKeyAction("inspect", () => chooseByKey("inspect"));
   useShellKeyAction("changes", () => chooseByKey("changes"));
-  return (
+  useShellKeyAction(
+    "offersHostTab",
+    (id) => hostTabOf(id, hostTabs) !== undefined,
+  );
+  const panel = (
     <FloatingPanel
       head={
         <PanelTabs
@@ -220,5 +278,15 @@ export function EntryRightPanel({
         </PanelHostTabBody>
       ))}
     </FloatingPanel>
+  );
+  return (
+    <PanelFocusSnapshot
+      bodyId={panelId(tab)}
+      elements={elements}
+      open={sheet.open}
+      snapshot={focusBeforeChange}
+    >
+      {panel}
+    </PanelFocusSnapshot>
   );
 }

@@ -102,6 +102,52 @@ test("the keys stay a text field's own, and act from a button or a switch", () =
     );
 });
 
+test("typing in a shadow input keeps the key when the event targets its host", () => {
+  const host = field("<div></div>");
+  const shadow = host.attachShadow({ mode: "open" });
+  const input = document.createElement("input");
+  shadow.append(input);
+  const ran: string[] = [];
+  const event = Object.assign(key({ key: "n", code: "KeyN", target: host }), {
+    // happy-dom does not retarget key events that leave a shadow root.
+    composedPath: () => [input, shadow, host, document.body],
+    preventDefault: () => ran.push("prevented"),
+  });
+  routeShellKeyDown(event, {
+    nextEntry: () => {
+      ran.push("next entry");
+      return true;
+    },
+  });
+  assert.deepEqual(ran, []);
+});
+
+test("a button in the composed path keeps Enter and Space across shadow roots", () => {
+  const host = field("<div></div>");
+  const outer = host.attachShadow({ mode: "open" });
+  const button = document.createElement("button");
+  const wrapper = document.createElement("span");
+  outer.append(button);
+  button.append(wrapper);
+  const inner = wrapper.attachShadow({ mode: "open" });
+  const target = document.createElement("span");
+  target.tabIndex = 0;
+  inner.append(target);
+  const ran: string[] = [];
+  const record = () => {
+    ran.push("acted");
+    return true;
+  };
+  for (const value of ["Enter", " "]) {
+    const event = Object.assign(key({ key: value, target: host }), {
+      composedPath: () => [target, inner, wrapper, button, outer, host],
+      preventDefault: () => ran.push("prevented"),
+    });
+    routeShellKeyDown(event, { firstChild: record, holdHand: record });
+    assert.deepEqual(ran, [], JSON.stringify(value));
+  }
+});
+
 test("text entry includes select and editable content and excludes controls that type nothing", () => {
   for (const markup of [
     "<input>",
@@ -112,7 +158,7 @@ test("text entry includes select and editable content and excludes controls that
     "<select></select>",
     '<div contenteditable="true"></div>',
   ])
-    assert.equal(inTextField(field(markup)), true, markup);
+    assert.equal(inTextField(key({ target: field(markup) })), true, markup);
   for (const type of [
     "button",
     "checkbox",
@@ -125,13 +171,17 @@ test("text entry includes select and editable content and excludes controls that
     "reset",
     "submit",
   ])
-    assert.equal(inTextField(field(`<input type="${type}">`)), false, type);
+    assert.equal(
+      inTextField(key({ target: field(`<input type="${type}">`) })),
+      false,
+      type,
+    );
   assert.equal(
-    inTextField(field('<div contenteditable="false"></div>')),
+    inTextField(key({ target: field('<div contenteditable="false"></div>') })),
     false,
   );
   for (const target of [document, null])
-    assert.equal(inTextField(target), false);
+    assert.equal(inTextField(key({ target })), false);
 });
 
 test("the matcher distinguishes named modifiers and uses the typed letter before its physical key", () => {

@@ -67,10 +67,10 @@ function FilterOption({
   view: "all" | "changes";
 }) {
   const hint = useKeyTooltip({
-    keys: keyHints?.keys.filter,
+    control: "filter",
+    keyHints,
     label: view === "all" ? "All" : "Changes",
     named: true,
-    platform: keyHints?.platform,
   });
   const depicted = {
     "aria-current": shown ? ("page" as const) : undefined,

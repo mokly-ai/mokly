@@ -7,6 +7,7 @@ export function keyEvent(fields: Partial<ShellKeyDown>): ShellKeyDown {
   return {
     altKey: false,
     code: "",
+    composedPath: () => [],
     ctrlKey: false,
     defaultPrevented: false,
     isComposing: false,

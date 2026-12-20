@@ -7,7 +7,6 @@
 
 import { useRef, type KeyboardEvent, type Ref } from "react";
 
-import { ariaKeyShortcuts } from "../key-cap/key-cap.js";
 import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
@@ -68,6 +67,24 @@ export function StaticTabs({
   );
 }
 
+/**
+ * The hints of one tab: the part's, or for a tab with its own `keyNames`,
+ * such as a host's tab, those names with the part's platform and switch.
+ */
+function tabHints(
+  keyHints: KeyHints<PanelStripTab> | undefined,
+  tab: PanelTabItem<PanelStripTab>,
+): KeyHints<PanelStripTab> | undefined {
+  if (tab.keyNames === undefined) return keyHints;
+  const keys: Partial<Record<PanelStripTab, readonly string[]>> = {};
+  keys[tab.id] = tab.keyNames;
+  return {
+    keys,
+    platform: keyHints?.platform ?? "apple",
+    singleKeys: keyHints?.singleKeys ?? true,
+  };
+}
+
 /** One tab button, with its key tooltip below it. */
 function TabButton({
   chosen,
@@ -86,28 +103,19 @@ function TabButton({
   tab: PanelTabItem<PanelStripTab>;
   tabId(tab: PanelStripTab): string;
 }) {
-  const platform = keyHints?.platform ?? "apple";
   const hint = useKeyTooltip({
-    keys: tab.keyNames ?? keyHints?.keys[tab.id],
+    control: tab.id,
+    keyHints: tabHints(keyHints, tab),
     label: tab.label,
     named: true,
-    platform,
     side: "below",
   });
-  // A host tab can bind a plus chord on its own. ARIA spells out its plus key.
-  const ariaNames = tab.keyNames?.map((name) =>
-    name.endsWith("+") ? `${name.slice(0, -1)}plus` : name,
-  );
-  const shortcuts =
-    ariaNames === undefined
-      ? hint.keyShortcuts
-      : ariaKeyShortcuts(ariaNames, platform);
   return (
     <>
       <button
         {...hint.anchor}
         aria-controls={panelId(tab.id)}
-        aria-keyshortcuts={shortcuts}
+        aria-keyshortcuts={hint.keyShortcuts}
         aria-selected={chosen}
         className="mbk-panel-tab mbk-reset"
         data-panel-tab={tab.id}

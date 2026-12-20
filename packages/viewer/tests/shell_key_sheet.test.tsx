@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, fireEvent, within } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 
 import { EntryRightPanel } from "../src/shell/right_panel.js";
 import { useShellKeyAction } from "../src/shell/shell_key_bindings.js";
@@ -39,6 +39,13 @@ function sheet(): HTMLDialogElement | null {
   return document.querySelector("dialog");
 }
 
+/** Close the open sheet as the reader's Escape does: with its cancel event. */
+function escapeSheet(): void {
+  const dialog = sheet();
+  assert.ok(dialog);
+  fireEvent(dialog, new Event("cancel"));
+}
+
 test("? opens the key sheet, which takes every key until it closes", (t) => {
   const show = commandView(t);
   const ran: string[] = [];
@@ -57,7 +64,8 @@ test("? opens the key sheet, which takes every key until it closes", (t) => {
   assert.equal(press("b", { code: "KeyB" }), false);
   assert.equal(press("b", { code: "KeyB" }, dialog), false);
   assert.deepEqual(ran, []);
-  act(() => (dialog as HTMLDialogElement).close());
+  // Escape asks the native dialog to close, whose cancel event the shell hears.
+  fireEvent(dialog, new Event("cancel"));
   assert.equal(sheet(), null);
   assert.equal(press("b", { code: "KeyB" }), true);
   assert.deepEqual(ran, ["browse"]);
@@ -73,7 +81,7 @@ test("the switch turns single-key shortcuts off for the origin, and the keys wit
     within(document.body).getByRole("switch", { name: "Single-key shortcuts" }),
   );
   assert.equal(localStorage.getItem(SINGLE_KEYS_STORAGE_KEY), "off");
-  act(() => sheet()?.close());
+  escapeSheet();
   assert.equal(press("b", { code: "KeyB" }), false);
   assert.equal(press("F6", { code: "F6" }), true);
   assert.deepEqual(ran, ["nextPane"]);
@@ -87,7 +95,7 @@ test("the switch turns single-key shortcuts off for the origin, and the keys wit
   );
   const toggle = within(document.body).getByRole("switch") as HTMLInputElement;
   assert.equal(toggle.checked, false);
-  act(() => sheet()?.close());
+  escapeSheet();
   // An embedded viewer keeps its own choice and never reads the storage.
   show(keys(true, ran, "embedded"));
   assert.equal(press("b", { code: "KeyB" }), true);

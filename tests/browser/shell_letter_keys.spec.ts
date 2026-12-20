@@ -64,6 +64,11 @@ browserTest(
       await expect(page.getByRole("tab", { selected: true })).toHaveText(
         "Browse",
       );
+      const mobile = page
+        .getByRole("tabpanel", { name: "Browse" })
+        .getByRole("checkbox", { name: /^Mobile/u });
+      await mobile.press("i");
+      await expect(page.getByRole("tab", { name: "Inspect" })).toBeFocused();
     } finally {
       await fixture.close();
     }

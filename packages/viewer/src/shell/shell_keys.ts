@@ -19,6 +19,7 @@ export type ShellKeyDown = Pick<
   KeyboardEvent,
   | "altKey"
   | "code"
+  | "composedPath"
   | "ctrlKey"
   | "defaultPrevented"
   | "isComposing"
@@ -29,6 +30,11 @@ export type ShellKeyDown = Pick<
   | "shiftKey"
   | "target"
 >;
+
+export interface ShellKeyDownActions extends ShellKeyActions {
+  /** Whether the entry's right panel offers this host tab. */
+  offersHostTab?(tab: string): boolean;
+}
 
 function run(command: ShellKeyCommand, actions: ShellKeyActions): boolean {
   switch (command.place) {
@@ -48,12 +54,12 @@ function run(command: ShellKeyCommand, actions: ShellKeyActions): boolean {
  */
 export function routeShellKeyDown(
   event: ShellKeyDown,
-  actions: ShellKeyActions,
+  actions: ShellKeyDownActions,
   singleKeys = true,
   commands: readonly KeyCommand[] = SHELL_KEY_COMMANDS,
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
-  const typing = inTextField(event.target);
+  const typing = inTextField(event);
   let matchedName: string | undefined;
   for (const command of commands) {
     const key = command.keys.find(({ name }) => {
@@ -78,10 +84,12 @@ export function routeShellKeyDown(
     if (event.repeat && !command.repeat) return;
     if (
       (event.key === "Enter" || event.key === " ") &&
-      ownsActivationKey(event.target)
+      ownsActivationKey(event)
     )
       return;
     if (command.place === "host") {
+      if (command.tab !== undefined && !actions.offersHostTab?.(command.tab))
+        return;
       event.preventDefault();
       command.run();
       return;

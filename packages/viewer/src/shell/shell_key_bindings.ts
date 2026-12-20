@@ -2,18 +2,19 @@ import { useCallback, useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
+import { hideKeyTooltips } from "@mokly/ui/key-tooltip";
 
 import { useShellRoot, type ShellElements } from "./root_context.js";
-import type { ShellKeyActions } from "./shell_key_table.js";
 import {
   routeFrameKey,
   routeShellKeyDown,
   type FrameCanvasKey,
+  type ShellKeyDownActions,
 } from "./shell_keys.js";
 import { useLatestShellStore, type ShellStore } from "./store_context.js";
 
 /** Actions that the shell's controls and regions supply. */
-export interface ShellKeyBindings extends Omit<ShellKeyActions, "escape"> {
+export interface ShellKeyBindings extends Omit<ShellKeyDownActions, "escape"> {
   escapeCanvas?(): void;
   endHighlight?(target: EventTarget | null): boolean;
   endPick?(): boolean;
@@ -34,12 +35,18 @@ export function useShellKeyAction<Action extends keyof ShellKeyBindings>(
   }, [action, actions, name]);
 }
 
-/** An overlay or inspection takes Escape before the canvas selection does. */
+/**
+ * An overlay or inspection takes Escape before the canvas selection does.
+ * Each Escape also hides the shown key tooltip, also one that a canvas frame
+ * forwards, which the shell's document does not hear.
+ */
 function escapeShell(
   elements: ShellElements | undefined,
   target: EventTarget | null,
   store?: ShellStore,
 ): boolean {
+  const document = elements?.root.current?.ownerDocument;
+  if (document) hideKeyTooltips(document);
   const actions = elements?.keyActions;
   if (actions?.endHighlight?.(target)) return true;
   if (store) {

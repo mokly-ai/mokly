@@ -42,7 +42,7 @@ function tooltips(): string[] {
   );
 }
 
-test("a mouse hover shows the control's name and its first key, and leaving hides it", () => {
+test("a mouse or pen hover shows the control's name and its first key, and leaving hides it", () => {
   pill();
   const zoomIn = screen.getByRole("button", { name: "Zoom in" });
   fireEvent.pointerEnter(zoomIn, { pointerType: "mouse" });
@@ -54,6 +54,9 @@ test("a mouse hover shows the control's name and its first key, and leaving hide
   // A touch has no hover.
   fireEvent.pointerEnter(zoomIn, { pointerType: "touch" });
   assert.deepEqual(tooltips(), []);
+  // A pen is a fine pointer that hovers too.
+  fireEvent.pointerEnter(zoomIn, { pointerType: "pen" });
+  assert.deepEqual(tooltips(), ["Zoom in|+"]);
 });
 
 test("keyboard focus shows the tooltip, and blur, Escape and a press hide it", () => {
@@ -77,7 +80,7 @@ test("each zoom control names all its keys in aria-keyshortcuts", () => {
     screen.getByRole("button", { name }).getAttribute("aria-keyshortcuts");
   assert.equal(shortcut("Zoom out"), "-");
   assert.equal(shortcut("Zoom to 100%, now 38%"), "Shift+0");
-  assert.equal(shortcut("Zoom in"), "=");
+  assert.equal(shortcut("Zoom in"), "Plus =");
   assert.equal(shortcut("Fit"), "Shift+1");
 });
 

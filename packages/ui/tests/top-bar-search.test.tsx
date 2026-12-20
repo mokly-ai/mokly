@@ -88,11 +88,17 @@ test("the key hint names ⌘K by default and Ctrl K for the control shortcut, hi
   assert.equal(hint().textContent, "K");
 });
 
-test("the field of an interactive bar names the search keys, and a static bar's field names none", () => {
+test("the field of an interactive bar names the search keys that act, and a static bar's field names none", () => {
   const { rerender } = render(<TopBar {...IDS} drawerOpen={false} />);
   assert.equal(
     searchField().getAttribute("aria-keyshortcuts"),
     "Control+K Meta+K /",
+  );
+  // While single-key shortcuts are off, `/` does not act.
+  rerender(<TopBar {...IDS} drawerOpen={false} singleKeys={false} />);
+  assert.equal(
+    searchField().getAttribute("aria-keyshortcuts"),
+    "Control+K Meta+K",
   );
   rerender(<TopBar {...IDS} drawerOpen={false} interactive={false} />);
   assert.equal(searchField().getAttribute("aria-keyshortcuts"), null);

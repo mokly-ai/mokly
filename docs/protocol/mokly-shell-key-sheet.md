@@ -61,8 +61,9 @@ the keys reaches the sheet and its switch.
   [dock](./mokly-shell-device-chrome.md#compact-layout) on a device whose
   primary pointer is fine, such as a computer with a narrow window. A device
   whose primary pointer is coarse, such as a phone, leaves it out.
-- It names `?` in `aria-keyshortcuts` and in its
-  [key hint](#key-hints).
+- It names `?` and Ctrl+Shift+? in `aria-keyshortcuts`, and `?` in its
+  [key hint](#key-hints). While single-key shortcuts are off, it names and
+  shows Ctrl+Shift+?, which still opens the sheet.
 
 Decision: the button stands beside the zoom pill, not in the top bar,
 because a host fills the top bar's slots, and most keys act on the canvas.
@@ -76,12 +77,20 @@ key cap and never show on keyboard focus. No key in the tooltip was rejected
 too.
 
 - The key tooltip shows above or below its control. It shows while a fine
-  pointer hovers the control and while the control has keyboard focus. A
-  device without hover shows it only on keyboard focus.
-- It shows the control's name, then the caps of the control's first key.
-- Assistive technology skips the tooltip. The control names all its keys in
-  `aria-keyshortcuts` instead, in the form of that attribute, such as `b`,
-  `Shift+N` and `Shift+0`.
+  pointer, such as a mouse or a pen, hovers the control or the tooltip, and
+  while the control has keyboard focus. A device without hover shows it
+  only on keyboard focus. At most one key tooltip shows at a time.
+- Escape hides a shown key tooltip wherever focus is, also an Escape that a
+  canvas frame forwards, and the same Escape still acts on the key sheet and
+  the shell.
+- It shows the control's name, then the caps of the control's first key
+  that acts. While the [off switch](./mokly-shell-keys.md#off-switch) turns
+  every key of the control off, it shows the first key dimmed.
+- Assistive technology skips the tooltip. The control names all its keys
+  that act in `aria-keyshortcuts` instead, in the form of that attribute,
+  such as `b`, `Shift+N`, `Shift+0` and `Plus` for `+`. While the switch is
+  off, it leaves out each single-character key, and a control without a key
+  that acts names none.
 - These controls have key hints: the Browse, Inspect and Changes tabs; Zoom
   out, the zoom level, Zoom in and Fit of the zoom pill; the Keyboard
   shortcuts button; the Mobile and Desktop toggles and the Highlight
@@ -91,7 +100,9 @@ too.
   its `tab`.
 - The search field keeps its own
   [key hint](./mokly-shell-design-top-bar.md#search-keys), and the compare
-  mode tiles show their digits.
+  mode tiles show their digits. Both name only their keys that act in
+  `aria-keyshortcuts`, so while the switch is off the search field names
+  ⌘K and Ctrl+K, and a tile names no key.
 
 ## Related Docs
 

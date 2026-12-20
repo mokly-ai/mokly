@@ -68,15 +68,17 @@ const NON_TEXT_INPUTS = new Set([
   "submit",
 ]);
 
-/** Whether the target owns typed text, including in another document. */
-export function inTextField(target: EventTarget | null): boolean {
+type KeyEventPath = Pick<KeyboardEvent, "composedPath" | "target">;
+
+/** Whether the control where the keydown started owns typed text. */
+export function inTextField(event: KeyEventPath): boolean {
   const field:
     | (EventTarget & {
         localName?: string;
         isContentEditable?: boolean;
         type?: string;
       })
-    | null = target;
+    | null = event.composedPath()[0] ?? event.target;
   if (!field) return false;
   if (field.isContentEditable) return true;
   if (field.localName === "input")
@@ -99,8 +101,13 @@ const ACTIVATION_CONTROLS = [
 ].join(", ");
 
 /** Whether Enter and Space press the focused control. */
-export function ownsActivationKey(target: EventTarget | null): boolean {
+export function ownsActivationKey(event: KeyEventPath): boolean {
+  const path = event.composedPath();
+  if (path.length > 0)
+    return path.some((node: EventTarget & Partial<Pick<Element, "matches">>) =>
+      node.matches?.(ACTIVATION_CONTROLS),
+    );
   const element: (EventTarget & Partial<Pick<Element, "closest">>) | null =
-    target;
+    event.target;
   return Boolean(element?.closest?.(ACTIVATION_CONTROLS));
 }

@@ -5,7 +5,7 @@
  * mode other than Current, the Scroll together switch and, once a comparison
  * loaded, Refresh. The host holds the mode, the compared frame, and the
  * switch, and binds the keys. While single-key shortcuts are off, the tiles
- * dim their keys.
+ * dim their keys and name no shortcut.
  */
 
 import type { KeyHints } from "../key-tooltip/key-tooltip.js";
@@ -71,7 +71,8 @@ export function CompareModes({
   interactive?: boolean | undefined;
   /**
    * The keys of Scroll together and Refresh, which their tooltips name, and
-   * whether single-key shortcuts are on; off dims the tiles' keys.
+   * whether single-key shortcuts are on; off dims the tiles' keys, and no
+   * control names a key that then does not act.
    */
   keyHints?: KeyHints<CompareSyncControl> | undefined;
   /** The frames that Side by side can compare, one chip each. */
@@ -101,12 +102,13 @@ export function CompareModes({
               href={modeHref?.(value)}
               interactive={interactive}
               key={value}
-              keyOff={keyHints?.singleKeys === false}
               mode={value}
               name={name}
               onMode={onMode}
+              platform={keyHints?.platform ?? "apple"}
               shortcut={String(index + 1)}
               shown={value === mode}
+              singleKeys={keyHints?.singleKeys ?? true}
             />
           ) : null,
         )}

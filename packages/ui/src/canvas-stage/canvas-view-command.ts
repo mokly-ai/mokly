@@ -31,7 +31,8 @@ export interface CanvasStageHandle<
    * included, with the grab cursor, so a drag anywhere on the canvas pans it
    * and a press there selects nothing. Returns whether the canvas holds the
    * hand: it does not while the pointer is elsewhere or the canvas holds no
-   * section. The hand stays until `releaseHand`.
+   * section. The hand, and a press that starts on it, stay until
+   * `releaseHand`.
    */
   holdHand(): boolean;
   /**
@@ -42,7 +43,11 @@ export interface CanvasStageHandle<
    * view.
    */
   panBy(dx: number, dy: number, by?: CanvasMover): void;
-  /** End the hand that `holdHand` started, such as when Space is released. */
+  /**
+   * End the hand that `holdHand` started, such as when Space is released or
+   * the window loses focus. A press that started on the hand ends with it,
+   * moved or not, so it moves nothing more while its button stays down.
+   */
   releaseHand(): void;
   /** Run a zoom command, such as one chosen by the shell's key table. */
   run(command: CanvasCommand): void;

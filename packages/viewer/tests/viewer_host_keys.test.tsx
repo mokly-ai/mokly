@@ -16,7 +16,6 @@ test("host keys take their matching keydown inside the viewer and use the latest
     id: "project",
     key: "a",
     label: "Project action",
-    tab: "missing",
     run: () => ran.push("original"),
   };
   const slots = {
@@ -57,6 +56,49 @@ test("host keys take their matching keydown inside the viewer and use the latest
   await viewer.rerender({ defaultSelection, slots });
   assert.equal(press("A", { ...stroke, shiftKey: true }, browse), false);
   assert.deepEqual(ran, ["original", "new"]);
+});
+
+test("a host tab key keeps its default where the viewer has no tab to open", async (t) => {
+  const run = t.mock.fn();
+  const hostKeys = [
+    { id: "agent", key: "a", label: "Agent", tab: "agent", run },
+  ];
+  const slots = { hostTabs: [agentTab] };
+  const selection = {
+    ...defaultSelection,
+    colorScheme: "light",
+    search: "",
+    tags: [],
+    view: "all",
+    viewport: "desktop",
+  } as const;
+  const props = { hostKeys, onSelectionChange() {} };
+  const viewer = await renderHostedViewer(
+    t,
+    { ...props, selection: { ...selection, screenPath: null }, slots },
+    "full",
+  );
+  const main = within(viewer.container).getByRole("main");
+  const stroke = { code: "KeyA" };
+
+  assert.equal(press("a", stroke, main), false);
+  assert.equal(run.mock.callCount(), 0);
+  const sheetKey = { ctrlKey: true, shiftKey: true };
+  press("?", sheetKey, main);
+  const dialog = within(viewer.container).getByRole("dialog", {
+    name: "Keyboard shortcuts",
+  });
+  const project = within(dialog).getByRole("region", { name: "Project" });
+  assert.equal(within(project).getByText("Agent").textContent, "Agent");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+
+  await viewer.rerender({ ...props, selection, slots });
+  assert.equal(press("a", stroke, tab(viewer.container, "Browse")), true);
+  assert.equal(run.mock.callCount(), 1);
+
+  await viewer.rerender({ ...props, selection });
+  assert.equal(press("a", stroke, tab(viewer.container, "Browse")), false);
+  assert.equal(run.mock.callCount(), 1);
 });
 
 function setNodeEnv(t: TestContext, mode: string): void {
@@ -209,7 +251,7 @@ test("a host tab names all its keys and shows the first key in its hint", async 
     "full",
   );
   const agent = tab(viewer.container, "Agent");
-  assert.equal(agent.getAttribute("aria-keyshortcuts"), "Shift+A Control+plus");
+  assert.equal(agent.getAttribute("aria-keyshortcuts"), "Shift+A Control+Plus");
   assert.equal(
     tab(viewer.container, "Notes").hasAttribute("aria-keyshortcuts"),
     false,

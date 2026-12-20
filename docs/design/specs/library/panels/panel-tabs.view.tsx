@@ -63,7 +63,7 @@ export function PanelTabsView({ hint, selected, step, tabs }: PanelTabsProps) {
             aria-keyshortcuts={
               tab.keys === undefined
                 ? undefined
-                : ariaKeyShortcuts([keyName(tab.keys)], "apple")
+                : ariaKeyShortcuts([keyName(tab.keys)], "apple", true)
             }
             className="cv-ptab"
             data-selected={chosen ? "" : undefined}

@@ -72,10 +72,10 @@ function Toggle({
 }) {
   const { axis, label } = TOGGLES[toggle.name];
   const hint = useKeyTooltip({
-    keys: keyHints?.keys[toggle.name],
+    control: toggle.name,
+    keyHints,
     label,
     named: true,
-    platform: keyHints?.platform,
   });
   const marked = toggle.mark?.marked === true;
   // The mark stands beside the label, so its wording describes the toggle

@@ -81,11 +81,11 @@ its normal action in the browser.
 
 In Mokly Cloud, the key sheet adds a Project group:
 
-| Keys    | Command            | Where                       |
-| ------- | ------------------ | --------------------------- |
-| `a`     | Open the Agent tab | When you have the Agent tab |
-| Shift+B | Switch branch      | Everywhere                  |
-| Shift+H | Open History       | Everywhere                  |
+| Keys    | Command            | Where                                      |
+| ------- | ------------------ | ------------------------------------------ |
+| `a`     | Open the Agent tab | While the right panel offers the Agent tab |
+| Shift+B | Switch branch      | Everywhere                                 |
+| Shift+H | Open History       | Everywhere                                 |
 
 An application that embeds the Mokly viewer can add its own keys to this
 group. Its keys never replace a key of the catalogue.
@@ -110,21 +110,26 @@ Hold `+`, `-`, `n` or Shift+N to repeat the command. The other keys do not
 repeat.
 
 A frame whose page an earlier Mokly release built passes on only search,
-Escape and the zoom keys. Build the catalogue with this release to use every
-key in its frames.
+Escape and the zoom keys. See
+[Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) for the
+update steps for your host.
 
 ## Turn off single-key shortcuts
 
 Most keys are one character, such as `n` or `/`. If they get in your way, for
 example with speech input, turn off Single-key shortcuts in the key sheet.
 
-- While the switch is off, no key that types a character acts: the letters,
-  the digits, `/`, `?`, `+`, `=` and `-`, with or without Shift. The sheet
-  dims these keys, and the compare mode tiles of Changes dim their digits.
+- The switch turns off shortcuts that type a character, with or without
+  Shift. These include the letters, digits, `/`, `?`, `+`, `=` and `-`.
+  The sheet dims these keys, and the compare mode tiles dim their digits.
 - Escape, Enter, Space, F6, Shift+F6, ⌘K or Ctrl+K, and Ctrl+Shift+? keep
   working. So Ctrl+Shift+? still opens the sheet, where you can turn the
   switch on again.
-- The page of a frame keeps its own single-character keys.
+- A tooltip shows the first shortcut that still acts. If all its shortcuts
+  are off, the tooltip dims the first key. The viewer exposes only active
+  shortcuts to assistive technology.
+- The page of a frame keeps its own single-character keys. In a frame that
+  uses a probe from an earlier release, `/` still moves focus to search.
 
 The switch is on by default. A catalogue that `mokly serve` or a static build
 shows remembers your choice in the browser, also after a reload. Mokly Cloud
@@ -133,8 +138,8 @@ that embeds the viewer decides where it keeps your choice.
 
 ## Key tooltips
 
-Point at a control with a mouse or a trackpad, or move to it with Tab, to see
-a tooltip with its name and its key. These controls have one:
+Point at a control with a mouse, a trackpad or a pen, or move to it with Tab,
+to see a tooltip with its name and its key. These controls have one:
 
 - the Browse, Inspect and Changes tabs,
 - Zoom out, the zoom level, Zoom in and Fit, and the Keyboard shortcuts
@@ -144,6 +149,8 @@ a tooltip with its name and its key. These controls have one:
 - Scroll together, Refresh, Previous change and Next change in the Changes
   tab,
 - in Mokly Cloud, the Agent tab.
+
+You can move the pointer onto a tooltip to read it. Press Escape to hide it.
 
 The zoom level is a button too: click it to zoom to 100%. In a wide window,
 the search field shows its key, ⌘K or Ctrl K. The compare mode tiles show
