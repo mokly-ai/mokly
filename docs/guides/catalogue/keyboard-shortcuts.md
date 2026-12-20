@@ -18,7 +18,8 @@ whose main pointer is a touch screen, such as a phone, has no button.
 
 Escape or Close closes the sheet, and focus returns to where it was. While the
 sheet is open, no other key acts. The sheet shows the keys of your platform:
-⌘ and ⇧ on a Mac, Ctrl and Shift elsewhere.
+⌘, ⌃ and ⇧ on a Mac, Ctrl and Shift elsewhere. On a Mac, Ctrl+Shift+? uses the
+Control key, ⌃, not ⌘.
 
 ## The keys
 
