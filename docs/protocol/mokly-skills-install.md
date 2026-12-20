@@ -35,10 +35,11 @@ mokly skills install [--global] [--agent <AGENT>] [--skill <SKILL>] [--force]
 | `--force`         | Replace a `SKILL.md` that holds another skill            |
 
 The command installs every embedded skill by default. `--skill` selects one
-embedded skill by its name. An unknown name fails with `cli-invalid` and lists
-the available names. A repeated option fails with `cli-invalid`, as for every
-command. The command reads no `mokly.config.json` and uses no network. It runs
-on Linux, macOS, and Windows.
+embedded skill by its name. An unknown `--skill` or `--agent` value fails with
+`cli-invalid` and lists the accepted values: at the end of the plain line, and
+in the rich hint, which the width rule never truncates. A repeated option
+fails with `cli-invalid`, as for every command. The command reads no
+`mokly.config.json` and uses no network. It runs on Linux, macOS, and Windows.
 
 Decision: the command is `mokly skills install`, chosen by the user, because
 Mokly ships several skills.
@@ -121,13 +122,16 @@ gives the `is current` line.
 
 Each failed target, and a missing home folder, writes one error with the code
 `skills-install-failed` to standard error, in the plain or the rich form of
-[terminal errors](./mokly-terminal-errors.md). Its detail is one of these:
+[terminal errors](./mokly-terminal-errors.md). Its detail is one of these. A
+row with a hint puts it after the detail in plain output and on the rich hint
+line, which the width rule never truncates. The other rows use the hint of
+the code.
 
-| Cause                                  | Detail                                                        |
-| -------------------------------------- | ------------------------------------------------------------- |
-| A `SKILL.md` of another skill          | `{path} holds another skill. Run with --force to replace it.` |
-| A folder or the file cannot be written | `Mokly could not write {path}: {cause}`                       |
-| `--global` and no home folder          | `Mokly could not find your home folder.`                      |
+| Cause                                  | Detail                                   | Hint                              |
+| -------------------------------------- | ---------------------------------------- | --------------------------------- |
+| A `SKILL.md` of another skill          | `{path} holds another skill.`            | `Run with --force to replace it.` |
+| A folder or the file cannot be written | `Mokly could not write {path}: {cause}`  |                                   |
+| `--global` and no home folder          | `Mokly could not find your home folder.` |                                   |
 
 `{path}` has the form of the output lines. `{cause}` is `it is a folder` for
 a folder at the file path. Other write failures show the operating system's

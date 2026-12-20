@@ -111,8 +111,8 @@ Failure and exit:
 2. Open the flow in the catalogue. Look at it on Mobile and on Desktop, and
    in each color scheme.
 3. Click through the links of each step in the Browse tab.
-4. A flow has no compare mode. To review a change, compare each changed step
-   on its own screen in Changes. Use the `mokly-design-review` skill.
+4. A flow has no compare mode. To review a change, compare the screen of
+   each changed step. Use the `mokly-design-review` skill.
 
 ## Checklist
 

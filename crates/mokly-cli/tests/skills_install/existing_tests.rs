@@ -3,8 +3,8 @@
 use std::fs;
 
 use super::{
-    CLAUDE, CODEX, INSTALLED_CLAUDE, checkout, command, embedded_names, installed_lines,
-    installed_skill, mokly_command, success, write_skill,
+    CLAUDE, CODEX, INSTALLED_CLAUDE, checkout, command, installed_lines, installed_skill,
+    mokly_command, source_skill_names, success, write_skill,
 };
 
 const FOREIGN: &[u8] = b"---\nname: custom\nmetadata:\n  name: mokly\n---\n";
@@ -12,7 +12,7 @@ const FOREIGN: &[u8] = b"---\nname: custom\nmetadata:\n  name: mokly\n---\n";
 #[test]
 fn replaces_each_matching_name_and_keeps_other_files() {
     let temp = checkout();
-    let names = embedded_names();
+    let names = source_skill_names();
     for name in &names {
         write_skill(
             temp.path(),
@@ -50,7 +50,7 @@ fn replaces_each_matching_name_and_keeps_other_files() {
 #[test]
 fn refuses_a_foreign_skill_and_installs_the_next_target() {
     let temp = checkout();
-    let names = embedded_names();
+    let names = source_skill_names();
     let foreign_skills: Vec<_> = names
         .iter()
         .map(|name| {

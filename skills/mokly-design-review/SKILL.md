@@ -33,8 +33,9 @@ tab to show one frame at a time when you need a closer look.
 - Each entry that you added or changed.
 - Each saved state of those entries. The Variants list of the Browse tab
   names them.
-- Each screen that uses a component that you changed. Usage in Inspect lists
-  the screens that the change of a component affects.
+- Each screen that uses a component that you changed. Open the component,
+  then each screen under its Affected screens. In Serve and in a static
+  build, the link opens the comparison of that screen.
 - Each flow that contains a changed screen. Open it on Mobile and on Desktop.
 
 Look at each of these in each viewport and each color scheme.
@@ -55,13 +56,12 @@ background.
    frame.
 4. Confirm that each change is intended. An unexpected change is a regression
    until you find its cause, often a shared component or style.
-5. Confirm that each intended change appears. A missing change often means
-   that the mockup does not use the component that you changed.
+5. Confirm that each intended change appears. For a component change, look
+   at the component and its Affected screens too. A missing change often
+   means that the mockup does not use the component that you changed.
 6. Confirm that each Removed or Moved entry is intended, and that links and
    flows name the new paths.
-7. A screen that a changed component affects stays out of the Changes list.
-   Open it from All and compare it there.
-8. When the repository uses review-ignore, confirm that no ignored region
+7. When the repository uses review-ignore, confirm that no ignored region
    hides the content that the screen is about.
 
 ## Review checklist

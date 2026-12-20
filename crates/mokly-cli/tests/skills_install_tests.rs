@@ -4,11 +4,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use mokly_cli::embedded_skills::{EMBEDDED_SKILLS, EmbeddedSkill};
 use tempfile::TempDir;
 
 #[path = "skills_install/existing_tests.rs"]
 mod existing_tests;
+
+#[path = "skills_install/rich_errors_tests.rs"]
+mod rich_errors_tests;
 
 #[cfg(unix)]
 #[path = "skills_install/permissions_tests.rs"]
@@ -40,7 +42,7 @@ fn installs_all_skills_at_the_nearest_git_entry_without_loading_configuration() 
         .output()
         .unwrap();
 
-    let names = embedded_names();
+    let names = source_skill_names();
     success(output, &installed_lines(&names, &AGENTS));
     assert_installed_skills(&checkout, &names);
     assert!(!temp.path().join(".claude").exists());
@@ -54,29 +56,36 @@ fn installs_only_the_mokly_skill_for_both_agents() {
     let output = mokly_command(temp.path()).output().unwrap();
 
     success(output, &format!("{INSTALLED_CLAUDE}{INSTALLED_CODEX}"));
-    assert_installed_skills(temp.path(), &["mokly"]);
+    assert_installed_skills(temp.path(), &["mokly".to_owned()]);
 }
 
 #[test]
-fn an_unknown_skill_lists_the_embedded_names_and_writes_nothing() {
-    let temp = checkout();
+fn an_unknown_value_lists_the_accepted_values_and_writes_nothing() {
+    let names = source_skill_names().join(", ");
+    for (option, accepted) in [
+        ("--skill <SKILL>", names.as_str()),
+        ("--agent <AGENT>", "claude, codex"),
+    ] {
+        let temp = checkout();
+        let flag = option.split_once(' ').unwrap().0;
 
-    let output = command(temp.path())
-        .args(["--skill", "not/a/skill"])
-        .output()
-        .unwrap();
+        let output = command(temp.path())
+            .args([flag, "not/a/value"])
+            .output()
+            .unwrap();
 
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(output.stdout, b"");
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        format!(
-            "[mokly/cli-invalid] invalid value 'not/a/skill' for '--skill <SKILL>' [possible values: {}]\n",
-            embedded_names().join(", ")
-        )
-    );
-    assert!(!temp.path().join(".claude").exists());
-    assert!(!temp.path().join(".agents").exists());
+        assert_eq!(output.status.code(), Some(1), "{flag}");
+        assert_eq!(output.stdout, b"", "{flag}");
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap(),
+            format!(
+                "[mokly/cli-invalid] invalid value 'not/a/value' for '{option}' [possible values: {accepted}]\n"
+            ),
+            "{flag}"
+        );
+        assert!(!temp.path().join(".claude").exists(), "{flag}");
+        assert!(!temp.path().join(".agents").exists(), "{flag}");
+    }
 }
 
 #[test]
@@ -201,11 +210,27 @@ fn write_skill(root: &Path, relative: &str, bytes: &[u8]) -> PathBuf {
     path
 }
 
-fn embedded_names() -> Vec<&'static str> {
-    EMBEDDED_SKILLS.iter().map(EmbeddedSkill::name).collect()
+/// The source skills, sorted: each folder under `skills/` with an entry named
+/// exactly `SKILL.md`, as the build script selects them.
+fn source_skill_names() -> Vec<String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills");
+    let mut names: Vec<String> = fs::read_dir(root)
+        .unwrap()
+        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.file_type().unwrap().is_dir())
+        .filter(|entry| {
+            fs::read_dir(entry.path()).unwrap().any(|file| {
+                let file = file.unwrap();
+                file.file_name() == "SKILL.md" && file.path().is_file()
+            })
+        })
+        .map(|entry| entry.file_name().into_string().unwrap())
+        .collect();
+    names.sort_unstable();
+    names
 }
 
-fn installed_lines(names: &[&str], agents: &[(&str, &str)]) -> String {
+fn installed_lines(names: &[String], agents: &[(&str, &str)]) -> String {
     names
         .iter()
         .flat_map(|name| {
@@ -216,12 +241,12 @@ fn installed_lines(names: &[&str], agents: &[(&str, &str)]) -> String {
         .collect()
 }
 
-fn assert_installed_skills(root: &Path, names: &[&str]) {
+fn assert_installed_skills(root: &Path, names: &[String]) {
     for (_, folder) in AGENTS {
         let folder = root.join(folder);
         let mut installed: Vec<_> = fs::read_dir(&folder)
             .unwrap()
-            .map(|entry| entry.unwrap().file_name())
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
             .collect();
         installed.sort_unstable();
         assert_eq!(installed, names, "{}", folder.display());

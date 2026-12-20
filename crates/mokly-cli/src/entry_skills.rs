@@ -57,7 +57,8 @@ pub(super) fn run(
         {
             let relative = TargetPath(format!("{}/{skill}/SKILL.md", target.folder.as_str()));
             let path = display_path(&relative, options.global);
-            let message = match root {
+            let code = Code::SkillsInstallFailed;
+            let error = match root {
                 Ok(root) => match install(&files, &root.join(&relative.0), skill, options.force) {
                     Ok(outcome) => {
                         terminal.stdout(&redactor.redact(&success(
@@ -68,14 +69,19 @@ pub(super) fn run(
                         )));
                         continue;
                     }
-                    Err(InstallError::OtherSkill) => path.fixed(fixed!(
-                        " holds another skill. Run with --force to replace it."
-                    )),
-                    Err(InstallError::Write { source }) => write_error(path, &source),
+                    Err(InstallError::OtherSkill) => style.error_with_recovery(
+                        code,
+                        path.fixed(fixed!(" holds another skill.")),
+                        fixed!("Run with --force to replace it."),
+                        redactor,
+                    ),
+                    Err(InstallError::Write { source }) => {
+                        style.error(code, write_error(path, &source), redactor)
+                    }
                 },
-                Err(source) => write_error(path, source),
+                Err(source) => style.error(code, write_error(path, source), redactor),
             };
-            terminal.stderr(&style.error(Code::SkillsInstallFailed, message, redactor));
+            terminal.stderr(&error);
             status = ExitCode::FAILURE;
         }
     }

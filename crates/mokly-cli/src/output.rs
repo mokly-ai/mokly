@@ -85,6 +85,8 @@ pub struct Style {
 
 impl Style {
     /// Render a typed CLI failure without changing its fixed code prefix.
+    /// The rich hint of an invalid option value lists the accepted values,
+    /// because the width bound can cut the detail line.
     ///
     /// Only the input passes through the redactor: a typed command or option,
     /// and the clap text of a syntax failure, which echoes the raw input. The
@@ -94,6 +96,13 @@ impl Style {
         let (code, headline, hint) = Code::CliInvalid.presentation();
         if self.mode == Mode::Plain {
             return plain_line(code, failure.message(), redactor);
+        }
+        if let Some(choices) = failure.choices() {
+            let mut recovery = SafeText::from(fixed!("Use one of: "));
+            recovery.push_computed(&choices);
+            recovery.push_fixed(fixed!("."));
+            let detail = redactor.redact(&failure.detail());
+            return self.rich(code, &headline.into(), &recovery, Some(&detail));
         }
         match failure {
             Failure::UnknownCommand {
@@ -157,7 +166,7 @@ impl Style {
     }
 
     /// Keep a case-specific recovery in the plain line or the single rich hint.
-    pub(crate) fn error_with_recovery(
+    pub fn error_with_recovery(
         &self,
         code: Code,
         message: impl Into<Message>,

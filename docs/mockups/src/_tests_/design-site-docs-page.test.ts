@@ -31,6 +31,7 @@ const pages = [
       "install-the-package",
       "run-the-command",
       "pin-a-version",
+      "set-up-your-coding-agent",
       "what-you-need",
       "next",
     ],

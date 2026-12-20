@@ -4,6 +4,8 @@ use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
+#[cfg(not(test))]
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use thiserror::Error;
@@ -55,8 +57,7 @@ fn embed_skills(root: &Path, out_dir: &Path, output: &mut dyn Write) -> std::io:
         if !entry.file_type()?.is_dir() {
             continue;
         }
-        let path = entry.path().join("SKILL.md");
-        if path.is_file() {
+        if let Some(path) = skill_file(&entry.path()) {
             skills.push((entry.file_name(), path));
         }
     }
@@ -73,6 +74,18 @@ fn embed_skills(root: &Path, out_dir: &Path, output: &mut dyn Write) -> std::io:
     }
     writeln!(list, "]")?;
     fs::write(out_dir.join("embedded_skills.rs"), list)
+}
+
+/// The folder's `SKILL.md` file. The entry name must match exactly, so a
+/// `skill.md` is skipped on a case-insensitive filesystem too, as on Linux.
+#[cfg(not(test))]
+fn skill_file(folder: &Path) -> Option<PathBuf> {
+    fs::read_dir(folder)
+        .ok()?
+        .flatten()
+        .find(|file| file.file_name() == "SKILL.md")
+        .map(|file| file.path())
+        .filter(|path| path.is_file())
 }
 
 /// Emit target-specific linker settings and the public package version.

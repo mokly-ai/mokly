@@ -613,10 +613,14 @@ changed.
   `--host-origin`.
 - [`src/skills_options.rs`](./src/skills_options.rs) defines the `skills`
   command group and the options of `skills install`.
-- [`build.rs`](./build.rs) finds each `SKILL.md` under `skills/` and emits
+- [`build.rs`](./build.rs) finds each folder under `skills/` with an entry
+  named exactly `SKILL.md`, also on a case-insensitive filesystem, and emits
   the sorted list that [`src/embedded_skills.rs`](./src/embedded_skills.rs) embeds.
 - [`src/command_suggestion.rs`](./src/command_suggestion.rs) selects recovery
   commands from the public clap definitions.
+  [`src/value_choices.rs`](./src/value_choices.rs) reads the accepted values
+  of an option from an invalid-value error, which the plain line and the rich
+  hint list.
 - [`src/entry_skills.rs`](./src/entry_skills.rs) selects the scope, skills, and
   agents, then reports each target's result.
   [`src/skills_install.rs`](./src/skills_install.rs) finds the repository root,

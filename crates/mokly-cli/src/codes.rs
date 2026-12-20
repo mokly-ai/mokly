@@ -64,7 +64,7 @@ impl Code {
         match self {
             Self::SkillsInstallFailed => (
                 fixed!("skills-install-failed"),
-                fixed!("The Mokly skill could not be installed."),
+                fixed!("A Mokly skill could not be installed."),
                 fixed!("Check the reported cause and retry."),
             ),
             Self::BuildInvalid => (

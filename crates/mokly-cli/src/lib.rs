@@ -35,6 +35,7 @@ pub mod serve_errors;
 pub mod serve_output;
 pub mod serve_settings;
 mod skills_options;
+mod value_choices;
 pub mod version;
 pub mod warnings;
 

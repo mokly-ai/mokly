@@ -165,7 +165,7 @@ repeat the same sentence.
 | `publish-target-invalid`       | No single project to publish to was found.    | Pass `--project`, or a full Plan URL in `--endpoint`.    |
 | `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
 | `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
-| `skills-install-failed`        | The Mokly skill could not be installed.       | Check the reported cause and retry.                      |
+| `skills-install-failed`        | A Mokly skill could not be installed.         | Check the reported cause and retry.                      |
 | `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
 | `upload-invalid-bundle`        | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
 | `upload-too-large`             | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
@@ -229,6 +229,12 @@ A group that requires a command gives `cli-invalid` when run bare. Its
 detail names the group and the available commands, as in
 `mokly skills needs a command: install.` The rich hint names the command
 when there is one public choice, or the group with `--help` otherwise.
+
+A value outside the accepted values of an option, such as `--agent` or
+`--skill` of `mokly skills install`, gives `cli-invalid`. The plain line ends
+with `[possible values: <values>]`. The rich detail leaves the values out,
+and the rich hint is `Use one of: <values>.` A `skills-install-failed` refusal
+of a skill of another tool has the hint `Run with --force to replace it.`
 
 Private publication-directory allocation failures use `export-invalid`. The
 plain line names the system temporary directory, the last directory that
