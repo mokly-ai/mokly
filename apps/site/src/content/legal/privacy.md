@@ -47,12 +47,14 @@ We collect and process these categories where relevant:
 - **Agent session data:** where Mokly offers agent sessions, the agent
   branches that members create, with their names, start branches and
   creators; each session, with its starter and title; the messages members
-  send, with the model and effort chosen for each and the files that members
-  attach to them; the session log: the agent's replies, each step that it
-  takes with its target, such as a file path, each subagent that it starts,
-  and each stop and end of a turn; each turn's model, effort, login, times and
-  reason for stopping; and usage records of turns on Mokly credits, the model
-  use that Mokly pays for with its own Anthropic API keys.
+  send, with the model and effort chosen for each and the files attached to
+  them; the session log: the agent's replies, each step that it takes with its
+  target, such as a file path, each subagent that it starts, and each stop and
+  end of a turn; each turn's model, effort, login, times and reason for
+  stopping; and usage records of turns on Mokly credits, the model use that
+  Mokly pays for with its own Anthropic API keys.
+- **Attached files:** each file that a member uploads to attach to a message
+  to an agent, with its name, type and size.
 - **Agent logins and tokens:** each agent login that a member saves: a Claude
   subscription token, an Anthropic API key, or an own endpoint, stored as the
   address of a service that serves the Anthropic Messages API together with
@@ -110,10 +112,11 @@ We use personal data:
   interests;
 - to authenticate with GitHub, maintain repository metadata and publish pull
   request checks, relying on contract;
+- when you upload a file to attach to a message to an agent, to store it and
+  to attach it to the message that names it, relying on contract;
 - where Mokly offers agent sessions, to run them, including storing their
-  messages, the files attached to those messages, logs and turns, sending the
-  model requests of each turn, running turns on Mokly credits and naming
-  sessions, relying on contract;
+  messages, logs and turns, sending the model requests of each turn, running
+  turns on Mokly credits and naming sessions, relying on contract;
 - where Mokly offers agent sessions or agent logins, to keep your GitHub user
   token, to have GitHub make from it a short-lived token when an agent turn
   that you start needs GitHub access, with which the agent can push its branch
@@ -272,12 +275,11 @@ is retried by later maintenance. The storage provider then keeps deleted object
 versions through its seven-day soft-delete window.
 
 The production database keeps seven daily backups and seven days of
-point-in-time recovery logs. Publication storage keeps version history and a
+point-in-time recovery logs. File storage, which holds publication files and
+the files attached to messages to agents, keeps version history and a
 seven-day provider soft-delete window; non-current file versions are eligible
-for deletion after 30 days. Where Mokly offers agent sessions, the same version
-history, soft-delete window and 30-day period apply to the files attached to
-messages. Support, complaint, security and legal records are kept only as long
-as needed for their purpose.
+for deletion after 30 days. Support, complaint, security and legal records are
+kept only as long as needed for their purpose.
 
 The periods and schedules above apply to current service records. Deleted data
 can remain in backups, storage version history and soft-delete windows until

@@ -90,8 +90,9 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   webhook deliveries are retained for 30 days; active queue records are not
   deleted by age.
 - Backup wording matches seven daily Cloud SQL backups, seven days of
-  point-in-time recovery, versioned publication storage, a seven-day provider
-  soft-delete window and 30-day noncurrent-version eligibility.
+  point-in-time recovery, versioned file storage for publication files and
+  attached files, a seven-day provider soft-delete window and 30-day
+  noncurrent-version eligibility.
 - Privacy and other data-protection complaints are acknowledged within 30
   days. Other complaints are acknowledged promptly; no unsupported final
   response deadline is invented.
@@ -117,8 +118,8 @@ contract and the affected Markdown in the same change.
   with the condition of the switch that starts it: "where Mokly offers agent
   sessions"; for the kept GitHub user token, which the key that seals agent
   logins starts, "where Mokly offers agent sessions or agent logins"; or the
-  act of the person that starts the processing, such as saving an agent login
-  or starting a turn. Decision: one conditional text, rather than a text that
+  act of the person that starts the processing, such as saving an agent login,
+  uploading a file or starting a turn. Decision: one conditional text, rather than a text that
   names an environment, because the site publishes one text for every
   environment from `main`, so the text must be true where agent sessions are
   on, where they are off, and where only agent logins are on.
@@ -172,18 +173,23 @@ contract and the affected Markdown in the same change.
   sessions and of the kept user token with the lawful basis of contract, and
   retention (`docs/protocol/cloud/persistence-boundaries.md`) of branches and sessions, with their
   messages, logs and turns, until their project or workspace is deleted.
-- [Attachments](./agent-sessions-attachments.md#retention): where Mokly offers
-  agent sessions, the files that a member attaches to a message are agent
-  session data; Mokly keeps a sent attachment until its project or workspace
-  is deleted; the provider soft-delete window and the noncurrent versions of
-  the bucket apply to attachments as they do to publication files; a file that
-  the agent reads reaches Anthropic, or the service of an own endpoint, in the
-  model requests of the turn. With the act of upload as its condition, an
-  upload that no message names expires 24 hours after the upload, and Mokly
-  then deletes it. This wording promises no exact deletion time, because the
-  cleanup comes after the expiry. Decision: the upload fact has no agent
-  session condition, because the upload route takes a file in every
-  deployment.
+- [Attachments](./agent-sessions-attachments.md#retention): with the act of
+  upload as their condition, the Privacy Policy states that Mokly collects
+  each file that a member uploads to attach to a message, with its name, type
+  and size, and that Mokly stores it and attaches it to the message that names
+  it; an upload that no message names expires 24 hours after the upload, and
+  Mokly then deletes it. This wording promises no exact deletion time, because
+  the cleanup comes after the expiry. Mokly keeps a sent attachment until its
+  project or workspace is deleted. A file that the agent reads reaches
+  Anthropic, or the service of an own endpoint, in the model requests of the
+  turn. Decision: the upload facts have no agent session condition, because
+  the upload route takes a file in every deployment.
+- Both pages state the storage recovery facts once for the file store, which
+  holds publication files and attached files: the provider soft-delete window
+  and the noncurrent versions apply to every object of the store, with no
+  feature condition. Decision: one statement for the store, rather than one
+  for each feature, because the store, not a feature switch, starts this
+  processing.
 - [Screen cookie](./catalogue-session-host.md#screen-grants): section 9 of the
   Privacy Policy names the screen cookie of the session host, which lets a
   member view an agent branch's live screens, and says that it is partitioned,
