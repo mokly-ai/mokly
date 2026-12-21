@@ -1052,6 +1052,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload one attachment for a message in a project.
+         * @description A project member or admin can upload any file, including an empty file. The file can hold up to 64,000,000 bytes. A private project on Free receives `plan-required`.
+         */
+        post: operations["uploadAgentAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the bytes of an attachment of an agent session.
+         * @description Any reader of the session can read attachments named by its messages. Other attachment IDs receive `not-found`.
+         */
+        get: operations["getAgentSessionAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
         parameters: {
             query?: never;
@@ -1647,6 +1687,28 @@ export interface components {
              */
             buildId: string;
         };
+        /** @description The metadata of one uploaded file. */
+        AgentAttachment: {
+            /**
+             * Format: uuid
+             * @description A new ID for each upload.
+             */
+            attachmentId: string;
+            /** @description The file name after cleaning, or `attachment` when no usable name was given. */
+            name: string;
+            /** @description The media type that the API found from the file bytes. */
+            mediaType: components["schemas"]["AgentAttachmentMediaType"];
+            /**
+             * Format: int64
+             * @description The number of bytes in the file.
+             */
+            sizeBytes: number;
+        };
+        /**
+         * @description A media type that the API can assign to an attachment.
+         * @enum {string}
+         */
+        AgentAttachmentMediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "text/plain; charset=utf-8" | "application/octet-stream";
         AgentBranch: {
             /** Format: uuid */
             id: string;
@@ -1938,6 +2000,8 @@ export interface components {
             /** Format: uuid */
             messageId: string;
             body: string;
+            /** @description Attachments in request order. An unattached message has an empty list. */
+            attachments: components["schemas"]["AgentAttachment"][];
             /** @enum {string} */
             kind: "message";
         } | {
@@ -2468,6 +2532,8 @@ export interface components {
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
@@ -2484,6 +2550,8 @@ export interface components {
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
@@ -3523,6 +3591,8 @@ export interface components {
         SendAgentSessionMessage: {
             /** @description Non-empty after trimming whitespace. */
             body: string;
+            /** @description IDs of attachments in message order. Defaults to an empty list. */
+            attachments?: string[];
             /** @description Model of the composer. Defaults to opus. */
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
@@ -6331,6 +6401,81 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    uploadAgentAttachment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description File name in percent-encoded UTF-8. A missing or unusable name becomes attachment. */
+                "X-Mokly-Attachment-Name"?: string;
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Metadata of the new attachment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAttachment"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentSessionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                sessionId: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Raw file bytes. Content-Type is the recorded media type. */
+            200: {
+                headers: {
+                    /** @description The attachment disposition with the file name. */
+                    "Content-Disposition"?: string;
+                    /** @description sandbox */
+                    "Content-Security-Policy"?: string;
+                    /** @description nosniff */
+                    "X-Content-Type-Options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                    "image/gif": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "text/plain; charset=utf-8": string;
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

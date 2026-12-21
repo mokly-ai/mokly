@@ -1,6 +1,7 @@
 //! Rust-owned schemas and operation contracts for the platform HTTP API.
 
 mod account;
+mod agent_attachments;
 mod agent_branch_list;
 mod agent_branch_names;
 mod agent_branch_readers;
@@ -48,6 +49,10 @@ mod start_branches;
 mod uploads;
 mod workspaces;
 pub mod writer;
+
+#[cfg(test)]
+#[path = "_tests_/agent_attachment_tests.rs"]
+mod agent_attachment_tests;
 
 #[cfg(test)]
 #[path = "_tests_/shape_tests.rs"]

@@ -1,5 +1,6 @@
 //! Agent branch and session inputs, views and events.
 
+pub mod attachments;
 pub mod busy_session;
 pub mod credits;
 pub mod event_views;

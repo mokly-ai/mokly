@@ -7,6 +7,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
 
 /// The highest event sequence, the largest integer that JSON numbers keep exactly.
 pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
@@ -21,6 +22,10 @@ pub struct CreateAgentBranch {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]
@@ -53,6 +58,10 @@ pub struct CreateAgentBranchSession {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]
@@ -70,6 +79,10 @@ pub struct SendAgentSessionMessage {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub body: String,
+    /// IDs of attachments in message order. Defaults to an empty list.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub attachments: Vec<Uuid>,
     /// Model of the composer. Defaults to opus.
     #[serde(default)]
     #[schema(required = false)]

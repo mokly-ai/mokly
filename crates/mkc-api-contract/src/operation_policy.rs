@@ -34,7 +34,8 @@ impl Operation {
     pub fn agent_sessions(self) -> bool {
         matches!(
             self,
-            Self::CreateAgentBranch
+            Self::UploadAgentAttachment
+                | Self::CreateAgentBranch
                 | Self::SuggestAgentBranchName
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
@@ -42,6 +43,7 @@ impl Operation {
                 | Self::IssueScreenGrant
                 | Self::ListAgentSessions
                 | Self::GetAgentSession
+                | Self::GetAgentSessionAttachment
                 | Self::GetAgentTurnFileDiff
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
@@ -190,13 +192,10 @@ impl Operation {
     }
 
     pub fn body_limit(self) -> usize {
-        if matches!(
-            self,
-            Self::ReceiveGitHubWebhook | Self::ReceiveBillingWebhook
-        ) {
-            2 * 1024 * 1024
-        } else {
-            16 * 1024
+        match self {
+            Self::UploadAgentAttachment => 64_000_000,
+            Self::ReceiveGitHubWebhook | Self::ReceiveBillingWebhook => 2 * 1024 * 1024,
+            _ => 16 * 1024,
         }
     }
 
