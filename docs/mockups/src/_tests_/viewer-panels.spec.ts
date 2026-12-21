@@ -1,7 +1,9 @@
 import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
+import { attachedFiles, attachmentCopy } from "../fixtures/agent-attachments";
 import { referenceHistory } from "../fixtures/build-history";
 import { sample } from "../fixtures/product";
 import { publicationAddress } from "../fixtures/publication-screens";
@@ -18,6 +20,7 @@ import {
 /**
  * The four panels the viewer's slots open over the stage: the switcher, the
  * history, Share and the projects panel, and where each of their rows leads.
+ * Last, the touch targets of the Agent tab's attachment chips on a phone.
  */
 
 /**
@@ -214,3 +217,35 @@ for (const viewport of ["desktop", "mobile"] as const)
       },
     );
   }
+
+/** The box of a rendered element, which the test needs to measure. */
+async function measured(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("the element is not rendered");
+  return box;
+}
+
+// Catches a chip control or an opening chip below the 44px touch target of a
+// phone, and two chip controls whose targets overlap.
+test("the attachment chips keep the 44px touch target on a phone", async ({
+  page,
+}) => {
+  const phone = (id: string) =>
+    pathToFileURL(screenFile("app/viewer/branch/agent/" + id, "mobile")).href;
+  const { log, shot } = attachedFiles;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(phone("attachments/failed"));
+  const [retry, remove] = await Promise.all(
+    [attachmentCopy.retry(log.name), attachmentCopy.remove(log.name)].map(
+      (name) => measured(page.getByRole("button", { name, exact: true })),
+    ),
+  );
+  for (const control of [retry, remove]) {
+    expect(control.width).toBeGreaterThanOrEqual(44);
+    expect(control.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(retry.x + retry.width).toBeLessThanOrEqual(remove.x);
+  await page.goto(phone("attached"));
+  const chip = await measured(page.getByRole("link", { name: shot.name }));
+  expect(chip.height).toBeGreaterThanOrEqual(44);
+});
