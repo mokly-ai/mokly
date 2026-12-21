@@ -65,16 +65,20 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   Each row names its kind and whether it changed. The selected entry says
   Current. Choosing a row selects it and closes the palette. A publication
   with no catalogue index has no screens to search, and the tab says so.
+  While the catalogue cannot open, the tab shows the stage's own state and
+  its way on: Try again, a new tab, or Reload.
 - **Actions** lists the viewer's actions in three groups. This branch: New
   branch, Share, Copy link, and Show changes only or Show all screens. Project:
   Switch project and Settings. Account: the theme switch, Docs, Changelog and
   Sign out. An action shows only where the viewer offers the same control, and
-  it does what that control does. Each action closes the palette, or opens
+  it does what that control does: Copy link shows where Share shows, and it
+  copies the link that Share shows. Each action closes the palette, or opens
   its panel or dialog in the palette's place.
 - **All** lists a few rows of each other tab. With an empty search it lists
   the five branches with the newest activity, the first five changed
   screens and the first four actions. With a search it lists the matching
-  branches, screens and actions, at most five in each group.
+  branches, history, screens and actions, at most five in each group. Each
+  group matches as its own tab does.
 
 A search that matches nothing says so, for the open tab, and offers to clear
 the search. While a tab's read runs, the tab draws its rows as placeholders.

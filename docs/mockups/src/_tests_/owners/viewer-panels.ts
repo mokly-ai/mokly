@@ -53,7 +53,7 @@ export const viewerPanelOwners = {
   // row first; the rows and the pinned row are History's own.
   "app/viewer/menus/history/older": {
     region: "panel",
-    files: ["viewer/panels/history.tsx"],
+    files: ["viewer/panels/history.tsx", "viewer/panels/history-read.ts"],
   },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.

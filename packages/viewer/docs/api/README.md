@@ -289,7 +289,8 @@ catalogue index that the shell's
 `query`, in the order of the catalogue's tree. Each entry gives its `path`,
 `title`, `kind` (`screen`, `component`, `use-case`, or `document`), its parent
 in `variantOf` for a variant, and `changed`, whether Changes includes it.
-Pages and removed entries are not listed. With `view` set to `changes`, only
-the entries that Changes includes are listed. A host that lists the
+Pages, removed entries and the entries below a hidden folder are not listed.
+With `view` set to `changes`, only the entries that Changes includes are
+listed, hidden folders included. A host that lists the
 catalogue's entries itself, such as a command palette, uses it so that its
 search finds what the shell's search finds.

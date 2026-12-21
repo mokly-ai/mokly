@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
-import { isPaletteTab, panelOpener } from "../../viewer/panels/palette-tabs";
+import { openingOpener } from "../../viewer/panels/palette-tabs";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
@@ -39,10 +39,8 @@ export function usePanelAddress(input: {
   const openPanel = useCallback(
     (next: PanelId) => {
       closeMenus();
-      const tab =
-        panel !== undefined && isPaletteTab(panel) && isPaletteTab(next);
-      const opener = panelOpener(next);
-      if (!tab && opener !== undefined) overlayOpening(opener);
+      const opener = openingOpener(panel, next);
+      if (opener !== undefined) overlayOpening(opener);
       go({ selection, panel: next }, panel === undefined);
     },
     [closeMenus, go, selection, panel],

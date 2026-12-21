@@ -1,6 +1,7 @@
 import { openSettingsOver } from "../../settings/dialog-opening";
 import { useThemeChoice } from "../../theme/scheme";
 import type { AccountActions } from "../../viewer/account-menu";
+import { catalogueReadiness } from "../../viewer/catalogue-readiness";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
@@ -36,19 +37,36 @@ export interface PaletteWrites {
 
 /**
  * What the palette can list of the open catalogue: the index that the app
- * read for a ready publication, the wait for it, its failure, or nothing.
+ * read for a ready publication, or the state of that read under the stage's
+ * own rule, `catalogueReadiness`, or nothing to list.
  */
-export function paletteScreens(catalogue: ViewerCatalogue): PaletteScreens {
+export function paletteScreens(
+  catalogue: ViewerCatalogue,
+  onReload: () => void = () => window.location.reload(),
+): PaletteScreens {
   const hosted = catalogue.hosted;
   if (hosted?.kind === "publication")
     return { status: "ready", index: hosted.index };
   if (hosted?.kind === "live" || catalogue.liveOrigin !== undefined)
     return { status: "none", live: true };
-  if (catalogue.state.failure || catalogue.state.read.status === "failed")
-    return { status: "failed", retry: catalogue.access.retry };
-  return catalogue.publication?.state === "ready"
-    ? { status: "waiting" }
-    : { status: "none", live: false };
+  const publication = catalogue.publication;
+  if (publication?.state !== "ready") return { status: "none", live: false };
+  const readiness = catalogueReadiness(catalogue.access.state, catalogue.state);
+  switch (readiness.kind) {
+    case "refused":
+    case "failed":
+      return { status: "failed", retry: catalogue.access.retry };
+    case "blocked":
+      return {
+        status: "blocked",
+        catalogueUrl: publication.catalogueUrl ?? "",
+      };
+    case "version":
+      return { status: "version", reload: onReload };
+    case "opening":
+    case "ready":
+      return { status: "waiting" };
+  }
 }
 
 /**
@@ -87,15 +105,6 @@ export function usePaletteHost(
             }
           : undefined,
       share: slots.shareable ? () => input.openPanel("share") : undefined,
-      copyLink: async () => {
-        closePanel();
-        const clipboard = globalThis.navigator.clipboard;
-        if (!clipboard) return false;
-        return clipboard
-          .writeText(window.location.origin + beneath)
-          .then(() => true)
-          .catch(() => false);
-      },
       view: selection.view,
       comparable: address.comparable,
       onView: (view) => go({ selection: { ...selection, view } }, false),

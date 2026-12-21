@@ -65,8 +65,9 @@ function indexedEntries(
  * The current entries that `query` keeps, in the order of the catalogue's
  * tree, under the shell's search rule: every tag term on the entry itself,
  * and the free text in its path, title, story name or tags, or in the title
- * of a folder at or above it. Pages and removed entries are not listed. With
- * `changes`, only the entries that the Changes view keeps are listed.
+ * of a folder at or above it. Pages, removed entries and the entries below a
+ * hidden folder are not listed. With `changes`, only the entries that the
+ * Changes view keeps are listed, hidden folders included.
  */
 export function catalogueSearch(
   index: CatalogueReadModel,
@@ -79,6 +80,9 @@ export function catalogueSearch(
   const walk = (nodes: readonly CatalogueNode[], folders: string[]) => {
     for (const node of nodes) {
       if (node.kind === "folder") {
+        // A hidden folder hides every row below it in All and search, and
+        // Changes keeps them, as the shell's navigation does.
+        if (node.hidden && view === "all") continue;
         walk(node.children, [...folders, node.title]);
         continue;
       }

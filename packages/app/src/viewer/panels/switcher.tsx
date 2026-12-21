@@ -106,7 +106,7 @@ export function SwitcherPanel({
   place: RefPlace;
   query: string;
   onQuery: (next: string) => void;
-  field?: ListField;
+  field: ListField;
   /**
    * Where Set up publishing goes; absent for a reader who does not administer
    * the project, as on the stage.
@@ -123,7 +123,7 @@ export function SwitcherPanel({
   ];
   return (
     <SearchList
-      field={field ?? { disabled: refs.state.status !== "ready" }}
+      field={field}
       query={query}
       onQuery={onQuery}
       groups={groups}

@@ -2,14 +2,12 @@ import type { Screen } from "../../api/types";
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import { getShareLink, listScreens } from "../../data/publications";
 import type { PagedItems } from "../../data/publications";
-import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import type { ViewerSelection } from "../host";
 import { shareableScreens } from "../screens";
 import type { SelectionDefaults } from "../selection";
-import { shareLinkState } from "../share-state";
+import { useShareLink } from "../share-link";
 
 import { PanelList } from "./panel-rows";
 import type { WaitingPanelRow } from "./panel-rows";
@@ -149,8 +147,8 @@ export function NoPublication({
  * choice is not offered, and the publication's own link remains. Any other
  * failure of the screen list keeps its failed state and Try again.
  *
- * The panel offers only a link for the current address. `shareLinkState`
- * decides when to request it, so the link area prepares while the address
+ * The panel offers only a link for the current address. `useShareLink` reads
+ * it, and `shareLinkState` decides when to request it, so the link area prepares while the address
  * resolves or while a named screen waits for the screen list.
  */
 export function SharePanel({
@@ -176,37 +174,13 @@ export function SharePanel({
    */
   setUpPublishing?: string;
 }) {
-  const screens = useResource(
-    () =>
-      publicationId === undefined
-        ? Promise.reject(new Error("no publication"))
-        : listScreens(projectId, publicationId),
-    "viewer-screens:" + (publicationId ?? "none"),
-    comparable && publicationId !== undefined,
-  );
-  const input = {
-    walk: screens.state,
+  const { screens, reloadScreens, sharing, reloadLink } = useShareLink({
+    projectId,
+    publicationId,
     selection,
     defaults,
     comparable,
-    publicationId,
-  };
-  // The plan names the one link read. The second decision shows that read
-  // only while it belongs to the current selection.
-  const planned = shareLinkState(input);
-  const link = useResource(
-    () =>
-      publicationId === undefined || planned.request === undefined
-        ? Promise.reject(new Error("no link request"))
-        : getShareLink(projectId, publicationId, planned.request.selection),
-    planned.key,
-    planned.request !== undefined,
-    [],
-    // The link for one key never changes, so enabling the same read again
-    // keeps the held link. Try again still reads it again.
-    { reloadOnEnable: false },
-  );
-  const sharing = shareLinkState(input, link);
+  });
   // A link points at one publication, so a reference that resolved with none
   // has nothing to share yet and says so rather than opening over an empty
   // body. While the address resolves, the link area prepares instead.
@@ -223,17 +197,17 @@ export function SharePanel({
           </Pending>
         }
         failure="The link couldn’t be prepared"
-        onRetry={link.reload}
+        onRetry={reloadLink}
       >
         {(value) => <Link link={value} visibility={visibility} />}
       </PaneResource>
-      {comparable && !screensUnavailable(screens.state) && (
+      {comparable && !screensUnavailable(screens) && (
         <ScreenChoice
-          resource={screens.state}
+          resource={screens}
           selected={sharing.screen}
           selection={selection}
           onSelect={onSelectScreen}
-          onRetry={screens.reload}
+          onRetry={reloadScreens}
         />
       )}
     </div>

@@ -3,7 +3,13 @@ import { PaneResource } from "../../components/resource-state";
 
 import { screenRows } from "./palette-screens";
 import type { PaletteScreens } from "./palette-screens";
-import { allRows, paletteNoMatch, recentBranches } from "./palette-tabs";
+import {
+  allRows,
+  matchingWords,
+  paletteNoMatch,
+  recentBranches,
+} from "./palette-tabs";
+import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
 import type { Refs } from "./ref-rows";
 import { matching } from "./ref-rows";
@@ -19,6 +25,8 @@ const firstActions = 4;
 export interface AllInput {
   refs: Refs | undefined;
   place: RefPlace;
+  /** This branch's history rows, once its read answers. */
+  history: readonly PanelRow[];
   screens: PaletteScreens;
   selected: string | undefined;
   onSelect: (path: string) => void;
@@ -28,8 +36,9 @@ export interface AllInput {
 /**
  * All's groups, at most five rows in each. With an empty search: the most
  * recent branches, the changed screens and the first actions. With a search:
- * the branches, the screens and the actions that it matches. A group that the
- * search empties, or whose read has not answered, does not show.
+ * the branches, the history, the screens and the actions that it matches,
+ * each by its own tab's rule. A group that the search empties, or whose read
+ * has not answered, does not show.
  */
 export function allGroups(input: AllInput, query: string): ListGroup[] {
   const searching = query.trim().length > 0;
@@ -61,6 +70,7 @@ export function allGroups(input: AllInput, query: string): ListGroup[] {
   const branches = refRows(input.refs, input.place).branches;
   return [
     { label: "Branches", rows: allRows(matching(branches, query)) },
+    { label: "History", rows: allRows(matchingWords(input.history, query)) },
     { label: "Screens", rows: allRows(screens) },
     { label: "Actions", rows: allRows(matching(actions, query)) },
   ];

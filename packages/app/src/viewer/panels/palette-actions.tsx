@@ -23,10 +23,10 @@ export interface PaletteActionInput {
   /** Share, while there is a publication to share. */
   share?: () => void;
   /**
-   * Copy the address beneath the palette, and answer whether the browser
-   * took it.
+   * Copy the link that Share's Copy link copies, and answer whether the
+   * browser took it. Absent where Share is not offered.
    */
-  copyLink: () => Promise<boolean>;
+  copyLink?: () => Promise<boolean>;
   view: ViewerView;
   /** Whether this publication has a comparison, which Changes lists. */
   comparable: boolean;
@@ -79,11 +79,13 @@ function branchActions(
     );
   if (input.share)
     rows.push(actionRow("share", "Share", <ShareGlyph />, input.share));
-  rows.push(
-    actionRow("copy-link", "Copy link", <Glyph shape={Copy} />, () => {
-      void input.copyLink().then(copied);
-    }),
-  );
+  const copyLink = input.copyLink;
+  if (copyLink)
+    rows.push(
+      actionRow("copy-link", "Copy link", <Glyph shape={Copy} />, () => {
+        void copyLink().then(copied);
+      }),
+    );
   if (input.view === "changes")
     rows.push(
       actionRow("view", "Show all screens", <Glyph shape={GitCompare} />, () =>

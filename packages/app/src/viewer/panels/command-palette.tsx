@@ -4,8 +4,11 @@ import { useState } from "react";
 import { AppLink } from "../../components/app-link";
 import { useCompact } from "../../layout/viewport";
 import { ViewerPanel } from "../panel";
+import { useShareLinkCopy } from "../share-link";
+import type { ShareLinkInput } from "../share-link";
 
 import { HistoryPanel } from "./history";
+import { useHistoryRead } from "./history-read";
 import { ActionsTab, paletteActions } from "./palette-actions";
 import type { PaletteActionInput } from "./palette-actions";
 import { AllTab } from "./palette-all";
@@ -47,6 +50,11 @@ export interface PaletteInput {
   /** Select an entry and close the palette. */
   onSelectScreen: (path: string) => void;
   actions: PaletteActionInput;
+  /**
+   * The read of Share's link, which Copy link copies. Absent where the viewer
+   * offers no Share, so Copy link does not show.
+   */
+  share?: ShareLinkInput;
   /** Where Set up publishing goes, for a reader who administers the project. */
   setUpPublishing?: string;
 }
@@ -90,17 +98,44 @@ function PaletteTabs({ input }: { input: PaletteInput }) {
 export function CommandPalette({ input }: { input: PaletteInput }) {
   const compact = useCompact();
   const [query, setQuery] = useState("");
-  const [readsRefs, setReadsRefs] = useState(false);
+  // Each read starts once a tab lists it, and stays for the palette's life:
+  // the references for All and Branches, the history for All and History.
+  const [reads, setReads] = useState({ refs: false, history: false });
   const listsRefs = input.tab === "search" || input.tab === "switcher";
-  if (listsRefs && !readsRefs) setReadsRefs(true);
-  const refs = useRefsRead(input.projectId, listsRefs || readsRefs);
+  const listsHistory = input.tab === "search" || input.tab === "history";
+  if ((listsRefs && !reads.refs) || (listsHistory && !reads.history))
+    setReads({
+      refs: reads.refs || listsRefs,
+      history: reads.history || listsHistory,
+    });
+  const refs = useRefsRead(input.projectId, listsRefs || reads.refs);
+  const history = useHistoryRead(
+    {
+      ...input.history,
+      projectId: input.projectId,
+      workspaceSlug: input.place.workspaceSlug,
+      projectSlug: input.place.projectSlug,
+      onFollow: input.place.onFollow,
+    },
+    listsHistory || reads.history,
+  );
   const field = {
     label: paletteTitle,
     placeholder: palettePlaceholder(input.tab, compact),
   };
   const shared = { query, onQuery: setQuery, field };
   const { toast } = useToast();
-  const actions = paletteActions(input.actions, (copied) =>
+  // Share's link is read as the palette opens, so that a press of Copy link
+  // copies it at once, inside the press, and then closes the palette.
+  const copy = useShareLinkCopy(input.share);
+  const copyLink = copy
+    ? () => {
+        const copied = copy();
+        input.onClose();
+        return copied;
+      }
+    : undefined;
+  const actions = paletteActions({ ...input.actions, copyLink }, (copied) =>
     toast(
       copied
         ? { title: "Link copied", tone: "success", variant: "solid" }
@@ -125,6 +160,7 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
             refs={refs}
             input={{
               place: input.place,
+              history: history.state.status === "ready" ? history.rows : [],
               screens: input.screens,
               selected: input.selected,
               onSelect: input.onSelectScreen,
@@ -144,6 +180,7 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
           <HistoryPanel
             {...shared}
             {...input.history}
+            history={history}
             projectId={input.projectId}
             workspaceSlug={input.place.workspaceSlug}
             projectSlug={input.place.projectSlug}

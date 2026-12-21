@@ -22,14 +22,18 @@ type CatalogueIndex = Extract<
 
 /**
  * What the palette can list of the open catalogue: its index once the app
- * has read it, the wait for that read, its failure with the stage's Try
- * again, or nothing to list. A branch with no published catalogue has none,
- * and the live screens of an agent branch are read by the viewer alone.
+ * has read it, the wait for that read, or the stage's own failures with the
+ * stage's way on: Try again for a refused or failed read, a new tab for a
+ * browser that keeps the catalogue's cookie out, and Reload for a version
+ * failure. A branch with no published catalogue has nothing to list, and the
+ * live screens of an agent branch are read by the viewer alone.
  */
 export type PaletteScreens =
   | { status: "ready"; index: CatalogueIndex }
   | { status: "waiting" }
   | { status: "failed"; retry: () => void }
+  | { status: "blocked"; catalogueUrl: string }
+  | { status: "version"; reload: () => void }
   | { status: "none"; live: boolean };
 
 /** What a row says of its entry's kind. */
@@ -143,6 +147,40 @@ export function ScreensState({ screens }: { screens: PaletteScreens }) {
             size="md"
             icon="retry"
             onPress={screens.retry}
+          />
+        }
+      />
+    );
+  if (screens.status === "blocked")
+    return (
+      <StateMessage
+        title="Open the catalogue in its own tab"
+        error
+        action={
+          <Action
+            label="Open catalogue in a new tab"
+            tone="primary"
+            size="md"
+            icon="external"
+            onPress={() =>
+              window.open(screens.catalogueUrl, "_blank", "noopener")
+            }
+          />
+        }
+      />
+    );
+  if (screens.status === "version")
+    return (
+      <StateMessage
+        title="This catalogue needs a compatible viewer"
+        error
+        action={
+          <Action
+            label="Reload"
+            tone="primary"
+            size="md"
+            icon="retry"
+            onPress={screens.reload}
           />
         }
       />

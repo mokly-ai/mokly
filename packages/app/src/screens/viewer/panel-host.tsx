@@ -93,6 +93,18 @@ export function ViewerPanelHost(input: PanelInput) {
             publicationRef: input.publicationRef,
           },
           selected: input.selection.screen,
+          // Copy link copies Share's link, where the viewer offers Share.
+          ...(input.palette.actions.share && input.publicationId !== undefined
+            ? {
+                share: {
+                  projectId: project.id,
+                  publicationId: input.publicationId,
+                  selection: input.selection,
+                  defaults: input.defaults,
+                  comparable: input.comparable,
+                },
+              }
+            : {}),
           setUpPublishing,
         }}
       />

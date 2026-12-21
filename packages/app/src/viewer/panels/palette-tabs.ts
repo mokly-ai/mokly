@@ -92,6 +92,21 @@ export function panelOpener(panel: PanelId): OverlayOpener | undefined {
   }
 }
 
+/**
+ * The control that the opening of `next` over `open` names, which focus
+ * returns to when the overlay closes: the new panel's own control, except on
+ * a change of the palette's tab, which keeps the control that opened the
+ * palette, so nothing is named.
+ */
+export function openingOpener(
+  open: PanelId | undefined,
+  next: PanelId,
+): OverlayOpener | undefined {
+  if (open !== undefined && isPaletteTab(open) && isPaletteTab(next))
+    return undefined;
+  return panelOpener(next);
+}
+
 /** How many rows each group of All lists at most. */
 export const allGroupSize = 5;
 

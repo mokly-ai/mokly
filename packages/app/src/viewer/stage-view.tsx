@@ -7,12 +7,13 @@ import type { Resource } from "../data/use-resource";
 import type { AccessState } from "./access";
 import { buildStageView } from "./build-stage";
 import type { BuildWatch } from "./build-watch";
+import { catalogueReadiness } from "./catalogue-readiness";
+import type { ReadinessCatalogue } from "./catalogue-readiness";
 import type { ViewerEntry } from "./entry";
 import { ForkPullRequest } from "./fork-card";
 import type { ViewerStatus } from "./host";
 import { StagePublish, StagePublishReader } from "./publish-card";
 import { stageStatus } from "./resolution";
-import type { SourceState } from "./source-store";
 import {
   AccessBlocked,
   AccessRefused,
@@ -36,9 +37,7 @@ export interface StageView {
   message?: ReactNode;
 }
 
-export type StageCatalogue = Pick<SourceState, "failure"> & {
-  read: Pick<SourceState["read"], "status">;
-};
+export type StageCatalogue = ReadinessCatalogue;
 
 /** What the reader can do about each state the stage can be in. */
 export interface StageActions {
@@ -133,47 +132,47 @@ function readyView(
   actions: StageActions,
   source?: "live",
 ): StageView {
-  const opening: StageView = {
-    status: "loading",
-    message: <StageWait label="Opening the catalogue" />,
-  };
-  if (access.status === "granting") return opening;
-  if (access.status === "refused") {
-    return {
-      status: "unavailable",
-      message: (
-        <AccessRefused
-          error={access.error}
-          onRetry={actions.onRetryAccess}
-          source={source}
-        />
-      ),
-    };
+  const readiness = catalogueReadiness(access, catalogue);
+  switch (readiness.kind) {
+    case "ready":
+      return { status: "ready" };
+    case "opening":
+      return {
+        status: "loading",
+        message: <StageWait label="Opening the catalogue" />,
+      };
+    case "refused":
+      return {
+        status: "unavailable",
+        message: (
+          <AccessRefused
+            error={readiness.error}
+            onRetry={actions.onRetryAccess}
+            source={source}
+          />
+        ),
+      };
+    case "failed":
+      return {
+        status: "unavailable",
+        message: <AccessRefused onRetry={actions.onRetryAccess} />,
+      };
+    case "blocked":
+      return {
+        status: "unavailable",
+        message: <AccessBlocked catalogueUrl={catalogueUrl} />,
+      };
+    case "version":
+      return {
+        status: "unavailable",
+        message: (
+          <VersionFailure
+            details={readiness.failure.details}
+            onReload={actions.onReload}
+          />
+        ),
+      };
   }
-  if (access.status === "blocked") {
-    return {
-      status: "unavailable",
-      message: <AccessBlocked catalogueUrl={catalogueUrl} />,
-    };
-  }
-  if (catalogue.failure) {
-    return {
-      status: "unavailable",
-      message: (
-        <VersionFailure
-          details={catalogue.failure.details}
-          onReload={actions.onReload}
-        />
-      ),
-    };
-  }
-  if (catalogue.read.status === "failed") {
-    return {
-      status: "unavailable",
-      message: <AccessRefused onRetry={actions.onRetryAccess} />,
-    };
-  }
-  return catalogue.read.status === "ready" ? { status: "ready" } : opening;
 }
 
 /** What the stage shows for one resolved address and its access state. */

@@ -68,3 +68,27 @@ test("the Changes view lists only the entries that Changes includes", () => {
   ]);
   assert.deepEqual(paths("details", "changes"), ["product/browse/details"]);
 });
+
+test("a hidden folder hides its entries in All and search, and Changes keeps them", () => {
+  const hidden = indexFixture((raw) => {
+    const browse = raw.tree
+      .flatMap((node) => (node.kind === "folder" ? node.children : []))
+      .find((node) => node.path === "product/browse");
+    assert.ok(browse?.kind === "folder");
+    browse.hidden = true;
+  });
+  const found = (query: string, view?: "all" | "changes") =>
+    catalogueSearch(hidden, query, view).map((entry) => entry.path);
+  assert.deepEqual(found(""), [
+    "components/action",
+    "components/action/default",
+    "product",
+    "tour",
+  ]);
+  assert.deepEqual(found("browse"), []);
+  assert.deepEqual(found("", "changes"), [
+    "product",
+    "product/browse/details",
+    "product/browse/home",
+  ]);
+});
