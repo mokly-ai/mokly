@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { referenceHistory } from "../fixtures/build-history";
 import { manyPeople } from "../fixtures/presence";
 import { sample } from "../fixtures/product";
 import {
@@ -8,7 +9,6 @@ import {
   onboarding,
   previewPassword,
 } from "../fixtures/product-states";
-import { referenceHistory } from "../fixtures/build-history";
 import { publication, pullRequest } from "../fixtures/publications";
 import { viewBranch, viewPullRequest } from "../fixtures/view-sandbox";
 import { fullStack } from "../screens/product/viewer/presence-stack";
