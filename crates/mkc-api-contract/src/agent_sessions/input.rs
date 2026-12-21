@@ -1,9 +1,7 @@
 //! Strict JSON bodies and the event window query of the agent session routes.
 
-use std::result;
-
 use mkc_domain::values::{AgentEffort, AgentModel};
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::json;
 use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
@@ -29,21 +27,6 @@ pub struct CreateAgentBranch {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
-    /// A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
-    /// it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
-    /// lower case, a city of the API's list and four characters from a to z and 0 to 9, and
-    /// no agent branch of the project has it. Else the start makes a new name instead of
-    /// refusing the request.
-    #[schema(nullable = false)]
-    #[serde(default, deserialize_with = "proposed_name")]
-    pub name: Option<String>,
-}
-
-/// A present `name` must be a string: `null` is malformed, as every other non-string is.
-fn proposed_name<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> result::Result<Option<String>, D::Error> {
-    Ok(Some(String::deserialize(deserializer)?))
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

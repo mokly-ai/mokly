@@ -13,8 +13,8 @@ import { dialogPath, NewBranchDialog } from "./agent-new-branch";
 const readingPath = dialogPath + "/reading";
 
 /**
- * The dialog right after it opened, while it reads the proposed name and
- * the start branches: the top row is the waiting region, and Create waits
+ * The dialog right after it opened, while it reads the start branches: the
+ * top row is the waiting region, and Create waits
  * disabled. The field and the foot need neither read, so the field holds
  * Cal's message and stays live.
  */

@@ -47,7 +47,7 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
     /^alex\/onboarding-copy/,
     /^alex\/token-rotation/,
     /^calummoore\/firna-controls/,
-    /^calummoore\/lisbon-7k2q/,
+    /^calummoore\/hero-primary-button-7k2q/,
     /^calummoore\/protocol-docs/,
     /^calummoore\/sydney-v1/,
   ]);
