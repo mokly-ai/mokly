@@ -1,6 +1,7 @@
 //! Locked package-manager installations sharing one deadline and disk budget.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -13,6 +14,7 @@ use crate::dependencies::DependencyTiers;
 use crate::dependency_types::Request;
 use crate::error::{Error, Result};
 use crate::inputs::Inputs;
+use crate::install_bun::{self, Selections};
 use crate::install_node::InstallNode;
 use crate::manager::{Manager, Root};
 use crate::manager_command;
@@ -68,29 +70,17 @@ impl Builder for Install<'_> {
             destination,
             self.owner.install_bytes,
         )?;
+        let mut selections = Selections::default();
         for root in &self.roots {
-            let cache = cache(root, destination);
-            if root.manager == Manager::YarnClassic
-                && let Some(mirror) = &cache
-            {
-                self.owner.storage.prepare(mirror)?;
+            if root.manager == Manager::Bun {
+                install_bun::install(self, root, destination, &mut selections)?;
+            } else {
+                let scripts = self.request.install_scripts;
+                let arguments = manager_command::arguments(root, destination, scripts);
+                self.run(root, destination, arguments)?;
             }
-            let timeout = self.deadline.saturating_sub(self.owner.clock.now());
-            if timeout.is_zero() {
-                return Err(Error::InstallTimeout);
-            }
-            self.owner.commands.run(&Command {
-                program: root.manager.program().into(),
-                args: manager_command::arguments(root, destination, self.request.install_scripts),
-                scripts: self.request.install_scripts,
-                directory: destination.join(&root.directory),
-                timeout,
-                byte_limit: Some(self.owner.install_bytes),
-                size_root: Some(destination.to_owned()),
-                cache,
-                node: self.node.as_ref().map(|node| node.executable.clone()),
-            })?;
         }
+        selections.check()?;
         let mut caches = BTreeSet::new();
         for root in &self.roots {
             let directory = if root.manager == Manager::Npm {
@@ -123,6 +113,40 @@ impl Builder for Install<'_> {
     }
 }
 
+impl Install<'_> {
+    /// Run the manager of `root` with `args` in its folder of the private copy
+    /// `destination`, with the environment, the remaining shared time, and the
+    /// byte bound of an install.
+    pub(crate) fn run(
+        &self,
+        root: &Root,
+        destination: &Path,
+        args: Vec<OsString>,
+    ) -> Result<Vec<u8>> {
+        let cache = cache(root, destination);
+        if root.manager == Manager::YarnClassic
+            && let Some(mirror) = &cache
+        {
+            self.owner.storage.prepare(mirror)?;
+        }
+        let timeout = self.deadline.saturating_sub(self.owner.clock.now());
+        if timeout.is_zero() {
+            return Err(Error::InstallTimeout);
+        }
+        self.owner.commands.run(&Command {
+            program: root.manager.program().into(),
+            args,
+            scripts: self.request.install_scripts,
+            directory: destination.join(&root.directory),
+            timeout,
+            byte_limit: Some(self.owner.install_bytes),
+            size_root: Some(destination.to_owned()),
+            cache,
+            node: self.node.as_ref().map(|node| node.executable.clone()),
+        })
+    }
+}
+
 /// The Classic mirror that Mokly creates when the base configures none.
 const PRIVATE_MIRROR: &str = ".yarn-mirror";
 
@@ -140,7 +164,7 @@ fn cache(root: &Root, destination: &Path) -> Option<PathBuf> {
                 .map(|path| path.under(destination))
                 .unwrap_or_else(|| destination.join(&root.directory).join(PRIVATE_MIRROR)),
         ),
-        Manager::Npm | Manager::Pnpm => None,
+        Manager::Npm | Manager::Pnpm | Manager::Bun => None,
     }
 }
 
@@ -151,3 +175,11 @@ mod install_tests;
 #[cfg(test)]
 #[path = "_tests_/classic_install_tests.rs"]
 mod classic_install_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bun_install_tests.rs"]
+mod bun_install_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bun_install_fixture.rs"]
+pub(crate) mod bun_install_fixture;

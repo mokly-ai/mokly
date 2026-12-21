@@ -13,6 +13,10 @@ the environment, the executables, the bounds, and the stops of each manager.
 For JavaScript, the base input set contains every tracked repository package
 manifest and lockfile from blobs, including workspace manifests. With pnpm or Yarn lockfiles,
 additional manager configuration inputs include `pnpm-workspace.yaml`, `.yarnrc.yml`, `.yarnrc`, and `.npmrc`.
+With a Bun lockfile, they include the `bunfig.toml` and `.npmrc` beside it,
+in any ASCII letter case,
+because Bun reads both from the root that it selects, and a Bun install runs
+only in a root that Bun selects as itself.
 Npm-only repositories keep manifest and lockfile identity. The working input set
 comes from `git ls-files -z --cached --others --exclude-standard`. It does
 not walk ignored trees, nested clones or submodules. Dependency trees under
@@ -42,17 +46,50 @@ Different inputs install each supported lockfile root selected by configuration
 ancestors and `moduleResolution.packageRoots`, including their ancestors. A nested app with no root
 lockfile is valid.
 An independent configured lockfile gets its own install. A root's
-`packageManager` selects its manager when present. Otherwise its lockfile
-selects the manager. Prefer `npm-shrinkwrap.json` over `package-lock.json` for
-npm. Support npm, pnpm 10 through 12, Yarn Classic 1, and Yarn Berry 4 with
-`nodeLinker: node-modules`. Yarn Classic uses a v1 lockfile. Berry uses the
-lockfile metadata and `.yarnrc.yml`. Berry's default or explicit Plug'n'Play
-linker uses tier three because the sidecar has no Plug'n'Play resolver.
-Bun, missing lockfiles, and unsupported versions keep tier three.
-Equal identities need no manager validation.
+`packageManager` selects its manager when present, and `bun@` selects Bun.
+Otherwise its lockfile selects the manager, and a Bun lockfile selects Bun
+only when the root has no npm, pnpm, or Yarn lockfile. The Yarn Plug'n'Play
+and Berry configuration checks apply only to a root whose manager is Yarn, so
+they do not apply to a Yarn lockfile that a migration keeps beside another
+pin. Prefer
+`npm-shrinkwrap.json` over `package-lock.json` for npm, and `bun.lock` over
+`bun.lockb` for Bun. Support npm, pnpm 10 through 12, Yarn Classic 1, Yarn
+Berry 4 with `nodeLinker: node-modules`, and Bun 1.2.0 and later. Yarn
+Classic uses a v1 lockfile. Berry uses the lockfile metadata and
+`.yarnrc.yml`. Berry's default or explicit Plug'n'Play linker uses tier three
+because the sidecar has no Plug'n'Play resolver. A root whose only Bun
+lockfile is the binary `bun.lockb` keeps tier three with the
+`package manager or lockfile unavailable` reason, because Mokly cannot check
+the local paths of a binary lockfile. Missing lockfiles and unsupported
+versions keep tier three. Equal identities need no manager validation.
+Decision: Mokly installs Bun bases in tier two, and Mokly Cloud builds install
+Bun repositories. Rejected: Mokly only, because cloud builds would still fail,
+and cloud only, because comparisons would still fall back.
+
+Bun can move from a nested package to the enclosing workspace root that lists
+it, and then reads the lockfile and the configuration of that root. Before
+each Bun install, Mokly asks the selected Bun which root it selects, with the
+environment and the bounds of the install. A Bun root that Bun selects as
+itself installs. A Bun root that Bun moves to another Bun root starts no
+install, and the base keeps tier two only when that other root installs as
+itself, because its install covers the moved root. Any other root, and an
+answer that names no root, keep tier three with the
+`package manager or lockfile unavailable` reason, because Mokly checked
+neither the lockfile nor the configuration of that root. Decision: Bun names
+its own root. Rejected: a copy of Bun's workspace rule in Mokly, because the
+copy can differ from the Bun release that installs.
 
 For pnpm and Yarn, an exact `packageManager` version must match the executable.
 An optional Corepack integrity suffix does not change the version comparison.
+A pnpm or Yarn prerelease is an unsupported version. Bun accepts any
+executable at 1.2.0 or later and does not compare it with the
+`packageManager` version, because Bun ignores its own pin and a newer Bun
+reads older lockfiles. Bun versions compare in semantic-version order. A
+prerelease comes before its release, so `1.3.0-canary.5` installs and
+`1.2.0-canary.5` falls back. A `+` build suffix does not count. Decision:
+semantic-version order for Bun. Rejected: refusing every Bun prerelease,
+because a prerelease of a later release reads the lockfiles of 1.2.0. A
+lockfile that this Bun cannot read falls back with `installation failed`.
 Mokly does not download or update package-manager executables. A PATH-installed
 manager or Corepack shim must already supply the selected version. Corepack
 network access, remote version refresh, automatic pinning, and project
@@ -63,29 +100,48 @@ manager families and actual versions, manager configuration inputs, and the
 selected install roots, plus the scripts mode. When scripts run, the key also
 includes the Node version, operating system, and processor architecture used
 for the install. Local package paths, archives, overrides and
-workspaces also add the immutable source identity. pnpm and Yarn installs
-always include it because their lockfiles and configurations can select local
-archives, patches, and workspace sources.
+workspaces also add the immutable source identity. pnpm, Yarn, and Bun
+installs always include it, because their lockfiles and configurations can
+select local archives, patches, and workspace sources.
 
 Recognize `file:`, `link:`, Yarn `portal:` and patch paths, pnpm overrides and
-workspace paths, bare relative and absolute paths, home paths and local
-`.tgz`, `.tar.gz` and `.tar` specifications. Normalize relative paths from the
-declaring manifest. A workspace pattern falls back when any of its brace
-expansions leaves the repository, with `**` counted as zero folders. Yarn
+workspace paths, Bun `patchedDependencies` paths, bare relative and absolute
+paths, home paths and local `.tgz`, `.tar.gz` and `.tar` specifications. The
+manifest checks also cover the Bun `catalog` and `catalogs` values at the top
+level and under `workspaces`.
+Normalize relative paths from the declaring manifest. A workspace pattern
+falls back when any of its brace expansions leaves the repository, with `**` counted as zero folders. Yarn
 Classic rewrites `file:` and `link:` dependency values from their manifest
 folder, so those normalize from the declaring manifest. Classic resolves every
 other local value from its lockfile folder, so those normalize from that
-folder.
+folder. A manifest follows these Yarn rules and the Berry Git and GitHub
+fallback for each Yarn project that reads it. A folder reads a lockfile unless
+its `packageManager` names another manager, and a folder that reads a
+`yarn.lock` is a Yarn project. A Yarn project reads its root manifest, each
+manifest that a `workspaces` pattern of the root lists, the workspaces that
+those manifests list, and each other manifest below the root with no read
+lockfile in its own folder or in a folder between it and the root. Mokly can
+match a pattern to more folders than Yarn does, but never to fewer. Decision:
+a manifest gets the rules of each manager that reads it. Rejected: the rules
+of its nearest lockfile folder only, because a listed workspace with its own
+lockfile would lose rules that Yarn still needs.
 
 Normalize each lockfile value from the folder that its manager reads it from:
 pnpm importer specifiers and `link:` versions from their importer, other pnpm
-values and all Yarn Classic values from the lockfile folder, and Yarn Berry
-values from the workspace that their locator names. A pnpm value whose
+values and all Yarn Classic values from the lockfile folder, Yarn Berry
+values from the workspace that their locator names, and `bun.lock` workspace
+dependency values from their workspace, with every other `bun.lock` value from
+the lockfile folder. A Bun `link:` value that names a package registered with
+`bun link` is a local path outside the repository. A pnpm value whose
 position an alias, a merge key, or a complex key can change normalizes from
 the repository root. Equal text in another position gets no exemption, because
 the manager reads that position from another folder. npm `packages` keys, link
 targets, `resolved` values, and v1 `version` values use the lockfile folder. A
 lockfile that does not parse uses the `invalid dependency input` fallback.
+Only a lockfile that its folder reads gets these checks. Decision: a lockfile
+that the pinned manager of its folder does not read gets no checks. Rejected:
+checks of every lockfile, because a lockfile that a migration keeps would hold
+a pinned project in tier three, although no install reads it.
 
 Yarn patch references validate each patch and its source. Their `~/` prefix is
 relative to the Yarn project, not the home directory. Built-in patches need no
@@ -146,7 +202,7 @@ shared package store.
 Every manager may download packages from the registry that the base and user
 configuration select, as npm does. Installs use registry access rather than
 offline mode, because offline installs reached tier two only when a repository
-committed its archives or offline data. pnpm and Yarn installs turn Git
+committed its archives or offline data. pnpm, Yarn, and Bun installs turn Git
 transports off, so they clone no Git repository, and Yarn Berry Git and GitHub
 sources use the fallback tier, because Berry packs them with their own scripts.
 An npm install applies the base commit's `.npmrc` as the project's own install
@@ -155,56 +211,9 @@ stays off, and Mokly never downloads or updates a package-manager executable.
 The time, byte, and cache bounds also bound downloads. A failed download uses
 tier three.
 
-Each manager reads the base project configuration and the user configuration,
-with its credentials, as npm reads `.npmrc`: pnpm reads `.npmrc` and
-`pnpm-workspace.yaml`, Yarn Classic reads `.yarnrc` and `.npmrc`, and Yarn
-Berry reads `.yarnrc.yml`. Yarn sends an unscoped token from the user
-configuration, Berry `npmAuthToken` or Classic `_authToken`, to the registry
-that the base configuration selects, and Berry sends a scope's token to the
-registry that the base configuration sets for that scope. npm 9 and later and
-pnpm send only tokens that the configuration scopes to a registry address.
-Because each install starts from the
-[allowed environment](./mokly-base-install-processes.md#environment), a
-private registry whose token comes only from the environment, for example
-`NODE_AUTH_TOKEN` or a user `.npmrc` that reads `${NPM_TOKEN}`, does not
-authenticate in a base install, so that base uses the fallback tier with the
-install-failed reason.
-
-Yarn Classic needs rules that npm does not have, because its configuration
-files can move folders that it creates: Mokly fixes its working folder, cache,
-global, link, modules, and offline cache folders, its offline mirror, and its
-lock file inside the private entry. A confined committed offline mirror stays
-in use. The Classic self-update check stays off.
-
-| Manager            | Locked install policy                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm                | `ci --ignore-scripts --no-audit --no-fund` by default; omit `--ignore-scripts` when enabled                                                                                            |
-| pnpm 10 through 12 | `install --frozen-lockfile --ignore-scripts` by default; omit it when enabled; pnpm 10 and 11 add `--config.confirm-modules-purge=false`; disable pnpmfile hooks and manager switching |
-| Yarn Classic 1     | `install --frozen-lockfile --ignore-scripts --non-interactive` by default; omit it when enabled; fix its folders and mirror                                                            |
-| Yarn Berry 4       | `install --immutable --mode=skip-build` by default; omit `--mode=skip-build` when enabled; disable telemetry and shared mirrors                                                        |
-
-All install caches, logs, stores, module directories, and installation state
-stay inside the private entry. The retained entry keeps no temporary download
-cache. When the copied base sources hold a tracked `node_modules` state that
-the selected pnpm must recreate, the install recreates it inside the private
-entry without a prompt. pnpm 12 does this on a plain install and gets no extra
-setting. Decision: recreate without a prompt, so that local and CI runs get the
-same tier. Rejected: a documented tier difference between local and CI runs.
-Installed pnpm links continue to resolve inside their private
-`node_modules` store. Yarn node modules use the
-same selected-directory mapping as npm. Yarn path redirection is disabled.
-Yarn Berry reads no project environment file: Mokly replaces Berry's
-environment-file list with one optional path above the private entry, so an
-`injectEnvironmentFiles` setting in a base `.yarnrc.yml` reads nothing and
-sends nothing. Berry configurations with executable plugins, per-host network
-overrides, or a `defaultProtocol` other than `npm:` use the fallback tier. A Yarn `exec:`
-source that Mokly can read before the install uses the fallback tier: in a
-manifest, a `patch:` source, or a `.yarnrc.yml` catalog or package extension,
-because Berry runs its generator during resolution. A generator inside a
-committed archive or a downloaded package can still run on Yarn Berry 4.0 to
-4.13. Yarn 4.14 and later refuse generators while scripts are off, unless the
-root manifest allows one with `dependenciesMeta.{name}.built`. Berry `catalog`, `catalogs`, and `packageExtensions`
-ranges get the manifest path checks from their configuration folder.
+[Base manager configuration](./mokly-base-manager-configuration.md) defines
+the configuration and the credentials that each manager reads, its locked
+install command, and the settings that Mokly fixes.
 
 Base package roots name the configuration ancestors, then the explicit package
 roots, all inside the selected tier, in Node's order. Repository roots include

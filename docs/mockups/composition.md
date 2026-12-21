@@ -118,7 +118,7 @@ route's project read, the read of a publication's address, the workspace read
 that decides the Team card and a publication that CI still uploads, each over
 the stage's waiting card, and the build details one folder deeper:
 `product/viewer/standalone/build` owns that
-folder, and the failed, superseded, unreadable, lockfile, refused and reader
+folder, and the failed, superseded, unreadable, Bun, refused and reader
 builds are screens beside it because each is declared a sibling of its parent.
 The install step's and the GitHub accounts pane's single drawings are declared
 siblings the same way, so that the desktop app's window drawing of each, like

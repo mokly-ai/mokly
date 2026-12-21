@@ -12,7 +12,7 @@ use crate::error::{Error, Result};
 use crate::node_executable::{NodeExecutable, SystemNodeExecutable};
 
 /// The package managers whose child PATH holds only the absolute entries.
-const MANAGERS: [&str; 3] = ["npm", "pnpm", "yarn"];
+const MANAGERS: [&str; 4] = ["npm", "pnpm", "yarn", "bun"];
 
 /// Build the command of `request` from a program on an absolute PATH entry.
 ///
@@ -61,8 +61,9 @@ pub(crate) fn command(request: &Command) -> Result<process::Command> {
 /// Start a Windows manager through its first `PATHEXT` launcher on an absolute entry.
 ///
 /// An `.exe` or `.com` launcher starts as it is. A `.cmd` launcher starts the
-/// JavaScript entry of the manager beside it with the pinned Node, or else with
-/// the first `node.exe` of the launcher folder and then of the absolute entries.
+/// entry that `cmd_entry` finds beside it. A JavaScript entry starts with the
+/// pinned Node, or else with the first `node.exe` of the launcher folder and
+/// then of the absolute entries.
 #[cfg(windows)]
 fn windows_manager(
     manager: &OsStr,
@@ -86,32 +87,15 @@ fn windows_manager(
     if !extension.eq_ignore_ascii_case(b".cmd") {
         return Err(Error::UnsupportedManager);
     }
-    let candidates: &[&str] = match manager.to_str() {
-        Some("npm") => &[
-            "node_modules/npm/bin/npm-cli.js",
-            "node_modules/corepack/dist/npm.js",
-        ],
-        Some("pnpm") => &[
-            "node_modules/pnpm/bin/pnpm.cjs",
-            "node_modules/pnpm/bin/pnpm.mjs",
-            "node_modules/corepack/dist/pnpm.js",
-        ],
-        Some("yarn") => &[
-            "node_modules/yarn/bin/yarn.js",
-            "node_modules/@yarnpkg/cli-dist/bin/yarn.js",
-            "node_modules/corepack/dist/yarn.js",
-        ],
-        _ => return Err(Error::UnsupportedManager),
-    };
     let Some(directory) = launcher.parent() else {
         return Err(Error::CommandUnavailable);
     };
-    let Some(cli) = candidates
-        .iter()
-        .map(|path| directory.join(path))
-        .find(|path| path.is_file())
-    else {
+    let Some(manager) = manager.to_str() else {
         return Err(Error::UnsupportedManager);
+    };
+    let cli = match cmd_entry(manager, directory, &|path: &Path| path.is_file())? {
+        Entry::Native(program) => return Ok(process::Command::new(program)),
+        Entry::Script(cli) => cli,
     };
     let local = directory.join("node.exe");
     let node = match pinned_node {
@@ -126,3 +110,58 @@ fn windows_manager(
     command.arg(cli);
     Ok(command)
 }
+
+/// The file that a Windows `.cmd` launcher of a manager starts.
+#[cfg(any(windows, test))]
+#[derive(Debug, PartialEq)]
+enum Entry {
+    /// A native executable, which starts as it is.
+    Native(PathBuf),
+    /// A JavaScript entry, which starts with Node.
+    Script(PathBuf),
+}
+
+/// The entry of `manager` beside its `.cmd` launcher in `directory`, as
+/// `exists` finds it.
+///
+/// npm writes such a launcher for each package that it installs globally. The
+/// npm `bun` package holds a native `bun.exe`, which starts without Node. The
+/// other managers start the JavaScript entry of their own package or of
+/// Corepack.
+#[cfg(any(windows, test))]
+fn cmd_entry(manager: &str, directory: &Path, exists: &dyn Fn(&Path) -> bool) -> Result<Entry> {
+    let candidates: &[&str] = match manager {
+        "npm" => &[
+            "node_modules/npm/bin/npm-cli.js",
+            "node_modules/corepack/dist/npm.js",
+        ],
+        "pnpm" => &[
+            "node_modules/pnpm/bin/pnpm.cjs",
+            "node_modules/pnpm/bin/pnpm.mjs",
+            "node_modules/corepack/dist/pnpm.js",
+        ],
+        "yarn" => &[
+            "node_modules/yarn/bin/yarn.js",
+            "node_modules/@yarnpkg/cli-dist/bin/yarn.js",
+            "node_modules/corepack/dist/yarn.js",
+        ],
+        "bun" => &["node_modules/bun/bin/bun.exe"],
+        _ => return Err(Error::UnsupportedManager),
+    };
+    let Some(entry) = candidates
+        .iter()
+        .map(|path| directory.join(path))
+        .find(|path| exists(path))
+    else {
+        return Err(Error::UnsupportedManager);
+    };
+    if manager == "bun" {
+        Ok(Entry::Native(entry))
+    } else {
+        Ok(Entry::Script(entry))
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/programs_tests.rs"]
+mod programs_tests;

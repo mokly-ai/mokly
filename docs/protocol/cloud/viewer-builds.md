@@ -60,7 +60,6 @@ commands and exit codes stay in the output and the check:
 | `exit` at install           | Installing dependencies failed.                                       |
 | `exit` at publish           | The catalogue couldn’t be built.                                      |
 | `upload-rejected`           | Mokly couldn’t accept this catalogue.                                 |
-| `unsupported-lockfile`      | Mokly installs with npm, pnpm or Yarn.                                |
 | `unsupported-mokly-version` | Update `@mokly/mokly` to 0.25.0 or later to publish.                  |
 | `uncommitted-changes`       | The build left files that Git doesn’t ignore; add them to .gitignore. |
 | `output-limit`              | The build printed too much output; print less to publish.             |
@@ -90,8 +89,7 @@ draws the owner's action as a placeholder, as the
 [Wait](./folio-chrome.md#compositions) composition defines. A read that failed
 for another reason than `not-found` replaces the card with that read's **This
 workspace couldn’t load** and its Try again, which
-`product/viewer/standalone/workspace-unreadable` draws. `unsupported-lockfile`
-offers Publish from CI as a link to the CI setup guide in place of Try again.
+`product/viewer/standalone/workspace-unreadable` draws.
 `uncommitted-changes` offers Try again.
 
 Cancel shows while `canCancel` is true; the build it answers with replaces the
