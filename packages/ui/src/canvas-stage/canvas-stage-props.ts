@@ -56,7 +56,8 @@ export interface CanvasStageProps<Frame extends CanvasSectionFrame> {
   onKeys?: (() => void) | undefined;
   /**
    * Hears of each click on the empty canvas, around the frames and away
-   * from every control, that no drag made, such as to clear a selection.
+   * from every control, whose press also started there and that no drag
+   * made, such as to clear a selection.
    */
   onEmptyClick?: (() => void) | undefined;
   /**

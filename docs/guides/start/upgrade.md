@@ -308,8 +308,17 @@ Frame wire version 9 lets the viewer choose which shortcuts a frame forwards.
   the typed `key`, the physical `code`, the `shift` and `repeat` flags,
   and `mod` with value `"ctrl"`, `"meta"` or `null`. A frame with a probe
   of wire version 8 or earlier still gives one of the six fixed values in
-  `key`. If your adapter speaks the wire protocol, use `canvas-keys` to set
-  the list in version 9.
+  `key`.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, update it before you deploy the new probe. Send `hello` and every
+  later message of the session in version 9. The frame probe of this release
+  ignores version 8 messages, so it does not answer a version 8 `hello`. To
+  keep the pages of earlier releases, also send the version 8 `hello` with
+  the same nonce. Then run the session in the version of the `ready` that
+  comes back, as `postMessageAdapter` does. Send `canvas-keys` only in a
+  version 9 session, to set the keys that the frame forwards.
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
+  where each host gets the probe.
 
 ## Upgrade to frame wire version 7
 

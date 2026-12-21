@@ -34,6 +34,8 @@ export type SentenceDeclaration =
  * Start from list, or in a refusal's cause, so each drawing declares them.
  * The open model menu draws its groups and its choices as menu rows, which
  * the label comparison does not read, so that drawing names each of them.
+ * The key sheet over the viewer draws only the package's controls, so it is
+ * compared by the labels of the cloud's own keys.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -159,6 +161,10 @@ export const sentences: Partial<
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.
   "app/viewer/menus/history/older": ["Current publication"],
+  // The key sheet over the viewer draws only the package's controls, so the
+  // labels of the cloud's own keys, which the app gives the viewer, are its
+  // subject.
+  "app/viewer/branch/keys": ["Switch branch", "History"],
   // Signed-in apps in the desktop app's window draws only rows, so the mark
   // of the app's own sign-in is its subject, and the open menu of a row has
   // its one choice.

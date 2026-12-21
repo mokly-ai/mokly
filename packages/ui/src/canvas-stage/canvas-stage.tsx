@@ -34,6 +34,7 @@ import { bindCanvasGestures, type CanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
 import type { CanvasStageHandle } from "./canvas-view-command.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
+import { onControl, useCanvasEmptyClick } from "./use-canvas-empty-click.js";
 import { useCanvasHand } from "./use-canvas-hand.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
@@ -84,17 +85,6 @@ export function canvasTagsShown(scale: number): boolean {
   return Math.round(scale * 100) >= Math.round(CANVAS_TAG_ZOOM * 100);
 }
 
-/** Whether a press on a target belongs to a control, not to the canvas. */
-function onControl(target: EventTarget | null): boolean {
-  return (
-    target !== null &&
-    "closest" in target &&
-    (target as Element).closest(
-      "a, button, input, label, select, summary, textarea, [contenteditable]",
-    ) !== null
-  );
-}
-
 /**
  * Whether a press lands on the box of a frame whose page takes no input,
  * which `CanvasFrame` marks while it is `held`.
@@ -104,21 +94,6 @@ function onHeldFrame(target: EventTarget | null): boolean {
     target !== null &&
     "closest" in target &&
     (target as Element).closest("[data-canvas-held]") !== null
-  );
-}
-
-/**
- * Whether a click lands on the empty canvas: on no frame, no control, and
- * not on the hand, whose press selects nothing.
- */
-function onEmptyCanvas(target: EventTarget | null): boolean {
-  return (
-    target !== null &&
-    "closest" in target &&
-    !onControl(target) &&
-    (target as Element).closest(
-      ".mbk-canvas-frame, .mbk-canvas-pill, .mbk-canvas-hand",
-    ) === null
   );
 }
 
@@ -171,20 +146,7 @@ export function CanvasStage<
       viewCommit.current?.({ view, extent, stage, readerRevision });
   }, [extent, readerRevision, stage, view]);
 
-  // A drag swallows the click that its release makes, so a click that
-  // reaches the canvas is a press without movement.
-  const emptyClick = useRef(onEmptyClick);
-  emptyClick.current = onEmptyClick;
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    const click = (event: MouseEvent) => {
-      if (!event.defaultPrevented && onEmptyCanvas(event.target))
-        emptyClick.current?.();
-    };
-    element.addEventListener("click", click);
-    return () => element.removeEventListener("click", click);
-  }, []);
+  useCanvasEmptyClick(canvas, onEmptyClick);
 
   useEffect(() => {
     const element = canvas.current;

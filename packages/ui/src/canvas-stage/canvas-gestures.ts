@@ -153,8 +153,10 @@ export function bindCanvasGestures(
   };
 
   // The one end of a press: at its release, which swallows the click after a
-  // drag, and when the hand that it started on ends. The browser then sends
-  // no click, because the press's target left, so nothing stays to swallow.
+  // drag, and when the hand that it started on ends. Nothing then stays to
+  // swallow: Chromium sends no click, because the press's target left, and
+  // Safari and Firefox send the click to the canvas, which reports no empty
+  // click for a press that started on the hand (`use-canvas-empty-click.ts`).
   // The canvas keeps that press's pointer until the button goes up, so its
   // moves reach no frame's page, and they move nothing.
   const end = (press: Drag, released: boolean) => {

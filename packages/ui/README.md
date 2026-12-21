@@ -500,7 +500,8 @@ moves nothing. Below the layout breakpoint the canvas has no
 zoom pill and no pill room, and a section with `compact` draws no box and no
 head, leaves only its frames' labels' room, and Fit stands it at the stage's
 top. `onEmptyClick` hears of each click on the empty canvas, away from the
-frames and the controls, that no drag made. While the zoom is below
+frames and the controls, whose press also started there and that no drag
+made. A click with no press, such as one that a script sends, also counts. While the zoom is below
 `CANVAS_TAG_ZOOM`, 60%, the canvas hides the fixed-size tags on its frames,
 such as a highlight's labels and the selection's tags, and the marks that they
 name stay. `canvasTagsShown` gives the same rule for a frame's scale. A host's
@@ -1111,8 +1112,11 @@ override the desktop layout rules.
 - [`src/canvas-stage/canvas-stage.tsx`](./src/canvas-stage/canvas-stage.tsx)
   — `CanvasStage` and `CanvasStageHandle`: the dot-grid canvas with its
   section and its zoom pill, the handle with Fit, the zoom steps and the
-  hand, the click on the empty canvas, the zoom rule of the fixed-size tags,
-  and the view that a static depiction gives
+  hand, the zoom rule of the fixed-size tags, and the view that a static
+  depiction gives
+- [`src/canvas-stage/use-canvas-empty-click.ts`](./src/canvas-stage/use-canvas-empty-click.ts)
+  — the click on the empty canvas whose press also started there, which
+  `onEmptyClick` hears, and the test for a press on a control
 - [`src/canvas-stage/use-canvas-hand.ts`](./src/canvas-stage/use-canvas-hand.ts)
   — the hand that a drag pans with over the frames, while the host holds it,
   whose end also ends the press of `canvas-gestures.ts` that started on it

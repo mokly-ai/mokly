@@ -51,10 +51,10 @@ export const viewerPanelOwners = {
   },
   // The key sheet over the viewer. The package draws the sheet, and the
   // application writes only the labels of its own keys, which its host keys
-  // module will hold.
+  // module holds.
   "app/viewer/branch/keys": {
     region: "panel",
-    pending: "viewer/host-keys.ts",
+    files: ["viewer/host-keys.ts"],
   },
   // The bar in the Mac app is this page's whole subject: the cloud's slot
   // content starts after the window buttons. The same sources draw every

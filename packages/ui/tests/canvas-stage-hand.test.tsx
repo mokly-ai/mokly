@@ -95,8 +95,9 @@ test("releasing the hand ends a press on it, moved or not, so a held button pans
   press(layer, "pointerdown", 100, 100);
   press(layer, "pointermove", 140, 130);
   assert.equal(placed(container), "translate(370px, 46px)");
-  // Space goes up before the button: the layer leaves, and the browser
-  // sends no click for the press whose target left.
+  // Space goes up before the button, and the layer leaves. Chromium sends no
+  // click for the press whose target left. Safari and Firefox send it to the
+  // canvas, which the next test covers.
   act(() => handle.current?.releaseHand());
   press(canvas, "pointermove", 160, 150);
   press(canvas, "pointerup", 160, 150);
@@ -121,6 +122,47 @@ test("releasing the hand ends a press on it, moved or not, so a held button pans
   press(canvas, "pointermove", 140, 130);
   press(canvas, "pointerup", 140, 130);
   assert.equal(placed(container), before);
+});
+
+test("the click of a press that the hand ended clears nothing, moved or not, and a later click on the empty canvas clears", (t) => {
+  const handle = createRef<CanvasStageHandle>();
+  let emptyClicks = 0;
+  const { container } = render(
+    <CanvasStage
+      canvasRef={laidOut}
+      onEmptyClick={() => (emptyClicks += 1)}
+      ref={handle}
+      section={SECTION}
+    />,
+  );
+  const canvas = container.firstElementChild!;
+  hoverable(t, canvas).over = true;
+  const click = (target: Element) =>
+    act(() => target.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  // A drag, a press below the drag threshold, and a press that never moves.
+  for (const [x, y] of [
+    [140, 130],
+    [102, 101],
+    [100, 100],
+  ] as const) {
+    act(() => void handle.current?.holdHand());
+    const layer = container.querySelector(".mbk-canvas-hand");
+    assert.ok(layer);
+    press(layer, "pointerdown", 100, 100);
+    press(layer, "pointermove", x, y);
+    // Space goes up before the button. Safari and Firefox then send the
+    // click of the press to the canvas, which keeps its pointer.
+    act(() => handle.current?.releaseHand());
+    press(canvas, "pointerup", x, y);
+    click(canvas);
+    assert.equal(emptyClicks, 0, `a press that ends at ${x}, ${y}`);
+  }
+  press(canvas, "pointerdown", 20, 20);
+  press(canvas, "pointerup", 20, 20);
+  click(canvas);
+  assert.equal(emptyClicks, 1, "a press and a click on the empty canvas");
+  click(screen.getByRole("button", { name: "Zoom in" }));
+  assert.equal(zoomText(), "47%");
 });
 
 test("a canvas without a section takes no hand", (t) => {
