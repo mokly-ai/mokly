@@ -2672,6 +2672,7 @@ dependencies = [
  "mokly-git",
  "mokly-graph",
  "mokly-html",
+ "mokly-install-roots",
  "mokly-model",
  "mokly-platform",
  "mokly-sidecar",
@@ -2780,6 +2781,14 @@ dependencies = [
  "tracing",
  "unicode-general-category",
  "unimock",
+]
+
+[[package]]
+name = "mokly-install-roots"
+version = "0.14.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
