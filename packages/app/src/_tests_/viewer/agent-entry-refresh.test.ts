@@ -177,11 +177,18 @@ test("the hidden tab pauses reads and refreshes when it becomes visible", async 
 
 test("a failed first agent branch read shows the error card until Try again", async (t) => {
   const routerDouble = new URL("../press-doubles.ts", import.meta.url).href;
+  // `@mokly/ui`, which the view sandbox's starting card draws from, exports
+  // only its ES modules.
   const modules = registerHooks({
     resolve(specifier, context, next) {
-      return specifier === "expo-router"
-        ? { url: routerDouble, shortCircuit: true }
-        : next(specifier, context);
+      if (specifier === "expo-router")
+        return { url: routerDouble, shortCircuit: true };
+      if (specifier.startsWith("@mokly/ui/"))
+        return next(specifier, {
+          ...context,
+          conditions: [...context.conditions, "import"],
+        });
+      return next(specifier, context);
     },
   });
   t.after(() => modules.deregister());
@@ -209,6 +216,7 @@ test("a failed first agent branch read shows the error card until Try again", as
       onRetryBuild: nothing,
       onCancelled: nothing,
       onReload: nothing,
+      onOpenBilling: nothing,
     },
   });
   assert.equal(card.status, "unavailable");

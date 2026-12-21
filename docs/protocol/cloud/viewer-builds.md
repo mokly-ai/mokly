@@ -1,9 +1,8 @@
 # Viewer Builds
 
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
-build card in the stage, references that have a build but no ready
-publication, builds in history and the switcher, and the Automatic builds
-setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
+build card, the stage of a reference with no ready publication, builds in
+history, and the Automatic builds setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
 reads are the [build API](./cloud-build-api.md)'s. Builds are shown only to
 readers with member access.
 The [navigation contract](./viewer-build-navigation.md) owns the build route,
@@ -11,9 +10,7 @@ requests, history, switcher, setting and mockup verification.
 
 The application treats a reader as having member access when the project
 reports `canStartAgents`, `canRequestBuilds` or `canAdmin`, or when the
-session's `workspaceIds` names the project's workspace. A reviewer with only
-a direct project grant gets the build cards of a reader without member
-access.
+session's `workspaceIds` names the project's workspace.
 
 ## Build Card
 
@@ -121,7 +118,7 @@ drawing of its own. Each of these refusals keeps the control's own label,
 because the same request would be refused again. A refusal the same request
 could get past, such as Mokly being busy, follows the write-failure fragment's
 label rule, subject to the Cancel exception below. While a build request runs,
-Try again and Publish this branch read Publishing….
+Try again reads Publishing….
 
 A refused or failed Cancel shows its cause above the control through the
 write-failure fragment. The control keeps Cancel, with Cancelling… while it
@@ -130,8 +127,8 @@ fragment's [named Cancel exception](./folio-chrome.md#compositions).
 `app/viewer/branch/build/refused/cancel` draws a Cancel refused while
 Mokly is busy.
 
-Open catalogue opens the publication route, with `view=changes` when the build
-had a comparison base. A terminal transition never navigates on its own at the
+Open catalogue opens the build's reference at the build's head SHA, with
+`view=changes` when the build had a comparison base. A terminal transition never navigates on its own at the
 build address; a reference alias still resolves to the new publication as
 [Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
 
@@ -181,54 +178,57 @@ address, where its card starts with a first read of its own.
 
 ## References Without A Ready Publication
 
-When the standalone entry, a branch alias or a pull request alias has no ready
+When the standalone entry or an alias, at one commit or not, has no ready
 publication, the stage chooses from the reference's own `listBranches` or
 `listPullRequests` row. The standalone reference is the default branch, the
-first branch row; no branch row means no reference and the Set up publishing
-cards remain. The entry uses the row from the lists the route already read,
-even when that completed list has no matching row. It lists again only when
-the route has not read that list. The route reads the pull request list for a
-pull request alias: the entry waits for that read while it runs and lists
-pull requests itself only when it failed. The route reads no branch list, so
-a branch alias lists its branches once.
+first branch row. The entry uses the row from the lists the route already
+read, even when that completed list has no matching row. It lists again only
+when the route has not read that list. The route reads the pull request list
+for a pull request alias: the entry waits for that read while it runs and
+lists pull requests itself only when it failed. The route reads no branch
+list, so a branch alias lists its branches once.
 
 Apply this order:
 
-1. The reference's `newestBuild` is `queued` or `running`: its build card, at
-   the alias address, for every plan, with the slot reading Publishing now.
-   An agent branch's card and pill follow its [live stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill).
-   Once the build publishes, the alias resolves to the new publication.
-2. A closed or merged pull request: its closed card, for every project and
+1. A closed or merged pull request: its closed card, for every project and
    plan.
-3. An open pull request whose row has `fork: true`: its fork card, for every
+2. An open pull request whose row has `fork: true`: its fork card, for every
    project and plan.
-4. `publishingAllowed` is false: the Team card for every reference left by
-   rules 1 to 3, including an open pull request from the project's repository.
-   Use the [workspace-role rule](./viewer-chrome.md#workspace-role): an
-   owner gets **Upgrade**; anyone else reads “Ask an owner to upgrade to
-   Team.” While the role read runs, show no owner-specific copy or action.
-   A read failure other than `not-found` shows the workspace's Try again.
+3. `publishingAllowed` is false: the Team card for every reference left by
+   rules 1 and 2, including an open pull request from the project's
+   repository. Use the [workspace-role rule](./viewer-chrome.md#workspace-role):
+   an owner gets **Upgrade**; anyone else reads “Ask an owner to upgrade to
+   Team.” While the role read runs, show no owner-specific copy or action. A
+   read failure other than `not-found` shows the workspace's Try again.
    `app/viewer/pull-request/plan` and its `reader` variant draw the card
    for a pull request.
-5. Its `newestBuild` is `failed` or `timed-out` and newer than its
+4. A project reader, on a reference that is not an agent branch, in a
+   deployment whose capabilities report `branchSandboxes: true`: the
+   reference's [view sandbox](./view-sandboxes.md), also while a build of the
+   reference is queued, runs or failed, and after a failed publication. At
+   an address of the reference at one commit, the view sandbox pins that
+   commit. A
+   project whose `repositoryConnected` is false shows the view sandbox's
+   repository card, as
+   [Viewer chrome: live stage](./viewer-chrome-live-stage.md#view-sandboxes)
+   says. Decision: live screens for every project reader, not a card that
+   asks for a build (Cal, 2026-12-21).
+5. The reference's `newestBuild` is `queued` or `running`: its build card, at
+   the alias address. An agent branch's card follows its
+   [live stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill). Once
+   the build publishes, the alias resolves to the new publication.
+6. Its `newestBuild` is `failed` or `timed-out` and newer than its
    `newestPublication`: that build's card.
-6. Its `newestPublication` failed: that failed publication's details, read
+7. Its `newestPublication` failed: that failed publication's details, read
    with `getPublication`, at the alias address.
-7. Otherwise the publishing card. For readers whose project reports
-   `canRequestBuilds` it is **No publications yet** with Publish this branch
-   (**No publication yet** with Publish this pull request for a pull request),
-   and Publish from CI, the CI setup guide, as the secondary link. For a
-   reviewer of a project that can build it is **No publications yet** with
-   “Ask a member or administrator to publish this branch.” and Choose another
-   branch (**No publication yet** with “Ask a member or administrator to
-   publish this pull request.” for a pull request). A project that cannot
-   build keeps the existing Set up publishing and reader cards. An open pull
-   request alias in it shows the [waiting card](./viewer.md#address-and-history)
-   only while the plan allows publishing.
+8. Otherwise, and where no reference exists: **Nothing to show yet**, with no
+   line and no action, because the pill opens the switcher.
+   `app/viewer/branch/empty` and `app/viewer/pull-request/empty`
+   draw it in a deployment without branch sandboxes.
 
-The [closed and fork cards](#reference-cards) have the copy that rules 2 and 3
-use. The [request controls](./viewer-build-navigation.md#request-a-build)
-follow this order's publishing card.
+An address at one commit skips rules 5 to 7, because a build card and a
+failed publication name no commit. Rules 1 and 2 use the copy of the
+[closed and fork cards](#reference-cards).
 
 ## Reference Cards
 

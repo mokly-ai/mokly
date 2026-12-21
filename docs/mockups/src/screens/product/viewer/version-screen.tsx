@@ -31,11 +31,7 @@ export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
         <BranchSlot
           viewport={viewport}
           name={publication.branch}
-          meta={{
-            state: "ready",
-            detail: "Ready",
-            sha: publication.sha,
-          }}
+          meta={{ sha: publication.sha }}
           newBranch
         />
       }

@@ -20,7 +20,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Session minutes spent on Free",
   description:
-    "Agent — a Free workspace used its session minutes for the month. The branch's sandbox pauses, so the pill says Paused and the stage shows the branch's newest publication. The notice says when sessions resume, and an owner can upgrade to Team.",
+    "Agent — a Free workspace used its session minutes for the month. The branch's sandbox pauses, so the stage shows the branch's newest publication. The notice says when sessions resume, and an owner can upgrade to Team.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "spent"],
   propSchema: {

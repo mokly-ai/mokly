@@ -200,7 +200,7 @@ export function AgentDiffTooLargeScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** The turn's sandbox is paused: the pill says Paused. */
+/** The turn's sandbox is paused. */
 export function AgentDiffPausedScreen({ viewport }: { viewport: Viewport }) {
   return (
     <FirstTurnDiff

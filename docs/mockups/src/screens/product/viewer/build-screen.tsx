@@ -19,24 +19,9 @@ import { PullRequestPage } from "./pull-request-page";
 import type { SlotMeta } from "./slots";
 import { StandalonePage } from "./standalone-page";
 
-/**
- * What the publication slot says about a build: the state its switcher row
- * would read, with no publication SHA, because a build is not a publication.
- */
+/** What the publication slot says about a build: the short SHA of its head. */
 function buildMeta(build: FixtureBuild): SlotMeta {
-  switch (build.state) {
-    case "queued":
-    case "running":
-      return { state: "publishing", detail: "Publishing now" };
-    case "published":
-      return { state: "ready", detail: "Ready" };
-    case "failed":
-    case "timed-out":
-      return { state: "failed", detail: "Unable to publish" };
-    case "superseded":
-    case "cancelled":
-      return { state: "none", detail: "Not published" };
-  }
+  return { sha: build.checkout.head.slice(0, 7) };
 }
 
 /**
@@ -138,7 +123,7 @@ export function ViewerBuildErrorScreen({ viewport }: { viewport: Viewport }) {
       screen="app/viewer/branch/build/error"
       subject="This build"
       reference="This build"
-      publicationMeta={{ state: "failed", detail: "Build unavailable" }}
+      publicationMeta={{}}
       stage={<BuildUnavailable />}
     />
   );
@@ -160,7 +145,7 @@ export function ViewerBuildUnreadableScreen({
       screen="app/viewer/branch/build/unreadable"
       subject="This build"
       reference="This build"
-      publicationMeta={{ state: "failed", detail: "Build couldn’t load" }}
+      publicationMeta={{}}
       stage={<BuildUnreadable />}
     />
   );

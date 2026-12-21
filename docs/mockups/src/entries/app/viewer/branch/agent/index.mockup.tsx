@@ -26,7 +26,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent",
   description:
-    "Agent — Cal's agent branch calummoore/hero-primary-button-7k2q after a finished turn, on the Agent tab of the right panel: his session's tab beside Alex's, the branch line with 1 commit and Open pull request, his message, Claude's work folded into one line, the reply, the turn's time and a chip for each changed file. The pill and the stage say Live.",
+    "Agent — Cal's agent branch calummoore/hero-primary-button-7k2q after a finished turn, on the Agent tab of the right panel: his session's tab beside Alex's, the branch line with 1 commit and Open pull request, his message, Claude's work folded into one line, the reply, the turn's time and a chip for each changed file.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
   useCasePaths: ["app/flows/agent"],
@@ -56,7 +56,7 @@ export default defineScreen({
       slug: "loading",
       title: "Agent · Starting the sandbox",
       description:
-        "Agent — Create made the branch, and its sandbox starts: the steps in the log, the pill says Starting, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
+        "Agent — Create made the branch, and its sandbox starts: the steps in the log, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
       tags: ["product", "canvas", "viewer", "agent", "loading"],
       useCasePaths: ["app/flows/agent"],
       props: { state: "loading" },

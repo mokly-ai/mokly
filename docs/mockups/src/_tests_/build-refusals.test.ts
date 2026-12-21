@@ -16,7 +16,6 @@ import {
   label,
 } from "./design-site-test-helpers";
 import type { Element } from "./design-site-test-helpers";
-import { publishCards } from "./stage-drawings";
 
 /** The refused drawings of the build card whose control reads this label. */
 function refusedBy(control: string): Drawing[] {
@@ -99,12 +98,6 @@ test("a refused Cancel keeps its label and can still cancel the build", () => {
         },
       ],
     ],
-  );
-  // Mokly being busy is such a refusal: the publishing card's control reads
-  // the way back for it, while Cancel keeps its own label.
-  assert.equal(
-    publishCards.find((card) => card.cause === causes.busy)?.control,
-    "Try again",
   );
   for (const { path, refusal } of refused)
     for (const { where, control } of fragments(path))

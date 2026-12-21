@@ -30,7 +30,7 @@ import { useRenderedAppearance } from "./appearance.js";
  */
 const subject: PublishedSubject = {
   label: publication.branch,
-  meta: { state: "ready", detail: "Ready", sha: publication.sha },
+  meta: { sha: publication.sha },
   kind: "branch",
 };
 

@@ -1,36 +1,12 @@
 /**
- * The cards a pull request alias with nothing published shows when no build
- * card or publishing card applies: the pull request whose check has not run,
- * the pull request that is closed or merged, and the pull request from a
- * fork.
+ * The cards a pull request alias with nothing published shows in place of a
+ * view sandbox: the pull request that is closed or merged, and the pull
+ * request from a fork.
  */
 
 import { Action, StateMessage } from "../page-parts";
 
 import { StageCard } from "./stage-card";
-
-/** A pull request whose check has not published a catalogue yet. */
-export function StageUnpublishedPullRequest() {
-  return (
-    <StageCard>
-      <StateMessage
-        title="No publication yet"
-        icon="pullRequest"
-        action={
-          <Action
-            instance="stage-choose-publication"
-            label="Choose another branch"
-            to="app/viewer/menus/switcher"
-            tone="primary"
-            size="md"
-          />
-        }
-      >
-        Publishing starts when this pull request’s check runs.
-      </StateMessage>
-    </StageCard>
-  );
-}
 
 /**
  * A pull request that is closed or merged, with nothing published. A closed

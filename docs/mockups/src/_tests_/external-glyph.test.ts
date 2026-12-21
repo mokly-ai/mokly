@@ -27,11 +27,7 @@ const outbound = {
     "app/account/sign-up/desktop/waiting",
   ],
   "Open Mokly": ["app/account/oauth-authorize/desktop/done"],
-  "Set up publishing": [
-    "app/viewer/menus/share/empty",
-    "app/viewer/branch/empty",
-    "app/viewer/menus/switcher/no-branches",
-  ],
+  "Set up publishing": ["app/viewer/menus/switcher/no-branches"],
 };
 
 /** Every view a page is drawn in, with the glyph each one must carry. */

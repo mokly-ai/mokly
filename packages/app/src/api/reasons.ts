@@ -54,6 +54,7 @@ const values = [
   "agent-runner-unavailable",
   "builds-unavailable",
   "build-ineligible",
+  "view-sandbox-ineligible",
   "build-already-active",
   "build-already-published",
   "subscription-active",

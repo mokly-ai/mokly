@@ -31,8 +31,8 @@ test("a build address that resolved no build names This build in its slot", () =
         elements(bar, (node) => label(node) === "This build").length > 0,
         where + " names This build",
       );
-      // Each composition's pill is one control named by This build and the
-      // state's phrase, also where the compact pill shows the name alone.
+      // Each composition's pill is one control named by This build, with no
+      // state and no commit, because no build resolved.
       const pills = byClass(bar, "fo-canvas-pill");
       assert.equal(pills.length, viewport === "desktop" ? 2 : 1, where);
       for (const pill of pills)
@@ -40,7 +40,7 @@ test("a build address that resolved no build names This build in its slot", () =
           elements(pill, (node) =>
             (attribute(node, "data-testid") ?? "").startsWith("firna-button-"),
           ).map((node) => attribute(node, "aria-label")),
-          ["This build, " + state.detail],
+          ["This build"],
           where,
         );
       const canvas = byClass(page, "fo-stage-canvas")[0];

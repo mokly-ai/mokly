@@ -20,7 +20,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Session minutes spent on Team",
   description:
-    "Agent — a Team workspace used its session minutes and has no overage room left, so it gets no new sandbox time until its billing period renews. The branch's sandbox pauses, so the pill says Paused and the stage shows the branch's newest publication. The notice says when sessions resume, and Cal, an owner, gets Open billing, which opens Billing at the pool.",
+    "Agent — a Team workspace used its session minutes and has no overage room left, so it gets no new sandbox time until its billing period renews. The branch's sandbox pauses, so the stage shows the branch's newest publication. The notice says when sessions resume, and Cal, an owner, gets Open billing, which opens Billing at the pool.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "spent"],
   propSchema: {

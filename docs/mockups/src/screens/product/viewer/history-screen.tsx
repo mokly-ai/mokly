@@ -16,7 +16,11 @@ import { ViewerPanelScreen } from "./screen";
 
 const title = "Publication history";
 
-/** Where a row leads: a build opens its own details, never a catalogue. */
+/**
+ * Where a row leads: a build opens its own details, and a publication opens
+ * the branch at its commit, never the publication. A ready one shows itself
+ * there, and a failed one leaves the commit to its view sandbox.
+ */
 function destination(entry: HistoryEntry) {
   if (entry.kind === "publication" && entry.current) return {};
   if (entry.kind === "build")
@@ -27,7 +31,7 @@ function destination(entry: HistoryEntry) {
           : "app/viewer/branch/build",
     };
   return entry.state === "failed"
-    ? { to: "app/viewer/branch/failed" }
+    ? { to: "app/viewer/branch/live/commit" }
     : { to: "app/viewer/branch" };
 }
 

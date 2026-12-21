@@ -14,9 +14,11 @@ There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
-Canonical viewer addresses are `/:workspace/:project/publications/:publicationId`.
-Branch and pull-request routes, share links and project rows use the current
-slugs returned by the API. UUID permalinks and retired slugs replace the
+Viewer addresses name a branch, a pull request, or one of them at one commit,
+as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
+defines; the app never links to a publication. Branch and pull-request
+routes, share links and project rows use the current slugs returned by the
+API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.
 Comments and approvals are deferred; their drafts remain in
 [Comments](./screen-comments.md) and [Approvals](./approvals.md).
@@ -94,12 +96,10 @@ persisted failure classification, in the reviewer's terms. The developer's half
 — paths, versions, validation names — stays in the check run and the CLI, per
 [Product copy](./product-copy.md).
 
-A pull request's waiting card is
-**No publication yet** with “Publishing starts when this pull request’s check
-runs.” and Choose another branch. The
+A pull request with no ready publication shows a project reader its
+[view sandbox](./view-sandboxes.md), as the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-selects it only while the plan allows publishing and the project cannot
-build. When publishing is refused, that same order selects the Team card,
+says. When publishing is refused, that same order selects the Team card,
 including for an open pull request from the project's repository, under its
 workspace-role rule.
 [Viewer builds](./viewer-builds.md#reference-cards) owns the closed and fork

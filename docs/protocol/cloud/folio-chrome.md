@@ -174,8 +174,8 @@ below it.
 
 **Control with guide** (`.fo-control-guide`). One shared fragment holds a
 write control and its optional secondary guide in a wrapping row with a
-12px gap; without a guide the fragment is the control alone. Both the
-publishing card and build card use it. A refusal places the complete fragment
+12px gap; without a guide the fragment is the control alone. The build card
+uses it. A refusal places the complete fragment
 in the write-failure fragment's control slot, below the cause and above
 Details; at rest it stands alone. Inside a State card the row, and a refusal
 around it, are centered like the card. The guide stays beside the control or

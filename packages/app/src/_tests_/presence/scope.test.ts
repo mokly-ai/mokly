@@ -120,7 +120,7 @@ async function load() {
         ? { kind: "publication", publication }
         : { kind: "live" },
     };
-    const address = useViewerAddressState(entry, publication);
+    const address = useViewerAddressState(entry, publication, "/acme/web");
     const input = {
       session: signedIn,
       project: agentProject,

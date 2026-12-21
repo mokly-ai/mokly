@@ -17,25 +17,26 @@ export const publicationTones = {
 >;
 
 /**
- * One reference the viewer can select, with the publication it resolves to.
+ * One reference the viewer can select, as a switcher row shows it.
  *
  * `listBranches` and `listPullRequests` carry a name, the newest ready
- * publication, the newest publication attempt, the newest build and an update
- * time. A row's state, detail and SHA are the newer of that attempt and that
- * build, so an active build reads Publishing even over a ready publication;
- * `ready` says whether a ready publication exists, because opening the row
- * still resolves to it.
+ * publication, the newest publication attempt and the newest build. A row
+ * names no state: its detail line holds the short SHA of the newer of that
+ * attempt and that build, after a pull request's author. A reference with
+ * neither has no SHA to show. `ready` says whether a ready publication
+ * exists, which opening the row resolves to; otherwise a member's stage starts
+ * the reference's view sandbox.
  */
 export interface PublicationRef {
   id: string;
   name: string;
-  state: PublicationState;
-  detail: string;
   sha?: string;
+  /** A pull request's author, who leads the detail line. */
+  author?: string;
   ready: boolean;
   /**
-   * The build the row takes its state and SHA from, when that build is newer
-   * than the reference's newest publication.
+   * The build the row takes its SHA from, when that build is newer than the
+   * reference's newest publication.
    */
   build?: BuildName;
 }
@@ -96,30 +97,21 @@ export const forkPullRequest = {
 const defaultBranch = "main";
 
 /**
- * Every branch, with every state among them, in no particular order. A
- * drawing reads them in the API's order, as `listBranches` gives it. The branch Cal is
- * reading has a build running on a newer push, so its row reads Publishing
- * while opening it still resolves to its ready publication. Alex's Bun branch
- * has nothing ready and reads Publishing too, because its build installs now.
- * One branch with nothing ready reads Unable to publish, because its newest
- * attempt is a failed publication. Alex's onboarding branch reads it too,
- * because its newest publication failed, but opening it still resolves to its
- * earlier ready publication.
+ * Every branch, in no particular order. A drawing reads them in the API's
+ * order, as `listBranches` gives it. The branch Cal is reading has a build
+ * running on a newer push, so its row shows that build's head while opening it
+ * still resolves to its ready publication. Alex's Bun branch has nothing ready
+ * and its build installs now. One branch with nothing ready has a failed
+ * publication as its newest attempt. Alex's onboarding branch's newest
+ * publication failed, but opening it still resolves to its earlier ready
+ * publication. Alex's token rotation branch has no publication and no build,
+ * so its row has no SHA.
  */
 export const branches = [
-  {
-    id: "main",
-    name: defaultBranch,
-    state: "ready",
-    detail: "Published 15 Sep",
-    sha: "3e81b6c",
-    ready: true,
-  },
+  { id: "main", name: defaultBranch, sha: "3e81b6c", ready: true },
   {
     id: "sydney",
     name: publication.branch,
-    state: "publishing",
-    detail: "Publishing now",
     sha: "5d2e9a1",
     ready: true,
     build: "running",
@@ -127,24 +119,18 @@ export const branches = [
   {
     id: "firna",
     name: "calummoore/firna-controls",
-    state: "ready",
-    detail: "Published 14 Sep",
     sha: "a41c8b2",
     ready: true,
   },
   {
     id: "protocol",
     name: "calummoore/protocol-docs",
-    state: "failed",
-    detail: "Unable to publish",
     sha: "6b90f14",
     ready: false,
   },
   {
     id: "bun",
     name: "alex/bun-migration",
-    state: "publishing",
-    detail: "Publishing now",
     sha: "4c19e7b",
     ready: false,
     build: "bun",
@@ -152,18 +138,10 @@ export const branches = [
   {
     id: "onboarding",
     name: "alex/onboarding-copy",
-    state: "failed",
-    detail: "Unable to publish",
     sha: "8d5f2c9",
     ready: true,
   },
-  {
-    id: "rotation",
-    name: "alex/token-rotation",
-    state: "none",
-    detail: "No publication yet",
-    ready: false,
-  },
+  { id: "rotation", name: "alex/token-rotation", ready: false },
 ] as const satisfies readonly PublicationRef[];
 
 /**
@@ -186,16 +164,14 @@ export const pullRequests = [
   {
     id: "pull-1",
     name: pullRequest.number + " " + pullRequest.title,
-    state: "ready",
-    detail: pullRequest.author + " · Published 15 Sep",
+    author: pullRequest.author,
     sha: pullRequest.sha,
     ready: true,
   },
   {
     id: "pull-2",
     name: buildingPullRequest.number + " " + buildingPullRequest.title,
-    state: "publishing",
-    detail: buildingPullRequest.author + " · Publishing now",
+    author: buildingPullRequest.author,
     sha: "b7d3e10",
     ready: false,
     build: "pullRequest",

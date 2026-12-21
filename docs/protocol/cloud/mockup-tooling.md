@@ -199,7 +199,7 @@ filename suffixes do not determine them.
 | `app/viewer/branch/build/failed`     | `plan`           |
 | `app/viewer/branch/build/failed`     | `version`        |
 | `app/viewer/branch/build/superseded` | `cancelled`      |
-| `app/viewer/branch/publish`          | `publishing`     |
+| `app/viewer/branch/live`             | `starting`       |
 
 Component saved variants use the same parent-path and slug rule. Policy tests
 check each variant's parent, kind and complete path.

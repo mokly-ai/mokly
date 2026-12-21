@@ -101,9 +101,8 @@ test("a build address names This build until its build is read", () => {
   const entry = { kind: "build" as const, buildId: "b1", route: true };
   const loading = chromeSubject({ entry, build: { status: "loading" } });
   assert.equal(loading.label, "This build");
-  // No state is known while the build is read, so the pill draws the mark's
-  // placeholder beside Loading rather than the mark of a state.
-  assert.deepEqual(loading.status, { detail: "Loading" });
+  // No commit is known while the build is read, so the pill names none.
+  assert.deepEqual(loading.status, {});
   const error = new ApiError({
     code: "not-found",
     reason: "not-found",
@@ -113,21 +112,15 @@ test("a build address names This build until its build is read", () => {
   });
   const missing = chromeSubject({ entry, build: { status: "missing", error } });
   assert.equal(missing.label, "This build");
-  assert.deepEqual(missing.status, {
-    state: "failed",
-    detail: "Build unavailable",
-  });
+  assert.deepEqual(missing.status, {});
   const unreadable = chromeSubject({
     entry,
     build: { status: "error", error },
   });
-  assert.deepEqual(unreadable.status, {
-    state: "failed",
-    detail: "Build couldn’t load",
-  });
+  assert.deepEqual(unreadable.status, {});
 });
 
-test("a read build names its own pull request, author and state", () => {
+test("a read build names its own pull request and the short SHA of its head", () => {
   const subject = chromeSubject({
     entry: { kind: "build", buildId: "b1", route: true },
     build: {
@@ -140,10 +133,7 @@ test("a read build names its own pull request, author and state", () => {
   assert.equal(subject.author, "octocat");
   assert.equal(subject.pullRequestUrl, buildPullRequest.url);
   assert.deepEqual(subject.ref, { kind: "pull-request", number: 14 });
-  assert.deepEqual(subject.status, {
-    state: "publishing",
-    detail: "Publishing now",
-  });
+  assert.deepEqual(subject.status, { sha: "5d2e9a1" });
 });
 
 test("a reference showing its build keeps the reference's own name", () => {
@@ -162,7 +152,11 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
   // the build it found is read.
   for (const entry of [
     { kind: "loading" as const },
-    { kind: "redirect" as const, publicationId: "p1" },
+    {
+      kind: "redirect" as const,
+      ref: { kind: "branch", name: "main" } as const,
+      commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+    },
   ])
     assert.equal(chromeSubject({ entry }).label, undefined, entry.kind);
   assert.equal(
@@ -182,7 +176,11 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
   );
   assert.equal(
     chromeSubject({
-      entry: { kind: "redirect", publicationId: "p1" },
+      entry: {
+        kind: "redirect",
+        ref: { kind: "pull-request", number: 4 },
+        commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+      },
       publicationRef: { kind: "pull-request", number: 4 },
     }).label,
     "#4",
