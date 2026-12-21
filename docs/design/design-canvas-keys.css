@@ -4,9 +4,16 @@
    with room around it. Below the shell's breakpoint the sheet is a bottom
    sheet at the expanded height of the panel sheets. */
 .cv-zoom-place {
-  align-items: center;
   display: flex;
-  gap: 8px;
+}
+
+/* The button stands outside the pill's box, so the pill alone takes the
+   centre between the panels. */
+.cv-zoom-place > .cv-keys-button-place {
+  left: calc(100% + 8px);
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .cv-root:has(> .cv-keys-layer) {

@@ -69,7 +69,7 @@ how the bar moves a desktop window without a title bar.
 The shell draws the `canvas` palette of `@mokly/ui` in Light and Dark. The
 interface appearance chooses the scheme of the chrome. Each frame on the canvas
 keeps its own scheme, as the
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) say. The
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme) say. The
 palette module is the one source of the shell's theme stylesheet. The
 [viewer palette](./mokly-viewer-palette.md) holds the roles, their values in
 both schemes and their recorded contrast. Decision: one Canvas look serves

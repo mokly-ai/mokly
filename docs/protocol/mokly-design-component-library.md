@@ -17,7 +17,7 @@ Samples are light-only except the appearance selector and the top bar that
 composes it, whose own subject is the catalogue's appearance: those render in
 both schemes like the Canvas screens, and the outer viewer shows both
 renders under the [preview scheme
-rules](./mokly-shell-device-chrome.md#color-scheme). A dual-scheme sample
+rules](./mokly-shell-preview-scheme.md#color-scheme). A dual-scheme sample
 derives the props whose own subject is the scheme from its render context
 rather than pinning them in its fixture, so the top bar's samples name the
 scheme they rendered for; a fixture sets such a prop only to depict a different

@@ -61,13 +61,14 @@ test("a screen shows its Mobile · Light frame alone, named with its slug, and t
   );
 });
 
-test("the dock holds Catalogue, Browse and Fit as 44px targets, and Fit refits a panned frame", async ({
+test("the dock holds Catalogue, Browse, Fit and, under a fine pointer, Keyboard shortcuts as 44px targets, and Fit refits a panned frame", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
   const controls = dock(page).getByRole("button");
-  await expect(controls).toHaveText(["Catalogue", "Browse", ""]);
-  await expect(dock(page).getByRole("button", { name: "Fit" })).toBeVisible();
+  await expect(controls).toHaveText(["Catalogue", "Browse", "", ""]);
+  await expect(controls.nth(2)).toHaveAccessibleName("Fit");
+  await expect(controls.nth(3)).toHaveAccessibleName("Keyboard shortcuts");
   for (const control of await controls.all())
     expect((await box(control)).height).toBe(44);
   const frame = page.locator(canvasFrame("mobile"));

@@ -141,7 +141,7 @@ and each folder holds at most five screens.
 
 - Every Canvas screen and variant renders in both schemes and in both
   viewports. The outer viewer shows the two renders of an entry under the
-  [preview scheme rules](./mokly-shell-device-chrome.md#color-scheme). In both
+  [preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme). In both
   renders, each frame on the canvas shows its own scheme's view. A Markdown
   document's reading frame, such as the one of `app/viewer/stage/document`,
   follows the rendered appearance. A page's reading frame keeps the page's own

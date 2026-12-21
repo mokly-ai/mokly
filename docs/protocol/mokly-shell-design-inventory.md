@@ -22,7 +22,7 @@ destination without a standalone screen stays in its feature contract.
 Every Canvas screen renders in both schemes, under the Canvas
 [family rules](./mokly-shell-canvas-inventory.md#family-rules). The outer
 viewer shows both renders of an entry under the
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme).
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme).
 
 Every artboard that draws a top bar draws exactly one scheme control in it,
 the depicted Appearance selector, because the standalone shell always offers

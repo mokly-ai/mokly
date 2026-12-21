@@ -93,9 +93,16 @@
   );
   z-index: 7;
   display: flex;
-  align-items: center;
-  gap: 8px;
   transform: translateX(-50%);
+}
+
+/* The Keyboard shortcuts button stands outside the pill's box, so the pill
+   alone takes the stage's centre. */
+.mbk-canvas-pill > .mbk-keys-button {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
 }
 
 /* The compact layout has no zoom pill: a pinch zooms the canvas, and the
