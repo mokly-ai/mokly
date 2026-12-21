@@ -25,9 +25,8 @@ Markdown document. A system change under Auto does the same. The frames on the
 canvas keep their own schemes.
 
 Only the reader's choice and, under Auto, the system set the interface
-appearance. No address, navigation, Back, Forward or Changes landing changes
-it. A `scheme` of `light` or `dark` in an address, and the first changed view
-that a Changes landing opens, set the preview scheme alone; a destination
+appearance. No address, navigation, Back or Forward changes it. A `scheme` of
+`light` or `dark` in an address sets the preview scheme alone; a destination
 without one keeps the current preview scheme, until a choice or a system
 change sets it to the effective appearance. Decision: a destination without a
 scheme keeps the current preview scheme, as another entry keeps the canvas

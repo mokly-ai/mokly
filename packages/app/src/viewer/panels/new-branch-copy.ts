@@ -13,7 +13,7 @@ export const newBranchCopy = {
   title: "New branch",
   /** The branch control's name, which says what it picks. */
   control: (branch: string) => `Start from ${branch}`,
-  /** Before the proposed name of the new branch. */
+  /** The new branch, after the branch control. */
   to: "new branch",
   create: "Create",
   creating: "Creating…",

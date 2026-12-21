@@ -10,7 +10,7 @@ affected unless they also have independent changes.
 
 The components live in the repository's
 [design mockups](./repository-layout.md#mockup-catalogues), and their pages are
-the `app/viewer/library` entries. The package's browser shell stays in the
+the `viewer` entries. The package's browser shell stays in the
 package source, and consumer fixtures stay out of package runtime code. An
 inventory component that the [shared UI package](./mokly-ui-package.md)
 provides renders that package component through its `defineComponent`

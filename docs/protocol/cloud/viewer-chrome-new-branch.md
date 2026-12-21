@@ -35,21 +35,19 @@ beside the branch selector and the New branch dialog that it opens.
 - Decision: a + beside the branch selector, rather than an Agent control in
   the bar, because each agent branch starts from a branch. The Agent tab
   holds the sessions of the shown branch.
-- The dialog's top row holds the branch control, then "→ new branch {name}"
-  with the proposed name of the new branch, then the project's name at the
-  row's end. The app reads the proposed name when the dialog opens, as
+- The dialog's top row holds the branch control, then "→ new branch", then
+  the project's name at the row's end. The row names no branch name, because
+  the start makes the name from the first message, as
   [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
-- While the dialog reads the proposed name and the start branches, the
-  branch control draws its placeholder form and the name a bar. The field and
-  the foot stay ready. A failed read of the name shows "new branch" alone.
+- While the dialog reads the start branches, the branch control draws its
+  placeholder form. The field and the foot stay ready.
 - The dialog's field takes the first message. It says "Message Claude", as
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which
   sends the message.
 - Enter in the field presses Create, and Shift+Enter starts a new line, as
   in the Agent tab's composer.
-- Create is disabled while the name's read runs and while no start branch is
-  known. It is also disabled while the field is blank, that is, empty or only
+- Create is disabled while no start branch is known. It is also disabled while the field is blank, that is, empty or only
   white space, as the [route's rule](./agent-sessions-routes.md) says.
   Create's Try again follows the same rule, because it sends the field's
   message.

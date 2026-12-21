@@ -3,7 +3,6 @@ import test from "node:test";
 
 import { folderTitleLookup } from "../src/registry/folder_titles.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
-import { changesActivation } from "../src/shell/changes_activation.js";
 import type { ShellContext } from "../src/shell/context.js";
 import {
   catalogueNavSections,
@@ -17,7 +16,6 @@ import {
   type NavSectionNode,
 } from "../src/shell/nav_tree.js";
 import { shellContext } from "../src/shell/projection.js";
-import type { ShellRoute } from "../src/shell/routes.js";
 import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
 import { shellModelFixture } from "./catalogue_reader_fixture.js";
@@ -138,7 +136,7 @@ test("search matches a folder's resolved title and shows every row below it", ()
   );
 });
 
-test("search matches a removed variant as its row does, and Changes activation still opens the parent", () => {
+test("search matches a removed variant as its row does", () => {
   const parent = { path: "start/welcome", title: "Welcome" };
   const removed = "start/welcome/old";
   const model = publishedModel({
@@ -172,11 +170,6 @@ test("search matches a removed variant as its row does, and Changes activation s
   const catalogue = createCatalogue(model);
   const row = rows(catalogueNavSections(catalogue)).get(removed);
   assert.equal(row?.removedVariant, true);
-  const entry = catalogue.byPath.get(parent.path);
-  assert.ok(entry);
-  const route: ShellRoute = {
-    view: { kind: "target", target: { kind: "entry", entry } },
-  };
   for (const [search, opens] of [
     ["removed", false],
     ["old", true],
@@ -186,12 +179,6 @@ test("search matches a removed variant as its row does, and Changes activation s
     const changed = shellContext(model, selection);
     assert.deepEqual(changed.changedEntries, [removed]);
     assert.equal(navLeafVisible(row!, selection, changed), opens, search);
-    const activated = changesActivation(catalogue, changed, selection, route);
-    assert.equal(
-      activated.view.kind === "target" && activated.view.target.entry.path,
-      parent.path,
-      search,
-    );
   }
 });
 
