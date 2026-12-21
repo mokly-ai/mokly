@@ -51,6 +51,10 @@ impl Operation {
                 | Self::HideAgentSessionTab
                 | Self::ShowAgentSessionTab
                 | Self::ListStartBranches
+                | Self::StartViewSandbox
+                | Self::GetViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 
@@ -81,7 +85,11 @@ impl Operation {
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
             | Self::CreateAgentBranchSession
-            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
+            | Self::SendAgentSessionMessage
+            | Self::StartViewSandbox
+            | Self::GetViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }

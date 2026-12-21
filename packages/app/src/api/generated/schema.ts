@@ -1172,6 +1172,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/view-sandboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start, resume or return the view sandbox of a branch or an open pull request from the project's repository. */
+        post: operations["startViewSandbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a view sandbox of the project. */
+        get: operations["getViewSandbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that a reader shows the view sandbox, while its sandbox starts or runs. The report never starts or resumes a sandbox. */
+        post: operations["reportViewSandboxReader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue one-use access to the live screens of a view sandbox. */
+        post: operations["issueViewSandboxScreenGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live/projects/{projectId}": {
         parameters: {
             query?: never;
@@ -2254,7 +2322,7 @@ export interface components {
             /** Format: int32 */
             exitCode: number | null;
         };
-        /** @description Safe eligibility refusal context. */
+        /** @description Safe eligibility refusal context of a cloud build or a view sandbox. */
         BuildIneligible: {
             /** @description Condition the caller can address through CI or another reference. */
             cause: components["schemas"]["IneligibleCause"];
@@ -2636,7 +2704,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "build-ineligible";
+                reason: "build-ineligible" | "view-sandbox-ineligible";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -2693,7 +2761,7 @@ export interface components {
             kind: "build";
         };
         /**
-         * @description Pull request condition that prevents a cloud build.
+         * @description Pull request condition that prevents a cloud build or a view sandbox.
          * @enum {string}
          */
         IneligibleCause: "closed-pull-request" | "fork-pull-request";
@@ -3609,6 +3677,10 @@ export interface components {
              */
             committedAt: string | null;
         };
+        /** @description The body of the view sandbox start. */
+        StartViewSandbox: {
+            reference: components["schemas"]["ViewSandboxReference"];
+        };
         Subscription: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
@@ -3763,6 +3835,36 @@ export interface components {
              * @description Version the client must read before submitting a new mutation.
              */
             currentVersion: number;
+        };
+        /** @description The live sandbox that shows a reference with no ready publication to the project's members. */
+        ViewSandbox: {
+            /**
+             * Format: uuid
+             * @description The view sandbox ID, the same while its sandbox pauses, resumes or starts again.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The head that the sandbox checked out, or null before its first checkout. */
+            headSha: string | null;
+            /** @description The state of the view sandbox's sandbox, its setup step and its link. */
+            sandbox: components["schemas"]["AgentBranchSandbox"];
+        };
+        /** @description The branch or pull request that a view sandbox shows. */
+        ViewSandboxReference: {
+            /** @description Nonempty branch name with no control characters and at most 255 UTF-8 bytes. */
+            name: string;
+            /** @enum {string} */
+            kind: "branch";
+        } | {
+            /** Format: int64 */
+            number: number;
+            /** @enum {string} */
+            kind: "pull-request";
         };
         /**
          * @description Whether anonymous reads are permitted.
@@ -6578,6 +6680,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_StartBranch"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    startViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartViewSandbox"];
+            };
+        };
+        responses: {
+            /** @description The view sandbox, as it starts or runs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getViewSandbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description View sandbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewSandbox"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    reportViewSandboxReader: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report recorded, or the view sandbox's sandbox is paused or lost. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    issueViewSandboxScreenGrant: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path: {
+                projectId: string;
+                viewSandboxId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-use screen grant. The response uses no-store. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenGrant"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

@@ -84,7 +84,10 @@ export type BuildState = Schemas["BuildState"];
 export type BuildStep = Schemas["BuildStep"];
 /** Why a failed or timed-out build ended. */
 export type BuildFailure = Schemas["BuildFailure"];
-/** Why a requested pull request cannot build, as `build-ineligible` names it. */
+/**
+ * Why a pull request cannot build or get a view sandbox, as
+ * `build-ineligible` and `view-sandbox-ineligible` name it.
+ */
 export type IneligibleCause = Schemas["IneligibleCause"];
 /** A reference's newest build in any state, as its own row carries it. */
 export type BuildSummary = Schemas["BuildSummary"];

@@ -127,12 +127,16 @@ impl Operation {
             | Self::ListAgentSessionEvents
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
+            | Self::GetViewSandbox
             | Self::ListAccountAgentLogins
             | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
             Self::CreateAgentBranch
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
             | Self::IssueScreenGrant
+            | Self::StartViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant
             | Self::CreateAgentBranchSession
             | Self::ShowAgentSessionTab
             | Self::HideAgentSessionTab
