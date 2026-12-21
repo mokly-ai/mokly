@@ -56,6 +56,7 @@ function ScreenChoice({
         }
         failure="Screens couldn’t load"
         onRetry={onRetry}
+        retryTone="secondary"
       >
         {(all) => {
           // A link pins the screen and the way it is drawn together, so the

@@ -166,7 +166,7 @@ function SharePage({
                 instance="share-retry"
                 label="Try again"
                 to="product/viewer/share"
-                tone="primary"
+                tone="secondary"
                 size="md"
                 icon="retry"
               />
