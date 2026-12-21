@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
+import type { FrameAdapter, FrameOpening } from "@mokly/frame";
+
 import { resolvedFrameSource } from "./stage_sources.js";
 
 /** The document one frame element shows, and how often it was replaced. */
@@ -43,6 +45,34 @@ export function useFrameGeneration(
   const state = useRef<FrameGeneration>({ source, documentKey, generation: 0 });
   state.current = nextFrameGeneration(state.current, source, documentKey);
   return state.current.generation;
+}
+
+/**
+ * The attributes with which `adapter` opens the frame's element, so that the
+ * element's first navigation is the navigation of its mount. They stay as
+ * they are for the life of the element, because a new `src` would navigate it.
+ */
+export function useFrameOpening(
+  adapter: FrameAdapter | undefined,
+  source: string | undefined,
+  baseUrl: string | URL | undefined,
+  generation: number,
+): FrameOpening | undefined {
+  const element = useRef<{
+    generation: number;
+    opening: FrameOpening | undefined;
+  }>(undefined);
+  // A frame without a source has no element.
+  if (!source) element.current = undefined;
+  else if (element.current?.generation !== generation)
+    element.current = {
+      generation,
+      opening: adapter?.opening?.(
+        new URL(source, baseUrl ?? document.baseURI),
+        window.location.origin,
+      ),
+    };
+  return element.current?.opening;
 }
 
 /** Keep the initial source stable; adapters own navigation once mounted. */

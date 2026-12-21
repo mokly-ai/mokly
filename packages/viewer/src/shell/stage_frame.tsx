@@ -25,7 +25,11 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameIdentity,
 } from "./frame_registry.js";
-import { useFrameGeneration, useFrameSource } from "./frame_source_hook.js";
+import {
+  useFrameGeneration,
+  useFrameOpening,
+  useFrameSource,
+} from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import {
   frameSource,
@@ -98,6 +102,13 @@ export function useViewFrame(input: ViewFrameInput) {
   );
   const documentKey = stageDocumentKey(view, preview);
   const generation = useFrameGeneration(source, documentKey);
+  const mounts = store.interactive && registry;
+  const opening = useFrameOpening(
+    mounts ? (temporary ? previewAdapter : registry.adapter) : undefined,
+    source,
+    registry?.baseUrl,
+    generation,
+  );
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
@@ -122,7 +133,13 @@ export function useViewFrame(input: ViewFrameInput) {
   // so it claims the stage's recovery and takes focus once its page takes
   // input.
   useRetryContent(mounted.frameRef, mounted.held);
-  return { ...mounted, generation, initialSource, source };
+  return {
+    ...mounted,
+    generation,
+    initialSource: opening?.src ?? initialSource,
+    sandbox: opening?.sandbox,
+    source,
+  };
 }
 
 /**
