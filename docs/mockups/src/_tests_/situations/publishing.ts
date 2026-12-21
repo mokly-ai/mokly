@@ -2,7 +2,8 @@ import type { ProductSituation } from "../product-situation";
 
 export const publishingSituations = [
   // The view sandbox of a reference with nothing ready: its live screens,
-  // its start, and each refusal or failure of its start.
+  // its start, and each refusal or failure of its start, with a reader
+  // without member access and a commit address as screens beside it.
   {
     path: "product/viewer/standalone/live",
     family: "viewer",
@@ -40,6 +41,24 @@ export const publishingSituations = [
     screen: "standalone",
     name: "failed",
     parent: "product/viewer/standalone/live",
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/live/reader",
+    family: "viewer",
+    screen: "standalone",
+    name: "reader",
+    parent: "product/viewer/standalone/live",
+    sibling: true,
+    states: ["default"],
+  },
+  {
+    path: "product/viewer/standalone/live/commit",
+    family: "viewer",
+    screen: "standalone",
+    name: "commit",
+    parent: "product/viewer/standalone/live",
+    sibling: true,
     states: ["default"],
   },
   {

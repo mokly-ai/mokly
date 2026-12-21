@@ -109,6 +109,14 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/agent/copy.ts"],
   },
+  "product/viewer/standalone/live/reader": {
+    region: "stage",
+    files: ["viewer/agent/copy.ts"],
+  },
+  "product/viewer/standalone/live/commit": {
+    region: "stage",
+    files: ["viewer/agent/copy.ts"],
+  },
   "product/viewer/standalone/live/starting": {
     region: "stage",
     files: ["viewer/view-sandbox-copy.ts"],

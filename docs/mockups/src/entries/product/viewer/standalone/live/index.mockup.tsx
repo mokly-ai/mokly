@@ -6,7 +6,7 @@ import {
   ViewSandboxMinutesScreen,
   ViewSandboxRepositoryScreen,
   ViewSandboxStartingScreen,
-} from "../../../../screens/product/viewer/view-sandbox-screens";
+} from "../../../../../screens/product/viewer/view-sandbox-screens";
 
 /** The named screen component that each state draws. */
 const screens = {

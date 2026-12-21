@@ -44,7 +44,7 @@ export default defineScreen({
       slug: "empty",
       title: "Pull request · Empty",
       description:
-        "Pull request — nothing is published yet, and Sam, a reviewer with no member access, reads one line in the stage.",
+        "Pull request — nothing is published yet in a deployment that runs no branch sandboxes: one line in the stage, with no action.",
       tags: ["product", "canvas", "viewer", "empty"],
       props: { state: "empty" },
     },

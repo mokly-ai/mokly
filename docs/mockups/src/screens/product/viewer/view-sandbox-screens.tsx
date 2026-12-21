@@ -2,9 +2,14 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import { referenceHistory } from "../../../fixtures/build-history";
+import { members } from "../../../fixtures/product";
 import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
+import { namedReader } from "./account-trigger";
+import type { AccountLabel } from "./account-trigger";
 import { LiveTag } from "./agent-stage";
+import type { AgentAccess } from "./published-viewer";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
 import {
@@ -40,12 +45,19 @@ function BranchPage({
   checkedOut,
   stage,
   tag,
+  sha = viewBranch.sha,
+  account,
+  access,
 }: {
   viewport: Viewport;
   screen: string;
   checkedOut: boolean;
   stage?: ReactNode;
   tag?: ReactNode;
+  /** The short SHA that the sandbox checked out. */
+  sha?: string;
+  account?: AccountLabel;
+  access?: AgentAccess;
 }) {
   return (
     <StandalonePage
@@ -53,7 +65,9 @@ function BranchPage({
       state="default"
       screen={screen}
       subject={viewBranch.name}
-      publicationMeta={checkedOut ? { sha: viewBranch.sha } : {}}
+      publicationMeta={checkedOut ? { sha } : {}}
+      {...(account === undefined ? {} : { account })}
+      {...(access === undefined ? {} : { access })}
       {...(stage === undefined ? {} : { stage })}
       {...(tag === undefined ? {} : { tag })}
     />
@@ -67,6 +81,45 @@ export function ViewSandboxLiveScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={branchPath}
       checkedOut
+      tag={<LiveTag />}
+    />
+  );
+}
+
+/**
+ * Sam, a reviewer without member access, reads the same live screens: every
+ * reader of the project gets them, and his bar offers no New branch.
+ */
+export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <BranchPage
+      viewport={viewport}
+      screen={branchPath + "/reader"}
+      checkedOut
+      tag={<LiveTag />}
+      account={namedReader(members[2])}
+      access="none"
+    />
+  );
+}
+
+/** The commit of the failed publication that History lists. */
+const failedCommit = referenceHistory.find(
+  (entry) => entry.kind === "publication" && entry.state === "failed",
+);
+
+/**
+ * The branch at one commit with no ready publication, as History's row of a
+ * failed publication opens it: the view sandbox pins that commit, follows no
+ * push, and the pill names its short SHA.
+ */
+export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <BranchPage
+      viewport={viewport}
+      screen={branchPath + "/commit"}
+      checkedOut
+      sha={failedCommit?.sha ?? viewBranch.sha}
       tag={<LiveTag />}
     />
   );

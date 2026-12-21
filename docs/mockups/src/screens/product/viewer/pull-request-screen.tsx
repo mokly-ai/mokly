@@ -22,8 +22,9 @@ export function ViewerPullRequestScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The pull request with nothing published, read by Sam, a reviewer with no
- * member access: the stage starts no sandbox for him and reads one line.
+ * The pull request with nothing published, read by Sam, a reviewer, in a
+ * deployment that runs no branch sandboxes: the stage starts no sandbox and
+ * reads one line.
  */
 export function ViewerPullRequestEmptyScreen({
   viewport,

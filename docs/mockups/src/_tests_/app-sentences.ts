@@ -178,6 +178,8 @@ export const sentences: Partial<
   // A view sandbox's live screens and its start draw no control: the Live tag
   // and the start's title are their subjects.
   "product/viewer/standalone/live": ["Live"],
+  "product/viewer/standalone/live/reader": ["Live"],
+  "product/viewer/standalone/live/commit": ["Live"],
   "product/viewer/pull-request/live": ["Live"],
   "product/viewer/standalone/live/starting": ["Opening live screens"],
   "product/viewer/pull-request/live/starting": ["Opening live screens"],

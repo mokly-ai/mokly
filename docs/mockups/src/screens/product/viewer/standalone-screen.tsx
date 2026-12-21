@@ -27,9 +27,9 @@ export function ViewerStandaloneScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The branch with nothing published, read by Sam, a reviewer with a direct
- * project grant and so no member access: the stage starts no sandbox for him
- * and reads one line, and his bar has no New branch's +.
+ * The branch with nothing published, read by Sam, a reviewer, in a deployment
+ * that runs no branch sandboxes: the stage starts no sandbox and reads one
+ * line, and his bar has no New branch's +.
  */
 export function ViewerStandaloneEmptyScreen({
   viewport,

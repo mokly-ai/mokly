@@ -129,11 +129,16 @@ function SharePage({
   // reader's own scheme, and so does the link. Only a screen that the light
   // fallback shows names its scheme, so that the link opens the view the
   // reader sees.
-  const link = publicationLink({
-    screen: selected?.screen.id,
-    viewport,
-    scheme: selected?.scheme === colorScheme ? undefined : selected?.scheme,
-  });
+  // A view sandbox that follows the head has no screen list: its link names
+  // the branch alone, with the screen and the view that the address names.
+  const live = state === "empty";
+  const link = live
+    ? publicationLink({ head: true, screen: shareSelection.screen, viewport })
+    : publicationLink({
+        screen: state === "error" ? undefined : selected?.screen.id,
+        viewport,
+        scheme: selected?.scheme === colorScheme ? undefined : selected?.scheme,
+      });
   return (
     <ViewerPanelScreen
       id="product/viewer/share"
@@ -144,56 +149,38 @@ function SharePage({
       screen={screen}
     >
       <div className="fo-panel-stack">
-        {state === "empty" ? (
+        {state === "loading" ? (
+          <Pending label="Preparing the link">
+            {(name) => <ShareLink hold={name} />}
+          </Pending>
+        ) : (
+          <ShareLink link={link} />
+        )}
+        {state === "error" ? (
           <StateMessage
-            title="No publications yet"
-            icon="branch"
+            title="Screens couldn’t load"
+            error
+            reference={failureReference}
             action={
               <Action
-                instance="share-set-up-publishing"
-                label="Set up publishing"
-                to="product/account/project-created"
+                instance="share-retry"
+                label="Try again"
+                to="product/viewer/share"
                 tone="primary"
                 size="md"
-                icon="external"
+                icon="retry"
               />
             }
-          >
-            A link points at one publication, so this branch needs one first.
-          </StateMessage>
+          />
         ) : (
-          <>
-            {state === "loading" ? (
-              <Pending label="Preparing the publication link">
-                {(name) => <ShareLink hold={name} />}
-              </Pending>
-            ) : state === "error" ? (
-              <StateMessage
-                title="The link couldn’t be prepared"
-                error
-                reference={failureReference}
-                action={
-                  <Action
-                    instance="share-retry"
-                    label="Try again"
-                    to="product/viewer/share"
-                    tone="primary"
-                    size="md"
-                    icon="retry"
-                  />
-                }
-              />
-            ) : (
-              <ShareLink link={link} />
-            )}
-            {screens && (
-              <ScreenChoice
-                offers={offers}
-                selected={selected}
-                waiting={state === "loading"}
-              />
-            )}
-          </>
+          screens &&
+          !live && (
+            <ScreenChoice
+              offers={offers}
+              selected={selected}
+              waiting={state === "loading"}
+            />
+          )
         )}
       </div>
     </ViewerPanelScreen>

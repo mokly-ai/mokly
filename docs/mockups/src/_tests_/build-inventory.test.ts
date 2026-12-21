@@ -118,7 +118,7 @@ test("the pull request folder holds the closed, fork, live and Team cards beside
     assert.ok(refusedAsVariant(pull, pull + sibling), sibling);
 });
 
-test("a view sandbox's start, refusals and failure are variants of its live screens", () => {
+test("a view sandbox's start, refusals and failure are variants of its live screens, with its reader and commit beside them", () => {
   const screens = new Map(
     expectedProductScreens().map(({ path, variants }) => [path, variants]),
   );
@@ -129,7 +129,16 @@ test("a view sandbox's start, refusals and failure are variants of its live scre
       (variant) => branch + "/" + variant,
     ),
   );
-  assert.equal(ownerModule(branch), branch + ".mockup.tsx");
+  assert.equal(ownerModule(branch), branch + "/index.mockup.tsx");
+  // A reader without member access and a commit address are screens beside
+  // the live screens, in the same folder.
+  for (const sibling of ["/reader", "/commit"]) {
+    assert.deepEqual(screens.get(branch + sibling), [], sibling);
+    assert.equal(
+      ownerModule(branch + sibling),
+      branch + sibling + ".mockup.tsx",
+    );
+  }
   const pull = "product/viewer/pull-request/live";
   assert.deepEqual(screens.get(pull), [pull + "/starting"]);
   assert.equal(ownerModule(pull), pull + ".mockup.tsx");

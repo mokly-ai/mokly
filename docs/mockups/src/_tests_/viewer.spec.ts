@@ -208,7 +208,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       );
 
     test(
-      "a pull request entry names its author: " + label,
+      "a pull request entry names its title and short SHA: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("pull-request"));
@@ -230,12 +230,11 @@ for (const viewport of ["desktop", "mobile"] as const)
           await expect(
             page.getByText(pullRequest.view, { exact: true }).first(),
           ).toBeVisible();
-          await expect(
-            page.getByText(pullRequest.author, { exact: false }).first(),
-          ).toBeVisible();
+          // The pill names the pull request and its short SHA, and no author.
           await expect(
             page.getByText(pullRequest.sha, { exact: true }),
           ).toBeVisible();
+          await expect(page.getByText(pullRequest.author)).toHaveCount(0);
         }
       },
     );
