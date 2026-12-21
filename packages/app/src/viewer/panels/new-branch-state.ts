@@ -4,7 +4,6 @@ import type { AgentBranchCreated } from "../../data/agent-branches";
 import {
   createAgentBranch,
   listStartBranches,
-  suggestAgentBranchName,
 } from "../../data/agent-branches";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
@@ -38,8 +37,8 @@ export interface NewBranchDraft {
 
 /**
  * The New branch dialog's own state: the first message, the model choice, the
- * branch that the reader picks in the Start from list and its search, the
- * proposed name of the new branch, and the one write that starts the branch.
+ * branch that the reader picks in the Start from list and its search, and the
+ * one write that starts the branch.
  */
 export interface NewBranchState {
   message: string;
@@ -54,8 +53,6 @@ export interface NewBranchState {
   /** The rows of the Start from list for the search. */
   rows: Resource<readonly StartRow[]>;
   reloadRows: () => void;
-  /** The proposed name, read when the dialog opens. */
-  name: Resource<string>;
   create: Write;
   send: () => void;
   /** A refusal of the start that the dialog answers in its own way. */
@@ -91,11 +88,6 @@ export function useNewBranch(input: {
   const [picked, setPicked] = useState(kept?.picked);
   const [query, setQuery] = useState("");
   const search = query.trim();
-  // The dialog mounts when it opens, so each opening reads a new name.
-  const name = useResource(
-    () => suggestAgentBranchName(projectId).then((answer) => answer.name),
-    "new-branch-name:" + projectId,
-  );
   const all = useResource(
     readBranches(projectId, ""),
     "start-branches:" + projectId,
@@ -140,7 +132,6 @@ export function useNewBranch(input: {
   // Create refuses a blank message and a start branch that no read names
   // through its own disabled state, so the write can always be sent.
   const create = useWrite(nothingToDo, alwaysSendable);
-  const proposed = name.state.status === "ready" ? name.state.value : undefined;
   const send = useCallback(() => {
     if (start === undefined || message.trim() === "") return;
     void create.run(async () =>
@@ -152,13 +143,12 @@ export function useNewBranch(input: {
             // The first message carries the composer's model and effort.
             model: model.model,
             effort: model.effort,
-            ...(proposed === undefined ? {} : { name: proposed }),
           }),
           onSpent,
         ),
       ),
     );
-  }, [create, onStarted, onSpent, projectId, start, message, model, proposed]);
+  }, [create, onStarted, onSpent, projectId, start, message, model]);
 
   return {
     message,
@@ -171,7 +161,6 @@ export function useNewBranch(input: {
     setQuery,
     rows,
     reloadRows: from.state.status === "error" ? from.reload : read.reload,
-    name: name.state,
     create,
     send,
     refusal: create.error && sendRefusal(create.error),

@@ -36,7 +36,6 @@ const project = "Private project";
 /** What the dialog's reads say to its top row. */
 interface Reads {
   start: string | undefined;
-  name: Resource<string>;
   rows: Resource<readonly StartRow[]>;
   query?: string;
 }
@@ -50,11 +49,6 @@ const failed: Resource<never> = {
     requestId: "req_start_branches",
     status: 503,
   }),
-};
-
-const named: Resource<string> = {
-  status: "ready",
-  value: "octocat/lisbon-7k2q",
 };
 
 const listed: Resource<readonly StartRow[]> = {
@@ -73,7 +67,6 @@ async function drawTop(first: Reads) {
       children: createElement(NewBranchTop, {
         project,
         start: reads.start,
-        name: reads.name,
         rows: reads.rows,
         onPick: () => undefined,
         query: reads.query ?? "",
@@ -124,31 +117,20 @@ async function openList(control: string): Promise<HTMLElement> {
 }
 
 // Catches a row that names its read twice or not at all, a wait that leaves
-// the branch control's or the name's placeholder outside the waiting region,
-// a row that waits after its reads answered, and a branch control drawn
-// before a read names the branch.
-test("while the dialog reads, its top row is the waiting region, which names the read once for screen readers until the start branch and the name are known", async () => {
+// the branch control's placeholder outside the waiting region, a row that
+// waits after its read answered, and a branch control drawn before a read
+// names the branch.
+test("while the dialog reads, its top row is the waiting region, which names the read once for screen readers until the start branch is known", async () => {
   const { redraw } = await drawTop({
     start: undefined,
-    name: { status: "loading" },
     rows: { status: "loading" },
   });
   assert.ok(rowWaits(), "the row is not the one waiting region");
   assert.deepEqual(statuses(), ["Reading the branches…"]);
   assert.equal(screen.queryAllByRole("button").length, 0);
-  // The start branch still waits after the proposed name is known.
-  redraw({ start: undefined, name: named, rows: { status: "loading" } });
-  assert.ok(rowWaits(), "the row does not wait for the start branch");
-  assert.deepEqual(statuses(), ["Reading the branches…"]);
-  assert.equal(screen.queryAllByRole("button").length, 0);
-  redraw({ start: "main", name: named, rows: listed });
+  redraw({ start: "main", rows: listed });
   assert.equal(regions().length, 0);
   assert.deepEqual(statuses(), []);
-  // In the other order of answers, the proposed name still waits after the
-  // start branch is known.
-  redraw({ start: "main", name: { status: "loading" }, rows: listed });
-  assert.ok(rowWaits(), "the row does not wait for the name");
-  assert.deepEqual(statuses(), ["Reading the branches…"]);
   screen.getByRole("button", { name: "Start from main" });
 });
 
@@ -158,14 +140,12 @@ test("while the dialog reads, its top row is the waiting region, which names the
 test("while a search of the Start from list reads, one placeholder row stands under the live search, named for screen readers only", async () => {
   const { redraw } = await drawTop({
     start: "main",
-    name: named,
     rows: listed,
   });
   const list = await openList("Start from main");
   const search = screen.getByRole("combobox", { name: "Search branches" });
   redraw({
     start: "main",
-    name: named,
     rows: { status: "loading" },
     query: "sydney",
   });
@@ -190,7 +170,6 @@ test("while a search of the Start from list reads, one placeholder row stands un
 test("after the Start from list's read failed, its cause leads the list as an alert, and Try again is its one row, active for Enter in the search", async () => {
   const { asked } = await drawTop({
     start: undefined,
-    name: named,
     rows: failed,
   });
   const list = await openList("Start from");
@@ -222,14 +201,13 @@ test("after the Start from list's read failed, its cause leads the list as an al
 test("while the list's retry reads, the branch control keeps Start from and only the list names the read", async () => {
   const { redraw } = await drawTop({
     start: undefined,
-    name: named,
     rows: failed,
   });
   await openList("Start from");
   fireEvent.keyDown(screen.getByRole("combobox", { name: "Search branches" }), {
     key: "Enter",
   });
-  redraw({ start: undefined, name: named, rows: { status: "loading" } });
+  redraw({ start: undefined, rows: { status: "loading" } });
   screen.getByRole("button", { name: "Start from" });
   assert.deepEqual(statuses(), ["Reading the branches…"]);
   assert.equal(regions().length, 1);

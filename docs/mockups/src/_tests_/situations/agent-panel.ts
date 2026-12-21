@@ -202,7 +202,7 @@ export const agentBarSituations = [
   variantOf("new-branch", "attach"),
   variantOf("new-branch", "spent"),
   variantOf("new-branch", "sign-in"),
-  // The dialog's reads of the proposed name and the start branches, the
+  // The dialog's read of the start branches, the
   // read of a search in its Start from list, and that list's failed read,
   // after which Create waits disabled for a known start branch.
   { ...screenIn("new-branch", "reading"), pending: true },

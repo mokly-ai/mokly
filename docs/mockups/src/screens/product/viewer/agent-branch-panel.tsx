@@ -17,7 +17,7 @@ import { composerAtRest } from "./agent-under";
 import type { UnderLog } from "./agent-under";
 
 /**
- * The Agent tab on Cal's agent branch, `calummoore/lisbon-7k2q`: its tab
+ * The Agent tab on Cal's agent branch, `calummoore/hero-primary-button-7k2q`: its tab
  * row, its branch line, a session's log and what stays under it.
  */
 

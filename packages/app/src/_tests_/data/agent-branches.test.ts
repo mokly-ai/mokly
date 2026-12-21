@@ -8,18 +8,16 @@ import {
   listStartBranches,
   openAgentBranchPullRequest,
   reportAgentBranchReader,
-  suggestAgentBranchName,
 } from "../../data/agent-branches";
 
 import { agentRequests, agentStart } from "./agent-fixtures";
 
-test("the branch start uses the proposed name and sends the CSRF and request headers", async (t) => {
+test("the branch start sends its body with the CSRF and request headers", async (t) => {
   const answer = agentStart();
   const projectId = answer.branch.projectId;
   const body = {
     startBranch: "feature/start",
     message: "Edit the form",
-    name: answer.branch.name,
   };
   const requests = agentRequests(t, Response.json(answer, { status: 201 }));
 
@@ -35,23 +33,16 @@ test("the branch start uses the proposed name and sends the CSRF and request hea
   assert.deepEqual(await sent.json(), body);
 });
 
-test("the branch reads keep a name suggestion and the start branch page cursor", async (t) => {
+test("the branch reads keep the branch and the start branch page cursor", async (t) => {
   const { branch } = agentStart();
-  const proposed = { name: branch.name };
   const page = {
     items: [{ name: "feature/a+b", default: false, committedAt: null }],
     nextCursor: "next-page",
   };
-  const requests = agentRequests(
-    t,
-    Response.json(branch),
-    Response.json(proposed),
-    Response.json(page),
-  );
+  const requests = agentRequests(t, Response.json(branch), Response.json(page));
   const projectId = branch.projectId;
 
   assert.deepEqual(await getAgentBranch(projectId, branch.id), branch);
-  assert.deepEqual(await suggestAgentBranchName(projectId), proposed);
   assert.deepEqual(
     await listStartBranches(projectId, {
       search: "a+b/",
@@ -64,11 +55,10 @@ test("the branch reads keep a name suggestion and the start branch page cursor",
     requests.map((request) => [request.method, new URL(request.url).pathname]),
     [
       ["GET", `/v1/projects/${projectId}/agent-branches/${branch.id}`],
-      ["GET", `/v1/projects/${projectId}/agent-branches/name-suggestion`],
       ["GET", `/v1/projects/${projectId}/start-branches`],
     ],
   );
-  assert.deepEqual(Object.fromEntries(new URL(requests[2].url).searchParams), {
+  assert.deepEqual(Object.fromEntries(new URL(requests[1].url).searchParams), {
     search: "a+b/",
     cursor: "older",
     limit: "4",
