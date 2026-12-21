@@ -1,7 +1,5 @@
 # Frame Probes Of Earlier Releases
 
-Status: Version 9 and the earlier keys are not implemented yet. Today version 8 is the newest session, and its six key values reach the viewer as they are. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds both in its Milestone 4.
-
 This continues the [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 It defines how the adapter runs a probe that speaks an earlier wire version,
 and which probe rules a page of an earlier release keeps.
@@ -55,12 +53,12 @@ because a version 3 session would lose measurement and canvas input.
 
 Versions 8, 7, 6, 5 and 4 have no key list. The adapter sends them no
 `canvas-keys` request, and their probe forwards six fixed `canvas-key`
-values. The adapter reports each value as the key name in the table, and
-only while the mount's key list holds that name. A probe of these versions
-sends `search` for `/` and for ⌘K or Ctrl+K alike. The adapter reports
-`search` as `Mod+k` while the list holds `Mod+k`, or else as `/` while the
-list holds `/`. Both run the same command, so in such a frame `/` focuses the
-search also while the off switch is off.
+values. The adapter delivers each value only while the mount's key list
+holds a matching name in the table. A probe of these versions sends
+`search` for `/` and for ⌘K or Ctrl+K alike. The shell maps both to the
+search command, so `/` focuses search even while the off switch is off.
+Earlier reports carry no repeat flag. The viewer treats each report as a
+press, so a held Escape can act more than once.
 
 | Input                                                 | `key` value | Key name       |
 | ----------------------------------------------------- | ----------- | -------------- |
@@ -80,6 +78,9 @@ and the search keys wait for the document's own handling, and a forwarded
 `search` cancels its default action, as the
 [canvas input rules](./mokly-frame-canvas-input.md#keys) give. So the other
 keys of the shell do not act while focus is in such a frame.
+
+The version 9 [matching rules](./mokly-frame-canvas-input.md#keys) apply to
+the current frame runtime. An earlier probe keeps the K rule of its release.
 
 ## Pages Of Earlier Releases
 

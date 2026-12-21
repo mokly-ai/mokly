@@ -106,11 +106,13 @@ own keys.
 - On a button, a link, a tab, a switch or a row of a tree, Enter and Space
   press that control.
 
-Hold `+`, `-`, `n` or Shift+N to repeat the command. The other keys do not
-repeat.
+Hold `+`, `=`, `-`, `n` or Shift+N to repeat the command. Other
+shortcuts act once per press in the viewer and in a frame with the
+current probe.
 
-A frame whose page an earlier Mokly release built passes on only search,
-Escape and the zoom keys. See
+A frame with an earlier probe passes on only search, Escape and the zoom
+keys. An earlier probe cannot tell the viewer if a key is held. In that
+frame, holding Escape can act more than once. See
 [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) for the
 update steps for your host.
 

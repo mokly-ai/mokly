@@ -28,6 +28,15 @@ const frameReply = (page: Page) =>
     (window as unknown as FrameTestWindow).mounted.contentBox!(),
   );
 
+const zoomKey = {
+  type: "canvas-key",
+  key: "=",
+  code: "Equal",
+  shift: false,
+  mod: null,
+  repeat: false,
+};
+
 async function wheelEvidence(page: Page, button: Locator, sameOrigin: boolean) {
   // Register from the host when the frame's own scripts are disabled.
   const target = sameOrigin ? page.locator("#frame") : button;
@@ -136,13 +145,13 @@ for (const [name, mount] of [
     await page.keyboard.press("=");
     const keys = async () =>
       (await canvasEvents(page)).filter(({ type }) => type === "canvas-key");
-    await expect.poll(keys).toEqual([{ type: "canvas-key", key: "zoom-in" }]);
+    await expect.poll(keys).toEqual([zoomKey]);
     await page.keyboard.press("Tab");
     await expect(input).toBeFocused();
     await page.keyboard.press("=");
     await expect(input).toHaveValue("=");
     await frameReply(page);
-    expect(await keys()).toEqual([{ type: "canvas-key", key: "zoom-in" }]);
+    expect(await keys()).toEqual([zoomKey]);
     await page.keyboard.press("Tab");
     await expect(after).toBeFocused();
     await expect.poll(focus).toEqual({ type: "canvas-blur" });
@@ -177,6 +186,9 @@ test("a same-origin usage update keeps canvas input and reports the current focu
   page,
 }) => {
   await mountLocalFrame(page, fixture, undefined, undefined, true);
+  await page.evaluate(() =>
+    (window as unknown as FrameTestWindow).mounted.canvasKeys!(["=", "m"]),
+  );
   const button = page
     .frameLocator("#frame")
     .getByRole("button", { name: "Frame action" });
@@ -197,5 +209,42 @@ test("a same-origin usage update keeps canvas input and reports the current focu
   await page.keyboard.press("=");
   await expect
     .poll(async () => (await canvasEvents(page)).at(-1))
-    .toEqual({ type: "canvas-key", key: "zoom-in" });
+    .toEqual(zoomKey);
+  await button.press("m");
+  await expect
+    .poll(async () => (await canvasEvents(page)).at(-1))
+    .toEqual({
+      type: "canvas-key",
+      key: "m",
+      code: "KeyM",
+      shift: false,
+      mod: null,
+      repeat: false,
+    });
+});
+
+test("a text field in a frame's shadow root keeps the slash key", async ({
+  page,
+}) => {
+  await mountCrossFrame(page, fixture, undefined, undefined, true);
+  const frame = page.frameLocator("#frame");
+  const button = frame.getByRole("button", { name: "Frame action" });
+  // Add a shadow editor to the consumer document. The frame retargets its
+  // keydown to the host element for listeners outside the shadow root.
+  await button.evaluate((element) => {
+    const doc = element.ownerDocument;
+    const host = doc.createElement("div");
+    const editor = doc.createElement("input");
+    editor.setAttribute("aria-label", "Shadow editor");
+    element.after(host);
+    host.attachShadow({ mode: "open" }).append(editor);
+  });
+  const editor = frame.getByRole("textbox", { name: "Shadow editor" });
+  await editor.focus();
+  await page.keyboard.press("Slash");
+  await expect(editor).toHaveValue("/");
+  await frameReply(page);
+  expect(
+    (await canvasEvents(page)).filter(({ type }) => type === "canvas-key"),
+  ).toEqual([]);
 });

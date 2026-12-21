@@ -1,47 +1,45 @@
 # Frame Probe Wire Protocol v9
 
-Status: Not implemented yet. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds version 9 in its Milestone 4. Today the probe speaks version 8.
-
 This continues the
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md).
 Version 9 keeps the messages and rules of
-[version 8](./mokly-frame-probe-wire-v8.md), except the field of `canvas-key`.
+[version 8](./mokly-frame-probe-wire-v8.md), with new `canvas-key` fields.
 Its envelope carries `version: 9`. It adds the key list, so that the probe
 forwards the keys that the shell asks for.
 
 ## Key List
 
-| Type          | Direction | Additional fields             |
-| ------------- | --------- | ----------------------------- |
-| `canvas-keys` | H → F     | `requestId`, `keys: string[]` |
-| `canvas-key`  | F → H     | `key: string`                 |
+| Type          | Direction | Additional fields                                                                                   |
+| ------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `canvas-keys` | H → F     | `requestId`, `keys: string[]`                                                                       |
+| `canvas-key`  | F → H     | `key: string`, `code: string`, `shift: boolean`, `mod: "ctrl" \| "meta" \| null`, `repeat: boolean` |
 
 `canvas-keys` returns `ack`. It replaces the key list of the probe. Each item
-of `keys` is a [key name](./mokly-shell-keys.md#key-names). The list holds at
-most 64 unique names, and it can be empty. The probe rejects a list with a
-name that is no key name, or with a second name of one key, as it rejects
-other malformed requests. Until the first `canvas-keys` request, the probe
+of `keys` is a [key name](./mokly-shell-keys.md#key-names). The list can be
+empty or have one name for each distinct key that version 9 accepts. The
+names with `Ctrl` and `Mod` are distinct because `Mod` also matches Command.
+The probe discards a request with an invalid name or a second name for the
+same key without a reply. Until the first `canvas-keys` request, the probe
 forwards the default list of the
 [canvas input rules](./mokly-frame-canvas-input.md#keys). The probe answers
 `canvas-keys` also when its published map is missing or reports an error, as
 it answers `inspect`.
 
-In version 9, the `key` of `canvas-key` is the name of one key of the newest
-key list. The probe sends it under the
-[canvas input rules](./mokly-frame-canvas-input.md#keys): it applies the
-text-field rule and the modifier rule of the shell keys first. The host
-ignores a `canvas-key` whose `key` is no key name, or which has an extra
-field, as it ignores other malformed event messages. The probe sends key
-events at once.
+The probe sends `canvas-key` at once for a keydown that matches its newest
+list under the [canvas input rules](./mokly-frame-canvas-input.md#keys).
+The report carries the keydown's typed `key`, physical `code`, Shift state,
+and repeat flag. The `mod` field is `"ctrl"` for Control, `"meta"` for Command
+or the Meta key, and `null` when neither is held. The host ignores an event
+with a missing or extra field, an invalid field value, or a keydown that
+matches no name in the host's newest list.
 
 The key list is a state of the
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel): the
 adapter sends at most one `canvas-keys` request at a time, and the newest
 list when the reply comes.
 
-Decision: the shell sends the list of key names, and the probe reports the
-name of the key, not a command, because the probe then needs no knowledge of
-the shell's commands, and a new key of the shell needs no new wire version.
+The list gives the probe the names of the keys to forward. The keydown
+fields let the shell apply its own command priority and repeat rules.
 
 ## Related Docs
 

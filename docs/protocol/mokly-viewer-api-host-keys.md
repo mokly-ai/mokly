@@ -1,7 +1,5 @@
 # Viewer Host Keys
 
-Status: The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) adds frame forwarding in Milestone 4.
-
 This continues the [embeddable viewer API](./mokly-viewer-api.md). It
 defines `hostKeys`, the host's own keys, which act under the
 [shell keys](./mokly-shell-keys.md) rules.

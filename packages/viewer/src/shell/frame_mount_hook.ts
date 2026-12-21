@@ -19,7 +19,11 @@ import type { CatalogueUsage } from "@mokly/model";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
 
-import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
+import {
+  isCanvasInput,
+  updateCanvasSettings,
+  type CanvasInputListener,
+} from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
 import { useFrameHold } from "./frame_inspect_state.js";
@@ -38,6 +42,7 @@ import {
   type ShellFrameStatus,
 } from "./frame_session_usage.js";
 import { useHostCleanupMark } from "./host_cleanup.js";
+import { useCanvasKeys } from "./shell_key_sheet.js";
 
 interface MountedFrameInput {
   adapter?: FrameAdapter;
@@ -97,9 +102,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   const active = useRef<ActiveSession | undefined>(undefined);
   const latestEvent = useRef(input.onEvent);
   const latestCanvas = useRef(input.onCanvasInput);
-  const forwardScroll = input.forwardScroll ?? false;
-  const latestScroll = useRef(forwardScroll);
-  latestScroll.current = forwardScroll;
+  const canvasScroll = input.forwardScroll ?? false;
+  const canvasKeys = useCanvasKeys();
+  const canvasSettings = useRef({ canvasScroll, canvasKeys });
   const latestReady = useRef(input.onReady);
   const latestLayout = useRef(input.layout);
   const latestSources = useRef(input.sources);
@@ -174,7 +179,7 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       registry.baseUrl ?? element.ownerDocument.baseURI,
     );
     let mountedUsageRevision = session.usageRevision;
-    let mountedScroll = latestScroll.current;
+    let mountedSettings = canvasSettings.current;
     let ended = false;
     const endSession = () => {
       if (ended) return;
@@ -185,11 +190,9 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     void Promise.resolve()
       .then(() => {
         mountedUsageRevision = session.usageRevision;
-        mountedScroll = latestScroll.current;
+        mountedSettings = canvasSettings.current;
         return (input.adapter ?? registry.adapter).mount(element, {
-          ...(canvasInput
-            ? { canvasInput: true, canvasScroll: mountedScroll }
-            : {}),
+          ...(canvasInput ? { canvasInput: true, ...mountedSettings } : {}),
           onEvent: receive,
           signal: controller.signal,
           url,
@@ -212,9 +215,12 @@ export function useMountedShellFrame(input: MountedFrameInput): {
           endSession,
           replace,
         );
-        // The frame became active, or stopped being active, while it mounted.
-        if (canvasInput && latestScroll.current !== mountedScroll)
-          void mounted.canvasScroll?.(latestScroll.current).catch(() => {});
+        if (canvasInput)
+          updateCanvasSettings(
+            mounted,
+            mountedSettings,
+            canvasSettings.current,
+          );
         session.appliedUsageRevision = mountedUsageRevision;
         session.unsubscribe = mounted.subscribe(receive);
         registry.changed();
@@ -251,11 +257,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     replacement,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const previous = canvasSettings.current;
+    canvasSettings.current = { canvasScroll, canvasKeys };
     const mounted = active.current?.mounted;
     if (mounted && latestCanvas.current)
-      void mounted.canvasScroll?.(forwardScroll).catch(() => {});
-  }, [forwardScroll]);
+      updateCanvasSettings(mounted, previous, canvasSettings.current);
+  }, [canvasKeys, canvasScroll]);
 
   useEffect(() => {
     const session = active.current;

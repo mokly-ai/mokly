@@ -1,4 +1,5 @@
 import type { FrameAdapter } from "../frame_adapter.js";
+import { DEFAULT_CANVAS_KEYS, normalizeCanvasKeys } from "../keyboard.js";
 import type { CanvasPointerState } from "../probe/canvas_pointer.js";
 import { elementInspection, sessionIds } from "../probe/elements.js";
 import { probeRuntime } from "../probe/runtime.js";
@@ -34,6 +35,10 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
+      let canvasKeys: readonly string[] =
+        view.canvasKeys === undefined
+          ? DEFAULT_CANVAS_KEYS
+          : normalizeCanvasKeys(view.canvasKeys);
       let inspecting = false;
       view.signal?.throwIfAborted();
       // One counter for the mount: a later document's ids follow the earlier
@@ -56,6 +61,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
               { elements, layersChanged, pointerState },
             );
             runtime.__inspect(inspecting);
+            runtime.__canvasKeys(canvasKeys);
             return runtime;
           };
           // Each later document changes every layer that the host listed.
@@ -82,6 +88,11 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             canvasScroll(forward) {
               canvasScroll = forward;
               subscribe(subscribed);
+            },
+            canvasKeys(names) {
+              if (!canvasInput) return;
+              canvasKeys = normalizeCanvasKeys(names);
+              runtime.__canvasKeys(canvasKeys);
             },
             inspect(on) {
               inspecting = on;

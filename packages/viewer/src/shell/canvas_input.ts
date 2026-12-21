@@ -9,7 +9,7 @@
 
 import type { RefObject } from "react";
 
-import type { FrameEvent } from "@mokly/frame";
+import type { FrameEvent, FrameMount, MountedFrame } from "@mokly/frame";
 import type { CanvasInputEvent } from "@mokly/frame/internal";
 import {
   wheelPixels,
@@ -22,6 +22,22 @@ export type CanvasInputListener = (
   event: CanvasInputEvent,
   frame: HTMLIFrameElement,
 ) => void;
+
+type FrameCanvasSettings = Required<
+  Pick<FrameMount, "canvasKeys" | "canvasScroll">
+>;
+
+/** Send only the settings that changed since the frame last received them. */
+export function updateCanvasSettings(
+  mounted: MountedFrame,
+  previous: FrameCanvasSettings,
+  current: FrameCanvasSettings,
+): void {
+  if (previous.canvasScroll !== current.canvasScroll)
+    void mounted.canvasScroll?.(current.canvasScroll).catch(() => {});
+  if (previous.canvasKeys !== current.canvasKeys)
+    void mounted.canvasKeys?.(current.canvasKeys).catch(() => {});
+}
 
 /** The wheel and pinch input that a frame forwards to its canvas. */
 export type CanvasGestureEvent = Extract<

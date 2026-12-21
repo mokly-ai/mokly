@@ -16,6 +16,7 @@ import type { ShellResizing } from "@mokly/ui/shell-layout";
 
 import { ElementRefs } from "./element_refs.js";
 import type { ShellRoute } from "./routes.js";
+import { DEFAULT_SHELL_FRAME_KEYS } from "./shell_frame_keys.js";
 import type { ShellKeyBindings } from "./shell_key_bindings.js";
 import { SHELL_KEY_COMMANDS } from "./shell_key_table.js";
 import type { KeyCommand } from "./shell_keys.js";
@@ -50,9 +51,15 @@ export class ShellElements {
    */
   readonly keyState: {
     commands: readonly KeyCommand[];
+    frameKeys: readonly string[];
     sheetOpen: boolean;
     singleKeys: boolean;
-  } = { commands: SHELL_KEY_COMMANDS, sheetOpen: false, singleKeys: true };
+  } = {
+    commands: SHELL_KEY_COMMANDS,
+    frameKeys: DEFAULT_SHELL_FRAME_KEYS,
+    sheetOpen: false,
+    singleKeys: true,
+  };
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
   readonly cataloguePanel = createRef<HTMLElement>();

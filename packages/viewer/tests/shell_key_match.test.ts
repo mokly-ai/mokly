@@ -3,9 +3,9 @@ import { after, before, test } from "node:test";
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
+import { inTextField, matchesShellKey } from "@mokly/frame/internal";
 import type { CanvasCommand } from "@mokly/ui/canvas-stage";
 
-import { inTextField, matchesShellKey } from "../src/shell/shell_key_match.js";
 import {
   routeShellKeyDown,
   type ShellKeyDown,
@@ -203,6 +203,23 @@ test("the matcher distinguishes named modifiers and uses the typed letter before
       matchesShellKey(name, key(fields)),
       expected,
       `${name} ${JSON.stringify(fields)}`,
+    );
+});
+
+test("letter shortcuts keep punctuation and Latin letters and accept other scripts by position", () => {
+  const cases: readonly [string, string, string, boolean][] = [
+    ["m", ",", "KeyM", false],
+    ["n", "'", "KeyN", false],
+    ["i", "ı", "KeyI", false],
+    ["m", "ь", "KeyM", true],
+    ["m", "่", "KeyM", true],
+    ["m", "لا", "KeyM", true],
+  ];
+  for (const [name, typed, code, matches] of cases)
+    assert.equal(
+      matchesShellKey(name, key({ key: typed, code })),
+      matches,
+      `${typed} at ${code}`,
     );
 });
 

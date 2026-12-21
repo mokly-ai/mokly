@@ -1,7 +1,5 @@
 # Combined Path And Output Format Versions
 
-Status: Frame probe wire version 9 is not implemented yet. Today the probe speaks version 8. The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds version 9 in its Milestone 4.
-
 ## Version Inventory
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |

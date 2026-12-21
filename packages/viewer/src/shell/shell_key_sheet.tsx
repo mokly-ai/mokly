@@ -32,6 +32,10 @@ import {
 } from "./host_keys.js";
 import { useShellRoot } from "./root_context.js";
 import { useKeyPlatform } from "./search_shortcut.js";
+import {
+  DEFAULT_SHELL_FRAME_KEYS,
+  shellFrameKeys,
+} from "./shell_frame_keys.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import {
   projectKeySheetGroups,
@@ -50,6 +54,7 @@ export const SINGLE_KEYS_STORAGE_KEY = "mokly:single-key-shortcuts";
 
 interface ShellKeys {
   embedded: boolean;
+  frameKeys: readonly string[];
   hostKeys: readonly HostKeyCommand[];
   platform: KeyPlatform;
   /** Whether single-key shortcuts are on. */
@@ -98,18 +103,24 @@ export function ShellKeysProvider({
     () => (embedded ? embeddedKeyCommands(hostKeys) : SHELL_KEY_COMMANDS),
     [embedded, hostKeys],
   );
+  const frameKeys = useMemo(
+    () => shellFrameKeys(commands, singleKeys),
+    [commands, singleKeys],
+  );
   const [sheetOpen, setSheetOpen] = useState(false);
   const platform = useKeyPlatform();
   const keyState = useShellRoot()?.elements.keyState;
   useLayoutEffect(() => {
     if (!keyState) return;
     keyState.commands = commands;
+    keyState.frameKeys = frameKeys;
     keyState.singleKeys = singleKeys;
     keyState.sheetOpen = sheetOpen;
-  }, [commands, keyState, sheetOpen, singleKeys]);
+  }, [commands, frameKeys, keyState, sheetOpen, singleKeys]);
   const value = useMemo<ShellKeys>(
     () => ({
       embedded,
+      frameKeys,
       hostKeys,
       platform,
       singleKeys,
@@ -117,7 +128,15 @@ export function ShellKeysProvider({
       sheetOpen,
       setSheetOpen,
     }),
-    [embedded, hostKeys, platform, setSingleKeys, sheetOpen, singleKeys],
+    [
+      embedded,
+      frameKeys,
+      hostKeys,
+      platform,
+      setSingleKeys,
+      sheetOpen,
+      singleKeys,
+    ],
   );
   return <ShellKeysContext value={value}>{children}</ShellKeysContext>;
 }
@@ -125,6 +144,11 @@ export function ShellKeysProvider({
 /** The accepted host commands in the host's order. */
 export function useHostKeys(): readonly HostKeyCommand[] {
   return useContext(ShellKeysContext)?.hostKeys ?? NO_HOST_KEYS;
+}
+
+/** The key names that each canvas frame receives, in the shell's current state. */
+export function useCanvasKeys(): readonly string[] {
+  return useContext(ShellKeysContext)?.frameKeys ?? DEFAULT_SHELL_FRAME_KEYS;
 }
 
 /** Whether single-key shortcuts are on; on outside a provider. */

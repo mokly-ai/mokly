@@ -15,6 +15,7 @@ import {
   knownKey,
   wireEvents,
 } from "./frame_usage.js";
+import { messageCanvasKeys } from "./message_canvas_keys.js";
 import { elementPickState, messageElements } from "./message_elements.js";
 import { messageInspect, messageInspection } from "./message_inspection.js";
 import { messageStateChannel } from "./message_state_channel.js";
@@ -124,6 +125,11 @@ export function createPostMessageAdapter(
       );
       const channel = messageStateChannel(transport);
       const subscription = channel.kind();
+      const canvasKeys = messageCanvasKeys(
+        channel,
+        () => transport.version,
+        view,
+      );
       allowedEvents = permitted();
       const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
@@ -146,15 +152,14 @@ export function createPostMessageAdapter(
             events: listeners.size ? allowedEvents : [],
           },
         }));
-      const subscribed = () => {
-        void subscribeEvents().catch((error: unknown) => {
-          if (!disposed)
-            notify({
-              type: "error",
-              code: error instanceof FrameError ? error.code : "unavailable",
-            });
-        });
+      const reportFailure = (error: unknown) => {
+        if (!disposed)
+          notify({
+            type: "error",
+            code: error instanceof FrameError ? error.code : "unavailable",
+          });
       };
+      const subscribed = () => void subscribeEvents().catch(reportFailure);
       const mounted: MountedFrame = {
         ...messageInspection(
           transport,
@@ -183,6 +188,7 @@ export function createPostMessageAdapter(
           const response = listeners.size ? await subscribeEvents() : undefined;
           if (response && disposed) throw new FrameError("disposed");
         },
+        canvasKeys: canvasKeys.update,
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {
@@ -235,6 +241,7 @@ export function createPostMessageAdapter(
                 messageInspect(channel, () => disposed),
                 transport.version >= 7 ? elements.methods : {},
               );
+            void canvasKeys.start().catch(reportFailure);
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
@@ -247,6 +254,7 @@ export function createPostMessageAdapter(
         const frameEvent = deliveredFrameEvent(message, {
           listening: listeners.size > 0,
           allowed: allowedEvents,
+          canvasKeys: canvasKeys.current(),
           usage,
           frameOrigin,
         });

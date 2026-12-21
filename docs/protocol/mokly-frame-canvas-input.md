@@ -1,7 +1,5 @@
 # Frame Canvas Input
 
-Status: The key list is not implemented yet. Today each frame forwards the six fixed `canvas-key` values of the [earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys). The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds `canvasKeys` and wire version 9 in its Milestone 4.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Events And Adapters
@@ -35,7 +33,14 @@ type CanvasInputEvent =
       scrollX: number;
       scrollY: number;
     }
-  | { type: "canvas-key"; key: string }
+  | {
+      type: "canvas-key";
+      key: string;
+      code: string;
+      shift: boolean;
+      mod: "ctrl" | "meta" | null;
+      repeat: boolean;
+    }
   | { type: "canvas-focus"; visible: boolean }
   | { type: "canvas-blur" };
 ```
@@ -182,20 +187,18 @@ interface MountedFrame {
 }
 ```
 
-Without `canvasKeys`, the list holds the keys that the frames of earlier
-releases forward: `+`, `=`, `-`, `Shift+0`, `Shift+1`, `Escape`, `/` and
-`Mod+k`. An empty list forwards no key. The list holds at most 64 key names.
-A name that is no key name, and a second name of one key, are left out of
-the list. Decision: the host lists the keys that the frame forwards, not a
-fixed set, because the shell's keys change with its key table, its host keys
-and its [off switch](./mokly-shell-keys.md#off-switch).
+The default list holds `+`, `=`, `-`, `Shift+0`, `Shift+1`, `Escape`, `/`
+and `Mod+k`. An empty list forwards no key. The list can hold every distinct
+key that the wire version accepts. The adapter leaves out invalid names
+and keeps the first name of each key. The host sets the list because its
+shortcuts can change with the [off switch](./mokly-shell-keys.md#off-switch).
 
-`canvas-key` reports a keydown that matches a key of the list under the
-[key matching](./mokly-shell-keys.md#key-matching), with the name of that key
-of the list in `key`. It reports a repeated keydown too, at once. The document
-keeps its own key handling. Decision: keys travel as `canvas-key` events, not
-as a host listener on the frame's keys, because a host cannot read a
-cross-origin frame's key events.
+`canvas-key` reports the matching keydown fields at once, including repeats.
+It uses the shared [key matching](./mokly-shell-keys.md#key-matching) rules.
+For `Mod+k`, the frame uses the typed Latin letter. It uses `KeyK` only
+when the typed value contains letters or combining marks and contains no
+other character or Latin-script character. An unmodified digit name also
+matches that typed digit with Shift.
 
 A keydown during the composition of an input method does not qualify. A
 keydown in a text field, under the
@@ -204,6 +207,10 @@ for `Mod+k`, `F6`, `Shift+F6` and `Ctrl+Shift+?`. Decision: no key qualifies
 in a text field of the page, not the keys that act in a text field of the
 shell, because the frame cannot tell whether the page binds them in its own
 fields.
+
+The target is the first node of the event's composed path, or the event
+target if the path is empty. Enter and Space stay with an activation control
+under the [text-field and activation rules](./mokly-shell-keys.md#text-fields).
 
 The zoom keys, `+`, `=`, `-`, `Shift+0` and `Shift+1`, qualify as the frame
 hears them. Every other key also needs the document to leave the keydown
@@ -215,17 +222,10 @@ in the frame, Escape ends it under the
 [pick rule](./mokly-frame-adapter.md#public-interface), and the frame sends
 no `canvas-key` for it.
 
-A forwarded zoom key or Escape keeps its default action. Every other forwarded
-key cancels its default action. While the subscription does not name
-`canvas-key`, the frame forwards no key, and every key keeps its default
-action. Decision: the zoom keys keep their default action, because outside a
-text field they have no browser action. Decision: the other forwarded keys
-cancel their default action, because the shell runs a command for each, and
-a browser runs its own action for some of them: ⌘K and Ctrl+K start the
-browser's search, `/` opens a find bar in some browsers, and F6 moves focus
-to the address bar. Escape keeps its default action, so that the page's own
-browser behaviour for Escape, such as closing a native dialog, stays. The
-frame still forwards such an Escape, because no listener handled it.
+A forwarded zoom key or Escape keeps its default action. Every other
+forwarded key cancels its default action, such as the browser's find bar
+for `/`. The frame forwards no key without a `canvas-key` subscription, so
+all keys then keep their default action.
 
 The viewer treats a forwarded key from any canvas frame as the same key
 pressed in the shell, under the

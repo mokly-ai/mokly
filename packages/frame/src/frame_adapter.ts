@@ -67,6 +67,8 @@ export interface FrameMount {
    * of the document's own scroll, until `canvasScroll` changes the choice.
    */
   canvasScroll?: boolean;
+  /** The key names to forward with canvas input. An empty list forwards none. */
+  canvasKeys?: readonly string[];
 }
 export type NavigationTarget =
   | { kind: "self" | "top" | "parent" | "blank" }
@@ -87,6 +89,20 @@ export type FrameErrorCode =
   | "missing-instance"
   | "disposed"
   | "version";
+/** A matching keydown in a document read by the current frame runtime. */
+export type CanvasKeyEvent = {
+  type: "canvas-key";
+  key: string;
+  code: string;
+  shift: boolean;
+  mod: "ctrl" | "meta" | null;
+  repeat: boolean;
+};
+/** The fixed values that a probe of wire version 8 or earlier forwards. */
+export type EarlierCanvasKeyEvent = {
+  type: "canvas-key";
+  key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
+};
 export type FrameEvent =
   | {
       type: "hover";
@@ -116,10 +132,8 @@ export type FrameEvent =
       y: number;
     }
   | { type: "canvas-pinch"; scale: number; x: number; y: number }
-  | {
-      type: "canvas-key";
-      key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";
-    }
+  | CanvasKeyEvent
+  | EarlierCanvasKeyEvent
   | { type: "canvas-focus"; visible: boolean }
   | { type: "canvas-blur" }
   | {
@@ -164,6 +178,8 @@ export interface MountedFrame {
    * cannot forward it keeps the document's scroll.
    */
   canvasScroll?(forward: boolean): Promise<void>;
+  /** Replace the key names that a mount with canvas input forwards. */
+  canvasKeys?(keys: readonly string[]): Promise<void>;
   /**
    * Turn the frame's Inspect state on or off. While it is on, the frame stops
    * the default action and propagation of each unmodified primary press and

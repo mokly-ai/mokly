@@ -130,7 +130,12 @@ test("a forwarded pinch zooms by its scale about its point, and a key runs its c
     frame(),
   );
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
-    routeCanvasFrameKey(key, undefined, frame(), control.handle.current);
+    routeCanvasFrameKey(
+      { type: "canvas-key", key },
+      undefined,
+      frame(),
+      control.handle.current,
+    );
   assert.deepEqual(calls, [
     ["zoomAt", 1.25, 100, 50],
     ["run", "zoom-in"],
@@ -170,7 +175,7 @@ function canvasWithoutFrame() {
     calls,
     route: (event: CanvasGestureEvent) => routeFrameInput(control, event, null),
     routeKey: (key: FrameCanvasKey) =>
-      routeCanvasFrameKey(key, undefined, null, handle),
+      routeCanvasFrameKey({ type: "canvas-key", key }, undefined, null, handle),
   };
 }
 

@@ -120,17 +120,23 @@ test("a version 8 frame pointer has exact, bounded fields and a complete point o
     scrollX: 1_000_000,
     scrollY: -1_000_000,
   };
-  assert.equal(validFrameMessage(wire(pointer)), true);
-  assert.equal(validFrameMessage(wire({ ...pointer, x: null, y: null })), true);
-  assert.equal(validHostMessage(wire(pointer)), false);
-  assert.equal(validFrameMessage(wire({ ...pointer, extra: 1 })), false);
+  const validPointer = (fields: object) =>
+    validFrameMessage(wire(fields), undefined, 8);
+  assert.equal(validPointer(pointer), true);
+  assert.equal(validPointer({ ...pointer, x: null, y: null }), true);
+  assert.equal(validHostMessage(wire(pointer), undefined, 8), false);
+  assert.equal(validPointer({ ...pointer, extra: 1 }), false);
   for (const field of ["x", "y", "scrollX", "scrollY"] as const) {
     const missing: Record<string, unknown> = wire(pointer);
     delete missing[field];
-    assert.equal(validFrameMessage(missing), false, `missing ${field}`);
+    assert.equal(
+      validFrameMessage(missing, undefined, 8),
+      false,
+      `missing ${field}`,
+    );
     for (const value of [-1_000_001, 1_000_001, Infinity, NaN, "1", null]) {
       assert.equal(
-        validFrameMessage(wire({ ...pointer, [field]: value })),
+        validPointer({ ...pointer, [field]: value }),
         false,
         `${field}: ${value}`,
       );
@@ -166,6 +172,7 @@ test("probe subscribe accepts the full list of names for its version and rejects
     [6, version6],
     [7, version7],
     [8, version8],
+    [9, version8],
   ] as const) {
     const request = (names: readonly string[]) =>
       wire({ type: "subscribe", requestId: 1, events: names }, version);

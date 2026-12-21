@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: `canvasKeys` is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 4. During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. Frame boxes still ignore `clip-path`, until the clip path item (`plans/follow-ups/frame-clip-ignores-clip-path.md`) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A hover or a click of a replaced frame whose custom adapter settles its measurement late still holds the replacement's host events, until the obsolete hover item (`plans/follow-ups/obsolete-hover-blocks-host-events.md`) ends that wait. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until the frame mode clears item (`plans/follow-ups/frame-mode-clears-lack-one-owner.md`) gives the clears one owner. Frame boxes still ignore `clip-path`, until the clip path item (`plans/follow-ups/frame-clip-ignores-clip-path.md`) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until the containing blocks item (`plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until the transforms item (`plans/follow-ups/frame-clip-ignores-transforms.md`) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until the paint rule item (`plans/follow-ups/frame-paint-rule-misses-css-cases.md`) applies them. The cover check still follows hit tests, not paint, until the cover check item (`plans/follow-ups/frame-cover-check-follows-hits-not-paint.md`) decides occlusion by paint. A hover or a click of a replaced frame whose custom adapter settles its measurement late still holds the replacement's host events, until the obsolete hover item (`plans/follow-ups/obsolete-hover-blocks-host-events.md`) ends that wait. A late box model request of a custom adapter of a replaced frame still holds the selection box and its tags of the next selection, until the box reader item (`plans/follow-ups/box-reader-waits-across-sessions.md`) ends that wait.
 
 ## Public Interface
 
@@ -37,6 +37,7 @@ interface FrameMount {
   onEvent?: (event: FrameEvent) => void;
   canvasInput?: boolean;
   canvasScroll?: boolean;
+  canvasKeys?: readonly string[];
 }
 type NavigationTarget =
   | { kind: "self" | "top" | "parent" | "blank" }
@@ -89,6 +90,7 @@ interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
+  canvasKeys?(keys: readonly string[]): Promise<void>;
   inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
@@ -198,11 +200,9 @@ that the viewer can size a component's frame to it. The
 
 ## Canvas Input
 
-Set `canvasInput` to forward canvas input and focus from the frame's document.
-`canvasScroll` chooses whether its plain wheel scrolls it or reaches the canvas.
-The [frame canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
-defines `CanvasInputEvent`, that choice, the subscription, and `canvasKeys`,
-the [key list](./mokly-frame-canvas-input.md#keys) that adds to these types.
+Set `canvasInput` to forward the document's input and focus.
+The [canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
+defines the events, the scroll choice and the [key list](./mokly-frame-canvas-input.md#keys).
 
 ## Inspect State
 

@@ -97,6 +97,9 @@ const receive = (event: MessageEvent<unknown>): void => {
       case "subscribe":
         runtime.__subscribe(message.events);
         break;
+      case "canvas-keys":
+        runtime.__canvasKeys(message.keys);
+        break;
       case "list":
         reply = { type: "boundaries", requestId, boundaries: runtime.__list() };
         break;

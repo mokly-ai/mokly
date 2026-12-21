@@ -1,6 +1,6 @@
 # Cross-Origin Frame Adapter
 
-Status: The key list is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 4. A newer clear that replaces a waiting clear can still go out after an `inspect` call that came later, until the state channel order item (`plans/follow-ups/state-channel-no-message-step-order.md`) keeps the place of the replaced call.
+Status: A newer clear that replaces a waiting clear can still go out after an `inspect` call that came later, until the state channel order item (`plans/follow-ups/state-channel-no-message-step-order.md`) keeps the place of the replaced call.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
@@ -40,8 +40,9 @@ A state request waits for a free slot under the
 so a state change never rejects with `limit`. States that wait for a slot go
 out in the order of their calls. While the mount has no listener, a
 `canvasScroll` call sends no request and resolves at once. A `canvasKeys` call
-on a session of version 8 or earlier sends no request and resolves at once,
-because such a probe has no key list. A subscription
+on a session of version 8 or earlier updates the host's key filter and
+resolves at once. The adapter sends the version 9 mount's initial key list
+before it subscribes to events. A subscription
 request carries the newest event set when it goes out. That set follows the
 newest listeners, usage, and `canvasScroll` choice. When the mount is disposed
 or times out, each waiting call rejects with `disposed` or `timeout`, as the

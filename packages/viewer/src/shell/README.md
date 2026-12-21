@@ -388,10 +388,12 @@ the tag picker on an outside click, including a click outside an embedded
 root. It returns picker focus only when the panel held focus.
 `shell_key_bindings.ts` binds the [shell keys](../../../../docs/protocol/mokly-shell-keys.md)
 to the document of a standalone shell or to the embedded root. `shell_keys.ts`
-routes keydowns through the shell key table. It routes the earlier key
-values from canvas frames through `shell_key_table.ts`. `host_keys.ts`
-checks and adds the embedded viewer's host commands. `shell_key_match.ts`
-holds the key matcher and the text-field rule. `shell_key_sheet.tsx` holds the
+routes shell and frame keydowns through the same table. It also routes the
+six fixed values from earlier frame probes. `host_keys.ts` checks and adds
+the embedded viewer's host commands. The key matcher and the rules for
+text fields and activation controls come from `@mokly/frame/internal`.
+`shell_frame_keys.ts` derives the frame key list from the current commands
+and the switch. `shell_key_sheet.tsx` holds the
 [key sheet](../../../../docs/protocol/mokly-shell-key-sheet.md) and the
 Single-key shortcuts switch. The standalone shell stores the switch as
 `mokly:single-key-shortcuts` in the origin's storage. `embedded_key_state.ts`
@@ -695,7 +697,8 @@ selection that the canvas draws on a live frame make the frame active, so a
 selection that the Browse tab keeps without a drawing makes its frame active
 once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
-adapter, to forward the plain wheel while the frame is not active. The
+adapter, to forward the plain wheel while the frame is not active. Both
+paths also pass the current frame key list and replace it when it changes. The
 hook's `dimmed`, from the context's `dimmed(key)`, is true while another
 frame of the canvas is active, and each caller passes it to its
 `CanvasFrame`. `CanvasEntryStage` wraps each frame of its section with

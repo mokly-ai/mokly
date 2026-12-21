@@ -21,6 +21,7 @@ import { routeFrameInput } from "./canvas_input.js";
 import { CanvasControlContext } from "./canvas_stage.js";
 import { useShellRoot } from "./root_context.js";
 import { routeCanvasFrameKey } from "./shell_key_bindings.js";
+import { useOptionalShellStore } from "./store_context.js";
 
 /** The documents that show keyboard focus, by the frame element of each. */
 type Focused = ReadonlySet<HTMLIFrameElement | null>;
@@ -70,6 +71,7 @@ export function useCanvasFrameInput(
 } {
   const control = useContext(CanvasControlContext);
   const elements = useShellRoot()?.elements;
+  const store = useOptionalShellStore();
   const active = useContext(CanvasActiveFrameContext);
   const activate = active?.activate;
   const [focused, setFocused] = useState<Focused>(() => new Set());
@@ -95,14 +97,15 @@ export function useCanvasFrameInput(
         setFocused((current) => focusChange(current, element, false));
       else if (event.type === "canvas-key")
         routeCanvasFrameKey(
-          event.key,
+          event,
           elements,
           frame ?? control?.canvas.current ?? null,
           control?.handle.current,
+          store,
         );
       else if (control) routeFrameInput(control, event, element);
     },
-    [activate, control, elements, key],
+    [activate, control, elements, key, store],
   );
   return {
     dimmed: active?.dimmed(key) ?? false,

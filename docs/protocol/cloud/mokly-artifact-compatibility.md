@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds the check. Frame probe wire version 9 is not implemented yet; the keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) builds it in its Milestone 4.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds the check.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, together. The

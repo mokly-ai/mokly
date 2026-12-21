@@ -291,6 +291,26 @@ before it compiles.
   current tab. A proxy calls the method of the viewer's handle, and a test
   double can do nothing.
 
+## Update keyboard integrations
+
+Frame wire version 9 lets the viewer choose which shortcuts a frame forwards.
+
+- Remove imports of `canvasKeyCommand` and `CanvasKeyEvent` from
+  `@mokly/ui/canvas-stage`. The viewer handles canvas shortcuts. A host that
+  handles its own keys can call `CanvasStageHandle.run()` for a zoom command.
+- Add `zoomToBox()`, `holdHand()` and `releaseHand()` to each object that
+  you write as a `CanvasStageHandle`, such as a proxy or test double.
+  `CanvasStage` supplies these methods through its ref. A proxy calls the
+  methods of that handle. A test double can leave zoom and release empty
+  and return `false` from `holdHand()`.
+- Update listeners for the `canvas-key` event of `@mokly/frame`. Check for
+  `"code" in event` before you read the keydown fields. A current frame gives
+  the typed `key`, the physical `code`, the `shift` and `repeat` flags,
+  and `mod` with value `"ctrl"`, `"meta"` or `null`. A frame with a probe
+  of wire version 8 or earlier still gives one of the six fixed values in
+  `key`. If your adapter speaks the wire protocol, use `canvas-keys` to set
+  the list in version 9.
+
 ## Upgrade to frame wire version 7
 
 Frame wire version 7 lets each preview report its own HTML elements. Mokly

@@ -246,8 +246,9 @@ requires authentication.
 Pass `hostKeys` to add commands to the Project group of the Keyboard
 shortcuts sheet. Each `ViewerHostKey` gives an `id`, a `key`, a `label` and a
 `run` callback. If the callback opens a host tab, set `tab` to its ID to show
-the shortcut in that tab's hint and `aria-keyshortcuts`. The viewer skips
-invalid and colliding keys and warns about each one in development.
+the shortcut in that tab's hint and `aria-keyshortcuts`. Host shortcuts
+also act from canvas frames that use the current frame runtime. The viewer
+skips invalid and colliding keys and warns about each one in development.
 
 Pass `singleKeyShortcuts` to supply the switch's value. Use
 `onSingleKeyShortcutsChange` to receive each change and store it in your app.

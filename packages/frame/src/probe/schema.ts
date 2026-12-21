@@ -6,6 +6,7 @@ import type {
   InstanceBoxModel,
   Box,
 } from "../frame_adapter.js";
+import { validCanvasKeyList } from "../keyboard.js";
 
 import {
   ADDED_EVENTS,
@@ -51,6 +52,10 @@ export type ElementRequest =
   | { type: "measure-element" | "scroll-to-element"; element: number }
   | { type: "pick-elements"; active: boolean };
 export type InspectRequest = { type: "inspect"; on: boolean };
+export type CanvasKeysRequest = {
+  type: "canvas-keys";
+  keys: readonly string[];
+};
 export type MessageBody =
   | {
       type: "hello";
@@ -77,7 +82,9 @@ export type MessageBody =
       boundaries: readonly InstanceBoundary[];
       more?: true;
     }
-  | ((ElementRequest | InspectRequest) & { requestId: number })
+  | ((ElementRequest | InspectRequest | CanvasKeysRequest) & {
+      requestId: number;
+    })
   | {
       type: "element-boundaries";
       requestId: number;
@@ -144,13 +151,14 @@ export type HostMessage = Message & {
     | "measure"
     | "measure-content"
     | "subscribe"
+    | CanvasKeysRequest["type"]
     | InspectRequest["type"]
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
-export type WireVersion = 4 | 5 | 6 | 7 | 8;
+export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 8;
+export const WIRE_VERSION = 9;
 /** The event names that a `subscribe` of wire `version` may hold. */
 export function subscriptionNames(
   version: WireVersion,
@@ -213,6 +221,7 @@ const validHostFields = (
     );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
+  if (type === "canvas-keys") return validCanvasKeyList(value.keys, version);
   if (version >= 7) {
     if (type === "list-elements")
       return uniqueList(value.elements, 1024, sessionId);

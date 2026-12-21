@@ -99,6 +99,11 @@ export interface ShellStore {
 
 const ShellStoreContext = createContext<ShellStore | undefined>(undefined);
 
+/** Read the store if the caller is in a routed shell. */
+export function useOptionalShellStore(): ShellStore | undefined {
+  return useContext(ShellStoreContext);
+}
+
 /** Provider primitive kept separate so standalone composition stays small. */
 export const ShellStoreBoundary = ShellStoreContext.Provider;
 
@@ -107,7 +112,7 @@ export const ShellStoreBoundary = ShellStoreContext.Provider;
  * renders under `ShellStoreProvider`.
  */
 export function useShellStore(): ShellStore {
-  const store = useContext(ShellStoreContext);
+  const store = useOptionalShellStore();
   if (!store) throw new Error("The shell store is unavailable.");
   return store;
 }

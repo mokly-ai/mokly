@@ -1,9 +1,10 @@
-import type { HostKeyCommand } from "./host_keys.js";
 import {
   inTextField,
   matchesShellKey,
   ownsActivationKey,
-} from "./shell_key_match.js";
+} from "@mokly/frame/internal";
+
+import type { HostKeyCommand } from "./host_keys.js";
 import {
   SHELL_KEY_COMMANDS,
   type FrameCanvasKey,
@@ -57,12 +58,14 @@ export function routeShellKeyDown(
   actions: ShellKeyDownActions,
   singleKeys = true,
   commands: readonly KeyCommand[] = SHELL_KEY_COMMANDS,
+  frameKeys?: readonly string[],
 ): void {
   if (event.defaultPrevented || event.isComposing) return;
   const typing = inTextField(event);
   let matchedName: string | undefined;
   for (const command of commands) {
     const key = command.keys.find(({ name }) => {
+      if (frameKeys && !frameKeys.includes(name)) return false;
       // Compare modes still accept digits that a layout types with Shift.
       if (command.place === "changes" && event.shiftKey)
         return matchesShellKey(name, event, false);

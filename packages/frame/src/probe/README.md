@@ -31,6 +31,14 @@ UTF-8 check before parsing. The
 [frame probe handshake and wire protocol](../../../../docs/protocol/mokly-frame-probe-wire.md)
 define the handshake, the messages, and their limits.
 
+## Keyboard input
+
+`canvas_keys.ts` reads keydowns during capture and after the document's
+handlers. It uses the shared matcher in `../keyboard.ts` and sends matching
+events to the runtime. A key list can change while instance usage is missing.
+The [canvas input rules](../../../../docs/protocol/mokly-frame-canvas-input.md#keys)
+define the forwarded keys and when the page keeps its input.
+
 ## Published map and markers
 
 `metadata.ts` reads the inert map that the static build writes into each
@@ -107,7 +115,7 @@ commands and the path of the built script.
 - [`runtime_elements.ts`](./runtime_elements.ts) holds the element requests
   of the runtime, which check the usage and the markers before each request.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
-  input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
+  input handlers.
 - [`canvas_focus.ts`](./canvas_focus.ts) reports the document's focus and
   its visibility while a subscription names `canvas-focus`.
 - [`canvas_pointer.ts`](./canvas_pointer.ts) reports the latest pointer and

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 
+import { frameKeyStroke, type CanvasInputEvent } from "@mokly/frame/internal";
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
 import { hideKeyTooltips } from "@mokly/ui/key-tooltip";
 
 import { useShellRoot, type ShellElements } from "./root_context.js";
+import { DEFAULT_SHELL_FRAME_KEYS } from "./shell_frame_keys.js";
 import {
   routeFrameKey,
   routeShellKeyDown,
-  type FrameCanvasKey,
   type ShellKeyDownActions,
 } from "./shell_keys.js";
 import { useLatestShellStore, type ShellStore } from "./store_context.js";
@@ -107,24 +108,41 @@ export function useShellKeyDown(
 
 /** Frames already handled their keydown and keep their own canvas handle. */
 export function routeCanvasFrameKey(
-  key: FrameCanvasKey,
+  event: Extract<CanvasInputEvent, { type: "canvas-key" }>,
   elements: ShellElements | undefined,
   target: HTMLElement | null,
   handle: CanvasStageHandle | null | undefined,
+  store?: ShellStore,
 ): void {
-  const actions = elements?.keyActions;
-  if (elements?.keyState.sheetOpen) return;
-  routeFrameKey(
-    key,
-    {
-      ...actions,
-      escape: () => escapeShell(elements, target),
-      zoom: (command) => {
-        if (!handle) return false;
-        handle.run(command);
-        return true;
-      },
+  const state = elements?.keyState;
+  if (state?.sheetOpen || store?.interactive === false) return;
+  const actions: ShellKeyDownActions = {
+    ...elements?.keyActions,
+    escape: () =>
+      escapeShell(elements, target, "code" in event ? store : undefined),
+    zoom: (command) => {
+      if (!handle) return false;
+      handle.run(command);
+      return true;
     },
-    elements?.keyState.singleKeys,
+  };
+  if (!("code" in event)) {
+    routeFrameKey(event.key, actions, state?.singleKeys);
+    return;
+  }
+  routeShellKeyDown(
+    {
+      ...frameKeyStroke(event),
+      target,
+      composedPath: () => [],
+      defaultPrevented: false,
+      isComposing: false,
+      preventDefault: () => {},
+      repeat: event.repeat,
+    },
+    actions,
+    state?.singleKeys,
+    state?.commands,
+    state?.frameKeys ?? DEFAULT_SHELL_FRAME_KEYS,
   );
 }

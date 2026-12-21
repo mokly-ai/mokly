@@ -5,14 +5,11 @@
  * sheet and the key hints read it.
  */
 
-import type { CanvasInputEvent } from "@mokly/frame/internal";
+import type { EarlierCanvasKeyEvent } from "@mokly/frame/internal";
 import type { CanvasCommand } from "@mokly/ui/canvas-stage";
 import { COMPARE_MODES, type CompareMode } from "@mokly/ui/compare-modes";
 
-export type FrameCanvasKey = Extract<
-  CanvasInputEvent,
-  { type: "canvas-key" }
->["key"];
+export type FrameCanvasKey = EarlierCanvasKeyEvent["key"];
 
 /** A group of the key sheet. */
 export type ShellKeyGroup =

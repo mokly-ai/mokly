@@ -1,7 +1,5 @@
 # Shell Keys
 
-Status: The keyboard shortcuts change (branch `calummoore/key-commands-shortcuts-anal`) adds the canvas frame key list in Milestone 4.
-
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the keys of the Browse shell: the key table, where the keys act, how a
 keydown matches a key, the text-field rule, the off switch, and the keys of
@@ -103,9 +101,10 @@ the same keydowns, such as `?` and `Shift+?`, name one key.
 
 A keydown matches a key name under these rules:
 
-- A letter matches the keydown's `key` when that `key` is one Latin letter,
-  in either case. Otherwise it matches the `code` of the letter's place, such
-  as `KeyN`, as on a Cyrillic layout.
+- A letter matches the typed `key` in either case. It matches the physical
+  `code` only if the typed value consists entirely of letters or combining
+  marks and contains no Latin-script character. Punctuation keeps its typed
+  value. The same rule applies with or without a modifier.
 - A key name with Shift and a digit matches the `code` of the digit, such
   as `Digit0`, because Shift types another character on most layouts. This rule comes
   first, so Shift+0 zooms to 100% on a layout that types `=` with it, and
@@ -176,9 +175,10 @@ keys with a modifier only, were rejected.
 
 ## Canvas Frames
 
-A canvas frame forwards the keys that the shell lists for it, under the
-[canvas input rules](./mokly-frame-canvas-input.md#keys). A forwarded key acts
-as the same key pressed in the shell.
+A canvas frame forwards matching keydowns under the
+[canvas input rules](./mokly-frame-canvas-input.md#keys). The shell routes
+the report under the same key rules as a keydown in the shell. It uses only
+names from the newest key list.
 
 - The list holds each key of the table and each host key that can act while
   the off switch has its current state, except Space and Enter. Decision:

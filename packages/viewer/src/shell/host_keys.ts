@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 
+import {
+  isShiftedDigitKey,
+  shellKeyCollisionName,
+} from "@mokly/frame/internal";
 import { isSingleCharacterKey } from "@mokly/ui/key-cap";
 
 import type { ViewerHostKey } from "../host/keys.js";
 
-import { isShiftedDigitKey, shellKeyCollisionName } from "./shell_key_match.js";
 import {
   EMBEDDED_SHELL_KEY_COMMANDS,
   type KeyBinding,

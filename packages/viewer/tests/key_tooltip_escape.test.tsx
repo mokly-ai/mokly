@@ -39,6 +39,13 @@ test("an Escape that a canvas frame forwards hides the shown key tooltip", (t) =
     pointerType: "mouse",
   });
   assert.equal(document.querySelectorAll(".mbk-key-tip").length, 1);
-  act(() => routeCanvasFrameKey("escape", elements, null, null));
+  act(() =>
+    routeCanvasFrameKey(
+      { type: "canvas-key", key: "escape" },
+      elements,
+      null,
+      null,
+    ),
+  );
   assert.equal(document.querySelectorAll(".mbk-key-tip").length, 0);
 });
