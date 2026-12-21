@@ -59,14 +59,14 @@ function button(
 
 export const drawings: readonly Drawing[] = [
   {
-    path: "product/viewer/standalone/build",
+    path: "app/viewer/branch/build",
     build: builds.running,
     title: "Publishing this branch",
     action: button("Cancel", "secondary"),
     steps: ["Done", "Running", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/empty",
+    path: "app/viewer/branch/build/empty",
     build: builds.queued,
     title: "Publishing this branch",
     line: "Waiting to start.",
@@ -74,14 +74,14 @@ export const drawings: readonly Drawing[] = [
     steps: ["Waiting", "Waiting", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/published",
+    path: "app/viewer/branch/build/published",
     build: builds.published,
     title: "Published this branch",
     action: button("Open catalogue"),
     steps: ["Done", "Done", "Done"],
   },
   {
-    path: "product/viewer/standalone/build/failed",
+    path: "app/viewer/branch/build/failed",
     build: builds.failed,
     title: "Unable to publish this branch",
     line: causeSentences["exit at install"],
@@ -89,7 +89,7 @@ export const drawings: readonly Drawing[] = [
     steps: ["Done", "Failed", "Not run"],
   },
   {
-    path: "product/viewer/standalone/build/failed/timed-out",
+    path: "app/viewer/branch/build/failed/timed-out",
     build: builds.timedOut,
     title: "Unable to publish this pull request",
     line: causeSentences.deadline,
@@ -97,7 +97,7 @@ export const drawings: readonly Drawing[] = [
     steps: ["Done", "Done", "Failed"],
   },
   {
-    path: "product/viewer/standalone/build/failed/infrastructure",
+    path: "app/viewer/branch/build/failed/infrastructure",
     build: builds.infrastructure,
     title: "Unable to publish this branch",
     line: causeSentences.infrastructure,
@@ -105,14 +105,14 @@ export const drawings: readonly Drawing[] = [
     steps: ["Failed", "Not run", "Not run"],
   },
   {
-    path: "product/viewer/standalone/build/failed/plan",
+    path: "app/viewer/branch/build/failed/plan",
     build: builds.plan,
     title: "Publishing to private projects is on Team",
     action: button("Upgrade"),
     steps: ["Not run", "Not run", "Not run"],
   },
   {
-    path: "product/viewer/standalone/build/failed/version",
+    path: "app/viewer/branch/build/failed/version",
     build: builds.version,
     title: "Unable to publish this branch",
     line: causeSentences["unsupported-mokly-version"].replaceAll("`", ""),
@@ -120,14 +120,14 @@ export const drawings: readonly Drawing[] = [
     steps: ["Done", "Done", "Failed"],
   },
   {
-    path: "product/viewer/standalone/build/bun",
+    path: "app/viewer/branch/build/bun",
     build: builds.bun,
     title: "Publishing this branch",
     action: button("Cancel", "secondary"),
     steps: ["Done", "Running", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/refused",
+    path: "app/viewer/branch/build/refused",
     build: builds.closed,
     title: "Unable to publish this pull request",
     line: causeSentences["exit at install"],
@@ -139,20 +139,20 @@ export const drawings: readonly Drawing[] = [
   // the control still leads to the cancelled build, and it keeps Cancel,
   // because Try again on a build card requests a new build.
   {
-    path: "product/viewer/standalone/build/refused/cancel",
+    path: "app/viewer/branch/build/refused/cancel",
     build: builds.running,
     title: "Publishing this branch",
     action: button("Cancel", "secondary"),
     refusal: {
       cause: causes.busy,
-      opens: "product/viewer/standalone/build/superseded/cancelled",
+      opens: "app/viewer/branch/build/superseded/cancelled",
     },
     steps: ["Done", "Running", "Waiting"],
   },
   // Cancel and Try again while their requests run. The card keeps its body,
   // and the pressed control reads its working word.
   {
-    path: "product/viewer/standalone/build/cancel-busy",
+    path: "app/viewer/branch/build/cancel-busy",
     build: builds.running,
     title: "Publishing this branch",
     action: button("Cancelling…", "secondary"),
@@ -160,7 +160,7 @@ export const drawings: readonly Drawing[] = [
     steps: ["Done", "Running", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/try-again-busy",
+    path: "app/viewer/branch/build/try-again-busy",
     build: builds.failed,
     title: "Unable to publish this branch",
     line: causeSentences["exit at install"],
@@ -171,7 +171,7 @@ export const drawings: readonly Drawing[] = [
   // A reviewer cannot request builds, so the failure keeps its sentence and
   // the card offers no action.
   {
-    path: "product/viewer/standalone/build/reader",
+    path: "app/viewer/branch/build/reader",
     build: builds.failed,
     title: "Unable to publish this branch",
     line: causeSentences["exit at install"],
@@ -181,14 +181,14 @@ export const drawings: readonly Drawing[] = [
   // read runs nobody is told anything yet, and the owner's action waits in
   // its own place.
   {
-    path: "product/viewer/standalone/build/reader/plan",
+    path: "app/viewer/branch/build/reader/plan",
     build: builds.plan,
     title: "Publishing to private projects is on Team",
     line: billing.copy.askOwner,
     steps: ["Not run", "Not run", "Not run"],
   },
   {
-    path: "product/viewer/standalone/build/reader/plan-loading",
+    path: "app/viewer/branch/build/reader/plan-loading",
     build: builds.plan,
     title: "Publishing to private projects is on Team",
     action: { kind: "placeholder" },
@@ -197,41 +197,41 @@ export const drawings: readonly Drawing[] = [
   // A reviewer cannot cancel builds either, so a queued build still says it
   // waits to start, a running one has no line, and neither offers an action.
   {
-    path: "product/viewer/standalone/build/reader/queued",
+    path: "app/viewer/branch/build/reader/queued",
     build: builds.queued,
     title: "Publishing this branch",
     line: "Waiting to start.",
     steps: ["Waiting", "Waiting", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/reader/running",
+    path: "app/viewer/branch/build/reader/running",
     build: builds.running,
     title: "Publishing this branch",
     steps: ["Done", "Running", "Waiting"],
   },
   {
-    path: "product/viewer/standalone/build/superseded",
+    path: "app/viewer/branch/build/superseded",
     build: builds.superseded,
     title: "A newer push replaced this build",
     action: button("Open the newer build"),
     steps: ["Done", "Stopped", "Not run"],
   },
   {
-    path: "product/viewer/standalone/build/superseded/cancelled",
+    path: "app/viewer/branch/build/superseded/cancelled",
     build: builds.cancelled,
     title: "Publishing was cancelled",
     action: button("Try again"),
     steps: ["Stopped", "Not run", "Not run"],
   },
   {
-    path: "product/viewer/standalone/publish/publishing",
+    path: "app/viewer/branch/publish/publishing",
     build: builds.setup,
     title: "Publishing this branch",
     action: button("Cancel", "secondary"),
     steps: ["Running", "Waiting", "Waiting"],
   },
   {
-    path: "product/viewer/pull-request/publishing",
+    path: "app/viewer/pull-request/publishing",
     build: builds.pullRequest,
     title: "Publishing this pull request",
     action: button("Cancel", "secondary"),

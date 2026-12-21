@@ -12,11 +12,11 @@ bar, and every top bar starts its content after them. Three drawings show the
 space that the buttons take, one for each composition of a top bar. Every
 other screen with a top bar uses one of these compositions.
 
-| Path                                | Owner screen                | Draws                                                                                    |
-| ----------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------- |
-| `product/viewer/standalone/mac-app` | `product/viewer/standalone` | The ready viewer; the package's mark and the cloud's slots start after the buttons       |
-| `product/account/sign-in/mac-app`   | `product/account/sign-in`   | Sign in; the buttons sit over the empty start of the account header                      |
-| `product/settings/sections/mac-app` | `product/settings/sections` | Settings; the buttons stay above the dialog's backdrop, and the compact bar starts after |
+| Path                            | Owner screen            | Draws                                                                                    |
+| ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------- |
+| `app/viewer/branch/mac-app`     | `app/viewer/branch`     | The ready viewer; the package's mark and the cloud's slots start after the buttons       |
+| `app/account/sign-in/mac-app`   | `app/account/sign-in`   | Sign in; the buttons sit over the empty start of the account header                      |
+| `app/settings/sections/mac-app` | `app/settings/sections` | Settings; the buttons stay above the dialog's backdrop, and the compact bar starts after |
 
 The viewer and sign-in drawings are screens beside their owners. The
 settings drawing is a variant of its owner, after its three states. Each
@@ -31,6 +31,6 @@ empty 48px band at its top that moves the window, and its content starts below
 the band. A window in full screen looks the same as in a browser. Neither has
 a drawing.
 
-The registered `design/window-controls` illustration draws the buttons. It is
+The registered `app/window-controls` illustration draws the buttons. It is
 decorative, hidden from assistive technology, and coloured with the window
 button tokens of [Design tokens: colour](./design-tokens-color.md).

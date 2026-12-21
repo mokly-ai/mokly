@@ -18,7 +18,7 @@ import type { PanelRow } from "./panel-rows";
 function failedDetails(ref: PublicationRef): string {
   if (ref.build !== undefined)
     throw new Error("The failed build " + ref.build + " has no drawing.");
-  return "product/viewer/standalone/failed";
+  return "app/viewer/branch/failed";
 }
 
 /**

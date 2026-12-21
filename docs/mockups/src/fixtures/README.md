@@ -111,7 +111,7 @@ disk cannot resolve a root-relative app path. Account entry, onboarding and the
 registered Design header link to the public routes with real `href`s. See
 [Marketing site](../../../protocol/cloud/marketing-site.md).
 
-`emails.ts` supplies the two email screens under Design: Sam as the
+`emails.ts` supplies the two email screens in the Email folder: Sam as the
 recipient of both messages, Alex as the inviter, Mokly Team as the
 workspace, the formatted lifetimes the contract fixes (15 minutes, 7 days)
 and links on the application origin whose token is visibly not a credential.

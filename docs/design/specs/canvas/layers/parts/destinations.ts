@@ -11,18 +11,18 @@
  * starts with `layers`, so no key of another state kind replaces one.
  */
 export const LAYERS_PAGES = {
-  layersDefault: "design/canvas/layers/default",
-  layersDefaultClosed: "design/canvas/layers/default/closed",
-  layersHighlight: "design/canvas/layers/default/highlight",
-  layersNested: "design/canvas/layers/default/highlight-nested",
-  layersNestedClosed: "design/canvas/layers/default/highlight-nested-closed",
-  layersLoading: "design/canvas/layers/default/loading",
-  layersLoadingSelected: "design/canvas/layers/default/loading-selected",
-  layersElement: "design/canvas/layers/element",
-  layersHover: "design/canvas/layers/element/hover",
-  layersSlot: "design/canvas/layers/slot",
-  layersComponents: "design/canvas/layers/components",
-  layersSheet: "design/canvas/layers/sheet",
+  layersDefault: "app/viewer/layers/default",
+  layersDefaultClosed: "app/viewer/layers/default/closed",
+  layersHighlight: "app/viewer/layers/default/highlight",
+  layersNested: "app/viewer/layers/default/highlight-nested",
+  layersNestedClosed: "app/viewer/layers/default/highlight-nested-closed",
+  layersLoading: "app/viewer/layers/default/loading",
+  layersLoadingSelected: "app/viewer/layers/default/loading-selected",
+  layersElement: "app/viewer/layers/element",
+  layersHover: "app/viewer/layers/element/hover",
+  layersSlot: "app/viewer/layers/slot",
+  layersComponents: "app/viewer/layers/components",
+  layersSheet: "app/viewer/layers/sheet",
 } as const;
 
 export type LayersDestination =

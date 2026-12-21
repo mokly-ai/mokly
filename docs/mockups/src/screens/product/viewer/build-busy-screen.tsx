@@ -18,7 +18,7 @@ export function ViewerBuildCancelBusyScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/cancel-busy"
+      screen="app/viewer/branch/build/cancel-busy"
       build={builds.running}
       busy
     />
@@ -39,7 +39,7 @@ export function ViewerBuildTryAgainBusyScreen({
   return (
     <BuildPage
       viewport={viewport}
-      screen="product/viewer/standalone/build/try-again-busy"
+      screen="app/viewer/branch/build/try-again-busy"
       build={builds.failed}
       busy
     />

@@ -20,7 +20,7 @@ for (const viewport of productViewports)
       "onboarding keeps email entry unauthenticated: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/account/magic-link"));
+        await page.goto(url("app/account/magic-link"));
         await expect(
           page.getByRole("heading", { name: "Check your email" }),
         ).toBeVisible();
@@ -32,7 +32,7 @@ for (const viewport of productViewports)
         await expect(
           page.getByText("Open the sign-in link sent to cal@example.com."),
         ).toBeVisible();
-        await page.goto(url("product/account/create-workspace/empty"));
+        await page.goto(url("app/account/create-workspace/empty"));
         await expect(
           page.getByRole("textbox", { name: "Workspace name" }),
         ).toHaveValue("");
@@ -42,7 +42,7 @@ for (const viewport of productViewports)
             exact: true,
           }),
         ).toBeDisabled();
-        await page.goto(url("product/account/choose-repository/loading"));
+        await page.goto(url("app/account/choose-repository/loading"));
         await expect(
           page.getByText("mokly-ai/mokly-cloud", { exact: true }),
         ).toHaveCount(0);
@@ -58,7 +58,7 @@ for (const viewport of productViewports)
         for (const state of [undefined, "empty", "error"] as const) {
           const where = "install-app/" + (state ?? "default");
           await page.goto(
-            url("product/account/install-app" + (state ? "/" + state : "")),
+            url("app/account/install-app" + (state ? "/" + state : "")),
           );
           // A control that navigates is an anchor, so the way on is found by
           // its test id exactly as the refusal fragment's own read does.
@@ -100,7 +100,7 @@ for (const viewport of productViewports)
       "the repository step is one field over one link: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/account/choose-repository"));
+        await page.goto(url("app/account/choose-repository"));
         const selectors = page.getByTestId("firna-selector");
         await expect(selectors).toHaveCount(2);
         const field = selectors.filter({ hasText: "Repository" });
@@ -115,7 +115,7 @@ for (const viewport of productViewports)
         });
         await expect(manage).toHaveAttribute(
           "data-mokly-link",
-          "product/settings/github",
+          "app/settings/github",
         );
         await expect(manage).not.toHaveAttribute("target", "_blank");
         // The config path select holds the one path found in the chosen
@@ -150,7 +150,7 @@ for (const viewport of productViewports)
         await expect(create).toHaveText("Create project");
         await expect(page.getByTestId("firna-button-secondary")).toHaveCount(0);
 
-        await page.goto(url("product/account/choose-repository/empty"));
+        await page.goto(url("app/account/choose-repository/empty"));
         const empty = page
           .getByTestId("firna-selector")
           .filter({ hasText: "Repository" });
@@ -158,7 +158,7 @@ for (const viewport of productViewports)
         await expect(empty.getByRole("button")).toHaveCount(0);
         await expect(
           page.getByRole("link", { name: "Manage repository access" }),
-        ).toHaveAttribute("data-mokly-link", "product/settings/github");
+        ).toHaveAttribute("data-mokly-link", "app/settings/github");
         // With nothing to choose nothing is found, so the select holds Custom
         // path and its field holds the default name.
         await expect(
@@ -175,7 +175,7 @@ for (const viewport of productViewports)
           page.getByRole("button", { name: "Create project", exact: true }),
         ).toBeDisabled();
 
-        await page.goto(url("product/account/choose-repository/error"));
+        await page.goto(url("app/account/choose-repository/error"));
         await expect(
           page.getByRole("heading", { name: "Repositories couldn’t load" }),
         ).toBeVisible();
@@ -199,7 +199,7 @@ for (const viewport of productViewports)
           ["/picked", paths[2]],
         ] as const) {
           await page.goto(
-            url("product/account/choose-repository/config-paths" + slug),
+            url("app/account/choose-repository/config-paths" + slug),
           );
           await expect(
             page
@@ -223,7 +223,7 @@ for (const viewport of productViewports)
           ["/none", onboarding.config],
         ] as const) {
           await page.goto(
-            url("product/account/choose-repository/config-paths" + slug),
+            url("app/account/choose-repository/config-paths" + slug),
           );
           await expect(
             page
@@ -245,7 +245,7 @@ for (const viewport of productViewports)
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(
-          url("product/account/choose-repository/config-paths/loading"),
+          url("app/account/choose-repository/config-paths/loading"),
         );
         // The select's waiting form holds the read's name.
         await expect(
@@ -267,9 +267,7 @@ for (const viewport of productViewports)
       "address suggestion progress keeps each populated form: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(
-          url("product/account/create-workspace/suggestion-loading"),
-        );
+        await page.goto(url("app/account/create-workspace/suggestion-loading"));
         await expect(
           page.getByRole("textbox", { name: "Workspace name" }),
         ).toHaveValue(onboarding.workspace);
@@ -281,7 +279,7 @@ for (const viewport of productViewports)
         ).toBeVisible();
 
         await page.goto(
-          url("product/account/choose-repository/suggestion-loading"),
+          url("app/account/choose-repository/suggestion-loading"),
         );
         await expect(
           page.getByText("mokly-ai/mokly-cloud", { exact: true }),

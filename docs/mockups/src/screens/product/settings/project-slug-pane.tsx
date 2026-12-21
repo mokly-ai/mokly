@@ -43,7 +43,7 @@ export function SettingsProjectSlugConflictScreen({
       viewport={viewport}
       state="default"
       conflict
-      screen="product/settings/project/slug/conflict"
+      screen="app/settings/project/slug/conflict"
     />
   );
 }

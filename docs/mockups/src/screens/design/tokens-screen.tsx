@@ -2,7 +2,7 @@ import { tokens } from "@mokly-cloud/tokens/tokens";
 
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../../entries/design/button.mockup";
+import { Button } from "../../entries/app/button.mockup";
 
 export function TokensScreen() {
   const colors = Object.entries(tokens.color.light).flatMap(([name, value]) =>
@@ -13,7 +13,7 @@ export function TokensScreen() {
         ),
   );
   return (
-    <main data-mkc-screen="design/tokens" className="tokens-page">
+    <main data-mkc-screen="tokens" className="tokens-page">
       <p className="eyebrow">Mokly design</p>
       <h1>A shared visual language</h1>
       <section>
@@ -82,14 +82,14 @@ export function TokensScreen() {
       <section>
         <h2>Actions</h2>
         <div className="actions">
-          <MockLink asChild to="design/button">
+          <MockLink asChild to="app/button">
             <Button
               moklyInstance="tokens-buttons"
               label="Explore buttons"
               tone="primary"
             />
           </MockLink>
-          <MockLink asChild to="product/settings/project">
+          <MockLink asChild to="app/settings/project">
             <Button
               moklyInstance="tokens-product"
               label="Explore product"

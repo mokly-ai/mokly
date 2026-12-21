@@ -11,7 +11,7 @@ export function EmailSignInScreen() {
     <EmailFrame
       content={signInContent}
       email={signInEmail}
-      id="design/email/sign-in"
+      id="email/sign-in"
     />
   );
 }

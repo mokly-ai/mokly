@@ -6,7 +6,7 @@ Its paths match the current source and generated catalogue.
 
 ## Invitation Acceptance
 
-`product/account/invitation-accept` shows the signed-in invitation handoff.
+`app/account/invitation-accept` shows the signed-in invitation handoff.
 Canonical shows the acceptance request in progress. Empty asks
 the reader to use the invited address. Error offers a retry after a temporary
 acceptance failure. The sibling `expired` screen asks for a new invitation.

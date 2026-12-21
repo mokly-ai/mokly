@@ -2,7 +2,7 @@ import type { ProductSituation } from "../product-situation";
 
 export const memberRemovalSituations = [
   {
-    path: "product/settings/members/remove",
+    path: "app/settings/members/remove",
     family: "settings",
     screen: "members",
     name: "remove",

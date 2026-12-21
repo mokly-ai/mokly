@@ -32,7 +32,7 @@ import {
 
 const copy = agentCopy.composer;
 
-const agent = "product/viewer/standalone/agent";
+const agent = "app/viewer/branch/agent";
 
 /** Every drawing of the agents panel and of the bar's way into it. */
 const agentPages = [...agentPanelSituations, ...agentBarSituations].flatMap(

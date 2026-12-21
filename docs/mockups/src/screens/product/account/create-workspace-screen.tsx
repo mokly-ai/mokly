@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -79,7 +79,7 @@ function CreateWorkspacePage({
           to={
             state === "error" || slugRefusal || waits
               ? undefined
-              : "product/account/install-app"
+              : "app/account/install-app"
           }
           tone="primary"
           block
@@ -93,7 +93,7 @@ function CreateWorkspacePage({
   const workspaceName = state === "empty" ? "" : onboarding.workspace;
   return (
     <AccountShell
-      id={screen ?? stateScreenPath("product/account/create-workspace", state)}
+      id={screen ?? stateScreenPath("app/account/create-workspace", state)}
       title="Create a workspace"
       identity={waits ? { kind: "waiting" } : { kind: "signed-in" }}
       step={1}
@@ -149,7 +149,7 @@ function CreateWorkspacePage({
       ) : (
         submit
       )}
-      {returning && <BackLink to="product/viewer/standalone" />}
+      {returning && <BackLink to="app/viewer/branch" />}
     </AccountShell>
   );
 }
@@ -177,7 +177,7 @@ export function CreateWorkspaceCreatingScreen(_props: { viewport: Viewport }) {
     <CreateWorkspacePage
       state="default"
       activity="creating"
-      screen="product/account/create-workspace/creating"
+      screen="app/account/create-workspace/creating"
     />
   );
 }
@@ -187,7 +187,7 @@ export function CreateWorkspaceSlugTakenScreen(_props: { viewport: Viewport }) {
     <CreateWorkspacePage
       state="default"
       slugRefusal="taken"
-      screen="product/account/create-workspace/slug"
+      screen="app/account/create-workspace/slug"
     />
   );
 }
@@ -199,7 +199,7 @@ export function CreateWorkspaceSlugReservedScreen(_props: {
     <CreateWorkspacePage
       state="default"
       slugRefusal="reserved"
-      screen="product/account/create-workspace/slug/error"
+      screen="app/account/create-workspace/slug/error"
     />
   );
 }
@@ -211,7 +211,7 @@ export function CreateWorkspaceSuggestionErrorScreen(_props: {
     <CreateWorkspacePage
       state="default"
       activity="suggestion-error"
-      screen="product/account/create-workspace/slug/empty"
+      screen="app/account/create-workspace/slug/empty"
     />
   );
 }
@@ -223,7 +223,7 @@ export function CreateWorkspaceSuggestionLoadingScreen(_props: {
     <CreateWorkspacePage
       state="default"
       activity="suggestion-loading"
-      screen="product/account/create-workspace/suggestion-loading"
+      screen="app/account/create-workspace/suggestion-loading"
     />
   );
 }
@@ -234,7 +234,7 @@ export function CreateWorkspaceReturningScreen(_props: { viewport: Viewport }) {
     <CreateWorkspacePage
       state="default"
       returning
-      screen="product/account/create-workspace/returning"
+      screen="app/account/create-workspace/returning"
     />
   );
 }

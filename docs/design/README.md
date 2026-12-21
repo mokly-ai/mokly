@@ -13,16 +13,16 @@ mockups import no AGPL path, such as `docs/mockups` or `packages/app`.
 
 ## What the folder holds
 
-| Path                                   | Holds                                          | Catalogue paths     |
-| -------------------------------------- | ---------------------------------------------- | ------------------- |
-| `specs/canvas/`                        | The Canvas viewer family                       | `design/canvas/**`  |
-| `specs/library/`                       | The shared design components                   | `design/library/**` |
-| `specs/parts/` and `specs/components/` | The parts that the designs share               | None                |
-| `renderer.tsx`                         | The renderer of the design part                | None                |
-| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                |
-| `design*.css`                          | The shared, layout, and global design styles   | None                |
-| `design-library/`                      | The own styles of each shared design component | None                |
-| `design-fonts/`                        | The self-hosted Geist faces                    | None                |
+| Path                                   | Holds                                          | Catalogue paths         |
+| -------------------------------------- | ---------------------------------------------- | ----------------------- |
+| `specs/canvas/`                        | The Canvas viewer family                       | `app/viewer/**`         |
+| `specs/library/`                       | The shared design components                   | `app/viewer/library/**` |
+| `specs/parts/` and `specs/components/` | The parts that the designs share               | None                    |
+| `renderer.tsx`                         | The renderer of the design part                | None                    |
+| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                    |
+| `design*.css`                          | The shared, layout, and global design styles   | None                    |
+| `design-library/`                      | The own styles of each shared design component | None                    |
+| `design-fonts/`                        | The self-hosted Geist faces                    | None                    |
 
 ## The catalogue
 
@@ -32,9 +32,11 @@ under `docs/mockups`. The
 [repository layout](../protocol/repository-layout.md#mockup-catalogues) gives
 the role of each part, and
 [mockup tooling](../protocol/cloud/mockup-tooling.md) gives the configuration.
-Every path of the design part resolves from this folder. Its root, `specs/`,
-takes the path prefix `design`, so each entry keeps its path, such as
-`design/canvas/overview`. The design part has its own renderer and its own
+Every path of the design part resolves from this folder. Its root
+`specs/canvas/` takes the path prefix `app/viewer`, and its root
+`specs/library/` takes `app/viewer/library`. So the shell designs, such as
+`app/viewer/overview`, sit in the catalogue's App › Viewer folder beside the
+cloud's Branch, Pull request and Menus folders. The design part has its own renderer and its own
 stylesheet rules, and its rules apply only to its own entries.
 
 `renderer.tsx` gives each render the scheme that Mokly requested, and
@@ -125,7 +127,7 @@ page lists the shared parts and explains which ones render `@mokly/ui`
 components. The Presence folder shows other readers' pointers, selections,
 and avatars on catalogue rows. `specs/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties
-of a Canvas root. The `design/canvas/**` rule links the Canvas sheets, and
+of a Canvas root. The `app/viewer/**` rule links the Canvas sheets, and
 `design.css` imports Geist from `design-fonts/` on every design route. The
 [design library stylesheets README](./design-library/README.md)
 gives their order.
