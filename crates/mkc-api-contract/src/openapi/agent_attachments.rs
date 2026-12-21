@@ -5,9 +5,17 @@
     reason = "Contract stubs describe operations executed by the dispatcher."
 )]
 
+use std::collections::BTreeMap;
+use std::io::Error;
+
+use mkc_domain::values::Plan;
 use utoipa::OpenApi;
 
 use crate::agent_sessions::attachments::AgentAttachmentView;
+use crate::error::ApiError;
+use crate::error_data::PlanRequired;
+use crate::operation::Operation;
+use crate::upload_error::UploadError;
 
 use super::bodies::BinaryBody;
 use super::parameters::{Csrf, Origin};
@@ -50,9 +58,35 @@ pub(super) struct Doc;
         reasons::UPLOAD_TIMEOUT,
         reasons::UPLOAD_UNAVAILABLE,
         reasons::VALIDATION_FAILED,
-    ])))
+    ])), ("x-reason-messages" = json!(upload_reason_messages())))
 )]
 fn upload() {}
+
+fn upload_reason_messages() -> BTreeMap<String, String> {
+    [
+        ApiError::CsrfRejected,
+        ApiError::internal(Error::other("attachment storage failed")),
+        ApiError::NotFound,
+        ApiError::PayloadTooLarge,
+        ApiError::PermissionDenied,
+        ApiError::PlanRequired(PlanRequired {
+            required_plan: Plan::Team,
+            feature: "private-projects".to_owned(),
+        }),
+        ApiError::ScopeMissing,
+        ApiError::SessionExpired,
+        ApiError::Unauthenticated,
+        ApiError::Upload(UploadError::Timeout),
+        ApiError::Upload(UploadError::Unavailable),
+        ApiError::ValidationFailed,
+    ]
+    .into_iter()
+    .map(|error| {
+        let error = Operation::UploadAgentAttachment.rpc_error(error);
+        (error.reason().to_owned(), error.message().to_owned())
+    })
+    .collect()
+}
 
 #[utoipa::path(
     get,

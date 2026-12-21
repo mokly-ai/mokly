@@ -20,6 +20,8 @@ use crate::error::ApiError;
 use crate::operation::Operation;
 use crate::test_support::response_validation::{document, validator_at};
 
+const UPLOAD_PATH: &str = "/v1/projects/{projectId}/agent-attachments";
+
 type ReadAttachments = fn(Value) -> serde_json::Result<Vec<Uuid>>;
 
 fn message_requests() -> [(Value, ReadAttachments); 3] {
@@ -125,7 +127,7 @@ fn message_events_write_an_ordered_attachment_list_even_when_empty() {
 
 #[test]
 fn attachment_upload_accepts_a_bounded_binary_body_in_every_deployment() {
-    let upload = &document()["paths"]["/v1/projects/{projectId}/agent-attachments"]["post"];
+    let upload = &document()["paths"][UPLOAD_PATH]["post"];
     let operation = Operation::parse(upload["operationId"].as_str().unwrap()).unwrap();
     assert!(operation.implemented());
     assert!(!operation.upload(), "upload uses agent credentials");
@@ -177,6 +179,42 @@ fn attachment_upload_accepts_a_bounded_binary_body_in_every_deployment() {
             "upload-unavailable",
             "validation-failed"
         ])
+    );
+}
+
+#[test]
+fn attachment_upload_documents_a_message_for_each_refusal_without_publication_terms() {
+    let upload = &document()["paths"][UPLOAD_PATH]["post"];
+    let messages = upload["x-reason-messages"].as_object().unwrap();
+    let reasons: BTreeSet<_> = upload["x-reasons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|reason| reason.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        messages.keys().map(String::as_str).collect::<BTreeSet<_>>(),
+        reasons
+    );
+
+    for (reason, message) in messages {
+        let message = message.as_str().unwrap();
+        let lower = message.to_ascii_lowercase();
+        assert!(
+            !["publish", "publication", "catalogue"]
+                .iter()
+                .any(|word| lower.contains(word)),
+            "{reason}: {message}"
+        );
+    }
+    assert_eq!(
+        messages["payload-too-large"],
+        "Choose a file of 64 MB or less."
+    );
+    assert_eq!(messages["upload-timeout"], "Try the upload again.");
+    assert_eq!(
+        messages["upload-unavailable"],
+        "Try the upload again shortly."
     );
 }
 

@@ -6126,7 +6126,21 @@
           "upload-timeout",
           "upload-unavailable",
           "validation-failed"
-        ]
+        ],
+        "x-reason-messages": {
+          "csrf-rejected": "Refresh the page and try again.",
+          "internal-error": "Please try again shortly.",
+          "not-found": "This item is unavailable.",
+          "payload-too-large": "Choose a file of 64 MB or less.",
+          "permission-denied": "Ask an administrator for access.",
+          "plan-required": "Upgrade to Team to use this feature.",
+          "scope-missing": "Use a key or sign-in that allows this action.",
+          "session-expired": "Sign in to continue.",
+          "unauthenticated": "Sign in to continue.",
+          "upload-timeout": "Try the upload again.",
+          "upload-unavailable": "Try the upload again shortly.",
+          "validation-failed": "Check the details and try again."
+        }
       }
     },
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}": {
