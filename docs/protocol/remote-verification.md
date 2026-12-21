@@ -1,5 +1,7 @@
 # Remote Verification
 
+Status: The Testbox workflow `.github/workflows/blacksmith-testbox.yml` is removed, and the organization has no Blacksmith account. A remote run cannot start, so `auto` runs locally and `remote` fails. The follow-up item The remote gate has no Blacksmith account (`plans/follow-ups/remote-gate-has-no-blacksmith-account.md`) decides how a remote gate runs.
+
 ## Executor Selection
 
 `cargo xtask check` runs the public suites, and, in the private repository,
