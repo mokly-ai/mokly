@@ -69,6 +69,8 @@ export const agentCopy = {
    * rebuild failed and none waits or runs.
    */
   buildFailed: "Build failed",
+  /** What the stage's tag row says while the shown screens follow a sandbox. */
+  live: "Live",
   /** The start of the sandbox, and its steps. */
   starting: "Starting the sandbox",
   steps: {

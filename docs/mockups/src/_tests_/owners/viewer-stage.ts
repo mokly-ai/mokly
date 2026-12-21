@@ -6,7 +6,11 @@ export const viewerStageOwners = {
   // them rather than writing their copy itself.
   "product/viewer/standalone": {
     region: "stage",
-    files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
+    files: [
+      "viewer/stage.tsx",
+      "viewer/stage-view.tsx",
+      "viewer/view-sandbox-copy.ts",
+    ],
   },
   // The sentence a failed read announces is chosen in `stage-view.tsx` and
   // handed to the card `stage.tsx` draws, so both answer for this page. The

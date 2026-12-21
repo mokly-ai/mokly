@@ -175,6 +175,12 @@ export const sentences: Partial<
   // The route's project read names itself in the frame's heading, for screen
   // readers, and the stage it answers for draws only placeholders.
   "product/viewer/standalone/project-loading": ["Opening your project"],
+  // A view sandbox's live screens and its start draw no control: the Live tag
+  // and the start's title are their subjects.
+  "product/viewer/standalone/live": ["Live"],
+  "product/viewer/pull-request/live": ["Live"],
+  "product/viewer/standalone/live/starting": ["Opening live screens"],
+  "product/viewer/pull-request/live/starting": ["Opening live screens"],
   // History for a publication older than its page draws only rows, and no
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.

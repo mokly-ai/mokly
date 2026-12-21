@@ -30,10 +30,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       await page.setViewportSize(size);
       await page.goto(url("standalone", "empty"));
       await expect(
-        page.getByRole("heading", { name: "No publications yet" }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: "Set up publishing" }),
+        page.getByRole("heading", { name: "Nothing to show yet" }),
       ).toBeVisible();
       await page.goto(url("standalone", "loading"));
       await expect(page.locator("[aria-busy=true]").first()).toBeVisible();

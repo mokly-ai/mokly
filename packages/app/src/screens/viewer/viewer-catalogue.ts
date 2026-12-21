@@ -75,13 +75,15 @@ export function useViewerCatalogue(
   const stage = entry.kind === "agent-branch" ? entry.stage : entry;
   const publication =
     stage.kind === "publication" ? stage.publication : undefined;
-  const branchId =
+  const sandbox =
     entry.kind === "agent-branch" && stage.kind === "live"
-      ? entry.branch.id
-      : undefined;
+      ? { branchId: entry.branch.id }
+      : entry.kind === "view-sandbox" && entry.sandbox.kind === "live"
+        ? { viewSandboxId: entry.sandbox.sandbox.id }
+        : undefined;
   const published = usePublishedCatalogue(project, publication);
-  const live = useLiveScreenAccess(project.id, branchId, holdReady);
-  if (branchId === undefined) return { ...published, publication };
+  const live = useLiveScreenAccess(project.id, sandbox, holdReady);
+  if (sandbox === undefined) return { ...published, publication };
 
   const { state, retry, report, failure, mountKey } = live;
   return {

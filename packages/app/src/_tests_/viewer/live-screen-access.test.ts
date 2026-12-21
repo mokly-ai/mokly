@@ -16,8 +16,8 @@ function host(
   const calls: unknown[] = [];
   let grant = 0;
   const reads: LiveScreenReads = {
-    async issue(projectId, branchId) {
-      calls.push({ projectId, branchId });
+    async issue(request) {
+      calls.push(request);
       grant += 1;
       return { grant: "grant-" + grant, exchangeUrl, screensUrl: origin + "/" };
     },
@@ -107,4 +107,14 @@ test("a failed exchange leaves access retryable without reading the index", asyn
   assert.equal(access.status, "refused");
   assert.deepEqual(calls, [issueCall, exchangeCall("grant-1")]);
   assert.equal(canceled, true);
+});
+
+test("a view sandbox's live screens take the same grant exchange", async () => {
+  const { reads, calls } = host();
+  const viewSandbox = { projectId: "project", viewSandboxId: "view" };
+  assert.partialDeepStrictEqual(await confirmScreenAccess(viewSandbox, reads), {
+    status: "granted",
+    origin,
+  });
+  assert.deepEqual(calls.slice(0, 2), [viewSandbox, exchangeCall("grant-1")]);
 });

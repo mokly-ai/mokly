@@ -41,10 +41,7 @@ import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
 
-/**
- * The hosted viewer route connects catalogue navigation, cloud actions and presence.
- * The URL holds the current selection.
- */
+/** The hosted viewer route: catalogue navigation, cloud actions and presence, selected by the URL. */
 export function ViewerScreen({
   session,
   project,
@@ -77,11 +74,10 @@ export function ViewerScreen({
     workspace.status === "ready" ? workspace.value : undefined;
   const root = useRef<HTMLDivElement>(null);
   const bar = useViewerBarWidth(root);
-  // Where this width's composition puts each action. The bar draws its
-  // triggers from it, More its rows, and a dismissed overlay its focus return.
+  // Where this width's composition puts each action: triggers, More's rows, focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const configuration = useConfiguration();
+  const discovery = discoveryAnswer(useConfiguration());
   const { entry, reload, onLatest } = useViewerEntry(
     {
       projectId: project.id,
@@ -89,9 +85,11 @@ export function ViewerScreen({
       ref: publicationRef,
       buildId,
       publishingAllowed: project.publishingAllowed,
+      viewSandbox: discovery.kind === "on" && memberAccess(session, project),
     },
-    discoveryAnswer(configuration),
+    discovery,
     pullRequests,
+    project.repositoryConnected,
   );
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
@@ -110,8 +108,7 @@ export function ViewerScreen({
   useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
-  // The cloud body's stable stage ancestor keeps the viewer and slot controls
-  // mounted beneath an overlay.
+  // The stable stage ancestor keeps the viewer and slot controls mounted beneath an overlay.
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
@@ -188,6 +185,7 @@ export function ViewerScreen({
       onRetryBuild: build.retry,
       onCancelled: build.apply,
       onReload: () => window.location.reload(),
+      onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
   const agent = useViewerAgent({

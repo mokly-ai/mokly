@@ -21,14 +21,16 @@ has read, replaces an older attempt's output, keeps no more output after the
 head than Mokly keeps, and turns chunks into output lines.
 
 A reference with no ready publication chooses its stage in the order
-`reference-stage.ts` gives: a queued or running build for every plan, then a
-closed pull request's card and a fork's card for every project and plan, then
-the plan's Team card, a failed build newer than the newest publication, a
-failed newest publication and the publishing card. While the plan refuses
-publishing, `stage-view-decision.ts` gives an open pull request of the
-project's repository the Team card a branch gets, under the workspace-role
-rule; the pull request waiting card shows only while the plan allows
-publishing. `entry.ts` reads an alias's reference row once. It redirects to the
+`reference-stage.ts` gives: a closed pull request's card and a fork's card for
+every project and plan, then the plan's Team card, then the reference's view
+sandbox for a reader with member access, then a queued or running build, a
+failed build newer than the newest publication, a failed newest publication
+and **Nothing to show yet**. While the plan refuses publishing,
+`stage-view-decision.ts` gives an open pull request of the project's
+repository the Team card a branch gets, under the workspace-role rule.
+`view-sandbox.ts` holds the view sandbox's stage, `use-view-sandbox.ts` starts,
+reads, resumes and reports it, and `view-sandbox-stage.tsx` draws its cards, as
+[View sandboxes](../../docs/protocol/cloud/view-sandboxes.md) defines. `entry.ts` reads an alias's reference row once. It redirects to the
 row's `latestPublicationId` when it has one. Otherwise it gives the same row, or
 none, to the stage order above. A pull request alias takes its row from the list
 the route already read for the chrome, waiting for that read through
@@ -62,9 +64,9 @@ follows its newest line until the reader scrolls back. `build-ineligible`
 refusals choose their sentence by the typed `cause` in `api/form-error.ts`,
 keyed by the generated `IneligibleCause`, so a cause that the Rust contract
 adds fails to compile until it has a sentence, and no refusal adds a guide.
-The publishing card and the build card draw their control through
-`control-guide.tsx`, so a refused publish request keeps Publish from CI beside
-the control, inside the write-failure fragment and above Details.
+The build card draws its control through `control-guide.tsx`, so a refused
+request keeps its guide beside the control, inside the write-failure fragment
+and above Details.
 
 `src/_tests_/viewer/stage-drawings.test.ts` maps every card the empty stage
 chooses, for a branch and for a pull request, every build-card body — its
@@ -104,7 +106,7 @@ it opens, so the card reads changes to the double on its three-second poll.
 `holdBuildReads` keeps a build read waiting so it can answer after a write.
 `apps/app-browser-tests/src/_tests_/build-refusals.ts` drives a
 refused Try again and measures, in the page, where the refusal, the control,
-the guide and Details sit in the build card or the publishing card and what
+the guide and Details sit in the build card and what
 outline a focused title draws, for the desktop specs and the 390px, 320px and
 200%-text phone specs. `apps/app-browser-tests/src/_tests_/build-output.ts` reads what the output box
 shows and the outline it draws. `apps/app-browser-tests/src/_tests_/build-reader.ts` reads a build as
@@ -113,7 +115,7 @@ a reviewer, who may neither request nor cancel one.
 `apps/app-browser-tests/src/_tests_/build-states.ts` is the one table of build states the desktop
 browser tests read: every build state, card action and request
 control's refusal and wait, the answers that open an active build or a published
-publication, the reviewer's publishing card, and builds in History and the
+publication, and builds in History and the
 switcher. Its records are keyed by `BuildState`, `BuildAction` and
 `RequestControl`, so a new state, action or request control fails to compile
 until a row shows it. The rows are in `build-state-cards.ts`,
@@ -124,7 +126,7 @@ until a row shows it. The rows are in `build-state-cards.ts`,
 `build-states-mobile.spec.ts` runs on a phone at 390px the two rows whose steps
 differ there: History opens from More, and the Checkout landing of Upgrade is
 the Billing route, whose way back names the project. Its other test walks
-every state a build card or the publishing card draws, and the catalogue a
+every state a build card draws, and the catalogue a
 published build opens, and names each state that
 scrolls sideways at 390px or 320px. `build-card-walk.ts` keys those states by
 the same three unions, so a new state, action or request control also fails
@@ -156,7 +158,8 @@ published catalogue. The spec routes no build operation.
 - `src/data/live-client.ts` shares one socket per project with active subscribers. It delivers notices, connection state and resync. It uses `src/data/live-reconnect.ts` to track when the socket can reopen. A subscriber can set `background: true` to keep the connection in a hidden tab.
 - `src/data/project-reads.ts` reports successful project reads from the shared API client. The live client uses these reads to resume retries after a refusal.
 - `src/viewer/build-log.ts` keeps the log windows. `src/viewer/build-follow.ts` orders reads and writes. `src/viewer/build-watch.ts` attaches the card to the project live client. `src/viewer/build-poll.ts` owns the poll intervals and schedules reads from timers, tab visibility, notices and resync.
-- `src/viewer/build-card.tsx`, `src/viewer/build-stage.tsx` and `src/viewer/publish-card.tsx` — the build card and its one action, the owner's action as a placeholder while a plan refusal's workspace read runs (`awaitsOwnerAction`), the build address's read, unknown and unreadable states, and the publishing card; `build-copy.ts` holds every sentence they say.
+- `src/viewer/build-card.tsx` and `src/viewer/build-stage.tsx` — the build card and its one action, the owner's action as a placeholder while a plan refusal's workspace read runs (`awaitsOwnerAction`), and the build address's read, unknown and unreadable states; `build-copy.ts` holds every sentence they say.
+- `src/data/view-sandboxes.ts`, `src/viewer/view-sandbox.ts`, `src/viewer/use-view-sandbox.ts` and `src/viewer/view-sandbox-stage.tsx` — the four view sandbox operations, the pure stage of a view sandbox read or refused start, the hook that starts, reads, resumes and reports it, and its starting, minutes, repository and failed cards and **Nothing to show yet**; `view-sandbox-copy.ts` holds their words.
 - `src/viewer/build-action.ts` and `src/viewer/build-state.ts` — the pure choice of the build card's one action, and the pure step and row rules.
 - `src/viewer/reference-stage.ts` — the stage order of a reference with nothing ready; `stage-view-decision.ts` gives a plan-refused open pull request the Team card a branch gets.
 - `src/viewer/build-request.ts` and `src/viewer/build-target.ts` — the request that opens the build it starts, and where its answer leads.

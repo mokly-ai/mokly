@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { expectedProductScreens } from "../../../../../docs/mockups/src/_tests_/product-inventory";
 import { wayBack } from "../../settings/write";
 import type { RequestControl } from "../../viewer/request-controls";
+import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 
 import type { ReferenceKind } from "./stage-cases";
 import {
@@ -52,7 +53,6 @@ const inventory: ReadonlySet<string> = new Set(
  * each.
  */
 const cardDrawings = {
-  "pull-request": { "pull-request": "product/viewer/pull-request/empty" },
   "closed-pull-request closed": {
     "pull-request": "product/viewer/pull-request/closed",
   },
@@ -76,16 +76,10 @@ const cardDrawings = {
     branch: "product/viewer/standalone/plan-reader",
     "pull-request": "product/viewer/pull-request/plan/reader",
   },
-  publish: {
-    branch: "product/viewer/standalone/publish",
-    "pull-request": "product/viewer/standalone/publish/pull-request",
+  nothing: {
+    branch: "product/viewer/standalone/empty",
+    "pull-request": "product/viewer/pull-request/empty",
   },
-  "publish-reader": {
-    branch: "product/viewer/standalone/publish/reader",
-    "pull-request": "product/viewer/standalone/publish/reader-pull-request",
-  },
-  "set-up administrator": { branch: "product/viewer/standalone/empty" },
-  "set-up reader": { branch: "product/viewer/standalone/reader" },
 } as const satisfies Record<CardCase, Partial<Record<ReferenceKind, string>>>;
 
 /**
@@ -119,19 +113,27 @@ const bodyDrawings = {
 } as const satisfies Record<ActionCase, Partial<Record<LineCase, string>>>;
 
 /**
+ * The drawing of each stage a member's view sandbox shows, keyed by every
+ * stage, so a stage the application gains fails to compile here until it
+ * names its drawing. A branch and a pull request draw each stage alike, so
+ * the branch's drawings stand for both.
+ */
+const viewSandboxDrawings = {
+  starting: "product/viewer/standalone/live/starting",
+  live: "product/viewer/standalone/live",
+  failed: "product/viewer/standalone/live/failed",
+  repository: "product/viewer/standalone/live/repository",
+  minutes: "product/viewer/standalone/live/minutes",
+} as const satisfies Record<ViewSandboxStage["kind"], string>;
+
+/**
  * The drawing of each way a refused request reads, for each control the
  * application's cards offer that sends one. Keyed by every such control, so a
  * control the cards gain fails to compile here until it names its drawings.
- * The publishing card's control reads the way back where the same request
- * could succeed and keeps its own label where it would be refused again; a
- * build card's Try again reads Try again either way, so one drawing shows
+ * A build card's Try again reads Try again either way, so one drawing shows
  * both; and Cancel keeps Cancel after every refusal and failure.
  */
 const refusalDrawings = {
-  publish: {
-    "way-back": "product/viewer/standalone/publish-refused",
-    "own-label": "product/viewer/standalone/publish-refused/pull-request",
-  },
   "try-again": {
     "way-back": "product/viewer/standalone/build/refused",
     "own-label": "product/viewer/standalone/build/refused",
@@ -161,25 +163,29 @@ test("a plan-refused pull request's Team card has its own drawing for each reade
   }
 });
 
+test("every stage of a member's view sandbox has a drawing", () => {
+  for (const drawing of Object.values(viewSandboxDrawings))
+    assert.deepEqual(undrawn(drawing, inventory), []);
+});
+
 test("every build-card body has a drawing", () => {
   assert.deepEqual(bodyProblems(inventory, bodyDrawings), []);
 });
 
 test("every way a refused request reads has a drawing", () => {
   assert.deepEqual(refusalProblems(inventory, refusalDrawings), []);
-  // Losing either publishing refusal's drawing, or one of its mappings, is
-  // reported.
+  // Losing Try again's drawing, or one of its mappings, is reported.
+  const drawing = refusalDrawings["try-again"]["way-back"];
+  assert.deepEqual(
+    refusalProblems(without(inventory, drawing), refusalDrawings),
+    [drawing + " is not a drawing in the product inventory"],
+  );
   for (const lost of ["way-back", "own-label"] as const) {
-    const drawing = refusalDrawings.publish[lost];
-    assert.deepEqual(
-      refusalProblems(without(inventory, drawing), refusalDrawings),
-      [drawing + " is not a drawing in the product inventory"],
-    );
-    const { [lost]: removed, ...kept } = refusalDrawings.publish;
+    const { [lost]: removed, ...kept } = refusalDrawings["try-again"];
     assert.ok(removed);
     assert.deepEqual(
-      refusalProblems(inventory, { ...refusalDrawings, publish: kept }),
-      ["publish refused with its " + lost + " has no drawing"],
+      refusalProblems(inventory, { ...refusalDrawings, "try-again": kept }),
+      ["try-again refused with its " + lost + " has no drawing"],
     );
   }
 });
@@ -258,12 +264,12 @@ test("a mapped drawing that no case reaches is reported", () => {
   assert.deepEqual(
     cardProblems(inventory, {
       ...cardDrawings,
-      "set-up reader": {
-        ...cardDrawings["set-up reader"],
-        "pull-request": cardDrawings["set-up reader"].branch,
+      "fork-pull-request": {
+        ...cardDrawings["fork-pull-request"],
+        branch: cardDrawings["fork-pull-request"]["pull-request"],
       },
     }),
-    ["set-up reader for a pull-request is mapped but no reference reaches it"],
+    ["fork-pull-request for a branch is mapped but no reference reaches it"],
   );
   assert.deepEqual(
     bodyProblems(inventory, {

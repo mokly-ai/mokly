@@ -4,14 +4,13 @@ import type { ViewerEntry } from "../entry";
 import type { ViewerSlots } from "../host";
 
 import { agentCopy } from "./copy";
-import { sandboxWords } from "./pill-state";
 
 /** Live after the entry's change status, with its dot in the signal colour. */
 function LiveTag() {
   return (
     <span className="fo-agent-live">
       <span className="fo-agent-live-dot" aria-hidden="true" />
-      {sandboxWords.live}
+      {agentCopy.live}
     </span>
   );
 }
@@ -46,13 +45,19 @@ function StartCover({ from }: { from: string }) {
  * chose the stage: Live after the entry's change status while the shown
  * screens follow the sandbox, or Build failed in its place while
  * `buildFailed` says that serve's newest rebuild failed, and the cover over
- * the start branch's screens while the pill says Starting. Every other
- * address adds neither.
+ * the start branch's screens while the sandbox starts. A view sandbox adds
+ * Live while it shows its live screens. Every other address adds neither.
  */
 export function liveStageSlots(
   entry: ViewerEntry,
   buildFailed: boolean,
 ): Pick<ViewerSlots, "tag" | "cover"> {
+  if (entry.kind === "view-sandbox") {
+    const { sandbox } = entry;
+    const link = sandbox.kind === "live" ? sandbox.sandbox.sandbox.link : null;
+    const live = link?.online === true && link.serve === "ready";
+    return live ? { tag: buildFailed ? <BuildFailedTag /> : <LiveTag /> } : {};
+  }
   if (entry.kind !== "agent-branch") return {};
   const { live, dimmedFrom } = agentStageShows(entry);
   return {

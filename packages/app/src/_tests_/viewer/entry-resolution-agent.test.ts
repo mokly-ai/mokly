@@ -23,6 +23,7 @@ function agentAddress(branch: AgentBranch): ViewerAddress {
     projectId: branch.projectId,
     ref: { kind: "branch", name: branch.name },
     publishingAllowed: true,
+    viewSandbox: false,
   };
 }
 

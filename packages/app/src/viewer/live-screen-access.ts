@@ -3,6 +3,7 @@ import type { ViewerLiveTransport } from "@mokly/viewer";
 import { asApiError, unexpectedError } from "../api/errors";
 import type { ScreenGrant } from "../api/types";
 import { issueScreenGrant } from "../data/agent-branches";
+import { issueViewSandboxScreenGrant } from "../data/view-sandboxes";
 
 import type { AccessState } from "./access";
 import {
@@ -29,22 +30,28 @@ export type LiveScreenAccess =
       read: HostRead;
     };
 
-export interface LiveScreenRequest {
-  projectId: string;
-  branchId: string;
-}
+/** The sandbox whose live screens the grant opens: an agent branch's or a view sandbox's. */
+export type LiveScreenRequest =
+  | { projectId: string; branchId: string }
+  | { projectId: string; viewSandboxId: string };
 
 export interface LiveScreenReads {
   issue: (
-    projectId: string,
-    branchId: string,
+    request: LiveScreenRequest,
     signal?: AbortSignal,
   ) => Promise<ScreenGrant>;
   fetch: CatalogueTransport;
 }
 
 const browser: LiveScreenReads = {
-  issue: issueScreenGrant,
+  issue: (request, signal) =>
+    "branchId" in request
+      ? issueScreenGrant(request.projectId, request.branchId, signal)
+      : issueViewSandboxScreenGrant(
+          request.projectId,
+          request.viewSandboxId,
+          signal,
+        ),
   fetch: (url, init) => fetch(url, init),
 };
 
@@ -58,7 +65,7 @@ async function exchange(
   signal: AbortSignal,
 ): Promise<URL> {
   signal.throwIfAborted();
-  const grant = await reads.issue(request.projectId, request.branchId, signal);
+  const grant = await reads.issue(request, signal);
   signal.throwIfAborted();
   const root = catalogueArtifactOrigin(grant.screensUrl);
   const url = new URL(grant.exchangeUrl);

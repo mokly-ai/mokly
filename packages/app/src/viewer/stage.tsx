@@ -4,7 +4,6 @@ import { Action } from "../components/action";
 import { ErrorDetails } from "../components/error-details";
 import { StateMessage } from "../components/page-parts";
 import { PlanConsequence } from "../components/plan-consequence";
-import { site } from "../config";
 
 import { failureRecovery, failureTitle } from "./failure";
 import type { ClosedPullRequestState } from "./resolution";
@@ -27,50 +26,6 @@ export function ChooseAnother({
       onPress={onChoose}
       testID="stage-choose-publication"
     />
-  );
-}
-
-/**
- * Nothing is published yet. An administrator is offered the way to publish;
- * everyone else is told who does it, because the action is not theirs. Both are
- * offered the switcher, because another reference may already have one.
- */
-export function SetUpPublishing({
-  project,
-  onChoose,
-}: {
-  project: Project;
-  onChoose: () => void;
-}) {
-  return (
-    <StageCard>
-      <StateMessage
-        title="No publications yet"
-        icon="branch"
-        action={
-          <div className="review-inline fo-state-pair">
-            {project.canAdmin && (
-              <Action
-                label="Set up publishing"
-                tone="primary"
-                size="md"
-                icon="external"
-                href={site.publishFromCi}
-                testID="set-up-publishing"
-              />
-            )}
-            <ChooseAnother
-              onChoose={onChoose}
-              tone={project.canAdmin ? "secondary" : "primary"}
-            />
-          </div>
-        }
-      >
-        {project.canAdmin
-          ? undefined
-          : "An administrator publishes this project."}
-      </StateMessage>
-    </StageCard>
   );
 }
 
@@ -117,21 +72,6 @@ export function PublishingOnTeam({
           </StateMessage>
         )}
       </PlanConsequence>
-    </StageCard>
-  );
-}
-
-/** A pull request whose check has not published a catalogue yet. */
-export function UnpublishedPullRequest({ onChoose }: { onChoose: () => void }) {
-  return (
-    <StageCard>
-      <StateMessage
-        title="No publication yet"
-        icon="pullRequest"
-        action={<ChooseAnother onChoose={onChoose} />}
-      >
-        Publishing starts when this pull request’s check runs.
-      </StateMessage>
     </StageCard>
   );
 }

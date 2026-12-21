@@ -107,30 +107,30 @@ export const buildOwners = {
   // stage draws.
   "product/viewer/standalone/live": {
     region: "stage",
-    pending: "viewer/view-sandbox-stage.tsx",
+    files: ["viewer/agent/copy.ts"],
   },
   "product/viewer/standalone/live/starting": {
     region: "stage",
-    pending: "viewer/view-sandbox-copy.ts",
+    files: ["viewer/view-sandbox-copy.ts"],
   },
   "product/viewer/standalone/live/minutes": {
     region: "stage",
-    pending: "viewer/view-sandbox-copy.ts",
+    files: ["viewer/view-sandbox-copy.ts", "viewer/agent/copy.ts"],
   },
   "product/viewer/standalone/live/repository": {
     region: "stage",
-    pending: "viewer/view-sandbox-copy.ts",
+    files: ["viewer/view-sandbox-copy.ts"],
   },
   "product/viewer/standalone/live/failed": {
     region: "stage",
-    pending: "viewer/view-sandbox-copy.ts",
+    files: ["viewer/view-sandbox-copy.ts"],
   },
   "product/viewer/pull-request/live": {
     region: "stage",
-    pending: "viewer/view-sandbox-stage.tsx",
+    files: ["viewer/agent/copy.ts"],
   },
   "product/viewer/pull-request/live/starting": {
     region: "stage",
-    pending: "viewer/view-sandbox-copy.ts",
+    files: ["viewer/view-sandbox-copy.ts"],
   },
 } as const satisfies Record<string, Owner>;

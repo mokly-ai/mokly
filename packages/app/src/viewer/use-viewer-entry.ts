@@ -24,6 +24,7 @@ import { useSettled } from "../data/use-settled";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { useAgentStage } from "./use-agent-stage";
+import { useViewSandbox } from "./use-view-sandbox";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -51,7 +52,9 @@ function addressKey(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
 ): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
+  const plan =
+    (address.publishingAllowed ? "allowed" : "refused") +
+    (address.viewSandbox ? "|live" : "");
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
   if (address.ref?.kind === "branch") {
@@ -71,12 +74,14 @@ function addressKey(
  * ordinary branch leaves it for its publication, and every other address
  * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
- * listing the same rows again.
+ * listing the same rows again. A reference that shows its view sandbox starts
+ * and follows it here, and `repositoryConnected` says whether it can start.
  */
 export function useViewerEntry(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
-  pullRequests?: Resource<PagedItems<PullRequest>>,
+  pullRequests: Resource<PagedItems<PullRequest>> | undefined,
+  repositoryConnected: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
@@ -103,6 +108,11 @@ export function useViewerEntry(
     projectId,
     address.publishingAllowed,
     apiReads,
+  );
+  const view = useViewSandbox(
+    first.kind === "view-sandbox"
+      ? { projectId, reference: first.reference, repositoryConnected }
+      : undefined,
   );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
@@ -145,5 +155,9 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
-  return { entry: entry ?? first, reload, onLatest };
+  const shown: ViewerEntry =
+    first.kind === "view-sandbox"
+      ? { ...first, sandbox: view.stage, onRetry: view.retry }
+      : (entry ?? first);
+  return { entry: shown, reload, onLatest };
 }

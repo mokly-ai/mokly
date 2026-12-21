@@ -22,10 +22,11 @@ import { referenceStage } from "./reference-stage";
 import type { ReferenceRow } from "./reference-stage";
 import { standalonePublication } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
+import type { ViewSandboxStage } from "./view-sandbox";
 
 type PublicationEntry = { kind: "publication"; publication: Publication };
 
-/** The stage offers a way to publish the reference it names. */
+/** The stage shows the card of a reference with nothing to show. */
 type UnpublishedEntry = {
   kind: "unpublished";
   reference?: PublicationRef;
@@ -34,7 +35,21 @@ type UnpublishedEntry = {
 };
 
 type BuildEntry = { kind: "build"; buildId: string; route: boolean };
-type ReferenceEntry = PublicationEntry | UnpublishedEntry | BuildEntry;
+
+/**
+ * A member's view sandbox of a reference with no ready publication, and what
+ * the stage shows of it, which the view sandbox's own reads follow.
+ */
+export type ViewSandboxEntry = {
+  kind: "view-sandbox";
+  reference: PublicationRef;
+  sandbox: ViewSandboxStage;
+  /** Start the view sandbox again after a refused or failed start. */
+  onRetry?: () => void;
+};
+
+type ReferenceEntry =
+  PublicationEntry | UnpublishedEntry | BuildEntry | ViewSandboxEntry;
 
 export type AgentBranchEntry = {
   kind: "agent-branch";
@@ -49,6 +64,7 @@ export type ViewerEntry =
   | UnpublishedEntry
   | PublicationEntry
   | AgentBranchEntry
+  | ViewSandboxEntry
   /**
    * One build in the stage: the build address itself, or the build a
    * reference with nothing ready shows while it publishes or after it failed.
@@ -71,6 +87,11 @@ export interface ViewerAddress {
    * closed card or fork card answers for, including an open pull request.
    */
   publishingAllowed: boolean;
+  /**
+   * Whether a reference with nothing ready shows the reader its view sandbox:
+   * a reader with member access, where the deployment runs branch sandboxes.
+   */
+  viewSandbox: boolean;
 }
 
 /**
@@ -143,7 +164,16 @@ async function withoutReady(
   row: ReferenceRow | undefined,
   reads: EntryReads,
 ): Promise<ReferenceEntry> {
-  const stage = referenceStage(row, address.publishingAllowed);
+  const stage = referenceStage(
+    row,
+    address.publishingAllowed,
+    address.viewSandbox && reference !== undefined,
+  );
+  if (stage.kind === "view-sandbox") {
+    // The stage chooses a view sandbox only for a reference.
+    if (!reference) throw new Error("A view sandbox needs its reference.");
+    return { kind: "view-sandbox", reference, sandbox: { kind: "starting" } };
+  }
   if (stage.kind === "build") {
     return { kind: "build", buildId: stage.buildId, route: false };
   }
@@ -188,7 +218,9 @@ export async function resolveAgentEntry(
 
   const reference = { kind: "branch", name: branch.name } as const;
   const row = await readReferenceRow(projectId, reference, reads, Infinity);
-  const stage = await withoutReady(address, reference, row, reads);
+  // An agent branch has a sandbox of its own, so it shows no view sandbox.
+  const unshown = { ...address, viewSandbox: false };
+  const stage = await withoutReady(unshown, reference, row, reads);
   return { kind: "agent-branch", branch, stage };
 }
 
