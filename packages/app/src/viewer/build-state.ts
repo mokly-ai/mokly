@@ -129,10 +129,9 @@ export function referenceRowState(
 }
 
 /**
- * What the pill and History say of a build: the state that the pill says of
- * a publication, Ready once the build has published, with no SHA, because a
- * build is not a publication. Every build state is named here, so a state
- * that the API adds fails the typecheck until the pill and History name it.
+ * What History says of a build: the state that it says of a publication,
+ * Ready once the build has published. Every build state is named here, so a
+ * state that the API adds fails the typecheck until History names it.
  */
 export function buildSlot(build: Build): StateStatus {
   switch (build.state) {

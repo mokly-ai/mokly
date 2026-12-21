@@ -16,10 +16,13 @@ export function PaneError({
   title,
   error,
   onRetry,
+  retryTone = "primary",
 }: {
   title: string;
   error: ApiError;
   onRetry: () => void;
+  /** Secondary where the surface's primary action stays beside the failure. */
+  retryTone?: "primary" | "secondary";
 }) {
   return (
     <StateMessage
@@ -29,7 +32,7 @@ export function PaneError({
       action={
         <Action
           label="Try again"
-          tone="primary"
+          tone={retryTone}
           size="md"
           icon="retry"
           onPress={onRetry}
@@ -45,6 +48,7 @@ export function PaneResource<T>({
   waiting,
   failure,
   onRetry,
+  retryTone,
   children,
 }: {
   resource: Resource<T>;
@@ -55,12 +59,18 @@ export function PaneResource<T>({
   waiting: ReactNode;
   failure: string;
   onRetry: () => void;
+  retryTone?: "primary" | "secondary";
   children: (value: T) => ReactNode;
 }) {
   if (resource.status === "loading") return <>{waiting}</>;
   if (resource.status === "error") {
     return (
-      <PaneError title={failure} error={resource.error} onRetry={onRetry} />
+      <PaneError
+        title={failure}
+        error={resource.error}
+        onRetry={onRetry}
+        retryTone={retryTone}
+      />
     );
   }
   return <>{children(resource.value)}</>;

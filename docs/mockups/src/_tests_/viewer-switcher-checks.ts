@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { agentCopy } from "../fixtures/agent-copy";
 import { agentBranches } from "../fixtures/agent-session";
 import {
   branches,
@@ -56,21 +55,29 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
       .getByRole("list", { name: "Pull requests", exact: true })
       .getByRole("listitem"),
   ).toHaveCount(pullRequests.length);
-  for (const reference of branches)
-    await expect(branchRows.filter({ hasText: reference.name })).toContainText(
-      reference.detail,
-    );
+  // A row names no state and no time, and has no status dot: its detail
+  // line holds the short SHA, after a pull request's author.
+  for (const reference of branches) {
+    const row = branchRows.filter({ hasText: reference.name });
+    if ("sha" in reference) await expect(row).toContainText(reference.sha);
+  }
+  for (const reference of pullRequests)
+    await expect(
+      rows.filter({
+        hasText: reference.name.slice(reference.name.indexOf(" ")),
+      }),
+    ).toContainText(reference.author + " · " + reference.sha);
+  for (const words of [
+    "Published",
+    "No publication yet",
+    "Unable to publish",
+    "Publishing now",
+  ])
+    await expect(rows.filter({ hasText: words })).toHaveCount(0);
+  await expect(rows.getByTestId("firna-status-dot")).toHaveCount(0);
 
   await expect(rows.getByRole("link")).toHaveCount(references - 1);
-  await expect(
-    rows.filter({ hasText: "No publication yet" }).getByRole("link"),
-  ).toHaveCount(1);
-  await expect(
-    rows.filter({ hasText: "Unable to publish" }).getByRole("link"),
-  ).toHaveCount(2);
-  await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(3);
   const current = rows.filter({ hasText: publication.branch });
-  await expect(current).toContainText("Publishing now");
   await expect(current).toContainText("Current");
   await expect(current.getByRole("link")).toHaveCount(0);
   await expect(rows.filter({ hasText: "Current" })).toHaveCount(1);
@@ -80,24 +87,23 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
       .filter({ hasText: text })
       .getByRole("link")
       .getAttribute("data-mokly-link");
+  // Every row opens its reference: a ready publication, or the view sandbox
+  // of a reference with nothing ready.
   expect(await opens(buildingPullRequest.title)).toBe(
-    "app/viewer/pull-request/publishing",
+    "app/viewer/pull-request/live/starting",
   );
-  expect(await opens("alex/token-rotation")).toBe("app/viewer/branch/publish");
-  expect(await opens("calummoore/protocol-docs")).toBe(
-    "app/viewer/branch/failed",
-  );
-  expect(await opens("alex/bun-migration")).toBe("app/viewer/branch/build/bun");
-  await expect(rows.filter({ hasText: "alex/onboarding-copy" })).toContainText(
-    "Unable to publish",
-  );
+  for (const name of [
+    "alex/token-rotation",
+    "calummoore/protocol-docs",
+    "alex/bun-migration",
+  ])
+    expect(await opens(name)).toBe("app/viewer/branch/live/starting");
   expect(await opens("alex/onboarding-copy")).toBe("app/viewer/branch");
-  // An agent branch's row says what its sandbox gives the stage, as the pill
-  // does, with no SHA, and opens the drawing of the branch's address.
+  // An agent branch's row has no detail line and opens the drawing of the
+  // branch's address.
   for (const agent of agentBranches) {
     const row = rows.filter({ hasText: agent.name });
-    await expect(row).toContainText(agentCopy.states[agent.sandbox]);
-    await expect(row.locator(".mono-value")).toHaveCount(0);
+    await expect(row).toHaveText(new RegExp("^" + agent.name + "$"));
     expect(await opens(agent.name)).toBe("app/viewer/branch/agent");
   }
 }

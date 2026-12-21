@@ -107,3 +107,27 @@ test("History's placeholder list takes the loaded list's name", async () => {
   const loaded = await history(build({ id: "b-loaded" }));
   assert.match(loaded, /aria-label="Publications of main"/);
 });
+
+test("a ready or failed publication's row opens its reference at its commit, and a build's row opens the build", async () => {
+  const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
+  const html = await history(build({ id: "b-shown", state: "running" }), [
+    ...page,
+    {
+      kind: "publication",
+      publication: publication({
+        id: "p-failed",
+        state: "failed",
+        headSha: sha,
+      }),
+    },
+  ]);
+  const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) =>
+    match[1].replaceAll("&amp;", "&"),
+  );
+  assert.deepEqual(hrefs, [
+    "/w/p/branches?branch=main&commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
+    "/w/p/builds/b-failed",
+    `/w/p/branches?branch=main&commit=${sha}`,
+  ]);
+  assert.doesNotMatch(html, /publications\//);
+});

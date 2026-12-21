@@ -13,6 +13,7 @@ mokly-catalogue = { workspace = true }
 mokly-html = { workspace = true }
 mokly-css = { workspace = true }
 mokly-graph = { workspace = true }
+mokly-install-roots = { workspace = true }
 directories = "6.0.0"
 mokly-git = { workspace = true }
 mokly-platform = { workspace = true }

@@ -3,7 +3,6 @@ import { Caption } from "@firna/ui/typography";
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ShareLink } from "../../api/types";
 import { Action } from "../../components/action";
 import { StatusBadge } from "../../components/controls";
 import { Field } from "../../components/field";
@@ -11,6 +10,7 @@ import { TextBar } from "../../components/placeholders";
 import { writeFailure } from "../../components/write-failure";
 import { useCompact } from "../../layout/viewport";
 import { copyLink } from "../share-link";
+import type { ShareLink } from "../share-state";
 
 /** What the reader is told about who can open the link they are copying. */
 const accessCopy = {
@@ -88,8 +88,8 @@ export function Link({
     <LinkLayout
       field={
         <Field
-          label="Publication link"
-          name="publication-link"
+          label="Link"
+          name="share-link"
           value={link.url}
           readOnly
           onChange={() => undefined}
@@ -130,14 +130,7 @@ export function LinkWait({
 }) {
   return (
     <LinkLayout
-      field={
-        <Field
-          label="Publication link"
-          name="publication-link"
-          waiting
-          hold={hold}
-        />
-      }
+      field={<Field label="Link" name="share-link" waiting hold={hold} />}
       visibility={visibility}
       access={<TextBar width="16em" />}
       copy={<CopyLink />}

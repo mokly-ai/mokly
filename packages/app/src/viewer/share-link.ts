@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 
 import type { Screen } from "../api/types";
-import { getShareLink, listScreens } from "../data/publications";
+import { appOrigin } from "../config";
+import { listScreens } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import { useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
@@ -11,29 +12,32 @@ import type { SelectionDefaults } from "./selection";
 import { shareLinkState } from "./share-state";
 import type { ShareState } from "./share-state";
 
-/** What the canonical link of the reader's selection is read for. */
+/** What the link of the reader's selection is composed from. */
 export interface ShareLinkInput {
   projectId: string;
   publicationId?: string;
+  /** The address the link names, from `shareTarget`. */
+  target?: string;
+  /** Whether the stage shows live screens, which have no screen list. */
+  live: boolean;
+  visibility: "private" | "public";
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
 }
 
-/** The screen list, the link read and the decision that shows the link. */
+/** The screen list and the decision that shows the link. */
 export interface ShareLinkRead {
   screens: Resource<PagedItems<Screen>>;
   reloadScreens: () => void;
   sharing: ShareState;
-  reloadLink: () => void;
 }
 
 /**
- * The one read of the canonical link to what the reader is looking at, which
- * Share shows and the palette's Copy link copies: the publication's screen
- * list, when it has a comparison, then the link that the API mints for the
- * selection. `shareLinkState` decides when to request the link and when the
- * held link belongs to the selection. With `enabled` false nothing is read.
+ * The one link to what the reader is looking at, which Share shows and the
+ * palette's Copy link copies: `shareLinkState` composes it from the target
+ * address and the selection, after the publication's screen list when it has
+ * a comparison. With `enabled` false nothing is read.
  */
 export function useShareLink(
   input: ShareLinkInput,
@@ -48,33 +52,19 @@ export function useShareLink(
     "viewer-screens:" + (publicationId ?? "none"),
     enabled && comparable && publicationId !== undefined,
   );
-  const share = {
-    walk: screens.state,
-    selection: input.selection,
-    defaults: input.defaults,
-    comparable,
-    publicationId,
-  };
-  // The plan names the one link read. The second decision shows that read
-  // only while it belongs to the current selection.
-  const planned = shareLinkState(share);
-  const link = useResource(
-    () =>
-      publicationId === undefined || planned.request === undefined
-        ? Promise.reject(new Error("no link request"))
-        : getShareLink(projectId, publicationId, planned.request.selection),
-    planned.key,
-    enabled && planned.request !== undefined,
-    [],
-    // The link for one key never changes, so enabling the same read again
-    // keeps the held link. Try again still reads it again.
-    { reloadOnEnable: false },
-  );
   return {
     screens: screens.state,
     reloadScreens: screens.reload,
-    sharing: shareLinkState(share, link),
-    reloadLink: link.reload,
+    sharing: shareLinkState({
+      walk: screens.state,
+      selection: input.selection,
+      defaults: input.defaults,
+      comparable,
+      target: input.target,
+      live: input.live,
+      origin: appOrigin,
+      visibility: input.visibility,
+    }),
   };
 }
 
@@ -94,10 +84,9 @@ export function copyLink(url: string): Promise<boolean> {
 
 /**
  * Copy link as Share's Copy link does, for a control outside Share: the link
- * is read as soon as the control can show, so that a press copies it at once.
- * Absent while `input` is absent, which is where the viewer offers no Share.
- * A press before the link is ready, or after its read failed, copies nothing
- * and answers false.
+ * is composed as soon as the control can show, so that a press copies it at
+ * once. Absent while `input` is absent, which is where the viewer offers no
+ * Share. A press while the link waits copies nothing and answers false.
  */
 export function useShareLinkCopy(
   input: ShareLinkInput | undefined,
@@ -105,14 +94,15 @@ export function useShareLinkCopy(
   const read = useShareLink(
     input ?? {
       projectId: "",
+      live: false,
+      visibility: "private",
       selection: noSelection,
       defaults: noDefaults,
       comparable: false,
     },
     input !== undefined,
   );
-  const visible = read.sharing.visible;
-  const url = visible.status === "ready" ? visible.value.url : undefined;
+  const url = read.sharing.link?.url;
   const copy = useCallback(
     () => (url === undefined ? Promise.resolve(false) : copyLink(url)),
     [url],

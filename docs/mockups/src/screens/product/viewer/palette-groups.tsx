@@ -58,16 +58,14 @@ export function PaletteGroup({
 /** Where a branch row leads, as in the switcher. */
 const destinations = {
   destination: "app/viewer/branch",
-  building: "app/viewer/branch/build/bun",
-  unpublished: "app/viewer/branch/publish",
+  unpublished: "app/viewer/branch/live/starting",
   agent: "app/viewer/branch/agent",
 } as const;
 
 /** Where a pull request row leads, as in the switcher. */
 const pullRequestDestinations = {
   destination: "app/viewer/pull-request",
-  building: "app/viewer/pull-request/publishing",
-  unpublished: "app/viewer/branch/publish/pull-request",
+  unpublished: "app/viewer/pull-request/live/starting",
 } as const;
 
 /**

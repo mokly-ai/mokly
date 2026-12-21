@@ -59,10 +59,11 @@ Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
 Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with the
-[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `statusEnd` and
-`stageOverlay` with the [live stage](./viewer-chrome-live-stage.md): Live after
-the change status and the note over the start branch's dimmed screens.
-`railStart`, `railEnd`, `sidePanel` and `emptyState` stay empty. Failed private
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with
+the [live stage](./viewer-chrome-live-stage.md): the note over the start
+branch's dimmed screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and
+`emptyState` stay empty, because the stage's
+[tag row](./viewer-chrome-live-stage.md#tag-row) adds nothing. Failed private
 comparisons show the package's [failure state](./viewer.md#private-artifact-limit).
 Each panel trigger opens a cloud overlay. The + opens the New branch dialog.
 The account, **More** and people controls open menus. One overlay and one menu
@@ -88,14 +89,14 @@ loader. A settled package control remains package-owned for its complete
 native pointer or keyboard activation and never causes the host to render the
 fallback again.
 
-| Slot          | Trigger                                                    | Opens                                                                                                                           |
-| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
-| `publication` | The publication pill: the branch or pull request and state | The palette's Branches: the default branch first, then pull requests: publication state, time and short SHA, or sandbox state   |
-| `newBranch`   | The + joined to the publication pill                       | The New branch dialog                                                                                                           |
-| `history`     | History                                                    | The palette's History: this branch's publications and, for members, its builds, each an immutable link                          |
-| `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
-| `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
+| Slot          | Trigger                                                            | Opens                                                                                                                           |
+| ------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `project`     | Workspace and project                                              | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
+| `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
+| `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
+| `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
+| `share`       | Share                                                              | The link of the reference or the commit on the stage, its screen/view projection and Copy link                                  |
+| `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
 read succeeds and the readable slug while that optional read is pending or
@@ -113,26 +114,24 @@ trigger controls stay mounted. The published package's main and skip-link
 limit is recorded in [Web product shell](./web-product-shell.md#viewer).
 
 Every panel is total over the states the route can be in: a panel that needs a
-publication the address does not have says so in its own body — share offers
-Set up publishing, history offers the switcher — rather than opening over an
-empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails, except
+publication the address does not have says so in its own body — history
+offers the switcher — rather than opening over an empty one. Share always has
+a link, because every viewer address names a reference, one commit of it, or
+the project. A panel whose read fails, except
 in the Share case below, replaces the body of that read with the failed
 operation and one Try again, which is what a settings pane already does; the
 panel and the chrome stay where they are. A panel that makes more than one read
-answers for each separately and keeps the sections that succeeded: share reads
-the link and, for a publication with a comparison, its screens, so a failed link
-leaves the screen choice standing and a failed screen list leaves the link.
+answers for each separately and keeps the sections that succeeded.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
 list. That wait ends when the list has loaded, failed or
 [stopped at its cap](./viewer.md#address-and-history). While Share waits, it
-requests no link, shows **Preparing the publication link** and offers no link
-to copy. When the screen list fails, Share offers the publication-level link.
-Decision: Share waits rather than showing the publication-level link first,
-because a reader who copies at once would share the publication instead of the
-screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+shows **Preparing the link** and offers no link to copy. When the screen list
+fails, Share offers the link of the whole catalogue. Decision: Share waits
+rather than showing the catalogue's link first, because a reader who copies at
+once would share the catalogue instead of the screen. The app composes the
+link, as [Sharing](./viewer-address-state.md#sharing) says. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
 answers `operation-unavailable`, Share hides its Screen group, as for a
 publication without a comparison, and offers no Try again for it. Every other
 failure of the list keeps its failed state and Try again. Decision: Share hides
@@ -142,14 +141,10 @@ has none.
 
 ### Workspace Role
 
-A project with no publication shows the stage's **Set up publishing** card:
-administrators get Set up publishing, and everyone else is told an
-administrator publishes this project and offered the publication switcher,
-which the catalogue draws as `app/viewer/branch/reader`. A private project uses
-the project response's `publishingAllowed` capability, which is always true for
-a public project and applies the plan only to a private project. A direct
-project administrator on Team is offered Set up publishing without gaining
-access to the workspace or its billing.
+A reference with no ready publication shows a project reader its
+[view sandbox](./view-sandboxes.md). A private project uses the project response's
+`publishingAllowed` capability, which is always true for a public project and
+applies the plan only to a private project.
 
 The empty stage's plan card and a build card's plan refusal use one
 workspace-role read rule. While the read is pending, offer no card action
@@ -164,8 +159,8 @@ beside the switcher, and everyone else the one sentence asking an owner, which
 the catalogue draws as `app/viewer/branch/plan` and
 `app/viewer/branch/plan-reader`. The copy is in [Billing](./billing.md).
 The [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-selects the build, publication or plan card before Set up publishing. It also
-defines the Team card for a plan-refused pull request.
+selects the plan card before the view sandbox. It also defines the Team card
+for a plan-refused pull request.
 `app/viewer/pull-request/plan` and its `reader` variant draw that card.
 The chrome stays mounted in every state, so the user is never outside the viewer.
 
@@ -176,24 +171,26 @@ The cloud read operations, ordering and share validation are defined in
 
 Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
-request shows its number, title, author and a link to GitHub, read from the
-publication's own `pullRequest` rather than from the address: the check link and
+request shows its number and title in the pill, and its author and a link to
+GitHub in the switcher and the Changes tab, read from the publication's own
+`pullRequest` rather than from the address: the check link and
 every resolved alias name a publication and no reference, so only the
 publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
-An observation with no retained author login draws no author. The publication's
-head SHA stays secondary to the branch or pull request that produced it.
-Switching a branch or pull request resolves
-its newest ready publication. A branch's publication state — ready, publishing,
-failed or none — shows in the switcher rows and in history; there is no list
-page. An agent branch's row says the state of its sandbox instead, and
-switching to it opens its own address, as [Viewer chrome: agents
+An observation with no retained author login draws no author. The head SHA
+that the stage shows stays secondary to the branch or pull request that
+produced it. Switching a branch or pull request resolves its newest ready
+publication, or the stage that the reference order chooses. The pill and the
+switcher rows name no publication state, and the rows have no status dot:
+History alone lists each publication's and build's state; there is no list
+page. Decision: the pill and the rows show the reference and its short SHA
+only (Cal, 2026-12-21). An agent branch's row has no line, and switching to it
+opens its own address, as [Viewer chrome: agents
 panel](./viewer-chrome-agent.md#the-branch-selector) says. History's rows are
 immutable links, and a failed row offers its details rather than loading an
 absent catalogue; their order and words, and the
-[cloud builds](./viewer-build-navigation.md#history-and-switcher) that switcher
-rows and history carry for readers with member access, are in History And
-Switcher.
+[cloud builds](./viewer-build-navigation.md#history-and-switcher) that history
+carries for readers with member access, are in History And Switcher.
 
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
@@ -225,8 +222,9 @@ clipping controls. Phone drawings keep the compact bar. Decision: one switch
 width serves the application and the drawings, rather than a copy in the
 drawings or a minimum drawing width, because a copy can drift and a minimum
 width makes readers scroll sideways to reach the controls. Every other state
-renders one card inside the canvas — Set up publishing, a named pending
-operation, or the unavailable publication with the switcher as recovery. The
+renders one card inside the canvas — Nothing to show yet, a named pending
+operation, or the unavailable publication with the switcher as recovery — or
+the [view sandbox](./view-sandboxes.md) of a reference with nothing ready. The
 three answers the publication's own host can give before a catalogue mounts are
 the access pages: the exchange in flight, the refusal a retry can still fix, and
 the browser that keeps the host's cookie out of this page, whose final message

@@ -1,15 +1,12 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { builds } from "../../../fixtures/builds";
 import { members } from "../../../fixtures/product";
 import {
-  buildingPullRequest,
   closedPullRequest,
   forkPullRequest,
 } from "../../../fixtures/publications";
 
 import { namedReader } from "./account-trigger";
-import { BuildStage } from "./build-stage";
 import { PullRequestPage } from "./pull-request-page";
 import {
   StageClosedPullRequest,
@@ -24,12 +21,24 @@ export function ViewerPullRequestScreen({ viewport }: { viewport: Viewport }) {
   return <PullRequestPage viewport={viewport} state="default" />;
 }
 
+/**
+ * The pull request with nothing published, read by Sam, a reviewer, in a
+ * deployment that runs no branch sandboxes: the stage starts no sandbox and
+ * reads one line.
+ */
 export function ViewerPullRequestEmptyScreen({
   viewport,
 }: {
   viewport: Viewport;
 }) {
-  return <PullRequestPage viewport={viewport} state="empty" />;
+  return (
+    <PullRequestPage
+      viewport={viewport}
+      state="empty"
+      account={namedReader(members[2])}
+      access="none"
+    />
+  );
 }
 
 export function ViewerPullRequestLoadingScreen({
@@ -46,27 +55,6 @@ export function ViewerPullRequestErrorScreen({
   viewport: Viewport;
 }) {
   return <PullRequestPage viewport={viewport} state="error" />;
-}
-
-/**
- * A pull request with nothing ready whose first build runs: its alias shows
- * that build in the stage, and resolves to the publication once it is ready.
- */
-export function ViewerPullRequestPublishingScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <PullRequestPage
-      viewport={viewport}
-      state="default"
-      screen="app/viewer/pull-request/publishing"
-      pull={buildingPullRequest}
-      current={{ state: "publishing", detail: "Publishing now" }}
-      stage={<BuildStage build={builds.pullRequest} />}
-    />
-  );
 }
 
 /**

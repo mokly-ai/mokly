@@ -100,7 +100,7 @@ pub enum SlugField {
     Slug,
 }
 
-/// Pull request condition that prevents a cloud build.
+/// Pull request condition that prevents a cloud build or a view sandbox.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum IneligibleCause {
@@ -110,7 +110,7 @@ pub enum IneligibleCause {
     ForkPullRequest,
 }
 
-/// Safe eligibility refusal context.
+/// Safe eligibility refusal context of a cloud build or a view sandbox.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BuildIneligible {

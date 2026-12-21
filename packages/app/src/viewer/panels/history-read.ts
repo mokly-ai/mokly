@@ -2,8 +2,9 @@ import type { Build, HistoryEntry, Publication } from "../../api/types";
 import { readHistory } from "../../data/builds";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
-import { buildPath, publicationPath } from "../../navigation/paths";
+import { buildPath, referencePath } from "../../navigation/paths";
 import { buildSlot } from "../build-state";
+import { publicationReference } from "../entry-parts";
 import {
   publicationState,
   publicationTones,
@@ -43,7 +44,9 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const openable = state === "ready" || state === "failed";
+  const ref = publicationReference(publication);
+  const openable =
+    (state === "ready" || state === "failed") && ref && publication.headSha;
   return {
     id: publication.id,
     title: publishedMoment(publication.publishedAt),
@@ -54,10 +57,14 @@ function publicationRow(
     ...(current || !openable
       ? {}
       : {
-          href: publicationPath(
+          // The reference at the publication's commit, never the publication:
+          // a ready one shows itself there, and a failed one leaves the commit
+          // to its view sandbox.
+          href: referencePath(
             context.workspaceSlug,
             context.projectSlug,
-            publication.id,
+            ref,
+            publication.headSha,
           ),
         }),
   };

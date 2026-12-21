@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { referenceHistory } from "../fixtures/build-history";
 import { sample } from "../fixtures/product";
-import { publicationAddress } from "../fixtures/publication-screens";
+import { publicationLink } from "../fixtures/publication-screens";
 
 import { screenFile } from "./catalogue-paths";
 import {
@@ -21,20 +21,21 @@ import {
  */
 
 /**
- * The query of the link Share copies in each viewport: to Home, the screen the
- * reader is on, and to the whole catalogue of a current-only publication. The
+ * The link Share copies in each viewport, the branch at the shown commit: to
+ * Home, the screen the reader is on, and to the whole catalogue of a
+ * current-only publication. The
  * address names the document's single viewport and leaves out the reader's
  * own scheme. Home has a view in both schemes, so no link needs the light
  * fallback's scheme.
  */
 const shareQueries = {
   desktop: {
-    screen: "?catalogueScreen=home&viewport=desktop",
-    catalogue: "?viewport=desktop",
+    screen: publicationLink({ screen: "home", viewport: "desktop" }),
+    catalogue: publicationLink({ viewport: "desktop" }),
   },
   mobile: {
-    screen: "?catalogueScreen=home&viewport=mobile",
-    catalogue: "?viewport=mobile",
+    screen: publicationLink({ screen: "home", viewport: "mobile" }),
+    catalogue: publicationLink({ viewport: "mobile" }),
   },
 } as const;
 
@@ -96,7 +97,8 @@ for (const viewport of ["desktop", "mobile"] as const)
         await expect(
           rows.filter({ hasText: "Current publication" }).getByRole("link"),
         ).toHaveCount(0);
-        // Builds sit among the publications and open their own details.
+        // Builds sit among the publications and open their own details. A
+        // failed publication opens the branch at its commit.
         const details = async (text: string) =>
           rows
             .filter({ hasText: text })
@@ -109,7 +111,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         ]);
         expect((await details("Unable to publish")).sort()).toEqual([
           "app/viewer/branch/build/failed",
-          "app/viewer/branch/failed",
+          "app/viewer/branch/live/commit",
         ]);
         await expect(
           rows.filter({ hasText: referenceHistory[3].time }).getByRole("link"),
@@ -122,10 +124,8 @@ for (const viewport of ["desktop", "mobile"] as const)
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("menus/share"));
-        const link = page.getByRole("textbox", { name: "Publication link" });
-        await expect(link).toHaveValue(
-          publicationAddress + shareQueries[viewport].screen,
-        );
+        const link = page.getByRole("textbox", { name: "Link" });
+        await expect(link).toHaveValue(shareQueries[viewport].screen);
         // Every screen has a light view in both viewports, so under Dark the
         // light-only Pricing and Checkout stay on offer through the light
         // fallback, and Home, the screen the reader is on, stays selected.
@@ -179,9 +179,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         // A current-only publication offers no screen, so its link names the
         // whole catalogue in the same view.
         await page.goto(url("menus/share", "catalogue"));
-        await expect(link).toHaveValue(
-          publicationAddress + shareQueries[viewport].catalogue,
-        );
+        await expect(link).toHaveValue(shareQueries[viewport].catalogue);
       },
     );
 

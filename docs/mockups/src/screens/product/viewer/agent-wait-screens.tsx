@@ -26,7 +26,7 @@ import { StandalonePage } from "./standalone-page";
  */
 
 /**
- * The branch's sandbox paused: the pill says Paused, and the stage shows
+ * The branch's sandbox paused: the stage shows
  * the branch's newest publication, which holds the pushed change.
  */
 export function AgentPausedScreen({ viewport }: { viewport: Viewport }) {
@@ -59,7 +59,7 @@ export function AgentPausedLimitScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The branch's sandbox was lost: the pill says Paused, the stage shows the
+ * The branch's sandbox was lost: the stage shows the
  * branch's newest publication, and the log says what was lost.
  */
 export function AgentLostScreen({ viewport }: { viewport: Viewport }) {

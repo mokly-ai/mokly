@@ -12,7 +12,6 @@ import type { ReadinessCatalogue } from "./catalogue-readiness";
 import type { ViewerEntry } from "./entry";
 import { ForkPullRequest } from "./fork-card";
 import type { ViewerStatus } from "./host";
-import { StagePublish, StagePublishReader } from "./publish-card";
 import { stageStatus } from "./resolution";
 import {
   AccessBlocked,
@@ -20,15 +19,14 @@ import {
   ClosedPullRequest,
   FailedPublication,
   PublishingOnTeam,
-  SetUpPublishing,
   StageError,
   UnavailablePublication,
-  UnpublishedPullRequest,
 } from "./stage";
 import { StageWait } from "./stage-card";
 import { planRefusalFailure, unpublishedStage } from "./stage-view-decision";
 import type { UnpublishedStage } from "./stage-view-decision";
 import { VersionFailure } from "./version-failure";
+import { NothingToShow, ViewSandboxCard } from "./view-sandbox-stage";
 import { workspaceRole } from "./workspace-role";
 
 /** What the stage reports and what it draws for one resolved address. */
@@ -51,6 +49,8 @@ export interface StageActions {
   onCancelled: (build: Build) => void;
   /** Reload the document at the same address, which loads the current viewer. */
   onReload: () => void;
+  /** Open Billing over the viewer, from a view sandbox's minutes refusal. */
+  onOpenBilling: () => void;
 }
 
 /**
@@ -85,26 +85,16 @@ function unpublishedCard(
     { kind: "pending-workspace" | "unreadable-workspace" }
   >,
   project: Project,
+  isPullRequest: boolean,
   actions: StageActions,
 ): ReactElement {
   switch (stage.kind) {
-    case "pull-request":
-      return <UnpublishedPullRequest onChoose={actions.onChoose} />;
     case "closed-pull-request":
       return (
         <ClosedPullRequest state={stage.state} onChoose={actions.onChoose} />
       );
     case "fork-pull-request":
       return <ForkPullRequest onChoose={actions.onChoose} />;
-    case "publish":
-      return <StagePublish project={project} reference={stage.reference} />;
-    case "publish-reader":
-      return (
-        <StagePublishReader
-          pullRequest={stage.pullRequest}
-          onChoose={actions.onChoose}
-        />
-      );
     case "plan-required":
       return (
         <PublishingOnTeam
@@ -113,8 +103,8 @@ function unpublishedCard(
           onChoose={actions.onChoose}
         />
       );
-    case "set-up":
-      return <SetUpPublishing project={project} onChoose={actions.onChoose} />;
+    case "nothing":
+      return <NothingToShow pullRequest={isPullRequest} />;
   }
 }
 
@@ -196,14 +186,25 @@ export function stageView(input: {
 }): StageView {
   const { entry: resolved, project, workspace, access, actions } = input;
   const entry = resolved.kind === "agent-branch" ? resolved.stage : resolved;
-  if (entry.kind === "live") {
-    return readyView(
-      access,
-      input.catalogue,
-      input.liveOrigin ?? "",
-      actions,
-      "live",
-    );
+  const origin = input.liveOrigin ?? "";
+  const live = () =>
+    readyView(access, input.catalogue, origin, actions, "live");
+  if (entry.kind === "live") return live();
+  if (entry.kind === "view-sandbox") {
+    const { sandbox } = entry;
+    if (sandbox.kind === "live") return live();
+    return {
+      status: "unpublished",
+      message: (
+        <ViewSandboxCard
+          stage={sandbox}
+          project={project}
+          owner={workspaceRole(workspace).kind === "owner"}
+          onRetry={entry.onRetry ?? actions.onRetryEntry}
+          onOpenBilling={actions.onOpenBilling}
+        />
+      ),
+    };
   }
   if (entry.kind === "build") {
     const role = workspaceRole(workspace);
@@ -246,12 +247,7 @@ export function stageView(input: {
       project,
       workspace,
       input.isPullRequest,
-      {
-        reference: entry.reference,
-        member: input.member,
-        closed: entry.closed,
-        fork: entry.fork,
-      },
+      { closed: entry.closed, fork: entry.fork },
     );
     if (unpublished.kind === "pending-workspace") {
       return {
@@ -264,7 +260,12 @@ export function stageView(input: {
     }
     return {
       status: "unpublished",
-      message: unpublishedCard(unpublished, project, actions),
+      message: unpublishedCard(
+        unpublished,
+        project,
+        input.isPullRequest,
+        actions,
+      ),
     };
   }
   const { publication } = entry;

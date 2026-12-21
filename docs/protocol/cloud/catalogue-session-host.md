@@ -19,6 +19,10 @@ Decision: one host for each agent branch, rather than one for each sandbox or
 for each link. The app then keeps one origin while the sandbox pauses,
 resumes or starts again.
 
+A [view sandbox](./view-sandboxes.md#session-host) has a session host of its
+own, `v-{view sandbox ID}.{catalogue domain}`, with the grants, the access,
+the answers and the requests of this page.
+
 ## Screen Grants
 
 The screen grant route is a REST route of the API. It follows

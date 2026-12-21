@@ -45,6 +45,7 @@ mod screen_grants;
 mod session_cookie;
 mod start_branches;
 mod uploads;
+mod view_sandboxes;
 mod workspaces;
 pub mod writer;
 

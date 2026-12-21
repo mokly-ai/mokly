@@ -1,4 +1,5 @@
 import "../../dom";
+import "../../app-page";
 
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -14,17 +15,17 @@ import { createElement } from "react";
 import { api } from "../../../api/client";
 import type { paths } from "../../../api/generated/schema";
 import type { ApiReason } from "../../../api/reasons";
-import type { ShareLink } from "../../../api/types";
+import { appOrigin } from "../../../config";
 import type { ViewerSelection } from "../../../viewer/host";
 import { apiFailure } from "../../api-responses";
 
 /**
  * What Share draws and what it asks the API when its screen list fails,
- * mounted in a DOM. The panel reads through the real `useResource`,
- * `listScreens` and `getShareLink`. The API client's middleware records each
- * request and answers it as the API would: the link, and the screen list's
- * failure for one reason. The reader arrived on a screen, and the panel reads
- * the list only for a publication with a comparison.
+ * mounted in a DOM. The panel reads through the real `useResource` and
+ * `listScreens`, and composes the link itself. The API client's middleware
+ * records each request and answers the screen list's failure for one reason,
+ * as the API would. The reader arrived on a screen, and the panel reads the
+ * list only for a publication with a comparison.
  *
  * Expo Router resolves to the press doubles, because `Action` reads its router
  * and Expo Router cannot load outside its runtime. The hook belongs to this
@@ -39,11 +40,9 @@ registerHooks({
   },
 });
 
-/** The two operations the panel reads. */
-const operations = {
-  screens: "/v1/projects/{projectId}/publications/{publicationId}/screens",
-  share: "/v1/projects/{projectId}/publications/{publicationId}/share",
-} as const satisfies Record<string, keyof paths>;
+/** The one operation the panel reads. */
+const screens =
+  "/v1/projects/{projectId}/publications/{publicationId}/screens" satisfies keyof paths;
 
 /** One request that the panel sent: its operation and its query string. */
 interface Sent {
@@ -52,10 +51,11 @@ interface Sent {
 }
 
 /** The first page of the screen list. */
-const screenList: Sent = { operation: operations.screens, query: "" };
+const screenList: Sent = { operation: screens, query: "" };
 
-/** The link to the whole publication, which names no screen. */
-const publicationLink: Sent = { operation: operations.share, query: "" };
+/** The address the link names: the branch at the publication's commit. */
+const target =
+  "/acme/website/branches?branch=topic&commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
 
 /**
  * The failures of the screen list that keep the Screen group with Try again:
@@ -68,10 +68,8 @@ const failures = [
   "internal-error",
 ] as const satisfies readonly ApiReason[];
 
-const link: ShareLink = {
-  url: "https://app.example.test/acme/website/publication",
-  access: "members",
-};
+/** The link of the whole catalogue, which names no screen. */
+const link = new URL(target, appOrigin).href;
 
 const selection: ViewerSelection = {
   view: "all",
@@ -91,17 +89,15 @@ function json(body: string, status = 200): Response {
 }
 
 /**
- * Record each request in `sent`, in order. Answer the link, whatever its query,
- * and fail the screen list with the answer the API sends for `list`. Refuse any
- * other request, so no read reaches the network. The record keeps a refused
- * request too.
+ * Record each request in `sent`, in order. Fail the screen list with the
+ * answer the API sends for `list`. Refuse any other request, so no read
+ * reaches the network. The record keeps a refused request too.
  */
 function answering(sent: Sent[], list?: ApiReason): Middleware {
   return {
     onRequest({ request, schemaPath }) {
       sent.push({ operation: schemaPath, query: new URL(request.url).search });
-      if (schemaPath === operations.share) return json(JSON.stringify(link));
-      if (schemaPath === operations.screens && list !== undefined) {
+      if (schemaPath === screens && list !== undefined) {
         const { status, body } = apiFailure(list);
         return json(body, status);
       }
@@ -127,8 +123,8 @@ function markup(container: HTMLElement): string {
 
 /**
  * Mount the panel, with or without a comparison, and wait until its reads
- * settle. The selection names a screen, so with a comparison the panel asks
- * for the link only after the screen list settles. The link in its field
+ * settle. The selection names a screen, so with a comparison the panel
+ * composes the link only after the screen list settles. The link in its field
  * therefore shows that every read settled, and the record holds each request
  * that the panel sent.
  */
@@ -145,6 +141,8 @@ async function panel(comparable: boolean, list?: ApiReason) {
           children: createElement(SharePanel, {
             projectId: "project",
             publicationId: "publication",
+            target,
+            live: false,
             visibility: "private",
             selection,
             defaults: { scheme: "light", publication: true },
@@ -155,7 +153,7 @@ async function panel(comparable: boolean, list?: ApiReason) {
       }),
     );
     const drawn = within(container);
-    await drawn.findByDisplayValue(link.url, {}, { timeout: 10_000 });
+    await drawn.findByDisplayValue(link, {}, { timeout: 10_000 });
     return {
       html: markup(container),
       labels: drawn.getAllByRole("button").map((button) => button.textContent),
@@ -166,7 +164,7 @@ async function panel(comparable: boolean, list?: ApiReason) {
   }
 }
 
-test("Share hides its Screen group for an operation-unavailable list, offers Try again for any other failure, and asks for the publication link", async () => {
+test("Share hides its Screen group for an operation-unavailable list, offers Try again for any other failure, and links the reference at its commit", async () => {
   // The API cannot list the screens of a catalogue that an earlier Mokly
   // release wrote. Share then draws what it draws for a publication with
   // nothing to compare: the link and Copy link, and no Screen group.
@@ -176,10 +174,11 @@ test("Share hides its Screen group for an operation-unavailable list, offers Try
   const plain = await panel(false);
   assert.equal(unlisted.html, plain.html);
 
-  // Share reads the screen list only for a publication with a comparison. For
-  // both, the link names no screen, also not the screen the reader arrived on.
-  assert.deepEqual(plain.requests, [publicationLink]);
-  assert.deepEqual(unlisted.requests, [screenList, publicationLink]);
+  // Share reads the screen list only for a publication with a comparison, and
+  // asks the API for no link. For both, the link names no screen, also not
+  // the screen the reader arrived on.
+  assert.deepEqual(plain.requests, []);
+  assert.deepEqual(unlisted.requests, [screenList]);
 
   // Any other failure keeps the failed list in the Screen group, with Try
   // again, also a 503 with another reason and a 500. The link names no screen.
@@ -188,6 +187,6 @@ test("Share hides its Screen group for an operation-unavailable list, offers Try
     assert.deepEqual(failed.labels, ["Copy link", "Try again"], reason);
     assert.match(failed.html, />Screen</, reason);
     assert.match(failed.html, /Screens couldn’t load/, reason);
-    assert.deepEqual(failed.requests, [screenList, publicationLink], reason);
+    assert.deepEqual(failed.requests, [screenList], reason);
   }
 });

@@ -47,7 +47,6 @@ const diffRead = {
 export const agentPanelOwners = {
   "app/viewer/branch/agent": panel,
   "app/viewer/branch/agent/working": panel,
-  "app/viewer/branch/agent/build-failed": panel,
   "app/viewer/branch/agent/from-main": panel,
   "app/viewer/branch/agent/reading": panel,
   "app/viewer/branch/agent/unreadable": panel,
@@ -55,6 +54,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/subagent/open": panel,
   "app/viewer/branch/agent/subagent/untitled": panel,
   "app/viewer/branch/agent/subagent/running": panel,
+  "app/viewer/branch/agent/reply": panel,
   "app/viewer/branch/agent/diff": panel,
   "app/viewer/branch/agent/diff/reading": diffRead,
   "app/viewer/branch/agent/diff/binary": panel,

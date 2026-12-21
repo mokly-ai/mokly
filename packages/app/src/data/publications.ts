@@ -10,7 +10,6 @@ import type {
   Publication,
   PullRequest,
   Screen,
-  ShareLink,
 } from "../api/types";
 
 /** The ref a viewer entry names before a publication is resolved. */
@@ -201,6 +200,30 @@ export async function newestReadyPublication(
   return undefined;
 }
 
+/**
+ * The newest ready publication of a reference whose head is `commit`, read
+ * through the `commit` filter. A row whose head differs is never taken, so a
+ * server that ignores the filter shows no wrong commit.
+ */
+export async function readyPublicationAt(
+  projectId: string,
+  ref: PublicationRef,
+  commit: string,
+): Promise<Publication | undefined> {
+  const filter =
+    ref.kind === "branch" ? { branch: ref.name } : { pullRequest: ref.number };
+  const page = await expectBody((id) =>
+    api.GET("/v1/projects/{projectId}/publications", {
+      params: { path: { projectId }, query: { ...filter, commit } },
+      headers: correlationHeader(id),
+    }),
+  );
+  return page.items.find(
+    (row) =>
+      row.state === "ready" && row.headSha === commit && row.catalogueUrl,
+  );
+}
+
 /** One immutable publication, scoped to the project that owns it. */
 export function getPublication(
   projectId: string,
@@ -226,31 +249,6 @@ export function listScreens(
         headers: correlationHeader(id),
       }),
     ),
-  );
-}
-
-/** The canonical link for one publication and selection; grants no access. */
-export function getShareLink(
-  projectId: string,
-  publicationId: string,
-  selection: {
-    screen?: string;
-    viewport?: "desktop" | "mobile";
-    scheme?: "light" | "dark";
-  },
-): Promise<ShareLink> {
-  return expectBody((id) =>
-    api.GET("/v1/projects/{projectId}/publications/{publicationId}/share", {
-      params: {
-        path: { projectId, publicationId },
-        query: {
-          catalogueScreen: selection.screen,
-          viewport: selection.viewport,
-          scheme: selection.scheme,
-        },
-      },
-      headers: correlationHeader(id),
-    }),
   );
 }
 

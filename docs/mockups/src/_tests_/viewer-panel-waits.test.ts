@@ -12,10 +12,7 @@ import { test } from "node:test";
 
 import { agentBranches } from "../fixtures/agent-session";
 import { sample } from "../fixtures/product";
-import {
-  publicationAddress,
-  publicationScreens,
-} from "../fixtures/publication-screens";
+import { publicationScreens } from "../fixtures/publication-screens";
 import {
   branches,
   publication,
@@ -93,7 +90,7 @@ const panelWaits = [
   {
     wait: "app/viewer/menus/share/loading",
     heard: [
-      ["Preparing the publication link…", "visible"],
+      ["Preparing the link…", "visible"],
       ["Loading screens…", "screen-reader-only"],
     ],
     regions: 2,
@@ -106,8 +103,8 @@ const panelWaits = [
     // Each screen row is one button, so a waiting row draws no control.
     placeholders: 0,
     hidden: [
-      // Every link that the answer supplies starts with this address.
-      publicationAddress,
+      // Every link starts with the branch's address.
+      "/branches?branch=",
       "Project members can open this link.",
       ...publicationScreens.map((screen) => screen.title),
     ],
@@ -173,7 +170,7 @@ test("the switcher keeps its search, disabled, and the share link names its read
     const panel = only(share.main, "fo-viewer-panel-body");
     assert.deepEqual(
       byClass(only(panel, "fo-wait-input"), "fo-pending-label").map(label),
-      ["Preparing the publication link…"],
+      ["Preparing the link…"],
       viewport,
     );
     // The visibility is the project's, so its badge stays, and who can open

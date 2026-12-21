@@ -1,6 +1,5 @@
 import type { Screen } from "../../api/types";
-import { Action } from "../../components/action";
-import { Pending, StateMessage } from "../../components/page-parts";
+import { Pending } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
 import type { PagedItems } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
@@ -54,6 +53,7 @@ function ScreenChoice({
         }
         failure="Screens couldn’t load"
         onRetry={onRetry}
+        retryTone="secondary"
       >
         {(all) => {
           // A link pins the screen and the way it is drawn together, so the
@@ -105,102 +105,65 @@ function screensUnavailable(screens: Resource<PagedItems<Screen>>): boolean {
 }
 
 /**
- * A reference with no publication has nothing to share yet. Only a reader who
- * administers the project is offered the way to publish, as on the stage.
- */
-export function NoPublication({
-  setUpPublishing,
-}: {
-  setUpPublishing?: string;
-}) {
-  return (
-    <div className="fo-panel-stack">
-      <StateMessage
-        title="No publications yet"
-        icon="branch"
-        action={
-          setUpPublishing ? (
-            <Action
-              label="Set up publishing"
-              tone="primary"
-              size="md"
-              icon="external"
-              href={setUpPublishing}
-              testID="share-set-up-publishing"
-            />
-          ) : undefined
-        }
-      >
-        A link points at one publication, so this branch needs one first.
-      </StateMessage>
-    </div>
-  );
-}
-
-/**
- * The canonical link to what the reader is looking at. It pins one publication
- * and the selection that draws it; sharing grants nothing, so the panel says
- * who can already open it rather than offering to change that here.
+ * The link to what the reader is looking at, which the app composes: the
+ * reference at the commit that the stage shows, or the reference alone for a
+ * view sandbox that follows the head, never a publication. Sharing grants
+ * nothing, so the panel says who can already open it rather than offering to
+ * change that here.
  *
- * A publication with nothing to compare has no API screen selections to share,
- * and neither has one whose screens the API cannot list. So for both the screen
- * choice is not offered, and the publication's own link remains. Any other
- * failure of the screen list keeps its failed state and Try again.
+ * A publication with nothing to compare has no API screen selections to
+ * share, and neither has one whose screens the API cannot list. So for both
+ * the screen choice is not offered, and the link of the whole catalogue
+ * remains. Any other failure of the screen list keeps its failed state and
+ * Try again. Live screens have no screen list, so their link pins the screen
+ * that the address names.
  *
- * The panel offers only a link for the current address. `useShareLink` reads
- * it, and `shareLinkState` decides when to request it, so the link area prepares while the address
- * resolves or while a named screen waits for the screen list.
+ * The link waits while the address resolves, and while a named screen of a
+ * publication waits for the screen list.
  */
 export function SharePanel({
   projectId,
   publicationId,
+  target,
+  live,
   visibility,
   selection,
   defaults,
   comparable,
   onSelectScreen,
-  setUpPublishing,
 }: {
   projectId: string;
   publicationId?: string;
+  /** The address the link names, from `shareTarget`. */
+  target?: string;
+  /** Whether the stage shows live screens. */
+  live: boolean;
   visibility: "private" | "public";
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
   onSelectScreen: (screen?: string) => void;
-  /**
-   * Where Set up publishing goes; absent for a reader who does not administer
-   * the project, as on the stage.
-   */
-  setUpPublishing?: string;
 }) {
-  const { screens, reloadScreens, sharing, reloadLink } = useShareLink({
+  // The palette's Copy link composes the same link through the same read.
+  const { screens, reloadScreens, sharing } = useShareLink({
     projectId,
     publicationId,
+    target,
+    live,
+    visibility,
     selection,
     defaults,
     comparable,
   });
-  // A link points at one publication, so a reference that resolved with none
-  // has nothing to share yet and says so rather than opening over an empty
-  // body. While the address resolves, the link area prepares instead.
-  if (sharing.empty) {
-    return <NoPublication setUpPublishing={setUpPublishing} />;
-  }
   return (
     <div className="fo-panel-stack">
-      <PaneResource
-        resource={sharing.visible}
-        waiting={
-          <Pending label="Preparing the publication link">
-            {(name) => <LinkWait hold={name} visibility={visibility} />}
-          </Pending>
-        }
-        failure="The link couldn’t be prepared"
-        onRetry={reloadLink}
-      >
-        {(value) => <Link link={value} visibility={visibility} />}
-      </PaneResource>
+      {sharing.link ? (
+        <Link link={sharing.link} visibility={visibility} />
+      ) : (
+        <Pending label="Preparing the link">
+          {(name) => <LinkWait hold={name} visibility={visibility} />}
+        </Pending>
+      )}
       {comparable && !screensUnavailable(screens) && (
         <ScreenChoice
           resource={screens}

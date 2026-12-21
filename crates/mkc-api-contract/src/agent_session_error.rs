@@ -2,7 +2,9 @@
 
 use thiserror::Error;
 
-use crate::error_data::{AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit};
+use crate::error_data::{
+    AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit, BuildIneligible,
+};
 
 /// Agent session reasons delegated by the API error contract.
 #[derive(Debug, Error, rpc_error::RpcError)]
@@ -92,4 +94,13 @@ pub enum AgentSessionError {
         message = "The sandbox didn't answer. Try again."
     )]
     RunnerUnavailable,
+    /// The pull request is closed, merged or from a fork, so it gets no view sandbox.
+    #[error("[mkc-api-contract/agent_session_error] view-sandbox-ineligible")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "view-sandbox-ineligible",
+        message = "This pull request can't show live screens."
+    )]
+    ViewSandboxIneligible(BuildIneligible),
 }

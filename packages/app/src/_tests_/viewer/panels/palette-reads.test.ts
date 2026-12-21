@@ -1,4 +1,5 @@
 import "../../dom";
+import "../../app-page";
 
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -11,7 +12,7 @@ import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api } from "../../../api/client";
-import type { ShareLink } from "../../../api/types";
+import { appOrigin } from "../../../config";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
@@ -24,14 +25,12 @@ import { actionInput, index } from "./palette-fixtures";
  * The command palette's own reads, mounted in a DOM: All lists the history
  * that the palette reads for it, and the palette's Copy link copies the link
  * that Share shows and closes the palette. The API client's middleware
- * answers the history, the references and the share link, and the clipboard
- * records each write.
+ * answers the history and the references, and the clipboard records each
+ * write.
  */
 
-const link: ShareLink = {
-  url: "https://app.example.test/acme/catalogue/publication",
-  access: "members",
-};
+/** The address that Share's link names. */
+const target = "/acme/catalogue/branches?branch=main&commit=abc123";
 
 /** A JSON answer of the API. */
 function json(body: unknown): Response {
@@ -43,7 +42,6 @@ function json(body: unknown): Response {
 /** The API answers these reads, and is busy for every other one. */
 const answering: Middleware = {
   onRequest({ schemaPath }) {
-    if (schemaPath.endsWith("/share")) return json(link);
     if (schemaPath.endsWith("/history"))
       return json({
         items: [{ kind: "publication", publication: publication() }],
@@ -103,6 +101,9 @@ function input(tab: PaletteTab, onClose: () => void): PaletteInput {
     share: {
       projectId: "project",
       publicationId: "p1",
+      target,
+      live: false,
+      visibility: "private",
       selection: {
         view: "all",
         viewport: "both",
@@ -151,13 +152,13 @@ test("the palette's Copy link copies Share's link and closes the palette", async
   const view = render(await drawn("actions", () => (closed += 1)));
   try {
     const row = () => screen.getByText("Copy link");
-    // The link is read as the palette opens. Wait until a press copies it.
+    // The link is composed as the palette opens. Wait until a press copies it.
     await waitFor(async () => {
       written.length = 0;
       closed = 0;
       fireEvent.click(row());
       await new Promise((settle) => setImmediate(settle));
-      assert.deepEqual(written, [link.url]);
+      assert.deepEqual(written, [new URL(target, appOrigin).href]);
     });
     assert.equal(closed, 1);
   } finally {

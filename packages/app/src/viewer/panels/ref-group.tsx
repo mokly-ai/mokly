@@ -11,17 +11,12 @@ import { rowElementId } from "./active-row";
 import { frameClass, PanelList, RowEnd, RowItem } from "./panel-rows";
 import type { PanelRow, RowSize, WaitingPanelRow } from "./panel-rows";
 
-/**
- * A reference while the switcher's read runs: its state, its name, its time
- * and its head are the read's.
- */
+/** A reference while the switcher's read runs: its name and its line are the read's. */
 const waitingRef: WaitingPanelRow = {
   id: "waiting",
   waiting: true,
   title: "",
   detail: "",
-  status: true,
-  sha: true,
 };
 
 /**
