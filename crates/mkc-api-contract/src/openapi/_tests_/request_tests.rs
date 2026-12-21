@@ -4,6 +4,7 @@
 
 use serde_json::{Value, json};
 
+use crate::agent_sessions::view_sandbox::StartViewSandbox;
 use crate::github::input::{Install, Start};
 use crate::input::MagicLink;
 use crate::test_support::response_validation::{document, validator_at};
@@ -117,7 +118,6 @@ fn inspect(schema: &Value, pointer: &str) -> usize {
 
 #[test]
 fn a_view_sandbox_start_names_the_head_or_one_full_commit() {
-    use crate::agent_sessions::view_sandbox::StartViewSandbox;
     let start = |body: Value| serde_json::from_value::<StartViewSandbox>(body).unwrap();
     let branch = json!({"kind": "branch", "name": "topic"});
     assert!(
