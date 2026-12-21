@@ -170,6 +170,19 @@ skill at that moment instead of guessing the rule.
   workspace. The public pull request merges first, and the private pull
   request moves the pin past it. When you cannot reach the other repository,
   name the change that it needs in the final report.
+- A public change needs a private half when the private build or the private
+  tests fail at its commit, or when the change does not work without private
+  code. Never merge such a public pull request alone. Merge it only when the
+  private pull request is open, its CI passes with the pin at the head of the
+  public pull request, and it needs no more work. Then merge the two pull
+  requests one directly after the other: merge the public pull request, move
+  the private pin to its merge commit, and merge the private pull request
+  when its CI passes. A follow-up item can hold only a private half that the
+  private build and the private tests do not need.
+- When the private build fails at a public commit because another public
+  change has no merged private half, do not work around it. Stop, and report
+  the public pull request without its private half and the private branch
+  that holds that half, if one exists. Wait until that private half merges.
 - The follow-up items of both repositories live under `plans/follow-ups/` of
   the private `mokly-ai/mokly-cloud`. Each item names the repository that
   holds each path that it changes. An older item can name no repository. For

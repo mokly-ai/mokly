@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 import { MockLink } from "@mokly/mokly";
 
-import { Input } from "../../../entries/app/input.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
   failureReference,

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { Avatar } from "../../entries/app/avatar.mockup";
+import { Avatar } from "../../entries/status/avatar.mockup";
 import { sample } from "../../fixtures/product";
 import { site } from "../../fixtures/site";
 

@@ -59,7 +59,7 @@ No title, export name or kind changes identity.
 | Source below `src/entries/`             | Entry path                   |
 | --------------------------------------- | ---------------------------- |
 | `tokens.mockup.tsx`                     | `tokens`                     |
-| `app/button.mockup.tsx`                 | `app/button`                 |
+| `forms/button.mockup.tsx`               | `forms/button`               |
 | `email/sign-in.mockup.tsx`              | `email/sign-in`              |
 | `marketing-site/home.mockup.tsx`        | `marketing-site/home`        |
 | `app/account/sign-in/index.mockup.tsx`  | `app/account/sign-in`        |
@@ -101,13 +101,16 @@ catalogue authors no folder record and no `movedFrom` hint: folder metadata
 changes presentation, never identity, and directory owners use the single
 filename convention `index.mockup.tsx`.
 
-The top of the tree holds four entries: App, Marketing site, Email and
-Design tokens. App holds the Flows of product journeys, Account, Settings,
+The top of the Specs section holds four entries: App, Marketing site, Email
+and Design tokens. App holds the Flows of product journeys, Account, Settings,
 Viewer and the Not found screen. Viewer holds the cloud's Branch, Pull
 request and Menus folders, and the design part adds the shell's features
 beside them, as [Mockup catalogues](../repository-mockup-catalogues.md) says.
-The registered components sit in App, so the Components section starts with
-App too. Marketing site holds the site with its tour. The delivered sign-in
+The registered components sit in six groups at the top of the Components
+section: Content, Forms, Illustrations, Layout, Settings and Status. The design part adds
+Viewer beside them. Only App screens render them, so an App
+folder above the groups would add nothing to the Components section. Marketing
+site holds the site with its tour. The delivered sign-in
 and invitation screens use the `email` and `folio` tags in both viewports and
 schemes. They have no variants because a delivered document has one state,
 per [Email](./email.md).
@@ -185,15 +188,15 @@ are plain JSON data. React content belongs in declared `slots`, and a saved
 variant supplies its slot content through its `slots` map.
 Expose finite choices through `enum` or `oneOf` constants and appropriate
 `controls`. Saved variants use a required slug and derive
-`<component-path>/<slug>`, such as `app/button/primary`. Render every
+`<component-path>/<slug>`, such as `forms/button/primary`. Render every
 variant in both viewports and themes; keep each component to five saved
 variants.
 
-`app/textarea` draws the composer of the agents panel.
-`app/comment-thread` is registered with its saved variants and has no
-owning screen until the review phase; `app/switch` draws the project pane's
+`forms/textarea` draws the composer of the agents panel.
+`content/comment-thread` is registered with its saved variants and has no
+owning screen until the review phase; `forms/switch` draws the project pane's
 Automatic builds setting.
-`app/review-illustration` is Design-only material with five saved variants
+`illustrations/review-illustration` is Design-only material with five saved variants
 and no screen consumer; StatusDot and Skeleton keep their Design variants. The
 illustration uses paper and contains fictional design material with an
 accessible illustration label; decorative motifs are hidden from assistive

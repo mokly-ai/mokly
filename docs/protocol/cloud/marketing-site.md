@@ -145,7 +145,7 @@ the site.
 ## Mockups
 
 The home, docs, changelog, pricing, Terms, Privacy, Complaints and Security
-screens live in the dogfood catalogue's `Design › Site` folder with stable
+screens live in the dogfood catalogue's `Marketing site` folder with stable
 `marketing-site/*` paths. An eight-step site tour reuses those owning screen
 components. Each screen renders mobile/desktop and light/dark, and the site
 and the mockups share selectors as [Site mockups](./site-mockups.md#mockups)

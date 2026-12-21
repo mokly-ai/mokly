@@ -6,7 +6,7 @@ import type { ViewStyle } from "react-native";
 
 import type { ColorScheme } from "@mokly/mokly";
 
-import { Segmented } from "../../../entries/app/segmented.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
 import { sample } from "../../../fixtures/product";
 import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";

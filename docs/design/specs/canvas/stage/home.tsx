@@ -10,7 +10,7 @@ import { CanvasShell } from "../parts/shell.js";
  * The catalogue home: nothing is selected, so the canvas holds the home
  * guidance and no right panel shows. On a phone, the catalogue sheet is open.
  */
-function Home({ viewport }: { viewport: ArtboardViewport }) {
+export function Home({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <CanvasShell
       catalogue={{ filter: "all" }}

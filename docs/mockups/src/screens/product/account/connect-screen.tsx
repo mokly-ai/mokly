@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { Selector } from "../../../entries/app/selector.mockup";
+import { Selector } from "../../../entries/forms/selector.mockup";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {

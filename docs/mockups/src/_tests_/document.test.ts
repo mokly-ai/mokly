@@ -84,7 +84,12 @@ test("static documents keep the theme boundary inside the wrapper and emit Firna
     ["app/settings/project-keys", "desktop", "light", undefined],
     ["app/viewer/branch", "mobile", "dark", undefined],
     ["tokens", "mobile", "dark", undefined],
-    ["app/button/primary", "desktop", "dark", "paper-scope component-document"],
+    [
+      "forms/button/primary",
+      "desktop",
+      "dark",
+      "paper-scope component-document",
+    ],
   ] as const) {
     const id = [path, viewport, scheme].join(" ");
     const { html, head } = generated(path, viewport, scheme);
@@ -153,11 +158,11 @@ test("settings documents reuse the same product stylesheets", () => {
 
 test("a saved variant's document carries its own title", () => {
   const entry = catalogueEntries().find(
-    (record) => record.path === "app/button/primary",
+    (record) => record.path === "forms/button/primary",
   );
   assert.equal(entry?.title, "Primary");
   for (const scheme of ["light", "dark"] as const) {
-    const { html } = generated("app/button/primary", "mobile", scheme);
+    const { html } = generated("forms/button/primary", "mobile", scheme);
     const document = parse(html);
     for (const tag of ["title", "h1"])
       assert.deepEqual(

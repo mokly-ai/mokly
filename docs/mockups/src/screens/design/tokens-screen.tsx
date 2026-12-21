@@ -2,7 +2,7 @@ import { tokens } from "@mokly-cloud/tokens/tokens";
 
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../../entries/app/button.mockup";
+import { Button } from "../../entries/forms/button.mockup";
 
 export function TokensScreen() {
   const colors = Object.entries(tokens.color.light).flatMap(([name, value]) =>
@@ -82,7 +82,7 @@ export function TokensScreen() {
       <section>
         <h2>Actions</h2>
         <div className="actions">
-          <MockLink asChild to="app/button">
+          <MockLink asChild to="forms/button">
             <Button
               moklyInstance="tokens-buttons"
               label="Explore buttons"

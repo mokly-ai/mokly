@@ -1,7 +1,7 @@
 import { MockLink } from "@mokly/mokly";
 
 import { CatalogueLinks } from "../../components/catalogue-links";
-import { WindowControls } from "../../entries/app/window-controls.mockup";
+import { WindowControls } from "../../entries/illustrations/window-controls.mockup";
 
 /**
  * The class that a screen root takes when it draws the Mac app window. It

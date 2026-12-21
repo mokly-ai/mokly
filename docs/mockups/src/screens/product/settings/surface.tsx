@@ -4,8 +4,8 @@ import type { Viewport } from "@mokly/mokly";
 import { MockLink } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { SettingsDialog } from "../../../entries/app/settings-dialog.mockup";
-import { SettingsLayer } from "../../../entries/app/settings-layer.mockup";
+import { SettingsDialog } from "../../../entries/settings/settings-dialog.mockup";
+import { SettingsLayer } from "../../../entries/settings/settings-layer.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { Icon } from "../icons";
