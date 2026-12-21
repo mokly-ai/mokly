@@ -10,6 +10,7 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { navRowSelector } from "./nav_reveal.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The index fields the comparison UI specs compare with the shell. */
@@ -100,9 +101,7 @@ export function snapshotOf(index: ComparisonIndex, entryPath: string): string {
 
 /** The catalogue row of one entry. */
 export function navRow(page: Page, entryPath: string): Locator {
-  return page.locator(
-    `nav.mbk-nav a[data-nav-row][data-route="${entryPath}/index.html"]`,
-  );
+  return page.locator(`nav.mbk-nav ${navRowSelector(entryPath)}`);
 }
 
 /** One row of the Variants list, by its variant's path. */

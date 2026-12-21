@@ -150,6 +150,8 @@ test("an affected consumer stays out of Changes while its changed component list
   await expect(navRow(page, comparisonPaths.consumer)).toBeHidden();
   await expect(navRow(page, comparisonPaths.changed)).toBeVisible();
   await chooseFilter(page, "all");
+  // All restores the default, which closes the folder off the active route.
+  await navFolder(page, "screens").locator(":scope > summary").click();
   await expect(navRow(page, comparisonPaths.consumer)).toBeVisible();
   await expect(navRow(page, comparisonPaths.consumer)).not.toHaveAttribute(
     "data-changed",
@@ -197,8 +199,8 @@ test("clearing filtering keeps the destination folder open", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.changed}/`);
+  // The default closes the folder off the active route.
   const components = navFolder(page, "components");
-  await components.locator(":scope > summary").click();
   await expect(components).not.toHaveAttribute("open", "");
   await chooseFilter(page, "changed");
 

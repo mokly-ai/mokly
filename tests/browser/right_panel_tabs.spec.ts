@@ -9,6 +9,7 @@
 
 import { expect, type Page } from "@playwright/test";
 
+import { revealNavRow } from "./nav_reveal.js";
 import {
   closeReadOnlyCatalogue,
   test,
@@ -35,7 +36,9 @@ async function expectTabs(
 
 /** Open an entry through its catalogue row, inside the shell. */
 async function openRow(page: Page, path: string): Promise<void> {
-  await page.locator(`a[data-nav-row][data-entry-id="${path}"]`).click();
+  const row = `a[data-nav-row][data-entry-id="${path}"]`;
+  await revealNavRow(page, row);
+  await page.locator(row).click();
   await expect(page).toHaveURL(new RegExp(`/view/${path}/(?:\\?|$)`, "u"));
 }
 

@@ -6,10 +6,10 @@ import { readDisclosureStorage } from "./disclosure_storage.js";
 const earlierVersions = {
   "mokly:nav-disclosure:v3": JSON.stringify({
     "section:pages": false,
-    "folder:pages:example": false,
+    "folder:pages:example": true,
     "folder:pages:example/screens": true,
     "section:components": false,
-    "folder:components:example": false,
+    "folder:components:example": true,
     "variants:example/screens/welcome": true,
   }),
   "mokly:nav-disclosure:v2": JSON.stringify([
@@ -33,7 +33,7 @@ test("earlier storage versions naming current folders are never read", async ({
   await expect(specs).toHaveAttribute("open", "");
   await expect(
     specs.locator('[data-nav-folder="folder:example"]'),
-  ).toHaveAttribute("open", "");
+  ).not.toHaveAttribute("open", "");
   await expect(
     specs.locator('[data-nav-folder="folder:example/screens"]'),
   ).not.toHaveAttribute("open", "");
@@ -41,7 +41,7 @@ test("earlier storage versions naming current folders are never read", async ({
   await expect(components).toHaveAttribute("open", "");
   await expect(
     components.locator('[data-nav-disclosure="folder:components:example"]'),
-  ).toHaveAttribute("open", "");
+  ).not.toHaveAttribute("open", "");
 });
 
 test("saving v4 leaves earlier storage versions untouched", async ({
@@ -100,7 +100,7 @@ test("a saved v4 section choice closes only that section", async ({ page }) => {
   );
 });
 
-test("folder disclosures persist across reload without closing the same path in another section", async ({
+test("folder disclosures persist across reload without opening the same path in another section", async ({
   page,
 }) => {
   await page.goto("/");
@@ -110,17 +110,17 @@ test("folder disclosures persist across reload without closing the same path in 
   const componentsFolder = page.locator(
     '[data-nav-section="components"] [data-nav-folder="folder:example"]',
   );
-  await expect(specsFolder).toHaveAttribute("open", "");
-  await expect(componentsFolder).toHaveAttribute("open", "");
-  await specsFolder.locator(":scope > summary").click();
   await expect(specsFolder).not.toHaveAttribute("open", "");
+  await expect(componentsFolder).not.toHaveAttribute("open", "");
+  await specsFolder.locator(":scope > summary").click();
+  await expect(specsFolder).toHaveAttribute("open", "");
   await expect
     .poll(() => readDisclosureStorage(page))
     .toMatchObject({
-      "folder:specs:example": false,
-      "folder:components:example": true,
+      "folder:specs:example": true,
+      "folder:components:example": false,
     });
   await page.reload();
-  await expect(specsFolder).not.toHaveAttribute("open", "");
-  await expect(componentsFolder).toHaveAttribute("open", "");
+  await expect(specsFolder).toHaveAttribute("open", "");
+  await expect(componentsFolder).not.toHaveAttribute("open", "");
 });

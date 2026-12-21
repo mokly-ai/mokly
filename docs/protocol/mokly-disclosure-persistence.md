@@ -36,8 +36,8 @@ or renamed folder disappears from the next saved map. Do not write while
 search or the Changes filter constrains the tree. A failed or unavailable
 storage write does not discard the current in-memory choice.
 
-The shell default opens each present section and each top-level folder. A
-deeper folder is open only if it contains the active route. The active route
+The shell default opens each present section. A folder at any depth is open
+only if it contains the active route. The active route
 of a variant is its parent's row. The active-route reveal opens the
 destination's section and folder ancestors on every navigation, overriding
 any stored closed values for those keys. Unrelated stored values are

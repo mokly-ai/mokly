@@ -12,6 +12,7 @@ import {
   snapshotOf,
   type ComparisonIndex,
 } from "./comparison_ui.js";
+import { openNavRow } from "./nav_reveal.js";
 import { endedRequests, passRenderingUpdates } from "./page_settling.js";
 import { historicalFrame, PREVIOUS } from "./previous_version.js";
 import { responseFailure } from "./shell_error_allowances.js";
@@ -144,7 +145,7 @@ test("browsing current entries requests no historical bytes", async ({
       .frameLocator(canvasFrame("mobile"))
       .getByRole("heading", { name: "After screen" }),
   ).toBeVisible();
-  await navRow(page, comparisonPaths.component).click();
+  await openNavRow(page, comparisonPaths.component);
   await expect(page.locator("#mb-main h2").first()).toHaveText("Card");
   expect(
     requests.filter((url) => url.includes("/mokly-viewer/diffs/")),

@@ -55,6 +55,8 @@ for (const mobile of [false, true]) {
     // Open two nested folders and close the current entry's own folder: an
     // update must neither reveal the route nor restore a default disclosure.
     for (const folder of [
+      "specs:branch",
+      "components:branch",
       "specs:branch/consumers",
       "specs:branch/moves",
       "components:branch/moves",

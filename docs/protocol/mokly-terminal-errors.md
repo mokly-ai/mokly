@@ -4,9 +4,9 @@ Status: Serve does not show the issues of a base catalogue that fails validation
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
-statuses of `serve`, `build`, `publish`, `connect`, `login`, and `logout`. The
-[connect output contract](./mokly-connect-output.md) gives the stdout lines and
-the warnings of `connect`.
+statuses of `serve`, `build`, `publish`, `connect`, `login`, `logout`, and
+`skills install`. The [connect output contract](./mokly-connect-output.md)
+gives the stdout lines and the warnings of `connect`.
 
 ## Plain Compatibility
 
@@ -165,6 +165,7 @@ repeat the same sentence.
 | `publish-target-invalid`       | No single project to publish to was found.    | Pass `--project`, or a full Plan URL in `--endpoint`.    |
 | `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
 | `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
+| `skills-install-failed`        | A Mokly skill could not be installed.         | Check the reported cause and retry.                      |
 | `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
 | `upload-invalid-bundle`        | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
 | `upload-too-large`             | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
@@ -173,6 +174,9 @@ repeat the same sentence.
 
 When the upload uses a stored login, `upload-unauthorized` gives the hint
 `Run mokly login and check repository access.`
+
+The [agent skill target rules](./mokly-skills-install.md#targets) define when
+`skills install` can replace a skill and when a destination fails.
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
@@ -213,11 +217,24 @@ Git pattern characters escaped so it matches the literal directory. Changes
 found after the build say `Changes appeared during the build.`
 
 For `unknown command: <candidate>`, the headline is
-`Unknown command "<candidate>".` and the hint names the closest public command
-when its edit distance is unambiguous; otherwise it uses the standard help
-hint. Unknown options likewise quote the option in the headline. Argument
-values and the original typed error are unchanged outside this presentation
-layer.
+`Unknown command "<candidate>".` The hint searches public commands in the
+selected group or at the root. It suggests the unique closest name within
+three single-character edits. If the suggestion names a group, the hint
+uses the next typed word to choose a subcommand by the same rule. With no
+close match, the hint names the selected or suggested group with `--help`.
+At the root, a miss uses the standard help hint. Unknown options quote the
+option in the headline.
+
+A group that requires a command gives `cli-invalid` when run bare. Its
+detail names the group and the available commands, as in
+`mokly skills needs a command: install.` The rich hint names the command
+when there is one public choice, or the group with `--help` otherwise.
+
+A value outside the accepted values of an option, such as `--agent` or
+`--skill` of `mokly skills install`, gives `cli-invalid`. The plain line ends
+with `[possible values: <values>]`. The rich detail leaves the values out,
+and the rich hint is `Use one of: <values>.` A `skills-install-failed` refusal
+of a skill of another tool has the hint `Run with --force to replace it.`
 
 Private publication-directory allocation failures use `export-invalid`. The
 plain line names the system temporary directory, the last directory that
