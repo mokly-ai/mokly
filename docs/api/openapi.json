@@ -6697,7 +6697,8 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository.",
+        "summary": "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
+        "description": "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
         "operationId": "startViewSandbox",
         "parameters": [
           {
@@ -6758,6 +6759,7 @@
           }
         },
         "security": [
+          {},
           {
             "session": []
           },
@@ -6831,6 +6833,7 @@
           }
         },
         "security": [
+          {},
           {
             "session": []
           },
@@ -6911,6 +6914,7 @@
           }
         },
         "security": [
+          {},
           {
             "session": []
           },
@@ -6999,6 +7003,7 @@
           }
         },
         "security": [
+          {},
           {
             "session": []
           },
@@ -7260,7 +7265,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List publication history, optionally filtered by branch or PR.",
+        "summary": "List publication history, optionally filtered by branch or PR, and by the commit that a publication shows.",
         "operationId": "listPublications",
         "parameters": [
           {
@@ -7287,6 +7292,16 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "Only the publications whose head is this full commit SHA.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
             }
           },
           {
@@ -15878,11 +15893,20 @@
         "type": "object",
         "description": "The body of the view sandbox start.",
         "required": [
-          "reference"
+          "reference",
+          "commit"
         ],
         "properties": {
           "reference": {
             "$ref": "#/components/schemas/ViewSandboxReference"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           }
         },
         "additionalProperties": false
@@ -16345,11 +16369,12 @@
       },
       "ViewSandbox": {
         "type": "object",
-        "description": "The live sandbox that shows a reference with no ready publication to the project's members.",
+        "description": "The live sandbox that shows a project reader a reference, or one commit of it, with no ready\npublication.",
         "required": [
           "id",
           "projectId",
           "reference",
+          "commit",
           "headSha",
           "sandbox"
         ],
@@ -16357,7 +16382,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The view sandbox ID, the same while its sandbox pauses, resumes or starts again."
+            "description": "The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that\nended gets a new ID at its next start."
           },
           "projectId": {
             "type": "string",
@@ -16366,6 +16391,14 @@
           },
           "reference": {
             "$ref": "#/components/schemas/ViewSandboxReference"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pinned commit, or null for a view sandbox that follows the head of the reference.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
           },
           "headSha": {
             "type": [

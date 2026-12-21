@@ -1181,7 +1181,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start, resume or return the view sandbox of a branch or an open pull request from the project's repository. */
+        /**
+         * Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.
+         * @description Needs project read access. A reader with no credential may start the view sandbox of a public project.
+         */
         post: operations["startViewSandbox"];
         delete?: never;
         options?: never;
@@ -1298,7 +1301,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List publication history, optionally filtered by branch or PR. */
+        /** List publication history, optionally filtered by branch or PR, and by the commit that a publication shows. */
         get: operations["listPublications"];
         put?: never;
         /**
@@ -3680,6 +3683,8 @@ export interface components {
         /** @description The body of the view sandbox start. */
         StartViewSandbox: {
             reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit that the sandbox checks out, or null for the head of the reference. */
+            commit: string | null;
         };
         Subscription: {
             /** @enum {string} */
@@ -3836,11 +3841,15 @@ export interface components {
              */
             currentVersion: number;
         };
-        /** @description The live sandbox that shows a reference with no ready publication to the project's members. */
+        /**
+         * @description The live sandbox that shows a project reader a reference, or one commit of it, with no ready
+         *     publication.
+         */
         ViewSandbox: {
             /**
              * Format: uuid
-             * @description The view sandbox ID, the same while its sandbox pauses, resumes or starts again.
+             * @description The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that
+             *     ended gets a new ID at its next start.
              */
             id: string;
             /**
@@ -3849,6 +3858,8 @@ export interface components {
              */
             projectId: string;
             reference: components["schemas"]["ViewSandboxReference"];
+            /** @description The pinned commit, or null for a view sandbox that follows the head of the reference. */
+            commit: string | null;
             /** @description The head that the sandbox checked out, or null before its first checkout. */
             headSha: string | null;
             /** @description The state of the view sandbox's sandbox, its setup step and its link. */
@@ -6906,6 +6917,8 @@ export interface operations {
             query?: {
                 branch?: string;
                 pullRequest?: number;
+                /** @description Only the publications whose head is this full commit SHA. */
+                commit?: string;
                 cursor?: string;
                 limit?: number;
             };

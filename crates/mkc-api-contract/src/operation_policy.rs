@@ -128,6 +128,18 @@ impl Operation {
                 | Self::GetBuild
                 | Self::ListBuildLog
                 | Self::GetShareLink
+                | Self::GetViewSandbox
+        )
+    }
+
+    /// A write that a reader with no credential may send for a public project: the view
+    /// sandbox routes, which need project read access.
+    pub fn anonymous_write(self) -> bool {
+        matches!(
+            self,
+            Self::StartViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 

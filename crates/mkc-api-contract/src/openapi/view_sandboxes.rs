@@ -23,7 +23,8 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/view-sandboxes",
     operation_id = "startViewSandbox",
     tag = "Workspace",
-    summary = "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository.",
+    summary = "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
+    description = "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
     params(("projectId" = String, Path, format = "uuid"), Csrf, Origin),
     request_body(content = StartViewSandbox, content_type = "application/json"),
     responses(
@@ -31,6 +32,7 @@ pub(super) struct Doc;
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),
+    security((), ("session" = [])),
     extensions(("x-reasons" = json!([
         reasons::AGENT_MINUTES_SPENT,
         reasons::CSRF_REJECTED,
@@ -64,6 +66,7 @@ fn start() {}
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),
+    security((), ("session" = [])),
     extensions(("x-reasons" = json!([
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
@@ -93,6 +96,7 @@ fn get() {}
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),
+    security((), ("session" = [])),
     extensions(("x-reasons" = json!([
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
@@ -123,6 +127,7 @@ fn report() {}
         (status = "4XX", response = ErrorResponse),
         (status = "5XX", response = ErrorResponse),
     ),
+    security((), ("session" = [])),
     extensions(("x-reasons" = json!([
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,

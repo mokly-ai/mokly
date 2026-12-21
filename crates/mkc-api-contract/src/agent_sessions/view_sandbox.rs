@@ -50,19 +50,44 @@ impl ViewSandboxReference {
 #[serde(deny_unknown_fields)]
 pub struct StartViewSandbox {
     pub reference: ViewSandboxReference,
+    /// The pinned commit that the sandbox checks out, or null for the head of the reference.
+    #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub commit: Option<String>,
 }
 
-/// The live sandbox that shows a reference with no ready publication to the project's members.
+impl StartViewSandbox {
+    /// Refuse an invalid reference, and a commit that is no full lowercase hexadecimal SHA.
+    pub fn validate(&self) -> Result<()> {
+        self.reference.validate()?;
+        let sha = |commit: &str| {
+            matches!(commit.len(), 40 | 64)
+                && commit
+                    .bytes()
+                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        };
+        if self.commit.as_deref().is_some_and(|commit| !sha(commit)) {
+            return Err(ApiError::ValidationFailed);
+        }
+        Ok(())
+    }
+}
+
+/// The live sandbox that shows a project reader a reference, or one commit of it, with no ready
+/// publication.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = ViewSandbox)]
 pub struct ViewSandboxView {
-    /// The view sandbox ID, the same while its sandbox pauses, resumes or starts again.
+    /// The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that
+    /// ended gets a new ID at its next start.
     pub id: Uuid,
     #[schema(inline, format = Uuid)]
     pub project_id: ProjectId,
     pub reference: ViewSandboxReference,
+    /// The pinned commit, or null for a view sandbox that follows the head of the reference.
+    #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
+    pub commit: Option<String>,
     /// The head that the sandbox checked out, or null before its first checkout.
     #[schema(required, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$")]
     pub head_sha: Option<String>,
