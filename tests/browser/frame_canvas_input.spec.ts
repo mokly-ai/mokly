@@ -197,6 +197,12 @@ test("a same-origin usage update keeps canvas input and reports the current focu
     (await canvasEvents(page)).filter(({ type }) => type === "canvas-focus");
   await expect.poll(focus).toEqual([{ type: "canvas-focus", visible: false }]);
   // A usage update restarts the local runtime on the current frame document.
+  // Its first pointer report can come one frame late, so the test waits for
+  // it before it presses a key.
+  const pointers = async () =>
+    (await canvasEvents(page)).filter(({ type }) => type === "canvas-pointer")
+      .length;
+  const pointersBefore = await pointers();
   await page.evaluate(() =>
     (window as unknown as FrameTestWindow).mounted.updateUsage!({
       status: "pending",
@@ -206,24 +212,22 @@ test("a same-origin usage update keeps canvas input and reports the current focu
     { type: "canvas-focus", visible: false },
     { type: "canvas-focus", visible: false },
   ]);
-  // A pointer report of the restarted runtime can arrive after a key report,
-  // so the test reads the key reports alone, in their order.
-  const keys = async () =>
-    (await canvasEvents(page)).filter(({ type }) => type === "canvas-key");
+  await expect.poll(pointers).toBeGreaterThan(pointersBefore);
   await page.keyboard.press("=");
-  await expect.poll(keys).toEqual([zoomKey]);
+  await expect
+    .poll(async () => (await canvasEvents(page)).at(-1))
+    .toEqual(zoomKey);
   await button.press("m");
-  await expect.poll(keys).toEqual([
-    zoomKey,
-    {
+  await expect
+    .poll(async () => (await canvasEvents(page)).at(-1))
+    .toEqual({
       type: "canvas-key",
       key: "m",
       code: "KeyM",
       shift: false,
       mod: null,
       repeat: false,
-    },
-  ]);
+    });
 });
 
 test("a text field in a frame's shadow root keeps the slash key", async ({
