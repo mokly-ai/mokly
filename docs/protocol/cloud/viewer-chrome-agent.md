@@ -147,8 +147,9 @@ beside the branch selector and the New branch dialog.
   message starts an agent branch from the shown branch. A reviewer's tab
   there says "No sessions on this branch", with no composer.
 - The log shows the member's message, then the turn's steps as one group,
-  "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
-  A finished turn ends with its time, such as "1m 48s", and a chip for each
+  "{n} tool calls, {m} messages", with the icons of its tools, then the reply,
+  as [Viewer chrome: replies](./viewer-chrome-agent-replies.md) draws it. A
+  finished turn ends with its time, such as "1m 48s", and a chip for each
   changed file with "+{added} −{removed}".
 - A turn that stopped or failed ends with its stop line or its failure. When
   it changed files, the same time and chips follow, and a press on a chip
