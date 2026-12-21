@@ -139,7 +139,9 @@ recovery logs. The instance uses regional high availability and deletion
 protection.
 
 Publication storage uses object versioning and a seven-day soft-delete window.
-Non-current object versions are eligible for deletion after 30 days. Stable
+Non-current object versions are eligible for deletion after 30 days. Where
+Mokly offers agent sessions, the same versioning, soft-delete window and 30-day
+period apply to the files that members attach to messages to agents. Stable
 storage prevents public access and cannot be destroyed while it contains
 objects.
 
