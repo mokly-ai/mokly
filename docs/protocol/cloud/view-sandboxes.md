@@ -80,9 +80,8 @@ bodies, cursors, CSRF, cache headers and error envelopes. Each route needs
 the branch sandbox settings, and without them answers
 `operation-unavailable` before the other checks, as the agent starts do in
 [Agent sessions: routes](./agent-sessions-routes.md). The API checks the
-credential and its [scope](./scope-routes.md#agents). A read with no
-credential gets `not-found`, and a write with no credential gets
-`unauthenticated`. Every route needs project read access: a member, a reader
+credential and its [scope](./scope-routes.md#agents). For a private
+project, a request with no credential gets `not-found`. Every route needs project read access: a member, a reader
 with a grant of the project, or any reader of a public project. Without it,
 the route answers `not-found`. A reader with no credential may call every
 route for a public project. Such a request sends `Origin` and no CSRF token,

@@ -44,8 +44,9 @@ ready publication gets a view sandbox of that commit, rather than the
 reference's current stage (Cal, 2026-12-21).
 
 `/:workspaceSlug/:projectSlug/publications/:publicationId` remains only for
-links made outside the app, such as the address that `mokly publish` prints
-and the GitHub check. It reads the publication with `getPublication` and
+publication links made before this rule, such as an older GitHub check. The
+address that `mokly publish` prints and the GitHub check name the reference
+at the publication's head SHA, with `view=changes`. The route reads the publication with `getPublication` and
 replaces the address with its reference at its head SHA, as resolution does.
 The app writes no such address. Without a ready target an alias remains and
 shows the reference's view sandbox, build, failed newest publication or
