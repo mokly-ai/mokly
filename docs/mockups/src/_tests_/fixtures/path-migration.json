@@ -1160,36 +1160,6 @@
     "module": "docs/mockups/src/entries/product/settings/billing/unpriced.mockup.tsx"
   },
   {
-    "oldId": "settings-danger",
-    "path": "product/settings/danger",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/danger.mockup.tsx"
-  },
-  {
-    "oldId": "settings-danger-empty",
-    "path": "product/settings/danger/empty",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/danger.mockup.tsx",
-    "parent": "product/settings/danger",
-    "slug": "empty"
-  },
-  {
-    "oldId": "settings-danger-loading",
-    "path": "product/settings/danger/loading",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/danger.mockup.tsx",
-    "parent": "product/settings/danger",
-    "slug": "loading"
-  },
-  {
-    "oldId": "settings-danger-error",
-    "path": "product/settings/danger/error",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/settings/danger.mockup.tsx",
-    "parent": "product/settings/danger",
-    "slug": "error"
-  },
-  {
     "oldId": "settings-members",
     "path": "product/settings/members",
     "kind": "screen",

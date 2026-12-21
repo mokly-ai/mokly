@@ -8,7 +8,6 @@ import { AccessWait } from "./panes/access-pane";
 import { AccountWait } from "./panes/account-pane";
 import { AgentsWait } from "./panes/agents-pane";
 import { TeamPlanWaiting } from "./panes/billing-plans";
-import { DangerWait } from "./panes/danger-pane";
 import { GitHubWait } from "./panes/github-pane";
 import { KeysWait } from "./panes/key-list";
 import { MembersWait } from "./panes/members-pane";
@@ -74,8 +73,6 @@ function PaneWait({
       return <ProjectWait />;
     case "access":
       return <AccessWait />;
-    case "danger":
-      return <DangerWait />;
   }
 }
 

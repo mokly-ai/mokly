@@ -34,7 +34,9 @@ beside the pane. A
 modal a pane opens is drawn the same way, as a screen whose further drawings
 are its variants. `product/settings/project/visibility` carries the free-plan refusal
 read by an owner (`product/settings/project/visibility/plan`) and by an admin
-(`product/settings/project/visibility/plan-admin`); `product/settings/project-keys/create` carries the reveal
+(`product/settings/project/visibility/plan-admin`); `product/settings/project/delete` carries the
+question as it opens, the deletion in flight and the refused deletion;
+`product/settings/project-keys/create` carries the reveal
 and copy drawings, `product/settings/personal-keys/create` carries the chosen
 projects and the reveal, and each pane's `revoke` screen carries its row menu,
 with `product/settings/signed-in-apps/revoke/current` for the current sign-in; and

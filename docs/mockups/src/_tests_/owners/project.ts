@@ -4,7 +4,11 @@ import type { Owner } from "../app-regions";
 export const projectOwners = {
   "product/settings/project": {
     region: "pane",
-    files: ["settings/panes/project-pane.tsx", ...shared],
+    files: [
+      "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
+      ...shared,
+    ],
   },
   // A write in flight in the modal the pane opened: the modal writes the label
   // its control reads while it works, and nothing here offers the way back a
@@ -13,6 +17,7 @@ export const projectOwners = {
     region: "pane",
     files: [
       "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
       "settings/panes/project-visibility.tsx",
     ],
   },
@@ -23,6 +28,7 @@ export const projectOwners = {
     region: "pane",
     files: [
       "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
       "settings/panes/project-visibility.tsx",
       "components/checkout-upgrade.tsx",
     ],
@@ -33,6 +39,7 @@ export const projectOwners = {
     region: "pane",
     files: [
       "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
       "settings/panes/project-visibility.tsx",
     ],
   },
@@ -43,6 +50,7 @@ export const projectOwners = {
     region: "pane",
     files: [
       "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
       "settings/panes/project-visibility.tsx",
     ],
   },
@@ -58,7 +66,10 @@ export const projectOwners = {
   // beside the visibility fact, as it writes Make public for a private one.
   "product/settings/project/public": {
     region: "pane",
-    files: ["settings/panes/project-pane.tsx"],
+    files: [
+      "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
+    ],
   },
   // The pane of a project that cannot build says one sentence where the
   // Automatic builds switch would be. The pane chooses between the two, and a
@@ -66,7 +77,10 @@ export const projectOwners = {
   // page and the sentence it says is declared below.
   "product/settings/project/no-builds": {
     region: "pane",
-    files: ["settings/panes/project-pane.tsx"],
+    files: [
+      "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
+    ],
   },
   // The Automatic builds switch while its own write runs. The pane draws
   // around it, and the switch's own module names the write.
@@ -74,6 +88,7 @@ export const projectOwners = {
     region: "pane",
     files: [
       "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
       "settings/panes/project-builds.tsx",
     ],
   },
@@ -140,15 +155,14 @@ export const projectOwners = {
     region: "pane",
     files: ["settings/panes/access-pane.tsx", ...shared],
   },
-  "product/settings/danger": {
+  // The delete question over the pane: the modal writes its decisions and the
+  // operation it names, and the pane beneath writes its own controls.
+  "product/settings/project/delete": {
     region: "pane",
-    files: ["settings/panes/danger-pane.tsx", ...shared],
-  },
-  // The pane asked for by its address while the settings scope loads: the
-  // scope's wait names the read, and the pane's own wait draws both controls
-  // disabled.
-  "product/settings/danger/scope-loading": {
-    region: "pane",
-    files: ["settings/panes/danger-pane.tsx", "settings/scope-wait.tsx"],
+    files: [
+      "settings/panes/project-pane.tsx",
+      "settings/panes/project-danger.tsx",
+      ...shared,
+    ],
   },
 } as const satisfies Record<string, Owner>;

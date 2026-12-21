@@ -17,8 +17,7 @@ import { billing, profile } from "../fixtures/product-states";
  * order (a bar reads as ""), the facts with their values (a bar reads as ""),
  * the controls that draw themselves disabled, how many controls wait as
  * placeholders, how many row and note frames hold a bar in place of a text
- * (one for each list, and the Delete project confirmation's frame, whose
- * label waits for the project's name), the session's texts that stay, and
+ * (one for each list), the session's texts that stay, and
  * the scope's texts that must not show.
  */
 export const paneWaits = [
@@ -58,7 +57,7 @@ export const paneWaits = [
   {
     pane: "project",
     current: "Project",
-    headings: [],
+    headings: ["Delete project"],
     facts: [
       ["Slug", ""],
       ["Repository", ""],
@@ -66,8 +65,9 @@ export const paneWaits = [
       ["Visibility", ""],
     ],
     disabled: [],
-    // Change, the visibility change, Save changes and the builds switch.
-    placeholders: 4,
+    // Change, the visibility change, Save changes, the builds switch and
+    // Delete project.
+    placeholders: 5,
     frames: 0,
     shown: ["Automatic builds"],
     hidden: [
@@ -77,16 +77,5 @@ export const paneWaits = [
       sample.config,
       sample.visibility,
     ],
-  },
-  {
-    pane: "danger",
-    current: "Delete project",
-    headings: [""],
-    facts: [],
-    disabled: ["Delete project", "Keep project"],
-    placeholders: 0,
-    frames: 1,
-    shown: ["Type to confirm"],
-    hidden: [sample.project],
   },
 ] as const;

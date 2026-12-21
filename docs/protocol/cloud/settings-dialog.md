@@ -29,14 +29,11 @@ preserves byte for byte.
   sections and one active pane. The dialog is centered, at most 960px wide
   and between 700px and 90dvh tall, with the page beneath inert.
 - A confirmation that interrupts a row or a field renders as a modal over the
-  pane: the visibility change, a key revoke, a member removal, an invitation
-  revoke. The reader is answering a question about one subject, so the
-  question is drawn over that subject rather than displacing the list around
-  it. The dialog beneath stays
-  open and inert, one confirmation modal is open at a time, and a modal opens
-  no layer of its own. Deleting a project is not one of these: the danger pane
-  is itself the confirmation, reached by navigating to it, and its typed name
-  is the deliberate friction, so it stays a pane.
+  pane: the visibility change, the project deletion, a key revoke, a member
+  removal, an invitation revoke. The reader is answering a question about one
+  subject, so the question is drawn over that subject rather than displacing
+  the list around it. The dialog beneath stays open and inert, one
+  confirmation modal is open at a time, and a modal opens no layer of its own.
 - A secret a write returns once is revealed in the modal that made it rather
   than in a section of the pane beneath, because the value exists for a single
   render and a modal has to be dismissed rather than scrolled past. Only its
@@ -72,10 +69,7 @@ preserves byte for byte.
   confirmed discard after a back gesture completes that gesture rather than
   choosing a destination of its own. A gesture that leaves the document the
   surface was loaded into cannot be stopped by the page, so the browser's own
-  prompt covers it for exactly as long as a draft exists. A confirmation field
-  that already matches what it confirms — the project name in the danger pane
-  — is not a draft, because discarding it would lose nothing the reader typed
-  that still means anything.
+  prompt covers it for exactly as long as a draft exists.
 - A confirmation modal takes focus when it opens and returns it to the control
   that opened it when it closes, so a reader who declines lands back on the row
   they came from. Escape and the backdrop decline it, and declining never
@@ -121,14 +115,19 @@ preserves byte for byte.
 | Workspace | `members`          | People and pending invitations in one list, Invite, a three-dot row menu, modal forms        |
 | Workspace | `workspace-agents` | The workspace's Claude login                                                                 |
 | Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
-| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds, Delete project |
 | Project   | `project-keys`     | Project API keys, a three-dot row menu, modal create/reveal/revoke                           |
 | Project   | `access`           | Inherited workspace access and project grants                                                |
-| Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
+The `project` pane ends with a **Delete project** section in the danger frame,
+shown to project administrators only. It says "All publications in this
+project become unavailable. This cannot be undone." **Delete project** opens a
+modal titled **Delete {name}?** with the same sentence, the field **Type
+{name} to confirm**, **Delete project** and **Keep project**. **Delete
+project** sends nothing until the field holds the project's name.
 The rail is one group for each section, named by the section, so that
 assistive technology tells the two Agents panes apart.
 
@@ -206,7 +205,6 @@ Mobile and the durable deep-link form use routes:
 | `/:workspace/:project/settings`              | `project`          |
 | `/:workspace/:project/settings/project-keys` | `project-keys`     |
 | `/:workspace/:project/settings/access`       | `access`           |
-| `/:workspace/:project/settings/danger`       | `danger`           |
 
 On desktop, the routes add `?settings=` to the project's viewer and preserve
 the query. Workspace routes use the last opened project or the workspace's

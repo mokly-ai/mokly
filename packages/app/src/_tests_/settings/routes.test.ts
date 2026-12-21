@@ -21,7 +21,7 @@ test("a pane whose scope lacks a slug that it needs has no address yet", () => {
     "billing",
   ] as const)
     assert.equal(paneRoute(pane, { projectSlug: "website" }), undefined, pane);
-  for (const pane of ["project", "project-keys", "access", "danger"] as const) {
+  for (const pane of ["project", "project-keys", "access"] as const) {
     assert.equal(paneRoute(pane, { workspaceSlug: "acme" }), undefined, pane);
     assert.equal(paneRoute(pane, { projectSlug: "website" }), undefined, pane);
   }

@@ -50,8 +50,8 @@ export const writes = [
     fields: [["workspace-slug", slugEdits.workspace.draft]],
   },
   {
-    resting: "danger",
-    running: "danger/loading",
+    resting: "project/delete",
+    running: "project/delete/loading",
     control: "Delete project",
     working: "Deleting…",
     heard: "Deleting project…",

@@ -22,6 +22,7 @@ import { draftKey } from "../drafts";
 import { useWrite } from "../write";
 
 import { AutomaticBuilds, AutomaticBuildsLayout } from "./project-builds";
+import { ProjectDanger, ProjectDangerWait } from "./project-danger";
 import { ChangeVisibility } from "./project-visibility";
 import { SlugEditor } from "./slug-editor";
 
@@ -32,19 +33,22 @@ const saveWidth = 123;
 
 /**
  * The Project pane's layout, which the pane and its wait both draw: the name,
- * the project's facts and Save, then its Automatic builds setting.
+ * the project's facts and Save, its Automatic builds setting, then the
+ * section that deletes the project.
  */
 function ProjectLayout({
   name,
   facts,
   save,
   builds,
+  danger,
   modal,
 }: {
   name: ReactNode;
   facts: readonly (readonly [string, ReactNode])[];
   save: ReactNode;
   builds: ReactNode;
+  danger: ReactNode;
   modal?: ReactNode;
 }) {
   return (
@@ -59,6 +63,7 @@ function ProjectLayout({
       <section className="fo-section">
         <div className="fo-form">{builds}</div>
       </section>
+      {danger}
       {modal}
     </div>
   );
@@ -215,6 +220,7 @@ export function ProjectPane({ project }: { project: Project }) {
           <p className="fo-copy">{publishesFromCi}</p>
         )
       }
+      danger={<ProjectDanger project={project} />}
       modal={
         confirming && (
           <ChangeVisibility
@@ -231,10 +237,10 @@ export function ProjectPane({ project }: { project: Project }) {
 /**
  * The pane while the settings scope loads. Every text that the project
  * supplies waits as a bar in its own line box, and the field waits in its
- * frame. Change, the visibility change and Save show for the readers who
- * administer the project, the most common form, as placeholders in their own
- * boxes, and so does the Automatic builds switch, whose value the project
- * decides.
+ * frame. Change, the visibility change, Save and Delete project show for the
+ * readers who administer the project, the most common form, as placeholders
+ * in their own boxes, and so does the Automatic builds switch, whose value
+ * the project decides.
  */
 export function ProjectWait() {
   return (
@@ -277,6 +283,7 @@ export function ProjectWait() {
           control={<ToggleWait label="Automatic builds" />}
         />
       }
+      danger={<ProjectDangerWait />}
     />
   );
 }

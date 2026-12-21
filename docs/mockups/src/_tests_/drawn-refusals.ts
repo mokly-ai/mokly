@@ -125,7 +125,7 @@ export const refusals: readonly DrawnRefusal[] = [
   // The approval page's authorization request, beside its account link.
   { ...refusedSave, id: "product/account/oauth-authorize/error" },
   { ...refusedSave, id: "product/settings/account/error" },
-  { ...refusedSave, id: "product/settings/danger/error" },
+  { ...refusedSave, id: "product/settings/project/delete/error" },
   { ...refusedSave, id: "product/settings/project/error" },
   // Save limit's write. Manage billing sent nothing, so it keeps its label.
   {

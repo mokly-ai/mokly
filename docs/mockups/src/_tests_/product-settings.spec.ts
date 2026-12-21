@@ -80,7 +80,6 @@ for (const viewport of productViewports)
           ["project", "Project"],
           ["project-keys", "Project API keys"],
           ["access", "Access"],
-          ["danger", "Delete project"],
         ] as const) {
           await page.goto(url("product/settings/" + pane));
           expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
@@ -97,20 +96,28 @@ for (const viewport of productViewports)
         label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        // The danger pane is itself the confirmation, so it opens no modal.
-        await page.goto(url("product/settings/danger/empty"));
+        // Deleting the project is asked in a modal over the Project pane, and
+        // Delete project sends nothing until the field holds the name.
+        const deletion = page.getByRole("dialog", {
+          name: "Delete Mokly Cloud?",
+        });
+        await page.goto(url("product/settings/project/delete/empty"));
         await expect(
-          page.getByRole("button", { name: "Delete project", exact: true }),
+          deletion.getByRole("button", { name: "Delete project", exact: true }),
         ).toBeDisabled();
-        await page.goto(url("product/settings/danger"));
+        await page.goto(url("product/settings/project/delete"));
         await expect(
-          page.getByRole("textbox", { name: "Type Mokly Cloud to confirm" }),
+          deletion.getByRole("textbox", {
+            name: "Type Mokly Cloud to confirm",
+          }),
         ).toHaveValue("Mokly Cloud");
         await expect(
-          page.getByRole("button", { name: "Delete project", exact: true }),
+          deletion.getByRole("button", { name: "Delete project", exact: true }),
         ).toBeEnabled();
         await expect(
-          page.getByText(/All publications in this project become unavailable/),
+          deletion.getByText(
+            /All publications in this project become unavailable/,
+          ),
         ).toBeVisible();
         const frames = viewport === "desktop" ? 1 : 0;
         await page.goto(url("product/settings/project"));
