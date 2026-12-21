@@ -1,7 +1,7 @@
 import type { RowMenuContent } from "../../../components/responsive-menu";
+import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
 import { Avatar } from "../../../entries/status/avatar.mockup";
 import { Badge } from "../../../entries/status/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
 import { membership } from "../../../fixtures/product-states";
 import { MemberRowPlaceholder } from "../placeholder-rows";
 
