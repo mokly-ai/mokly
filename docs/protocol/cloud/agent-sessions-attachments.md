@@ -189,8 +189,8 @@ client sends:
   an earlier turn wrote them. Reason: Mokly cannot know which files a
   restarted `mokly connect` still holds.
 - The attachments of a dropped message never reach the sandbox.
-- When an attachment does not reach the sandbox whole, the turn fails, and
-  its failure offers Try again.
+- When an attachment does not reach the sandbox whole, the turn fails with
+  the `attachment_missing` error code and offers Try again.
 - When the runner of a sandbox cannot take attachments, Mokly sends the text
   and one more line that names each attachment that did not arrive. The agent
   can then tell the member. Reason: warn and continue. Only a sandbox with an

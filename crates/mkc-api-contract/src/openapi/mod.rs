@@ -51,6 +51,10 @@ mod workspaces;
 pub mod writer;
 
 #[cfg(test)]
+#[path = "_tests_/agent_attachment_message_tests.rs"]
+mod agent_attachment_message_tests;
+
+#[cfg(test)]
 #[path = "_tests_/agent_attachment_tests.rs"]
 mod agent_attachment_tests;
 
