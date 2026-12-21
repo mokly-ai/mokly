@@ -7,8 +7,21 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mokly_platform::processes::{ProcessGroup, ProcessGroups, SystemProcessGroups};
-use mokly_sidecar::process_memory::{MemoryFactory, SystemMemory};
+use mokly_sidecar::process_memory::{MemoryFactory, ResidentMemory, SystemMemory};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+
+/// The last sample of a tree that ends. The host can still list an exited
+/// process for a moment after its wait returns, so sample until it is gone.
+fn released(memory: &dyn ResidentMemory, discover: bool) -> u64 {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let bytes = memory.resident_bytes(discover).unwrap();
+        if bytes == 0 || Instant::now() >= deadline {
+            return bytes;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+}
 
 #[test]
 fn symlinked_node_counts_children_and_recycle_releases_the_tree() {
@@ -66,16 +79,12 @@ if (process.argv[2] === 'child') {
         tree.wait().unwrap();
         // The drop reaps the exited root, as the test checks a gone tree.
         drop(tree);
-        let deadline = Instant::now() + Duration::from_secs(10);
         let descendant_memory = SystemMemory.monitor(descendant);
-        while descendant_memory.resident_bytes(false).unwrap() != 0 && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(10));
-        }
         assert!(
             root_bytes > 0 && sum > root_bytes,
             "root {root_bytes}, tree {sum}"
         );
-        assert_eq!(descendant_memory.resident_bytes(false).unwrap(), 0);
-        assert_eq!(monitor.resident_bytes(true).unwrap(), 0);
+        assert_eq!(released(descendant_memory.as_ref(), false), 0);
+        assert_eq!(released(monitor.as_ref(), true), 0);
     }
 }
