@@ -7,7 +7,6 @@ import {
   AgentScreen,
   AgentWorkingScreen,
 } from "../../../../../screens/product/viewer/agent-screens";
-import { AgentReplyScreen } from "../../../../../screens/product/viewer/agent-reply-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -16,13 +15,11 @@ const screens = {
   loading: AgentLoadingScreen,
   error: AgentErrorScreen,
   working: AgentWorkingScreen,
-  reply: AgentReplyScreen,
 };
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
   "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/viewer-chrome-agent-replies.md",
   "docs/protocol/cloud/agent-sessions.md",
 ];
 
@@ -38,9 +35,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: {
-        enum: ["default", "empty", "loading", "error", "working", "reply"],
-      },
+      state: { enum: ["default", "empty", "loading", "error", "working"] },
     },
   } as const,
   props: { state: "default" },
@@ -82,14 +77,6 @@ export default defineScreen({
       tags: ["product", "canvas", "viewer", "agent", "working"],
       useCasePaths: ["app/flows/agent"],
       props: { state: "working" },
-    },
-    {
-      slug: "reply",
-      title: "Agent · Markdown reply",
-      description:
-        "Agent — Cal asked what changed and how to check it, and Claude answered in Markdown with no tool call: a heading, a strong lead line, points with names in code chips, numbered steps, a table and a code block, each drawn as its mark rather than its text.",
-      tags: ["product", "canvas", "viewer", "agent", "reply"],
-      props: { state: "reply" },
     },
   ],
 });
