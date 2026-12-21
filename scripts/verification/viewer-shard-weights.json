@@ -306,7 +306,6 @@
   "tests/catalogue_nav_paths_reader.test.ts": 16,
   "tests/ci_required_guard.test.ts": 313,
   "tests/ci_rust_cache.test.ts": 245,
-  "tests/ci_testbox_alignment.test.ts": 224,
   "tests/ci_workflow_policies.test.ts": 364,
   "tests/ci_workflow_remote_state.test.ts": 257,
   "tests/ci_workflow_scripts.test.ts": 532,
