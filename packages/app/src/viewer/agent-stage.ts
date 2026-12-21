@@ -55,19 +55,16 @@ export function agentStageSource(
 export interface AgentStageShows {
   /** What the pill shows: the short SHA of a publication on the stage. */
   pill: PillStatus;
-  /** Whether the tag row adds Live: the shown screens follow the sandbox. */
-  live: boolean;
   /** The start branch whose screens the stage dims under their note. */
   dimmedFrom?: string;
 }
 
 /**
  * What the pill and the stage say of the stage that `agentStageSource`
- * chose, from the same entry, so the pill shows what the stage shows. The tag
- * row says Live while the live screens follow the sandbox, which they do not
- * over an offline link. The pill names the short SHA of a publication on the
- * stage, and none for the live screens, which have no commit of their own.
- * While the sandbox starts, resumes or starts again, the start branch's
+ * chose, from the same entry, so the pill shows what the stage shows. The pill
+ * names the short SHA of a publication on the stage, and none for the live
+ * screens, which have no commit of their own. While the sandbox starts,
+ * resumes or starts again, and no live screens follow it, the start branch's
  * screens show dimmed.
  */
 export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
@@ -83,7 +80,6 @@ export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
     publication?.state === "ready" ? publication.branch : undefined;
   return {
     pill: sha ? { sha } : {},
-    live,
     ...(!live && waiting && screensOf === startBranch
       ? { dimmedFrom: startBranch }
       : {}),
