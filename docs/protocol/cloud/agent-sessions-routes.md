@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the `attachments` of the starts and of the message route in Milestone 5 (`plans/message-attachments.md#milestone-5-public-api-contract`) and Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
+Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of

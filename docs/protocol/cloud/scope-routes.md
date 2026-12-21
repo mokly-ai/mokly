@@ -1,7 +1,5 @@
 # Route Scopes
 
-Status: The OpenAPI document does not hold the upload and the read of agent attachments yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 5 (`plans/message-attachments.md#milestone-5-public-api-contract`) and Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`).
-
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names
