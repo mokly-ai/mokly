@@ -1,9 +1,10 @@
+import { Marked, type Token, type Tokens } from "marked";
+
 import type {
   AgentInline,
   AgentListItem,
   AgentReplyBlock,
 } from "@mokly/ui/agent-log";
-import { Marked, type Token, type Tokens } from "marked";
 
 /**
  * Claude's text as the reply's blocks, read as GitHub Markdown: headings,

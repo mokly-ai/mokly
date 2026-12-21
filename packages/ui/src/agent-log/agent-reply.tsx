@@ -8,6 +8,7 @@
  */
 
 import { AgentHiddenText } from "../agent-shared/agent-shared.js";
+
 import { Inline, type AgentInline } from "./agent-reply-inline.js";
 
 export type { AgentInline } from "./agent-reply-inline.js";
