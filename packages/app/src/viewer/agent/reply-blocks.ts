@@ -45,7 +45,10 @@ function blockOf(token: Token): AgentReplyBlock | undefined {
       return { kind: "list", items, start: list.start === "" ? 1 : list.start };
     }
     case "blockquote":
-      return { kind: "quote", blocks: blocks((token as Tokens.Blockquote).tokens) };
+      return {
+        kind: "quote",
+        blocks: blocks((token as Tokens.Blockquote).tokens),
+      };
     case "code": {
       const { text, lang } = token as Tokens.Code;
       const language = lang?.trim().split(/\s/)[0];
@@ -82,17 +85,24 @@ function listItem(item: Tokens.ListItem): AgentListItem {
   const lead = body[0];
   const leads = lead?.type === "text" || lead?.type === "paragraph";
   const parts: AgentInline[] = [
-    ...(box === undefined ? [] : [(box as Tokens.Checkbox).checked ? "☑ " : "☐ "]),
+    ...(box === undefined
+      ? []
+      : [(box as Tokens.Checkbox).checked ? "☑ " : "☐ "]),
     ...(leads ? inline((lead as Tokens.Generic).tokens, lead.raw) : []),
   ];
   const after = blocks(
     (leads ? body.slice(1) : body).filter((token) => token !== undefined),
   );
-  return after.length === 0 ? join(parts) : { parts: join(parts), blocks: after };
+  return after.length === 0
+    ? join(parts)
+    : { parts: join(parts), blocks: after };
 }
 
 /** The runs of a block's inline tokens, or its text where it has none. */
-function inline(tokens: readonly Token[] | undefined, text = ""): AgentInline[] {
+function inline(
+  tokens: readonly Token[] | undefined,
+  text = "",
+): AgentInline[] {
   if (tokens === undefined) return text.length > 0 ? [decode(text)] : [];
   return join(tokens.flatMap(run));
 }
@@ -151,12 +161,15 @@ const entities: Record<string, string> = {
 
 /** The text with its character references read, as a browser reads them. */
 function decode(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
-    if (name[0] !== "#") return entities[name.toLowerCase()] ?? whole;
-    const code =
-      name[1] === "x" || name[1] === "X"
-        ? Number.parseInt(name.slice(2), 16)
-        : Number.parseInt(name.slice(1), 10);
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  });
+  return text.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+    (whole, name: string) => {
+      if (name[0] !== "#") return entities[name.toLowerCase()] ?? whole;
+      const code =
+        name[1] === "x" || name[1] === "X"
+          ? Number.parseInt(name.slice(2), 16)
+          : Number.parseInt(name.slice(1), 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    },
+  );
 }

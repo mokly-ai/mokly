@@ -54,8 +54,8 @@
   margin: 0;
 }
 
-/* Headings stay in the log's scale: the top level a step larger, the others
-   at the text's size, each in the strong weight. */
+/* Headings stay in the log's scale: the top two levels a step larger, the
+   others at the text's size, each in the strong weight. */
 .mbk-agent-reply-heading {
   margin: 4px 0 0;
   font-size: 13px;
@@ -63,9 +63,8 @@
   line-height: 20px;
 }
 
-.mbk-agent-reply-heading[data-level="1"] {
-  font-size: 15px;
-  line-height: 22px;
+.mbk-agent-reply-heading:is([data-level="1"], [data-level="2"]) {
+  font-size: 14px;
 }
 
 /* The hidden name comes first, so the reply's first block is its second
@@ -81,6 +80,10 @@
   padding-left: 18px;
 }
 
+.mbk-agent-reply-points > li::marker {
+  color: var(--cv-text-muted);
+}
+
 .mbk-agent-reply-points > li > :is(.mbk-agent-reply-points, p, pre) {
   margin-top: 4px;
 }
@@ -94,9 +97,16 @@
   color: var(--cv-text-secondary);
 }
 
+/* A name in code type sits in a quiet chip, so it reads apart from the
+   words around it. */
 .mbk-agent-code-name {
+  padding: 1px 4px;
+  border: 1px solid var(--cv-border);
+  border-radius: 4px;
+  background: var(--cv-surface-muted);
   font-family: var(--cv-mono);
   font-size: 12px;
+  box-decoration-break: clone;
 }
 
 .mbk-agent-reply-code {
