@@ -35,15 +35,15 @@ const viewports: readonly Viewport[] = ["desktop", "mobile"];
  */
 const writes = [
   {
-    resting: "product/viewer/standalone/build/failed",
-    running: "product/viewer/standalone/build/try-again-busy",
+    resting: "app/viewer/branch/build/failed",
+    running: "app/viewer/branch/build/try-again-busy",
     control: "Try again",
     working: "Publishing…",
     heard: "Publishing this branch…",
   },
   {
-    resting: "product/viewer/standalone/build",
-    running: "product/viewer/standalone/build/cancel-busy",
+    resting: "app/viewer/branch/build",
+    running: "app/viewer/branch/build/cancel-busy",
     control: "Cancel",
     working: "Cancelling…",
     heard: "Cancelling this build…",

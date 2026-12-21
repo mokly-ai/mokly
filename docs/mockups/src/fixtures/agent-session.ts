@@ -5,7 +5,7 @@ import { branches, publication } from "./publications";
 
 /**
  * Mockup-only facts of the agents panel, which its drawings show. Cal made
- * the agent branch `calummoore/lisbon-7k2q` from the branch that he reads,
+ * the agent branch `calummoore/hero-primary-button-7k2q` from the branch that he reads,
  * and Claude edits the hero action of the sample screen in two files on it.
  * Alex added a session of his own to the same branch. Never import these
  * into the app.
@@ -25,7 +25,7 @@ export const defaultBranch = branches[0];
  * pull request that Open pull request opened from it into its start branch.
  */
 export const agentBranch = {
-  name: "calummoore/lisbon-7k2q",
+  name: "calummoore/hero-primary-button-7k2q",
   from: publication.branch,
   repository: sample.repository,
   publication: { sha: "3e1f9a4", edited: true },
@@ -50,7 +50,7 @@ export interface AgentBranchRef {
  * other branches: Cal's, whose sandbox serves its live screens.
  */
 export const agentBranches = [
-  { id: "lisbon", name: agentBranch.name, agent: true },
+  { id: "hero", name: agentBranch.name, agent: true },
 ] as const satisfies readonly AgentBranchRef[];
 
 /**

@@ -17,8 +17,8 @@ import {
 } from "./design-site-test-helpers";
 import { buttons, views } from "./stage-card-pages";
 
-const branch = "product/viewer/standalone/live";
-const pull = "product/viewer/pull-request/live";
+const branch = "app/viewer/branch/live";
+const pull = "app/viewer/pull-request/live";
 const starting = branch + "/starting";
 
 /** Each refused or failed start: its title, its line and its one action. */
@@ -30,7 +30,7 @@ const refusals = [
     action: [
       viewSandboxCopy.minutes.action,
       "firna-button-primary",
-      "product/settings/billing/empty",
+      "app/settings/billing/empty",
     ],
   },
   {
@@ -112,8 +112,8 @@ test("the pill names the branch and the head that the sandbox checked out, and n
 
 test("a reader without member access reads one line, with no action", () => {
   for (const path of [
-    "product/viewer/standalone/empty",
-    "product/viewer/pull-request/empty",
+    "app/viewer/branch/empty",
+    "app/viewer/pull-request/empty",
   ])
     for (const { where, page } of views(path)) {
       const canvas = byClass(page, "fo-stage-canvas")[0];

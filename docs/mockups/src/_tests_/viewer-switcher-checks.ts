@@ -46,7 +46,7 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
     /^alex\/onboarding-copy/,
     /^alex\/token-rotation/,
     /^calummoore\/firna-controls/,
-    /^calummoore\/lisbon-7k2q/,
+    /^calummoore\/hero-primary-button-7k2q/,
     /^calummoore\/protocol-docs/,
     /^calummoore\/sydney-v1/,
   ]);
@@ -90,21 +90,21 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
   // Every row opens its reference: a ready publication, or the view sandbox
   // of a reference with nothing ready.
   expect(await opens(buildingPullRequest.title)).toBe(
-    "product/viewer/pull-request/live/starting",
+    "app/viewer/pull-request/live/starting",
   );
   for (const name of [
     "alex/token-rotation",
     "calummoore/protocol-docs",
     "alex/bun-migration",
   ])
-    expect(await opens(name)).toBe("product/viewer/standalone/live/starting");
-  expect(await opens("alex/onboarding-copy")).toBe("product/viewer/standalone");
+    expect(await opens(name)).toBe("app/viewer/branch/live/starting");
+  expect(await opens("alex/onboarding-copy")).toBe("app/viewer/branch");
   // An agent branch's row has no detail line and opens the drawing of the
   // branch's address.
   for (const agent of agentBranches) {
     const row = rows.filter({ hasText: agent.name });
     await expect(row).toHaveText(new RegExp("^" + agent.name + "$"));
-    expect(await opens(agent.name)).toBe("product/viewer/standalone/agent");
+    expect(await opens(agent.name)).toBe("app/viewer/branch/agent");
   }
 }
 

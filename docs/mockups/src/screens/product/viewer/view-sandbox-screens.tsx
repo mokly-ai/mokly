@@ -29,10 +29,10 @@ import {
  */
 
 /** The drawing of the branch's view sandbox and of each of its states. */
-const branchPath = "product/viewer/standalone/live";
+const branchPath = "app/viewer/branch/live";
 
 /** The drawing of the pull request's view sandbox and of its start. */
-const pullRequestPath = "product/viewer/pull-request/live";
+const pullRequestPath = "app/viewer/pull-request/live";
 
 /** The setup step that runs in the drawings of a start: the install. */
 const installing = 1;

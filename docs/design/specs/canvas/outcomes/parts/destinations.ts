@@ -11,34 +11,32 @@
  * links reach them.
  */
 export const OUTCOME_PAGES = {
-  moved: "design/canvas/outcomes/moved",
-  movedInspect: "design/canvas/outcomes/moved/inspect",
-  removed: "design/canvas/outcomes/removed",
-  removedInspect: "design/canvas/outcomes/removed/inspect",
-  removedLong: "design/canvas/outcomes/removed/long",
-  removedLoading: "design/canvas/outcomes/removed/loading",
-  removedUnavailable: "design/canvas/outcomes/removed/unavailable",
-  removedNoView: "design/canvas/outcomes/removed/no-view",
-  removedInspectLoading: "design/canvas/outcomes/removed/inspect-loading",
-  removedInspectUnavailable:
-    "design/canvas/outcomes/removed/inspect-unavailable",
-  removedDocument: "design/canvas/outcomes/removed-document",
-  removedDocumentLong: "design/canvas/outcomes/removed-document/long",
-  removedDocumentLoading: "design/canvas/outcomes/removed-document/loading",
+  moved: "app/viewer/outcomes/moved",
+  movedInspect: "app/viewer/outcomes/moved/inspect",
+  removed: "app/viewer/outcomes/removed",
+  removedInspect: "app/viewer/outcomes/removed/inspect",
+  removedLong: "app/viewer/outcomes/removed/long",
+  removedLoading: "app/viewer/outcomes/removed/loading",
+  removedUnavailable: "app/viewer/outcomes/removed/unavailable",
+  removedNoView: "app/viewer/outcomes/removed/no-view",
+  removedInspectLoading: "app/viewer/outcomes/removed/inspect-loading",
+  removedInspectUnavailable: "app/viewer/outcomes/removed/inspect-unavailable",
+  removedDocument: "app/viewer/outcomes/removed-document",
+  removedDocumentLong: "app/viewer/outcomes/removed-document/long",
+  removedDocumentLoading: "app/viewer/outcomes/removed-document/loading",
   removedDocumentUnavailable:
-    "design/canvas/outcomes/removed-document/unavailable",
-  removedDocumentLightOnly:
-    "design/canvas/outcomes/removed-document/light-only",
+    "app/viewer/outcomes/removed-document/unavailable",
+  removedDocumentLightOnly: "app/viewer/outcomes/removed-document/light-only",
   removedDocumentInspectLoading:
-    "design/canvas/outcomes/removed-document/inspect-loading",
+    "app/viewer/outcomes/removed-document/inspect-loading",
   removedDocumentInspectUnavailable:
-    "design/canvas/outcomes/removed-document/inspect-unavailable",
-  removedVariant: "design/canvas/outcomes/removed-variant",
-  removedVariantInspect: "design/canvas/outcomes/removed-variant/inspect",
+    "app/viewer/outcomes/removed-document/inspect-unavailable",
+  removedVariant: "app/viewer/outcomes/removed-variant",
+  removedVariantInspect: "app/viewer/outcomes/removed-variant/inspect",
   removedVariantInspectLoading:
-    "design/canvas/outcomes/removed-variant/inspect-loading",
+    "app/viewer/outcomes/removed-variant/inspect-loading",
   removedVariantInspectUnavailable:
-    "design/canvas/outcomes/removed-variant/inspect-unavailable",
+    "app/viewer/outcomes/removed-variant/inspect-unavailable",
 } as const;
 
 export type OutcomeDestination =

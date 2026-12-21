@@ -11,46 +11,46 @@ specifies, following its failure copy rules, inside the stage of the address
 the reader is on; its composition is in
 [Viewer compositions](./folio-viewer.md#compositions). Standalone's `build/` folder
 holds nine screens, whose modules sit in
-`src/entries/product/viewer/standalone/build/`; its `index.mockup.tsx` owns the
-folder. `product/viewer/standalone/build` is a running build's card on a newer
+`src/entries/app/viewer/branch/build/`; its `index.mockup.tsx` owns the
+folder. `app/viewer/branch/build` is a running build's card on a newer
 push of the branch Cal reads, with its steps, live output and Cancel. Its
-variants are `product/viewer/standalone/build/empty` (queued, with every step
-waiting and no output yet), `product/viewer/standalone/build/loading`,
-`product/viewer/standalone/build/error` (an unknown build, recovered through
-the switcher) and `product/viewer/standalone/build/published` (the output with
+variants are `app/viewer/branch/build/empty` (queued, with every step
+waiting and no output yet), `app/viewer/branch/build/loading`,
+`app/viewer/branch/build/error` (an unknown build, recovered through
+the switcher) and `app/viewer/branch/build/published` (the output with
 the line where the log dropped bytes, and Open catalogue).
 
-`product/viewer/standalone/build/failed` is an install that failed, with the
+`app/viewer/branch/build/failed` is an install that failed, with the
 cause's sentence, the output's tail and Try again. Its variants are
-`product/viewer/standalone/build/failed/timed-out` (a pull request's publish
-stopped at the deadline), `product/viewer/standalone/build/failed/infrastructure`,
-`product/viewer/standalone/build/failed/plan` (the Team card's copy with the
-owner's Upgrade) and `product/viewer/standalone/build/failed/version`.
-`product/viewer/standalone/build/superseded` names the newer push with Open the
-newer build; its variant is `product/viewer/standalone/build/superseded/cancelled`.
-`product/viewer/standalone/build/unreadable` is a first build read that failed
+`app/viewer/branch/build/failed/timed-out` (a pull request's publish
+stopped at the deadline), `app/viewer/branch/build/failed/infrastructure`,
+`app/viewer/branch/build/failed/plan` (the Team card's copy with the
+owner's Upgrade) and `app/viewer/branch/build/failed/version`.
+`app/viewer/branch/build/superseded` names the newer push with Open the
+newer build; its variant is `app/viewer/branch/build/superseded/cancelled`.
+`app/viewer/branch/build/unreadable` is a first build read that failed
 for another reason than `not-found`: This build couldn’t load with Try again,
-as `product/viewer/standalone/unreadable` is for a publication, with the slot
-still naming This build. `product/viewer/standalone/build/bun` is Alex's
+as `app/viewer/branch/unreadable` is for a publication, with the slot
+still naming This build. `app/viewer/branch/build/bun` is Alex's
 `alex/bun-migration`, a branch whose lockfile is Bun's, with nothing published
 yet. Its build installs now: the output shows the lockfile search printing
 `bun.lock`, then `bun install --frozen-lockfile` with Bun's first line, the
 Install step runs, and the one action is Cancel.
-`product/viewer/standalone/build/refused` is Alex's pull request, closed after
+`app/viewer/branch/build/refused` is Alex's pull request, closed after
 its install failed: Try again was pressed and refused, so the write-failure
 fragment sets “This pull request is closed.” above the control and Details
 beneath it, with no guide. A pull request from a fork is refused with the same
 body and its own sentence, so it has no drawing of its own; its alias shows the
 fork card below.
-`product/viewer/standalone/build/reader` is the failed install on the branch
+`app/viewer/branch/build/reader` is the failed install on the branch
 Cal reads, read by Sam, a reviewer, who cannot request builds: the cause's
 sentence and no action. Its `plan` variant is the plan refusal read by Alex, an
 administrator who is not an owner, with “Ask an owner to upgrade to Team.” and
 no action; `plan-loading` is the same refusal while the workspace read runs,
 with no line and the owner's action as a placeholder. Its `queued` variant is the queued build that
-`product/viewer/standalone/build/empty` draws for Cal, read by Sam, who cannot
+`app/viewer/branch/build/empty` draws for Cal, read by Sam, who cannot
 cancel builds either: “Waiting to start.” and no action. Its `running` variant
-is the running build that `product/viewer/standalone/build` draws for Cal, read
+is the running build that `app/viewer/branch/build` draws for Cal, read
 by Sam: its steps and live output, with no line and no action. These bodies
 follow [Viewer builds](./viewer-builds.md#build-card). These six screens are declared
 siblings of the running build in `src/_tests_/product-situations.ts`, so none of them
@@ -60,39 +60,39 @@ becomes one of its variants.
 
 A reference with nothing ready shows a project reader its
 [view sandbox](./view-sandboxes.md), not a card that asks for a build.
-`product/viewer/standalone/live`, a screen beside `product/viewer/standalone`,
+`app/viewer/branch/live`, a screen beside `app/viewer/branch`,
 is a new project's default branch read by Cal, a member: the live screens of
 the branch's view sandbox. The pill names the
 branch and the short SHA of the head that the sandbox checked out. Its variants
-are `product/viewer/standalone/live/starting` (Opening live screens over the
+are `app/viewer/branch/live/starting` (Opening live screens over the
 start's setup steps, where onboarding's Open project and the switcher's rows
-with nothing ready arrive), `product/viewer/standalone/live/minutes` (the
+with nothing ready arrive), `app/viewer/branch/live/minutes` (the
 workspace's session minutes are spent, with Upgrade to Team),
-`product/viewer/standalone/live/repository` (Mokly can't reach the repository,
-with Try again) and `product/viewer/standalone/live/failed` (the sandbox ended
+`app/viewer/branch/live/repository` (Mokly can't reach the repository,
+with Try again) and `app/viewer/branch/live/failed` (the sandbox ended
 before its live screens were ready, with Try again).
-`product/viewer/pull-request/live` is Cal's open pull request from the
+`app/viewer/pull-request/live` is Cal's open pull request from the
 project's repository with nothing published, whose first build runs: its live
 screens on Changes. Its `starting` variant is the same start's setup steps.
-Two screens stand beside `product/viewer/standalone/live`.
-`product/viewer/standalone/live/reader` is Sam, a reviewer without member
+Two screens stand beside `app/viewer/branch/live`.
+`app/viewer/branch/live/reader` is Sam, a reviewer without member
 access, on the same live screens, because every project reader gets them.
-`product/viewer/standalone/live/commit` is the branch at the commit of a
+`app/viewer/branch/live/commit` is the branch at the commit of a
 failed publication, as History opens it: its view sandbox pins that commit.
 In a deployment without branch sandboxes, a reference with nothing ready reads
-Nothing to show yet, which `product/viewer/standalone/empty` and
-`product/viewer/pull-request/empty` draw.
+Nothing to show yet, which `app/viewer/branch/empty` and
+`app/viewer/pull-request/empty` draw.
 
 ## Reference Cards
 
-`product/viewer/pull-request/closed`, a screen beside
-`product/viewer/pull-request` in its `pull-request/` folder, is the closed pull
+`app/viewer/pull-request/closed`, a screen beside
+`app/viewer/pull-request` in its `pull-request/` folder, is the closed pull
 request card at the alias of Alex's closed pull request, titled This pull
 request is closed, with Choose another branch and no line. Its variant
-`product/viewer/pull-request/closed/merged` is Sam's pull request from a fork,
+`app/viewer/pull-request/closed/merged` is Sam's pull request from a fork,
 merged with nothing published, titled This pull request was merged.
 
-`product/viewer/pull-request/fork`, a screen beside `product/viewer/pull-request`
+`app/viewer/pull-request/fork`, a screen beside `app/viewer/pull-request`
 in the same folder, is the fork card at the alias of Sam's pull request from a
 fork, open with nothing published: This pull request is from a fork, with
 “Review this pull request’s screens locally.” and Choose another branch, which
@@ -104,17 +104,17 @@ Every build drawing's output box is the labelled, focusable Output region of
 target Cancel hands focus to. The build fixtures take each cause's sentence
 from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 
-`product/viewer/history` lists a publishing build and a
+`app/viewer/menus/history` lists a publishing build and a
 failed build among the branch's publications. Each build opens its own
 details, and each publication opens the branch at its commit: a ready one
-`product/viewer/standalone`, and the failed one
-`product/viewer/standalone/live/commit`. No row opens a publication address.
-`product/viewer/switcher` rows name no state: each row opens its reference's
+`app/viewer/branch`, and the failed one
+`app/viewer/branch/live/commit`. No row opens a publication address.
+`app/viewer/menus/switcher` rows name no state: each row opens its reference's
 alias. The branch Cal reads opens its ready publication while a newer build
 runs. The pull request, Alex's `alex/bun-migration` and the other branches
 with nothing ready open the view sandbox's start,
-`product/viewer/pull-request/live/starting` or
-`product/viewer/standalone/live/starting`.
+`app/viewer/pull-request/live/starting` or
+`app/viewer/branch/live/starting`.
 
 Under the [parity rule](./mockup-verification.md#application-parity), every
 build-card action and every empty-stage card, for branches and for pull
@@ -133,18 +133,18 @@ this mapping to reader-dependent build bodies, including bodies with no action.
 
 ### Third Review-Fix Drawings
 
-`product/viewer/pull-request/plan` is the
+`app/viewer/pull-request/plan` is the
 [plan-refused pull request card](./viewer-builds.md#references-without-a-ready-publication),
-a screen beside `product/viewer/pull-request`, whose `index` screen already has
+a screen beside `app/viewer/pull-request`, whose `index` screen already has
 four variants. It draws Alex's open pull request in a private project on the
 free plan, with nothing published, read by Cal, an owner: the Team card of
-`product/viewer/standalone/plan`, with Upgrade and Choose another branch.
+`app/viewer/branch/plan`, with Upgrade and Choose another branch.
 Its `reader` variant is the same pull request read by Sam, who is not an
-owner: the card of `product/viewer/standalone/plan-reader`, with “Ask an owner
+owner: the card of `app/viewer/branch/plan-reader`, with “Ask an owner
 to upgrade to Team.” and Choose another branch. A policy test holds each stage
 to the branch drawing of the same card.
 
-The `cancel` variant of `product/viewer/standalone/build/refused` draws the
+The `cancel` variant of `app/viewer/branch/build/refused` draws the
 [Cancel failure rule](./viewer-builds.md#build-card): the build running on a
 newer push of the branch Cal reads, whose Cancel was refused while Mokly was
 busy. The write-failure fragment sets “Mokly is busy. Try again in a moment.”
@@ -155,7 +155,7 @@ The switcher draws the rows of the
 [row rule](./viewer-build-navigation.md#history-and-switcher):
 `calummoore/protocol-docs`, whose newest attempt is a failed publication,
 opens the view sandbox's start, and a branch whose newest attempt failed over
-an earlier ready publication opens that publication, `product/viewer/standalone`.
+an earlier ready publication opens that publication, `app/viewer/branch`.
 Neither row shows the failure. History opens a failure's details.
 
 The new drawings have the owners of the cards they repeat:
@@ -172,10 +172,10 @@ to this contract. The application's drawing test maps the new drawings.
 Each control that sends a request draws its
 [Write in progress](./folio-chrome.md#compositions) as a screen of its own,
 because each drawing it is pressed on already has four variants.
-In the `build/` folder, `product/viewer/standalone/build/cancel-busy` is the
+In the `build/` folder, `app/viewer/branch/build/cancel-busy` is the
 running build's Cancel while its request runs. It reads Cancelling…, and
 screen readers hear Cancelling this build.
-`product/viewer/standalone/build/try-again-busy` is the failed install's Try
+`app/viewer/branch/build/try-again-busy` is the failed install's Try
 again while its build request runs. It reads Publishing…, and screen readers
 hear Publishing this branch. Each card keeps its title, line, steps and
 output. The pressed control stays focusable and leads nowhere until its

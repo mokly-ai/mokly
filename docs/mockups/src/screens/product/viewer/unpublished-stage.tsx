@@ -42,7 +42,7 @@ export function StagePlanRequired({
             <Action
               instance="stage-plan-choose-publication"
               label="Choose another branch"
-              to="product/viewer/switcher"
+              to="app/viewer/menus/switcher"
               tone="secondary"
               size="md"
             />
@@ -68,7 +68,7 @@ export function StagePlanRequiredReader() {
           <Action
             instance="stage-plan-reader-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />

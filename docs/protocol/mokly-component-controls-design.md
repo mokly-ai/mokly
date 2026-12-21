@@ -37,9 +37,9 @@ rely on color alone.
 A component page edits props in place: Props shows the controls of the entry
 that it edits, which on a variant set is the variant of the selected frame.
 Decision: no separate Edit props link, because Props already holds the
-controls. `design/canvas/props/editing` depicts Default chosen on the Action's
+controls. `app/viewer/props/editing` depicts Default chosen on the Action's
 variant set, on Inspect. Its Browse tab opens
-`design/canvas/stage/component-set/default`, the same choice on the Browse
+`app/viewer/stage/component-set/default`, the same choice on the Browse
 tab, whose Variants list opens Default and Disabled.
 
 An edited-state indicator and Reset action accompany temporary overrides. Reset
@@ -58,12 +58,12 @@ The alert of a failed render or an invalid value names the props that the
 preview shows. It names the last valid props while at least one shown frame
 of the edited entry shows an
 [accepted render](./mokly-component-controls.md#rendering-boundary) of an
-edit. Otherwise, it names the saved props. `design/canvas/props/states/error`
-depicts a failed first render. `design/canvas/props/states/later-edit`
+edit. Otherwise, it names the saved props. `app/viewer/props/states/error`
+depicts a failed first render. `app/viewer/props/states/later-edit`
 depicts a later edit that failed after an earlier edit rendered. Its fields
 keep the later edit, and its frames keep the earlier one.
 Try again returns to the pending design state of the same edit.
-`design/canvas/props/states/later-pending` keeps the later edit in the fields
+`app/viewer/props/states/later-pending` keeps the later edit in the fields
 and the earlier edit in the frames. A comparison shows the
 saved variant, and Props edits the current frames that Inspect shows. Published
 saved-variant designs keep values readable and variant links usable; their
@@ -100,7 +100,7 @@ through Serve or make a static preview reactive.
 
 ## Owning Catalogue
 
-The `Props and controls` folder of the Canvas family, `design/canvas/props`,
+The `Props and controls` folder of the Canvas family, `app/viewer/props`,
 owns the states of Inspect's Props section. The
 [component design inventory](./mokly-component-design-inventory.md#owning-catalogue)
 lists its five screens and fifteen saved variants. Each screen holds one kind
@@ -108,8 +108,8 @@ of state: `editing` the edits of Default and their reset, `states` a render in
 flight and its failures, `preparing` the start of editing, `read-only` the
 static build and an entry without props, and `loading` the route's details.
 The static build also has two states on the Browse tab,
-`design/canvas/props/read-only/browse` and
-`design/canvas/props/read-only/disabled-browse`. Each shows Default or
+`app/viewer/props/read-only/browse` and
+`app/viewer/props/read-only/disabled-browse`. Each shows Default or
 Disabled chosen in Variants, with its frame selected. Its Inspect tab opens
 the read-only Props of the same variant, and its Variants rows of Default and
 Disabled open these two states, so a reader who switches variants in a static
@@ -121,14 +121,14 @@ rendered artboard.
 
 Other Canvas artboards show the same Props section in their own context:
 
-| Entry                                                 | Props state                                           |
-| ----------------------------------------------------- | ----------------------------------------------------- |
-| `design/canvas/inspect/props`                         | A screen's own props, with no instance selected       |
-| `design/canvas/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                     |
-| `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay   |
-| `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only      |
-| `design/canvas/components/usage/loading` and `failed` | Props waiting for the family file, or failing with it |
-| `design/canvas/stories/failed/inspect`                | Editable props of a story that could not render       |
+| Entry                                              | Props state                                           |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| `app/viewer/inspect/props`                         | A screen's own props, with no instance selected       |
+| `app/viewer/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                     |
+| `app/viewer/components/compare/props`              | Editable props on the current frames during Overlay   |
+| `app/viewer/components/removed`                    | A removed saved variant's saved props, read-only      |
+| `app/viewer/components/usage/loading` and `failed` | Props waiting for the family file, or failing with it |
+| `app/viewer/stories/failed/inspect`                | Editable props of a story that could not render       |
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

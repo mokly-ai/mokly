@@ -143,13 +143,12 @@ rules of the public cloud crates, such as `-interface`, are in the
 The root `LICENSE` holds the MIT License and names the AGPL paths. The GNU
 Affero General Public License, version 3 only, covers these public paths:
 `packages/app/`, `packages/desktop/`, `apps/site/`, `apps/mockups/`,
-`apps/README.md`, `apps/tsconfig.json`, `apps/_tests_/`, and `docs/mockups/`
-outside `docs/mockups/src/emails/`.
+`apps/README.md`, `apps/tsconfig.json`, `apps/_tests_/`, `docs/design/`, and
+`docs/mockups/` outside `docs/mockups/src/emails/`.
 
 The MIT License covers every other public path: the Mokly crates and
 packages, `xtask`, the public cloud crates, `packages/tokens/`, the email
-definitions under `docs/mockups/src/emails/`, the design mockups under
-`docs/design/`, and the other public docs.
+definitions under `docs/mockups/src/emails/`, and the other public docs.
 
 `LICENSES/AGPL-3.0-only.txt` holds the AGPL-3.0 text once for every AGPL
 path. Each Cargo and npm manifest under an AGPL path sets its license to
@@ -169,9 +168,11 @@ permission, and AGPL with MIT contributions through a sign-off were rejected.
 Decision: the cloud mockups are an AGPL path, because they import the app
 modules, and MIT code never depends on AGPL code. The email definitions import
 only the tokens and React, so they keep that rule.
-Decision: the design mockups live in `docs/design/`, an MIT path beside the
-cloud mockups. One mockups home under `docs/mockups/` was rejected while that
-path is AGPL, because the AGPL would then cover the Mokly design mockups.
+Decision: the design mockups live in `docs/design/`, an AGPL path beside the
+cloud mockups, so the shell designs draw the cloud's top bar with the parts of
+the cloud mockups. An MIT copy of the cloud's controls in either folder, and
+cloud entries that wrap each shell design, were rejected, because they keep
+two drawings of one bar or two entries of one design.
 Decision: AGPL-3.0 for the public cloud frontends and MIT for the rest, so
 that a competing host of the frontends must publish its changes. MIT for
 everything, MIT with a trademark policy, a source-available license, and
@@ -211,7 +212,7 @@ the cloud deploys unreleased Mokly code from `main`.
 
 The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
-Dockerfiles check out that commit, and build the app image and the frame probe
+Dockerfiles check out that commit, and build the web app and the frame probe
 from it. The private CI deploys the production site from that commit, with the
 Worker and the API. Each push to public `main` starts the private pin
 workflow, as the

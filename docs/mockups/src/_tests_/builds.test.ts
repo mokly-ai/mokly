@@ -234,14 +234,8 @@ test("a reviewer's queued or running build is the owner's card without Cancel", 
   const drawn = (path: string) =>
     drawings.find((drawing) => drawing.path === path);
   for (const [ownerPath, reviewerPath] of [
-    [
-      "product/viewer/standalone/build/empty",
-      "product/viewer/standalone/build/reader/queued",
-    ],
-    [
-      "product/viewer/standalone/build",
-      "product/viewer/standalone/build/reader/running",
-    ],
+    ["app/viewer/branch/build/empty", "app/viewer/branch/build/reader/queued"],
+    ["app/viewer/branch/build", "app/viewer/branch/build/reader/running"],
   ] as const) {
     const owner = drawn(ownerPath);
     const reviewer = drawn(reviewerPath);

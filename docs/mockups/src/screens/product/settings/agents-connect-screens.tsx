@@ -40,8 +40,8 @@ function ConnectDrawing({
 }
 
 /** The folders of the two panes' Connect drawings. */
-const personal = "product/settings/agents/connect";
-const workspace = "product/settings/workspace-agents/connect";
+const personal = "app/settings/agents/connect";
+const workspace = "app/settings/workspace-agents/connect";
 
 /** Cal connects Claude with his subscription's token. */
 // status: "ahead" (agent sessions, Claude)

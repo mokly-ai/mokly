@@ -95,7 +95,7 @@ export function StandalonePage({
   const name = reference ?? subject;
   const body = stage ?? stageBody(state, unpublished);
   const shared = {
-    id: "product/viewer/standalone",
+    id: "app/viewer/branch",
     state,
     screen,
     viewport,

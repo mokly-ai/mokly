@@ -126,7 +126,6 @@ impl Operation {
             | Self::CreateProjectApiKey
             | Self::RevokeProjectApiKey => ScopeRequirement::Required(Scope::KeysWrite),
             Self::ListAgentBranches
-            | Self::SuggestAgentBranchName
             | Self::GetAgentBranch
             | Self::ListAgentSessions
             | Self::GetAgentSession

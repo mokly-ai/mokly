@@ -35,7 +35,6 @@ impl Operation {
         matches!(
             self,
             Self::CreateAgentBranch
-                | Self::SuggestAgentBranchName
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
                 | Self::ListAgentBranches

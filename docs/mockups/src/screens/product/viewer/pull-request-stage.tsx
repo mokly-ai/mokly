@@ -31,7 +31,7 @@ export function StageClosedPullRequest({
           <Action
             instance="stage-closed-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />
@@ -57,7 +57,7 @@ export function StageForkPullRequest() {
           <Action
             instance="stage-fork-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />

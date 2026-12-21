@@ -1,4 +1,4 @@
-import { Segmented } from "../../../entries/design/segmented.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
 import { billing } from "../../../fixtures/product-states";
 import {
   type Visibility,

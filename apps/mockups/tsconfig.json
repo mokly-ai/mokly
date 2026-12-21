@@ -90,6 +90,8 @@
     "scripts/**/*.ts",
     "../../docs/mockups/src/**/*.ts",
     "../../docs/mockups/src/**/*.tsx",
+    "../../docs/design/**/*.ts",
+    "../../docs/design/**/*.tsx",
     "playwright*.ts"
   ]
 }

@@ -63,7 +63,7 @@ export function ViewerStandaloneErrorScreen({
     <>
       <StandalonePage viewport={viewport} state="error" />
       <CatalogueLinks>
-        <MockLink to="product/viewer/standalone/version">
+        <MockLink to="app/viewer/branch/version">
           Viewer version failure
         </MockLink>
       </CatalogueLinks>
@@ -87,7 +87,7 @@ export function ViewerStandaloneAccountScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/account"
+      screen="app/viewer/branch/account"
       workspace={denseViewerChrome.workspace}
       project={sample.project}
       account={addressReader(denseViewerChrome.email, viewport === "mobile")}
@@ -109,7 +109,7 @@ export function ViewerStandaloneUnreadableScreen({
     <StandalonePage
       viewport={viewport}
       state="error"
-      screen="product/viewer/standalone/unreadable"
+      screen="app/viewer/branch/unreadable"
       reference="This project"
       publicationMeta={{}}
       stage={<StageUnreadable />}
@@ -127,7 +127,7 @@ export function ViewerStandaloneFailedScreen({
     <StandalonePage
       viewport={viewport}
       state="error"
-      screen="product/viewer/standalone/failed"
+      screen="app/viewer/branch/failed"
       publicationMeta={failedMeta}
       stage={<StageFailed />}
     />
@@ -149,7 +149,7 @@ export function ViewerStandaloneLatestScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/latest"
+      screen="app/viewer/branch/latest"
       latest
     />
   );
@@ -169,7 +169,7 @@ export function ViewerStandaloneCatalogueScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/catalogue"
+      screen="app/viewer/branch/catalogue"
       stage={<StageAccessBlocked />}
     />
   );
@@ -185,7 +185,7 @@ export function ViewerStandaloneCatalogueLoadingScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/catalogue/loading"
+      screen="app/viewer/branch/catalogue/loading"
       stage={<StageOpening />}
     />
   );
@@ -201,7 +201,7 @@ export function ViewerStandaloneCatalogueErrorScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/catalogue/error"
+      screen="app/viewer/branch/catalogue/error"
       stage={<StageAccessRefused />}
     />
   );
@@ -221,7 +221,7 @@ export function ViewerStandalonePlanScreen({
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/plan"
+      screen="app/viewer/branch/plan"
       unpublished={<StagePlanRequired page="branch" />}
       access="read"
     />
@@ -238,7 +238,7 @@ export function ViewerStandalonePlanReaderScreen({
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/plan-reader"
+      screen="app/viewer/branch/plan-reader"
       unpublished={<StagePlanRequiredReader />}
       access="read"
     />
@@ -260,7 +260,7 @@ export function ViewerStandaloneWorkspaceUnreadableScreen({
     <StandalonePage
       viewport={viewport}
       state="error"
-      screen="product/viewer/standalone/workspace-unreadable"
+      screen="app/viewer/branch/workspace-unreadable"
       publicationMeta={{}}
       stage={<StageWorkspaceUnreadable />}
       access="read"

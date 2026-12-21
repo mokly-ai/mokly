@@ -35,8 +35,8 @@ export interface SearchRow {
 }
 
 /**
- * The one search row for an entry, wherever a view lists it: navigation rows,
- * Changes activation, and route reveals all compare these same fields.
+ * The one search row for an entry, wherever a view lists it: navigation rows
+ * and route reveals compare these same fields.
  */
 export function searchRow(
   entry: {

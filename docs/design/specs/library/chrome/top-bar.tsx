@@ -6,6 +6,7 @@ import { libraryMetadata } from "../metadata.js";
 import {
   destination,
   flag,
+  personColor,
   tagRecords,
   text,
   type LibraryProps,
@@ -27,6 +28,16 @@ const propSchema = {
     appearanceChanged: flag,
     brandDestination: destination,
     pickerDestination: destination,
+    host: { enum: ["serve", "cloud"] },
+    people: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "name", "color"],
+        properties: { key: text, name: text, color: personColor },
+      },
+    },
   },
 } as const;
 export type TopBarProps = LibraryProps<typeof propSchema>;
@@ -35,7 +46,10 @@ export type TopBarProps = LibraryProps<typeof propSchema>;
  * The bar over the Canvas overview, which opens the artboards that the
  * Canvas top bar opens: the brand the home, and the tag button the open
  * picker. The bar has no menu: the dock's Catalogue opens the catalogue
- * sheet.
+ * sheet. `host` names the bar's host: Serve, the npm package's own bar with
+ * the appearance selector, by default, or Mokly Cloud, whose controls fill
+ * the bar's host slots and which has no appearance selector. `people` are
+ * the others who have the project open, whom the cloud's bar shows.
  */
 const sample = {
   tags: libraryTags,
@@ -55,6 +69,14 @@ export const topBar = defineComponent({
   controls: {
     query: { kind: "text", label: "Query" },
     pickerOpen: { kind: "boolean", label: "Tag picker open" },
+    host: {
+      kind: "select",
+      label: "Host",
+      options: [
+        { label: "Serve", value: "serve" },
+        { label: "Cloud", value: "cloud" },
+      ],
+    },
     appearance: {
       kind: "select",
       label: "Appearance selector",
@@ -93,6 +115,11 @@ export const topBar = defineComponent({
         pickerOpen: true,
         pickerDestination: CANVAS_PAGES.overview,
       },
+    },
+    {
+      slug: "cloud",
+      title: "Cloud",
+      props: { ...sample, host: "cloud" },
     },
     {
       slug: "auto-appearance",

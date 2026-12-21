@@ -21,19 +21,19 @@ const buildCards: readonly string[] = drawings.map(({ path }) => path);
  * and Team cards a pull request alias shows.
  */
 const buildStages = [
-  "product/viewer/standalone/build/loading",
-  "product/viewer/standalone/build/error",
-  "product/viewer/standalone/build/unreadable",
-  "product/viewer/standalone/live/starting",
-  "product/viewer/standalone/live/minutes",
-  "product/viewer/standalone/live/repository",
-  "product/viewer/standalone/live/failed",
-  "product/viewer/pull-request/live/starting",
-  "product/viewer/pull-request/closed",
-  "product/viewer/pull-request/closed/merged",
-  "product/viewer/pull-request/fork",
-  "product/viewer/pull-request/plan",
-  "product/viewer/pull-request/plan/reader",
+  "app/viewer/branch/build/loading",
+  "app/viewer/branch/build/error",
+  "app/viewer/branch/build/unreadable",
+  "app/viewer/branch/live/starting",
+  "app/viewer/branch/live/minutes",
+  "app/viewer/branch/live/repository",
+  "app/viewer/branch/live/failed",
+  "app/viewer/pull-request/live/starting",
+  "app/viewer/pull-request/closed",
+  "app/viewer/pull-request/closed/merged",
+  "app/viewer/pull-request/fork",
+  "app/viewer/pull-request/plan",
+  "app/viewer/pull-request/plan/reader",
 ] as const;
 
 /**
@@ -235,7 +235,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.goto(
           pathToFileURL(
             screenFile(
-              "product/viewer/standalone/build/superseded/cancelled",
+              "app/viewer/branch/build/superseded/cancelled",
               viewport,
               scheme,
             ),
@@ -263,7 +263,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         // target draws the same outline.
         await page.goto(
           pathToFileURL(
-            screenFile("product/viewer/pull-request/closed", viewport, scheme),
+            screenFile("app/viewer/pull-request/closed", viewport, scheme),
           ).href,
         );
         const other = page.locator(".fo-stage-card .fo-state-title");

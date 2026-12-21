@@ -68,7 +68,7 @@ function firstFamily(declarations: string): string | undefined {
 
 for (const viewport of ["mobile", "desktop"] as const) {
   test(`${viewport}: the hero draws Cal's heading, lead and actions`, () => {
-    const { document } = siteDocument("design/site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const hero = only(document, "site-hero");
     const headings = elements(document, (node) => node.tagName === "h1");
     assert.deepEqual(headings.map(textContent), [HEADING]);
@@ -79,17 +79,17 @@ for (const viewport of ["mobile", "desktop"] as const) {
     );
     assert.equal(label(only(hero, "site-hero-lead")), LEAD);
     assert.deepEqual(links(only(hero, "site-actions")), [
-      ["Get started →", "product/account/sign-up"],
-      ["Download for Mac", "design/site/download"],
+      ["Get started →", "app/account/sign-up"],
+      ["Download for Mac", "marketing-site/download"],
     ]);
   });
 
   test(`${viewport}: the open foundation closes with Docs, View on GitHub and the steps`, () => {
-    const { document } = siteDocument("design/site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const closing = only(document, "site-closing");
     assert.equal(attribute(closing, "id"), "foundation");
     assert.deepEqual(links(only(closing, "site-actions")), [
-      ["Docs →", "design/site/docs"],
+      ["Docs →", "marketing-site/docs"],
       ["View on GitHub", openSource.github],
     ]);
     assert.deepEqual(
@@ -115,7 +115,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the feature frames carry their kickers, headings and copy`, () => {
-    const { document } = siteDocument("design/site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const intro = only(document, "site-section-head");
     const heading = elements(intro, (node) => node.tagName === "h2")[0];
     assert.ok(heading);
@@ -147,7 +147,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the Browse compare lists the five modes with Swipe chosen`, () => {
-    const { document } = siteDocument("design/site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const viewer = only(only(document, "site-module--browse"), "site-frame");
     // The product's order of the compare modes.
     assert.deepEqual(byClass(viewer, "site-home-mode").map(label), [
@@ -168,7 +168,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the depictions are hidden from assistive technology and hold nothing to focus`, () => {
-    const { document } = siteDocument("design/site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const review = only(document, "site-module--review");
     const depictions = [
       only(document, "site-home-spread"),
@@ -199,7 +199,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
 }
 
 test("the Specs panel lists the page sections on the desktop composition only", () => {
-  const desktop = siteDocument("design/site/home", "desktop").document;
+  const desktop = siteDocument("marketing-site/home", "desktop").document;
   const panel = only(desktop, "site-home-specs");
   assert.equal(panel.tagName, "nav");
   assert.equal(attribute(panel, "aria-label"), "Page sections");
@@ -219,12 +219,12 @@ test("the Specs panel lists the page sections on the desktop composition only", 
       ["Footer", "#footer"],
     ],
   );
-  const mobile = siteDocument("design/site/home", "mobile").document;
+  const mobile = siteDocument("marketing-site/home", "mobile").document;
   assert.equal(byClass(mobile, "site-home-specs").length, 0);
 });
 
 test("split site styles own the home compositions", () => {
-  const css = siteStyles("design/site/home");
+  const css = siteStyles("marketing-site/home");
   for (const selector of [
     ".site-hero",
     ".site-home-spread",
@@ -240,7 +240,7 @@ test("split site styles own the home compositions", () => {
 });
 
 test("the site styles host the Instrument Serif face that the demo app names", () => {
-  const serif = siteStylesheets("design/site/home")
+  const serif = siteStylesheets("marketing-site/home")
     .flatMap((path) =>
       cssRules(readFileSync(resolve(repositoryRoot, path), "utf8")).map(
         (rule) => ({ ...rule, path, selector: rule.selector.trim() }),

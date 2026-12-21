@@ -15,7 +15,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "product/viewer/" + screen + (state ? "/" + state : ""),
+          "app/viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -28,20 +28,20 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     test("the stage recovers from every state: " + label, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto(url("standalone", "empty"));
+      await page.goto(url("branch", "empty"));
       await expect(
         page.getByRole("heading", { name: "Nothing to show yet" }),
       ).toBeVisible();
-      await page.goto(url("standalone", "loading"));
+      await page.goto(url("branch", "loading"));
       await expect(page.locator("[aria-busy=true]").first()).toBeVisible();
-      await page.goto(url("standalone", "error"));
+      await page.goto(url("branch", "error"));
       await expect(
         page.getByRole("heading", { name: "This publication is unavailable" }),
       ).toBeVisible();
       await page.getByRole("link", { name: "Choose another branch" }).click();
       await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
         "data-mkc-screen",
-        "product/viewer/switcher",
+        "app/viewer/menus/switcher",
       );
     });
   }
@@ -56,9 +56,8 @@ for (const viewport of ["mobile", "desktop"] as const)
         height: 900,
       });
       await page.goto(
-        pathToFileURL(
-          screenFile("product/viewer/standalone/error", viewport, scheme),
-        ).href,
+        pathToFileURL(screenFile("app/viewer/branch/error", viewport, scheme))
+          .href,
       );
       const link = page.getByRole("link", { name: "Viewer version failure" });
       await expect(

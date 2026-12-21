@@ -8,7 +8,7 @@ export interface MockupRenderContextValue {
   viewport: Viewport;
   /**
    * The entry's effective path, a saved variant's own path included, such as
-   * `design/button/primary`. Mokly passes it only to the renderer, so the
+   * `forms/button/primary`. Mokly passes it only to the renderer, so the
    * renderer's wrapper provides it here for the resource paths.
    */
   path: string;

@@ -29,7 +29,7 @@ export const viewports = ["mobile", "desktop"] as const;
 /** Resolve the brand from the nested generated email document. */
 export const brandRoot =
   relative(
-    dirname(screenView("design/email/sign-in", "desktop")),
+    dirname(screenView("email/sign-in", "desktop")),
     repositoryFilePath(authoredPath(EMAIL_BRAND_ROOT)),
   ) + "/";
 
@@ -52,14 +52,14 @@ function subtree<Content>(
 
 export const messages = [
   {
-    id: "design/email/sign-in",
+    id: "email/sign-in",
     preheader: signInEmail.preheader(signInContent),
     subject: signInEmail.subject(signInContent),
     subtree: (scheme: TokenColorScheme, viewport: TokenViewport) =>
       subtree(signInEmail, signInContent, scheme, viewport),
   },
   {
-    id: "design/email/invitation",
+    id: "email/invitation",
     preheader: invitationEmail.preheader(invitationContent),
     subject: invitationEmail.subject(invitationContent),
     subtree: (scheme: TokenColorScheme, viewport: TokenViewport) =>

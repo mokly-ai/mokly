@@ -69,7 +69,7 @@ a reference with none opens the stage the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
 chooses. No row opens a failed attempt: History opens a failure's details.
 In the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
-opens the view sandbox's start, `product/viewer/standalone/live/starting`.
+opens the view sandbox's start, `app/viewer/branch/live/starting`.
 Decision: rows name no state (Cal, 2026-12-21), because a project reader sees
 every reference live. An agent branch's row follows
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
@@ -88,7 +88,7 @@ beside its label, and a screen reader hears Saving automatic builds, as
 reported beside the switch through the write-failure fragment, and the switch
 returns to the stored value. Other readers see its state on a disabled switch.
 A project that cannot build shows “This project publishes from CI.” in its
-place, which `product/settings/project/no-builds` draws.
+place, which `app/settings/project/no-builds` draws.
 
 The project-created screen reads the default branch row, the first row of
 `listBranches`, and keeps its loading state while it does. When the row's

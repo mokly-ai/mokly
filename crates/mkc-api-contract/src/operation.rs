@@ -189,9 +189,6 @@ pub enum Operation {
     CancelBuild,
     #[serde(rename = "createAgentBranch")]
     CreateAgentBranch,
-    /// Propose a free agent branch name for the reader.
-    #[serde(rename = "suggestAgentBranchName")]
-    SuggestAgentBranchName,
     #[serde(rename = "createAgentBranchSession")]
     CreateAgentBranchSession,
     #[serde(rename = "getAgentBranch")]

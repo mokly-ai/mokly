@@ -54,11 +54,11 @@ function ProjectPane({
   const visibility = isPublic ? billing.publicVisibility : sample.visibility;
   const visibilityScreen = planRefused
     ? role === "owner"
-      ? "product/settings/project/visibility/plan"
-      : "product/settings/project/visibility/plan-admin"
+      ? "app/settings/project/visibility/plan"
+      : "app/settings/project/visibility/plan-admin"
     : isPublic
-      ? "product/settings/project/visibility/private"
-      : "product/settings/project/visibility";
+      ? "app/settings/project/visibility/private"
+      : "app/settings/project/visibility";
   const layout = (
     <div className="fo-stack">
       <ProjectForm
@@ -147,7 +147,7 @@ export function SettingsProjectVisibilityScreen({
       viewport={viewport}
       state="default"
       changing="public"
-      screen="product/settings/project/visibility"
+      screen="app/settings/project/visibility"
     />
   );
 }
@@ -163,7 +163,7 @@ export function SettingsProjectMakingPrivateScreen({
       viewport={viewport}
       state="default"
       changing="private"
-      screen="product/settings/project/visibility/private"
+      screen="app/settings/project/visibility/private"
     />
   );
 }
@@ -179,7 +179,7 @@ export function SettingsProjectPlanScreen({
       viewport={viewport}
       state="default"
       planRefused
-      screen="product/settings/project/visibility/plan"
+      screen="app/settings/project/visibility/plan"
     />
   );
 }
@@ -196,7 +196,7 @@ export function SettingsProjectPlanAdminScreen({
       state="default"
       planRefused
       role="admin"
-      screen="product/settings/project/visibility/plan-admin"
+      screen="app/settings/project/visibility/plan-admin"
     />
   );
 }
@@ -217,7 +217,7 @@ export function SettingsProjectPublicScreen({
       viewport={viewport}
       state="default"
       publicProject
-      screen="product/settings/project/public"
+      screen="app/settings/project/public"
     />
   );
 }
@@ -233,7 +233,7 @@ export function SettingsProjectNoBuildsScreen({
       viewport={viewport}
       state="default"
       builds={false}
-      screen="product/settings/project/no-builds"
+      screen="app/settings/project/no-builds"
     />
   );
 }
@@ -253,7 +253,7 @@ export function SettingsProjectBuildsSavingScreen({
       viewport={viewport}
       state="default"
       buildsSaving
-      screen="product/settings/project/builds-saving"
+      screen="app/settings/project/builds-saving"
     />
   );
 }
@@ -275,7 +275,7 @@ export function SettingsProjectScopeLoadingScreen({
       viewport={viewport}
       state="default"
       scopeLoading
-      screen="product/settings/project/scope-loading"
+      screen="app/settings/project/scope-loading"
     />
   );
 }

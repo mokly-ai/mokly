@@ -1,8 +1,8 @@
 import { Caption } from "@firna/ui/typography";
 import type { ReactNode } from "react";
 
-import { Badge } from "../../../entries/design/badge.mockup";
-import { Input } from "../../../entries/design/input.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import { sample } from "../../../fixtures/product";
 import { useMockupRenderContext } from "../../../render-context";
 import { Action } from "../page-parts";

@@ -52,7 +52,7 @@ function TryAgain({ instance }: { instance: string }) {
     <Action
       instance={instance}
       label={viewSandboxCopy.retry}
-      to="product/viewer/standalone/live/starting"
+      to="app/viewer/branch/live/starting"
       tone="primary"
       size="md"
       icon="retry"
@@ -107,7 +107,7 @@ export function StageViewMinutes() {
           <Action
             instance="stage-view-minutes-upgrade"
             label={minutes.action}
-            to="product/settings/billing/empty"
+            to="app/settings/billing/empty"
             tone="primary"
             size="md"
           />

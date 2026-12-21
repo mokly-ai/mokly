@@ -60,7 +60,7 @@ export function PullRequestPage({
   const body =
     stage ?? stageBody(state, <StageNothingToShow reference="pullRequest" />);
   const shared = {
-    id: "product/viewer/pull-request",
+    id: "app/viewer/pull-request",
     state,
     screen,
     viewport,

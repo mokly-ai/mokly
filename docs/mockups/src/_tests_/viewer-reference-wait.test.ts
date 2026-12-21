@@ -23,7 +23,7 @@ import {
 import { buttonsIn, controlStates, drawnPage, only } from "./drawn-page";
 
 /** The drawing of a publication's address while its publication is read. */
-const publicationRead = "product/viewer/standalone/publication-loading";
+const publicationRead = "app/viewer/loading/publication";
 
 /**
  * The bar's controls once the project is known, and whether each is

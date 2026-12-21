@@ -50,15 +50,18 @@ function lastSelection(page: Page) {
   );
 }
 
-test("Changes opens the parent, and the Variants list proposes its variant and first changed view atomically", async ({
+test("Changes opens the parent, and the Variants list proposes its variant with the kept viewport and scheme", async ({
   page,
 }) => {
   const parent = 'a[data-nav-row][data-route="home/index.html"]';
   const variant = '[data-inspect-variant="home/error"]';
-  const changedView = expect.objectContaining({
+  // A click under Changes never changes the Browse selection, so the variant
+  // keeps the viewport and the scheme of the selection, not its first
+  // changed view, Mobile · Dark.
+  const keptView = expect.objectContaining({
     screenPath: "home/error",
-    viewport: "mobile",
-    colorScheme: "dark",
+    viewport: "both",
+    colorScheme: "light",
   });
 
   await openScreenVariantViewer(page, false);
@@ -74,7 +77,7 @@ test("Changes opens the parent, and the Variants list proposes its variant and f
   await expect(page.locator("#screen-variants h2")).toHaveText("Home");
   await page.locator(variant).click();
   await expect(page.locator("#screen-variants h2")).toHaveText("Save failed");
-  expect(await lastSelection(page)).toEqual(changedView);
+  expect(await lastSelection(page)).toEqual(keptView);
 
   await page.reload();
   await page.waitForFunction(() => Boolean(window.viewerHarness));
@@ -82,7 +85,7 @@ test("Changes opens the parent, and the Variants list proposes its variant and f
   await page.locator(variant).click();
   await expect(page.locator("#screen-variants h2")).toHaveText("Home");
   const proposal = await lastSelection(page);
-  expect(proposal).toEqual(changedView);
+  expect(proposal).toEqual(keptView);
   await page.evaluate((selection) => {
     window.viewerHarness
       .get("screen-variants")

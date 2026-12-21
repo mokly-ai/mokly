@@ -45,7 +45,9 @@ This workflow uses four other skills. Load each one at its step:
 3. Plan the flows with the `mokly-user-flows` skill: the entry point, the
    success path, and the failure paths.
 4. Place each new entry beside the related entries, so that the catalogue
-   tree mirrors the product.
+   tree mirrors the product. Follow "Place an entry in the tree" in the
+   `mokly` skill. Name no folder for the source, such as Shared components or
+   Design.
 
 ## 3. Draw the mockups
 

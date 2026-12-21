@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { addresses, workspace, project } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -82,8 +82,7 @@ export function SlugEditor({
       viewport={viewport}
       title={detail.title}
       screen={
-        screen ??
-        stateScreenPath("product/settings/" + subject + "/slug", state)
+        screen ?? stateScreenPath("app/settings/" + subject + "/slug", state)
       }
     >
       <div className="fo-form">

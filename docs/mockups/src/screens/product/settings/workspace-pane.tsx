@@ -77,7 +77,7 @@ function WorkspacePane({
           action={
             <Action
               label="Try again"
-              to="product/settings/workspace"
+              to="app/settings/workspace"
               tone="primary"
               size="md"
               icon="retry"
@@ -142,7 +142,7 @@ export function SettingsWorkspaceSuspendedScreen({
       viewport={viewport}
       state="default"
       installation="suspended"
-      screen="product/settings/workspace/suspended"
+      screen="app/settings/workspace/suspended"
     />
   );
 }
@@ -158,7 +158,7 @@ export function SettingsWorkspaceAbsentScreen({
       viewport={viewport}
       state="default"
       installation="absent"
-      screen="product/settings/workspace/absent"
+      screen="app/settings/workspace/absent"
     />
   );
 }
@@ -177,7 +177,7 @@ export function SettingsWorkspaceAccountsLoadingScreen({
       viewport={viewport}
       state="default"
       accounts="loading"
-      screen="product/settings/workspace/accounts-loading"
+      screen="app/settings/workspace/accounts-loading"
     />
   );
 }
@@ -193,7 +193,7 @@ export function SettingsWorkspaceAccountsUnreadableScreen({
       viewport={viewport}
       state="default"
       accounts="failed"
-      screen="product/settings/workspace/accounts-unreadable"
+      screen="app/settings/workspace/accounts-unreadable"
     />
   );
 }
@@ -214,7 +214,7 @@ export function SettingsWorkspacePlanScreen({
       viewport={viewport}
       state="default"
       plan="free"
-      screen="product/settings/workspace/plan"
+      screen="app/settings/workspace/plan"
     />
   );
 }
@@ -231,7 +231,7 @@ export function SettingsWorkspacePlanMemberScreen({
       state="default"
       plan="free"
       role="member"
-      screen="product/settings/workspace/plan-member"
+      screen="app/settings/workspace/plan-member"
     />
   );
 }
@@ -251,7 +251,7 @@ export function SettingsWorkspaceScopeLoadingScreen({
       viewport={viewport}
       state="default"
       scopeLoading
-      screen="product/settings/workspace/scope-loading"
+      screen="app/settings/workspace/scope-loading"
     />
   );
 }
@@ -270,7 +270,7 @@ export function SettingsWorkspaceSavingScreen({
       viewport={viewport}
       state="default"
       saving
-      screen="product/settings/workspace/saving"
+      screen="app/settings/workspace/saving"
     />
   );
 }

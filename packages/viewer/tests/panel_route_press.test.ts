@@ -57,14 +57,12 @@ function standalone(elements: ShellElements) {
   const navigated: string[] = [];
   const actions = shellBrowserActions({
     catalogue,
-    context,
     elements,
     navigate: async (href) => {
       navigated.push(new URL(href).pathname);
     },
     setState: () => undefined,
     state: () => state,
-    transition: async () => undefined,
   });
   return {
     navigated,
@@ -74,8 +72,6 @@ function standalone(elements: ShellElements) {
 
 /** The press of an embedded root, and the entries of the routes it requested. */
 function embedded(elements: ShellElements) {
-  const route = routeFromUrl(catalogue, new URL(location.href));
-  const state = createInitialShellState(catalogue, context, route, undefined);
   const requested: ShellRoute[] = [];
   const environment = {
     baseUrl: new URL(location.href),
@@ -90,10 +86,8 @@ function embedded(elements: ShellElements) {
       hostClick(
         click(link),
         catalogue,
-        context,
         environment,
         (next) => requested.push(next),
-        state,
         elements,
       ),
   };

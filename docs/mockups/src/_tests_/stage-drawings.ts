@@ -7,17 +7,17 @@
 /** A build address that has not resolved a build, and what its stage says. */
 export const unresolved = [
   {
-    path: "product/viewer/standalone/build/loading",
+    path: "app/viewer/branch/build/loading",
     stage: "Loading build…",
     actions: [],
   },
   {
-    path: "product/viewer/standalone/build/error",
+    path: "app/viewer/branch/build/error",
     stage: "This build is unavailable",
     actions: [["Choose another branch", "firna-button-primary"]],
   },
   {
-    path: "product/viewer/standalone/build/unreadable",
+    path: "app/viewer/branch/build/unreadable",
     stage: "This build couldn’t load",
     actions: [["Try again", "firna-button-primary"]],
   },

@@ -8,7 +8,7 @@ import {
   productInventoryViolations,
 } from "./product-inventory";
 
-const folder = "product/viewer/standalone/build";
+const folder = "app/viewer/branch/build";
 
 /** The screens one folder owns and their variants, in authored order. */
 function screensIn(owner: string): [string, readonly string[]][] {
@@ -79,15 +79,12 @@ test("the build details sit in their own folder beside Standalone", () => {
       const module = ownerModule(path);
       assert.ok(module, path);
       assert.ok(
-        module.startsWith("product/viewer/standalone/build/"),
+        module.startsWith("app/viewer/branch/build/"),
         path + " " + module,
       );
     }
   // The running build owns the folder, and its siblings are screens beside it.
-  assert.equal(
-    ownerModule(folder),
-    "product/viewer/standalone/build/index.mockup.tsx",
-  );
+  assert.equal(ownerModule(folder), "app/viewer/branch/build/index.mockup.tsx");
   // A sibling screen filed as one of the running build's variants is refused.
   for (const sibling of [
     "/unreadable",
@@ -101,7 +98,7 @@ test("the build details sit in their own folder beside Standalone", () => {
 });
 
 test("the pull request folder holds the closed, fork, live and Team cards beside the pull request", () => {
-  const pull = "product/viewer/pull-request";
+  const pull = "app/viewer/pull-request";
   assert.deepEqual(screensIn(pull), [
     [pull, [pull + "/empty", pull + "/loading", pull + "/error"]],
     [pull + "/live", [pull + "/live/starting"]],
@@ -112,7 +109,7 @@ test("the pull request folder holds the closed, fork, live and Team cards beside
   for (const card of ["/fork", "/live", "/plan"])
     assert.equal(
       ownerModule(pull + card),
-      "product/viewer/pull-request" + card + ".mockup.tsx",
+      "app/viewer/pull-request" + card + ".mockup.tsx",
     );
   for (const sibling of ["/closed", "/fork", "/live", "/plan"])
     assert.ok(refusedAsVariant(pull, pull + sibling), sibling);
@@ -122,7 +119,7 @@ test("a view sandbox's start, refusals and failure are variants of its live scre
   const screens = new Map(
     expectedProductScreens().map(({ path, variants }) => [path, variants]),
   );
-  const branch = "product/viewer/standalone/live";
+  const branch = "app/viewer/branch/live";
   assert.deepEqual(
     screens.get(branch),
     ["starting", "minutes", "repository", "failed"].map(
@@ -139,7 +136,7 @@ test("a view sandbox's start, refusals and failure are variants of its live scre
       branch + sibling + ".mockup.tsx",
     );
   }
-  const pull = "product/viewer/pull-request/live";
+  const pull = "app/viewer/pull-request/live";
   assert.deepEqual(screens.get(pull), [pull + "/starting"]);
   assert.equal(ownerModule(pull), pull + ".mockup.tsx");
 });

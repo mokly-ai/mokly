@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { Selector } from "../../../entries/design/selector.mockup";
+import { Selector } from "../../../entries/forms/selector.mockup";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -85,7 +85,7 @@ function Destination({
         ) : (
           <Action
             label="Continue on GitHub"
-            to="product/account/choose-repository"
+            to="app/account/choose-repository"
             tone="primary"
             icon="github"
             block
@@ -112,7 +112,7 @@ function ConnectBody({
         <div className="fo-account-actions">
           <Action
             label="Try again"
-            to="product/account/install-app/connect"
+            to="app/account/install-app/connect"
             tone="primary"
             icon="retry"
             block
@@ -125,7 +125,7 @@ function ConnectBody({
       <div className="fo-account-actions">
         <Action
           label="Create a workspace"
-          to="product/account/create-workspace"
+          to="app/account/create-workspace"
           tone="primary"
           block
         />
@@ -154,7 +154,7 @@ function ConnectPage({ situation }: { situation: Situation }) {
     // drawn, so the step draws its most common form, the select, waiting.
     return (
       <AccountShell
-        id={stateScreenPath("product/account/install-app/connect", situation)}
+        id={stateScreenPath("app/account/install-app/connect", situation)}
         title="Connect a GitHub account"
         identity={{ kind: "signed-in" }}
         step={2}
@@ -166,7 +166,7 @@ function ConnectPage({ situation }: { situation: Situation }) {
     );
   return (
     <AccountShell
-      id={stateScreenPath("product/account/install-app/connect", situation)}
+      id={stateScreenPath("app/account/install-app/connect", situation)}
       title="Connect a GitHub account"
       detail={
         situation === "empty"

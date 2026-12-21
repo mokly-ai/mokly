@@ -15,28 +15,28 @@ import { siteScreens, type SiteScreenPath } from "./site-stylesheets";
 
 /** The page name that each screen's file title and status bar show. */
 const pageNames: Record<SiteScreenPath, string> = {
-  "design/site/home": "Home",
-  "design/site/docs": "Docs",
-  "design/site/changelog": "Changelog",
-  "design/site/pricing": "Pricing",
-  "design/site/download": "Download",
-  "design/site/terms": "Terms",
-  "design/site/privacy": "Privacy",
-  "design/site/complaints": "Complaints",
-  "design/site/security": "Security",
+  "marketing-site/home": "Home",
+  "marketing-site/docs": "Docs",
+  "marketing-site/changelog": "Changelog",
+  "marketing-site/pricing": "Pricing",
+  "marketing-site/download": "Download",
+  "marketing-site/terms": "Terms",
+  "marketing-site/privacy": "Privacy",
+  "marketing-site/complaints": "Complaints",
+  "marketing-site/security": "Security",
 };
 
 /**
  * The screens that the footer does not list: the home's Download for Mac
  * opens the download page, so no footer link is current there.
  */
-const outsideFooter: readonly SiteScreenPath[] = ["design/site/download"];
+const outsideFooter: readonly SiteScreenPath[] = ["marketing-site/download"];
 
 /** The navigation link that each screen marks as the current page. */
 const currentNav: Partial<Record<SiteScreenPath, string>> = {
-  "design/site/docs": "Docs",
-  "design/site/changelog": "Changelog",
-  "design/site/pricing": "Pricing",
+  "marketing-site/docs": "Docs",
+  "marketing-site/changelog": "Changelog",
+  "marketing-site/pricing": "Pricing",
 };
 
 /** The chrome's controls, each of which promises a hover state. */
@@ -224,10 +224,10 @@ test("split site styles hold no imports and no product rules", () => {
 
 /** The legal documents, the only screens that draw the policy layout. */
 const legalScreens: readonly SiteScreenPath[] = [
-  "design/site/terms",
-  "design/site/privacy",
-  "design/site/complaints",
-  "design/site/security",
+  "marketing-site/terms",
+  "marketing-site/privacy",
+  "marketing-site/complaints",
+  "marketing-site/security",
 ];
 
 // Each page loads only the shared sheets and its own area's sheets, so each

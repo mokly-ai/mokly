@@ -20,7 +20,7 @@ export function viewportUrl(url: URL, viewport: Viewport): URL {
 
 /**
  * The viewport that a destination of a standalone shell shows: the one that
- * its link or the Changes landing names; else, on a navigation, the kept
+ * its link names; else, on a navigation, the kept
  * viewport of the selection; and else, on a history step, Both, because an
  * address without `viewport` names Both.
  */
@@ -33,10 +33,7 @@ export function destinationViewport(
 }
 
 /** The route with `viewport`, which names no viewport for Both. */
-export function routeWithViewport(
-  route: ShellRoute,
-  viewport: Viewport,
-): ShellRoute {
+function routeWithViewport(route: ShellRoute, viewport: Viewport): ShellRoute {
   const { viewport: _named, ...rest } = route;
   return viewport === "both" ? rest : { ...rest, viewport };
 }

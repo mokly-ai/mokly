@@ -44,7 +44,7 @@ function screenOffers(viewport: Viewport, scheme: ColorScheme): ScreenOffer[] {
 }
 
 /** A row that is one button, which selects a screen or the whole catalogue. */
-const choose = { to: "product/viewer/share", choose: true } as const;
+const choose = { to: "app/viewer/menus/share", choose: true } as const;
 
 /** The row that the link points at, which says so and is no button. */
 const chosen = { current: true, mark: "Selected" } as const;
@@ -141,11 +141,11 @@ function SharePage({
       });
   return (
     <ViewerPanelScreen
-      id="product/viewer/share"
+      id="app/viewer/menus/share"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
       screen={screen}
     >
       <div className="fo-panel-stack">
@@ -165,7 +165,7 @@ function SharePage({
               <Action
                 instance="share-retry"
                 label="Try again"
-                to="product/viewer/share"
+                to="app/viewer/menus/share"
                 tone="secondary"
                 size="md"
                 icon="retry"
@@ -216,7 +216,7 @@ export function ViewerShareCatalogueScreen({
     <SharePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/share/catalogue"
+      screen="app/viewer/menus/share/catalogue"
       screens={false}
     />
   );
