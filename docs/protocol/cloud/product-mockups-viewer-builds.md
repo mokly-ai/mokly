@@ -31,11 +31,11 @@ newer build; its variant is `app/viewer/branch/build/superseded/cancelled`.
 `app/viewer/branch/build/unreadable` is a first build read that failed
 for another reason than `not-found`: This build couldn’t load with Try again,
 as `app/viewer/branch/unreadable` is for a publication, with the slot
-still naming This build. `app/viewer/branch/build/lockfile` is a branch
-whose only tracked lockfile is Bun's: its output stops after the lockfile search
-prints `bun.lock`, its line is the `unsupported-lockfile` sentence of
-[Viewer builds](./viewer-builds.md#build-card), and its one action is Publish
-from CI, a link to the CI setup guide like every other Publish from CI.
+still naming This build. `app/viewer/branch/build/bun` is Alex's
+`alex/bun-migration`, a branch whose lockfile is Bun's, with nothing published
+yet. Its build installs now: the output shows the lockfile search printing
+`bun.lock`, then `bun install --frozen-lockfile` with Bun's first line, the
+Install step runs, and the one action is Cancel.
 `app/viewer/branch/build/refused` is Alex's pull request, closed after
 its install failed: Try again was pressed and refused, so the write-failure
 fragment sets “This pull request is closed.” above the control and Details
@@ -101,16 +101,17 @@ from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 `app/viewer/menus/history` lists a publishing build and a
 failed build among the branch's publications, each opening its own details.
 `app/viewer/menus/switcher` rows read Publishing now from an active build: the
-branch Cal reads still opens its ready publication, the pull request with
-nothing ready opens its running build, and the branch with nothing published
-opens `app/viewer/branch/publish`.
+branch Cal reads still opens its ready publication. The pull request with
+nothing ready opens its running build, `app/viewer/pull-request/publishing`,
+and Alex's `alex/bun-migration`, with nothing ready, opens its running build,
+`app/viewer/branch/build/bun`. The branch with nothing published opens
+`app/viewer/branch/publish`.
 
 Under the [parity rule](./mockup-verification.md#application-parity), every
 build-card action and every empty-stage card, for branches and for pull
 requests, has a drawing in this inventory. `src/_tests_/app-owners.ts` names
-the application owners of both the reviewer's pull request card and the
-lockfile card, and the lockfile card's line is a declared sentence its owner
-writes. The refused Try again's owners are the build card's, and its refusal
+the application owners of the reviewer's pull request card. The refused Try
+again's owners are the build card's, and its refusal
 sentence is a fixture cause that `app-parity-copy.test.ts` reads from
 `api/form-error.ts`. The refused publishing card's owner is
 `viewer/build-copy.ts`, with `settings/write.ts` for the way back, and its
@@ -145,12 +146,11 @@ busy. The write-failure fragment sets “Mokly is busy. Try again in a moment.�
 above the control and Details beneath it. The same request can succeed, so the
 control still leads to the cancelled build, and it still reads Cancel.
 
-The switcher draws both kinds of failed row under the
+The switcher draws a failed row under the
 [failed-row rule](./viewer-build-navigation.md#history-and-switcher):
 `calummoore/protocol-docs`, whose newest attempt is a failed publication,
-opens `app/viewer/branch/failed`, and Alex's `alex/bun-migration`,
-whose newest build failed, opens that build's drawing,
-`app/viewer/branch/build/lockfile`, with the build's short SHA.
+opens `app/viewer/branch/failed`. No drawn row takes its failure from
+a failed build.
 `app/viewer/menus/switcher` also draws a branch whose newest attempt failed over
 an earlier ready publication. Its row shows the failed state and opens that
 ready publication, `app/viewer/branch`, not the failure's details.

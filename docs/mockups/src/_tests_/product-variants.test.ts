@@ -139,7 +139,7 @@ test("each product screen keeps its states and situations within four variants",
     "app/viewer/branch/build/published",
   ]);
   assert.deepEqual(byId.get("app/viewer/branch/build/unreadable"), []);
-  assert.deepEqual(byId.get("app/viewer/branch/build/lockfile"), []);
+  assert.deepEqual(byId.get("app/viewer/branch/build/bun"), []);
   assert.deepEqual(byId.get("app/viewer/branch/build/refused"), [
     "app/viewer/branch/build/refused/cancel",
   ]);

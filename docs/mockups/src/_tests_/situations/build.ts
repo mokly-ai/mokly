@@ -85,10 +85,10 @@ export const buildSituations = [
     states: ["default"],
   },
   {
-    path: "app/viewer/branch/build/lockfile",
+    path: "app/viewer/branch/build/bun",
     family: "viewer",
     screen: "branch",
-    name: "lockfile",
+    name: "bun",
     parent: "app/viewer/branch/build",
     sibling: true,
     states: ["default"],

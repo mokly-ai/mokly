@@ -168,7 +168,7 @@ function SwitcherPage({
               label="Branches"
               refs={listedBranches}
               destination="app/viewer/branch"
-              building="app/viewer/branch/publish/publishing"
+              building="app/viewer/branch/build/bun"
               unpublished="app/viewer/branch/publish"
               agent="app/viewer/branch/agent"
               current={publication.branch}

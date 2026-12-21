@@ -26,7 +26,6 @@ export const causeSentences = {
   "exit at install": "Installing dependencies failed.",
   "exit at publish": "The catalogue couldn’t be built.",
   "upload-rejected": "Mokly couldn’t accept this catalogue.",
-  "unsupported-lockfile": "Mokly installs with npm, pnpm or Yarn.",
   "unsupported-mokly-version":
     "Update `@mokly/mokly` to 0.25.0 or later to publish.",
   "uncommitted-changes":
@@ -153,10 +152,7 @@ export const publishingOperation = {
  */
 export const cancellingOperation = "Cancelling this build";
 
-/**
- * The link to the CI setup guide that the build card and the publishing card
- * both offer.
- */
+/** The link to the CI setup guide that the publishing card offers. */
 export const publishFromCiLabel = "Publish from CI";
 
 /** How far one step got, as the word beneath its name says it. */

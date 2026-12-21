@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 
 import type { FixtureBuild } from "../../../fixtures/build-types";
 import { failureReference } from "../../../fixtures/product-states";
-import { site } from "../../../fixtures/site";
 import { CheckoutUpgrade } from "../checkout-upgrade";
-import { Action, ExternalLink, Pending, StateMessage } from "../page-parts";
+import { Action, Pending, StateMessage } from "../page-parts";
 import { ControlPlaceholder } from "../placeholders";
 
 import { viewerBilling } from "./billing-destinations";
@@ -33,10 +32,8 @@ function OwnerActionWait() {
 
 /**
  * The one action a build's card offers its reader, or none. Only a reader who
- * may cancel builds is offered Cancel; every other action is the way on. A
- * lockfile builds cannot install is answered by the CI setup guide, a link
- * like every other Publish from CI, because the same request would fail
- * again. Upgrade is an owner's, and nobody is offered it while the workspace
+ * may cancel builds is offered Cancel; every other action is the way on.
+ * Upgrade is an owner's, and nobody is offered it while the workspace
  * read decides who the reader is: that read draws the owner's action as a
  * placeholder. A build that the plan refused shows its card on its own page,
  * because its reference's stage shows the Team card while the plan refuses
@@ -84,8 +81,6 @@ function buildAction(
       />
     ) : undefined;
   }
-  if (build.cause === "unsupported-lockfile")
-    return <ExternalLink to={site.publishFromCi} label="Publish from CI" />;
   if (!reader.canRequestBuilds) return undefined;
   return <TryAgain {...press} reference={build.reference.kind} />;
 }

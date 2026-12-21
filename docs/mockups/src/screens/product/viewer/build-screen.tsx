@@ -249,19 +249,15 @@ export function ViewerBuildVersionScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * A build whose nearest lockfile belongs to a package manager builds do not
- * run, so it stopped before installing and points at publishing from CI.
+ * Alex's branch that moved to Bun, with nothing published yet: its build
+ * installs with Bun now, so its address shows that build.
  */
-export function ViewerBuildLockfileScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
+export function ViewerBuildBunScreen({ viewport }: { viewport: Viewport }) {
   return (
     <BuildPage
       viewport={viewport}
-      screen="app/viewer/branch/build/lockfile"
-      build={builds.lockfile}
+      screen="app/viewer/branch/build/bun"
+      build={builds.bun}
     />
   );
 }

@@ -46,11 +46,9 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/build-copy.ts", "viewer/stage.tsx"],
   },
-  // A lockfile builds cannot install: the title and the line are chosen in
-  // `build-copy.ts`. The card's one action is a link, which the label
-  // comparison does not read, so the line is held to the product as a
-  // declared sentence below.
-  "app/viewer/branch/build/lockfile": {
+  // A branch with nothing ready whose build installs with Bun: the running
+  // card's title and Cancel, as the running build's drawing draws them.
+  "app/viewer/branch/build/bun": {
     region: "stage",
     files: ["viewer/build-copy.ts"],
   },

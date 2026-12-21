@@ -1,6 +1,6 @@
-/* The Agent tab's failed read and the New branch dialog's wait. The tab's
-   own wait needs no rule here, because its waiting region passes its state
-   part through to the tab's body. `viewer.css` imports this sheet, so the
+/* The Agent tab's failed read, its running glyph and the New branch dialog's
+   wait. The tab's own wait needs no rule here, because its waiting region
+   passes its state part through to the tab's body. `viewer.css` imports this sheet, so the
    application and the drawings draw each from the same rules.
    Every rule is scoped to the element that carries `data-color-scheme` and
    styles cloud elements only, never a registered control's own parts or a
@@ -25,4 +25,19 @@
 [data-color-scheme] .fo-new-branch .fo-viewer-panel-heading > .fo-wait {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* The running glyph of the Agent tab, as in "Starting the sandbox" and a
+   running step, turns while its work runs. The frame turns, so the glyph keeps
+   its own size and colour. `base.css` stops the turn for a reader who asks for
+   reduced motion. */
+[data-color-scheme] .fo-agent-spinner {
+  display: inline-flex;
+  animation: fo-agent-spin 0.8s linear infinite;
+}
+
+@keyframes fo-agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

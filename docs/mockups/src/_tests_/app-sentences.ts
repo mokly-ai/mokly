@@ -104,9 +104,6 @@ export const sentences: Partial<
       constant: { file: "api/labels.ts", name: "publishesFromCi" },
     },
   ],
-  "app/viewer/branch/build/lockfile": [
-    "Mokly installs with npm, pnpm or Yarn.",
-  ],
   "app/viewer/branch/build/reader/plan": [
     {
       sentence: "Ask an owner to upgrade to Team.",

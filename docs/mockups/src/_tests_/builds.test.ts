@@ -27,11 +27,6 @@ test("each build failure selects its recovery sentence", () => {
     ["exit", "publish", "The catalogue couldn’t be built."],
     ["upload-rejected", "publish", "Mokly couldn’t accept this catalogue."],
     [
-      "unsupported-lockfile",
-      "install",
-      "Mokly installs with npm, pnpm or Yarn.",
-    ],
-    [
       "unsupported-mokly-version",
       "publish",
       "Update `@mokly/mokly` to 0.25.0 or later to publish.",
@@ -141,11 +136,7 @@ test("each build drawing draws its state's title, line, steps and one action", (
         const buttons = elements(card, (node) =>
           (attribute(node, "data-testid") ?? "").startsWith("firna-button-"),
         );
-        const links = byClass(card, "fo-site-link");
         const action = drawing.action;
-        // The CI setup guide is a link only where it is the card's one action;
-        // a refusal never adds it.
-        const guide = action?.kind === "link" ? action : undefined;
         assert.deepEqual(
           buttons.map((button) => [
             label(button),
@@ -156,18 +147,9 @@ test("each build drawing draws its state's title, line, steps and one action", (
             : [],
           where,
         );
-        assert.deepEqual(
-          links.map((link) => [
-            label(link),
-            attribute(link, "href"),
-            attribute(link, "target"),
-            attribute(link, "rel"),
-          ]),
-          guide
-            ? [[guide.label, guide.href, "_blank", "noopener noreferrer"]]
-            : [],
-          where,
-        );
+        // No build card offers the CI setup guide, and a refusal never adds
+        // it.
+        assert.equal(byClass(card, "fo-site-link").length, 0, where);
         // An action that leads somewhere is a link. A refused request leads
         // where it did only when the same request could succeed, a control
         // whose request runs leads nowhere until it answers, and a card

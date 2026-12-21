@@ -9,16 +9,14 @@ import { causeSentences } from "../fixtures/build-copy";
 import type { FixtureBuild } from "../fixtures/build-types";
 import { builds } from "../fixtures/builds";
 import { billing, causes } from "../fixtures/product-states";
-import { site } from "../fixtures/site";
 
 /**
- * The card's one action: a registered button in its tone, or a link and the
- * page it opens, as every Publish from CI is drawn, or, while a read decides
- * which reader the card is for, the action's placeholder in its own place.
+ * The card's one action: a registered button in its tone, or, while a read
+ * decides which reader the card is for, the action's placeholder in its own
+ * place.
  */
 export type DrawnAction =
   | { kind: "button"; label: string; tone: "primary" | "secondary" }
-  | { kind: "link"; label: string; href: string }
   | { kind: "placeholder"; label?: undefined };
 
 /**
@@ -122,16 +120,11 @@ export const drawings: readonly Drawing[] = [
     steps: ["Done", "Done", "Failed"],
   },
   {
-    path: "app/viewer/branch/build/lockfile",
-    build: builds.lockfile,
-    title: "Unable to publish this branch",
-    line: causeSentences["unsupported-lockfile"],
-    action: {
-      kind: "link",
-      label: "Publish from CI",
-      href: site.publishFromCi,
-    },
-    steps: ["Done", "Failed", "Not run"],
+    path: "app/viewer/branch/build/bun",
+    build: builds.bun,
+    title: "Publishing this branch",
+    action: button("Cancel", "secondary"),
+    steps: ["Done", "Running", "Waiting"],
   },
   {
     path: "app/viewer/branch/build/refused",
