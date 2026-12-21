@@ -160,7 +160,13 @@
   }
 
   .mbk-agent-attachment-control {
-    width: 36px;
+    min-width: 44px;
     height: 44px;
+  }
+
+  /* Try again and Remove touch on a phone, so that their two 44px targets
+     take 8px more of the chip than the glyph boxes do, not 16px. */
+  .mbk-agent-attachment-control + .mbk-agent-attachment-control {
+    margin-inline-start: -8px;
   }
 }
