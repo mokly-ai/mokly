@@ -86,12 +86,13 @@ async fn both_roles_close_on_text_and_oversized_websocket_messages() {
             let (mut send, mut receive) = peer.split();
             let peer = async {
                 let (_, code) = tokio::join!(send.send(message), async {
+                    let mut received = None;
                     while let Some(Ok(message)) = receive.next().await {
                         if let Some((code, _)) = message.as_close() {
-                            return Some(u16::from(code));
+                            received = Some(u16::from(code));
                         }
                     }
-                    None
+                    received
                 });
                 code
             };
@@ -117,6 +118,8 @@ async fn both_roles_enforce_message_size_on_adapted_sockets() {
             let (socket, send, mut receive) = socket_fixture();
             let end = tokio::spawn(receiver.run(socket).await);
             send.send(message).unwrap();
+            // The host reads the close reply of its peer before it ends.
+            send.send(Message::Close(None)).unwrap();
 
             idle_barrier().await;
             assert!(
