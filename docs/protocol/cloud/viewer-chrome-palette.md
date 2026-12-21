@@ -1,5 +1,7 @@
 # Viewer Chrome: Command Palette
 
+Status: The blocked-cookie state of the Screens tab still offers **Open catalogue in a new tab**, as the stage card does, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives both their words.
+
 This is the command palette sub-contract of
 [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity): one
 search over the branches, the history, the screens and the actions of the
@@ -66,8 +68,9 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   Current. Choosing a row selects it and closes the palette. A publication
   with no catalogue index has no screens to search, and the tab says so.
   While the catalogue cannot open, the tab gives the stage's way on: Screens
-  couldn't load with Try again after a failed read, the catalogue in a new
-  tab while the browser keeps its cookie out, and Screens couldn't load with
+  couldn't load with Try again after a failed read, the
+  [blocked-cookie message](./viewer.md#catalogue-isolation) while the browser
+  keeps its cookie out, and Screens couldn't load with
   Reload after a version failure.
 - **Actions** lists the viewer's actions in three groups. This branch: New
   branch, Share, Copy link, and Show changes only or Show all screens. Project:

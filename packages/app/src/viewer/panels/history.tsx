@@ -50,6 +50,9 @@ export function HistoryPanel({
 }) {
   const { state, reload, rows } = history;
   const label = refLabel ?? "Every publication";
+  // The loaded listbox and its placeholder list are one list to a screen
+  // reader, so both take one name.
+  const listName = refLabel ? "Publications of " + refLabel : label;
   const shown = matchingWords(rows, query);
   return (
     <SearchList
@@ -58,7 +61,7 @@ export function HistoryPanel({
       onQuery={onQuery}
       groups={[{ label, name: refLabel !== undefined, rows: shown }]}
       start={shown.find((row) => row.current)?.id}
-      listName={refLabel ? "Publications of " + refLabel : label}
+      listName={listName}
     >
       {({ listbox }) => (
         <PaneResource
@@ -68,7 +71,7 @@ export function HistoryPanel({
             // text place here is the read's, so it is named for screen
             // readers.
             <Pending label="Loading history" labelMode="screen-reader-only">
-              <PanelList label={label} rows={[waitingEntry]} />
+              <PanelList label={listName} rows={[waitingEntry]} />
             </Pending>
           }
           failure="History couldn’t load"
