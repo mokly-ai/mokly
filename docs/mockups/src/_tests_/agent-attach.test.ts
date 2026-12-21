@@ -166,6 +166,31 @@ test("each state of the attachments draws its chips, and the send waits while a 
       }
 });
 
+/** Where the dialog's Create leads in a drawing, when it leads anywhere. */
+function createDestinations(page: DrawnPage): string[] {
+  return elements(
+    page.main,
+    (element) =>
+      element.tagName === "a" &&
+      label(element) === newBranchCopy.create &&
+      destination(element) !== undefined,
+  ).map((create) => destination(create) ?? "");
+}
+
+// Catches a Create that leads to the start drawing, which draws the first
+// message without the chips of the files that the dialog attached.
+test("the dialog's Create leads to the start only while no file is attached", () => {
+  for (const viewport of viewports)
+    for (const [name, drawn] of states) {
+      const path = dialog + name;
+      assert.deepEqual(
+        createDestinations(drawnPage(path, viewport)),
+        drawn.length === 0 ? [agent + "/loading"] : [],
+        viewport + " " + path,
+      );
+    }
+});
+
 test("the drop zone covers the composer only while files are dragged over it", () => {
   const drops = [tab + "/drop", dialog + "/drop"];
   for (const viewport of viewports)

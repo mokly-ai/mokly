@@ -23,8 +23,21 @@ import { agentPath } from "./agent-tabs";
  */
 export type CreateState = "ready" | "waiting" | "creating" | "retry";
 
-/** The drawing that Create leads to, where the branch starts. */
+/**
+ * The drawing that Create leads to, where the branch starts. It draws the
+ * first message without chips, so a Create with files attached leads
+ * nowhere, as the Agent tab's Send does.
+ */
 const startPath = agentPath + "/loading";
+
+/** A waiting Create is disabled, and a leading Create links the start. */
+function createTarget(
+  state: CreateState,
+  leads: boolean,
+): { disabled: true } | { to: string } | Record<string, never> {
+  if (state === "waiting") return { disabled: true };
+  return leads ? { to: startPath } : {};
+}
 
 /**
  * Create, the filled send control at the foot's end, with its Enter glyph.
@@ -32,7 +45,14 @@ const startPath = agentPath + "/loading";
  * the busy spinner, refuses a second press, and a screen reader hears the
  * operation, by the Write in progress rule, as Open pull request does.
  */
-function CreateControl({ state }: { state: CreateState }) {
+function CreateControl({
+  state,
+  leads,
+}: {
+  state: CreateState;
+  /** Whether Create leads to the drawing where the branch starts. */
+  leads: boolean;
+}) {
   if (state === "creating")
     return (
       <Action
@@ -50,7 +70,7 @@ function CreateControl({ state }: { state: CreateState }) {
       label={label}
       tone="primary"
       size="sm"
-      {...(state === "waiting" ? { disabled: true } : { to: startPath })}
+      {...createTarget(state, leads)}
       content={
         <span className="fo-new-branch-create">
           <ToneLabel label={label} tone="primary" size="sm" />
@@ -66,7 +86,8 @@ function CreateControl({ state }: { state: CreateState }) {
  * leads to `clip`'s drawing where it has one, the model menu and Create.
  * While Create's write runs, the field keeps the message, disabled. With
  * `attachments`, their chips stand over the field, and Create waits disabled
- * while the field is blank or a chip holds the send, as Send does.
+ * while the field is blank or a chip holds the send, as Send does. With
+ * chips, a ready Create leads nowhere.
  */
 export function FirstMessage({
   create = "ready",
@@ -80,9 +101,9 @@ export function FirstMessage({
   value?: string;
   attachments?: ComposerAttachments;
 }) {
+  const chips = attachments?.chips ?? [];
   const held =
-    attachments !== undefined &&
-    (value.trim() === "" || holdsSend(attachments.chips ?? []));
+    attachments !== undefined && (value.trim() === "" || holdsSend(chips));
   return (
     <ComposerFrame
       prefix="new-branch"
@@ -99,7 +120,12 @@ export function FirstMessage({
       }
       {...(clip === undefined ? {} : { clip })}
       {...(attachments === undefined ? {} : { attachments })}
-      end={<CreateControl state={held ? "waiting" : create} />}
+      end={
+        <CreateControl
+          state={held ? "waiting" : create}
+          leads={chips.length === 0}
+        />
+      }
     />
   );
 }
