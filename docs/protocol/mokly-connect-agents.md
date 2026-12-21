@@ -51,26 +51,14 @@ it starts no runner. The link and serve keep working.
 
 ## Attachments
 
-The context folder of the runner is on. The runner adds `/.context/` to the
-local Git exclude file of the checkout and makes `.context/attachments/` in
-the work tree. It writes there each file that the host attaches to a message,
-and the agent gets the path of each file. The command sets no other
-attachments folder. The files stay in the checkout when the command ends.
-Decision: the attachments go into `.context/attachments/` of the checkout,
-because the agent and the member then find each file beside the code. The
-folder `attachments` of the private folder of the run, outside the checkout,
-was rejected for that reason.
+Connect disables the runner's context folder. The runner writes each file
+that the host attaches to a message into the private `attachments` folder of
+the Connect run, outside the checkout. The folder has mode `0700`. The agent
+gets the absolute path of each file. Connect removes the attachments folder
+with the run folder when it exits.
 
-When `.context/attachments/.gitignore` does not exist, the command writes it
-with the one line `*`. It keeps an existing file. Decision: the command adds
-this file to the exclude rule, because a committed `!.context/` rule of the
-repository then still keeps each attachment out of `git status`, so no commit
-and no pull request takes an attachment.
-
-When `.context` is a file or a link, the runner leaves it alone. The command
-then prints one warning and goes on. Decision: warn and go on, because the
-link, serve and the messages without attachments still work. A stop of the
-command was rejected for that reason.
+Storing attachments in the checkout would let Git ignore rules expose them
+to commits. The private run folder keeps them out of the work tree.
 
 [Agent sessions: attachments](./cloud/agent-sessions-attachments.md#delivery-to-the-agent)
 gives what Mokly Cloud sends.

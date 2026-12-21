@@ -67,8 +67,6 @@ pub enum ConnectWarning<'a> {
     GhHelperPrepareFailed(&'a GhWrapperError),
     /// The private files of the agent runner could not be prepared.
     RunnerFilesPrepareFailed(&'a io::Error),
-    /// Git protection for the attachments folder could not be prepared.
-    AttachmentIgnorePrepareFailed(&'a io::Error),
     /// The output filter of the agent runner could not be prepared. The
     /// reason is the error of the runner.
     RunnerFilterPrepareFailed(&'a Error),
@@ -142,10 +140,6 @@ impl ConnectWarning<'_> {
             ),
             Self::RunnerFilesPrepareFailed(error) => because(
                 fixed!("Connect could not prepare the agent runner files: "),
-                input(error),
-            ),
-            Self::AttachmentIgnorePrepareFailed(error) => because(
-                fixed!("Connect could not prepare .context/attachments/.gitignore: "),
                 input(error),
             ),
             Self::RunnerFilterPrepareFailed(error) => because(

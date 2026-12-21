@@ -490,14 +490,10 @@ agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
 `runner-transport` at one pinned Git commit. The command runs the runner over
 the runner channel of the link.
 
-The runner stores message attachments in `.context/attachments/` in the
-checkout and adds `/.context/` to the local Git exclude file. Before the
-runner starts, Connect creates `.context/attachments/.gitignore` with `*`
-if the file is absent. This rule also protects the files when the repository
-includes `!.context/` in its `.gitignore`. Connect prints one warning if
-`.context` is a file or a link, or if Connect cannot prepare the ignore file.
-Connect continues the session and leaves the attachments in the checkout
-when it exits.
+The runner stores message attachments in the private Connect run folder,
+outside the checkout. The agent gets the absolute path of each file. Connect
+removes the attachments with the run folder when it exits. See
+[Mokly Connect Agents](../../docs/protocol/mokly-connect-agents.md#attachments).
 
 When the runner stops early, the command prints a warning and kills each agent
 process of the stopped runner start that still runs. After each of these
@@ -1010,8 +1006,8 @@ changed.
   of `connect`, installs the warning layer, checks the settings, creates the
   HTTP client, prepares the run, and runs `CommandLifecycle` with
   `SystemSignals`. Its `prepare` reads the configuration, the checkout, and the
-  machine ID. It prepares the runner inputs, the attachment ignore file, and
-  the `gh` wrapper before the exchange. [`src/entry.rs`](./src/entry.rs) runs
+  machine ID. It prepares the runner inputs and the `gh` wrapper before the
+  exchange. [`src/entry.rs`](./src/entry.rs) runs
   a runner helper through `runner_cli`, or the `gh` helper through
   `gh_helper::run`, when `Helper::parse` matches the arguments before any
   other parsing.
@@ -1134,18 +1130,15 @@ changed.
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`. `RunnerInputs` prepares the state and MCP
-  paths in the private run folder. `PathClaude::find` finds `claude` with
-  `mokly_platform::programs::find`.
-  The `settings` function builds the runner `Settings` from `Prepared`.
-  It sets `files.context_folder` to `true` and leaves `files.attachments_dir`
-  unset.
+  paths in the private run folder. It creates `attachments` there with mode
+  `0700`. `PathClaude::find` finds `claude` with `mokly_platform::programs::find`.
+  The `settings` function builds the runner `Settings` from `Prepared`. It sets
+  `files.attachments_dir` to the absolute path of the `attachments` folder and
+  `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
   `RunnerInputs::delete` removes the run folder and its contents. It returns
   an error if removal fails.
-  [`attachment_ignore.rs`](./src/connect/runner/attachment_ignore.rs) installs
-  the ignore rule before the runner starts. It opens each directory without
-  following links and installs the complete rule without replacing an entry.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`
   and `SystemGhWrapper`, which finds the real `gh` with
   `mokly_platform::programs::find` and writes the wrapper script and the

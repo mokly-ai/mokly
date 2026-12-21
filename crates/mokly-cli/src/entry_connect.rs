@@ -26,7 +26,6 @@ use {
     mokly_cli::connect::own_warnings::ConnectWarning,
     mokly_cli::connect::platform::platform,
     mokly_cli::connect::run::{Prepared, Services},
-    mokly_cli::connect::runner::attachment_ignore::{AttachmentIgnore, SystemAttachmentIgnore},
     mokly_cli::connect::runner::gh_wrapper::{GhWrapper, SystemGhWrapper},
     mokly_cli::connect::runner::mcp::SystemMcpFile,
     mokly_cli::connect::runner::settings::{ClaudeLookup, PathClaude, RunnerInputs},
@@ -213,13 +212,8 @@ fn prepare(
     let path = env::var_os("PATH");
     let lookup: &dyn ClaudeLookup = &PathClaude;
     let claude = path.as_deref().and_then(|path| lookup.find(path));
-    let runner = match RunnerInputs::new(claude) {
+    let runner = match RunnerInputs::new(claude, &checkout.root) {
         Ok(mut inputs) => {
-            let ignore: &dyn AttachmentIgnore = &SystemAttachmentIgnore;
-            if let Err(error) = ignore.prepare(&checkout.root) {
-                let warning = ConnectWarning::AttachmentIgnorePrepareFailed(&error);
-                output.stderr(&warning.line(style, redactor));
-            }
             let wrapper: &dyn GhWrapper = &SystemGhWrapper;
             if let Some(path) = &path
                 && let Err(error) = inputs.wrap_gh(wrapper, &bundled.executable, path)

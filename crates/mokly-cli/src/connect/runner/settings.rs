@@ -1,9 +1,9 @@
 //! Prepare the run's private paths and configure the runner from the checkout.
 
 use std::ffi::OsStr;
-use std::fs::Permissions;
+use std::fs::{self, DirBuilder, Permissions};
 use std::io;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use mokly_platform::programs;
@@ -43,6 +43,7 @@ pub struct RunnerInputs {
     pub state_file: PathBuf,
     /// File with the Mokly MCP registration for this run.
     pub mcp_file: PathBuf,
+    attachments_dir: PathBuf,
     /// File with the environment additions of each agent process, when the
     /// `gh` wrapper of the run is ready.
     env_file: Option<PathBuf>,
@@ -50,19 +51,49 @@ pub struct RunnerInputs {
 }
 
 impl RunnerInputs {
-    /// Prepare the private runner paths for one Connect invocation.
-    pub fn new(claude: Option<PathBuf>) -> io::Result<Self> {
-        let run_folder = Builder::new()
-            .prefix("mokly-connect-")
-            .permissions(Permissions::from_mode(0o700))
-            .tempdir()?;
+    /// Prepare the private runner paths outside the physical checkout root.
+    pub fn new(claude: Option<PathBuf>, checkout_root: &Path) -> io::Result<Self> {
+        let run_folder = Self::create_run_folder(checkout_root)?;
+        let attachments_dir = run_folder.path().join("attachments");
+        DirBuilder::new().mode(0o700).create(&attachments_dir)?;
+        fs::set_permissions(&attachments_dir, Permissions::from_mode(0o700))?;
         Ok(Self {
             claude,
             state_file: run_folder.path().join("runner-state.json"),
             mcp_file: run_folder.path().join("mcp.json"),
+            attachments_dir,
             env_file: None,
             run_folder,
         })
+    }
+
+    fn create_run_folder(checkout_root: &Path) -> io::Result<TempDir> {
+        let mut builder = Builder::new();
+        builder
+            .prefix("mokly-connect-")
+            .permissions(Permissions::from_mode(0o700));
+        let preferred = tempfile::env::temp_dir();
+        let preferred = if preferred.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            preferred.as_path()
+        }
+        .canonicalize()?;
+        if !preferred.starts_with(checkout_root) {
+            return builder.tempdir_in(preferred);
+        }
+
+        for fallback in ["/tmp", "/var/tmp"] {
+            if let Ok(root) = fs::canonicalize(fallback)
+                && !root.starts_with(checkout_root)
+                && let Ok(folder) = builder.tempdir_in(root)
+            {
+                return Ok(folder);
+            }
+        }
+        Err(io::Error::other(
+            "could not create a temporary folder outside the checkout",
+        ))
     }
 
     /// Write the `gh` wrapper of the agent processes into the run folder, for
@@ -116,8 +147,8 @@ pub(super) fn settings(
             ..AgentSettings::default()
         },
         files: FileSettings {
-            context_folder: true,
-            attachments_dir: None,
+            context_folder: false,
+            attachments_dir: Some(inputs.attachments_dir.clone()),
         },
         boat: Default::default(),
         stats: Default::default(),

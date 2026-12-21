@@ -175,9 +175,9 @@ client sends:
 - Mokly writes each attachment of a message into the sandbox before the turn
   that the message starts, and before the message steers a running turn. The
   agent then gets the text of the message and the path of each file.
-- The files go into `.context/attachments/` of the checkout, which Git
-  ignores, as
-  [Mokly connect agents](../mokly-connect-agents.md#attachments) says.
+- The runner writes each file into a private folder of the Connect run,
+  outside the checkout. Connect removes that folder when it exits. See
+  [Mokly Connect Agents](../mokly-connect-agents.md#attachments).
 - Mokly keeps its stored copy of each file after the sandbox holds it.
   Decision: Mokly keeps the copy, because a lost sandbox then still gets its
   files again from the store. A deletion of the stored copy once the sandbox
