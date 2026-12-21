@@ -1,6 +1,6 @@
 # Viewer Builds
 
-Status: The app still shows the publishing card, **No publications yet** with Publish this branch, in place of a view sandbox, and its switcher rows still name a state. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the order below.
+Status: The app still gives a view sandbox only to a reader with member access, opens no commit address, and its Open catalogue opens the publication route. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
 
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card, the stage of a reference with no ready publication, builds in
@@ -12,9 +12,7 @@ requests, history, switcher, setting and mockup verification.
 
 The application treats a reader as having member access when the project
 reports `canStartAgents`, `canRequestBuilds` or `canAdmin`, or when the
-session's `workspaceIds` names the project's workspace. A reviewer with only
-a direct project grant gets the build cards of a reader without member
-access.
+session's `workspaceIds` names the project's workspace.
 
 ## Build Card
 
@@ -131,8 +129,8 @@ fragment's [named Cancel exception](./folio-chrome.md#compositions).
 `product/viewer/standalone/build/refused/cancel` draws a Cancel refused while
 Mokly is busy.
 
-Open catalogue opens the publication route, with `view=changes` when the build
-had a comparison base. A terminal transition never navigates on its own at the
+Open catalogue opens the build's reference at the build's head SHA, with
+`view=changes` when the build had a comparison base. A terminal transition never navigates on its own at the
 build address; a reference alias still resolves to the new publication as
 [Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
 
@@ -182,7 +180,7 @@ address, where its card starts with a first read of its own.
 
 ## References Without A Ready Publication
 
-When the standalone entry, a branch alias or a pull request alias has no ready
+When the standalone entry or an alias, at one commit or not, has no ready
 publication, the stage chooses from the reference's own `listBranches` or
 `listPullRequests` row. The standalone reference is the default branch, the
 first branch row. The entry uses the row from the lists the route already
@@ -206,15 +204,17 @@ Apply this order:
    read failure other than `not-found` shows the workspace's Try again.
    `product/viewer/pull-request/plan` and its `reader` variant draw the card
    for a pull request.
-4. A reader with member access, on a reference that is not an agent branch,
-   in a deployment whose capabilities report `branchSandboxes: true`: the
+4. A project reader, on a reference that is not an agent branch, in a
+   deployment whose capabilities report `branchSandboxes: true`: the
    reference's [view sandbox](./view-sandboxes.md), also while a build of the
-   reference is queued, runs or failed, and after a failed publication. A
+   reference is queued, runs or failed, and after a failed publication. At
+   an address of the reference at one commit, the view sandbox pins that
+   commit. A
    project whose `repositoryConnected` is false shows the view sandbox's
    repository card, as
    [Viewer chrome: live stage](./viewer-chrome-live-stage.md#view-sandboxes)
-   says. Decision: live screens, not a card that asks for a build (Cal,
-   2026-12-21).
+   says. Decision: live screens for every project reader, not a card that
+   asks for a build (Cal, 2026-12-21).
 5. The reference's `newestBuild` is `queued` or `running`: its build card, at
    the alias address. An agent branch's card follows its
    [live stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill). Once
@@ -226,11 +226,11 @@ Apply this order:
 8. Otherwise, and where no reference exists: **Nothing to show yet**, with no
    line and no action, because the pill opens the switcher.
    `product/viewer/standalone/empty` and `product/viewer/pull-request/empty`
-   draw it for Sam, a reviewer.
+   draw it in a deployment without branch sandboxes.
 
-A reader without member access sees a build card while a build runs or after
-it failed, and otherwise **Nothing to show yet**. Rules 1 and 2 use the copy
-of the [closed and fork cards](#reference-cards).
+An address at one commit skips rules 5 to 7, because a build card and a
+failed publication name no commit. Rules 1 and 2 use the copy of the
+[closed and fork cards](#reference-cards).
 
 ## Reference Cards
 

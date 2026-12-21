@@ -74,10 +74,14 @@ before its live screens were ready, with Try again).
 `product/viewer/pull-request/live` is Cal's open pull request from the
 project's repository with nothing published, whose first build runs: its live
 screens on Changes. Its `starting` variant is the same start's setup steps.
-Sam, a reviewer, reads a reference with nothing ready as Nothing to show yet,
-which `product/viewer/standalone/empty` and `product/viewer/pull-request/empty`
-draw. Until the application draws a view sandbox, the owners of these drawings
-in `src/_tests_/owners/build.ts` are pending.
+Two screens stand beside `product/viewer/standalone/live`.
+`product/viewer/standalone/live/reader` is Sam, a reviewer without member
+access, on the same live screens, because every project reader gets them.
+`product/viewer/standalone/live/commit` is the branch at the commit of a
+failed publication, as History opens it: its view sandbox pins that commit.
+In a deployment without branch sandboxes, a reference with nothing ready reads
+Nothing to show yet, which `product/viewer/standalone/empty` and
+`product/viewer/pull-request/empty` draw.
 
 ## Reference Cards
 
@@ -101,7 +105,10 @@ target Cancel hands focus to. The build fixtures take each cause's sentence
 from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 
 `product/viewer/history` lists a publishing build and a
-failed build among the branch's publications, each opening its own details.
+failed build among the branch's publications. Each build opens its own
+details, and each publication opens the branch at its commit: a ready one
+`product/viewer/standalone`, and the failed one
+`product/viewer/standalone/live/commit`. No row opens a publication address.
 `product/viewer/switcher` rows name no state: each row opens its reference's
 alias. The branch Cal reads opens its ready publication while a newer build
 runs. The pull request, Alex's `alex/bun-migration` and the other branches

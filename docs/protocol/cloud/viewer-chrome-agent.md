@@ -1,7 +1,5 @@
 # Viewer Chrome: Agents Panel
 
-Status: The app's agent branch rows still say Live, Starting or Paused with a status dot. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) removes the state.
-
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live

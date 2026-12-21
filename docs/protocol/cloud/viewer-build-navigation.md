@@ -1,6 +1,6 @@
 # Viewer Build Navigation
 
-Status: The app's build pill and switcher rows still name a state, and its switcher rows still open a failed attempt. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the rules below.
+Status: The app's History rows still open a publication, and its build route's Share still offers the publication link. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
 
 This is the navigation sub-contract of [Viewer builds](./viewer-builds.md).
 Viewer builds owns build cards, output, closed and fork card copy, and the
@@ -17,9 +17,9 @@ publication slot names the build's reference — its branch, or its pull request
 with number and title — and the short SHA of the build's head, with no state.
 History lists a build's state, as the [history rule](#history-and-switcher)
 says. History and the switcher open on that reference.
-Share offers the build's publication once it is published; before that the Share
-trigger is disabled and `panel=share` is corrected away, as for any address with
-nothing published. `panel` and `settings` behave as on every viewer route;
+Share offers the build's reference at the build's head SHA once the build is
+published; before that the Share trigger is disabled and `panel=share` is
+corrected away. `panel` and `settings` behave as on every viewer route;
 viewer selection keys do not apply, and the route corrects away any it carries.
 While the first build read runs, the slot names This build and the stage says
 Loading build. A `not-found` answer — an unknown build, one on another project
@@ -35,17 +35,19 @@ build with Build couldn’t load. UUID permalinks keep the tail, so
 A build card's Try again requests a build for its reference and follows the
 new build's route, where the stage shows its card. The refusals use the [Build
 Card rule](./viewer-builds.md#build-card). No stage card asks for a first
-build: a reference with nothing ready shows a member its
+build: a reference with nothing ready shows a project reader its
 [view sandbox](./view-sandboxes.md). The CI setup guide is
 `<site origin>/docs/ci/publish-from-ci/`; every control that offers it beside
 a build reads Publish from CI, and the Set up publishing control of the
-switcher and Share opens the same guide.
+switcher opens the same guide.
 
 ## History And Switcher
 
 The history panel reads one page of `listHistory` for its reference, newest
 first. A publication entry reads Current publication when the stage shows it,
-else Ready, Unable to publish, Publishing now or No longer kept. A build entry
+else Ready, Unable to publish, Publishing now or No longer kept, and opens its
+reference at its head SHA, which shows that publication when it is ready and
+a view sandbox of that commit otherwise. A build entry
 reads Publishing now while it is queued or running, Ready once it is
 published, Unable to publish once it failed or timed out, and Not published
 once it was superseded or cancelled, with its creation time and short SHA,
@@ -70,8 +72,8 @@ a reference with none opens the stage the
 chooses. No row opens a failed attempt: History opens a failure's details.
 In the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
 opens the view sandbox's start, `product/viewer/standalone/live/starting`.
-Decision: rows name no state (Cal, 2026-12-21), because a member sees every
-reference live. An agent branch's row follows
+Decision: rows name no state (Cal, 2026-12-21), because a project reader sees
+every reference live. An agent branch's row follows
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
 instead.
 
@@ -113,8 +115,8 @@ stage order on both plans, reuse of route lists, a delayed read after Cancel, fi
 `running` to `queued` retries and a reviewer's queued build with no Cancel.
 
 A logic matrix, `packages/app/src/_tests_/viewer/stage-plan.test.ts`, covers every
-reference kind, both values of `publishingAllowed`, and member access. It
-proves that a member gets a view sandbox only when the plan allows publishing,
+reference kind, both values of `publishingAllowed`, and view sandboxes on and off. It
+proves that a project reader gets a view sandbox only when the plan allows publishing,
 and that a plan-refused open pull request shows the card a branch shows.
 Switcher logic tests, `switcher-row.test.ts`, cover the row's line and its
 destination under the [row rule](#history-and-switcher).

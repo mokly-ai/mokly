@@ -1,6 +1,6 @@
 # Viewer Chrome: Live Stage
 
-Status: When the tab shows again while a read of the build state runs, the app does not read the build state again before the next 10-second read. A read that never answers stops all later reads. The follow-up item for the build state's reads (`plans/follow-ups/build-state-return-waits-for-a-running-read.md`) decides how the next read starts in both cases. The app's pill still says Live, Starting or Paused with a mark, and the stage shows no view sandbox yet. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds both.
+Status: When the tab shows again while a read of the build state runs, the app does not read the build state again before the next 10-second read. A read that never answers stops all later reads. The follow-up item for the build state's reads (`plans/follow-ups/build-state-return-waits-for-a-running-read.md`) decides how the next read starts in both cases. The app does not start a view sandbox for a reader without member access, nor for a commit. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds both.
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
@@ -86,12 +86,13 @@ reference that shows a [view sandbox](./view-sandboxes.md).
 
 ## View Sandboxes
 
-- A reference with no ready publication shows a member its
-  [view sandbox](./view-sandboxes.md) where the
+- A reference with no ready publication, or the address of one commit of it
+  with none, shows a project reader its [view sandbox](./view-sandboxes.md)
+  where the
   [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication)
   chooses it. When the stage chooses it, the app starts the view sandbox, or
-  resumes it, through the start route. It does not start one for a reader
-  without member access.
+  resumes it, through the start route, with the address's commit or null. A
+  reader with no credential of a public project starts it too.
 - While the sandbox starts, the stage shows the card "Opening live screens"
   over the setup steps of the agent start: "Cloning {repository}",
   "Installing dependencies" and "Starting live screens", with the current step
@@ -115,4 +116,6 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   minute from a visible tab, and reads the view sandbox as
   [Live notices](./view-sandboxes.md#live-notices) says.
 - When a publication of the reference is ready, the stage resolves again and
-  shows it, so a published reference shows no view sandbox.
+  shows it, so a published reference shows no view sandbox. A view sandbox
+  with a pinned commit keeps its address, which resolves to a publication of
+  that commit only when the reader opens it again.

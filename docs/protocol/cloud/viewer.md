@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The app still shows a pull request's waiting card, **No publication yet**, in place of a view sandbox. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the stage.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The app still writes publication addresses and gives a view sandbox only to a reader with member access. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the addresses.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
@@ -14,9 +14,11 @@ There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
-Canonical viewer addresses are `/:workspace/:project/publications/:publicationId`.
-Branch and pull-request routes, share links and project rows use the current
-slugs returned by the API. UUID permalinks and retired slugs replace the
+Viewer addresses name a branch, a pull request, or one of them at one commit,
+as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
+defines; the app never links to a publication. Branch and pull-request
+routes, share links and project rows use the current slugs returned by the
+API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.
 Comments and approvals are deferred; their drafts remain in
 [Comments](./screen-comments.md) and [Approvals](./approvals.md).
@@ -94,9 +96,8 @@ persisted failure classification, in the reviewer's terms. The developer's half
 — paths, versions, validation names — stays in the check run and the CLI, per
 [Product copy](./product-copy.md).
 
-A pull request with no ready publication shows a member its
-[view sandbox](./view-sandboxes.md), and a reader without member access
-**Nothing to show yet**, as the
+A pull request with no ready publication shows a project reader its
+[view sandbox](./view-sandboxes.md), as the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
 says. When publishing is refused, that same order selects the Team card,
 including for an open pull request from the project's repository, under its

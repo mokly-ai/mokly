@@ -227,11 +227,10 @@ in the same tab from the page itself, and an address whose scheme runs in the
 page, such as `javascript:`, is never followed. The package Button renders no
 anchor and takes no wrapper, so such an action stays one control. An action
 that opens a known address in this tab names it through `href`, never in a
-press handler of its own: **Set up publishing** on the switcher and the share
-panel. It opens the site's CI setup guide, which **Publish from CI**,
-the link under the panel of the project created page, also opens in this tab.
-The viewer's panel host gives the panels that
-address only for a reader who administers the project. An address that the flow
+press handler of its own: **Set up publishing** on the switcher. It opens
+the site's CI setup guide, which **Publish from CI**, the link under the panel
+of the project created page, also opens in this tab. The viewer's panel host
+gives the switcher that address only for a reader who administers the project. An address that the flow
 builds from what the API returns after a press, such as GitHub's authorization
 page, a Stripe page or the `mokly://` address that **Allow** opens on the
 desktop approval page, is assigned by the flow that requested it. In the desktop

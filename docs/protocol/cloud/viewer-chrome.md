@@ -1,6 +1,6 @@
 # Viewer Chrome
 
-Status: The app's pill and switcher rows still name a publication state with a mark or a dot, and the stage still shows the publishing card in place of a view sandbox. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the rules below.
+Status: The app's Share still copies the publication link, and the app gives a view sandbox only to a reader with member access. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
 
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
@@ -96,7 +96,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | Branches with the default first, then pull requests, each with its short SHA, a pull request's author and no state              |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `history`     | History                                                            | This branch's publications and, for members, its builds, each an immutable link, in History's order                             |
-| `share`       | Share                                                              | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
+| `share`       | Share                                                              | The link of the reference or the commit on the stage, its screen/view projection and Copy link                                  |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
@@ -115,26 +115,24 @@ trigger controls stay mounted. The published package's main and skip-link
 limit is recorded in [Web product shell](./web-product-shell.md#viewer).
 
 Every panel is total over the states the route can be in: a panel that needs a
-publication the address does not have says so in its own body — share offers
-Set up publishing, history offers the switcher — rather than opening over an
-empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails, except
+publication the address does not have says so in its own body — history
+offers the switcher — rather than opening over an empty one. Share always has
+a link, because every viewer address names a reference, one commit of it, or
+the project. A panel whose read fails, except
 in the Share case below, replaces the body of that read with the failed
 operation and one Try again, which is what a settings pane already does; the
 panel and the chrome stay where they are. A panel that makes more than one read
-answers for each separately and keeps the sections that succeeded: share reads
-the link and, for a publication with a comparison, its screens, so a failed link
-leaves the screen choice standing and a failed screen list leaves the link.
+answers for each separately and keeps the sections that succeeded.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
 list. That wait ends when the list has loaded, failed or
 [stopped at its cap](./viewer.md#address-and-history). While Share waits, it
-requests no link, shows **Preparing the publication link** and offers no link
-to copy. When the screen list fails, Share offers the publication-level link.
-Decision: Share waits rather than showing the publication-level link first,
-because a reader who copies at once would share the publication instead of the
-screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+shows **Preparing the link** and offers no link to copy. When the screen list
+fails, Share offers the link of the whole catalogue. Decision: Share waits
+rather than showing the catalogue's link first, because a reader who copies at
+once would share the catalogue instead of the screen. The app composes the
+link, as [Sharing](./viewer-address-state.md#sharing) says. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
 answers `operation-unavailable`, Share hides its Screen group, as for a
 publication without a comparison, and offers no Try again for it. Every other
 failure of the list keeps its failed state and Try again. Decision: Share hides
@@ -144,9 +142,8 @@ has none.
 
 ### Workspace Role
 
-A reference with no ready publication shows a member its
-[view sandbox](./view-sandboxes.md), and a reader without member access
-**Nothing to show yet**. A private project uses the project response's
+A reference with no ready publication shows a project reader its
+[view sandbox](./view-sandboxes.md). A private project uses the project response's
 `publishingAllowed` capability, which is always true for a public project and
 applies the plan only to a private project.
 

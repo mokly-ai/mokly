@@ -1,38 +1,59 @@
 # Viewer Address State
 
-Status: The app's alias still shows the publishing card in place of a view sandbox. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the view sandbox.
+Status: The app still replaces a resolved alias with the publication address, opens no commit address, and its Share copies the publication link. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the addresses below.
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
-immutable publication addresses, reference alias resolution, URL round trips,
-panels and browser history. See
+reference addresses, the address of a reference at one commit, alias
+resolution, URL round trips, panels and browser history. See
 [Viewer](./viewer.md) for package loading, slots and isolation.
 
 ## Entry And Resolution
 
-Canonical path: `/:workspaceSlug/:projectSlug/publications/:publicationId`.
+Every address and link of the app names a branch, a pull request, or one of
+them at one commit, never a publication (Cal, 2026-12-21).
 
-| Entry          | Resolution                                                        | Retained publication context                                                           |
-| -------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Publication ID | Exact `getPublication` in the authorized project                  | Its own branch and nullable originating PR                                             |
-| Branch alias   | That branch's `latestPublicationId`                               | Selected ready publication; newest failed attempts stay in reference summaries/history |
-| PR alias       | That PR's `latestPublicationId`, matched by admitted PR number    | Selected publication's `pullRequest`                                                   |
-| Standalone     | Default branch's ready target, otherwise newest ready publication | Same immutable publication response                                                    |
+| Entry               | Resolution                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Branch alias        | That branch's `latestPublicationId`                                               |
+| PR alias            | That PR's `latestPublicationId`, matched by admitted PR number                    |
+| Standalone          | Default branch's ready target, otherwise newest ready publication                 |
+| Reference at commit | The newest ready publication of the reference at that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
 contain slashes) and
-`/:workspaceSlug/:projectSlug/pull-requests/:number`. Resolution replaces
-an alias with the publication address using both current slugs. It carries the
-complete viewer selection, an open cloud `panel` and any settings pane. It
-drops only `branch` and the router-reserved `screen`. The replacement address
-names the publication. For example, `?branch=main&panel=history` becomes
-`?panel=history` and opens History. Without a ready target the alias remains and
+`/:workspaceSlug/:projectSlug/pull-requests/:number`. An alias at one commit
+adds `commit=<SHA>`, a full lowercase SHA of 40 or 64 hexadecimal characters,
+such as `?branch=main&commit=<SHA>`. Any other `commit` value is corrected
+away, and the alias remains. Resolution replaces an alias that has a ready
+target with the address of the target's reference at the target's head SHA,
+using both current slugs: the pull request when the target has `pullRequest`,
+and its branch otherwise. It carries the complete viewer selection, an open
+cloud `panel` and any settings pane, and drops the router-reserved `screen`.
+For example, `?branch=main&panel=history` becomes
+`?branch=main&commit=<SHA>&panel=history` and opens History.
+
+An address at one commit reads the reference's publications with
+`listPublications` and its `branch` or `pullRequest` and `commit` filters,
+and shows the newest ready one whose head is that commit. The address stays.
+Without one, it follows the
+[reference order](./viewer-builds.md#references-without-a-ready-publication)
+with the commit, and a project reader gets the
+[view sandbox](./view-sandboxes.md) of the commit. Decision: a commit with no
+ready publication gets a view sandbox of that commit, rather than the
+reference's current stage (Cal, 2026-12-21).
+
+`/:workspaceSlug/:projectSlug/publications/:publicationId` remains only for
+links made outside the app, such as the address that `mokly publish` prints
+and the GitHub check. It reads the publication with `getPublication` and
+replaces the address with its reference at its head SHA, as resolution does.
+The app writes no such address. Without a ready target an alias remains and
 shows the reference's view sandbox, build, failed newest publication or
 Nothing to show yet, as
 [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
 orders them. An alias that shows its view sandbox or its running build
 resolves again once a build has published, which replaces it with the new
-publication like any alias that gains a ready target. An agent branch alias
+publication's commit address like any alias that gains a ready target. An agent branch alias
 stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
 when the session list names an agent branch for the reader. The list requires
 [member access](./agent-sessions.md#roles). Otherwise the ordinary branch alias
@@ -52,8 +73,8 @@ makes only the reads of the ordinary rules. Reason: ordinary branch
 navigation then depends on no agent read in a deployment that runs no branch
 sandboxes.
 
-Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`; that
-address names no publication and carries no viewer selection keys: the route
+Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`, which the
+build card needs; that address names no publication and carries no viewer selection keys: the route
 corrects any it carries away, while `panel` and `settings` behave as on every
 viewer route. Reference rows' `newestBuild` supplies the build state without a
 read per row.
@@ -179,7 +200,8 @@ not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged.
 
 On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. The visible tab polls its current
+selection mounted and offer **View latest**, which opens the reference at the
+newer publication's commit. The visible tab polls its current
 reference every sixty seconds; a hidden tab does not. Never move a reader to a
 new head silently.
 
@@ -191,20 +213,24 @@ Sharing changes no visibility and grants no access. Private sharing says
 “Project members can open this link.” Public sharing says “Anyone with the link
 can view.”
 
-The API mints a link with the workspace and project slugs current at that
-moment. Renaming either subject retains its old claim, so an already-copied
-link still resolves and the app replaces it with both current slugs without
-changing publication or selection state.
+Share copies the address of what the stage shows, which the app composes with
+the workspace and project slugs current at that moment: the reference at the
+shown publication's commit, the reference at a view sandbox's pinned commit,
+or the reference alone for a view sandbox that follows the head. Renaming
+either subject retains its old claim, so an already-copied link still resolves
+and the app replaces it with both current slugs without changing the
+reference, the commit or the selection. Share does not call `getShareLink`,
+whose link names a publication.
 
-`getShareLink` accepts only `catalogueScreen`,
-`viewport=desktop|mobile` and `scheme`. Search, tags, view, snapshot, panels and
-settings are working-state only and are not sent to that operation. For a
-comparison-backed publication, Share may offer an API-validated screen and its
-single viewport/scheme view. Share requests `viewport=desktop` or
-`viewport=mobile` for a single viewport and no viewport for Both, which the
-operation does not support. The host copies the canonical app URL that the API
-returns unchanged. The recipient therefore opens the sender's viewport: a link
-without a viewport opens on Both, the default.
+The link carries only `catalogueScreen`, `viewport=desktop|mobile` and
+`scheme`. Search, tags, view, snapshot, panels and settings are working-state
+only and are not carried. For a comparison-backed publication, Share may offer
+a screen that `listScreens` lists and its single viewport/scheme view. A view
+sandbox has no screen list, so its link carries the selected screen and view
+as the address names them. The link names `viewport=desktop` or
+`viewport=mobile` for a single viewport and no viewport for Both. The
+recipient therefore opens the sender's viewport: a link without a viewport
+opens on Both, the default.
 
 Under the dark scheme, the package shows the light view of a screen that
 has no dark view. This doc calls that the light fallback. When the selected
@@ -217,8 +243,7 @@ differ only by transient panel state, working-state fields that Share does not
 carry and, for a light fallback, `scheme=light` in place of the sender's dark
 scheme.
 
-For a current-only publication, `listScreens` and screen-specific
-`getShareLink` return `operation-unavailable`. Share must therefore omit the
-package-selected screen and copy the real publication-level link; it must not
-call the unsupported operation, fail the whole panel, claim that the
-publication has no screens, or erase the package selection.
+For a current-only publication, `listScreens` returns
+`operation-unavailable`. Share must therefore omit the package-selected screen
+and copy the link of the whole catalogue; it must not fail the whole panel,
+claim that the publication has no screens, or erase the package selection.

@@ -15,12 +15,12 @@ with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 
 | Path                          | Canonical content and action                                                     | Empty / missing data                           | Error recovery                                 |
 | ----------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `product/viewer/standalone`   | A branch's ready publication on the stage                                        | A non-member: Nothing to show yet              | Publication unavailable; choose another branch |
-| `product/viewer/pull-request` | A pull request entry with Changes preselected                                    | A non-member: Nothing to show yet              | Publication unavailable; choose another branch |
+| `product/viewer/standalone`   | A branch's ready publication on the stage                                        | No branch sandboxes: Nothing to show yet       | Publication unavailable; choose another branch |
+| `product/viewer/pull-request` | A pull request entry with Changes preselected                                    | No branch sandboxes: Nothing to show yet       | Publication unavailable; choose another branch |
 | `product/viewer/projects`     | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create          | Projects couldn't load; retry                  |
 | `product/viewer/switcher`     | Branches then pull requests, each with the short SHA the stage shows             | No ref matches the search; clear it            | Branches couldn't load; retry                  |
 | `product/viewer/history`      | This branch's publications and builds, newest first, with each one's state       | No earlier publications; Choose another branch | History couldn't load; retry                   |
-| `product/viewer/share`        | The canonical link, its access sentence, the screen it points at and Copy link   | Nothing published to share; set it up          | Link couldn't load; retry                      |
+| `product/viewer/share`        | The branch at the shown commit, its access sentence, the screen and Copy link    | A view sandbox: the branch's own link          | Screens couldn't load; retry                   |
 
 `product/viewer/standalone` and `product/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already
@@ -28,9 +28,9 @@ names the project and its publication. The four panel screens render the
 viewer beneath the open panel and give the panel the document's `main` and
 `h1`, exactly as the settings dialog does. The next paragraph defines the
 drawing of the ready state. Empty, loading and error each hold one centered
-cloud card. The empty stage is a reference with nothing ready, read by Sam, a
-reader without member access: Nothing to show yet, with no action, because
-the pill opens the switcher. A member reads the same reference through its
+cloud card. The empty stage is a reference with nothing ready in a deployment without
+branch sandboxes: Nothing to show yet, with no action, because the pill opens
+the switcher. Every project reader reads the same reference through its
 [view sandbox](./view-sandboxes.md), which `product/viewer/standalone/live`
 and `product/viewer/pull-request/live` draw, as
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md#view-sandboxes)
@@ -75,8 +75,8 @@ it: only one of the two has a search to clear.
 `product/viewer/switcher/no-branches` draws it as a variant of `product/viewer/switcher`, with
 the administrator-only Set up publishing.
 
-Set up publishing carries the external glyph on the switcher and the share
-panel, because it leaves the app for the site's CI setup guide.
+Set up publishing carries the external glyph on the switcher, because it
+leaves the app for the site's CI setup guide.
 
 Every account is created by an email address, so a reader who has not set a
 display name is called by theirs. `product/viewer/standalone/account` draws that bar as
