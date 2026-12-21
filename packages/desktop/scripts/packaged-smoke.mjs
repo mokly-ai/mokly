@@ -14,23 +14,18 @@ const desktop = resolve(import.meta.dirname, "..");
 const evidence = resolve(desktop, "../../.context/desktop-app-shell");
 
 /**
- * Capture the native buttons, which a page screenshot cannot include.
+ * Capture the native buttons and the tab strip, which a page screenshot
+ * cannot include.
  * @param {import("@playwright/test").ElectronApplication} electron
- * @param {import("@playwright/test").Page} page
  */
-async function captureMacWindow(electron, page) {
+async function captureMacWindow(electron) {
   const path = resolve(evidence, "packaged-smoke-darwin-window.png");
   let mediaSourceId;
   try {
     await rm(path, { force: true });
-    const window = await electron.browserWindow(page);
-    try {
-      mediaSourceId = await window.evaluate((active) =>
-        active.getMediaSourceId(),
-      );
-    } finally {
-      await window.dispose();
-    }
+    mediaSourceId = await electron.evaluate(({ BaseWindow }) =>
+      BaseWindow.getAllWindows()[0].getMediaSourceId(),
+    );
     const match = /^window:(\d+):0$/.exec(mediaSourceId);
     assert.ok(match, `Invalid window media source ID: ${mediaSourceId}`);
     const capture = spawnSync(
@@ -109,7 +104,16 @@ try {
   assert.equal(packaged.packaged, true);
   assert.ok(packaged.path.endsWith("/app.asar"), packaged.path);
   if (mac) assert.equal(packaged.arch, "arm64");
-  const page = await electron.firstWindow();
+  // The tab strip is a page of the window too, so find the tab's page.
+  let page;
+  await expect
+    .poll(() => {
+      page = electron
+        .windows()
+        .find((candidate) => candidate.url().startsWith("mokly-app:"));
+      return page !== undefined;
+    })
+    .toBe(true);
   const session = page.locator('[data-mkc-screen="app-session"]');
   await expect(
     session.getByRole("button", { name: "Try again", exact: true }),
@@ -126,50 +130,30 @@ try {
     recovery: "Try again",
     network: "unreachable proxy",
     windowControlsOverlay: overlay,
-    ...(mac ? { windowCapture: await captureMacWindow(electron, page) } : {}),
+    ...(mac ? { windowCapture: await captureMacWindow(electron) } : {}),
   };
   if (mac) {
-    const zoom = await electron.evaluate(({ BrowserWindow, Menu }) => {
-      const active = BrowserWindow.getAllWindows()[0];
+    // The buttons sit in the tab strip, which page zoom does not change.
+    proof.pageZoom = await electron.evaluate(({ BaseWindow, Menu }) => {
+      const active = BaseWindow.getAllWindows()[0];
       active.focus();
       const increase = Menu.getApplicationMenu()
         ?.items.flatMap((item) => item.submenu?.items ?? [])
         .find((item) => item.label === "Zoom In");
       if (!increase) throw new Error("The View menu has no Zoom In command");
       increase.click();
-      increase.click();
-      return {
-        zoomLevel: active.webContents.getZoomLevel(),
-        zoomFactor: active.webContents.getZoomFactor(),
-        buttonPosition: active.getWindowButtonPosition(),
-      };
+      return { buttonPosition: active.getWindowButtonPosition() };
     });
-    await page.waitForFunction((initialX) => {
-      const { navigator } = globalThis;
-      const controls = navigator.windowControlsOverlay;
-      return controls?.visible && controls.getTitlebarAreaRect().x < initialX;
-    }, overlay.titlebarAreaRect?.x);
-    proof.pageZoom = {
-      ...zoom,
-      windowControlsOverlay: await windowControlsOverlay(page),
-    };
   }
   await writeFile(
     resolve(evidence, `packaged-smoke-${process.platform}.json`),
     JSON.stringify(proof, null, 2) + "\n",
   );
   console.log(JSON.stringify(proof));
-  assert.equal(overlay.visible, mac);
-  assert.equal(
-    overlay.startInset,
-    mac ? `${overlay.titlebarAreaRect?.x}px` : "0px",
-  );
-  assert.equal((overlay.titlebarAreaRect?.x ?? 0) > 0, mac);
-  if (mac) {
-    assert.equal(proof.pageZoom.zoomLevel, 1);
-    assert.equal(proof.pageZoom.zoomFactor, 1.2);
-    assert.deepEqual(proof.pageZoom.buttonPosition, { x: 16, y: 22 });
-  }
+  // The tab strip holds the Mac buttons, so a page leaves no room for them.
+  assert.equal(overlay.visible, false);
+  assert.equal(overlay.startInset, "0px");
+  if (mac) assert.deepEqual(proof.pageZoom.buttonPosition, { x: 16, y: 13 });
 } finally {
   await electron?.close();
   await new Promise((done) => proxy.close(done));

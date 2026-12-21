@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 
-import type { IpcMain, IpcMainInvokeEvent } from "electron";
+import type { IpcMain, IpcMainInvokeEvent, WebContents } from "electron";
 
 import type { DesktopAuthResult } from "./auth-bridge.js";
 import type { createDesktopAuth } from "./desktop-auth.js";
@@ -37,6 +37,7 @@ export function installAuthBridge(
   auth: ReturnType<typeof createDesktopAuth>,
   handoff: HandoffExchange,
   warn: (error: unknown) => void,
+  signedOut: (sender: WebContents) => void = () => {},
 ) {
   ipc.handle("desktop-auth:device-label", (event) => {
     requireDesktopFrame(event);
@@ -74,6 +75,10 @@ export function installAuthBridge(
   });
   ipc.handle("desktop-auth:sign-out", (event) => {
     requireDesktopFrame(event);
-    return report(auth.signOut, warn);
+    return report(auth.signOut, warn).then((result) => {
+      // The other tabs show the account that just signed out.
+      if (result.ok) signedOut(event.sender);
+      return result;
+    });
   });
 }

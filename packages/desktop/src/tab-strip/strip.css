@@ -1,0 +1,178 @@
+/* The tab strip of the desktop window. Its colours are the chrome colours of
+   the shared UI theme, so the active tab joins the app's top bar below it. */
+:root {
+  --bg: #f1f2ee;
+  --surface: #ffffff;
+  --hover: #e6e8e3;
+  --ink: #0d1410;
+  --muted: #626a64;
+  --border: #e1e4de;
+  --accent: #067a45;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113;
+    --surface: #1b1b1e;
+    --hover: #262629;
+    --ink: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #2c2c31;
+    --accent: #5be3a0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  user-select: none;
+}
+
+/* The free room of the strip moves a window without a title bar. */
+.strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+
+/* The Mac window buttons sit at the start of the strip. */
+.strip.buttons {
+  padding-inline-start: 80px;
+}
+
+.tabs {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  align-items: flex-end;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  gap: 6px;
+  min-width: 56px;
+  height: 32px;
+  margin-bottom: -1px;
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.tab:hover {
+  background: var(--hover);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.tab:focus-visible,
+.new:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner[hidden] {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.close,
+.new {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  -webkit-app-region: no-drag;
+}
+
+.close {
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+  opacity: 0;
+}
+
+.tab:hover .close,
+.tab[aria-selected="true"] .close,
+.close:focus-visible {
+  opacity: 1;
+}
+
+.close:hover,
+.new:hover {
+  background: var(--hover);
+}
+
+.new {
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 18px;
+}

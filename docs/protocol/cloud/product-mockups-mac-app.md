@@ -1,5 +1,11 @@
 # Product Mockups: Mac App
 
+Status: The drawings still put the window buttons in the app's top bar. The
+Mac window now puts them in the tab strip above the page, as
+[Desktop bundle and origin](./desktop-bundle.md#mac-window) requires. The
+Mac tab strip drawings item (`plans/follow-ups/mac-tab-strip-drawings.md`)
+draws the strip.
+
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 

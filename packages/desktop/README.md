@@ -11,8 +11,8 @@ browser app.
 - Keep the renderer isolated and catalogue HTML on its separate origin.
 - Receive OAuth codes and errors through `mokly` in one instance.
 - Keep window bounds and the encrypted refresh token across launches.
-- Keep the native Mac window buttons centred in the app's top bar at each
-  page zoom.
+- Show each cloud page in a tab of one window, and keep the native Mac window
+  buttons in the tab strip.
 - Update release builds from the latest release of the public feed.
 
 ## What This Package Does
@@ -24,8 +24,14 @@ the product screens and viewer. Electron is pinned to
 [`package.json`](./package.json). The builder and the updater use the public
 `mokly-ai/mokly-desktop` GitHub feed. The updater follows its latest release
 and takes no pre-release or draft.
+The window shows a tab strip above the page. Each tab is one page in its own
+isolated renderer. **New Tab**, **Close Tab** and **Close Window** start the
+File menu, and **Next Tab** and **Previous Tab** end the Window menu. The
+window saves its tabs on close and opens them again at the next launch.
+[Tabs](../../docs/protocol/cloud/desktop-bundle.md#tabs) holds the rules.
 **Back** and **Forward** end the View menu, with ⌘[ and ⌘] on macOS and
 Alt+Left and Alt+Right on Linux, because the window has no browser controls.
+They walk the history of the active tab.
 The **Check for updates** item is in the Help menu. Electron's default menu
 has no Help menu, so the shell adds one. Only release builds turn the updater
 on. Development, local builds and pull-request packages keep it off, and their
@@ -93,8 +99,7 @@ Product navigation and redirects to the public app origin load the same path,
 query and fragment from the bundle. Public site paths open in the system
 browser. No third-party page loads in the window: GitHub and Stripe navigation
 opens in the system browser, and the app opens Stripe's pages as popups. Every popup is denied. Public app popups open in the system
-browser, including product paths. Desktop-origin popups load in the existing
-window. Other HTTP(S) popup targets open in the system browser. Other schemes
+browser, including product paths. Desktop-origin popups open a tab. Other HTTP(S) popup targets open in the system browser. Other schemes
 are dropped.
 
 ## Development
@@ -265,18 +270,19 @@ The fallback needs the deployed app's public metadata, but no API or secret.
   A contract test holds the committed copy equal to that list.
 - [Permission policy](./src/permissions.ts)
 - [Window](./src/window.ts), [lifecycle and startup](./src/lifecycle.ts) and [menu](./src/menu.ts):
-  `createWindow` hides the Mac title bar and lets the overlay follow the native
-  button position. Linux keeps its native frame and default zoom roles.
-  `startDesktop` owns startup, Dock activation and second-instance delivery.
-  `installMenu` builds the menu again with Back and Forward in View and the
-  update item in Help, and sets
-  it on both platforms, because Electron ignores items added to a menu after
-  it is set.
-- [Mac window buttons](./src/window-buttons.ts): `windowButtonPosition` owns
-  the initial and zoomed positions for the app's 48px top bar.
-  `installWindowButtons` follows zoom, navigation and full-screen exit.
-  `zoomMenuItem` supplies the three Mac zoom commands with the default labels,
-  accelerators and half-level steps.
+  `createWindow` makes the window, the tab strip and the page views. It hides
+  the Mac title bar and centres the native buttons in the 40px strip. Linux
+  keeps its native frame. `startDesktop` owns startup, Dock activation and
+  second-instance delivery. `installMenu` builds the menu again with the tab
+  commands in File and Window, Back and Forward in View and the update item
+  in Help, and sets it on both platforms, because Electron ignores items
+  added to a menu after it is set.
+- [Tabs](./src/tabs.ts): the ordered tabs of the window, the active tab and
+  the state that the strip draws. [Tab state](./src/tab-state.ts) reads and
+  writes the saved tabs. [Tab controls](./src/tab-controls.ts) take the
+  strip's commands and the tab-number keys. The
+  [strip page](./src/tab-strip/index.html) and its
+  [preload](./src/tab-strip-preload.cts) draw the strip.
 - [Safe main-process diagnostics](./src/diagnostics.ts)
 - [Updater](./src/updates.ts) and the
   [move to Applications offer](./src/install-location.ts)

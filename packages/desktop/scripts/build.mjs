@@ -68,3 +68,10 @@ run(resolve(root, "../../node_modules/.bin/tsc"), [
   "--project",
   "tsconfig.build.json",
 ]);
+// The tab strip page and its stylesheet sit beside its compiled script.
+for (const file of ["index.html", "strip.css"]) {
+  await cp(
+    resolve(root, "src/tab-strip", file),
+    resolve(root, "dist/desktop/src/tab-strip", file),
+  );
+}

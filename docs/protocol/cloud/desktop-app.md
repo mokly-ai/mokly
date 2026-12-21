@@ -128,7 +128,7 @@ public app origin opens in the system browser, whatever its path, so the
 pages that the app opens for [sign-in](#sign-in) and [web setup](#web-setup)
 reach the browser's session. A screen link that the viewer opens as a popup to
 the public app origin therefore opens in the system browser too. A popup whose
-target is on the desktop origin loads in the existing window. Other `http:`
+target is on the desktop origin opens a [tab](./desktop-bundle.md#tabs). Other `http:`
 and `https:` targets open in the system browser. Other schemes, including `file:`, `smb:` and custom
 schemes, are dropped and never reach the opener. Other top-level HTTP(S)
 navigation also opens in the system browser.

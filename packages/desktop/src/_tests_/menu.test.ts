@@ -4,8 +4,7 @@ import test from "node:test";
 import type { Menu, MenuItem, MenuItemConstructorOptions } from "electron";
 
 import { installMenu } from "../menu.js";
-import type { MenuHistory } from "../menu.js";
-import type { ButtonWindow } from "../window-buttons.js";
+import type { MenuHistory, MenuTabs } from "../menu.js";
 
 function item(options: MenuItemConstructorOptions): MenuItem {
   return { ...options } as unknown as MenuItem;
@@ -27,8 +26,8 @@ function install(
   items: MenuItem[],
   platform: NodeJS.Platform,
   available: boolean,
-  focused: ButtonWindow | null = null,
   history: MenuHistory | null = null,
+  tabs: MenuTabs | null = null,
 ): Menu {
   checks = 0;
   let installed: Menu | undefined;
@@ -50,8 +49,8 @@ function install(
           ),
         );
       },
-      focusedWindow: () => focused,
-      focusedHistory: () => history,
+      activeHistory: () => history,
+      tabs: () => tabs,
     },
     {
       available,
@@ -66,74 +65,100 @@ function install(
 }
 
 for (const platform of ["darwin", "linux"] as const) {
-  test(`the ${platform} menu keeps the platform items and uses the required zoom commands`, () => {
+  test(`the ${platform} menu keeps the platform View items and adds Back and Forward`, () => {
     const reload = item({ role: "reload" });
     const separator = item({ type: "separator" });
-    const fullscreen = item({ role: "togglefullscreen" });
-    const zoom = (["resetZoom", "zoomIn", "zoomOut"] as const).map((role) =>
-      item({ role }),
-    );
+    const zoom = item({ role: "zoomIn" });
     const view = item({
       role: "viewMenu",
       label: "View",
-      submenu: menu([reload, separator, ...zoom, fullscreen]),
+      submenu: menu([reload, separator, zoom]),
     });
-    const file = item({ role: "fileMenu" });
-    let level = 0;
-    const positions: unknown[] = [];
-    const installed = install([file, view], platform, true, {
-      on: assert.fail,
-      isFullScreen: () => false,
-      setWindowButtonPosition: (position: unknown) => {
-        positions.push(position);
-      },
-      webContents: {
-        on: assert.fail,
-        getZoomFactor: () => 1.2 ** level,
-        getZoomLevel: () => level,
-        setZoomLevel: (value: number) => {
-          level = value;
-        },
-      },
-    });
-    assert.equal(installed.items[0], file);
-    const children = installed.items[1].submenu!.items;
-    assert.equal(children[0], reload);
-    assert.equal(children[1], separator);
-    assert.equal(children[5], fullscreen);
+    const installed = install([view], platform, true);
+    const children = installed.items.find((entry) => entry.role === "viewMenu")!
+      .submenu!.items;
+    assert.deepEqual(children.slice(0, 3), [reload, separator, zoom]);
     assert.deepEqual(
-      children.slice(6).map(({ type, label }) => ({ type, label })),
+      children.slice(3).map(({ type, label }) => ({ type, label })),
       [
         { type: "separator", label: undefined },
         { type: undefined, label: "Back" },
         { type: undefined, label: "Forward" },
       ],
     );
-    assert.equal(installed.items[1].label, "View");
+  });
+
+  test(`the ${platform} menu gives Close Tab the Close keys and adds the tab commands`, () => {
+    const close = item({ role: "close" });
+    const quit = item({ role: "quit" });
+    const minimize = item({ role: "minimize" });
+    const app = item({ role: "appMenu" });
+    const file = item({
+      role: "fileMenu",
+      label: "File",
+      submenu: menu([close, quit]),
+    });
+    const window = item({
+      role: "windowMenu",
+      submenu: menu([minimize, close]),
+    });
+    const calls: string[] = [];
+    const tabs: MenuTabs = {
+      open: () => calls.push("open"),
+      closeActive: () => calls.push("close"),
+      cycle: (step) => calls.push(`cycle ${step}`),
+      closeWindow: () => calls.push("window"),
+    };
+    const installed = install([app, file, window], platform, true, null, tabs);
     assert.deepEqual(
-      children.slice(2, 5).map(({ role, label }) => ({ role, label })),
-      platform === "darwin"
-        ? [
-            { role: undefined, label: "Actual Size" },
-            { role: undefined, label: "Zoom In" },
-            { role: undefined, label: "Zoom Out" },
-          ]
-        : zoom.map(({ role, label }) => ({ role, label })),
+      installed.items.map(({ role }) => role),
+      ["appMenu", "fileMenu", "viewMenu", "windowMenu", "help"],
     );
-    if (platform === "darwin") children[3].click();
+    const fileItems = installed.items[1].submenu!.items;
+    assert.equal(installed.items[1].label, "File");
     assert.deepEqual(
-      positions,
-      platform === "darwin" ? [{ x: 16, y: 19 }] : [],
+      fileItems.map(
+        ({ label, accelerator, type }) => label ?? type ?? accelerator,
+      ),
+      ["New Tab", "Close Tab", "Close Window", "separator", undefined],
     );
+    assert.equal(fileItems[4], quit);
+    assert.deepEqual(
+      fileItems.slice(0, 3).map(({ accelerator }) => accelerator),
+      ["CommandOrControl+T", "CommandOrControl+W", "CommandOrControl+Shift+W"],
+    );
+    const windowItems = installed.items[3].submenu!.items;
+    assert.equal(windowItems[0], minimize);
+    assert.equal(windowItems.includes(close), false);
+    assert.deepEqual(
+      windowItems
+        .slice(1)
+        .map(({ label, accelerator }) => [label, accelerator]),
+      [
+        [undefined, undefined],
+        ["Next Tab", "Control+Tab"],
+        ["Previous Tab", "Control+Shift+Tab"],
+      ],
+    );
+    for (const entry of [...fileItems.slice(0, 3), ...windowItems.slice(2)])
+      entry.click();
+    assert.deepEqual(calls, ["open", "close", "window", "cycle 1", "cycle -1"]);
+  });
+
+  test(`the ${platform} tab commands do nothing without a window`, () => {
+    const installed = install([], platform, true);
+    const file = installed.items.find((entry) => entry.role === "fileMenu");
+    assert.equal(installed.items[0], file);
+    for (const entry of file!.submenu!.items) entry.click();
   });
 
   test(`the ${platform} menu adds a Help menu with the update check when the default menu has none`, () => {
-    const file = item({ role: "fileMenu" });
-    const installed = install([file], platform, true);
-    assert.equal(installed.items[0], file);
-    assert.equal(installed.items.length, 3);
-    assert.equal(installed.items[1].role, "viewMenu");
-    const help = installed.items[2];
+    const installed = install([item({ role: "fileMenu" })], platform, true);
+    assert.deepEqual(
+      installed.items.map(({ role }) => role),
+      ["fileMenu", "viewMenu", "windowMenu", "help"],
+    );
+    const help = installed.items[3];
     assert.equal(help.role, "help");
     assert.deepEqual(
       help.submenu!.items.map(({ label, enabled }) => ({ label, enabled })),
@@ -151,11 +176,11 @@ for (const platform of ["darwin", "linux"] as const) {
       platform,
       false,
     );
-    assert.equal(installed.items.length, 2);
-    assert.equal(installed.items[0].label, "Help");
+    assert.equal(installed.items.length, 4);
+    assert.equal(installed.items[3].label, "Help");
     assert.deepEqual(helpItems, [learn]);
     assert.deepEqual(
-      installed.items[0].submenu!.items.map(({ label, enabled }) => ({
+      installed.items[3].submenu!.items.map(({ label, enabled }) => ({
         label,
         enabled,
       })),
@@ -168,11 +193,11 @@ for (const platform of ["darwin", "linux"] as const) {
 }
 
 for (const platform of ["darwin", "linux"] as const) {
-  test(`the ${platform} menu walks the focused window's history with Back and Forward`, () => {
+  test(`the ${platform} menu walks the active tab's history with Back and Forward`, () => {
     const steps: string[] = [];
     let back = false;
     let forward = true;
-    const installed = install([], platform, true, null, {
+    const installed = install([], platform, true, {
       canGoBack: () => back,
       goBack: () => {
         steps.push("back");

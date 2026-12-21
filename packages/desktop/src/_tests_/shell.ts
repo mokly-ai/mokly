@@ -6,6 +6,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 
 import type * as Scratch from "../../../../apps/_tests_/scratch.mjs";
 import { catalogueOrigin } from "../../../app/src/_tests_/origins";
+import { DESKTOP_ORIGIN } from "../origin.js";
 
 import { keepLog, launchOutput, printCaptureFailure } from "./electron-output";
 import { recordFrames } from "./frame-record";
@@ -61,13 +62,12 @@ export async function launch(
   });
   started(electron);
   keepLog(electron, output.log);
-  const page = await electron.firstWindow();
-  await page.waitForURL((url) => url.protocol === "mokly-app:");
+  const page = await desktopPage(electron);
   // The first document has started, so the record covers each later one.
   await recordFrames(electron, output.frames);
   await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
-  await electron.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].setBounds({
+  await electron.evaluate(({ BaseWindow }) => {
+    BaseWindow.getAllWindows()[0].setBounds({
       x: 20,
       y: 20,
       width: 1440,
@@ -75,6 +75,20 @@ export async function launch(
     });
   });
   return electron;
+}
+
+/**
+ * The page of the first tab that shows a desktop address. The tab strip is a
+ * page of the window too, so the first page of the application can be the
+ * strip.
+ */
+export async function desktopPage(
+  electron: ElectronApplication,
+): Promise<Page> {
+  const find = () =>
+    electron.windows().find((page) => page.url().startsWith(DESKTOP_ORIGIN));
+  await expect.poll(() => find() !== undefined, { timeout: 60_000 }).toBe(true);
+  return find()!;
 }
 
 /** Capture the real opener boundary without launching a browser outside the test. */
@@ -160,13 +174,15 @@ export async function deliverHandoff(
 export async function expectShellSettings(
   electron: ElectronApplication,
 ): Promise<void> {
-  const preferences = await electron.evaluate(({ BrowserWindow, Menu }) => {
-    const contents = BrowserWindow.getAllWindows()[0].webContents;
-    const settings = (
-      contents as unknown as {
-        getLastWebPreferences(): Electron.WebPreferences;
-      }
-    ).getLastWebPreferences();
+  const preferences = await electron.evaluate(({ Menu, webContents }) => {
+    // Every renderer of the window: the tab pages and the tab strip.
+    const settings = webContents.getAllWebContents().map((contents) =>
+      (
+        contents as unknown as {
+          getLastWebPreferences(): Electron.WebPreferences;
+        }
+      ).getLastWebPreferences(),
+    );
     return {
       settings,
       help: Menu.getApplicationMenu()
@@ -174,20 +190,38 @@ export async function expectShellSettings(
         ?.submenu?.items.map(({ label, enabled }) => ({ label, enabled })),
     };
   });
-  for (const key of ["contextIsolation", "sandbox", "webSecurity"] as const)
-    expect(preferences.settings[key]).toBe(true);
-  for (const key of [
-    "nodeIntegration",
-    "webviewTag",
-    "allowRunningInsecureContent",
-  ] as const)
-    expect(preferences.settings[key]).toBe(false);
-  const page = await electron.firstWindow();
+  expect(preferences.settings.length).toBeGreaterThanOrEqual(2);
+  for (const settings of preferences.settings) {
+    for (const key of ["contextIsolation", "sandbox", "webSecurity"] as const)
+      expect(settings[key]).toBe(true);
+    for (const key of [
+      "nodeIntegration",
+      "webviewTag",
+      "allowRunningInsecureContent",
+    ] as const)
+      expect(settings[key]).toBe(false);
+  }
+  const page = await desktopPage(electron);
   expect(
-    await page.evaluate(() =>
-      Object.keys(window.moklyDesktopAuth ?? {}).sort(),
-    ),
-  ).toEqual(["accessToken", "deviceLabel", "exchangeCode", "signOut"]);
+    await page.evaluate(() => ({
+      auth: Object.keys(window.moklyDesktopAuth ?? {}).sort(),
+      strip: window.moklyTabStrip === undefined,
+    })),
+  ).toEqual({
+    auth: ["accessToken", "deviceLabel", "exchangeCode", "signOut"],
+    strip: true,
+  });
+  // The strip page gets the tab commands and never the sign-in calls.
+  const strip = electron
+    .windows()
+    .find((candidate) => candidate.url().startsWith("file:"));
+  expect(strip).toBeDefined();
+  expect(
+    await strip!.evaluate(() => ({
+      auth: window.moklyDesktopAuth === undefined,
+      strip: Object.keys(window.moklyTabStrip ?? {}).sort(),
+    })),
+  ).toEqual({ auth: true, strip: ["close", "onState", "open", "select"] });
   // A development launch keeps the updater off, so its item is disabled.
   expect(preferences.help).toContainEqual({
     label: "Check for updates",
@@ -199,9 +233,12 @@ export async function expectShellSettings(
 export async function expectSafeNavigationDiagnostic(
   electron: ElectronApplication,
 ): Promise<void> {
-  const observed = await electron.evaluate(async ({ app, BrowserWindow }) => {
+  const observed = await electron.evaluate(async ({ app, webContents }) => {
     const secret = "f".repeat(64);
-    const window = BrowserWindow.getAllWindows()[0];
+    // The sign-in return loads in the active tab, the only visible page.
+    const window = webContents
+      .getAllWebContents()
+      .find((contents) => contents.getURL().startsWith("mokly-app:"))!;
     const originalLoad = window.loadURL;
     const originalWarn = console.warn;
     const warnings: unknown[][] = [];
