@@ -12,7 +12,7 @@ import { iconSize, iconStroke } from "../components/icons";
  * stroke width in the inherited text colour, and assistive technology skips
  * it, because the label beside it names the action.
  */
-function Glyph({ shape: Shape }: { shape: LucideIcon }) {
+export function Glyph({ shape: Shape }: { shape: LucideIcon }) {
   return (
     <Shape
       size={iconSize.row}

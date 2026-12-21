@@ -15,8 +15,11 @@ import {
 } from "../resolution";
 import { publicationStatus } from "../state-words";
 
+import { paletteNoMatch, matchingWords } from "./palette-tabs";
 import { PanelList } from "./panel-rows";
 import type { PanelRow, WaitingPanelRow } from "./panel-rows";
+import { SearchList } from "./search-list";
+import type { ListField } from "./search-list";
 
 /**
  * What one attempt on this reference says about itself: Current publication
@@ -128,7 +131,10 @@ const waitingEntry: WaitingPanelRow = {
  * This reference's publications and builds, newest first. Every row is an
  * immutable link, a failed attempt opens its own details rather than an absent
  * catalogue, and a build opens its build's details. The entry the stage shows
- * always has its row, pinned first when the page does not hold it.
+ * always has its row, pinned first when the page does not hold it, and the
+ * search's keys start on it. It is the command palette's History tab, whose
+ * `query` the palette holds: the search keeps the rows whose words hold it,
+ * as `SearchList` gives the keys.
  */
 export function HistoryPanel({
   projectId,
@@ -138,6 +144,9 @@ export function HistoryPanel({
   currentBuildId,
   refLabel,
   publicationRef,
+  query = "",
+  onQuery = () => undefined,
+  field,
   onFollow,
   onChoose,
 }: {
@@ -148,6 +157,9 @@ export function HistoryPanel({
   currentBuildId?: string;
   refLabel?: string;
   publicationRef?: PublicationRef;
+  query?: string;
+  onQuery?: (next: string) => void;
+  field?: ListField;
   onFollow: (href: string) => void;
   onChoose: () => void;
 }) {
@@ -169,51 +181,65 @@ export function HistoryPanel({
     ].join(":"),
   );
   const context = { workspaceSlug, projectSlug, currentId, currentBuildId };
-  const label = refLabel ? "Publications of " + refLabel : "Every publication";
+  const label = refLabel ?? "Every publication";
+  const read =
+    history.state.status === "ready" ? history.state.value : undefined;
+  const rows = read
+    ? historyRows(read, context).map((row) =>
+        row.href
+          ? { ...row, onFollow: () => onFollow(row.href as string) }
+          : row,
+      )
+    : [];
+  const shown = matchingWords(rows, query);
   return (
-    <div className="fo-panel-stack">
-      <PaneResource
-        resource={history.state}
-        waiting={
-          // The list draws one placeholder row in the row's own frame. No
-          // text place here is the read's, so it is named for screen readers.
-          <Pending
-            label="Loading publication history"
-            labelMode="screen-reader-only"
-          >
-            <PanelList label={label} rows={[waitingEntry]} />
-          </Pending>
-        }
-        failure="History couldn’t load"
-        onRetry={history.reload}
-      >
-        {(read) =>
-          read.items.length === 0 && read.pinned === undefined ? (
-            <StateMessage
-              title="No earlier publications"
-              icon="branch"
-              action={
-                <Action
-                  label="Choose another branch"
-                  tone="primary"
-                  size="md"
-                  onPress={onChoose}
-                  testID="history-choose-publication"
-                />
-              }
-            />
-          ) : (
-            <PanelList
-              label={label}
-              rows={historyRows(read, context).map((row) =>
-                row.href
-                  ? { ...row, onFollow: () => onFollow(row.href as string) }
-                  : row,
-              )}
-            />
-          )
-        }
-      </PaneResource>
-    </div>
+    <SearchList
+      field={field}
+      query={query}
+      onQuery={onQuery}
+      groups={[{ label, name: refLabel !== undefined, rows: shown }]}
+      start={shown.find((row) => row.current)?.id}
+      listName={refLabel ? "Publications of " + refLabel : label}
+    >
+      {({ listbox }) => (
+        <PaneResource
+          resource={history.state}
+          waiting={
+            // The list draws one placeholder row in the row's own frame. No
+            // text place here is the read's, so it is named for screen
+            // readers.
+            <Pending label="Loading history" labelMode="screen-reader-only">
+              <PanelList label={label} rows={[waitingEntry]} />
+            </Pending>
+          }
+          failure="History couldn’t load"
+          onRetry={history.reload}
+        >
+          {() =>
+            rows.length === 0 ? (
+              <StateMessage
+                title="No earlier publications"
+                icon="branch"
+                action={
+                  <Action
+                    label="Choose another branch"
+                    tone="primary"
+                    size="md"
+                    onPress={onChoose}
+                    testID="history-choose-publication"
+                  />
+                }
+              />
+            ) : shown.length === 0 ? (
+              <StateMessage title={paletteNoMatch.history.title}>
+                {paletteNoMatch.history.line}
+              </StateMessage>
+            ) : (
+              listbox
+            )
+          }
+        </PaneResource>
+      )}
+    </SearchList>
   );
 }

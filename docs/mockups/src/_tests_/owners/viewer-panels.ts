@@ -1,35 +1,47 @@
 import type { Owner } from "../app-regions";
 
 export const viewerPanelOwners = {
-  // The command palette is a review drawing: no application file draws it
-  // yet, so each of its screens names the panel that will.
+  // The command palette draws each tab in its own file. The tabs, the
+  // placeholders and the states of a search that matches nothing are
+  // `palette-tabs.ts`'s, and every failed read's Try again is the shared
+  // resource state's.
   "product/viewer/command-palette": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: [
+      "viewer/panels/palette-tabs.ts",
+      "viewer/panels/palette-all.tsx",
+      "components/resource-state.tsx",
+    ],
   },
   "product/viewer/command-palette/search": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: [
+      "viewer/panels/palette-all.tsx",
+      "viewer/panels/palette-actions.tsx",
+    ],
   },
   "product/viewer/command-palette/branches": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
   },
   "product/viewer/command-palette/history": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
   },
   "product/viewer/command-palette/screens": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: [
+      "viewer/panels/palette-screens.tsx",
+      "viewer/panels/palette-tabs.ts",
+    ],
   },
   "product/viewer/command-palette/screens/search": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: ["viewer/panels/palette-screens.tsx"],
   },
   "product/viewer/command-palette/actions": {
     region: "panel",
-    pending: "viewer/panels/command-palette.tsx",
+    files: ["viewer/panels/palette-tabs.ts"],
   },
   // A project with nothing observed yet draws no rows and offers no retry, so
   // the panel alone answers for it.

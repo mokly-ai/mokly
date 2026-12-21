@@ -3,10 +3,13 @@
    fixed height, so the field never moves when the tab changes or rows load.
    Under the field, the tabs, then the results, which scroll, then the key
    strip of `viewer-canvas-keys.css`. On a phone the frame is the panel's
-   bottom sheet at a fixed height. Only the palette's drawing module imports
-   this sheet. Every rule is scoped to the element that carries
-   `data-color-scheme` and to `.fo-command-palette`, the main landmark of the
-   open palette. */
+   bottom sheet at a fixed height. `viewer.css` imports this sheet, so the
+   application and the drawings draw the palette from the same rules: the
+   drawings' frame is the registered panel, and the application's is the
+   package modal, which takes the palette's width, place and height through
+   its public surface style. Every rule is scoped to the element that carries
+   `data-color-scheme`, and most to `.fo-command-palette`, the main landmark
+   of the open palette. */
 
 @media (min-width: 768px) {
   [data-color-scheme] .fo-viewer-surface.fo-command-palette {

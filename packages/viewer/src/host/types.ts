@@ -193,6 +193,14 @@ export interface ViewerEvents {
    * viewer keeps the tab, each change of it.
    */
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the viewer hears them:
+   * on its embedded root and from a canvas frame. The viewer calls it in
+   * place of moving focus to its search field, and the field then shows no
+   * key hint and names no keys. A host opens its own search with it, such as
+   * a command palette.
+   */
+  onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =

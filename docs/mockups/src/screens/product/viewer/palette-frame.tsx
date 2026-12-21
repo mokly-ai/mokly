@@ -1,5 +1,3 @@
-import "../../../../styles/product/viewer-command-palette.css";
-
 import { InputFrame } from "@firna/ui/input";
 import type { ReactNode } from "react";
 

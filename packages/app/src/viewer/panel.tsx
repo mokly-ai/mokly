@@ -40,13 +40,35 @@ const wideWidth = 620;
 
 /**
  * A wide panel's card stands near the top of a pointer surface, as the
- * catalogue's New branch dialog does, rather than in its middle: 18vh below
- * the top of the viewer, which the frame's own 24px inset is part of.
+ * catalogue's New branch dialog does, rather than in its middle: `top` below
+ * the top of the viewer, 18vh unless the panel says otherwise, which the
+ * frame's own 24px inset is part of.
  */
-const nearTop: ViewStyle = {
-  marginTop: "calc(18vh - 24px)" as unknown as number,
-  marginBottom: "auto",
-};
+function nearTop(top: string): ViewStyle {
+  return {
+    marginTop: ("calc(" + top + " - 24px)") as unknown as number,
+    marginBottom: "auto",
+  };
+}
+
+/**
+ * The fixed height of a panel whose card must not move as its content
+ * changes, such as the command palette's: one CSS length on a pointer
+ * surface, another for the compact sheet.
+ */
+export interface PanelHeight {
+  pointer: string;
+  compact: string;
+}
+
+/** The surface style of a panel of a fixed height. */
+function fixedHeight(height: PanelHeight, compact: boolean): ViewStyle {
+  const length = (compact ? height.compact : height.pointer) as unknown;
+  return {
+    height: length as number,
+    maxHeight: "none" as unknown as number,
+  };
+}
 
 /** A body's claim on a part of its panel, which returns the claim's release. */
 type Claim = () => () => void;
@@ -165,7 +187,9 @@ function PanelKeyFooter({ rowActive }: KeyState) {
  * assistive technology alone. Such a panel can be `wide`, a card of the
  * dialog's own width near the top of the viewer, and can keep its Close for
  * the compact sheet alone, because a pointer surface closes it with Escape or
- * a press outside it. `className` names the panel for the shared sheets.
+ * a press outside it. A wide panel can stand at its own `top`, and a panel
+ * can keep a fixed `height`, so that its card does not move as its content
+ * changes. `className` names the panel for the shared sheets.
  */
 export function ViewerPanel({
   id,
@@ -173,6 +197,8 @@ export function ViewerPanel({
   subtitle,
   header,
   wide = false,
+  top = "18vh",
+  height,
   closeOnPointer = true,
   className,
   onClose,
@@ -185,6 +211,10 @@ export function ViewerPanel({
   header?: ReactNode;
   /** The dialog's card, 620px wide, near the top of a pointer surface. */
   wide?: boolean;
+  /** How far below the top of the viewer a wide card stands. */
+  top?: string;
+  /** The panel's fixed height, when its card must not move. */
+  height?: PanelHeight;
   /** Whether a pointer surface draws Close too, or the compact sheet alone. */
   closeOnPointer?: boolean;
   className?: string;
@@ -210,7 +240,8 @@ export function ViewerPanel({
       surfaceStyle={[
         overlaySurface(compact, wide ? wideWidth : 480),
         canvasDepth(compact),
-        wide && !compact ? nearTop : undefined,
+        wide && !compact ? nearTop(top) : undefined,
+        height ? fixedHeight(height, compact) : undefined,
       ]}
       bodyStyle={overlayFrameBody}
       headerStyle={hiddenFrameHeader}

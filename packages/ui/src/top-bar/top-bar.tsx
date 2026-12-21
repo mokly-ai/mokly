@@ -7,7 +7,9 @@
  * bar; the field then takes focus, and Escape or Close search returns focus
  * to the toggle. A host moves focus to the field through the bar's handle,
  * which opens the compact search first where the field is hidden. The
- * field's key hint names the host's shortcut. The bar has no menu, also in a
+ * field's key hint names the host's shortcut, unless the search keys open
+ * something else, such as a host's command palette: the field then shows no
+ * hint and names no keys. The bar has no menu, also in a
  * static depiction: the dock's Catalogue opens the catalogue's sheet.
  */
 
@@ -63,6 +65,7 @@ export function TopBar({
   ref,
   searchId,
   searchShortcut = "command",
+  searchKeys = true,
   tagPicker,
 }: {
   /**
@@ -114,6 +117,12 @@ export function TopBar({
    * default, names `⌘K` and `control` names `Ctrl K`.
    */
   searchShortcut?: SearchShortcut | undefined;
+  /**
+   * Whether the search keys move focus to the search field, which then shows
+   * its key hint and names its keys to assistive technology. `false` when a
+   * host takes the keys: the field then shows no hint and names no keys.
+   */
+  searchKeys?: boolean | undefined;
   /** The control at the end of the search field, such as a tag picker. */
   tagPicker?: ReactNode;
 }) {
@@ -183,7 +192,9 @@ export function TopBar({
           <div className="mbk-search mbk-reset">
             <SearchIcon />
             <input
-              aria-keyshortcuts={interactive ? SEARCH_SHORTCUTS : undefined}
+              aria-keyshortcuts={
+                interactive && searchKeys ? SEARCH_SHORTCUTS : undefined
+              }
               aria-label="Search catalogue"
               className="mbk-reset"
               data-mokly-search=""
@@ -197,7 +208,7 @@ export function TopBar({
               type="search"
               value={query}
             />
-            <SearchHint shortcut={searchShortcut} />
+            {searchKeys ? <SearchHint shortcut={searchShortcut} /> : null}
             {tagPicker}
           </div>
           {interactive ? (

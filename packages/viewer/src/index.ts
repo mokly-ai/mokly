@@ -27,6 +27,11 @@ export type { ComponentControl, ColorScheme, Viewport } from "@mokly/model";
 export type { ComponentControlLabel } from "./components/control_types.js";
 
 export { readCatalogueIndex } from "./catalogue/index_reader.js";
+export { catalogueSearch } from "./catalogue/catalogue_search.js";
+export type {
+  CatalogueSearchEntry,
+  CatalogueSearchKind,
+} from "./catalogue/catalogue_search.js";
 export {
   decodeEntryDetail,
   readEntryDetail,

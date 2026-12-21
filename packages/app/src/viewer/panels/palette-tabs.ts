@@ -1,0 +1,152 @@
+import type { OverlayOpener } from "../focus";
+import type { PanelId } from "../selection";
+
+import type { BranchEntry } from "./branch-entries";
+import type { PanelRow } from "./panel-rows";
+
+/**
+ * The tabs of the command palette, in their order, by the `panel` value of
+ * the viewer's address that opens each: All is `search`, Branches is the
+ * switcher's `switcher` and History is `history`, so the addresses of the
+ * panels that the palette replaced open its tabs.
+ */
+export const paletteTabs = [
+  "search",
+  "switcher",
+  "history",
+  "screens",
+  "actions",
+] as const satisfies readonly PanelId[];
+
+export type PaletteTab = (typeof paletteTabs)[number];
+
+/** Whether a panel is one tab of the palette. */
+export function isPaletteTab(panel: PanelId): panel is PaletteTab {
+  return paletteTabs.some((tab) => tab === panel);
+}
+
+export const paletteTabLabels: Readonly<Record<PaletteTab, string>> = {
+  search: "All",
+  switcher: "Branches",
+  history: "History",
+  screens: "Screens",
+  actions: "Actions",
+};
+
+/** The palette's name, which its dialog, its heading and its field carry. */
+export const paletteTitle = "Search";
+
+/**
+ * What the empty field of each tab says it finds. The compact sheet has no
+ * room for the long words of All, so it says only "Search".
+ */
+export function palettePlaceholder(tab: PaletteTab, compact: boolean): string {
+  if (tab === "search") {
+    return compact
+      ? paletteTitle
+      : "Search branches, history, screens and actions";
+  }
+  return {
+    switcher: "Search branches and pull requests",
+    history: "Search history",
+    screens: "Search screens",
+    actions: "Search actions",
+  }[tab];
+}
+
+/** What a search that matches nothing says, on the tab it was typed on. */
+export const paletteNoMatch: Readonly<
+  Record<Exclude<PaletteTab, "switcher">, { title: string; line: string }>
+> = {
+  search: {
+    title: "Nothing matches",
+    line: "Try another word, or clear the search.",
+  },
+  history: {
+    title: "No publication or build matches",
+    line: "Clear the search to see this branch’s history.",
+  },
+  screens: {
+    title: "No screen matches",
+    line: "Clear the search to see every screen.",
+  },
+  actions: {
+    title: "No action matches",
+    line: "Clear the search to see every action.",
+  },
+};
+
+/**
+ * The control whose overlay a panel is, which focus returns to when it
+ * closes. All, Screens and Actions have no control of their own in the bar,
+ * so no control takes the focus back from them.
+ */
+export function panelOpener(panel: PanelId): OverlayOpener | undefined {
+  switch (panel) {
+    case "search":
+    case "screens":
+    case "actions":
+      return undefined;
+    default:
+      return panel;
+  }
+}
+
+/** How many rows each group of All lists at most. */
+export const allGroupSize = 5;
+
+/** The first rows of a group of All. */
+export function allRows<T>(rows: readonly T[], size = allGroupSize): T[] {
+  return rows.slice(0, size);
+}
+
+/** When an entry of the Branches group last moved, in ms, or none. */
+function lastActivity(entry: BranchEntry): number | undefined {
+  const times =
+    entry.kind === "agent"
+      ? [entry.branch.createdAt]
+      : [entry.row.newest?.publishedAt, entry.row.newestBuild?.createdAt];
+  const known = times
+    .filter((time): time is string => typeof time === "string")
+    .map((time) => Date.parse(time))
+    .filter((time) => !Number.isNaN(time));
+  return known.length === 0 ? undefined : Math.max(...known);
+}
+
+/**
+ * The branches that All lists with an empty search: the entries whose
+ * newest publication, build or start is newest, newest first. An entry with
+ * none of them comes after the others, in the list's own order.
+ */
+export function recentBranches(
+  entries: readonly BranchEntry[],
+  size = allGroupSize,
+): BranchEntry[] {
+  return entries
+    .map((entry, index) => ({ entry, index, time: lastActivity(entry) }))
+    .sort((left, right) => {
+      if (left.time === right.time) return left.index - right.index;
+      if (left.time === undefined) return 1;
+      if (right.time === undefined) return -1;
+      return right.time - left.time;
+    })
+    .slice(0, size)
+    .map(({ entry }) => entry);
+}
+
+/**
+ * The rows whose title, detail or short SHA holds the search, ignoring case
+ * and outer spaces, as History's search matches the words of its rows.
+ */
+export function matchingWords(
+  rows: readonly PanelRow[],
+  search: string,
+): PanelRow[] {
+  const needle = search.trim().toLowerCase();
+  if (needle.length === 0) return [...rows];
+  return rows.filter((row) =>
+    [row.title, row.detail, row.sha].some((text) =>
+      text?.toLowerCase().includes(needle),
+    ),
+  );
+}

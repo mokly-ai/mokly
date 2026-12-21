@@ -182,6 +182,11 @@ export const sentences: Partial<
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.
   "product/viewer/history/older": ["Current publication"],
+  // The command palette's search drawings draw only rows, and no control:
+  // All's action that the search found, and the kind of the screen that it
+  // found, are their subjects.
+  "product/viewer/command-palette/search": ["Copy link"],
+  "product/viewer/command-palette/screens/search": ["Screen"],
   // Signed-in apps in the desktop app's window draws only rows, so the mark
   // of the app's own sign-in is its subject, and the open menu of a row has
   // its one choice.

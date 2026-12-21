@@ -97,10 +97,7 @@ function HistoryPage({
         {state === "loading" ? (
           // The list draws one placeholder row in the row's own frame. No
           // text place here is the read's, so it is named for screen readers.
-          <Pending
-            label="Loading publication history"
-            labelMode="screen-reader-only"
-          >
+          <Pending label="Loading history" labelMode="screen-reader-only">
             <PanelList
               label={"Publications of " + publication.branch}
               rows={[

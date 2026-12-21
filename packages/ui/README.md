@@ -176,7 +176,9 @@ The search field shows a key hint before the tag picker, a picture of the keys
 that `searchShortcut` names: `⌘K` by default, or `Ctrl K` for `control`. The
 hint hides below the layout breakpoint. The field of an interactive bar names
 the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
-`aria-keyshortcuts`, and its host binds them.
+`aria-keyshortcuts`, and its host binds them. A host that gives the keys to
+something else, such as a command palette, passes `searchKeys={false}`: the
+field then shows no hint and names no keys.
 
 `TagPicker` draws the tag button of the search field and the picker that it
 opens. The host holds the open state and the focused chip. It receives the
