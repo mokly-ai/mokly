@@ -7,7 +7,7 @@ import { Icon } from "../components/icons";
 import { Pending } from "../components/page-parts";
 import { ControlPlaceholder } from "../components/placeholders";
 import { cancelBuild } from "../data/builds";
-import { buildPath, publicationPath } from "../navigation/paths";
+import { buildPath } from "../navigation/paths";
 import { alwaysSendable, nothingToDo, useWrite } from "../settings/write";
 
 import { awaitsOwnerAction, buildAction } from "./build-action";
@@ -32,6 +32,7 @@ import { BuildTime } from "./build-time";
 import { ControlWithGuide } from "./control-guide";
 import { refusedLabel } from "./request-controls";
 import { shortSha } from "./resolution";
+import { builtCatalogue } from "./share-target";
 import { viewerCheckout } from "./upgrade";
 import type { WorkspaceRole } from "./workspace-role";
 
@@ -143,13 +144,13 @@ function ActionControl({
     case "cancel":
       return <CancelBuild {...props} />;
     case "open-catalogue": {
-      const target = publicationPath(workspaceSlug, slug, action.publicationId);
+      const target = builtCatalogue(props.project, props.build);
       return (
         <Action
           label={buildCardLabels.openCatalogue}
           tone="primary"
           size="md"
-          href={action.changes ? target + "?view=changes" : target}
+          href={action.changes ? target + "&view=changes" : target}
           testID="build-open-catalogue"
         />
       );

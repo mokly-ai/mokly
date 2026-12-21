@@ -59,9 +59,8 @@ which the application links, imports the stage, panel, settings, menu and
 check and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
 both bars, `agents-new-branch.css`, the New branch dialog,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
-under its own classes, `agents-stage.css`, what the live stage adds: Live or
-Build failed in the tag row and the cover over the start branch's dimmed
-screens, and
+under its own classes, `agents-stage.css`, what the live stage adds: the cover
+over the start branch's dimmed screens, and
 `agents-waits.css`, the waits of the Agent tab and of the New branch dialog, so
 every product drawing and the application draw those surfaces from the same
 rules. A Canvas sheet that only the drawings need loads only in the drawings
@@ -113,7 +112,7 @@ of its pane draws, such as Connect GitHub, Add GitHub account, Upgrade to
 Team, Manage billing, Check again, Send invitation, Revoke invitation, Save
 role, the Workspace pane's Save and Make private, the
 GitHub accounts pane's suspended, member and row menu drawings,
-and the viewer's own, `app/viewer/branch/reader` among them, with the
+and the viewer's own, `app/viewer/branch/live` among them, with the
 route's project read, the read of a publication's address, the workspace read
 that decides the Team card and a publication that CI still uploads, each over
 the stage's waiting card, and the build details one folder deeper:
@@ -131,10 +130,8 @@ and its drawing for the desktop app, `desktop`, with its `done` variant, are
 screens beside it. The code page, `app/account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
 `app/viewer/pull-request` owns its folder the same way, with the closed,
-fork and Team pull request cards beside it. The refused publishing card is a screen
-beside `app/viewer/branch/publish`, which already holds four variants;
-it and the build card compose one control-with-guide fragment,
-`src/screens/product/viewer/control-guide.tsx`. A confirmation or
+fork, live and Team pull request cards beside it. The build card composes one
+control-with-guide fragment, `src/screens/product/viewer/control-guide.tsx`. A confirmation or
 reveal a settings pane opens over itself is drawn the same way:
 `app/settings/project/visibility` carries both role-specific free-plan refusals as
 variants, `app/settings/project-keys/create` carries naming a key through to

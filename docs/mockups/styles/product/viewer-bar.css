@@ -19,8 +19,8 @@
   --mokly-top-bar-inset-start: var(--fo-window-inset, 0px);
   --mokly-top-bar-inset-end: var(--fo-window-inset-end, 0px);
 }
-/* The compact bar hides the publication's state and each part that only the
-   full bar draws. A desktop drawing draws both compositions in one bar, and
+/* The compact bar hides the pill's SHA and each part that only the full bar
+   draws. A desktop drawing draws both compositions in one bar, and
    each part that only one of them draws is a flex box. A part's rule names
    the viewer root, so it outweighs the part's own display. */
 .fo-package-slot-compact .fo-top-state,
@@ -115,41 +115,23 @@
   flex-shrink: 1000;
 }
 /* As the full bar narrows, it gives up labels in the prototype's order: first
-   the pill's short SHA, then History's label, whose rule is at the end of
-   this sheet, then the state's phrase and its rule. The state's mark stays.
-   The presence sheet adjusts the first two widths when people show.
-   Each width holds the pill of `calummoore/sydney-v1` with a phrase such as
-   `Publishing now`, whole with the Mac window's buttons at one side: the
-   phrase's width beside History's glyph and the label rule's width beside
-   its label, each in the App's room on an Apple platform, the only one with
-   those buttons. The SHA's width holds the pill with its SHA in a drawing's
-   room, so the SHA shows at 1180px, as in the prototype. The App's room is
-   wider, its search holding the tag picker or `Ctrl K`, so there, up to
-   76.8125rem, the phrase gives way first. While the bar draws New branch's +
-   joined to the pill, each width, the switch width and the label rule's
-   width count the +'s 1.9375rem too, so the pill keeps the same room beside
-   it. A bar without the + keeps the widths without it. */
+   the pill's short SHA with its rule, then History's label, whose rule is at
+   the end of this sheet. The presence sheet adjusts both widths when people
+   show. The SHA's width holds the pill of `calummoore/sydney-v1` with its SHA
+   in a drawing's room, so the SHA shows at 1180px, as in the prototype. While
+   the bar draws New branch's + joined to the pill, each width, the switch
+   width and the label rule's width count the +'s 1.9375rem too, so the pill
+   keeps the same room beside it. A bar without the + keeps the widths without
+   it. */
 @container fo-viewer-bar (width < 73.4375rem) {
-  .fo-viewer-screen .fo-canvas-pill .mono-value {
+  .fo-viewer-screen .fo-canvas-pill :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }
 @container fo-viewer-bar (width < 75.375rem) {
-  .fo-viewer-screen:has(.fo-pill-join) .fo-canvas-pill .mono-value {
-    display: none;
-  }
-}
-@container fo-viewer-bar (width < 65.875rem) {
-  .fo-viewer-screen
-    .fo-canvas-pill
-    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
-    display: none;
-  }
-}
-@container fo-viewer-bar (width < 67.8125rem) {
   .fo-viewer-screen:has(.fo-pill-join)
     .fo-canvas-pill
-    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
+    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }
@@ -218,13 +200,6 @@
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
-}
-.fo-top-state-detail {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .fo-top-state .mono-value {
   flex: 0 0 auto;

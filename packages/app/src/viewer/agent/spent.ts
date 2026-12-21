@@ -30,6 +30,15 @@ function spentMonth(resetsAt: string): string | undefined {
 }
 
 /**
+ * The day on which the spent pool renews: the UTC day of a Free pool's
+ * reset, and the day of a Team pool's period in the reader's own time zone.
+ */
+export function spentDay(spent: Spent): string {
+  const free = spent.plan === "free";
+  return (free ? utcDay(spent.resetsAt) : day(spent.resetsAt)) ?? "";
+}
+
+/**
  * The words of the spent notice, as `agent-usage-notices.md` gives them. A
  * Free pool names the UTC day of its reset and the month that it spent; a
  * Team pool names the day on which its billing period renews, in the
@@ -43,7 +52,7 @@ export function spentWords(
 ): { title: string; detail: string; action: string | undefined } {
   const copy = noticeCopy.spent;
   const free = spent.plan === "free";
-  const date = (free ? utcDay(spent.resetsAt) : day(spent.resetsAt)) ?? "";
+  const date = spentDay(spent);
   const minutes = count(spent.minutes);
   const month = spentMonth(spent.resetsAt) ?? "";
   const line = free ? copy.free(minutes, month) : copy.team(minutes);

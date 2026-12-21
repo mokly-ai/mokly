@@ -16,6 +16,7 @@ import {
   projectSetupPath,
   publicationPath,
   pullRequestPath,
+  referencePath,
   settingsPath,
 } from "../navigation/paths";
 
@@ -36,6 +37,28 @@ test("resource path builders encode each slug and identifier once", () => {
   assert.equal(
     branchPath("mokly", "cloud", "feature/addresses"),
     "/mokly/cloud/branches?branch=feature%2Faddresses",
+  );
+});
+
+test("a reference path names a branch or a pull request, at one commit or at its head", () => {
+  const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
+  const branch = { kind: "branch", name: "feature/addresses" } as const;
+  const pull = { kind: "pull-request", number: 42 } as const;
+  assert.equal(
+    referencePath("mokly", "cloud", branch),
+    "/mokly/cloud/branches?branch=feature%2Faddresses",
+  );
+  assert.equal(
+    referencePath("mokly", "cloud", branch, sha),
+    `/mokly/cloud/branches?branch=feature%2Faddresses&commit=${sha}`,
+  );
+  assert.equal(
+    referencePath("mokly", "cloud", pull, null),
+    "/mokly/cloud/pull-requests/42",
+  );
+  assert.equal(
+    referencePath("mokly", "cloud", pull, sha),
+    `/mokly/cloud/pull-requests/42?commit=${sha}`,
   );
 });
 

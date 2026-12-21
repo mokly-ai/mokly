@@ -22,7 +22,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Diff · Sandbox paused",
   description:
-    "Agent — the turn's sandbox is paused, so Mokly refused the diff's read. The pill says Paused, and the diff says that the next message resumes the sandbox, in place of its lines, with no control.",
+    "Agent — the turn's sandbox is paused, so Mokly refused the diff's read. The diff says that the next message resumes the sandbox, in place of its lines, with no control.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "diff", "paused"],
   propSchema: {

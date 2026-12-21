@@ -26,20 +26,13 @@ import {
  */
 
 /**
- * The publication pill's names: the whole reference, the state's phrase and
- * the short SHA, which both compositions keep.
+ * The publication pill's names: the whole reference and the short SHA of the
+ * commit on the stage, which both compositions keep, and no state.
  */
 const pullReference = pullRequest.number + " " + pullRequest.title;
-const readyBranch = [publication.branch, "Ready", publication.sha].join(", ");
-const readyPullRequest = [
-  pullReference,
-  pullRequest.author + " · Ready",
-  pullRequest.sha,
-].join(", ");
-const unpublishedPullRequest = [
-  pullReference,
-  pullRequest.author + " · Not published",
-].join(", ");
+const readyBranch = [publication.branch, publication.sha].join(", ");
+const readyPullRequest = [pullReference, pullRequest.sha].join(", ");
+const unpublishedPullRequest = pullReference;
 
 /** The six screens of the family and whether a panel is open over the stage. */
 const family = [
@@ -215,7 +208,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       );
 
     test(
-      "a pull request entry names its author: " + label,
+      "a pull request entry names its title and short SHA: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("pull-request"));
@@ -237,12 +230,11 @@ for (const viewport of ["desktop", "mobile"] as const)
           await expect(
             page.getByText(pullRequest.view, { exact: true }).first(),
           ).toBeVisible();
-          await expect(
-            page.getByText(pullRequest.author, { exact: false }).first(),
-          ).toBeVisible();
+          // The pill names the pull request and its short SHA, and no author.
           await expect(
             page.getByText(pullRequest.sha, { exact: true }),
           ).toBeVisible();
+          await expect(page.getByText(pullRequest.author)).toHaveCount(0);
         }
       },
     );

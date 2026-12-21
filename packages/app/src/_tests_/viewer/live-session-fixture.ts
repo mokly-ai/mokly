@@ -85,6 +85,7 @@ async function loadStage() {
         onRetryBuild: noop,
         onCancelled: noop,
         onReload: noop,
+        onOpenBilling: noop,
       },
     });
     return createElement(SharedUiThemeProvider, {

@@ -227,6 +227,7 @@ docs/protocol/cloud/site-legal.md
 docs/protocol/cloud/site.md
 docs/protocol/cloud/site-mockups.md
 docs/protocol/cloud/site-pricing.md
+docs/protocol/cloud/view-sandboxes.md
 docs/protocol/cloud/viewer-address-state.md
 docs/protocol/cloud/viewer-build-navigation.md
 docs/protocol/cloud/viewer-builds.md

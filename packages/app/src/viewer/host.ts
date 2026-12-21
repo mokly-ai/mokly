@@ -93,11 +93,6 @@ export interface ViewerSlots {
    */
   agent?: ViewerHostTab;
   /**
-   * Live after the entry's change status, in the package's `statusEnd`
-   * slot, while an agent branch's shown screens follow its sandbox.
-   */
-  tag?: ReactNode;
-  /**
    * The cover over the preview, in the package's stage overlay, while an
    * agent branch's stage shows its start branch's screens dimmed.
    */

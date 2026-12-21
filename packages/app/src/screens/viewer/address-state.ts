@@ -27,24 +27,26 @@ export interface ViewerAddressState {
 }
 
 /**
- * Whether the address has a publication a panel could act on: unknown while it
- * resolves, a build address's own publication once its build has published,
- * and nothing for a reference that shows its build instead.
+ * Whether Share has a link to offer for the address: unknown while the address
+ * resolves and while a build address reads its build, and otherwise whether
+ * `shareTarget` names an address. A reference or a commit always has one,
+ * also with nothing ready, because Share shares references.
  */
 function shareable(
   entry: ViewerEntry,
-  publication: Publication | undefined,
+  share: string | undefined,
   buildPublished: boolean | undefined,
 ): boolean | undefined {
   if (entry.kind === "loading" || entry.kind === "redirect") return undefined;
-  if (entry.kind === "build") return entry.route ? buildPublished : false;
-  return publication?.state === "ready";
+  if (entry.kind === "build" && entry.route && buildPublished === undefined)
+    return undefined;
+  return share !== undefined;
 }
 
 /**
- * Read the viewer's state from the address it is at, validated against the
- * publication the route resolved. A build address carries no selection, so
- * only its panel and settings are read there.
+ * Read the viewer's state from the address it is at, validated against what
+ * the route resolved and the link Share would copy. A build address carries
+ * no selection, so only its panel and settings are read there.
  *
  * The viewer's own state is the query of that address, which the application
  * owns because the history stack it builds is its own. See
@@ -53,7 +55,8 @@ function shareable(
 export function useViewerAddressState(
   entry: ViewerEntry,
   publication: Publication | undefined,
-  buildPublished?: boolean,
+  share: string | undefined,
+  build?: { published?: boolean },
 ): ViewerAddressState {
   const pathname = useAddressPathname();
   const search = useAddressSearch();
@@ -68,9 +71,9 @@ export function useViewerAddressState(
     publication.changes.state !== "no-comparison";
 
   // Three answers, not two: while the address is still being resolved nothing
-  // is known about its publication, and a panel must not be corrected away on
-  // the strength of an answer that has not arrived.
-  const ready = shareable(entry, publication, buildPublished);
+  // is known about its link, and a panel must not be corrected away on the
+  // strength of an answer that has not arrived.
+  const ready = shareable(entry, share, build?.published);
   const defaults = useMemo(
     () => ({
       scheme: preferred,

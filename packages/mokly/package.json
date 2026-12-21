@@ -37,7 +37,7 @@
     "@mokly/viewer": "0.30.0",
     "esbuild": "^0.28.2",
     "json-schema-to-ts": "^3.1.1",
-    "parse5": "^8.0.1",
+    "parse5": "^8.1.1",
     "postcss": "^8.5.30"
   },
   "optionalDependencies": {

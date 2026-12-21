@@ -118,7 +118,11 @@ export const viewerPanelOwners = {
   },
   "app/viewer/pull-request": {
     region: "stage",
-    files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
+    files: [
+      "viewer/stage.tsx",
+      "viewer/stage-view.tsx",
+      "viewer/view-sandbox-copy.ts",
+    ],
   },
   // The card a closed or merged pull request's alias shows: a title that names
   // how it closed, and the switcher.

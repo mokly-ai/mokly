@@ -1,8 +1,7 @@
 import type { AgentBranch, Publication } from "../api/types";
 
-import { sandboxWords } from "./agent/pill-state";
-import type { SandboxState } from "./agent/pill-state";
 import type { AgentBranchEntry } from "./entry";
+import type { PillStatus } from "./pill";
 import { shortSha } from "./resolution";
 
 type Sandbox = AgentBranch["sandbox"];
@@ -19,24 +18,6 @@ function serveReady({ state, link }: Sandbox): boolean {
     link?.online === true &&
     link.serve === "ready"
   );
-}
-
-/**
- * What the pill says of a sandbox whose screens the stage does not show:
- * Paused while it is paused or lost, and Starting otherwise.
- */
-function waitingState({ state }: Sandbox): SandboxState {
-  return state === "paused" || state === "lost" ? "paused" : "starting";
-}
-
-/**
- * What the pill says of an agent branch at the branch's own address, where
- * the stage shows the live screens while serve is ready: Live then, and
- * otherwise Paused or Starting. The branch selector's row of the branch says
- * it, so the row and the pill never disagree.
- */
-export function sandboxState(sandbox: Sandbox): SandboxState {
-  return serveReady(sandbox) ? "live" : waitingState(sandbox);
 }
 
 /**
@@ -72,27 +53,25 @@ export function agentStageSource(
 
 /** What the stage of an agent branch says beside the screens that it shows. */
 export interface AgentStageShows {
-  /** What the pill says, with the short SHA that only Paused names. */
-  pill: { state: SandboxState; detail: string; sha?: string };
-  /** Whether the tag row adds Live: the shown screens follow the sandbox. */
-  live: boolean;
+  /** What the pill shows: the short SHA of a publication on the stage. */
+  pill: PillStatus;
   /** The start branch whose screens the stage dims under their note. */
   dimmedFrom?: string;
 }
 
 /**
  * What the pill and the stage say of the stage that `agentStageSource`
- * chose, from the same entry, so the pill says what the stage shows. Live
- * while the live screens follow the sandbox, Paused while it is paused or
- * lost, and Starting otherwise: while the sandbox starts, while serve is not
- * ready, and while the stage keeps the live screens over an offline link.
- * While the pill says Starting, the start branch's screens show dimmed.
+ * chose, from the same entry, so the pill shows what the stage shows. The pill
+ * names the short SHA of a publication on the stage, and none for the live
+ * screens, which have no commit of their own. While the sandbox starts,
+ * resumes or starts again, and no live screens follow it, the start branch's
+ * screens show dimmed.
  */
 export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
   const { sandbox, startBranch } = entry.branch;
   const { stage } = entry;
-  const state =
-    stage.kind === "live" ? sandboxState(sandbox) : waitingState(sandbox);
+  const live = stage.kind === "live" && serveReady(sandbox);
+  const waiting = sandbox.state !== "paused" && sandbox.state !== "lost";
   const publication =
     stage.kind === "publication" ? stage.publication : undefined;
   const sha = shortSha(publication?.headSha ?? null);
@@ -100,12 +79,8 @@ export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
   const screensOf =
     publication?.state === "ready" ? publication.branch : undefined;
   return {
-    pill:
-      state === "paused" && sha
-        ? { state, detail: sandboxWords[state], sha }
-        : { state, detail: sandboxWords[state] },
-    live: state === "live",
-    ...(state === "starting" && screensOf === startBranch
+    pill: sha ? { sha } : {},
+    ...(!live && waiting && screensOf === startBranch
       ? { dimmedFrom: startBranch }
       : {}),
   };

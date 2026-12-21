@@ -146,6 +146,7 @@ export function agentEntryFixture(
     projectId: branch.projectId,
     ref: { kind: "branch", name: branch.name },
     publishingAllowed: true,
+    viewSandbox: false,
   };
   return {
     state,
@@ -167,7 +168,7 @@ export function agentEntryFixture(
     async mount(discovery: DiscoveryAnswer = agentsOn()) {
       const hook = renderHook(
         ({ answer }: { answer: DiscoveryAnswer }) => {
-          const viewer = useViewerEntry(address, answer);
+          const viewer = useViewerEntry(address, answer, undefined, true);
           const build = useViewerBuild(
             address.projectId,
             viewer.entry,
