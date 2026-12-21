@@ -3,13 +3,13 @@
 This page continues the [shared design components](./README.md). It
 describes the parts of the Canvas viewer, the tabs of the right panel, the
 Changes tab, the palette scope of a Canvas root, and the Canvas scaffolds
-that the `design/canvas/**` family composes.
+that the `app/viewer/**` family composes.
 
 ## Parts
 
 The `canvas` group, the `panels` group, the inspector's Frames filter,
 box model, and Layers tree, and the row readers of the `chrome` group draw the
-Canvas viewer that the `design/canvas/**` family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
+Canvas viewer that the `app/viewer/**` family depicts: `canvas/canvas-frame`, a bare frame with its mono label and its
 size tag in whole CSS pixels that holds a screen at its nominal size scaled
 by the zoom, in the frame's own scheme, and an unclipped overlay, such as a
 selection, that its caller places at the frame's scale; a component's frame

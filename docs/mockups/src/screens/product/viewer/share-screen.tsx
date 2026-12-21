@@ -44,7 +44,7 @@ function screenOffers(viewport: Viewport, scheme: ColorScheme): ScreenOffer[] {
 }
 
 /** A row that is one button, which selects a screen or the whole catalogue. */
-const choose = { to: "product/viewer/share", choose: true } as const;
+const choose = { to: "app/viewer/menus/share", choose: true } as const;
 
 /** The row that the link points at, which says so and is no button. */
 const chosen = { current: true, mark: "Selected" } as const;
@@ -52,7 +52,7 @@ const chosen = { current: true, mark: "Selected" } as const;
 /**
  * Which screen the link points at: the whole catalogue or one offer. Each
  * other row is one button that selects it. The selected row is no button: it
- * takes the signal-soft fill and says Selected. While the screens are read,
+ * takes the neutral fill and says Selected. While the screens are read,
  * the whole catalogue keeps its known name, one placeholder row stands for
  * the screens, and which row is selected is the read's, so no row is a
  * button or says Selected yet.
@@ -136,11 +136,11 @@ function SharePage({
   });
   return (
     <ViewerPanelScreen
-      id="product/viewer/share"
+      id="app/viewer/menus/share"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
       screen={screen}
     >
       <div className="fo-panel-stack">
@@ -152,7 +152,7 @@ function SharePage({
               <Action
                 instance="share-set-up-publishing"
                 label="Set up publishing"
-                to="product/account/project-created"
+                to="app/account/project-created"
                 tone="primary"
                 size="md"
                 icon="external"
@@ -176,7 +176,7 @@ function SharePage({
                   <Action
                     instance="share-retry"
                     label="Try again"
-                    to="product/viewer/share"
+                    to="app/viewer/menus/share"
                     tone="primary"
                     size="md"
                     icon="retry"
@@ -229,7 +229,7 @@ export function ViewerShareCatalogueScreen({
     <SharePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/share/catalogue"
+      screen="app/viewer/menus/share/catalogue"
       screens={false}
     />
   );

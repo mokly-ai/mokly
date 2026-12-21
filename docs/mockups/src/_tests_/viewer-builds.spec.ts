@@ -22,21 +22,21 @@ const buildCards: readonly string[] = drawings.map(({ path }) => path);
  * request alias shows.
  */
 const buildStages = [
-  "product/viewer/standalone/build/loading",
-  "product/viewer/standalone/build/error",
-  "product/viewer/standalone/build/unreadable",
-  "product/viewer/standalone/publish",
-  "product/viewer/standalone/publish/pull-request",
-  "product/viewer/standalone/publish/reader",
-  "product/viewer/standalone/publish/reader-pull-request",
-  "product/viewer/standalone/publish-refused",
-  "product/viewer/standalone/publish-refused/pull-request",
-  "product/viewer/standalone/publish-busy",
-  "product/viewer/pull-request/closed",
-  "product/viewer/pull-request/closed/merged",
-  "product/viewer/pull-request/fork",
-  "product/viewer/pull-request/plan",
-  "product/viewer/pull-request/plan/reader",
+  "app/viewer/branch/build/loading",
+  "app/viewer/branch/build/error",
+  "app/viewer/branch/build/unreadable",
+  "app/viewer/branch/publish",
+  "app/viewer/branch/publish/pull-request",
+  "app/viewer/branch/publish/reader",
+  "app/viewer/branch/publish/reader-pull-request",
+  "app/viewer/branch/publish-refused",
+  "app/viewer/branch/publish-refused/pull-request",
+  "app/viewer/branch/publish-busy",
+  "app/viewer/pull-request/closed",
+  "app/viewer/pull-request/closed/merged",
+  "app/viewer/pull-request/fork",
+  "app/viewer/pull-request/plan",
+  "app/viewer/pull-request/plan/reader",
 ] as const;
 
 /**
@@ -243,7 +243,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.goto(
           pathToFileURL(
             screenFile(
-              "product/viewer/standalone/build/superseded/cancelled",
+              "app/viewer/branch/build/superseded/cancelled",
               viewport,
               scheme,
             ),
@@ -271,7 +271,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         // target draws the same outline.
         await page.goto(
           pathToFileURL(
-            screenFile("product/viewer/pull-request/closed", viewport, scheme),
+            screenFile("app/viewer/pull-request/closed", viewport, scheme),
           ).href,
         );
         const other = page.locator(".fo-stage-card .fo-state-title");

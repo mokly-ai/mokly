@@ -144,7 +144,6 @@ const states = {
 const causes = {
   exit: true,
   "upload-rejected": true,
-  "unsupported-lockfile": true,
   "unsupported-mokly-version": true,
   "uncommitted-changes": true,
   "output-limit": true,

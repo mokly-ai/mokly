@@ -35,6 +35,7 @@ mod document_usage;
 mod document_weight;
 mod document_writer;
 pub mod error;
+mod error_text;
 mod fragment_weight;
 pub mod fragments;
 pub mod graph;

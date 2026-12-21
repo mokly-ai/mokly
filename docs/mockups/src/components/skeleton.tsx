@@ -1,10 +1,10 @@
 import { SkeletonGroup } from "@firna/ui/skeleton";
 import type { ReactNode } from "react";
 
-import { ContentList } from "../entries/design/content-list.mockup";
-import { Input } from "../entries/design/input.mockup";
-import { Selector } from "../entries/design/selector.mockup";
-import { Table } from "../entries/design/table.mockup";
+import { ContentList } from "../entries/app/content-list.mockup";
+import { Input } from "../entries/app/input.mockup";
+import { Selector } from "../entries/app/selector.mockup";
+import { Table } from "../entries/app/table.mockup";
 import { Facts, Pending } from "../screens/product/page-parts";
 import {
   ControlPlaceholder,

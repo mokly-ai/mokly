@@ -89,6 +89,17 @@ fn scripts_off_manager_arguments_keep_the_original_order() {
                 "--mode=skip-build".into(),
             ],
         ),
+        (
+            Manager::Bun,
+            vec![
+                "install".into(),
+                "--frozen-lockfile".into(),
+                "--ignore-scripts".into(),
+                "--no-env-file".into(),
+                "--no-progress".into(),
+                option("--cache-dir=", ".bun-cache"),
+            ],
+        ),
     ] {
         let root = Root {
             directory: "frontend".into(),

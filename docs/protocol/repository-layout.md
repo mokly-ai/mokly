@@ -60,6 +60,7 @@ the site public, and a hand-written API document were rejected.
 | `scripts/cloud/`          | Private    | The cloud developer and smoke scripts                                                                                 |
 | `rules/`                  | Public     | The ast-grep rules and their cases, `sgconfig.yml`, which configures them, and the ESLint rules of the cloud projects |
 | `fixtures/`               | Public     | The shared inputs of the cloud tests and smokes, which public tests read                                              |
+| `skills/`                 | Public     | The Mokly agent skills, which skills.sh lists and the `mokly` binary embeds                                           |
 | `plans/`                  | Private    | The plans and follow-up items                                                                                         |
 | `.github/`                | Public     | The actions and the workflows, except the private workflows                                                           |
 | `mokly.config.json`       | Public     | The catalogue of every product design: the cloud mockups and the Mokly design mockups                                 |
@@ -210,7 +211,7 @@ the cloud deploys unreleased Mokly code from `main`.
 
 The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
-Dockerfiles check out that commit, and build the app image and the frame probe
+Dockerfiles check out that commit, and build the web app and the frame probe
 from it. The private CI deploys the production site from that commit, with the
 Worker and the API. Each push to public `main` starts the private pin
 workflow, as the

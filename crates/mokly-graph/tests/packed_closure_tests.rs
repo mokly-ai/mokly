@@ -5,6 +5,8 @@ use mokly_graph::closure::Closure;
 use mokly_graph::packed_closure::PackedClosure;
 use mokly_graph::resource_reach::ResourceReach;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 #[test]
 fn packed_closures_restore_exact_resources_and_evidence_order() {
@@ -15,7 +17,7 @@ fn packed_closures_restore_exact_resources_and_evidence_order() {
         warnings: vec![Warning {
             code: "capture-test-closure",
             subject: WarningSubject::Route("home/index.html".into()),
-            message: "closure diagnostic".into(),
+            message: MessageText::from(fixed!("closure diagnostic")),
         }],
         files: ["assets/image.svg".into(), "assets/main.css".into()].into(),
         edges: [

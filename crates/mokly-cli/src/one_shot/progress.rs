@@ -5,10 +5,10 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::static_build::Phase;
+use mokly_model::fixed;
 use mokly_publish::accounting::Progress;
 use mokly_publish::runtime::Reporter;
 use mokly_sidecar::process_clock::SystemClock;

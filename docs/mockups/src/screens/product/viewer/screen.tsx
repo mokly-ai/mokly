@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { Panel } from "../../../entries/design/panel.mockup";
+import { Panel } from "../../../entries/app/panel.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { MacWindowControls, macWindowClass } from "../mac-window";

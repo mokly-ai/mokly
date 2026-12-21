@@ -1,6 +1,8 @@
 //! Provider warnings use the catalogue's resolved story page paths.
 
 use mokly_model::catalogue::{CatalogueModel, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::json;
 
 use crate::diagnostic::{Warning, WarningSubject};
@@ -58,7 +60,7 @@ fn ignored_story_parameters_use_the_final_entry_path_and_quote_the_parameter() {
                     slug,
                     vec![IgnoredStoryParameter {
                         path: "mokly.viewports.tab\"let\\\n\u{85}".into(),
-                        reason: "unknown viewport",
+                        reason: fixed!("unknown viewport"),
                     }],
                 )
             })
@@ -73,9 +75,9 @@ fn ignored_story_parameters_use_the_final_entry_path_and_quote_the_parameter() {
         ["ui/button", "ui/button/Alternate"].map(|path| Warning {
             code: "storybook-parameter-ignored",
             subject: WarningSubject::Entry(path.into()),
-            message:
+            message: MessageText::new().input(
                 r#"parameter "mokly.viewports.tab\"let\\\u000a\u0085" is ignored: unknown viewport"#
-                    .into(),
+            ),
         })
     );
 }

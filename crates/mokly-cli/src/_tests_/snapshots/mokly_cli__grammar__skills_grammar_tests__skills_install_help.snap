@@ -1,0 +1,15 @@
+---
+source: crates/mokly-cli/src/_tests_/skills_grammar_tests.rs
+expression: help
+---
+Add the Mokly skills to Claude Code and Codex
+
+Usage: mokly skills install [OPTIONS]
+
+Options:
+  -v, --version        Show the installed package version
+      --global         Install in your home folder instead of this repository
+      --agent <AGENT>  Install for one agent: claude or codex (default both)
+      --skill <SKILL>  Install one skill (default all)
+      --force          Replace a SKILL.md that holds another skill
+  -h, --help           Print help

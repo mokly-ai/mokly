@@ -23,7 +23,6 @@ const buildActionControls = {
   "open-catalogue": "opens",
   "open-newer": "opens",
   upgrade: "opens",
-  "publish-from-ci": "opens",
   "try-again": "way-back",
 } as const satisfies Record<BuildAction["kind"], RefusedLabel | "opens">;
 

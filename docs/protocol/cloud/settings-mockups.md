@@ -9,44 +9,44 @@ frame over a blank cloud stage placeholder in both schemes. The mobile view
 renders the same pane component inside the registered `settings-layer` frame.
 The placeholder has blank slots, no controls and no landmark. The dialog is
 the subject of these entries. The two exceptions,
-`product/settings/billing/repository-step` and
-`product/settings/billing/cli-form`, draw the Checkout landing over the setup
+`app/settings/billing/repository-step` and
+`app/settings/billing/cli-form`, draw the Checkout landing over the setup
 form whose **Upgrade** started Checkout, in place of the placeholder. Each
 pane's screen entry draws its canonical state, with its empty,
 loading and error states as variants. The screen root keeps the
 document's single `main` landmark and `h1`, and the page beneath is
-`aria-hidden` with no landmark of its own. Pane paths are `product/settings/<pane>`, and the index is
-`product/settings/sections`.
+`aria-hidden` with no landmark of its own. Pane paths are `app/settings/<pane>`, and the index is
+`app/settings/sections`.
 
 A situation none of the four states describes has its own component and its
 own entry, so no state is asked to mean two things. It is a variant of its pane
 while the pane stays within four variants, and otherwise a screen beside the
-pane in the pane's folder: `product/settings/project/visibility` is the visibility
+pane in the pane's folder: `app/settings/project/visibility` is the visibility
 confirmation in flight over the pane, a write apart from the name's,
-and `product/settings/workspace/suspended` and
-`product/settings/workspace/absent` are the GitHub accounts fact's own two
-situations. The GitHub accounts pane, `product/settings/github`, has three such
-situations: `product/settings/github/suspended` draws a suspended account with
-its Resume on GitHub link, `product/settings/github/member` draws the rows that
-a member reads, and `product/settings/github/menu` draws a row menu open. With
+and `app/settings/workspace/suspended` and
+`app/settings/workspace/absent` are the GitHub accounts fact's own two
+situations. The GitHub accounts pane, `app/settings/github`, has three such
+situations: `app/settings/github/suspended` draws a suspended account with
+its Resume on GitHub link, `app/settings/github/member` draws the rows that
+a member reads, and `app/settings/github/menu` draws a row menu open. With
 the pane's three states they do not fit four variants, so each is a screen
 beside the pane. A
 modal a pane opens is drawn the same way, as a screen whose further drawings
-are its variants. `product/settings/project/visibility` carries the free-plan refusal
-read by an owner (`product/settings/project/visibility/plan`) and by an admin
-(`product/settings/project/visibility/plan-admin`); `product/settings/project-keys/create` carries the reveal
-and copy drawings, `product/settings/personal-keys/create` carries the chosen
+are its variants. `app/settings/project/visibility` carries the free-plan refusal
+read by an owner (`app/settings/project/visibility/plan`) and by an admin
+(`app/settings/project/visibility/plan-admin`); `app/settings/project-keys/create` carries the reveal
+and copy drawings, `app/settings/personal-keys/create` carries the chosen
 projects and the reveal, and each pane's `revoke` screen carries its row menu,
-with `product/settings/signed-in-apps/revoke/current` for the current sign-in; and
-`product/settings/members/remove` and `product/settings/github/remove` carry
-their working states. `product/settings/workspace/plan` draws a downgraded
+with `app/settings/signed-in-apps/revoke/current` for the current sign-in; and
+`app/settings/members/remove` and `app/settings/github/remove` carry
+their working states. `app/settings/workspace/plan` draws a downgraded
 workspace whose private project takes no new publication, and
-`product/settings/workspace/plan-member` gives the same consequence to someone who
-asks an owner. `product/settings/workspace/slug` and `product/settings/project/slug` own the
+`app/settings/workspace/plan-member` gives the same consequence to someone who
+asks an owner. `app/settings/workspace/slug` and `app/settings/project/slug` own the
 two address edits. The Billing pane's situations, including delayed
 confirmation, are listed in [Product mockups](./product-mockups-settings.md#settings).
 The project pane draws the Automatic builds switch beneath the project's facts,
-and its variant `product/settings/project/no-builds` draws a project that
+and its variant `app/settings/project/no-builds` draws a project that
 cannot build, where one sentence replaces the switch.
 Every pane is registered once, desktop and mobile views share the component,
 the page beneath stays inert, a pane opens one overlay at a time — its row
@@ -140,7 +140,7 @@ start of its secret, what it may do in the
 personal key, its end and its last use. The create modal asks for **Key
 name**, then **Expires**, with 90 days chosen from 30, 90 or 365 days or
 Never, then one choice for each area that the kind of key may reach. A
-personal key adds **Project access**, the registered `design/multi-select`,
+personal key adds **Project access**, the registered `app/multi-select`,
 whose hint says "Leave empty for all projects." The project key form starts
 at Publish without Read, the key that CI needs. The personal key form starts
 with what the Mokly CLI asks for, and its API keys area offers Read only. The

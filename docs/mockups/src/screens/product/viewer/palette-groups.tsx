@@ -57,17 +57,17 @@ export function PaletteGroup({
 
 /** Where a branch row leads, as in the switcher. */
 const destinations = {
-  destination: "product/viewer/standalone",
-  building: "product/viewer/standalone/publish/publishing",
-  unpublished: "product/viewer/standalone/publish",
-  agent: "product/viewer/standalone/agent",
+  destination: "app/viewer/branch",
+  building: "app/viewer/branch/build/bun",
+  unpublished: "app/viewer/branch/publish",
+  agent: "app/viewer/branch/agent",
 } as const;
 
 /** Where a pull request row leads, as in the switcher. */
 const pullRequestDestinations = {
-  destination: "product/viewer/pull-request",
-  building: "product/viewer/pull-request/publishing",
-  unpublished: "product/viewer/standalone/publish/pull-request",
+  destination: "app/viewer/pull-request",
+  building: "app/viewer/pull-request/publishing",
+  unpublished: "app/viewer/branch/publish/pull-request",
 } as const;
 
 /**

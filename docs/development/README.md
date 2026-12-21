@@ -137,10 +137,6 @@ audits `Cargo.lock` against RustSec. The repository suite, daily audit, and
 release verification run it alongside the npm audit. Rust vulnerabilities and
 audit errors fail in both npm audit modes.
 
-Pull request titles use Conventional Commits and at most 72 Unicode code
-points; see the
-[title contract](../../docs/protocol/ci-verification.md#pull-request-title-contract).
-
 ### Key Code
 
 - [`crates/mokly-model`](../../crates/mokly-model/README.md) — holds every

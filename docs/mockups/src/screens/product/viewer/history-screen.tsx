@@ -23,12 +23,12 @@ function destination(entry: HistoryEntry) {
     return {
       to:
         entry.state === "failed"
-          ? "product/viewer/standalone/build/failed"
-          : "product/viewer/standalone/build",
+          ? "app/viewer/branch/build/failed"
+          : "app/viewer/branch/build",
     };
   return entry.state === "failed"
-    ? { to: "product/viewer/standalone/failed" }
-    : { to: "product/viewer/standalone" };
+    ? { to: "app/viewer/branch/failed" }
+    : { to: "app/viewer/branch" };
 }
 
 /** What one row says it is, in the words publications and builds share. */
@@ -42,7 +42,7 @@ function detail(entry: HistoryEntry): string {
 
 /**
  * Newest first. The head of the publications is where the reader already is,
- * so it carries no destination and takes the signal-soft fill, and its state
+ * so it carries no destination and takes the neutral fill, and its state
  * line already says Current publication. A row says when Mokly admitted the
  * publication or created the build, what became of it and which commit it
  * came from: everything `listHistory` returns about one, and it returns no
@@ -86,12 +86,12 @@ function HistoryPage({
 }) {
   return (
     <ViewerPanelScreen
-      id={older ? "product/viewer/history/older" : "product/viewer/history"}
+      id={older ? "app/viewer/menus/history/older" : "app/viewer/menus/history"}
       state={state}
       viewport={viewport}
       title={title}
       subtitle={publication.branch}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -121,7 +121,7 @@ function HistoryPage({
               <Action
                 instance="history-retry"
                 label="Try again"
-                to="product/viewer/history"
+                to="app/viewer/menus/history"
                 tone="primary"
                 size="md"
                 icon="retry"
@@ -136,7 +136,7 @@ function HistoryPage({
               <Action
                 instance="history-switch"
                 label="Choose another branch"
-                to="product/viewer/switcher"
+                to="app/viewer/menus/switcher"
                 tone="primary"
                 size="md"
               />

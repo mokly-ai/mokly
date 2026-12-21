@@ -78,6 +78,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 
 - [Base Source And Dependency Preparation](./mokly-base-preparation.md)
 - [Base Dependency Installation](./mokly-base-dependencies.md)
+- [Base Manager Configuration](./mokly-base-manager-configuration.md)
 - [Base Install Processes](./mokly-base-install-processes.md)
 - [Branch-Point Entry Lookup](./mokly-branch-point-lookup.md)
 - [Catalogue Change Metadata And Removed Pages](./mokly-catalogue-changes.md)
@@ -128,6 +129,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Terminal Output](./mokly-terminal-output.md) and [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
+- [Mokly Skills Installation](./mokly-skills-install.md)
 - [Component Control Requests](./mokly-component-control-requests.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)

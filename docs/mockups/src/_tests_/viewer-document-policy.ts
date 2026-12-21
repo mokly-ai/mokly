@@ -1,7 +1,7 @@
 /** Runs in Chromium: the viewer keeps one panel over an inert stage. */
 export function viewerDocumentViolations(): string[] {
   const problems: string[] = [];
-  const screen = document.querySelector("[data-mkc-screen^='product/viewer/']");
+  const screen = document.querySelector("[data-mkc-screen^='app/viewer/']");
   if (!screen) return ["viewer screen required"];
   const dialogs = document.querySelectorAll('[role="dialog"]');
   if (dialogs.length > 1) problems.push("nested panel");

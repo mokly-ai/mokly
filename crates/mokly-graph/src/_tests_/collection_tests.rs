@@ -146,7 +146,7 @@ fn collection_keeps_full_validation_errors_and_warnings_ahead_of_encoding_failur
             actual
                 .warnings()
                 .iter()
-                .map(|warning| warning.message.clone())
+                .map(|warning| warning.message.joined())
                 .collect::<Vec<_>>(),
             order.map(|path| format!("warning {path}"))
         );

@@ -40,7 +40,7 @@ Canvas route and the library route link both. On the library route,
 the package's `styles.css` orders it, so a sample's root draws the surface of
 its theme.
 
-The `design/canvas/**` route links the Canvas viewer's shared sheets in this
+The `app/viewer/**` route links the Canvas viewer's shared sheets in this
 order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and

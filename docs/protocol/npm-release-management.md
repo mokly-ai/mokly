@@ -33,14 +33,12 @@ merge would then release both products. The npm release PR keeps its title,
 for example `chore(main): release 0.20.0`, and the desktop release PR names its
 component, for example `chore(main): release desktop 0.1.0`.
 
-The [Pull Request Title Contract](./ci-verification.md#pull-request-title-contract)
-checks every proposed squash title before merge because release-please reads
-that title from `main`. It accepts generated release titles such as
-`chore(main): release 0.20.0` and `chore(main): release desktop 0.1.0`.
-A breaking change uses a title such as
-`feat(publish)!: upload catalogue content deltas` and retains its explanatory
-`BREAKING CHANGE:` footer in the squash body; the title check does not replace
-or generate that body.
+This repository squash-merges pull requests, and release-please reads the
+squash title on `main`. A pull request title therefore uses the Conventional
+Commits form, such as `fix: preserve upload counts`. No CI check validates the
+title. A breaking change uses a title such as
+`feat(publish)!: upload catalogue content deltas` and keeps its explanatory
+`BREAKING CHANGE:` footer in the squash body.
 
 The `@mokly/mokly` component also owns the literal documentation version in
 `docs/guides/start/install.md` and `docs/guides/ci/github-action.md` through

@@ -63,7 +63,7 @@ export function screenRows(active?: string): PanelRow[] {
       active: screen.path === active,
       ...(current
         ? { current: true, mark: "Current" }
-        : { to: "product/viewer/standalone" }),
+        : { to: "app/viewer/branch" }),
     };
   });
 }
@@ -103,7 +103,7 @@ export function paletteActions(
           id: "share",
           label: "Share",
           glyph: Link,
-          to: "product/viewer/share",
+          to: "app/viewer/menus/share",
         },
         { id: "copy-link", label: "Copy link", glyph: Copy },
         { id: "changes", label: "Show changes only", glyph: GitCompare },
@@ -116,13 +116,13 @@ export function paletteActions(
           id: "switch-project",
           label: "Switch project",
           glyph: "project",
-          to: "product/viewer/projects",
+          to: "app/viewer/menus/projects",
         },
         {
           id: "settings",
           label: "Settings",
           glyph: "settings",
-          to: "product/settings/sections",
+          to: "app/settings/sections",
         },
       ],
     },
@@ -141,7 +141,7 @@ export function paletteActions(
           id: "sign-out",
           label: "Sign out",
           glyph: "signOut",
-          to: "product/account/sign-in",
+          to: "app/account/sign-in",
         },
       ],
     },

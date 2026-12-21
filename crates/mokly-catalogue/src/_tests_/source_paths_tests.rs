@@ -58,7 +58,7 @@ fn rooted_provider_sources_fail_before_projection() {
         };
         assert!(issues.iter().any(|issue| {
             issue.code.as_str() == "config-invalid"
-                && issue.message == format!("invalid inventoried source {source}")
+                && issue.message.joined() == format!("invalid inventoried source {source}")
         }));
     }
 }
@@ -154,7 +154,7 @@ fn invalid_defining_modules_report_one_issue_each_in_utf16_order() {
         .map(|issue| {
             json!({
                 "code": issue.code.as_str(),
-                "message": issue.message,
+                "message": issue.message.joined(),
                 "location": issue.location,
                 "entryPath": issue.entry_path,
                 "messageHasLocation": issue.message_has_location,

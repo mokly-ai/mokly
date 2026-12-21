@@ -165,8 +165,8 @@ new directory.
 `WorkingInputs` read manifests and lockfiles from the base blobs and from the
 working tree, and compare their Git clean identities. Equal inputs use the
 working third-party dependencies. Different inputs install locked npm, pnpm,
-Yarn Classic, or Yarn Berry dependencies into the dependency cache. In every
-tier, the sidecar maps resolved repository-owned paths into that side's
+Yarn Classic, Yarn Berry, or Bun dependencies into the dependency cache. In
+every tier, the sidecar maps resolved repository-owned paths into that side's
 sources. The
 [base dependencies contract](../../docs/protocol/mokly-base-dependencies.md)
 owns the supported managers, registry access, lifecycle scripts, cache keys,
@@ -534,8 +534,12 @@ manifest and local dependency files with
 The Node tests in `tests/static_base_managers.test.ts` and
 `tests/static_base_registry.test.ts` run cold builds from local archives and
 from a local registry that requires the user token. They install with Yarn
-Berry and the pinned pnpm 11 and 12 CLIs. The unit tests of this crate cover
-the arguments, versions, and environment of pnpm 10 and Yarn Classic. One
+Berry and the pinned pnpm 11 and 12 CLIs. `tests/static_base_bun.test.ts`
+installs a Bun workspace with the isolated linker from such a registry, and
+its base `.env` must not move the Bun cache out of the private entry. It
+uses the `bun` on the PATH, which every Viewer suite host sets up at the
+version in `.bun-version`. The unit tests of this crate cover
+the arguments, versions, and environment of pnpm 10, Yarn Classic, and Bun. One
 cold build still installs with the pinned pnpm 10 CLI, and
 `tests/static_base_manager_mirror.test.ts` and
 `tests/static_base_classic_paths.test.ts` install with Yarn Classic. The
@@ -751,10 +755,26 @@ dependencies, and no test uses the internet.
 - [`src/inputs.rs`](./src/inputs.rs) and
   [`src/working_inputs.rs`](./src/working_inputs.rs) define `InputReader` and
   `WorkingInputs`, the base and working dependency identities.
+  [`src/input_selection.rs`](./src/input_selection.rs) selects the files of
+  one side that count as dependency inputs.
 - [`src/manager_plan.rs`](./src/manager_plan.rs) selects every locked install
   root among the configuration directory, the package roots, and their
   ancestors, and returns each root with its package manager. The other
   `manager_*.rs` files hold the per-manager rules.
+  [`src/local_packages.rs`](./src/local_packages.rs) keeps the local paths of
+  every manifest, with the rules of each manager that reads it, and of every
+  lockfile that its folder reads.
+  [`src/workspace_members.rs`](./src/workspace_members.rs) finds the
+  workspaces that each Yarn project reads. The Bun checks are in
+  [`src/bun_lockfile.rs`](./src/bun_lockfile.rs),
+  [`src/bun_manifest.rs`](./src/bun_manifest.rs), and
+  [`src/manager_bun.rs`](./src/manager_bun.rs), which keeps a base whose
+  `bunfig.toml` names a security scanner out of tier two.
+  [`src/install_bun.rs`](./src/install_bun.rs) runs each Bun install only in
+  the root that `bun pm bin` names, after the `bunfig.toml` and `.npmrc` that
+  Bun opens there match their checked bytes, and
+  [`src/bun_environment.rs`](./src/bun_environment.rs) keeps the base
+  environment files out of Bun's reach while Bun runs.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.
@@ -775,6 +795,10 @@ dependencies, and no test uses the internet.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure of base
   preparation and its IO boundaries, and `Error::Base` records whether a
   tier-two install with lifecycle scripts off came before the failure.
+  [`src/error/text.rs`](./src/error/text.rs) gives `Error::text` and the text
+  of its internal error as a `MessageText` of `mokly-model`: the crate tag
+  and Mokly's words are fixed parts, and each value is an input part. Their
+  `Display` prints the joined text.
 
 ### Related Docs
 

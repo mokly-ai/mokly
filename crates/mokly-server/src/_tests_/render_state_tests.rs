@@ -11,6 +11,7 @@ use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_model::axes::ColorScheme;
 use mokly_model::build_state::BuildDiagnostic;
+use mokly_model::fixed;
 use mokly_model::host_origin::HostOrigin;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
@@ -55,7 +56,7 @@ fn broken() -> GraphError {
     GraphError::Runtime {
         source: RuntimeDiagnostic {
             code: RuntimeCode::Cancelled,
-            message: "the render failed".into(),
+            message: fixed!("the render failed").into(),
         },
     }
 }

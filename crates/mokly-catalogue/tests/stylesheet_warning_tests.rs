@@ -2,6 +2,7 @@
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::error::CatalogueError;
+use mokly_model::message_text::MessageText;
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -41,9 +42,9 @@ fn each_extglob_operator_warns_once_with_exact_code_subject_and_text() {
             [Warning {
                 code: "stylesheet-extglob",
                 subject: WarningSubject::Configuration("tools/mokly.json".into()),
-                message: format!(
+                message: MessageText::new().input(format!(
                     "stylesheet match \"{pattern}\" uses unsupported extglob syntax. Use brace alternatives such as \"{{a,b}}\" instead."
-                ),
+                )),
             }]
         );
     }
@@ -70,7 +71,7 @@ fn an_extglob_in_a_rule_of_a_part_warns_once() {
         [Warning {
             code: "stylesheet-extglob",
             subject: WarningSubject::Configuration("tools/mokly.json".into()),
-            message: "stylesheet match \"@(home|other)/**\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead.".into(),
+            message: MessageText::new().input("stylesheet match \"@(home|other)/**\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead."),
         }]
     );
 }

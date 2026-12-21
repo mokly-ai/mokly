@@ -1,9 +1,10 @@
 //! Cache tree traversal without following symbolic links.
 
+use std::ffi::OsString;
 use std::fs;
 #[cfg(windows)]
 use std::os::windows::fs::FileTypeExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mokly_git::control::Cancellation;
@@ -184,6 +185,48 @@ pub(crate) fn remove(path: &Path, cancellation: &dyn Cancellation) -> Result<()>
         }
     }
     Ok(())
+}
+
+/// The entry names of one confined folder.
+pub(crate) fn names(
+    root: &Path,
+    directory: &Path,
+    cancellation: &dyn Cancellation,
+) -> Result<Vec<OsString>> {
+    check(cancellation)?;
+    validate_directory(root, directory)?;
+    let mut names = Vec::new();
+    for item in fs::read_dir(directory).base()? {
+        names.push(item.base()?.file_name());
+    }
+    Ok(names)
+}
+
+/// Rename one entry between two confined folders. A cancellation does not stop
+/// it, so a caller can put an entry back after a cancelled command.
+pub(crate) fn rename_entry(root: &Path, source: &Path, target: &Path) -> Result<()> {
+    for path in [source, target] {
+        validate_directory(root, path.parent().unwrap_or(path))?;
+    }
+    fs::rename(source, target).base()
+}
+
+/// The path with every link resolved, or none when it does not exist.
+pub(crate) fn canonical(path: &Path) -> Result<Option<PathBuf>> {
+    match fs::canonicalize(path) {
+        Ok(path) => Ok(Some(path)),
+        Err(error) if vanished(&error) => Ok(None),
+        Err(source) => Err(InternalError::Io { source }.into()),
+    }
+}
+
+/// The bytes of the file at `path`, or none when it does not exist.
+pub(crate) fn read_file(path: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if vanished(&error) => Ok(None),
+        Err(source) => Err(InternalError::Io { source }.into()),
+    }
 }
 
 fn directory_link(metadata: &fs::Metadata) -> bool {

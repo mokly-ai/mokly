@@ -1,5 +1,7 @@
 # Cloud Build Runner
 
+Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. Milestone 7 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-7-one-install-rule-with-bun-private`) builds the Bun install and the Bun download. Milestone 8 of that plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes `unsupported-lockfile`. The follow-up item Fallback publish can run checkout Bun (`plans/follow-ups/fallback-publish-can-run-checkout-bun.md`) makes a publish through the fallback CLI run the Bun of the install. Until then, that publish runs `npm exec` in the checkout, so a `bun` that the project installs can run the base install of the publish.
+
 The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
 consumer repository and the viewer meet: the CLI failure codes, the steps that
 a consumer sees, and the budgets. The runner runs the published
@@ -38,32 +40,61 @@ The steps are `checkout`, `install` and `publish`. `R` is
 `/workspace/repo` and `B` is the base branch.
 
 **Install.** Candidate directories are the config file's directory and each
-ancestor up to R. The nearest directory with a tracked lockfile wins; within
-it `pnpm-lock.yaml`, then `yarn.lock`, then `package-lock.json` or
-`npm-shrinkwrap.json`. With no lockfile, no install command runs. A directory
-whose only lockfile is `bun.lock` or `bun.lockb` fails the build with
-`unsupported-lockfile`. In
+ancestor up to R. The nearest directory with a tracked lockfile wins. Within
+it, a `packageManager` that names `bun` selects Bun when the directory tracks
+`bun.lock` or `bun.lockb`. Otherwise the order is `pnpm-lock.yaml`, then
+`yarn.lock`, then `package-lock.json` or `npm-shrinkwrap.json`, then
+`bun.lock` or `bun.lockb`. Other `packageManager` values do not change the
+order. With no lockfile, no install command runs. In
 that directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
 Yarn runs `corepack yarn --version`, then `corepack yarn install
 --frozen-lockfile --non-interactive` when the major version is 1 and
 `corepack yarn install --immutable` otherwise; npm runs `npm ci --no-audit
---no-fund`. Lifecycle scripts run: they are the consumer's build.
+--no-fund`; Bun runs `bun install --frozen-lockfile`. Lifecycle scripts run:
+they are the consumer's build.
+Decision: cloud builds install Bun repositories, and Mokly installs Bun bases
+in tier two. Rejected: Mokly only, because cloud builds would still fail, and
+cloud only, because comparisons would still fall back.
 No install command omits optional dependencies. The CLI's native binary
 is an optional dependency of `@mokly/mokly`, so an install that omits optional
-dependencies leaves a local CLI without its binary. That CLI fails its version
-probe, and the build fails with `unsupported-mokly-version`.
+dependencies leaves a local CLI without its binary. That CLI cannot start, so
+the runner uses the fallback CLI of Publish.
 A successful Yarn version probe with malformed SemVer is an infrastructure
 failure; the runner does not guess an install generation.
 
+**Bun version.** The build template holds one pinned Bun. When
+`packageManager` is `bun@X.Y.Z`, with an optional `+` suffix that the runner
+ignores, and the template's `bun --version` differs, the runner downloads Bun
+release X.Y.Z before the install. It checks the download against the
+release's checksum file, which Bun's release key signs. A range, a tag, or a
+pre-release names no release, so the template's Bun runs. Every later process
+of the build, publish included, runs the Bun that the install ran. Branch
+sandboxes install with the same rule. A failed download, or a downloaded Bun
+that reports another version, writes one build-log line and fails the build at
+`install` as an `exit` failure. X.Y.Z in the line is the version that
+`packageManager` names:
+`Unable to download Bun X.Y.Z, the version that packageManager names.`
+Decision: the template holds one pinned Bun, and a build downloads the Bun
+release that `packageManager` names when it differs, as `rustup` does for Rust. Rejected: the template's Bun only,
+because a lockfile newer than that Bun fails until the next template release.
+Rejected: a download in every build, because it costs about 52 MB per build.
+
 **Publish.** Candidates are the config file's directory and each ancestor up
 to D (or R without an install). The first `node_modules/.bin/mokly` found is
-the repository's CLI. The runner first runs `<that path> --version`; a
-nonzero exit, output that is not a SemVer, or a version below the CLI floor
-fails the build with `unsupported-mokly-version`.
-Otherwise it runs `<that path> publish --config
-<config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
+the repository's CLI. The runner first runs `<that path> --version`. When the
+probe exits 0, output that is not a SemVer or a version below the CLI floor
+fails the build with `unsupported-mokly-version`. Otherwise it runs
+`<that path> publish --config <config_path> --repository
+github.com/<owner>/<name> <mode>`.
+The repository's CLI cannot start when its version probe does not exit 0. A
+workspace CLI whose package is not built and a CLI without its native binary
+are two examples. When no candidate has a CLI, or when the repository's CLI
+cannot start, the runner uses the fallback CLI, the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
-arguments. `--config` names the project's JSON configuration file.
+arguments. Before it falls back from a CLI that cannot start, the runner
+writes one line to the build log:
+`Mokly in this repository could not start. This build uses the newest Mokly release.`
+`--config` names the project's JSON configuration file.
 `<mode>` is `--no-changes` or `--base origin/B`. The environment
 adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
 token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,

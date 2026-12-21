@@ -104,7 +104,7 @@ function detailFor(row: ReferenceRowState): string {
  * publication and newest build, and its short SHA from whichever that was.
  * A branch reads in mono, as a reference does, and a pull request keeps its
  * number and title in sans. The reference the reader is on is where they
- * already are, so its row takes the signal-soft fill and says Current; every
+ * already are, so its row takes the neutral fill and says Current; every
  * other row leads where `rowTarget` says.
  */
 export function rowFor(

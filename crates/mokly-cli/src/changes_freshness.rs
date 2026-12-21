@@ -14,6 +14,8 @@ use mokly_compare::error::Result;
 use mokly_compare::inputs::{InputReader, SourceInputs};
 use mokly_compare::working_inputs::{SystemWorkingInputs, WorkingInputs};
 use mokly_git::tree::Limits;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_render::side::BaseSide;
 
 /// Selected side and the exact working inputs passed to its tier selection.
@@ -50,7 +52,9 @@ pub(super) fn html_dependencies(
     let warning = (base != head).then(|| Warning {
         code: "base-dependencies",
         subject: WarningSubject::Configuration(relative(&config.file, &config.repo_root)),
-        message: "Base dependencies differ. HTML comparison uses working-tree dependencies.".into(),
+        message: MessageText::from(fixed!(
+            "Base dependencies differ. HTML comparison uses working-tree dependencies."
+        )),
     });
     Ok((
         warning,

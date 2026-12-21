@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_model::catalogue::ModelEntry;
+use mokly_model::catalogue::{ModelEntry, SourceLocation};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_entry_path;
 
 use crate::diagnostic::{Code, Issue};
@@ -25,42 +27,25 @@ pub(crate) fn validate(entries: &[ModelEntry]) -> Vec<Issue> {
             .as_ref()
             .unwrap_or(&entry.metadata.source);
         if !is_entry_path(path) {
-            issues.push(invalid_path(path, "movedFrom", source));
+            issues.push(invalid_path(path, fixed!("movedFrom"), source));
             continue;
         }
         let lower = path.to_ascii_lowercase();
         if lower == entry.metadata.path.to_ascii_lowercase() {
-            issues.push(
-                Issue::new(
-                    Code::InvalidMovedFrom,
-                    format!(
-                        "{}: movedFrom {path} equals the entry's own path",
-                        location(source)
-                    ),
-                )
-                .at(source.clone()),
-            );
+            let message = moved_from(source, path).fixed(fixed!(" equals the entry's own path"));
+            issues.push(Issue::new(Code::InvalidMovedFrom, message).at(source.clone()));
         } else if current.contains(&lower) {
-            issues.push(
-                Issue::new(
-                    Code::MovedFromCurrent,
-                    format!(
-                        "{}: movedFrom {path} names a current entry",
-                        location(source)
-                    ),
-                )
-                .at(source.clone()),
-            );
+            let message = moved_from(source, path).fixed(fixed!(" names a current entry"));
+            issues.push(Issue::new(Code::MovedFromCurrent, message).at(source.clone()));
         }
         prior.entry(lower).or_default().push(entry);
     }
     for group in prior.values().filter(|group| group.len() > 1) {
         issues.push(list(
             Code::DuplicateMovedFrom,
-            format!(
-                "movedFrom {} is declared twice:",
-                group[0].metadata.moved_from.as_deref().unwrap_or("")
-            ),
+            MessageText::from(fixed!("movedFrom "))
+                .input(group[0].metadata.moved_from.as_deref().unwrap_or(""))
+                .fixed(fixed!(" is declared twice:")),
             group
                 .iter()
                 .map(|entry| location(&entry.metadata.source))
@@ -68,4 +53,9 @@ pub(crate) fn validate(entries: &[ModelEntry]) -> Vec<Issue> {
         ));
     }
     issues
+}
+
+/// The start of a message about the authored `movedFrom` path of an entry.
+fn moved_from(source: &SourceLocation, path: &str) -> MessageText {
+    location(source).fixed(fixed!(": movedFrom ")).input(path)
 }

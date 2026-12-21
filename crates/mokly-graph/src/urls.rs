@@ -1,7 +1,10 @@
 //! Strict portable URL decoding for authored references inside the static namespace.
 
+use std::fmt;
 use std::result;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::routes;
 use percent_encoding::percent_decode_str;
 use thiserror::Error;
@@ -10,32 +13,36 @@ use thiserror::Error;
 #[derive(Clone, Copy, Debug, Error)]
 pub enum UrlError {
     /// Controls or whitespace around a URL.
-    #[error("[mokly-graph/url] unsafe URL characters")]
     Characters,
     /// An incomplete percent-encoded byte.
-    #[error("[mokly-graph/url] malformed URL encoding")]
     Encoding,
     /// Invalid UTF-8 after percent decoding.
-    #[error("[mokly-graph/url] malformed UTF-8 URL")]
     Utf8,
     /// A separator or unsafe character appeared inside a decoded segment.
-    #[error("[mokly-graph/url] encoded separator or unsafe path")]
     Separator,
     /// The relative reference escaped confinement.
-    #[error("[mokly-graph/url] unsafe or escaping URL")]
     Escape,
 }
 
 impl UrlError {
-    /// User-facing detail without the internal crate prefix.
-    pub fn reason(self) -> &'static str {
+    /// User-facing detail without the internal crate prefix, as one of
+    /// Mokly's sentences.
+    pub fn reason(self) -> Fixed {
         match self {
-            Self::Characters => "unsafe URL characters",
-            Self::Encoding => "malformed URL encoding",
-            Self::Utf8 => "malformed UTF-8 URL",
-            Self::Separator => "encoded separator or unsafe path",
-            Self::Escape => "unsafe or escaping URL",
+            Self::Characters => fixed!("unsafe URL characters"),
+            Self::Encoding => fixed!("malformed URL encoding"),
+            Self::Utf8 => fixed!("malformed UTF-8 URL"),
+            Self::Separator => fixed!("encoded separator or unsafe path"),
+            Self::Escape => fixed!("unsafe or escaping URL"),
         }
+    }
+}
+
+/// Writes the crate tag and [`UrlError::reason`], so each sentence has one
+/// copy.
+impl fmt::Display for UrlError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "[mokly-graph/url] {}", self.reason())
     }
 }
 

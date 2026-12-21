@@ -32,7 +32,8 @@ environment.MKC_BUILD_SHA ??= run(
   repository,
   true,
 ).trim();
-// Use the image's writer so its validation and metadata shape have one owner.
+// Use the web app's configuration writer so its validation and metadata
+// shape have one owner.
 const config = run(
   process.execPath,
   ["packages/app/scripts/app-build-config.mjs"],

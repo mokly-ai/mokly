@@ -3,13 +3,14 @@
 use std::time::Duration;
 
 use mokly_compare::comparison_types::ComparisonCounts;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use crate::build::BuildChanges;
 use crate::codes::Code;
 use crate::computed_values::PhaseDuration;
-use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 
 /// A historical source diagnostic keeps its terminal category.
 #[derive(Clone, Debug)]
@@ -96,7 +97,7 @@ pub fn summary_with_duration(
                 .diagnostics
                 .iter()
                 .map(|diagnostic| {
-                    let safe = redactor.redact(&Message::new().input(diagnostic));
+                    let safe = redactor.redact(&Message::new().text(diagnostic));
                     let mut line = if style.mode == Mode::Plain {
                         safe
                     } else {

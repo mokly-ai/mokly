@@ -28,11 +28,11 @@ export const paletteTabLabels: Readonly<Record<PaletteTab, string>> = {
  * palette open on that tab.
  */
 export const paletteTabPaths: Readonly<Record<PaletteTab, string>> = {
-  all: "product/viewer/command-palette",
-  branches: "product/viewer/command-palette/branches",
-  history: "product/viewer/command-palette/history",
-  screens: "product/viewer/command-palette/screens",
-  actions: "product/viewer/command-palette/actions",
+  all: "app/viewer/menus/command-palette",
+  branches: "app/viewer/menus/command-palette/branches",
+  history: "app/viewer/menus/command-palette/history",
+  screens: "app/viewer/menus/command-palette/screens",
+  actions: "app/viewer/menus/command-palette/actions",
 };
 
 /**

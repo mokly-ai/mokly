@@ -3,10 +3,12 @@
 use std::ops::Range;
 
 use cssparser::Token;
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 
 use crate::error::{CssError, Result, TransformFailure};
-use crate::source_position::line_column;
+use crate::source_position::{line_column, located};
 use crate::token_sections::{self, Grammar, Statement};
 use crate::token_tree::{Tokens, opening};
 
@@ -29,9 +31,11 @@ pub(crate) fn check(path: &str, source: &str, output: &str) -> Result<()> {
     let (line, column) = line_column(source, offset);
     Err(CssError::Transform {
         kind: TransformFailure::Modules,
-        message: format!(
-            "CSS Modules scoping would change more than local names in {path}:{line}:{column}; move this CSS to a plain stylesheet"
-        ),
+        message: MessageText::from(fixed!(
+            "CSS Modules scoping would change more than local names in "
+        ))
+        .append(located(path, line, column))
+        .fixed(fixed!("; move this CSS to a plain stylesheet")),
     })
 }
 

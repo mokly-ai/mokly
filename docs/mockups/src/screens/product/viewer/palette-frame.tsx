@@ -6,7 +6,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { staticNoop } from "../../../components/static-controls";
-import { Panel } from "../../../entries/design/panel.mockup";
+import { Panel } from "../../../entries/app/panel.mockup";
 import type { PaletteTab } from "../../../fixtures/command-palette";
 import {
   paletteTabLabels,
@@ -135,7 +135,7 @@ export function PaletteScreen({
               label="Close"
               tone="quiet"
               size="sm"
-              to="product/viewer/standalone"
+              to="app/viewer/branch"
             />
           }
           {...(viewport === "mobile"

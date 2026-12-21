@@ -1,11 +1,11 @@
 //! Plain redraw frames share stdout's open line with every stderr writer.
 
 use mokly_cli::build::BuildChanges;
-use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::{Message, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
 
 use super::ProgressMode;
 use super::progress_support::Report;

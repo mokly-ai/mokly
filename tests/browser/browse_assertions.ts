@@ -38,16 +38,18 @@ export function hasMarker(page: Page): Promise<boolean> {
 }
 
 /**
- * Deeper navigation groups default closed away from their routes, so tests
- * that click a screen row from another page disclose its group first — the
- * same gesture a reader uses.
+ * Navigation folders default closed away from their routes, so tests that
+ * click a screen row from another page disclose its folders first — the same
+ * gesture a reader uses.
  */
 export async function openScreensGroup(page: Page): Promise<void> {
-  const group = page.locator(
-    'details[data-nav-folder="folder:example/screens"]',
-  );
-  if ((await group.getAttribute("open")) === null) {
-    await group.locator("summary").click();
+  const screens = 'details[data-nav-folder="folder:example/screens"]';
+  for (const group of [
+    page.locator(`details[data-nav-folder="folder:example"]:has(${screens})`),
+    page.locator(screens),
+  ]) {
+    if ((await group.getAttribute("open")) === null)
+      await group.locator(":scope > summary").click();
   }
   await expect(page.locator(welcomeRow)).toBeVisible();
 }

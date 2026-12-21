@@ -172,7 +172,7 @@ side, such as the current side of a removed component variant, reads “This
 screen has been removed.”. A component comparison says “variant” in place of
 “screen”: “This variant did not exist before.” and “This variant has been
 removed.”. The removed Compact variant of the component explorer,
-`design/canvas/components/removed/changes`, depicts the missing Current side
+`app/viewer/components/removed/changes`, depicts the missing Current side
 of a component comparison.
 
 An app shell may keep a zero-range page while its panels scroll. Those inner

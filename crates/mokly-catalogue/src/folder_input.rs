@@ -3,6 +3,9 @@
 use std::collections::BTreeSet;
 
 use mokly_model::catalogue::{FolderRecord, SourceLocation};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_path_segment;
 use serde_json::Value;
 
@@ -15,7 +18,7 @@ use crate::locations::{at, json_positions};
 pub(crate) struct FolderInput {
     pub(crate) record: FolderRecord,
     pub(crate) exclude: Vec<String>,
-    top_level_field: Option<(&'static str, SourceLocation)>,
+    top_level_field: Option<(Fixed, SourceLocation)>,
 }
 
 impl FolderInput {
@@ -25,7 +28,7 @@ impl FolderInput {
         {
             return Err(issue(
                 &self.record.source.path,
-                format!("{field} is not allowed at the top level"),
+                MessageText::from(field).fixed(fixed!(" is not allowed at the top level")),
                 location,
             ));
         }
@@ -40,7 +43,7 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         Err(error) => {
             return Err(issue(
                 file,
-                format!("invalid JSON: {error}"),
+                MessageText::from(fixed!("invalid JSON: ")).input(&error),
                 SourceLocation {
                     path: file.into(),
                     line: error.line(),
@@ -59,17 +62,20 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         )
     };
     let Some(object) = value.as_object() else {
-        return Err(issue(file, "must be a JSON object", location("")));
+        return Err(issue(file, fixed!("must be a JSON object"), location("")));
     };
     let mut top_level_field = None;
     for key in object.keys() {
         let field = match key.as_str() {
-            "title" => "title",
-            "hidden" => "hidden",
+            "title" => fixed!("title"),
+            "hidden" => fixed!("hidden"),
             "order" | "exclude" => continue,
-            _ => return Err(issue(file, format!("unknown field {key}"), location(key))),
+            _ => {
+                let message = MessageText::from(fixed!("unknown field ")).input(key);
+                return Err(issue(file, message, location(key)));
+            }
         };
-        top_level_field.get_or_insert_with(|| (field, location(field)));
+        top_level_field.get_or_insert_with(|| (field, location(field.as_str())));
     }
     let title = if let Some(title) = object.get("title") {
         let Some(title) = title
@@ -78,7 +84,7 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         else {
             return Err(issue(
                 file,
-                "title must be a nonempty string without leading or trailing whitespace",
+                fixed!("title must be a nonempty string without leading or trailing whitespace"),
                 location("title"),
             ));
         };
@@ -88,7 +94,11 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
     };
     let hidden = if let Some(hidden) = object.get("hidden") {
         let Some(hidden) = hidden.as_bool() else {
-            return Err(issue(file, "hidden must be a boolean", location("hidden")));
+            return Err(issue(
+                file,
+                fixed!("hidden must be a boolean"),
+                location("hidden"),
+            ));
         };
         Some(hidden)
     } else {
@@ -98,7 +108,9 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         let error = || {
             issue(
                 file,
-                "order must be an array of segments with at most one \"...\" and no duplicates",
+                fixed!(
+                    "order must be an array of segments with at most one \"...\" and no duplicates"
+                ),
                 location("order"),
             )
         };
@@ -118,7 +130,11 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
                 return Err(error());
             }
             if item == "index" {
-                return Err(issue(file, "order cannot name index", location("order")));
+                return Err(issue(
+                    file,
+                    fixed!("order cannot name index"),
+                    location("order"),
+                ));
             }
             order.push(item.into());
         }
@@ -130,7 +146,7 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         let Some(items) = value.as_array() else {
             return Err(issue(
                 file,
-                "exclude must be an array of safe relative globs",
+                fixed!("exclude must be an array of safe relative globs"),
                 location("exclude"),
             ));
         };
@@ -139,7 +155,7 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
             let Some(item) = item.as_str() else {
                 return Err(issue(
                     file,
-                    "exclude must be an array of safe relative globs",
+                    fixed!("exclude must be an array of safe relative globs"),
                     location("exclude"),
                 ));
             };
@@ -148,7 +164,7 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
         if globs::compile(&exclude, GlobSyntax::Posix).is_err() {
             return Err(issue(
                 file,
-                "exclude must be an array of safe relative globs",
+                fixed!("exclude must be an array of safe relative globs"),
                 location("exclude"),
             ));
         }
@@ -169,6 +185,11 @@ pub(crate) fn parse(text: &str, file: &str) -> Result<FolderInput, Issue> {
     })
 }
 
-fn issue(file: &str, reason: impl AsRef<str>, location: SourceLocation) -> Issue {
-    Issue::new(Code::InvalidFolder, format!("{file}: {}", reason.as_ref())).at(location)
+/// An issue of a folder record: the file, then the reason.
+fn issue(file: &str, reason: impl Into<MessageText>, location: SourceLocation) -> Issue {
+    let message = MessageText::new()
+        .input(file)
+        .fixed(fixed!(": "))
+        .append(reason.into());
+    Issue::new(Code::InvalidFolder, message).at(location)
 }

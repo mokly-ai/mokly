@@ -7,6 +7,7 @@ use std::sync::{Arc, Condvar, Mutex};
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::error::GraphError;
+use mokly_model::message_text::MessageText;
 use tokio::sync::mpsc;
 use unimock::{MockFn, Unimock, matching};
 
@@ -32,7 +33,7 @@ pub(super) fn warning(route: &str) -> Warning {
     Warning {
         code: "marker-in-raw-text",
         subject: WarningSubject::Route(route.into()),
-        message: format!("warning of {route}"),
+        message: MessageText::new().input(format!("warning of {route}")),
     }
 }
 
@@ -141,7 +142,7 @@ impl Renders {
                                 events
                                     .lock()
                                     .unwrap()
-                                    .push(format!("{}, failed {failed}", warning.message));
+                                    .push(format!("{}, failed {failed}", warning.message.joined()));
                             }
                         }
                     })),

@@ -16,6 +16,8 @@ use mokly_html::parse;
 use mokly_html::tree::{Node, Region, RegionKind};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
@@ -101,7 +103,7 @@ pub(super) fn styled_generation(
                     vec![Warning {
                         code: "fixture-warning",
                         subject: WarningSubject::Route(route.clone()),
-                        message: "retained warning".into(),
+                        message: MessageText::from(fixed!("retained warning")),
                     }]
                 },
                 evidence: if styled.contains(path) {

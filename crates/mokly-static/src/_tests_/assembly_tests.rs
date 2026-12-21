@@ -9,6 +9,7 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::canonical;
 use mokly_model::detail_encoding::EncodeError;
+use mokly_model::fixed;
 use mokly_model::namespace;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::{MARKER, digest};
@@ -159,7 +160,7 @@ fn reports_a_detail_size_warning_when_assembling_a_large_page() {
         [Warning {
             code: "detail-size",
             subject: WarningSubject::Entry("home".into()),
-            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+            message: fixed!("Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.").into(),
         }]
     );
 }

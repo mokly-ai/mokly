@@ -47,7 +47,7 @@ for (const journey of [
   "cli-login",
   "private-project",
 ]) {
-  const flow = "flows/product-" + journey;
+  const flow = "app/flows/" + journey;
   const screens = flowScreens(flow);
 
   test(

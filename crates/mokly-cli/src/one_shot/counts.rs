@@ -2,10 +2,10 @@
 
 use std::fmt;
 
-use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Computed, Message, Redactor};
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
 use mokly_publish::accounting::Progress;
 use mokly_sidecar::workers::Clock;
 

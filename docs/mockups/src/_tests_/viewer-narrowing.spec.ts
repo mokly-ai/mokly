@@ -40,7 +40,7 @@ for (const scheme of ["light", "dark"] as const) {
   const url = (screen: string, state?: string) =>
     pathToFileURL(
       screenFile(
-        "product/viewer/" + screen + (state ? "/" + state : ""),
+        "app/viewer/" + screen + (state ? "/" + state : ""),
         "desktop",
         scheme,
       ),
@@ -51,7 +51,7 @@ for (const scheme of ["light", "dark"] as const) {
     "the full bar with New branch's + keeps History's label and the SHA at 1210px, then drops them and the divider: " +
       label,
     async ({ page }) => {
-      await page.goto(url("standalone"));
+      await page.goto(url("branch"));
       const viewer = page.locator(".mokly-viewer");
       const pill = viewer.locator(
         ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-canvas-pill",
@@ -91,7 +91,7 @@ for (const scheme of ["light", "dark"] as const) {
       }
       // A failed publication's pill, in the cloud's own bar, shows its
       // words, which give way after History's label at the same width.
-      await page.goto(url("standalone", "failed"));
+      await page.goto(url("branch", "failed"));
       const words = page.locator(
         ".fo-canvas-pill.fo-full-bar-only .fo-top-state-detail",
       );
@@ -105,7 +105,7 @@ for (const scheme of ["light", "dark"] as const) {
           visible,
         });
       }
-      await page.goto(url("standalone"));
+      await page.goto(url("branch"));
       await page.setViewportSize({ width: 1052, height: size.height });
       await expect(more).toBeVisible();
       await expect(history).toHaveCount(0);

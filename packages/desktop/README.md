@@ -100,7 +100,7 @@ are dropped.
 ## Development
 
 `npm run build` runs the app's `build:web` and `verify:web`, copies its export
-into `bundle/web`, writes `bundle/build-config.json` through the app image's
+into `bundle/web`, writes `bundle/build-config.json` through the web app's
 configuration writer, `packages/app/scripts/app-build-config.mjs`, generates site
 segments and compiles `src` into `dist`.
 It uses `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`,
@@ -113,9 +113,10 @@ builds must supply their target environment inputs.
 An unpackaged run can use `MKC_DESKTOP_DIST` and
 `MKC_DESKTOP_BUILD_CONFIG` for another export and its metadata. Its optional
 `MKC_DESKTOP_CATALOGUE_SOURCE` accepts only `http://*.localhost:<port>`.
-Packaged builds ignore all three variables. Their CSP matches the app server
-with `'self'` resolved to the desktop origin. Escaping paths return 404;
-malformed percent escapes return 400. There are no health/config endpoints.
+Packaged builds ignore all three variables. Their CSP matches the static build
+of the web app, with `'self'` resolved to the desktop origin. Escaping paths
+return 404; malformed percent escapes return 400. There are no health/config
+endpoints.
 
 ```sh
 npm run test:logic --workspace @mokly-cloud/desktop
@@ -131,8 +132,7 @@ proof against the real API is private. It lives in
 what the smoke and the proof check, and the evidence that a failed run keeps.
 
 Installs that never run Electron set `ELECTRON_SKIP_BINARY_DOWNLOAD=1`.
-The desktop CI job caches the Electron download. The app image's build
-context excludes the desktop bundle, release output and test runtime.
+The desktop CI job caches the Electron download.
 
 ### Releases
 
@@ -246,7 +246,7 @@ The fallback needs the deployed app's public metadata, but no API or secret.
 
 - [Composition root](./src/main.ts)
 - [Export handler](./src/export-handler.ts) and [configuration](./src/config.ts):
-  `contentSecurityPolicy` is the policy of `packages/app/scripts/app-server.mjs` with
+  `contentSecurityPolicy` is the web app policy of `packages/app/scripts/app-headers.mjs` with
   `'self'` as the desktop origin, and a contract test holds the two equal.
 - [Desktop origin](./src/origin.ts): `DESKTOP_ORIGIN`, the literal that
   `client_origins::DESKTOP_ORIGIN` of `mkc-domain` owns. A contract test pins it

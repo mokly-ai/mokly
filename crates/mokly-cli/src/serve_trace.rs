@@ -4,9 +4,9 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mokly_cli::fixed;
 use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
 use mokly_graph::cache::{CacheStats, RenderCache};
+use mokly_model::fixed;
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::workers::Clock;
 use serde_json::{Value, json};

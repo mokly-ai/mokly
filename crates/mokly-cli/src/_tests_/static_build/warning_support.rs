@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::detail_encoding::EncodeError;
+use mokly_model::fixed;
 use mokly_static::error::{Error, Result};
 use unimock::{MockFn, Unimock, matching};
 
@@ -41,7 +42,10 @@ pub(super) fn size_warning() -> Warning {
     Warning {
         code: "detail-size",
         subject: WarningSubject::Entry("home".into()),
-        message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+        message: fixed!(
+            "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data."
+        )
+        .into(),
     }
 }
 

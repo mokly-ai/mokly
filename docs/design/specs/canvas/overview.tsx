@@ -47,5 +47,5 @@ export const canvasOverviewScreen = defineScreen({
     mobile: <Overview viewport="mobile" />,
   }),
   slug: "overview",
-  title: "Canvas viewer",
+  title: "Overview",
 });

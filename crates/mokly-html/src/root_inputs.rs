@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::data::Props;
+use mokly_model::fixed;
 use mokly_model::prop_schema::PropSchema;
 use mokly_model::usage::ComponentInputOwner;
 
@@ -40,7 +41,12 @@ fn inputs(entry: &ModelEntry) -> Result<Inputs<'_>> {
             Cow::Owned(Props::new()),
             &[][..],
         ),
-        _ => return Err(invalid(Code::HtmlElement, "entry has no HTML render")),
+        _ => {
+            return Err(invalid(
+                Code::HtmlElement,
+                fixed!("entry has no HTML render"),
+            ));
+        }
     };
     Ok(Inputs {
         schema,

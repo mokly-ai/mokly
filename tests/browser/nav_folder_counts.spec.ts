@@ -69,6 +69,10 @@ async function expectFolders(
 
 test("All counts every child row a folder shows", async ({ page }) => {
   await page.goto(`${host.url}/view/home/`);
+  // The default closes Shop, which hides the Archive folder inside it.
+  await page
+    .locator('nav.mbk-nav details[data-nav-folder="folder:shop"] > summary')
+    .click();
   await expectFolders(page, {
     shop: { count: "4", rows: ["Archive", "Cart", "Checkout", "Receipt"] },
     "shop/archive": { count: "1", rows: ["Orders"] },

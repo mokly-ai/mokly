@@ -11,12 +11,12 @@ requirements at every boundary live in the
 
 ## Components
 
-| Component   | Runs as                                                                                      | Repository | Responsibility                                                                                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Producer    | The `@mokly/mokly` CLI on a developer's computer, in the customer's CI or in a build sandbox | Public     | Signs a computer in with `mokly login`, builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
-| Public site | A static Astro build on Cloudflare Pages                                                     | Public     | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                      |
-| App         | The Expo web build, served by its own workload                                               | Public     | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                               |
-| Desktop app | An Electron shell for macOS and Linux, released from a public releases repository            | Public     | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in as an OAuth client, the store of its refresh token, and the updater |
+| Component   | Runs as                                                                                               | Repository | Responsibility                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer    | The `@mokly/mokly` CLI on a developer's computer, in the customer's CI or in a build sandbox          | Public     | Signs a computer in with `mokly login`, builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
+| Public site | A static Astro build on Cloudflare Pages                                                              | Public     | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                      |
+| App         | The Expo web build, served under the [serving rules](../protocol/cloud/web-app.md#builds-and-serving) | Public     | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                               |
+| Desktop app | An Electron shell for macOS and Linux, released from a public releases repository                     | Public     | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in as an OAuth client, the store of its refresh token, and the updater |
 
 The Repository column names the repository that holds the source of each
 component. The producer and the viewer are the open-source Mokly packages of

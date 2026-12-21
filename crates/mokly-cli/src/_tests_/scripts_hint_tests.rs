@@ -5,6 +5,7 @@ use std::path::Path;
 use mokly_compare::error::Error;
 use mokly_graph::error::GraphError;
 use mokly_html::diagnostic_code::Code;
+use mokly_model::fixed;
 use mokly_server::error::ServerError;
 
 use crate::build::BuildError;
@@ -20,7 +21,7 @@ fn base_failure() -> Error {
         source: Box::new(Error::Graph {
             source: GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed".into(),
+                message: fixed!("render failed").into(),
                 code: Code::BuildInvalid,
             },
         }),

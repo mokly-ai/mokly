@@ -23,6 +23,7 @@ use mokly_graph::types::{
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
 use unimock::{MockFn, Unimock, matching};
@@ -188,7 +189,7 @@ fn artifact() -> Artifact {
             warnings: vec![Warning {
                 code: "capture-heap-document",
                 subject: WarningSubject::Entry("home".into()),
-                message: "Document warning in the capture".into(),
+                message: MessageText::new().input("Document warning in the capture"),
             }],
             resources: vec!["assets/card.css".into()],
             components: vec!["card".into()],
@@ -209,7 +210,7 @@ fn closure() -> Closure {
         warnings: vec![Warning {
             code: "capture-heap-closure",
             subject: WarningSubject::Route("home/index.html".into()),
-            message: "Resource warning in the capture".into(),
+            message: MessageText::new().input("Resource warning in the capture"),
         }],
         files: ["assets/card.css".into(), "assets/card.svg".into()].into(),
         edges: [("assets/card.css".into(), vec!["assets/card.svg".into()])].into(),

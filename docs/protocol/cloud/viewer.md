@@ -140,10 +140,13 @@ their generated inline styles need. The policy adds no script source and no
 other host; a resource either kind of document loads from anywhere else stays
 blocked, as it is in the catalogue's own frames. The catalogue domain is the
 `MKC_CATALOGUE_BASE_DOMAIN` release input, recorded at build time beside the
-origins baked into the bundle; the static server accepts no second runtime
-setting for it. The final app header, including `frame-ancestors 'none'`, is
-the one below; the desktop shell sets the same policy for its pages, with
-`'self'` as the desktop origin:
+origins baked into the bundle; the static build accepts no second setting for
+it, and writes the policy into its headers file from the same record. The
+final app header, including `frame-ancestors 'none'`, is the one below. Every
+response of the static build of
+[Web application](./web-app.md#builds-and-serving) carries it, and the
+desktop shell sets the same policy for its pages, with `'self'` as the
+desktop origin:
 
 ```text
 default-src 'self'; frame-src 'self' <app origin> <API origin> https://*.<catalogue domain>; connect-src 'self' <app origin> <API origin> wss://<API host> https://*.<catalogue domain>; img-src 'self' data: https://*.<catalogue domain>; font-src 'self' https://*.<catalogue domain>; style-src 'self' 'unsafe-inline' https://*.<catalogue domain>; frame-ancestors 'none'
