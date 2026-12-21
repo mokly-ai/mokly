@@ -59,8 +59,8 @@ trailing change dot for its variants; it does not add a Changes row or count.
 Activating the row opens the parent, never a variant. The Browse tab's
 Variants list then marks each changed and removed variant, and the change
 stepper steps through each changed variant in the order of that list. A variant
-that the Variants list opens under Changes lands on its first changed view, as
-a row does.
+that the Variants list opens under Changes keeps the sticky viewport and
+scheme, as a row does.
 
 A variant the [move contract](./mokly-moves.md) pairs with a variant of the
 base commit, directly or through its moved parent, shows its previous path in

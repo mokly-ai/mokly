@@ -85,6 +85,7 @@ function Cursors({
       compactZoom={FITS.phone}
       design={design}
       entry={entry}
+      people={[maya]}
       tab="inspect"
       panel={
         <WelcomeInspect

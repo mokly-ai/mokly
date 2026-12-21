@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { OptionsList } from "../../../entries/app/options-list.mockup";
-import { Selector } from "../../../entries/app/selector.mockup";
+import { OptionsList } from "../../../entries/forms/options-list.mockup";
+import { Selector } from "../../../entries/forms/selector.mockup";
 import { githubAccounts, sample } from "../../../fixtures/product";
 import type { GitHubAccount } from "../../../fixtures/product";
 import { ExternalLink } from "../page-parts";

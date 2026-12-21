@@ -15,7 +15,7 @@ import { CanvasStage } from "./parts/stage.js";
  * four frames at one zoom, on Browse, the tab that a full page load opens,
  * with nothing selected on the canvas, and the catalogue in All.
  */
-function Overview({ viewport }: { viewport: ArtboardViewport }) {
+export function Overview({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
   return (
     <CanvasShell

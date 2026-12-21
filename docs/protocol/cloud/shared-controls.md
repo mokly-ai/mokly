@@ -47,7 +47,7 @@ Use public subpaths so a button does not load the entire library:
 `/list`, `/table`, `/typography`, and `/theme`, prefixed with `@firna/ui`.
 Another published subpath may be used when an owning screen needs it;
 document that use first. A choice of several values uses `ComboboxMultiSelect`
-from `/dropdown`, registered as `app/multi-select`: a labelled field that
+from `/dropdown`, registered as `forms/multi-select`: a labelled field that
 holds each chosen value as a chip with its own remove control, with a search
 input for the other choices. The projects of a personal API key use it.
 Decision: the multi-select for the projects of a key, because it scales to

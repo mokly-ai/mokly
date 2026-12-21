@@ -75,7 +75,7 @@ function drawnGlyphs(label: string): Record<string, string[]> {
     if (entry.kind !== "screen") continue;
     for (const view of viewUsage(entry.path))
       for (const instance of view.instances) {
-        if (instance.componentId !== "app/button") continue;
+        if (instance.componentId !== "forms/button") continue;
         if (stringProp(instance, "label") !== label) continue;
         const glyph = stringProp(instance, "icon") ?? "none";
         (pages[entry.path] ??= []).push(

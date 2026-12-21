@@ -1,6 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { causes, failureReference } from "../../../fixtures/product-states";
 

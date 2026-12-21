@@ -1,4 +1,4 @@
-import { OptionsList } from "../../../entries/app/options-list.mockup";
+import { OptionsList } from "../../../entries/forms/options-list.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
 import { agentBranch, startBranches } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";

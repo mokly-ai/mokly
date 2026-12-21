@@ -181,7 +181,7 @@ test("an installation from GitHub is connected to a workspace the reader adminis
     for (const view of viewUsage(entry.path))
       for (const instance of view.instances)
         if (
-          instance.componentId === "app/button" &&
+          instance.componentId === "forms/button" &&
           stringProp(instance, "label") === "Continue on GitHub"
         )
           glyphs.push(stringProp(instance, "icon"));
@@ -279,7 +279,7 @@ test("the open select lists one titled section per account, the chosen repositor
   );
   const html = renderToStaticMarkup(
     createElement(MockupDocument, {
-      entry: { kind: "component", path: "app/selector", title: "Selector" },
+      entry: { kind: "component", path: "forms/selector", title: "Selector" },
       ...context,
       children: select,
     }),

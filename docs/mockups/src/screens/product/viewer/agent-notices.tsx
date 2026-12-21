@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { AgentAside, AgentLine, AgentRefusal } from "@mokly/ui/agent-notices";
 import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
-import { ContentList } from "../../../entries/app/content-list.mockup";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { ContentList } from "../../../entries/content/content-list.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { LoginScope } from "../../../fixtures/agent-logins";
 import { runningBranches } from "../../../fixtures/agent-session";

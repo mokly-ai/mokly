@@ -83,8 +83,8 @@ test("each pane is registered once and shares one component across viewports", a
 test("the dialog frame and the mobile layer are registered layouts", async () => {
   const entries = await loadCatalogue();
   for (const [id, input] of [
-    ["app/settings-dialog", settingsDialogInput],
-    ["app/settings-layer", settingsLayerInput],
+    ["settings/settings-dialog", settingsDialogInput],
+    ["settings/settings-layer", settingsLayerInput],
   ] as const) {
     const entry = entries.find((item) => item.path === id);
     assert.equal(entry?.kind, "component", id);
@@ -99,8 +99,8 @@ test("the dialog frame and the mobile layer are registered layouts", async () =>
     resolve(catalogueRoot, "src/screens/product/settings/surface.tsx"),
     "utf8",
   );
-  assert.ok(surface.includes("entries/app/settings-dialog.mockup"));
-  assert.ok(surface.includes("entries/app/settings-layer.mockup"));
+  assert.ok(surface.includes("entries/settings/settings-dialog.mockup"));
+  assert.ok(surface.includes("entries/settings/settings-layer.mockup"));
 });
 
 test("every generated pane document draws its frame and at most one overlay over an inert page", () => {

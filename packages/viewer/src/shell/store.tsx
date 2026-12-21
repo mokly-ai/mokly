@@ -146,7 +146,6 @@ function ShellStoreContents({
   const sections = catalogueNavSections(activeCatalogue);
   const browser = useShellBrowser({
     catalogue: activeCatalogue,
-    context: activeContext,
     interactive: interactive && !embeddedHost,
     sections,
     setState,
