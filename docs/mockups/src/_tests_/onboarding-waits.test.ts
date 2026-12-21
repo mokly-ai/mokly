@@ -151,10 +151,10 @@ test("an onboarding wait draws its step's own layout and names its read once", (
 test("a step waiting for its workspace keeps the ways back it knows", () => {
   for (const viewport of viewports) {
     for (const [id, back] of [
-      ["account/install-app/loading", "account/create-workspace"],
+      ["app/account/install-app/loading", "app/account/create-workspace"],
       [
-        "account/choose-repository/cli/workspace-loading",
-        "account/choose-repository",
+        "app/account/choose-repository/cli/workspace-loading",
+        "app/account/choose-repository",
       ],
     ] as const)
       assert.deepEqual(
@@ -164,8 +164,8 @@ test("a step waiting for its workspace keeps the ways back it knows", () => {
       );
     // Create project's label is known, so it draws itself, disabled.
     for (const id of [
-      "account/choose-repository/loading",
-      "account/choose-repository/cli/workspace-loading",
+      "app/account/choose-repository/loading",
+      "app/account/choose-repository/cli/workspace-loading",
     ]) {
       const page = drawnPage(id, viewport);
       assert.deepEqual(actions(page), [["primary", "Create project"]], id);
@@ -203,14 +203,14 @@ test("a step waiting for its workspace keeps the ways back it knows", () => {
 test("pending address suggestions retain the populated owning forms", () => {
   for (const [id, retained, canonical] of [
     [
-      "account/create-workspace/suggestion-loading",
+      "app/account/create-workspace/suggestion-loading",
       [onboarding.workspace, onboarding.workspaceSlug],
-      "account/create-workspace",
+      "app/account/create-workspace",
     ],
     [
-      "account/choose-repository/suggestion-loading",
+      "app/account/choose-repository/suggestion-loading",
       ["mokly-ai/mokly-cloud", onboarding.projectSlug],
-      "account/choose-repository",
+      "app/account/choose-repository",
     ],
   ] as const) {
     const page = inventoryPages().find((entry) => entry.path === id);

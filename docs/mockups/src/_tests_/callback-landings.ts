@@ -9,38 +9,38 @@
  * not; a reader starts that flow signed in, so their header names the reader.
  */
 export const callbackLandingPages = [
-  { path: "account/callback", state: "pending" },
-  { path: "account/callback/email-invalid", state: "invalid" },
-  { path: "account/callback/email-invalid/expired", state: "expired" },
-  { path: "account/callback/email-invalid/used", state: "used" },
-  { path: "account/callback/email-invalid/failure", state: "failure" },
-  { path: "account/callback/desktop-expired", state: "expired" },
+  { path: "app/account/callback", state: "pending" },
+  { path: "app/account/callback/email-invalid", state: "invalid" },
+  { path: "app/account/callback/email-invalid/expired", state: "expired" },
+  { path: "app/account/callback/email-invalid/used", state: "used" },
+  { path: "app/account/callback/email-invalid/failure", state: "failure" },
+  { path: "app/account/callback/desktop-expired", state: "expired" },
   {
-    path: "account/callback/desktop-expired/failure",
+    path: "app/account/callback/desktop-expired/failure",
     state: "failure",
   },
   {
-    path: "account/callback/install-requested",
+    path: "app/account/callback/install-requested",
     state: "requested",
     signedIn: true,
   },
   {
-    path: "account/callback/install-conflict",
+    path: "app/account/callback/install-conflict",
     state: "conflict",
     signedIn: true,
   },
   {
-    path: "account/callback/install-denied",
+    path: "app/account/callback/install-denied",
     state: "denied",
     signedIn: true,
   },
   {
-    path: "account/callback/install-setup",
+    path: "app/account/callback/install-setup",
     state: "pending",
     signedIn: true,
   },
   {
-    path: "account/callback/install-authorize",
+    path: "app/account/callback/install-authorize",
     state: "pending",
     signedIn: true,
   },
@@ -48,22 +48,22 @@ export const callbackLandingPages = [
 
 /** The callback landing's screens and the exact order of their variants. */
 export const callbackLandingScreens = [
-  { path: "account/callback", variants: [] },
+  { path: "app/account/callback", variants: [] },
   {
-    path: "account/callback/email-invalid",
+    path: "app/account/callback/email-invalid",
     variants: [
-      "account/callback/email-invalid/expired",
-      "account/callback/email-invalid/used",
-      "account/callback/email-invalid/failure",
+      "app/account/callback/email-invalid/expired",
+      "app/account/callback/email-invalid/used",
+      "app/account/callback/email-invalid/failure",
     ],
   },
   {
-    path: "account/callback/desktop-expired",
-    variants: ["account/callback/desktop-expired/failure"],
+    path: "app/account/callback/desktop-expired",
+    variants: ["app/account/callback/desktop-expired/failure"],
   },
-  { path: "account/callback/install-requested", variants: [] },
-  { path: "account/callback/install-conflict", variants: [] },
-  { path: "account/callback/install-denied", variants: [] },
-  { path: "account/callback/install-setup", variants: [] },
-  { path: "account/callback/install-authorize", variants: [] },
+  { path: "app/account/callback/install-requested", variants: [] },
+  { path: "app/account/callback/install-conflict", variants: [] },
+  { path: "app/account/callback/install-denied", variants: [] },
+  { path: "app/account/callback/install-setup", variants: [] },
+  { path: "app/account/callback/install-authorize", variants: [] },
 ] as const;

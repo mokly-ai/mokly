@@ -1,983 +1,983 @@
 [
   {
     "oldId": "design-avatar",
-    "path": "avatar",
+    "path": "app/avatar",
     "kind": "component",
-    "module": "docs/mockups/src/entries/avatar.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/avatar.mockup.tsx"
   },
   {
     "oldId": "design-avatar-soft",
-    "path": "avatar/soft",
+    "path": "app/avatar/soft",
     "kind": "component",
-    "module": "docs/mockups/src/entries/avatar.mockup.tsx",
-    "parent": "avatar",
+    "module": "docs/mockups/src/entries/app/avatar.mockup.tsx",
+    "parent": "app/avatar",
     "slug": "soft"
   },
   {
     "oldId": "design-avatar-solid",
-    "path": "avatar/solid",
+    "path": "app/avatar/solid",
     "kind": "component",
-    "module": "docs/mockups/src/entries/avatar.mockup.tsx",
-    "parent": "avatar",
+    "module": "docs/mockups/src/entries/app/avatar.mockup.tsx",
+    "parent": "app/avatar",
     "slug": "solid"
   },
   {
     "oldId": "design-badge",
-    "path": "badge",
+    "path": "app/badge",
     "kind": "component",
-    "module": "docs/mockups/src/entries/badge.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/badge.mockup.tsx"
   },
   {
     "oldId": "design-badge-neutral",
-    "path": "badge/neutral",
+    "path": "app/badge/neutral",
     "kind": "component",
-    "module": "docs/mockups/src/entries/badge.mockup.tsx",
-    "parent": "badge",
+    "module": "docs/mockups/src/entries/app/badge.mockup.tsx",
+    "parent": "app/badge",
     "slug": "neutral"
   },
   {
     "oldId": "design-badge-success",
-    "path": "badge/success",
+    "path": "app/badge/success",
     "kind": "component",
-    "module": "docs/mockups/src/entries/badge.mockup.tsx",
-    "parent": "badge",
+    "module": "docs/mockups/src/entries/app/badge.mockup.tsx",
+    "parent": "app/badge",
     "slug": "success"
   },
   {
     "oldId": "design-badge-warning",
-    "path": "badge/warning",
+    "path": "app/badge/warning",
     "kind": "component",
-    "module": "docs/mockups/src/entries/badge.mockup.tsx",
-    "parent": "badge",
+    "module": "docs/mockups/src/entries/app/badge.mockup.tsx",
+    "parent": "app/badge",
     "slug": "warning"
   },
   {
     "oldId": "design-badge-danger",
-    "path": "badge/danger",
+    "path": "app/badge/danger",
     "kind": "component",
-    "module": "docs/mockups/src/entries/badge.mockup.tsx",
-    "parent": "badge",
+    "module": "docs/mockups/src/entries/app/badge.mockup.tsx",
+    "parent": "app/badge",
     "slug": "danger"
   },
   {
     "oldId": "design-button",
-    "path": "button",
+    "path": "app/button",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx"
   },
   {
     "oldId": "design-button-danger",
-    "path": "button/danger",
+    "path": "app/button/danger",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx",
-    "parent": "button",
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx",
+    "parent": "app/button",
     "slug": "danger"
   },
   {
     "oldId": "design-button-primary",
-    "path": "button/primary",
+    "path": "app/button/primary",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx",
-    "parent": "button",
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx",
+    "parent": "app/button",
     "slug": "primary"
   },
   {
     "oldId": "design-button-secondary",
-    "path": "button/secondary",
+    "path": "app/button/secondary",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx",
-    "parent": "button",
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx",
+    "parent": "app/button",
     "slug": "secondary"
   },
   {
     "oldId": "design-button-quiet",
-    "path": "button/quiet",
+    "path": "app/button/quiet",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx",
-    "parent": "button",
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx",
+    "parent": "app/button",
     "slug": "quiet"
   },
   {
     "oldId": "design-button-disabled",
-    "path": "button/disabled",
+    "path": "app/button/disabled",
     "kind": "component",
-    "module": "docs/mockups/src/entries/button.mockup.tsx",
-    "parent": "button",
+    "module": "docs/mockups/src/entries/app/button.mockup.tsx",
+    "parent": "app/button",
     "slug": "disabled"
   },
   {
     "oldId": "design-card",
-    "path": "card",
+    "path": "app/card",
     "kind": "component",
-    "module": "docs/mockups/src/entries/card.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/card.mockup.tsx"
   },
   {
     "oldId": "design-card-plain",
-    "path": "card/plain",
+    "path": "app/card/plain",
     "kind": "component",
-    "module": "docs/mockups/src/entries/card.mockup.tsx",
-    "parent": "card",
+    "module": "docs/mockups/src/entries/app/card.mockup.tsx",
+    "parent": "app/card",
     "slug": "plain"
   },
   {
     "oldId": "design-card-selected",
-    "path": "card/selected",
+    "path": "app/card/selected",
     "kind": "component",
-    "module": "docs/mockups/src/entries/card.mockup.tsx",
-    "parent": "card",
+    "module": "docs/mockups/src/entries/app/card.mockup.tsx",
+    "parent": "app/card",
     "slug": "selected"
   },
   {
     "oldId": "design-comment-thread",
-    "path": "comment-thread",
+    "path": "app/comment-thread",
     "kind": "component",
-    "module": "docs/mockups/src/entries/comment-thread.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/comment-thread.mockup.tsx"
   },
   {
     "oldId": "design-comment-thread-open",
-    "path": "comment-thread/open",
+    "path": "app/comment-thread/open",
     "kind": "component",
-    "module": "docs/mockups/src/entries/comment-thread.mockup.tsx",
-    "parent": "comment-thread",
+    "module": "docs/mockups/src/entries/app/comment-thread.mockup.tsx",
+    "parent": "app/comment-thread",
     "slug": "open"
   },
   {
     "oldId": "design-comment-thread-resolved",
-    "path": "comment-thread/resolved",
+    "path": "app/comment-thread/resolved",
     "kind": "component",
-    "module": "docs/mockups/src/entries/comment-thread.mockup.tsx",
-    "parent": "comment-thread",
+    "module": "docs/mockups/src/entries/app/comment-thread.mockup.tsx",
+    "parent": "app/comment-thread",
     "slug": "resolved"
   },
   {
     "oldId": "design-content-list",
-    "path": "content-list",
+    "path": "app/content-list",
     "kind": "component",
-    "module": "docs/mockups/src/entries/content-list.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/content-list.mockup.tsx"
   },
   {
     "oldId": "design-content-list-projects",
-    "path": "content-list/projects",
+    "path": "app/content-list/projects",
     "kind": "component",
-    "module": "docs/mockups/src/entries/content-list.mockup.tsx",
-    "parent": "content-list",
+    "module": "docs/mockups/src/entries/app/content-list.mockup.tsx",
+    "parent": "app/content-list",
     "slug": "projects"
   },
   {
     "oldId": "design-content-list-members",
-    "path": "content-list/members",
+    "path": "app/content-list/members",
     "kind": "component",
-    "module": "docs/mockups/src/entries/content-list.mockup.tsx",
-    "parent": "content-list",
+    "module": "docs/mockups/src/entries/app/content-list.mockup.tsx",
+    "parent": "app/content-list",
     "slug": "members"
   },
   {
     "oldId": "design-content-list-choices",
-    "path": "content-list/choices",
+    "path": "app/content-list/choices",
     "kind": "component",
-    "module": "docs/mockups/src/entries/content-list.mockup.tsx",
-    "parent": "content-list",
+    "module": "docs/mockups/src/entries/app/content-list.mockup.tsx",
+    "parent": "app/content-list",
     "slug": "choices"
   },
   {
     "oldId": "design-header",
-    "path": "header",
+    "path": "app/header",
     "kind": "component",
-    "module": "docs/mockups/src/entries/header.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/header.mockup.tsx"
   },
   {
     "oldId": "design-header-full",
-    "path": "header/full",
+    "path": "app/header/full",
     "kind": "component",
-    "module": "docs/mockups/src/entries/header.mockup.tsx",
-    "parent": "header",
+    "module": "docs/mockups/src/entries/app/header.mockup.tsx",
+    "parent": "app/header",
     "slug": "full"
   },
   {
     "oldId": "design-header-compact",
-    "path": "header/compact",
+    "path": "app/header/compact",
     "kind": "component",
-    "module": "docs/mockups/src/entries/header.mockup.tsx",
-    "parent": "header",
+    "module": "docs/mockups/src/entries/app/header.mockup.tsx",
+    "parent": "app/header",
     "slug": "compact"
   },
   {
     "oldId": "design-input",
-    "path": "input",
+    "path": "app/input",
     "kind": "component",
-    "module": "docs/mockups/src/entries/input.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/input.mockup.tsx"
   },
   {
     "oldId": "design-input-empty",
-    "path": "input/empty",
+    "path": "app/input/empty",
     "kind": "component",
-    "module": "docs/mockups/src/entries/input.mockup.tsx",
-    "parent": "input",
+    "module": "docs/mockups/src/entries/app/input.mockup.tsx",
+    "parent": "app/input",
     "slug": "empty"
   },
   {
     "oldId": "design-input-filled",
-    "path": "input/filled",
+    "path": "app/input/filled",
     "kind": "component",
-    "module": "docs/mockups/src/entries/input.mockup.tsx",
-    "parent": "input",
+    "module": "docs/mockups/src/entries/app/input.mockup.tsx",
+    "parent": "app/input",
     "slug": "filled"
   },
   {
     "oldId": "design-input-invalid",
-    "path": "input/invalid",
+    "path": "app/input/invalid",
     "kind": "component",
-    "module": "docs/mockups/src/entries/input.mockup.tsx",
-    "parent": "input",
+    "module": "docs/mockups/src/entries/app/input.mockup.tsx",
+    "parent": "app/input",
     "slug": "invalid"
   },
   {
     "oldId": "design-input-disabled",
-    "path": "input/disabled",
+    "path": "app/input/disabled",
     "kind": "component",
-    "module": "docs/mockups/src/entries/input.mockup.tsx",
-    "parent": "input",
+    "module": "docs/mockups/src/entries/app/input.mockup.tsx",
+    "parent": "app/input",
     "slug": "disabled"
   },
   {
     "oldId": "design-options-list",
-    "path": "options-list",
+    "path": "app/options-list",
     "kind": "component",
-    "module": "docs/mockups/src/entries/options-list.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/options-list.mockup.tsx"
   },
   {
     "oldId": "design-options-list-selected",
-    "path": "options-list/selected",
+    "path": "app/options-list/selected",
     "kind": "component",
-    "module": "docs/mockups/src/entries/options-list.mockup.tsx",
-    "parent": "options-list",
+    "module": "docs/mockups/src/entries/app/options-list.mockup.tsx",
+    "parent": "app/options-list",
     "slug": "selected"
   },
   {
     "oldId": "design-options-list-empty",
-    "path": "options-list/empty",
+    "path": "app/options-list/empty",
     "kind": "component",
-    "module": "docs/mockups/src/entries/options-list.mockup.tsx",
-    "parent": "options-list",
+    "module": "docs/mockups/src/entries/app/options-list.mockup.tsx",
+    "parent": "app/options-list",
     "slug": "empty"
   },
   {
     "oldId": "design-page-frame",
-    "path": "page-frame",
+    "path": "app/page-frame",
     "kind": "component",
-    "module": "docs/mockups/src/entries/page-frame.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/page-frame.mockup.tsx"
   },
   {
     "oldId": "design-page-frame-content",
-    "path": "page-frame/content",
+    "path": "app/page-frame/content",
     "kind": "component",
-    "module": "docs/mockups/src/entries/page-frame.mockup.tsx",
-    "parent": "page-frame",
+    "module": "docs/mockups/src/entries/app/page-frame.mockup.tsx",
+    "parent": "app/page-frame",
     "slug": "content"
   },
   {
     "oldId": "design-page-frame-wide",
-    "path": "page-frame/wide",
+    "path": "app/page-frame/wide",
     "kind": "component",
-    "module": "docs/mockups/src/entries/page-frame.mockup.tsx",
-    "parent": "page-frame",
+    "module": "docs/mockups/src/entries/app/page-frame.mockup.tsx",
+    "parent": "app/page-frame",
     "slug": "wide"
   },
   {
     "oldId": "design-panel",
-    "path": "panel",
+    "path": "app/panel",
     "kind": "component",
-    "module": "docs/mockups/src/entries/panel.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/panel.mockup.tsx"
   },
   {
     "oldId": "design-panel-publications",
-    "path": "panel/publications",
+    "path": "app/panel/publications",
     "kind": "component",
-    "module": "docs/mockups/src/entries/panel.mockup.tsx",
-    "parent": "panel",
+    "module": "docs/mockups/src/entries/app/panel.mockup.tsx",
+    "parent": "app/panel",
     "slug": "publications"
   },
   {
     "oldId": "design-panel-share",
-    "path": "panel/share",
+    "path": "app/panel/share",
     "kind": "component",
-    "module": "docs/mockups/src/entries/panel.mockup.tsx",
-    "parent": "panel",
+    "module": "docs/mockups/src/entries/app/panel.mockup.tsx",
+    "parent": "app/panel",
     "slug": "share"
   },
   {
     "oldId": "design-responsive-menu",
-    "path": "responsive-menu",
+    "path": "app/responsive-menu",
     "kind": "component",
-    "module": "docs/mockups/src/entries/responsive-menu.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/responsive-menu.mockup.tsx"
   },
   {
     "oldId": "design-responsive-menu-closed",
-    "path": "responsive-menu/closed",
+    "path": "app/responsive-menu/closed",
     "kind": "component",
-    "module": "docs/mockups/src/entries/responsive-menu.mockup.tsx",
-    "parent": "responsive-menu",
+    "module": "docs/mockups/src/entries/app/responsive-menu.mockup.tsx",
+    "parent": "app/responsive-menu",
     "slug": "closed"
   },
   {
     "oldId": "design-responsive-menu-open",
-    "path": "responsive-menu/open",
+    "path": "app/responsive-menu/open",
     "kind": "component",
-    "module": "docs/mockups/src/entries/responsive-menu.mockup.tsx",
-    "parent": "responsive-menu",
+    "module": "docs/mockups/src/entries/app/responsive-menu.mockup.tsx",
+    "parent": "app/responsive-menu",
     "slug": "open"
   },
   {
     "oldId": "design-review-illustration",
-    "path": "review-illustration",
+    "path": "app/review-illustration",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx"
   },
   {
     "oldId": "design-review-illustration-fieldnotes",
-    "path": "review-illustration/fieldnotes",
+    "path": "app/review-illustration/fieldnotes",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx",
-    "parent": "review-illustration",
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx",
+    "parent": "app/review-illustration",
     "slug": "fieldnotes"
   },
   {
     "oldId": "design-review-illustration-review",
-    "path": "review-illustration/review",
+    "path": "app/review-illustration/review",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx",
-    "parent": "review-illustration",
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx",
+    "parent": "app/review-illustration",
     "slug": "review"
   },
   {
     "oldId": "design-review-illustration-screens",
-    "path": "review-illustration/screens",
+    "path": "app/review-illustration/screens",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx",
-    "parent": "review-illustration",
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx",
+    "parent": "app/review-illustration",
     "slug": "screens"
   },
   {
     "oldId": "design-review-illustration-flow",
-    "path": "review-illustration/flow",
+    "path": "app/review-illustration/flow",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx",
-    "parent": "review-illustration",
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx",
+    "parent": "app/review-illustration",
     "slug": "flow"
   },
   {
     "oldId": "design-review-illustration-changes",
-    "path": "review-illustration/changes",
+    "path": "app/review-illustration/changes",
     "kind": "component",
-    "module": "docs/mockups/src/entries/review-illustration.mockup.tsx",
-    "parent": "review-illustration",
+    "module": "docs/mockups/src/entries/app/review-illustration.mockup.tsx",
+    "parent": "app/review-illustration",
     "slug": "changes"
   },
   {
     "oldId": "design-segmented",
-    "path": "segmented",
+    "path": "app/segmented",
     "kind": "component",
-    "module": "docs/mockups/src/entries/segmented.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/segmented.mockup.tsx"
   },
   {
     "oldId": "design-segmented-branches",
-    "path": "segmented/branches",
+    "path": "app/segmented/branches",
     "kind": "component",
-    "module": "docs/mockups/src/entries/segmented.mockup.tsx",
-    "parent": "segmented",
+    "module": "docs/mockups/src/entries/app/segmented.mockup.tsx",
+    "parent": "app/segmented",
     "slug": "branches"
   },
   {
     "oldId": "design-segmented-pull-requests",
-    "path": "segmented/pull-requests",
+    "path": "app/segmented/pull-requests",
     "kind": "component",
-    "module": "docs/mockups/src/entries/segmented.mockup.tsx",
-    "parent": "segmented",
+    "module": "docs/mockups/src/entries/app/segmented.mockup.tsx",
+    "parent": "app/segmented",
     "slug": "pull-requests"
   },
   {
     "oldId": "design-settings-dialog",
-    "path": "settings-dialog",
+    "path": "app/settings-dialog",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-dialog.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings-dialog.mockup.tsx"
   },
   {
     "oldId": "design-settings-dialog-pane",
-    "path": "settings-dialog/pane",
+    "path": "app/settings-dialog/pane",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-dialog.mockup.tsx",
-    "parent": "settings-dialog",
+    "module": "docs/mockups/src/entries/app/settings-dialog.mockup.tsx",
+    "parent": "app/settings-dialog",
     "slug": "pane"
   },
   {
     "oldId": "design-settings-dialog-confirmation",
-    "path": "settings-dialog/confirmation",
+    "path": "app/settings-dialog/confirmation",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-dialog.mockup.tsx",
-    "parent": "settings-dialog",
+    "module": "docs/mockups/src/entries/app/settings-dialog.mockup.tsx",
+    "parent": "app/settings-dialog",
     "slug": "confirmation"
   },
   {
     "oldId": "design-settings-layer",
-    "path": "settings-layer",
+    "path": "app/settings-layer",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-layer.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings-layer.mockup.tsx"
   },
   {
     "oldId": "design-settings-layer-pane",
-    "path": "settings-layer/pane",
+    "path": "app/settings-layer/pane",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-layer.mockup.tsx",
-    "parent": "settings-layer",
+    "module": "docs/mockups/src/entries/app/settings-layer.mockup.tsx",
+    "parent": "app/settings-layer",
     "slug": "pane"
   },
   {
     "oldId": "design-settings-layer-sections",
-    "path": "settings-layer/sections",
+    "path": "app/settings-layer/sections",
     "kind": "component",
-    "module": "docs/mockups/src/entries/settings-layer.mockup.tsx",
-    "parent": "settings-layer",
+    "module": "docs/mockups/src/entries/app/settings-layer.mockup.tsx",
+    "parent": "app/settings-layer",
     "slug": "sections"
   },
   {
     "oldId": "design-skeleton",
-    "path": "skeleton",
+    "path": "app/skeleton",
     "kind": "component",
-    "module": "docs/mockups/src/entries/skeleton.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/skeleton.mockup.tsx"
   },
   {
     "oldId": "design-skeleton-project",
-    "path": "skeleton/project",
+    "path": "app/skeleton/project",
     "kind": "component",
-    "module": "docs/mockups/src/entries/skeleton.mockup.tsx",
-    "parent": "skeleton",
+    "module": "docs/mockups/src/entries/app/skeleton.mockup.tsx",
+    "parent": "app/skeleton",
     "slug": "project"
   },
   {
     "oldId": "design-status-dot",
-    "path": "status-dot",
+    "path": "app/status-dot",
     "kind": "component",
-    "module": "docs/mockups/src/entries/status-dot.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/status-dot.mockup.tsx"
   },
   {
     "oldId": "design-status-dot-neutral",
-    "path": "status-dot/neutral",
+    "path": "app/status-dot/neutral",
     "kind": "component",
-    "module": "docs/mockups/src/entries/status-dot.mockup.tsx",
-    "parent": "status-dot",
+    "module": "docs/mockups/src/entries/app/status-dot.mockup.tsx",
+    "parent": "app/status-dot",
     "slug": "neutral"
   },
   {
     "oldId": "design-status-dot-success",
-    "path": "status-dot/success",
+    "path": "app/status-dot/success",
     "kind": "component",
-    "module": "docs/mockups/src/entries/status-dot.mockup.tsx",
-    "parent": "status-dot",
+    "module": "docs/mockups/src/entries/app/status-dot.mockup.tsx",
+    "parent": "app/status-dot",
     "slug": "success"
   },
   {
     "oldId": "design-status-dot-warning",
-    "path": "status-dot/warning",
+    "path": "app/status-dot/warning",
     "kind": "component",
-    "module": "docs/mockups/src/entries/status-dot.mockup.tsx",
-    "parent": "status-dot",
+    "module": "docs/mockups/src/entries/app/status-dot.mockup.tsx",
+    "parent": "app/status-dot",
     "slug": "warning"
   },
   {
     "oldId": "design-status-dot-danger",
-    "path": "status-dot/danger",
+    "path": "app/status-dot/danger",
     "kind": "component",
-    "module": "docs/mockups/src/entries/status-dot.mockup.tsx",
-    "parent": "status-dot",
+    "module": "docs/mockups/src/entries/app/status-dot.mockup.tsx",
+    "parent": "app/status-dot",
     "slug": "danger"
   },
   {
     "oldId": "design-switch",
-    "path": "switch",
+    "path": "app/switch",
     "kind": "component",
-    "module": "docs/mockups/src/entries/switch.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/switch.mockup.tsx"
   },
   {
     "oldId": "design-switch-off",
-    "path": "switch/off",
+    "path": "app/switch/off",
     "kind": "component",
-    "module": "docs/mockups/src/entries/switch.mockup.tsx",
-    "parent": "switch",
+    "module": "docs/mockups/src/entries/app/switch.mockup.tsx",
+    "parent": "app/switch",
     "slug": "off"
   },
   {
     "oldId": "design-switch-on",
-    "path": "switch/on",
+    "path": "app/switch/on",
     "kind": "component",
-    "module": "docs/mockups/src/entries/switch.mockup.tsx",
-    "parent": "switch",
+    "module": "docs/mockups/src/entries/app/switch.mockup.tsx",
+    "parent": "app/switch",
     "slug": "on"
   },
   {
     "oldId": "design-table",
-    "path": "table",
+    "path": "app/table",
     "kind": "component",
-    "module": "docs/mockups/src/entries/table.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/table.mockup.tsx"
   },
   {
     "oldId": "design-table-readable",
-    "path": "table/readable",
+    "path": "app/table/readable",
     "kind": "component",
-    "module": "docs/mockups/src/entries/table.mockup.tsx",
-    "parent": "table",
+    "module": "docs/mockups/src/entries/app/table.mockup.tsx",
+    "parent": "app/table",
     "slug": "readable"
   },
   {
     "oldId": "design-table-publications",
-    "path": "table/publications",
+    "path": "app/table/publications",
     "kind": "component",
-    "module": "docs/mockups/src/entries/table.mockup.tsx",
-    "parent": "table",
+    "module": "docs/mockups/src/entries/app/table.mockup.tsx",
+    "parent": "app/table",
     "slug": "publications"
   },
   {
     "oldId": "design-table-members",
-    "path": "table/members",
+    "path": "app/table/members",
     "kind": "component",
-    "module": "docs/mockups/src/entries/table.mockup.tsx",
-    "parent": "table",
+    "module": "docs/mockups/src/entries/app/table.mockup.tsx",
+    "parent": "app/table",
     "slug": "members"
   },
   {
     "oldId": "design-textarea",
-    "path": "textarea",
+    "path": "app/textarea",
     "kind": "component",
-    "module": "docs/mockups/src/entries/textarea.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/textarea.mockup.tsx"
   },
   {
     "oldId": "design-textarea-empty",
-    "path": "textarea/empty",
+    "path": "app/textarea/empty",
     "kind": "component",
-    "module": "docs/mockups/src/entries/textarea.mockup.tsx",
-    "parent": "textarea",
+    "module": "docs/mockups/src/entries/app/textarea.mockup.tsx",
+    "parent": "app/textarea",
     "slug": "empty"
   },
   {
     "oldId": "design-textarea-retry",
-    "path": "textarea/retry",
+    "path": "app/textarea/retry",
     "kind": "component",
-    "module": "docs/mockups/src/entries/textarea.mockup.tsx",
-    "parent": "textarea",
+    "module": "docs/mockups/src/entries/app/textarea.mockup.tsx",
+    "parent": "app/textarea",
     "slug": "retry"
   },
   {
     "oldId": "design-write-failure",
-    "path": "write-failure",
+    "path": "app/write-failure",
     "kind": "component",
-    "module": "docs/mockups/src/entries/write-failure.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/write-failure.mockup.tsx"
   },
   {
     "oldId": "design-write-failure-save",
-    "path": "write-failure/save",
+    "path": "app/write-failure/save",
     "kind": "component",
-    "module": "docs/mockups/src/entries/write-failure.mockup.tsx",
-    "parent": "write-failure",
+    "module": "docs/mockups/src/entries/app/write-failure.mockup.tsx",
+    "parent": "app/write-failure",
     "slug": "save"
   },
   {
     "oldId": "design-write-failure-confirmation",
-    "path": "write-failure/confirmation",
+    "path": "app/write-failure/confirmation",
     "kind": "component",
-    "module": "docs/mockups/src/entries/write-failure.mockup.tsx",
-    "parent": "write-failure",
+    "module": "docs/mockups/src/entries/app/write-failure.mockup.tsx",
+    "parent": "app/write-failure",
     "slug": "confirmation"
   },
   {
     "oldId": "design-write-failure-answered",
-    "path": "write-failure/answered",
+    "path": "app/write-failure/answered",
     "kind": "component",
-    "module": "docs/mockups/src/entries/write-failure.mockup.tsx",
-    "parent": "write-failure",
+    "module": "docs/mockups/src/entries/app/write-failure.mockup.tsx",
+    "parent": "app/write-failure",
     "slug": "answered"
   },
   {
     "oldId": "design-write-failure-unreferenced",
-    "path": "write-failure/unreferenced",
+    "path": "app/write-failure/unreferenced",
     "kind": "component",
-    "module": "docs/mockups/src/entries/write-failure.mockup.tsx",
-    "parent": "write-failure",
+    "module": "docs/mockups/src/entries/app/write-failure.mockup.tsx",
+    "parent": "app/write-failure",
     "slug": "unreferenced"
   },
   {
     "oldId": "account-callback",
-    "path": "account/callback",
+    "path": "app/account/callback",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/callback/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/callback/index.mockup.tsx"
   },
   {
     "oldId": "account-callback-email-invalid",
-    "path": "account/callback/email-invalid",
+    "path": "app/account/callback/email-invalid",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/callback/email-invalid.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/callback/email-invalid.mockup.tsx"
   },
   {
     "oldId": "account-callback-email-expired",
-    "path": "account/callback/email-invalid/expired",
+    "path": "app/account/callback/email-invalid/expired",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/callback/email-invalid.mockup.tsx",
-    "parent": "account/callback/email-invalid",
+    "module": "docs/mockups/src/entries/app/account/callback/email-invalid.mockup.tsx",
+    "parent": "app/account/callback/email-invalid",
     "slug": "expired"
   },
   {
     "oldId": "account-callback-email-used",
-    "path": "account/callback/email-invalid/used",
+    "path": "app/account/callback/email-invalid/used",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/callback/email-invalid.mockup.tsx",
-    "parent": "account/callback/email-invalid",
+    "module": "docs/mockups/src/entries/app/account/callback/email-invalid.mockup.tsx",
+    "parent": "app/account/callback/email-invalid",
     "slug": "used"
   },
   {
     "oldId": "account-callback-email-failure",
-    "path": "account/callback/email-invalid/failure",
+    "path": "app/account/callback/email-invalid/failure",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/callback/email-invalid.mockup.tsx",
-    "parent": "account/callback/email-invalid",
+    "module": "docs/mockups/src/entries/app/account/callback/email-invalid.mockup.tsx",
+    "parent": "app/account/callback/email-invalid",
     "slug": "failure"
   },
   {
     "oldId": "account-choose-repository",
-    "path": "account/choose-repository",
+    "path": "app/account/choose-repository",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/choose-repository/index.mockup.tsx"
   },
   {
     "oldId": "account-choose-repository-empty",
-    "path": "account/choose-repository/empty",
+    "path": "app/account/choose-repository/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/index.mockup.tsx",
-    "parent": "account/choose-repository",
+    "module": "docs/mockups/src/entries/app/account/choose-repository/index.mockup.tsx",
+    "parent": "app/account/choose-repository",
     "slug": "empty"
   },
   {
     "oldId": "account-choose-repository-loading",
-    "path": "account/choose-repository/loading",
+    "path": "app/account/choose-repository/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/index.mockup.tsx",
-    "parent": "account/choose-repository",
+    "module": "docs/mockups/src/entries/app/account/choose-repository/index.mockup.tsx",
+    "parent": "app/account/choose-repository",
     "slug": "loading"
   },
   {
     "oldId": "account-choose-repository-error",
-    "path": "account/choose-repository/error",
+    "path": "app/account/choose-repository/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/index.mockup.tsx",
-    "parent": "account/choose-repository",
+    "module": "docs/mockups/src/entries/app/account/choose-repository/index.mockup.tsx",
+    "parent": "app/account/choose-repository",
     "slug": "error"
   },
   {
     "oldId": "account-choose-repository-suggestion-loading",
-    "path": "account/choose-repository/suggestion-loading",
+    "path": "app/account/choose-repository/suggestion-loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/index.mockup.tsx",
-    "parent": "account/choose-repository",
+    "module": "docs/mockups/src/entries/app/account/choose-repository/index.mockup.tsx",
+    "parent": "app/account/choose-repository",
     "slug": "suggestion-loading"
   },
   {
     "oldId": "account-choose-repository-slug-taken",
-    "path": "account/choose-repository/slug-taken",
+    "path": "app/account/choose-repository/slug-taken",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/slug-taken.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/choose-repository/slug-taken.mockup.tsx"
   },
   {
     "oldId": "account-choose-repository-slug-taken-empty",
-    "path": "account/choose-repository/slug-taken/empty",
+    "path": "app/account/choose-repository/slug-taken/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/choose-repository/slug-taken.mockup.tsx",
-    "parent": "account/choose-repository/slug-taken",
+    "module": "docs/mockups/src/entries/app/account/choose-repository/slug-taken.mockup.tsx",
+    "parent": "app/account/choose-repository/slug-taken",
     "slug": "empty"
   },
   {
     "oldId": "account-create-organization",
-    "path": "account/create-workspace",
+    "path": "app/account/create-workspace",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/create-workspace/index.mockup.tsx"
   },
   {
     "oldId": "account-create-organization-empty",
-    "path": "account/create-workspace/empty",
+    "path": "app/account/create-workspace/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/index.mockup.tsx",
-    "parent": "account/create-workspace",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/index.mockup.tsx",
+    "parent": "app/account/create-workspace",
     "slug": "empty"
   },
   {
     "oldId": "account-create-organization-loading",
-    "path": "account/create-workspace/loading",
+    "path": "app/account/create-workspace/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/index.mockup.tsx",
-    "parent": "account/create-workspace",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/index.mockup.tsx",
+    "parent": "app/account/create-workspace",
     "slug": "loading"
   },
   {
     "oldId": "account-create-organization-error",
-    "path": "account/create-workspace/error",
+    "path": "app/account/create-workspace/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/index.mockup.tsx",
-    "parent": "account/create-workspace",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/index.mockup.tsx",
+    "parent": "app/account/create-workspace",
     "slug": "error"
   },
   {
     "oldId": "account-create-organization-suggestion-loading",
-    "path": "account/create-workspace/suggestion-loading",
+    "path": "app/account/create-workspace/suggestion-loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/index.mockup.tsx",
-    "parent": "account/create-workspace",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/index.mockup.tsx",
+    "parent": "app/account/create-workspace",
     "slug": "suggestion-loading"
   },
   {
     "oldId": "account-create-organization-slug",
-    "path": "account/create-workspace/slug",
+    "path": "app/account/create-workspace/slug",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/slug.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/create-workspace/slug.mockup.tsx"
   },
   {
     "oldId": "account-create-organization-slug-empty",
-    "path": "account/create-workspace/slug/empty",
+    "path": "app/account/create-workspace/slug/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/slug.mockup.tsx",
-    "parent": "account/create-workspace/slug",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/slug.mockup.tsx",
+    "parent": "app/account/create-workspace/slug",
     "slug": "empty"
   },
   {
     "oldId": "account-create-organization-slug-error",
-    "path": "account/create-workspace/slug/error",
+    "path": "app/account/create-workspace/slug/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/create-workspace/slug.mockup.tsx",
-    "parent": "account/create-workspace/slug",
+    "module": "docs/mockups/src/entries/app/account/create-workspace/slug.mockup.tsx",
+    "parent": "app/account/create-workspace/slug",
     "slug": "error"
   },
   {
     "oldId": "account-install-app",
-    "path": "account/install-app",
+    "path": "app/account/install-app",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/install-app/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/install-app/index.mockup.tsx"
   },
   {
     "oldId": "account-install-app-empty",
-    "path": "account/install-app/empty",
+    "path": "app/account/install-app/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/install-app/index.mockup.tsx",
-    "parent": "account/install-app",
+    "module": "docs/mockups/src/entries/app/account/install-app/index.mockup.tsx",
+    "parent": "app/account/install-app",
     "slug": "empty"
   },
   {
     "oldId": "account-install-app-loading",
-    "path": "account/install-app/loading",
+    "path": "app/account/install-app/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/install-app/index.mockup.tsx",
-    "parent": "account/install-app",
+    "module": "docs/mockups/src/entries/app/account/install-app/index.mockup.tsx",
+    "parent": "app/account/install-app",
     "slug": "loading"
   },
   {
     "oldId": "account-install-app-error",
-    "path": "account/install-app/error",
+    "path": "app/account/install-app/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/install-app/index.mockup.tsx",
-    "parent": "account/install-app",
+    "module": "docs/mockups/src/entries/app/account/install-app/index.mockup.tsx",
+    "parent": "app/account/install-app",
     "slug": "error"
   },
   {
     "oldId": "account-magic-link",
-    "path": "account/magic-link",
+    "path": "app/account/magic-link",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/magic-link.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/magic-link.mockup.tsx"
   },
   {
     "oldId": "account-magic-link-empty",
-    "path": "account/magic-link/empty",
+    "path": "app/account/magic-link/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/magic-link.mockup.tsx",
-    "parent": "account/magic-link",
+    "module": "docs/mockups/src/entries/app/account/magic-link.mockup.tsx",
+    "parent": "app/account/magic-link",
     "slug": "empty"
   },
   {
     "oldId": "account-magic-link-loading",
-    "path": "account/magic-link/loading",
+    "path": "app/account/magic-link/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/magic-link.mockup.tsx",
-    "parent": "account/magic-link",
+    "module": "docs/mockups/src/entries/app/account/magic-link.mockup.tsx",
+    "parent": "app/account/magic-link",
     "slug": "loading"
   },
   {
     "oldId": "account-magic-link-error",
-    "path": "account/magic-link/error",
+    "path": "app/account/magic-link/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/magic-link.mockup.tsx",
-    "parent": "account/magic-link",
+    "module": "docs/mockups/src/entries/app/account/magic-link.mockup.tsx",
+    "parent": "app/account/magic-link",
     "slug": "error"
   },
   {
     "oldId": "account-project-created",
-    "path": "account/project-created",
+    "path": "app/account/project-created",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/project-created/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/project-created/index.mockup.tsx"
   },
   {
     "oldId": "account-project-created-empty",
-    "path": "account/project-created/empty",
+    "path": "app/account/project-created/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/project-created/index.mockup.tsx",
-    "parent": "account/project-created",
+    "module": "docs/mockups/src/entries/app/account/project-created/index.mockup.tsx",
+    "parent": "app/account/project-created",
     "slug": "empty"
   },
   {
     "oldId": "account-project-created-loading",
-    "path": "account/project-created/loading",
+    "path": "app/account/project-created/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/project-created/index.mockup.tsx",
-    "parent": "account/project-created",
+    "module": "docs/mockups/src/entries/app/account/project-created/index.mockup.tsx",
+    "parent": "app/account/project-created",
     "slug": "loading"
   },
   {
     "oldId": "account-project-created-error",
-    "path": "account/project-created/error",
+    "path": "app/account/project-created/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/project-created/index.mockup.tsx",
-    "parent": "account/project-created",
+    "module": "docs/mockups/src/entries/app/account/project-created/index.mockup.tsx",
+    "parent": "app/account/project-created",
     "slug": "error"
   },
   {
     "oldId": "account-sign-in",
-    "path": "account/sign-in",
+    "path": "app/account/sign-in",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-in/index.mockup.tsx"
   },
   {
     "oldId": "account-sign-in-empty",
-    "path": "account/sign-in/empty",
+    "path": "app/account/sign-in/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/index.mockup.tsx",
-    "parent": "account/sign-in",
+    "module": "docs/mockups/src/entries/app/account/sign-in/index.mockup.tsx",
+    "parent": "app/account/sign-in",
     "slug": "empty"
   },
   {
     "oldId": "account-sign-in-loading",
-    "path": "account/sign-in/loading",
+    "path": "app/account/sign-in/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/index.mockup.tsx",
-    "parent": "account/sign-in",
+    "module": "docs/mockups/src/entries/app/account/sign-in/index.mockup.tsx",
+    "parent": "app/account/sign-in",
     "slug": "loading"
   },
   {
     "oldId": "account-sign-in-error",
-    "path": "account/sign-in/error",
+    "path": "app/account/sign-in/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/index.mockup.tsx",
-    "parent": "account/sign-in",
+    "module": "docs/mockups/src/entries/app/account/sign-in/index.mockup.tsx",
+    "parent": "app/account/sign-in",
     "slug": "error"
   },
   {
     "oldId": "account-sign-in-address-refused",
-    "path": "account/sign-in/address-refused",
+    "path": "app/account/sign-in/address-refused",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/address-refused.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-in/address-refused.mockup.tsx"
   },
   {
     "oldId": "account-sign-in-github-opens-soon",
-    "path": "account/sign-in/github-opens-soon",
+    "path": "app/account/sign-in/github-opens-soon",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/github-opens-soon.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-in/github-opens-soon.mockup.tsx"
   },
   {
     "oldId": "account-sign-in-github-refused",
-    "path": "account/sign-in/github-refused",
+    "path": "app/account/sign-in/github-refused",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-in/github-refused.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-in/github-refused.mockup.tsx"
   },
   {
     "oldId": "account-sign-up",
-    "path": "account/sign-up",
+    "path": "app/account/sign-up",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-up/index.mockup.tsx"
   },
   {
     "oldId": "account-sign-up-empty",
-    "path": "account/sign-up/empty",
+    "path": "app/account/sign-up/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/index.mockup.tsx",
-    "parent": "account/sign-up",
+    "module": "docs/mockups/src/entries/app/account/sign-up/index.mockup.tsx",
+    "parent": "app/account/sign-up",
     "slug": "empty"
   },
   {
     "oldId": "account-sign-up-loading",
-    "path": "account/sign-up/loading",
+    "path": "app/account/sign-up/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/index.mockup.tsx",
-    "parent": "account/sign-up",
+    "module": "docs/mockups/src/entries/app/account/sign-up/index.mockup.tsx",
+    "parent": "app/account/sign-up",
     "slug": "loading"
   },
   {
     "oldId": "account-sign-up-error",
-    "path": "account/sign-up/error",
+    "path": "app/account/sign-up/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/index.mockup.tsx",
-    "parent": "account/sign-up",
+    "module": "docs/mockups/src/entries/app/account/sign-up/index.mockup.tsx",
+    "parent": "app/account/sign-up",
     "slug": "error"
   },
   {
     "oldId": "account-sign-up-address-refused",
-    "path": "account/sign-up/address-refused",
+    "path": "app/account/sign-up/address-refused",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/address-refused.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-up/address-refused.mockup.tsx"
   },
   {
     "oldId": "account-sign-up-github-opens-soon",
-    "path": "account/sign-up/github-opens-soon",
+    "path": "app/account/sign-up/github-opens-soon",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/github-opens-soon.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-up/github-opens-soon.mockup.tsx"
   },
   {
     "oldId": "account-sign-up-github-refused",
-    "path": "account/sign-up/github-refused",
+    "path": "app/account/sign-up/github-refused",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/account/sign-up/github-refused.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/account/sign-up/github-refused.mockup.tsx"
   },
   {
     "oldId": "design-site-changelog",
-    "path": "site/changelog",
+    "path": "marketing-site/changelog",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/changelog.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/changelog.mockup.tsx"
   },
   {
     "oldId": "design-site-complaints",
-    "path": "site/complaints",
+    "path": "marketing-site/complaints",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/complaints.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/complaints.mockup.tsx"
   },
   {
     "oldId": "design-site-docs",
-    "path": "site/docs",
+    "path": "marketing-site/docs",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/docs.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/docs.mockup.tsx"
   },
   {
     "oldId": "design-site-home",
-    "path": "site/home",
+    "path": "marketing-site/home",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/home.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/home.mockup.tsx"
   },
   {
     "oldId": "design-site-privacy",
-    "path": "site/privacy",
+    "path": "marketing-site/privacy",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/privacy.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/privacy.mockup.tsx"
   },
   {
     "oldId": "design-site-security",
-    "path": "site/security",
+    "path": "marketing-site/security",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/security.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/security.mockup.tsx"
   },
   {
     "oldId": "design-site-terms",
-    "path": "site/terms",
+    "path": "marketing-site/terms",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/site/terms.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/terms.mockup.tsx"
   },
   {
     "oldId": "design-tokens",
@@ -987,984 +987,984 @@
   },
   {
     "oldId": "recovery-not-found",
-    "path": "recovery/not-found",
+    "path": "app/not-found",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/recovery/not-found.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/not-found.mockup.tsx"
   },
   {
     "oldId": "recovery-not-found-empty",
-    "path": "recovery/not-found/empty",
+    "path": "app/not-found/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/recovery/not-found.mockup.tsx",
-    "parent": "recovery/not-found",
+    "module": "docs/mockups/src/entries/app/not-found.mockup.tsx",
+    "parent": "app/not-found",
     "slug": "empty"
   },
   {
     "oldId": "recovery-not-found-loading",
-    "path": "recovery/not-found/loading",
+    "path": "app/not-found/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/recovery/not-found.mockup.tsx",
-    "parent": "recovery/not-found",
+    "module": "docs/mockups/src/entries/app/not-found.mockup.tsx",
+    "parent": "app/not-found",
     "slug": "loading"
   },
   {
     "oldId": "recovery-not-found-error",
-    "path": "recovery/not-found/error",
+    "path": "app/not-found/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/recovery/not-found.mockup.tsx",
-    "parent": "recovery/not-found",
+    "module": "docs/mockups/src/entries/app/not-found.mockup.tsx",
+    "parent": "app/not-found",
     "slug": "error"
   },
   {
     "oldId": "settings-access",
-    "path": "settings/access",
+    "path": "app/settings/access",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/access.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/access.mockup.tsx"
   },
   {
     "oldId": "settings-access-empty",
-    "path": "settings/access/empty",
+    "path": "app/settings/access/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/access.mockup.tsx",
-    "parent": "settings/access",
+    "module": "docs/mockups/src/entries/app/settings/access.mockup.tsx",
+    "parent": "app/settings/access",
     "slug": "empty"
   },
   {
     "oldId": "settings-access-loading",
-    "path": "settings/access/loading",
+    "path": "app/settings/access/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/access.mockup.tsx",
-    "parent": "settings/access",
+    "module": "docs/mockups/src/entries/app/settings/access.mockup.tsx",
+    "parent": "app/settings/access",
     "slug": "loading"
   },
   {
     "oldId": "settings-access-error",
-    "path": "settings/access/error",
+    "path": "app/settings/access/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/access.mockup.tsx",
-    "parent": "settings/access",
+    "module": "docs/mockups/src/entries/app/settings/access.mockup.tsx",
+    "parent": "app/settings/access",
     "slug": "error"
   },
   {
     "oldId": "settings-account",
-    "path": "settings/account",
+    "path": "app/settings/account",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/account/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/account/index.mockup.tsx"
   },
   {
     "oldId": "settings-account-empty",
-    "path": "settings/account/empty",
+    "path": "app/settings/account/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/account/index.mockup.tsx",
-    "parent": "settings/account",
+    "module": "docs/mockups/src/entries/app/settings/account/index.mockup.tsx",
+    "parent": "app/settings/account",
     "slug": "empty"
   },
   {
     "oldId": "settings-account-loading",
-    "path": "settings/account/loading",
+    "path": "app/settings/account/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/account/index.mockup.tsx",
-    "parent": "settings/account",
+    "module": "docs/mockups/src/entries/app/settings/account/index.mockup.tsx",
+    "parent": "app/settings/account",
     "slug": "loading"
   },
   {
     "oldId": "settings-account-error",
-    "path": "settings/account/error",
+    "path": "app/settings/account/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/account/index.mockup.tsx",
-    "parent": "settings/account",
+    "module": "docs/mockups/src/entries/app/settings/account/index.mockup.tsx",
+    "parent": "app/settings/account",
     "slug": "error"
   },
   {
     "oldId": "settings-billing",
-    "path": "settings/billing",
+    "path": "app/settings/billing",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/index.mockup.tsx"
   },
   {
     "oldId": "settings-billing-empty",
-    "path": "settings/billing/empty",
+    "path": "app/settings/billing/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/index.mockup.tsx",
-    "parent": "settings/billing",
+    "module": "docs/mockups/src/entries/app/settings/billing/index.mockup.tsx",
+    "parent": "app/settings/billing",
     "slug": "empty"
   },
   {
     "oldId": "settings-billing-loading",
-    "path": "settings/billing/loading",
+    "path": "app/settings/billing/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/index.mockup.tsx",
-    "parent": "settings/billing",
+    "module": "docs/mockups/src/entries/app/settings/billing/index.mockup.tsx",
+    "parent": "app/settings/billing",
     "slug": "loading"
   },
   {
     "oldId": "settings-billing-error",
-    "path": "settings/billing/error",
+    "path": "app/settings/billing/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/index.mockup.tsx",
-    "parent": "settings/billing",
+    "module": "docs/mockups/src/entries/app/settings/billing/index.mockup.tsx",
+    "parent": "app/settings/billing",
     "slug": "error"
   },
   {
     "oldId": "settings-billing-admin",
-    "path": "settings/billing/admin",
+    "path": "app/settings/billing/admin",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/admin.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/admin.mockup.tsx"
   },
   {
     "oldId": "settings-billing-admin-free",
-    "path": "settings/billing/admin-free",
+    "path": "app/settings/billing/admin-free",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/admin-free.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/admin-free.mockup.tsx"
   },
   {
     "oldId": "settings-billing-confirming",
-    "path": "settings/billing/confirming",
+    "path": "app/settings/billing/confirming",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/confirming.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/confirming.mockup.tsx"
   },
   {
     "oldId": "settings-billing-delayed",
-    "path": "settings/billing/delayed",
+    "path": "app/settings/billing/delayed",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/delayed.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/delayed.mockup.tsx"
   },
   {
     "oldId": "settings-billing-ending",
-    "path": "settings/billing/ending",
+    "path": "app/settings/billing/ending",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/ending.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/ending.mockup.tsx"
   },
   {
     "oldId": "settings-billing-past-due",
-    "path": "settings/billing/past-due",
+    "path": "app/settings/billing/past-due",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/past-due.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/past-due.mockup.tsx"
   },
   {
     "oldId": "settings-billing-trial",
-    "path": "settings/billing/trial",
+    "path": "app/settings/billing/trial",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/trial.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/trial.mockup.tsx"
   },
   {
     "oldId": "settings-billing-unavailable",
-    "path": "settings/billing/unavailable",
+    "path": "app/settings/billing/unavailable",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/unavailable.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/unavailable.mockup.tsx"
   },
   {
     "oldId": "settings-billing-unpriced",
-    "path": "settings/billing/unpriced",
+    "path": "app/settings/billing/unpriced",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/billing/unpriced.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/billing/unpriced.mockup.tsx"
   },
   {
     "oldId": "settings-danger",
-    "path": "settings/danger",
+    "path": "app/settings/danger",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/danger.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/danger.mockup.tsx"
   },
   {
     "oldId": "settings-danger-empty",
-    "path": "settings/danger/empty",
+    "path": "app/settings/danger/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/danger.mockup.tsx",
-    "parent": "settings/danger",
+    "module": "docs/mockups/src/entries/app/settings/danger.mockup.tsx",
+    "parent": "app/settings/danger",
     "slug": "empty"
   },
   {
     "oldId": "settings-danger-loading",
-    "path": "settings/danger/loading",
+    "path": "app/settings/danger/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/danger.mockup.tsx",
-    "parent": "settings/danger",
+    "module": "docs/mockups/src/entries/app/settings/danger.mockup.tsx",
+    "parent": "app/settings/danger",
     "slug": "loading"
   },
   {
     "oldId": "settings-danger-error",
-    "path": "settings/danger/error",
+    "path": "app/settings/danger/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/danger.mockup.tsx",
-    "parent": "settings/danger",
+    "module": "docs/mockups/src/entries/app/settings/danger.mockup.tsx",
+    "parent": "app/settings/danger",
     "slug": "error"
   },
   {
     "oldId": "settings-members",
-    "path": "settings/members",
+    "path": "app/settings/members",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/members/index.mockup.tsx"
   },
   {
     "oldId": "settings-members-empty",
-    "path": "settings/members/empty",
+    "path": "app/settings/members/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/index.mockup.tsx",
-    "parent": "settings/members",
+    "module": "docs/mockups/src/entries/app/settings/members/index.mockup.tsx",
+    "parent": "app/settings/members",
     "slug": "empty"
   },
   {
     "oldId": "settings-members-loading",
-    "path": "settings/members/loading",
+    "path": "app/settings/members/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/index.mockup.tsx",
-    "parent": "settings/members",
+    "module": "docs/mockups/src/entries/app/settings/members/index.mockup.tsx",
+    "parent": "app/settings/members",
     "slug": "loading"
   },
   {
     "oldId": "settings-members-error",
-    "path": "settings/members/error",
+    "path": "app/settings/members/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/index.mockup.tsx",
-    "parent": "settings/members",
+    "module": "docs/mockups/src/entries/app/settings/members/index.mockup.tsx",
+    "parent": "app/settings/members",
     "slug": "error"
   },
   {
     "oldId": "settings-members-remove",
-    "path": "settings/members/remove",
+    "path": "app/settings/members/remove",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/remove.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/members/remove.mockup.tsx"
   },
   {
     "oldId": "settings-members-remove-loading",
-    "path": "settings/members/remove/loading",
+    "path": "app/settings/members/remove/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/members/remove.mockup.tsx",
-    "parent": "settings/members/remove",
+    "module": "docs/mockups/src/entries/app/settings/members/remove.mockup.tsx",
+    "parent": "app/settings/members/remove",
     "slug": "loading"
   },
   {
     "oldId": "settings-organization",
-    "path": "settings/workspace",
+    "path": "app/settings/workspace",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/index.mockup.tsx"
   },
   {
     "oldId": "settings-organization-empty",
-    "path": "settings/workspace/empty",
+    "path": "app/settings/workspace/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/index.mockup.tsx",
-    "parent": "settings/workspace",
+    "module": "docs/mockups/src/entries/app/settings/workspace/index.mockup.tsx",
+    "parent": "app/settings/workspace",
     "slug": "empty"
   },
   {
     "oldId": "settings-organization-loading",
-    "path": "settings/workspace/loading",
+    "path": "app/settings/workspace/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/index.mockup.tsx",
-    "parent": "settings/workspace",
+    "module": "docs/mockups/src/entries/app/settings/workspace/index.mockup.tsx",
+    "parent": "app/settings/workspace",
     "slug": "loading"
   },
   {
     "oldId": "settings-organization-error",
-    "path": "settings/workspace/error",
+    "path": "app/settings/workspace/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/index.mockup.tsx",
-    "parent": "settings/workspace",
+    "module": "docs/mockups/src/entries/app/settings/workspace/index.mockup.tsx",
+    "parent": "app/settings/workspace",
     "slug": "error"
   },
   {
     "oldId": "settings-organization-absent",
-    "path": "settings/workspace/absent",
+    "path": "app/settings/workspace/absent",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/absent.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/absent.mockup.tsx"
   },
   {
     "oldId": "settings-organization-plan",
-    "path": "settings/workspace/plan",
+    "path": "app/settings/workspace/plan",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/plan.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/plan.mockup.tsx"
   },
   {
     "oldId": "settings-organization-plan-member",
-    "path": "settings/workspace/plan-member",
+    "path": "app/settings/workspace/plan-member",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/plan-member.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/plan-member.mockup.tsx"
   },
   {
     "oldId": "settings-organization-slug",
-    "path": "settings/workspace/slug",
+    "path": "app/settings/workspace/slug",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug.mockup.tsx"
   },
   {
     "oldId": "settings-organization-slug-empty",
-    "path": "settings/workspace/slug/empty",
+    "path": "app/settings/workspace/slug/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug.mockup.tsx",
-    "parent": "settings/workspace/slug",
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug.mockup.tsx",
+    "parent": "app/settings/workspace/slug",
     "slug": "empty"
   },
   {
     "oldId": "settings-organization-slug-loading",
-    "path": "settings/workspace/slug/loading",
+    "path": "app/settings/workspace/slug/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug.mockup.tsx",
-    "parent": "settings/workspace/slug",
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug.mockup.tsx",
+    "parent": "app/settings/workspace/slug",
     "slug": "loading"
   },
   {
     "oldId": "settings-organization-slug-error",
-    "path": "settings/workspace/slug/error",
+    "path": "app/settings/workspace/slug/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug.mockup.tsx",
-    "parent": "settings/workspace/slug",
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug.mockup.tsx",
+    "parent": "app/settings/workspace/slug",
     "slug": "error"
   },
   {
     "oldId": "settings-organization-slug-recovery",
-    "path": "settings/workspace/slug-recovery",
+    "path": "app/settings/workspace/slug-recovery",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug-recovery.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug-recovery.mockup.tsx"
   },
   {
     "oldId": "settings-organization-slug-recovery-error",
-    "path": "settings/workspace/slug-recovery/error",
+    "path": "app/settings/workspace/slug-recovery/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/slug-recovery.mockup.tsx",
-    "parent": "settings/workspace/slug-recovery",
+    "module": "docs/mockups/src/entries/app/settings/workspace/slug-recovery.mockup.tsx",
+    "parent": "app/settings/workspace/slug-recovery",
     "slug": "error"
   },
   {
     "oldId": "settings-organization-suspended",
-    "path": "settings/workspace/suspended",
+    "path": "app/settings/workspace/suspended",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/workspace/suspended.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/workspace/suspended.mockup.tsx"
   },
   {
     "oldId": "settings-project",
-    "path": "settings/project",
+    "path": "app/settings/project",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project/index.mockup.tsx"
   },
   {
     "oldId": "settings-project-empty",
-    "path": "settings/project/empty",
+    "path": "app/settings/project/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/index.mockup.tsx",
-    "parent": "settings/project",
+    "module": "docs/mockups/src/entries/app/settings/project/index.mockup.tsx",
+    "parent": "app/settings/project",
     "slug": "empty"
   },
   {
     "oldId": "settings-project-loading",
-    "path": "settings/project/loading",
+    "path": "app/settings/project/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/index.mockup.tsx",
-    "parent": "settings/project",
+    "module": "docs/mockups/src/entries/app/settings/project/index.mockup.tsx",
+    "parent": "app/settings/project",
     "slug": "loading"
   },
   {
     "oldId": "settings-project-error",
-    "path": "settings/project/error",
+    "path": "app/settings/project/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/index.mockup.tsx",
-    "parent": "settings/project",
+    "module": "docs/mockups/src/entries/app/settings/project/index.mockup.tsx",
+    "parent": "app/settings/project",
     "slug": "error"
   },
   {
     "oldId": "settings-project-no-builds",
-    "path": "settings/project/no-builds",
+    "path": "app/settings/project/no-builds",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/index.mockup.tsx",
-    "parent": "settings/project",
+    "module": "docs/mockups/src/entries/app/settings/project/index.mockup.tsx",
+    "parent": "app/settings/project",
     "slug": "no-builds"
   },
   {
     "oldId": "settings-project-slug",
-    "path": "settings/project/slug",
+    "path": "app/settings/project/slug",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/slug.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project/slug.mockup.tsx"
   },
   {
     "oldId": "settings-project-slug-empty",
-    "path": "settings/project/slug/empty",
+    "path": "app/settings/project/slug/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/slug.mockup.tsx",
-    "parent": "settings/project/slug",
+    "module": "docs/mockups/src/entries/app/settings/project/slug.mockup.tsx",
+    "parent": "app/settings/project/slug",
     "slug": "empty"
   },
   {
     "oldId": "settings-project-slug-loading",
-    "path": "settings/project/slug/loading",
+    "path": "app/settings/project/slug/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/slug.mockup.tsx",
-    "parent": "settings/project/slug",
+    "module": "docs/mockups/src/entries/app/settings/project/slug.mockup.tsx",
+    "parent": "app/settings/project/slug",
     "slug": "loading"
   },
   {
     "oldId": "settings-project-slug-error",
-    "path": "settings/project/slug/error",
+    "path": "app/settings/project/slug/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/slug.mockup.tsx",
-    "parent": "settings/project/slug",
+    "module": "docs/mockups/src/entries/app/settings/project/slug.mockup.tsx",
+    "parent": "app/settings/project/slug",
     "slug": "error"
   },
   {
     "oldId": "settings-project-slug-conflict",
-    "path": "settings/project/slug/conflict",
+    "path": "app/settings/project/slug/conflict",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/slug.mockup.tsx",
-    "parent": "settings/project/slug",
+    "module": "docs/mockups/src/entries/app/settings/project/slug.mockup.tsx",
+    "parent": "app/settings/project/slug",
     "slug": "conflict"
   },
   {
     "oldId": "settings-project-visibility",
-    "path": "settings/project/visibility",
+    "path": "app/settings/project/visibility",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/visibility.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project/visibility.mockup.tsx"
   },
   {
     "oldId": "settings-project-plan",
-    "path": "settings/project/visibility/plan",
+    "path": "app/settings/project/visibility/plan",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/visibility.mockup.tsx",
-    "parent": "settings/project/visibility",
+    "module": "docs/mockups/src/entries/app/settings/project/visibility.mockup.tsx",
+    "parent": "app/settings/project/visibility",
     "slug": "plan"
   },
   {
     "oldId": "settings-project-plan-admin",
-    "path": "settings/project/visibility/plan-admin",
+    "path": "app/settings/project/visibility/plan-admin",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project/visibility.mockup.tsx",
-    "parent": "settings/project/visibility",
+    "module": "docs/mockups/src/entries/app/settings/project/visibility.mockup.tsx",
+    "parent": "app/settings/project/visibility",
     "slug": "plan-admin"
   },
   {
     "oldId": "settings-sections",
-    "path": "settings/sections",
+    "path": "app/settings/sections",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/sections.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx"
   },
   {
     "oldId": "settings-sections-empty",
-    "path": "settings/sections/empty",
+    "path": "app/settings/sections/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/sections.mockup.tsx",
-    "parent": "settings/sections",
+    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "parent": "app/settings/sections",
     "slug": "empty"
   },
   {
     "oldId": "settings-sections-loading",
-    "path": "settings/sections/loading",
+    "path": "app/settings/sections/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/sections.mockup.tsx",
-    "parent": "settings/sections",
+    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "parent": "app/settings/sections",
     "slug": "loading"
   },
   {
     "oldId": "settings-sections-error",
-    "path": "settings/sections/error",
+    "path": "app/settings/sections/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/sections.mockup.tsx",
-    "parent": "settings/sections",
+    "module": "docs/mockups/src/entries/app/settings/sections.mockup.tsx",
+    "parent": "app/settings/sections",
     "slug": "error"
   },
   {
     "oldId": "settings-tokens",
-    "path": "settings/project-keys",
+    "path": "app/settings/project-keys",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project-keys/index.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-empty",
-    "path": "settings/project-keys/empty",
+    "path": "app/settings/project-keys/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/index.mockup.tsx",
-    "parent": "settings/project-keys",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/index.mockup.tsx",
+    "parent": "app/settings/project-keys",
     "slug": "empty"
   },
   {
     "oldId": "settings-tokens-loading",
-    "path": "settings/project-keys/loading",
+    "path": "app/settings/project-keys/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/index.mockup.tsx",
-    "parent": "settings/project-keys",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/index.mockup.tsx",
+    "parent": "app/settings/project-keys",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-error",
-    "path": "settings/project-keys/error",
+    "path": "app/settings/project-keys/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/index.mockup.tsx",
-    "parent": "settings/project-keys",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/index.mockup.tsx",
+    "parent": "app/settings/project-keys",
     "slug": "error"
   },
   {
     "oldId": "settings-tokens-create",
-    "path": "settings/project-keys/create",
+    "path": "app/settings/project-keys/create",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/create.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project-keys/create.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-create-loading",
-    "path": "settings/project-keys/create/loading",
+    "path": "app/settings/project-keys/create/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/create.mockup.tsx",
-    "parent": "settings/project-keys/create",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/create.mockup.tsx",
+    "parent": "app/settings/project-keys/create",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-create-error",
-    "path": "settings/project-keys/create/error",
+    "path": "app/settings/project-keys/create/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/create.mockup.tsx",
-    "parent": "settings/project-keys/create",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/create.mockup.tsx",
+    "parent": "app/settings/project-keys/create",
     "slug": "error"
   },
   {
     "oldId": "settings-tokens-reveal",
-    "path": "settings/project-keys/create/reveal",
+    "path": "app/settings/project-keys/create/reveal",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/create.mockup.tsx",
-    "parent": "settings/project-keys/create",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/create.mockup.tsx",
+    "parent": "app/settings/project-keys/create",
     "slug": "reveal"
   },
   {
     "oldId": "settings-tokens-copy",
-    "path": "settings/project-keys/create/copy",
+    "path": "app/settings/project-keys/create/copy",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/create.mockup.tsx",
-    "parent": "settings/project-keys/create",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/create.mockup.tsx",
+    "parent": "app/settings/project-keys/create",
     "slug": "copy"
   },
   {
     "oldId": "settings-tokens-revoke",
-    "path": "settings/project-keys/revoke",
+    "path": "app/settings/project-keys/revoke",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/revoke.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/settings/project-keys/revoke.mockup.tsx"
   },
   {
     "oldId": "settings-tokens-revoke-loading",
-    "path": "settings/project-keys/revoke/loading",
+    "path": "app/settings/project-keys/revoke/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/revoke.mockup.tsx",
-    "parent": "settings/project-keys/revoke",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/revoke.mockup.tsx",
+    "parent": "app/settings/project-keys/revoke",
     "slug": "loading"
   },
   {
     "oldId": "settings-tokens-menu",
-    "path": "settings/project-keys/revoke/menu",
+    "path": "app/settings/project-keys/revoke/menu",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/settings/project-keys/revoke.mockup.tsx",
-    "parent": "settings/project-keys/revoke",
+    "module": "docs/mockups/src/entries/app/settings/project-keys/revoke.mockup.tsx",
+    "parent": "app/settings/project-keys/revoke",
     "slug": "menu"
   },
   {
     "oldId": "viewer-history",
-    "path": "viewer/history",
+    "path": "app/viewer/menus/history",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/history.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx"
   },
   {
     "oldId": "viewer-history-empty",
-    "path": "viewer/history/empty",
+    "path": "app/viewer/menus/history/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/history.mockup.tsx",
-    "parent": "viewer/history",
+    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
+    "parent": "app/viewer/menus/history",
     "slug": "empty"
   },
   {
     "oldId": "viewer-history-loading",
-    "path": "viewer/history/loading",
+    "path": "app/viewer/menus/history/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/history.mockup.tsx",
-    "parent": "viewer/history",
+    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
+    "parent": "app/viewer/menus/history",
     "slug": "loading"
   },
   {
     "oldId": "viewer-history-error",
-    "path": "viewer/history/error",
+    "path": "app/viewer/menus/history/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/history.mockup.tsx",
-    "parent": "viewer/history",
+    "module": "docs/mockups/src/entries/app/viewer/menus/history.mockup.tsx",
+    "parent": "app/viewer/menus/history",
     "slug": "error"
   },
   {
     "oldId": "viewer-projects",
-    "path": "viewer/projects",
+    "path": "app/viewer/menus/projects",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/projects.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/menus/projects.mockup.tsx"
   },
   {
     "oldId": "viewer-projects-empty",
-    "path": "viewer/projects/empty",
+    "path": "app/viewer/menus/projects/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/projects.mockup.tsx",
-    "parent": "viewer/projects",
+    "module": "docs/mockups/src/entries/app/viewer/menus/projects.mockup.tsx",
+    "parent": "app/viewer/menus/projects",
     "slug": "empty"
   },
   {
     "oldId": "viewer-projects-loading",
-    "path": "viewer/projects/loading",
+    "path": "app/viewer/menus/projects/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/projects.mockup.tsx",
-    "parent": "viewer/projects",
+    "module": "docs/mockups/src/entries/app/viewer/menus/projects.mockup.tsx",
+    "parent": "app/viewer/menus/projects",
     "slug": "loading"
   },
   {
     "oldId": "viewer-projects-error",
-    "path": "viewer/projects/error",
+    "path": "app/viewer/menus/projects/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/projects.mockup.tsx",
-    "parent": "viewer/projects",
+    "module": "docs/mockups/src/entries/app/viewer/menus/projects.mockup.tsx",
+    "parent": "app/viewer/menus/projects",
     "slug": "error"
   },
   {
     "oldId": "viewer-pull-request",
-    "path": "viewer/pull-request",
+    "path": "app/viewer/pull-request",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/pull-request/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/pull-request/index.mockup.tsx"
   },
   {
     "oldId": "viewer-pull-request-empty",
-    "path": "viewer/pull-request/empty",
+    "path": "app/viewer/pull-request/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/pull-request/index.mockup.tsx",
-    "parent": "viewer/pull-request",
+    "module": "docs/mockups/src/entries/app/viewer/pull-request/index.mockup.tsx",
+    "parent": "app/viewer/pull-request",
     "slug": "empty"
   },
   {
     "oldId": "viewer-pull-request-loading",
-    "path": "viewer/pull-request/loading",
+    "path": "app/viewer/pull-request/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/pull-request/index.mockup.tsx",
-    "parent": "viewer/pull-request",
+    "module": "docs/mockups/src/entries/app/viewer/pull-request/index.mockup.tsx",
+    "parent": "app/viewer/pull-request",
     "slug": "loading"
   },
   {
     "oldId": "viewer-pull-request-error",
-    "path": "viewer/pull-request/error",
+    "path": "app/viewer/pull-request/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/pull-request/index.mockup.tsx",
-    "parent": "viewer/pull-request",
+    "module": "docs/mockups/src/entries/app/viewer/pull-request/index.mockup.tsx",
+    "parent": "app/viewer/pull-request",
     "slug": "error"
   },
   {
     "oldId": "viewer-pull-request-publishing",
-    "path": "viewer/pull-request/publishing",
+    "path": "app/viewer/pull-request/publishing",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/pull-request/index.mockup.tsx",
-    "parent": "viewer/pull-request",
+    "module": "docs/mockups/src/entries/app/viewer/pull-request/index.mockup.tsx",
+    "parent": "app/viewer/pull-request",
     "slug": "publishing"
   },
   {
     "oldId": "viewer-share",
-    "path": "viewer/share",
+    "path": "app/viewer/menus/share",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/share.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/menus/share.mockup.tsx"
   },
   {
     "oldId": "viewer-share-empty",
-    "path": "viewer/share/empty",
+    "path": "app/viewer/menus/share/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/share.mockup.tsx",
-    "parent": "viewer/share",
+    "module": "docs/mockups/src/entries/app/viewer/menus/share.mockup.tsx",
+    "parent": "app/viewer/menus/share",
     "slug": "empty"
   },
   {
     "oldId": "viewer-share-loading",
-    "path": "viewer/share/loading",
+    "path": "app/viewer/menus/share/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/share.mockup.tsx",
-    "parent": "viewer/share",
+    "module": "docs/mockups/src/entries/app/viewer/menus/share.mockup.tsx",
+    "parent": "app/viewer/menus/share",
     "slug": "loading"
   },
   {
     "oldId": "viewer-share-error",
-    "path": "viewer/share/error",
+    "path": "app/viewer/menus/share/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/share.mockup.tsx",
-    "parent": "viewer/share",
+    "module": "docs/mockups/src/entries/app/viewer/menus/share.mockup.tsx",
+    "parent": "app/viewer/menus/share",
     "slug": "error"
   },
   {
     "oldId": "viewer-share-catalogue",
-    "path": "viewer/share/catalogue",
+    "path": "app/viewer/menus/share/catalogue",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/share.mockup.tsx",
-    "parent": "viewer/share",
+    "module": "docs/mockups/src/entries/app/viewer/menus/share.mockup.tsx",
+    "parent": "app/viewer/menus/share",
     "slug": "catalogue"
   },
   {
     "oldId": "viewer-standalone",
-    "path": "viewer/standalone",
+    "path": "app/viewer/branch",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/index.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-empty",
-    "path": "viewer/standalone/empty",
+    "path": "app/viewer/branch/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/index.mockup.tsx",
-    "parent": "viewer/standalone",
+    "module": "docs/mockups/src/entries/app/viewer/branch/index.mockup.tsx",
+    "parent": "app/viewer/branch",
     "slug": "empty"
   },
   {
     "oldId": "viewer-standalone-loading",
-    "path": "viewer/standalone/loading",
+    "path": "app/viewer/branch/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/index.mockup.tsx",
-    "parent": "viewer/standalone",
+    "module": "docs/mockups/src/entries/app/viewer/branch/index.mockup.tsx",
+    "parent": "app/viewer/branch",
     "slug": "loading"
   },
   {
     "oldId": "viewer-standalone-error",
-    "path": "viewer/standalone/error",
+    "path": "app/viewer/branch/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/index.mockup.tsx",
-    "parent": "viewer/standalone",
+    "module": "docs/mockups/src/entries/app/viewer/branch/index.mockup.tsx",
+    "parent": "app/viewer/branch",
     "slug": "error"
   },
   {
     "oldId": "viewer-standalone-account",
-    "path": "viewer/standalone/account",
+    "path": "app/viewer/branch/account",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/account.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/account.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-build",
-    "path": "viewer/standalone/build",
+    "path": "app/viewer/branch/build",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/index.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/index.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-build-empty",
-    "path": "viewer/standalone/build/empty",
+    "path": "app/viewer/branch/build/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/index.mockup.tsx",
-    "parent": "viewer/standalone/build",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/index.mockup.tsx",
+    "parent": "app/viewer/branch/build",
     "slug": "empty"
   },
   {
     "oldId": "viewer-standalone-build-loading",
-    "path": "viewer/standalone/build/loading",
+    "path": "app/viewer/branch/build/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/index.mockup.tsx",
-    "parent": "viewer/standalone/build",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/index.mockup.tsx",
+    "parent": "app/viewer/branch/build",
     "slug": "loading"
   },
   {
     "oldId": "viewer-standalone-build-error",
-    "path": "viewer/standalone/build/error",
+    "path": "app/viewer/branch/build/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/index.mockup.tsx",
-    "parent": "viewer/standalone/build",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/index.mockup.tsx",
+    "parent": "app/viewer/branch/build",
     "slug": "error"
   },
   {
     "oldId": "viewer-standalone-build-published",
-    "path": "viewer/standalone/build/published",
+    "path": "app/viewer/branch/build/published",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/index.mockup.tsx",
-    "parent": "viewer/standalone/build",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/index.mockup.tsx",
+    "parent": "app/viewer/branch/build",
     "slug": "published"
   },
   {
     "oldId": "viewer-standalone-build-failed",
-    "path": "viewer/standalone/build/failed",
+    "path": "app/viewer/branch/build/failed",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/failed.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/failed.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-build-timed-out",
-    "path": "viewer/standalone/build/failed/timed-out",
+    "path": "app/viewer/branch/build/failed/timed-out",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/failed.mockup.tsx",
-    "parent": "viewer/standalone/build/failed",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/failed.mockup.tsx",
+    "parent": "app/viewer/branch/build/failed",
     "slug": "timed-out"
   },
   {
     "oldId": "viewer-standalone-build-infrastructure",
-    "path": "viewer/standalone/build/failed/infrastructure",
+    "path": "app/viewer/branch/build/failed/infrastructure",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/failed.mockup.tsx",
-    "parent": "viewer/standalone/build/failed",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/failed.mockup.tsx",
+    "parent": "app/viewer/branch/build/failed",
     "slug": "infrastructure"
   },
   {
     "oldId": "viewer-standalone-build-plan",
-    "path": "viewer/standalone/build/failed/plan",
+    "path": "app/viewer/branch/build/failed/plan",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/failed.mockup.tsx",
-    "parent": "viewer/standalone/build/failed",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/failed.mockup.tsx",
+    "parent": "app/viewer/branch/build/failed",
     "slug": "plan"
   },
   {
     "oldId": "viewer-standalone-build-version",
-    "path": "viewer/standalone/build/failed/version",
+    "path": "app/viewer/branch/build/failed/version",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/failed.mockup.tsx",
-    "parent": "viewer/standalone/build/failed",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/failed.mockup.tsx",
+    "parent": "app/viewer/branch/build/failed",
     "slug": "version"
   },
   {
     "oldId": "viewer-standalone-build-superseded",
-    "path": "viewer/standalone/build/superseded",
+    "path": "app/viewer/branch/build/superseded",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/superseded.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/superseded.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-build-cancelled",
-    "path": "viewer/standalone/build/superseded/cancelled",
+    "path": "app/viewer/branch/build/superseded/cancelled",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/superseded.mockup.tsx",
-    "parent": "viewer/standalone/build/superseded",
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/superseded.mockup.tsx",
+    "parent": "app/viewer/branch/build/superseded",
     "slug": "cancelled"
   },
   {
     "oldId": "viewer-standalone-build-unreadable",
-    "path": "viewer/standalone/build/unreadable",
+    "path": "app/viewer/branch/build/unreadable",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/build/unreadable.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/build/unreadable.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-catalogue",
-    "path": "viewer/standalone/catalogue",
+    "path": "app/viewer/branch/catalogue",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/catalogue.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/catalogue.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-catalogue-loading",
-    "path": "viewer/standalone/catalogue/loading",
+    "path": "app/viewer/branch/catalogue/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/catalogue.mockup.tsx",
-    "parent": "viewer/standalone/catalogue",
+    "module": "docs/mockups/src/entries/app/viewer/branch/catalogue.mockup.tsx",
+    "parent": "app/viewer/branch/catalogue",
     "slug": "loading"
   },
   {
     "oldId": "viewer-standalone-catalogue-error",
-    "path": "viewer/standalone/catalogue/error",
+    "path": "app/viewer/branch/catalogue/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/catalogue.mockup.tsx",
-    "parent": "viewer/standalone/catalogue",
+    "module": "docs/mockups/src/entries/app/viewer/branch/catalogue.mockup.tsx",
+    "parent": "app/viewer/branch/catalogue",
     "slug": "error"
   },
   {
     "oldId": "viewer-standalone-failed",
-    "path": "viewer/standalone/failed",
+    "path": "app/viewer/branch/failed",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/failed.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/failed.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-latest",
-    "path": "viewer/standalone/latest",
+    "path": "app/viewer/branch/latest",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/latest.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/latest.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-organization-unreadable",
-    "path": "viewer/standalone/workspace-unreadable",
+    "path": "app/viewer/branch/workspace-unreadable",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/workspace-unreadable.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/workspace-unreadable.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-plan",
-    "path": "viewer/standalone/plan",
+    "path": "app/viewer/branch/plan",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/plan.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/plan.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-plan-reader",
-    "path": "viewer/standalone/plan-reader",
+    "path": "app/viewer/branch/plan-reader",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/plan-reader.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/plan-reader.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-publish",
-    "path": "viewer/standalone/publish",
+    "path": "app/viewer/branch/publish",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/publish.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/publish.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-publish-pull-request",
-    "path": "viewer/standalone/publish/pull-request",
+    "path": "app/viewer/branch/publish/pull-request",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/publish.mockup.tsx",
-    "parent": "viewer/standalone/publish",
+    "module": "docs/mockups/src/entries/app/viewer/branch/publish.mockup.tsx",
+    "parent": "app/viewer/branch/publish",
     "slug": "pull-request"
   },
   {
     "oldId": "viewer-standalone-publish-reader",
-    "path": "viewer/standalone/publish/reader",
+    "path": "app/viewer/branch/publish/reader",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/publish.mockup.tsx",
-    "parent": "viewer/standalone/publish",
+    "module": "docs/mockups/src/entries/app/viewer/branch/publish.mockup.tsx",
+    "parent": "app/viewer/branch/publish",
     "slug": "reader"
   },
   {
     "oldId": "viewer-standalone-publishing",
-    "path": "viewer/standalone/publish/publishing",
+    "path": "app/viewer/branch/publish/publishing",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/publish.mockup.tsx",
-    "parent": "viewer/standalone/publish",
+    "module": "docs/mockups/src/entries/app/viewer/branch/publish.mockup.tsx",
+    "parent": "app/viewer/branch/publish",
     "slug": "publishing"
   },
   {
     "oldId": "viewer-standalone-reader",
-    "path": "viewer/standalone/reader",
+    "path": "app/viewer/branch/reader",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/reader.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/reader.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-unreadable",
-    "path": "viewer/standalone/unreadable",
+    "path": "app/viewer/branch/unreadable",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/standalone/unreadable.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/branch/unreadable.mockup.tsx"
   },
   {
     "oldId": "viewer-switcher",
-    "path": "viewer/switcher",
+    "path": "app/viewer/menus/switcher",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/switcher.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx"
   },
   {
     "oldId": "viewer-switcher-empty",
-    "path": "viewer/switcher/empty",
+    "path": "app/viewer/menus/switcher/empty",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/switcher.mockup.tsx",
-    "parent": "viewer/switcher",
+    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
+    "parent": "app/viewer/menus/switcher",
     "slug": "empty"
   },
   {
     "oldId": "viewer-switcher-loading",
-    "path": "viewer/switcher/loading",
+    "path": "app/viewer/menus/switcher/loading",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/switcher.mockup.tsx",
-    "parent": "viewer/switcher",
+    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
+    "parent": "app/viewer/menus/switcher",
     "slug": "loading"
   },
   {
     "oldId": "viewer-switcher-error",
-    "path": "viewer/switcher/error",
+    "path": "app/viewer/menus/switcher/error",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/switcher.mockup.tsx",
-    "parent": "viewer/switcher",
+    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
+    "parent": "app/viewer/menus/switcher",
     "slug": "error"
   },
   {
     "oldId": "viewer-switcher-no-branches",
-    "path": "viewer/switcher/no-branches",
+    "path": "app/viewer/menus/switcher/no-branches",
     "kind": "screen",
-    "module": "docs/mockups/src/entries/viewer/switcher.mockup.tsx",
-    "parent": "viewer/switcher",
+    "module": "docs/mockups/src/entries/app/viewer/menus/switcher.mockup.tsx",
+    "parent": "app/viewer/menus/switcher",
     "slug": "no-branches"
   },
   {
     "oldId": "design-site-tour",
-    "path": "site/tour",
+    "path": "marketing-site/tour",
     "kind": "use-case",
-    "module": "docs/mockups/src/entries/site/tour.mockup.tsx"
+    "module": "docs/mockups/src/entries/marketing-site/tour.mockup.tsx"
   },
   {
     "oldId": "flow-product-browse",
-    "path": "flows/product-browse",
+    "path": "app/flows/browse",
     "kind": "use-case",
-    "module": "docs/mockups/src/entries/flows/product-browse.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/flows/browse.mockup.tsx"
   },
   {
     "oldId": "flow-product-onboarding",
-    "path": "flows/product-onboarding",
+    "path": "app/flows/onboarding",
     "kind": "use-case",
-    "module": "docs/mockups/src/entries/flows/product-onboarding.mockup.tsx"
+    "module": "docs/mockups/src/entries/app/flows/onboarding.mockup.tsx"
   }
 ]

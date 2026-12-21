@@ -22,21 +22,21 @@ const buildCards: readonly string[] = drawings.map(({ path }) => path);
  * request alias shows.
  */
 const buildStages = [
-  "viewer/standalone/build/loading",
-  "viewer/standalone/build/error",
-  "viewer/standalone/build/unreadable",
-  "viewer/standalone/publish",
-  "viewer/standalone/publish/pull-request",
-  "viewer/standalone/publish/reader",
-  "viewer/standalone/publish/reader-pull-request",
-  "viewer/standalone/publish-refused",
-  "viewer/standalone/publish-refused/pull-request",
-  "viewer/standalone/publish-busy",
-  "viewer/pull-request/closed",
-  "viewer/pull-request/closed/merged",
-  "viewer/pull-request/fork",
-  "viewer/pull-request/plan",
-  "viewer/pull-request/plan/reader",
+  "app/viewer/branch/build/loading",
+  "app/viewer/branch/build/error",
+  "app/viewer/branch/build/unreadable",
+  "app/viewer/branch/publish",
+  "app/viewer/branch/publish/pull-request",
+  "app/viewer/branch/publish/reader",
+  "app/viewer/branch/publish/reader-pull-request",
+  "app/viewer/branch/publish-refused",
+  "app/viewer/branch/publish-refused/pull-request",
+  "app/viewer/branch/publish-busy",
+  "app/viewer/pull-request/closed",
+  "app/viewer/pull-request/closed/merged",
+  "app/viewer/pull-request/fork",
+  "app/viewer/pull-request/plan",
+  "app/viewer/pull-request/plan/reader",
 ] as const;
 
 /**
@@ -243,7 +243,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.goto(
           pathToFileURL(
             screenFile(
-              "viewer/standalone/build/superseded/cancelled",
+              "app/viewer/branch/build/superseded/cancelled",
               viewport,
               scheme,
             ),
@@ -271,7 +271,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         // target draws the same outline.
         await page.goto(
           pathToFileURL(
-            screenFile("viewer/pull-request/closed", viewport, scheme),
+            screenFile("app/viewer/pull-request/closed", viewport, scheme),
           ).href,
         );
         const other = page.locator(".fo-stage-card .fo-state-title");

@@ -118,14 +118,14 @@ body depends on the reader, such as the plan card for an owner and for anyone
 else, maps each body to its own drawing. So does a card whose title depends on
 the pull request's state: the closed pull request card maps a closed and a
 merged pull request to their own drawings. A card that waits on the entry's
-read maps to the stage's loading drawing: `viewer/standalone/loading`
-for a branch and `viewer/pull-request/loading` for a pull request. A
+read maps to the stage's loading drawing: `app/viewer/branch/loading`
+for a branch and `app/viewer/pull-request/loading` for a pull request. A
 card that waits on the workspace read maps to
-`viewer/standalone/plan-loading` for both. A plan-refused
-pull request's Team card maps to `viewer/pull-request/plan` for an
+`app/viewer/branch/plan-loading` for both. A plan-refused
+pull request's Team card maps to `app/viewer/pull-request/plan` for an
 owner and to its `reader` variant for anyone else. The workspace's own card
 names no reference, so a pull request's maps to the one drawing of that card,
-`viewer/standalone/workspace-unreadable`.
+`app/viewer/branch/workspace-unreadable`.
 
 The build-card mapping covers every reachable body, keyed by its action kind,
 the placeholder of an action that a read decides, or `none`, and its line
@@ -140,7 +140,7 @@ the plan refusal for a non-owner, the plan refusal while its role read runs, a
 finished build for a reader who cannot request builds and a queued build for a
 reader who cannot cancel it each have their own drawing: the `plan`,
 `plan-loading` and `queued` variants of
-`viewer/standalone/build/reader` and its canonical drawing. The test
+`app/viewer/branch/build/reader` and its canonical drawing. The test
 maps each of them. The test fails on an unmapped body, a missing drawing or an
 unreachable mapped body; rejection cases remove each of those reader-dependent
 mappings, and each of their drawings from the inventory.
@@ -149,10 +149,10 @@ The test also maps each way a refused build request reads beside the control
 that sent it. Over every catalogued reason except the two that open what
 already answers for the head, the publishing card's control reads the way
 back where the same request could succeed, which
-`viewer/standalone/publish-refused` draws, and keeps its own label
+`app/viewer/branch/publish-refused` draws, and keeps its own label
 where it would be refused again, which its `pull-request` variant draws. A
 build card's Try again reads Try again either way, which
-`viewer/standalone/build/refused` draws.
+`app/viewer/branch/build/refused` draws.
 
 The refusing controls come from each card's own request controls: the
 `RequestControl` union and `requestControls` record of
@@ -164,7 +164,7 @@ Cancel, and its mapping is keyed by the union, so a new request control fails
 to compile until it names its drawings; there is no separate list for one to
 escape. It applies the [Cancel label rule](./viewer-builds.md#build-card) to
 every catalogued refusal and to a failure raised in the browser.
-`viewer/standalone/build/refused/cancel` draws Cancel keeping its
+`app/viewer/branch/build/refused/cancel` draws Cancel keeping its
 label after a refusal.
 
 ## Disk And HTTP Smoke
@@ -223,7 +223,7 @@ verify screen coverage, ownership and the palette that the
 [renderer boundary](./mockups.md#screen-and-renderer-boundary) chooses. Review screens remain deferred. Site policies require all eight
 site screens, their reciprocal tour, four viewport/scheme documents, semantic
 tokens and parity with `apps/site`. The entry identities and directory checks
-use `site/*`. Settings policies verify the rules of
+use `marketing-site/*`. Settings policies verify the rules of
 [Settings mockups](./settings-mockups.md#mockup-representation). Wrapper
 tests cover every registered wrapper, including wrappers with no owning
 screen, and the account-entry brand, action and destination rules.

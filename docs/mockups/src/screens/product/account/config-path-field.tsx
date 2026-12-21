@@ -1,5 +1,5 @@
-import { Input } from "../../../entries/input.mockup";
-import { Selector } from "../../../entries/selector.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { Selector } from "../../../entries/app/selector.mockup";
 import { Pending } from "../page-parts";
 
 /**

@@ -54,10 +54,10 @@ The mockups build writes their documents at
 its `mokly-static/` output. They are not product
 inventory screens and have no empty, loading or error state: a delivered
 document has one state. The sign-in email is a step of
-`flows/product-onboarding` between the magic-link screen and connecting
-GitHub; `flows/product-invitation` runs `settings/members`,
-`settings/members/invite`, `email/invitation`,
-`account/sign-in`, `account/invitation-accept`. An email
+`app/flows/onboarding` between the magic-link screen and connecting
+GitHub; `app/flows/invitation` runs `app/settings/members`,
+`app/settings/members/invite`, `email/invitation`,
+`app/account/sign-in`, `app/account/invitation-accept`. An email
 document links only the base stylesheet and the email frame stylesheet,
 because the email depends on nothing linked and the frame needs only the
 canvas and the inbox lines.

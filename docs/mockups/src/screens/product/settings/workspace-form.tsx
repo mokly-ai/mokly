@@ -1,4 +1,4 @@
-import { Input } from "../../../entries/input.mockup";
+import { Input } from "../../../entries/app/input.mockup";
 import { sample, workspace } from "../../../fixtures/product";
 import { billing } from "../../../fixtures/product-states";
 import { Action, Facts } from "../page-parts";
@@ -85,7 +85,7 @@ export function WorkspaceForm({
                       <code>{workspace.slug}</code>
                       <Action
                         label="Change"
-                        to="settings/workspace/slug"
+                        to="app/settings/workspace/slug"
                         tone="quiet"
                         size="sm"
                       />

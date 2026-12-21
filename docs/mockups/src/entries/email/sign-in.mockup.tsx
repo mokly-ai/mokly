@@ -13,5 +13,5 @@ export default defineScreen({
   render: () => <EmailSignInScreen />,
   tags: EMAIL_TAGS,
   title: "Sign-in email",
-  useCasePaths: ["flows/product-onboarding"],
+  useCasePaths: ["app/flows/onboarding"],
 });

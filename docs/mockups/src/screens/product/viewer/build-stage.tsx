@@ -58,7 +58,7 @@ function buildAction(
       <Action
         instance="build-open-catalogue"
         label="Open catalogue"
-        to="viewer/standalone"
+        to="app/viewer/branch"
         tone="primary"
         size="md"
       />
@@ -68,7 +68,7 @@ function buildAction(
       <Action
         instance="build-open-newer"
         label="Open the newer build"
-        to="viewer/standalone/build"
+        to="app/viewer/branch/build"
         tone="primary"
         size="md"
       />
@@ -163,7 +163,7 @@ export function BuildUnavailable() {
           <Action
             instance="build-choose-publication"
             label="Choose another branch"
-            to="viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />

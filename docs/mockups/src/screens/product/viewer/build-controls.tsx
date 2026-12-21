@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { WriteFailure } from "../../../entries/write-failure.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { requestOperations } from "../../../fixtures/build-copy";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
@@ -68,7 +68,7 @@ export function CancelBuild({ refusal, busy }: BuildPress) {
       label={busy ? "Cancelling…" : "Cancel"}
       to={
         refusal === undefined || refusal.retry
-          ? "viewer/standalone/build/superseded/cancelled"
+          ? "app/viewer/branch/build/superseded/cancelled"
           : undefined
       }
       tone="secondary"
@@ -96,7 +96,7 @@ export function TryAgain({
       label={busy ? "Publishing…" : "Try again"}
       to={
         refusal === undefined || refusal.retry
-          ? "viewer/standalone/build/empty"
+          ? "app/viewer/branch/build/empty"
           : undefined
       }
       tone="primary"

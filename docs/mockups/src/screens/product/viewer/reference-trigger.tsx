@@ -14,7 +14,7 @@ import { compactLabel } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 
 /** The drawing of the open switcher, which every publication pill opens. */
-export const switcherPath = "viewer/switcher";
+export const switcherPath = "app/viewer/menus/switcher";
 
 /**
  * The publication pill of one bar composition, which the fallback and the

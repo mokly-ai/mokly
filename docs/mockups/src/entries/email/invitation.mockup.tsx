@@ -13,5 +13,5 @@ export default defineScreen({
   render: () => <EmailInvitationScreen />,
   tags: EMAIL_TAGS,
   title: "Invitation email",
-  useCasePaths: ["flows/product-invitation"],
+  useCasePaths: ["app/flows/invitation"],
 });

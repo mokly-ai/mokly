@@ -24,7 +24,7 @@ import { buttonsIn, destination, drawnPage, only } from "./drawn-page";
 import { agentLimitSituations } from "./situations/agent-limits";
 import { agentLoginSituations } from "./situations/agent-logins";
 
-const agent = "viewer/standalone/agent";
+const agent = "app/viewer/branch/agent";
 
 /** The Team spent notice for an owner, and its reader variant. */
 const teamSpent = agentLimitSituations.find(
@@ -38,7 +38,7 @@ const teamSpentReader = agentLimitSituations.find(
 const billingAtLimit = agentLoginSituations.find(
   (situation) =>
     "parent" in situation &&
-    situation.parent === "settings/billing/overage" &&
+    situation.parent === "app/settings/billing/overage" &&
     situation.name === "limit",
 )?.path;
 

@@ -26,12 +26,12 @@ interface Allowance {
  */
 export const allowed: readonly Allowance[] = [
   {
-    screen: "account/magic-link",
+    screen: "app/account/magic-link",
     label: "We couldn’t send your link",
     todo: "magic-link-mockups-miss-write-states.md redraws the refused resend beside Resend link",
   },
   {
-    screen: "account/magic-link",
+    screen: "app/account/magic-link",
     label: "Request another link",
     todo: "magic-link-mockups-miss-write-states.md redraws the refused resend beside Resend link",
   },

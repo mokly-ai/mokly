@@ -17,31 +17,31 @@ function waysToTeam(id: string): string[] {
 }
 
 test("the downgraded Workspace pane gives each role its way on", () => {
-  const owner = drawing("settings/workspace/plan");
+  const owner = drawing("app/settings/workspace/plan");
   assert.match(owner, /Publishing to private projects is on Team\./);
   assert.doesNotMatch(owner, /Ask an owner to upgrade to Team\./);
-  assert.deepEqual(waysToTeam("settings/workspace/plan"), ["Upgrade"]);
+  assert.deepEqual(waysToTeam("app/settings/workspace/plan"), ["Upgrade"]);
 
-  const member = drawing("settings/workspace/plan-member");
+  const member = drawing("app/settings/workspace/plan-member");
   assert.match(member, /Publishing to private projects is on Team\./);
   assert.match(member, /Ask an owner to upgrade to Team\./);
-  assert.deepEqual(waysToTeam("settings/workspace/plan-member"), []);
+  assert.deepEqual(waysToTeam("app/settings/workspace/plan-member"), []);
 });
 
 test("delayed confirmation offers one fresh read and no plan action", () => {
-  const delayed = drawing("settings/billing/delayed");
+  const delayed = drawing("app/settings/billing/delayed");
   assert.match(delayed, /Still confirming your subscription/);
   assert.match(delayed, /Check again/);
   assert.doesNotMatch(delayed, /Upgrade to Team|fo-facts/);
 });
 
 test("read-only access and created-project facts do not repeat consequences", () => {
-  for (const id of ["settings/access", "settings/access/empty"])
+  for (const id of ["app/settings/access", "app/settings/access/empty"])
     assert.doesNotMatch(drawing(id), /Each grant adds a seat/);
 
   for (const id of [
-    "account/project-created",
-    "account/project-created/empty",
+    "app/account/project-created",
+    "app/account/project-created/empty",
   ]) {
     const created = drawing(id);
     assert.match(created, /Visibility/);
@@ -51,9 +51,9 @@ test("read-only access and created-project facts do not repeat consequences", ()
 });
 
 test("a Team pool resets when its period renews, and a Free pool on the first", () => {
-  const team = new Map(facts(drawnPage("settings/billing")));
+  const team = new Map(facts(drawnPage("app/settings/billing")));
   assert.equal(team.get("Renews"), "15 Oct");
   assert.equal(team.get("Resets"), "15 Oct");
-  const free = new Map(facts(drawnPage("settings/billing/empty")));
+  const free = new Map(facts(drawnPage("app/settings/billing/empty")));
   assert.equal(free.get("Resets"), "1 Oct");
 });

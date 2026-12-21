@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/write-failure.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { alexDone, turn } from "../../../fixtures/agent-session";
 import { causes, failureReference } from "../../../fixtures/product-states";
 

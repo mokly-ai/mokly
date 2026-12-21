@@ -1,7 +1,7 @@
 import { Action } from "../page-parts";
 
 /** The drawing of the projects panel, which the project trigger opens. */
-export const projectsPath = "viewer/projects";
+export const projectsPath = "app/viewer/menus/projects";
 
 /**
  * The workspace and project switcher of the full bar, which the fallback bar

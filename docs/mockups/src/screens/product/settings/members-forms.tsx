@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/input.mockup";
-import { Segmented } from "../../../entries/segmented.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { Segmented } from "../../../entries/app/segmented.mockup";
 import { roleDescriptions, roles } from "../../../fixtures/product";
 import { billing, membership } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";

@@ -6,7 +6,7 @@ import type { OverageUnavailable } from "./billing-pool";
 import { SettingsSurface } from "./surface";
 
 /** The page of the Team workspaces whose overage is on hold. */
-const page = "settings/billing/on-hold";
+const page = "app/settings/billing/on-hold";
 
 /**
  * A subscribed Team workspace whose period accepts no overage: the plan

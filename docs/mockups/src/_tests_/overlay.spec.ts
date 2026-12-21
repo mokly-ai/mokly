@@ -31,11 +31,11 @@ const settingsFrames = [
 /** The panes that draw a row menu open, each with the row it names. */
 const openRowMenus = [
   {
-    path: "settings/project-keys/revoke/menu",
+    path: "app/settings/project-keys/revoke/menu",
     row: projectKeys[0].name,
   },
-  { path: "settings/github/menu", row: githubAccounts[0].name },
-  { path: "settings/members/menu", row: membership.managed.name },
+  { path: "app/settings/github/menu", row: githubAccounts[0].name },
+  { path: "app/settings/members/menu", row: membership.managed.name },
 ] as const;
 
 for (const { viewport, role, width, height } of settingsFrames)
@@ -44,7 +44,7 @@ for (const { viewport, role, width, height } of settingsFrames)
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        pathToFileURL(screenFile("settings/project-keys/revoke", viewport))
+        pathToFileURL(screenFile("app/settings/project-keys/revoke", viewport))
           .href,
       );
       // The frame beneath is hidden from assistive technology, so only a
@@ -104,7 +104,9 @@ test("an open mobile row menu keeps focus out of the settings layer beneath", as
 test("viewer document policy rejects a backdrop without inert", async ({
   page,
 }) => {
-  await page.goto(pathToFileURL(screenFile("viewer/history", "desktop")).href);
+  await page.goto(
+    pathToFileURL(screenFile("app/viewer/menus/history", "desktop")).href,
+  );
   expect(await page.evaluate(viewerDocumentViolations)).toEqual([]);
   await page
     .locator(".fo-viewer-backdrop")

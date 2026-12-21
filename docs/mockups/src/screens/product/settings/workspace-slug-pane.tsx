@@ -47,7 +47,7 @@ export function SettingsWorkspaceSlugConflictScreen({
       viewport={viewport}
       state="default"
       conflict
-      screen="settings/workspace/slug-recovery/error"
+      screen="app/settings/workspace/slug-recovery/error"
     />
   );
 }
@@ -63,7 +63,7 @@ export function SettingsWorkspaceSlugReservedScreen({
       viewport={viewport}
       state="default"
       reserved
-      screen="settings/workspace/slug-recovery"
+      screen="app/settings/workspace/slug-recovery"
     />
   );
 }

@@ -92,7 +92,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
   const inputs = [buttonInput, inputInput, badgeInput];
   const preserved = inputs.map(
     ({ propSchema, controls, variants, slots }, index) => ({
-      path: ["button", "input", "badge"][index],
+      path: ["app/button", "app/input", "app/badge"][index],
       propSchema: recordedSchema(propSchema),
       controls,
       variants,
@@ -107,7 +107,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
   );
   const compatible = JSON.parse(JSON.stringify(preserved));
   const badge = compatible.find(
-    (item: { path: string }) => item.path === "badge",
+    (item: { path: string }) => item.path === "app/badge",
   );
   assert.deepEqual(badge.propSchema.properties.dot, {
     schema: { kind: "boolean" },
@@ -116,7 +116,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
   delete badge.propSchema.properties.dot;
   delete badge.controls.dot;
   const field = compatible.find(
-    (item: { path: string }) => item.path === "input",
+    (item: { path: string }) => item.path === "app/input",
   );
   // The pasted secrets of the Agents panes' Connect modal.
   assert.equal(field.propSchema.properties.type.schema.values.pop(), "secret");
@@ -189,7 +189,7 @@ test("the adoption preserves existing registration schemas, controls and saved v
     },
   });
   const button = compatible.find(
-    (item: { path: string }) => item.path === "button",
+    (item: { path: string }) => item.path === "app/button",
   );
   for (const added of [
     "block",

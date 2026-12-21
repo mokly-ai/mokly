@@ -38,7 +38,10 @@ test("every header draws the closed menu control and no open menu", () => {
 });
 
 test("the open menu lists the destinations over the mobile home", () => {
-  const { control, document } = menuControl("site/home/menu", "mobile");
+  const { control, document } = menuControl(
+    "marketing-site/home/menu",
+    "mobile",
+  );
   assert.equal(attribute(control, "aria-expanded"), "true");
   const menus = byClass(document, "site-menu");
   assert.equal(menus.length, 1);
@@ -67,11 +70,11 @@ test("the open menu lists the destinations over the mobile home", () => {
   assert.deepEqual(
     links.map((node) => attribute(node, "data-mokly-link")),
     [
-      "site/docs",
-      "site/changelog",
-      "site/pricing",
+      "marketing-site/docs",
+      "marketing-site/changelog",
+      "marketing-site/pricing",
       undefined,
-      "account/sign-up",
+      "app/account/sign-up",
     ],
   );
   assert.equal(attribute(links[3]!, "href"), openSource.github);
@@ -88,7 +91,10 @@ test("the open menu lists the destinations over the mobile home", () => {
 });
 
 test("the desktop view of the open menu keeps the destinations in the row", () => {
-  const { control, document } = menuControl("site/home/menu", "desktop");
+  const { control, document } = menuControl(
+    "marketing-site/home/menu",
+    "desktop",
+  );
   assert.equal(attribute(control, "aria-expanded"), "false");
   assert.equal(byClass(document, "site-menu").length, 0);
   assert.deepEqual(
@@ -102,7 +108,7 @@ test("the desktop view of the open menu keeps the destinations in the row", () =
 
 test("Get started stays in the tool bar beside the menu control", () => {
   for (const viewport of ["mobile", "desktop"] as const) {
-    const { document } = siteDocument("site/home/menu", viewport);
+    const { document } = siteDocument("marketing-site/home/menu", viewport);
     const header = byClass(document, "site-header")[0];
     assert.ok(header);
     const actions = elements(
@@ -114,7 +120,7 @@ test("Get started stays in the tool bar beside the menu control", () => {
     assert.deepEqual(actions.map(label), ["Get started →"], viewport);
     assert.equal(
       attribute(actions[0]!, "data-mokly-link"),
-      "account/sign-up",
+      "app/account/sign-up",
       viewport,
     );
     assert.equal(

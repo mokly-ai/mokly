@@ -52,40 +52,40 @@ const inventory: ReadonlySet<string> = new Set(
  * each.
  */
 const cardDrawings = {
-  "pull-request": { "pull-request": "viewer/pull-request/empty" },
+  "pull-request": { "pull-request": "app/viewer/pull-request/empty" },
   "closed-pull-request closed": {
-    "pull-request": "viewer/pull-request/closed",
+    "pull-request": "app/viewer/pull-request/closed",
   },
   "closed-pull-request merged": {
-    "pull-request": "viewer/pull-request/closed/merged",
+    "pull-request": "app/viewer/pull-request/closed/merged",
   },
-  "fork-pull-request": { "pull-request": "viewer/pull-request/fork" },
+  "fork-pull-request": { "pull-request": "app/viewer/pull-request/fork" },
   "pending-workspace": {
-    branch: "viewer/standalone/plan-loading",
-    "pull-request": "viewer/standalone/plan-loading",
+    branch: "app/viewer/branch/plan-loading",
+    "pull-request": "app/viewer/branch/plan-loading",
   },
   "unreadable-workspace": {
-    branch: "viewer/standalone/workspace-unreadable",
-    "pull-request": "viewer/standalone/workspace-unreadable",
+    branch: "app/viewer/branch/workspace-unreadable",
+    "pull-request": "app/viewer/branch/workspace-unreadable",
   },
   "plan-required owner": {
-    branch: "viewer/standalone/plan",
-    "pull-request": "viewer/pull-request/plan",
+    branch: "app/viewer/branch/plan",
+    "pull-request": "app/viewer/pull-request/plan",
   },
   "plan-required reader": {
-    branch: "viewer/standalone/plan-reader",
-    "pull-request": "viewer/pull-request/plan/reader",
+    branch: "app/viewer/branch/plan-reader",
+    "pull-request": "app/viewer/pull-request/plan/reader",
   },
   publish: {
-    branch: "viewer/standalone/publish",
-    "pull-request": "viewer/standalone/publish/pull-request",
+    branch: "app/viewer/branch/publish",
+    "pull-request": "app/viewer/branch/publish/pull-request",
   },
   "publish-reader": {
-    branch: "viewer/standalone/publish/reader",
-    "pull-request": "viewer/standalone/publish/reader-pull-request",
+    branch: "app/viewer/branch/publish/reader",
+    "pull-request": "app/viewer/branch/publish/reader-pull-request",
   },
-  "set-up administrator": { branch: "viewer/standalone/empty" },
-  "set-up reader": { branch: "viewer/standalone/reader" },
+  "set-up administrator": { branch: "app/viewer/branch/empty" },
+  "set-up reader": { branch: "app/viewer/branch/reader" },
 } as const satisfies Record<CardCase, Partial<Record<ReferenceKind, string>>>;
 
 /**
@@ -99,23 +99,23 @@ const cardDrawings = {
  */
 const bodyDrawings = {
   cancel: {
-    waiting: "viewer/standalone/build/empty",
-    none: "viewer/standalone/build",
+    waiting: "app/viewer/branch/build/empty",
+    none: "app/viewer/branch/build",
   },
-  "open-catalogue": { none: "viewer/standalone/build/published" },
-  "open-newer": { none: "viewer/standalone/build/superseded" },
-  upgrade: { none: "viewer/standalone/build/failed/plan" },
-  "publish-from-ci": { cause: "viewer/standalone/build/lockfile" },
+  "open-catalogue": { none: "app/viewer/branch/build/published" },
+  "open-newer": { none: "app/viewer/branch/build/superseded" },
+  upgrade: { none: "app/viewer/branch/build/failed/plan" },
+  "publish-from-ci": { cause: "app/viewer/branch/build/lockfile" },
   "try-again": {
-    cause: "viewer/standalone/build/failed",
-    none: "viewer/standalone/build/superseded/cancelled",
+    cause: "app/viewer/branch/build/failed",
+    none: "app/viewer/branch/build/superseded/cancelled",
   },
-  placeholder: { none: "viewer/standalone/build/reader/plan-loading" },
+  placeholder: { none: "app/viewer/branch/build/reader/plan-loading" },
   none: {
-    cause: "viewer/standalone/build/reader",
-    plan: "viewer/standalone/build/reader/plan",
-    none: "viewer/standalone/build/reader/running",
-    waiting: "viewer/standalone/build/reader/queued",
+    cause: "app/viewer/branch/build/reader",
+    plan: "app/viewer/branch/build/reader/plan",
+    none: "app/viewer/branch/build/reader/running",
+    waiting: "app/viewer/branch/build/reader/queued",
   },
 } as const satisfies Record<ActionCase, Partial<Record<LineCase, string>>>;
 
@@ -130,14 +130,14 @@ const bodyDrawings = {
  */
 const refusalDrawings = {
   publish: {
-    "way-back": "viewer/standalone/publish-refused",
-    "own-label": "viewer/standalone/publish-refused/pull-request",
+    "way-back": "app/viewer/branch/publish-refused",
+    "own-label": "app/viewer/branch/publish-refused/pull-request",
   },
   "try-again": {
-    "way-back": "viewer/standalone/build/refused",
-    "own-label": "viewer/standalone/build/refused",
+    "way-back": "app/viewer/branch/build/refused",
+    "own-label": "app/viewer/branch/build/refused",
   },
-  cancel: { "own-label": "viewer/standalone/build/refused/cancel" },
+  cancel: { "own-label": "app/viewer/branch/build/refused/cancel" },
 } as const satisfies Record<
   RequestControl,
   Partial<Record<RefusalCase, string>>
@@ -240,14 +240,14 @@ test("a body that depends on its reader is a body of its own", () => {
 });
 
 test("a drawing the inventory does not declare is reported", () => {
-  assert.deepEqual(undrawn("viewer/standalone/build", inventory), []);
+  assert.deepEqual(undrawn("app/viewer/branch/build", inventory), []);
   assert.deepEqual(
-    undrawn("viewer/standalone/build/failed/plan", inventory),
+    undrawn("app/viewer/branch/build/failed/plan", inventory),
     [],
     "a variant is a drawing",
   );
-  assert.deepEqual(undrawn("viewer/standalone/undrawn", inventory), [
-    "viewer/standalone/undrawn is not a drawing in the product inventory",
+  assert.deepEqual(undrawn("app/viewer/branch/undrawn", inventory), [
+    "app/viewer/branch/undrawn is not a drawing in the product inventory",
   ]);
   const card = cardDrawings["fork-pull-request"]["pull-request"];
   assert.deepEqual(cardProblems(without(inventory, card), cardDrawings), [

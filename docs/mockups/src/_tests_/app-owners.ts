@@ -28,7 +28,7 @@ import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerPresenceOwners } from "./owners/viewer-presence";
 import { viewerStageOwners } from "./owners/viewer-stage";
 import { workspaceOwners } from "./owners/workspace";
-import { productFamilies, productStates } from "./product-families";
+import { productFamilies, productStates, screenPath } from "./product-families";
 import { productSituations, situationStatePaths } from "./product-situations";
 
 export const repository = resolve(catalogueRoot, "../..");
@@ -54,16 +54,19 @@ const owners = {
 /**
  * The callback landing pages a module of their own draws. One component draws
  * the pending landing and every failure, so those pages answer to
- * `account/callback`; each page named here answers for itself.
+ * `app/account/callback`; each page named here answers for itself.
  */
 const separateCallbacks = [
-  "account/callback/desktop-expired",
-  "account/callback/install-requested",
-  "account/callback/install-conflict",
-  "account/callback/install-denied",
-  "account/callback/install-setup",
-  "account/callback/install-authorize",
+  "app/account/callback/desktop-expired",
+  "app/account/callback/install-requested",
+  "app/account/callback/install-conflict",
+  "app/account/callback/install-denied",
+  "app/account/callback/install-setup",
+  "app/account/callback/install-authorize",
 ] as const;
+
+/** The families whose screens sit in their own folder of the App folder. */
+type AppFamily = Exclude<keyof typeof productFamilies, "recovery">;
 
 /**
  * Every screen the catalogue owns, derived from the inventory it is declared
@@ -73,11 +76,12 @@ const separateCallbacks = [
 export type ScreenId =
   | {
       [
-        Family in keyof typeof productFamilies
-      ]: `${Family}/${(typeof productFamilies)[Family][number]}`;
-    }[keyof typeof productFamilies]
+        Family in AppFamily
+      ]: `app/${Family}/${(typeof productFamilies)[Family][number]}`;
+    }[AppFamily]
+  | `app/${(typeof productFamilies)["recovery"][number]}`
   | (typeof productSituations)[number]["path"]
-  | "account/callback"
+  | "app/account/callback"
   | (typeof separateCallbacks)[number];
 
 /** The screen one callback landing page, or one of its variants, answers to. */
@@ -85,7 +89,7 @@ function callbackScreen(page: string): ScreenId {
   return (
     separateCallbacks.find(
       (screen) => page === screen || page.startsWith(screen + "/"),
-    ) ?? "account/callback"
+    ) ?? "app/account/callback"
   );
 }
 
@@ -116,10 +120,10 @@ export function parityPages(): {
   const states = Object.entries(productFamilies).flatMap(([family, screens]) =>
     screens.flatMap((screen) =>
       productStates.map((state) => {
-        const id =
-          family + "/" + screen + (state === "default" ? "" : "/" + state);
+        const path = screenPath(family as keyof typeof productFamilies, screen);
+        const id = path + (state === "default" ? "" : "/" + state);
         return {
-          screen: (family + "/" + screen) as ScreenId,
+          screen: path as ScreenId,
           id,
           file: screenView(id, "desktop"),
         };

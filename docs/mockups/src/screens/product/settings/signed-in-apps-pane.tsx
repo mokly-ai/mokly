@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { MenuSheet } from "../../../components/responsive-menu";
-import { Badge } from "../../../entries/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/responsive-menu.mockup";
+import { Badge } from "../../../entries/app/badge.mockup";
+import { ResponsiveMenu } from "../../../entries/app/responsive-menu.mockup";
 import type { Login } from "../../../fixtures/api-keys";
 import { logins } from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";
@@ -19,7 +19,7 @@ import { MenuTriggerPlaceholder } from "./row-placeholders";
 import { SettingsSurface } from "./surface";
 
 /** The pane's own drawing, which its controls return to. */
-export const signedInAppsPath = "settings/signed-in-apps";
+export const signedInAppsPath = "app/settings/signed-in-apps";
 
 /** What one signed-in app is called: its client, on the device it named. */
 export function loginName(login: Login): string {

@@ -4,7 +4,7 @@
  * spreads them into `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const PRESENCE_PAGES = {
-  presence: "viewer-design/canvas/presence/cursors",
-  presenceBetween: "viewer-design/canvas/presence/cursors/between",
-  presenceMany: "viewer-design/canvas/presence/many",
+  presence: "app/viewer/presence/cursors",
+  presenceBetween: "app/viewer/presence/cursors/between",
+  presenceMany: "app/viewer/presence/many",
 } as const;

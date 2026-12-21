@@ -57,14 +57,14 @@ const refusedSave = {
  * every page that composes it instead of only where someone thought to look.
  */
 export const refusals: readonly DrawnRefusal[] = [
-  { ...refusedSave, id: "account/create-workspace/error" },
-  { ...refusedSave, id: "account/sign-in/error", address: true },
-  { ...refusedSave, id: "account/sign-up/error", address: true },
+  { ...refusedSave, id: "app/account/create-workspace/error" },
+  { ...refusedSave, id: "app/account/sign-in/error", address: true },
+  { ...refusedSave, id: "app/account/sign-up/error", address: true },
   // The screen's other write. Nothing about it reaches the email form, so the
   // same address property holds: retained beside it and unmarked.
   {
     ...refusedSave,
-    id: "account/sign-in/github-refused",
+    id: "app/account/sign-in/github-refused",
     address: true,
     resting: "Continue with email",
   },
@@ -73,19 +73,19 @@ export const refusals: readonly DrawnRefusal[] = [
   // label: sending the same address again would be refused again. Mokly
   // answered, so the reference is still beneath it.
   {
-    id: "account/sign-in/address-refused",
+    id: "app/account/sign-in/address-refused",
     back: "Continue with email",
     reference: true,
     marks: fieldRefusals.email,
   },
   {
     ...refusedSave,
-    id: "account/sign-up/github-refused",
+    id: "app/account/sign-up/github-refused",
     address: true,
     resting: "Continue with email",
   },
   {
-    id: "account/sign-up/address-refused",
+    id: "app/account/sign-up/address-refused",
     back: "Continue with email",
     reference: true,
     marks: fieldRefusals.email,
@@ -95,7 +95,7 @@ export const refusals: readonly DrawnRefusal[] = [
   // refusal is said beside the control, with the password kept and unmarked.
   // Nothing about either reaches the email form.
   {
-    id: "account/sign-in/preview-password/password-refused",
+    id: "app/account/sign-in/preview-password/password-refused",
     back: "Continue as preview@mokly.ai",
     reference: true,
     address: true,
@@ -104,7 +104,7 @@ export const refusals: readonly DrawnRefusal[] = [
   },
   {
     ...refusedSave,
-    id: "account/sign-in/preview-password/failure",
+    id: "app/account/sign-in/preview-password/failure",
     address: true,
     resting: "Continue with email",
     password: { kept: previewPassword.typed },
@@ -114,32 +114,32 @@ export const refusals: readonly DrawnRefusal[] = [
   // the plan keeps disabled, sent nothing and keeps its own label.
   {
     ...refusedSave,
-    id: "account/choose-repository/private/refused",
+    id: "app/account/choose-repository/private/refused",
     resting: "Create project",
   },
   {
     ...refusedSave,
-    id: "account/choose-repository/cli/private/refused",
+    id: "app/account/choose-repository/cli/private/refused",
     resting: "Create project",
   },
   // The approval page's authorization request, beside its account link.
-  { ...refusedSave, id: "account/oauth-authorize/error" },
-  { ...refusedSave, id: "settings/account/error" },
-  { ...refusedSave, id: "settings/danger/error" },
-  { ...refusedSave, id: "settings/project/error" },
+  { ...refusedSave, id: "app/account/oauth-authorize/error" },
+  { ...refusedSave, id: "app/settings/account/error" },
+  { ...refusedSave, id: "app/settings/danger/error" },
+  { ...refusedSave, id: "app/settings/project/error" },
   // Save limit's write. Manage billing sent nothing, so it keeps its label.
   {
     ...refusedSave,
-    id: "settings/billing/limit-refused",
+    id: "app/settings/billing/limit-refused",
     resting: "Manage billing",
   },
   // The Connect modal's write, refused while Mokly was busy.
-  { ...refusedSave, id: "settings/agents/connect/error" },
+  { ...refusedSave, id: "app/settings/agents/connect/error" },
   // Refused by the plan rather than by anything the reader can change, so the
   // control keeps its own label: the same request cannot be made to succeed
   // while the workspace is on the free plan, and the way on is beside it.
   {
-    id: "settings/project/visibility/plan",
+    id: "app/settings/project/visibility/plan",
     cause: billing.copy.privateVisibility,
     back: "Make private",
     reference: true,
@@ -147,13 +147,13 @@ export const refusals: readonly DrawnRefusal[] = [
   // Raised in the browser and never sent, so there is no reference to quote
   // and no request to send again: the control keeps its own label.
   {
-    id: "settings/project-keys/create/copy",
+    id: "app/settings/project-keys/create/copy",
     cause: copyRefused.key,
     back: "Copy key",
     reference: false,
   },
   {
-    id: "account/oauth-code/error",
+    id: "app/account/oauth-code/error",
     cause: copyRefused.code,
     back: "Copy code",
     reference: false,
@@ -162,7 +162,7 @@ export const refusals: readonly DrawnRefusal[] = [
   // request would be refused again, so the control keeps its label, and Mokly
   // answered, so the reference is beneath it.
   {
-    id: "viewer/standalone/build/refused",
+    id: "app/viewer/branch/build/refused",
     cause: causes.closedPullRequest,
     back: "Try again",
     reference: true,
@@ -171,7 +171,7 @@ export const refusals: readonly DrawnRefusal[] = [
   // succeed, yet the control keeps Cancel, because Try again on a build card
   // requests a new build.
   {
-    id: "viewer/standalone/build/refused/cancel",
+    id: "app/viewer/branch/build/refused/cancel",
     cause: causes.busy,
     back: "Cancel",
     reference: true,
@@ -180,12 +180,12 @@ export const refusals: readonly DrawnRefusal[] = [
   // request can succeed, so the control reads the way back.
   {
     ...refusedSave,
-    id: "viewer/standalone/publish-refused",
+    id: "app/viewer/branch/publish-refused",
   },
   // Refused because the project no longer builds: pressing it again would be
   // refused again, so the control keeps its own label.
   {
-    id: "viewer/standalone/publish-refused/pull-request",
+    id: "app/viewer/branch/publish-refused/pull-request",
     cause: causes.buildsUnavailable,
     back: "Publish this pull request",
     reference: true,

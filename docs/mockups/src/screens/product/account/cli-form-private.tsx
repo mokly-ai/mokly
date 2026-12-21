@@ -22,7 +22,7 @@ export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
       state="default"
       installation="connected"
       choice={ownerChosePrivate}
-      screen="account/choose-repository/cli/private"
+      screen="app/account/choose-repository/cli/private"
     />
   );
 }
@@ -34,7 +34,7 @@ export function CliFormPrivateOpeningScreen(_props: { viewport: Viewport }) {
       state="default"
       installation="connected"
       choice={{ ...ownerChosePrivate, upgrade: "opening" }}
-      screen="account/choose-repository/cli/private/opening"
+      screen="app/account/choose-repository/cli/private/opening"
     />
   );
 }
@@ -46,7 +46,7 @@ export function CliFormPrivateRefusedScreen(_props: { viewport: Viewport }) {
       state="default"
       installation="connected"
       choice={{ ...ownerChosePrivate, upgrade: "refused" }}
-      screen="account/choose-repository/cli/private/refused"
+      screen="app/account/choose-repository/cli/private/refused"
     />
   );
 }
@@ -61,7 +61,7 @@ export function CliFormPrivateMemberScreen(_props: { viewport: Viewport }) {
       state="default"
       installation="connected"
       choice={{ ...ownerChosePrivate, role: "member" }}
-      screen="account/choose-repository/cli/private/member"
+      screen="app/account/choose-repository/cli/private/member"
     />
   );
 }
@@ -76,7 +76,7 @@ export function CliFormTeamScreen(_props: { viewport: Viewport }) {
       state="default"
       installation="connected"
       choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
-      screen="account/choose-repository/cli/private/team"
+      screen="app/account/choose-repository/cli/private/team"
     />
   );
 }

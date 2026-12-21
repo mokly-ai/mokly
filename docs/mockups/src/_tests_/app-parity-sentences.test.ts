@@ -80,7 +80,7 @@ test("sentences dropped from the catalogue stay out of the application", () => {
 });
 
 test("a declared sentence is found wherever the product would keep it", () => {
-  const dropped = droppedSentences["account/project-created"];
+  const dropped = droppedSentences["app/account/project-created"];
   assert.ok(dropped, "the declaration this check is written against is gone");
   const declaration = dropped[0];
   // The screen this guard was written for drew the constant and none of the
@@ -99,7 +99,7 @@ test("a declared sentence is found wherever the product would keep it", () => {
 });
 
 test("positive sentence constants keep exact live bindings", () => {
-  const declared = sentences["settings/billing/admin"]?.[0];
+  const declared = sentences["app/settings/billing/admin"]?.[0];
   assert.ok(declared && typeof declared !== "string");
   assert.equal(
     saysSentence('<p className="fo-copy">{ownerManagesBilling}</p>', declared),

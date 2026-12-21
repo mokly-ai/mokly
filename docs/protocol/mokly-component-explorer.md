@@ -240,11 +240,11 @@ The [Canvas design inventory](./mokly-shell-canvas-inventory.md) depicts the
 variant set, the Browse tab with Highlight components, Inspect with the Layers
 tree and the highlight's nested depth, and the selection. The
 [component design](./mokly-component-design.md) depicts these pages in mobile
-and desktop artboards under `viewer-design/canvas/components`: a changed component's
+and desktop artboards under `app/viewer/components`: a changed component's
 comparison on its variant set, its Usage and Affected screens, a removed
 variant, screen inspection while usage waits or is unavailable, and Usage that
 loads or failed. The
 [controls designs](./mokly-component-controls-design.md) under
-`viewer-design/canvas/props` belong to the inspector. Local Serve implements those
+`app/viewer/props` belong to the inspector. Local Serve implements those
 controls. The [shell design](./mokly-shell-design.md#design-mockups) names the
 states that the Canvas screens do not draw.

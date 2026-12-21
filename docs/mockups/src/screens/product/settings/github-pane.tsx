@@ -76,7 +76,7 @@ export function GitHubPane({
           action={
             <Action
               label="Try again"
-              to="settings/github"
+              to="app/settings/github"
               tone="primary"
               size="md"
               icon="retry"
@@ -150,7 +150,7 @@ export function SettingsGitHubSuspendedScreen({
       viewport={viewport}
       state="default"
       suspended
-      screen="settings/github/suspended"
+      screen="app/settings/github/suspended"
     />
   );
 }
@@ -166,7 +166,7 @@ export function SettingsGitHubMemberScreen({
       viewport={viewport}
       state="default"
       reader="member"
-      screen="settings/github/member"
+      screen="app/settings/github/member"
     />
   );
 }
@@ -178,7 +178,7 @@ export function SettingsGitHubMenuScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       state="default"
       menuOpen
-      screen="settings/github/menu"
+      screen="app/settings/github/menu"
     />
   );
 }
@@ -194,7 +194,7 @@ export function SettingsGitHubAddingScreen({
       viewport={viewport}
       state="default"
       adding
-      screen="settings/github/adding"
+      screen="app/settings/github/adding"
     />
   );
 }
@@ -213,7 +213,7 @@ export function SettingsGitHubDesktopScreen({
       viewport={viewport}
       state="default"
       host="window"
-      screen="settings/github/desktop"
+      screen="app/settings/github/desktop"
     />
   );
 }

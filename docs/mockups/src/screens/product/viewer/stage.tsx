@@ -19,7 +19,7 @@ function StageUnavailable() {
           <Action
             instance="stage-recover"
             label="Choose another branch"
-            to="viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />
@@ -44,7 +44,7 @@ export function StageFailed() {
           <Action
             instance="stage-failed-choose-publication"
             label="Choose another branch"
-            to="viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />

@@ -53,13 +53,13 @@ catalogue opens as a bottom sheet with the same head, filter, tree and foot. A
 static build without Changes keeps the filter-free layout.
 The catalogue-navigation component's `loading`, `preparing`, and
 `unavailable` variants are the mobile/desktop owning mockups for the three
-non-ready states. `viewer-design/canvas/loading/changes`,
-`viewer-design/canvas/loading/changes/preparing` and
-`viewer-design/canvas/loading/changes/unavailable` additionally own the checking,
+non-ready states. `app/viewer/loading/changes`,
+`app/viewer/loading/changes/preparing` and
+`app/viewer/loading/changes/unavailable` additionally own the checking,
 preparing and failed states inside the complete shell, where Changes is
 selected and the chosen screen stays on the canvas.
-`viewer-design/canvas/loading/changes/empty` owns the empty result, and
-`viewer-design/canvas/loading/changes/without-changes` the filter-free layout of a
+`app/viewer/loading/changes/empty` owns the empty result, and
+`app/viewer/loading/changes/without-changes` the filter-free layout of a
 static build without Changes. The preparing state exists only
 while the base side renders from the base commit's sources; the
 [catalogue read model](./mokly-catalogue.md) carries it as `changesStatus`.
@@ -111,7 +111,7 @@ while the base side renders from the base commit's sources; the
   catalogue-navigation component's `variants`, `changed-variants`,
   `folder-screen` and `changed-member` variants are its owning mockups, the
   last two for a folder screen that is its folder's first row, and
-  `viewer-design/canvas/outcomes/removed-variant` depicts a removed variant of a
+  `app/viewer/outcomes/removed-variant` depicts a removed variant of a
   surviving parent.
 - Catalogue-link navigation opens the active section and every folder on the active
   row's path and scrolls that row into view. Search and Changes filtering may

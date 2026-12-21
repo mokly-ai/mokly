@@ -5,7 +5,7 @@ This is the static overlay and viewer-stage sub-contract of
 
 ## Static Product Overlays
 
-The content-list registration is `content-list`. Its rows support four
+The content-list registration is `app/content-list`. Its rows support four
 optional fields: `status`, one of the four semantic tones, rendered as a
 decorative Firna `StatusDot` in the row's leading slot; `meta`, right-aligned
 metadata in the trailing slot; `mono`, which sets the shared monospace
@@ -23,9 +23,9 @@ waiting row is the row's own frame with bars in place of its text, not the `load
 
 The product controls are thin wrappers over the public `/input`, `/segmented`,
 `/switch`, `/dropdown`, `/skeleton` and `/list` exports, registered with saved
-variants as `textarea`, `segmented`, `switch`,
-`options-list`, `skeleton` and `content-list`.
-DropdownList is the open options surface; `selector` is the closed
+variants as `app/textarea`, `app/segmented`, `app/switch`,
+`app/options-list`, `app/skeleton` and `app/content-list`.
+DropdownList is the open options surface; `app/selector` is the closed
 select whose trigger opens it, registered because the closed trigger renders
 from the package without a document. A row's catalogue link wraps ListItem, and a
 choice is its sibling in a local responsive row that wraps under pressure, as
@@ -34,7 +34,7 @@ the package's trailing slot is never restyled. Textarea uses the same no-op
 change and accessibility contract as Input. Switch takes a
 waiting form, drawn as a placeholder over its own frame, and a working form,
 disabled with the value the reader asked for and `Saving…` beside its label.
-`skeleton` draws the
+`app/skeleton` draws the
 placeholder forms of the [Wait](./folio-chrome.md#compositions) composition as
 its saved variants, not a generic block of bars; the waiting region that holds
 them sets `aria-busy` and names the operation. Button carries the public
@@ -62,7 +62,7 @@ the package renders — an open `DropdownList`, a panel or a rail — and do not
 extend this exception to controls that render from the package.
 
 A confirmation or reveal modal a settings pane opens is drawn with the
-registered `panel` under this same exception, so a mockup shows it as a
+registered `app/panel` under this same exception, so a mockup shows it as a
 centered desktop modal and a mobile bottom sheet; the live pane takes
 `WebModalFrame` for its portal, focus trap and dismissal, as the settings
 surface and the viewer panel do. A row menu's compact sheet is the same
@@ -70,9 +70,9 @@ registered panel, drawn in a layer fixed over the whole surface because the
 live sheet portals to the document root. No overlay opens a layer of its own.
 
 Three layouts are registered under this exception:
-`settings-dialog` (the desktop rail-and-pane frame with
-`role="dialog"` and `aria-modal`), `settings-layer` (the mobile
-full-screen frame) and `panel` (the viewer's overlay, a centered modal
+`app/settings-dialog` (the desktop rail-and-pane frame with
+`role="dialog"` and `aria-modal`), `app/settings-layer` (the mobile
+full-screen frame) and `app/panel` (the viewer's overlay, a centered modal
 on desktop and a bottom sheet on mobile, selected from `context.viewport`).
 Each takes its content as a slot, so the content never knows which frame hosts
 it, and none owns a `main` landmark or an `h1`; the screen supplies those. Each

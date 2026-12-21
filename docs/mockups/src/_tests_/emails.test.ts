@@ -131,7 +131,8 @@ test("an email document links only the base sheet and the inbox frame", () => {
   const email = matches.indexOf("email/**/index.html");
   assert.ok(email >= 0);
   assert.ok(
-    email < matches.indexOf("{account,recovery,settings,viewer}/**/index.html"),
+    email <
+      matches.indexOf("app/{account,not-found,settings,viewer}/**/index.html"),
   );
   assert.ok(email < matches.indexOf("**/*.html"));
   assert.deepEqual(EMAIL_STYLE_FILES, [
@@ -170,28 +171,28 @@ test("both email screens are tagged and reached by the journeys that show them",
     if (entry?.kind !== "screen") continue;
     assert.deepEqual([...entry.tags].sort(), ["email", "folio"]);
   }
-  const onboarding = byId.get("flows/product-onboarding");
+  const onboarding = byId.get("app/flows/onboarding");
   assert.ok(onboarding?.kind === "use-case");
   if (onboarding?.kind !== "use-case") return;
   const steps = onboarding.steps.map((step) => step.screenPath);
   assert.equal(
     steps.indexOf("email/sign-in"),
-    steps.indexOf("account/magic-link") + 1,
+    steps.indexOf("app/account/magic-link") + 1,
   );
-  const invitation = byId.get("flows/product-invitation");
+  const invitation = byId.get("app/flows/invitation");
   assert.ok(invitation?.kind === "use-case");
   if (invitation?.kind !== "use-case") return;
   assert.deepEqual(
     invitation.steps.map((step) => step.screenPath),
     [
-      "settings/members",
-      "settings/members/invite",
+      "app/settings/members",
+      "app/settings/members/invite",
       "email/invitation",
-      "account/sign-in",
-      "account/invitation-accept",
+      "app/account/sign-in",
+      "app/account/invitation-accept",
     ],
   );
-  assert.equal(invitation.path, "flows/product-invitation");
+  assert.equal(invitation.path, "app/flows/invitation");
   for (const flow of [onboarding, invitation])
     for (const step of flow.steps) {
       const screen = byId.get(step.screenPath);

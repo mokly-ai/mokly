@@ -37,7 +37,7 @@ Card rule](./viewer-builds.md#build-card). The publishing card keeps its
 secondary guide beside the
 control inside the write-failure fragment and above Details through the shared
 [control-with-guide composition](./folio-chrome.md#compositions).
-`viewer/standalone/publish-refused`
+`app/viewer/branch/publish-refused`
 draws a branch's request refused while Mokly is busy, and its `pull-request`
 variant a pull request's request refused with `builds-unavailable`. The CI setup
 guide is `<site origin>/docs/ci/publish-from-ci/`; every control that offers
@@ -76,7 +76,7 @@ publication opens its own details. A row whose newest build failed opens that
 build's address, including on a closed pull request, a fork pull request or a
 plan-refused project, where the reference's own stage shows another card. In
 the switcher drawing, Alex's `alex/bun-migration` row opens its failed build's
-drawing, `viewer/standalone/build/lockfile`. An agent branch's row
+drawing, `app/viewer/branch/build/lockfile`. An agent branch's row
 follows [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
 instead.
 
@@ -93,7 +93,7 @@ beside its label, and a screen reader hears Saving automatic builds, as
 reported beside the switch through the write-failure fragment, and the switch
 returns to the stored value. Other readers see its state on a disabled switch.
 A project that cannot build shows “This project publishes from CI.” in its
-place, which `settings/project/no-builds` draws.
+place, which `app/settings/project/no-builds` draws.
 
 The project-created screen reads the default branch row, the first row of
 `listBranches`, and keeps its loading state while it does. When the row's

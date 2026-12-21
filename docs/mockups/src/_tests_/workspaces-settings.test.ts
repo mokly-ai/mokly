@@ -26,7 +26,7 @@ import {
 import type { DrawnPage } from "./drawn-page";
 
 const viewports = ["desktop", "mobile"] as const;
-const pane = (slug = "") => "settings/github" + (slug ? "/" + slug : "");
+const pane = (slug = "") => "app/settings/github" + (slug ? "/" + slug : "");
 
 /** Each account row's name, its kind and whether it says it is suspended. */
 function rows(page: DrawnPage): [string, string, boolean][] {
@@ -151,19 +151,19 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
   const named = githubAccounts.map((account) => account.name).join(", ");
   for (const viewport of viewports)
     for (const [slug, value, manages, next] of [
-      ["", named, true, "account/choose-repository"],
-      ["empty", named, true, "account/choose-repository"],
+      ["", named, true, "app/account/choose-repository"],
+      ["empty", named, true, "app/account/choose-repository"],
       [
         "suspended",
         githubAccounts[0].name + " · Suspended",
         true,
-        "account/install-app",
+        "app/account/install-app",
       ],
-      ["absent", "None", true, "account/install-app"],
-      ["plan", named, true, "account/choose-repository"],
-      ["plan-member", named, false, "account/choose-repository"],
+      ["absent", "None", true, "app/account/install-app"],
+      ["plan", named, true, "app/account/choose-repository"],
+      ["plan-member", named, false, "app/account/choose-repository"],
     ] as const) {
-      const id = "settings/workspace" + (slug ? "/" + slug : "");
+      const id = "app/settings/workspace" + (slug ? "/" + slug : "");
       const page = drawnPage(id, viewport);
       assert.deepEqual(
         facts(page).map(([term]) => term),
@@ -174,7 +174,7 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
       assert.equal(fact?.[1], value + (manages ? "Manage" : ""), id);
       assert.deepEqual(
         links(page, "Manage").map(destination),
-        manages ? ["settings/github"] : [],
+        manages ? ["app/settings/github"] : [],
         id,
       );
       assert.ok(!page.html.includes("Manage installation"), id);
@@ -188,7 +188,7 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
 });
 
 test("the settings index lists the panes available in each scope", () => {
-  const rail = drawnPage("settings/workspace", "desktop");
+  const rail = drawnPage("app/settings/workspace", "desktop");
   const entries = elements(
     rail.main,
     (element) => attribute(element, "class") === "fo-nav-item",
@@ -200,32 +200,32 @@ test("the settings index lists the panes available in each scope", () => {
     "Agents",
     "Billing",
   ]);
-  const index = drawnPage("settings/sections", "mobile");
+  const index = drawnPage("app/settings/sections", "mobile");
   assert.deepEqual(
     rowLinks(index)
       .map(destination)
-      .filter((path) => path?.startsWith("settings/")),
+      .filter((path) => path?.startsWith("app/settings/")),
     [
-      "settings/account",
-      "settings/personal-keys",
-      "settings/signed-in-apps",
-      "settings/agents",
-      "settings/workspace",
-      "settings/github",
-      "settings/members",
-      "settings/workspace-agents",
-      "settings/billing",
-      "settings/project",
-      "settings/project-keys",
-      "settings/access",
-      "settings/danger",
+      "app/settings/account",
+      "app/settings/personal-keys",
+      "app/settings/signed-in-apps",
+      "app/settings/agents",
+      "app/settings/workspace",
+      "app/settings/github",
+      "app/settings/members",
+      "app/settings/workspace-agents",
+      "app/settings/billing",
+      "app/settings/project",
+      "app/settings/project-keys",
+      "app/settings/access",
+      "app/settings/danger",
     ],
   );
-  const accountIndex = drawnPage("settings/sections/empty", "mobile");
+  const accountIndex = drawnPage("app/settings/sections/empty", "mobile");
   assert.deepEqual(rowLinks(accountIndex).map(destination), [
-    "settings/account",
-    "settings/personal-keys",
-    "settings/signed-in-apps",
-    "settings/agents",
+    "app/settings/account",
+    "app/settings/personal-keys",
+    "app/settings/signed-in-apps",
+    "app/settings/agents",
   ]);
 });

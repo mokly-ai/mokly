@@ -9,8 +9,8 @@ import { onboarding } from "../fixtures/product-states";
  */
 export const waits = [
   {
-    wait: "account/create-workspace/loading",
-    loaded: "account/create-workspace",
+    wait: "app/account/create-workspace/loading",
+    loaded: "app/account/create-workspace",
     heard: ["Opening Mokly…", "screen-reader-only"],
     place: undefined,
     heading: "known",
@@ -19,8 +19,8 @@ export const waits = [
     hidden: [onboarding.workspace, onboarding.workspaceSlug],
   },
   {
-    wait: "account/install-app/loading",
-    loaded: "account/install-app",
+    wait: "app/account/install-app/loading",
+    loaded: "app/account/install-app",
     heard: ["Loading your workspace…", "visible"],
     place: "fo-account-detail",
     heading: "known",
@@ -29,8 +29,8 @@ export const waits = [
     hidden: ["Choose the repositories Mokly can read."],
   },
   {
-    wait: "account/install-app/connect/loading",
-    loaded: "account/install-app/connect",
+    wait: "app/account/install-app/connect/loading",
+    loaded: "app/account/install-app/connect",
     heard: ["Loading your workspaces…", "visible"],
     place: "fo-wait-field",
     heading: "known",
@@ -39,8 +39,8 @@ export const waits = [
     hidden: [sample.workspace],
   },
   {
-    wait: "account/choose-repository/loading",
-    loaded: "account/choose-repository",
+    wait: "app/account/choose-repository/loading",
+    loaded: "app/account/choose-repository",
     heard: ["Loading repositories…", "visible"],
     place: "fo-wait-field",
     heading: "known",
@@ -49,8 +49,8 @@ export const waits = [
     hidden: [sample.repository, onboarding.config, onboarding.projectSlug],
   },
   {
-    wait: "account/choose-repository/cli/workspace-loading",
-    loaded: "account/choose-repository/cli",
+    wait: "app/account/choose-repository/cli/workspace-loading",
+    loaded: "app/account/choose-repository/cli",
     heard: ["Loading your workspace…", "visible"],
     place: "fo-address-preview",
     heading: "known",
@@ -63,8 +63,8 @@ export const waits = [
     ],
   },
   {
-    wait: "account/project-created/loading",
-    loaded: "account/project-created/empty",
+    wait: "app/account/project-created/loading",
+    loaded: "app/account/project-created/empty",
     heard: ["Opening your project…", "screen-reader-only"],
     place: undefined,
     heading: "bar",

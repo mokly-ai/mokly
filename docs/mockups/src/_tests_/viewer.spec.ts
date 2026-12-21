@@ -43,12 +43,12 @@ const unpublishedPullRequest = [
 
 /** The six screens of the family and whether a panel is open over the stage. */
 const family = [
-  ["standalone", false],
+  ["branch", false],
   ["pull-request", false],
-  ["projects", true],
-  ["switcher", true],
-  ["history", true],
-  ["share", true],
+  ["menus/projects", true],
+  ["menus/switcher", true],
+  ["menus/history", true],
+  ["menus/share", true],
 ] as const;
 
 for (const viewport of ["desktop", "mobile"] as const)
@@ -56,7 +56,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "viewer/" + screen + (state ? "/" + state : ""),
+          "app/viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -113,7 +113,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         async ({ page }) => {
           await page.setViewportSize({ width: 320, height: 844 });
           for (const [screen, name, role] of [
-            ["standalone", readyBranch, "button"],
+            ["branch", readyBranch, "button"],
             ["pull-request", readyPullRequest, "button"],
             ["pull-request/empty", unpublishedPullRequest, "link"],
           ] as const) {
@@ -145,7 +145,7 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     test("the top bar composes the cloud slots: " + label, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto(url("standalone"));
+      await page.goto(url("branch"));
       const viewer = page.locator(".mokly-viewer");
       await expect(
         viewer.getByRole("button", { name: readyBranch, exact: true }),
@@ -173,7 +173,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       if (viewport === "desktop") {
         await page.setViewportSize({ width: 700, height: 900 });
         for (const [screen, name] of [
-          ["standalone", readyBranch],
+          ["branch", readyBranch],
           ["pull-request", readyPullRequest],
         ] as const)
           await test.step("narrow desktop " + screen, async () => {
@@ -196,7 +196,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         "long viewer identities stay inside one top-bar row: " + label,
         async ({ page }) => {
           await page.setViewportSize(size);
-          await page.goto(url("standalone", "account"));
+          await page.goto(url("branch", "account"));
           expect(await page.evaluate(topBarViolations)).toEqual([]);
           const viewer = page.locator(".mokly-viewer");
           await expect(

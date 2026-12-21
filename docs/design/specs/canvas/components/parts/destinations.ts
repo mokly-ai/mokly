@@ -8,31 +8,28 @@
  * `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const EXPLORER_PAGES = {
-  explorerCompare: "viewer-design/canvas/components/compare",
-  explorerCompareCurrent: "viewer-design/canvas/components/compare/current",
-  explorerCompareSide: "viewer-design/canvas/components/compare/side-by-side",
-  explorerCompareDifference:
-    "viewer-design/canvas/components/compare/difference",
-  explorerCompareProps: "viewer-design/canvas/components/compare/props",
-  explorerUsage: "viewer-design/canvas/components/usage",
-  explorerUsageLoading: "viewer-design/canvas/components/usage/loading",
-  explorerUsageFailed: "viewer-design/canvas/components/usage/failed",
-  explorerUsageBrowse: "viewer-design/canvas/components/usage/browse",
-  explorerAffected: "viewer-design/canvas/components/affected",
-  explorerAffectedDetails: "viewer-design/canvas/components/affected/details",
-  explorerAffectedDirect: "viewer-design/canvas/components/affected/direct",
-  explorerInspection: "viewer-design/canvas/components/inspection",
-  explorerInspectionUnavailable:
-    "viewer-design/canvas/components/inspection/unavailable",
-  explorerInspectionBrowse: "viewer-design/canvas/components/inspection/browse",
+  explorerCompare: "app/viewer/components/compare",
+  explorerCompareCurrent: "app/viewer/components/compare/current",
+  explorerCompareSide: "app/viewer/components/compare/side-by-side",
+  explorerCompareDifference: "app/viewer/components/compare/difference",
+  explorerCompareProps: "app/viewer/components/compare/props",
+  explorerUsage: "app/viewer/components/usage",
+  explorerUsageLoading: "app/viewer/components/usage/loading",
+  explorerUsageFailed: "app/viewer/components/usage/failed",
+  explorerUsageBrowse: "app/viewer/components/usage/browse",
+  explorerAffected: "app/viewer/components/affected",
+  explorerAffectedDetails: "app/viewer/components/affected/details",
+  explorerAffectedDirect: "app/viewer/components/affected/direct",
+  explorerInspection: "app/viewer/components/inspection",
+  explorerInspectionUnavailable: "app/viewer/components/inspection/unavailable",
+  explorerInspectionBrowse: "app/viewer/components/inspection/browse",
   explorerInspectionUnavailableBrowse:
-    "viewer-design/canvas/components/inspection/unavailable-browse",
-  explorerRemoved: "viewer-design/canvas/components/removed",
-  explorerRemovedChanges: "viewer-design/canvas/components/removed/changes",
-  explorerRemovedBrowse: "viewer-design/canvas/components/removed/browse",
-  explorerConsumer: "viewer-design/canvas/components/removed/consumer",
-  explorerConsumerChanges:
-    "viewer-design/canvas/components/removed/consumer-changes",
+    "app/viewer/components/inspection/unavailable-browse",
+  explorerRemoved: "app/viewer/components/removed",
+  explorerRemovedChanges: "app/viewer/components/removed/changes",
+  explorerRemovedBrowse: "app/viewer/components/removed/browse",
+  explorerConsumer: "app/viewer/components/removed/consumer",
+  explorerConsumerChanges: "app/viewer/components/removed/consumer-changes",
 } as const;
 
 export type ExplorerDestination =

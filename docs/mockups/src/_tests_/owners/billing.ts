@@ -19,7 +19,7 @@ export const billingOwners = {
   // workspace each read, which is where every label on those pages is
   // written. An owner's drawing on Team also draws the agent pool's Save
   // limit, which the limit's form writes.
-  "settings/billing": {
+  "app/settings/billing": {
     region: "pane",
     files: [
       "settings/panes/billing-pane.tsx",
@@ -31,14 +31,14 @@ export const billingOwners = {
   // The pane asked for by its address while the session and the scope load.
   // Every value waits as a bar and every control as a placeholder, so the
   // scope's wait, which names the wait, is all it says.
-  "settings/billing/scope-loading": {
+  "app/settings/billing/scope-loading": {
     region: "pane",
     files: ["settings/scope-wait.tsx"],
   },
   // The same wait on the pane's durable route on a wide surface until it
   // hands over to the dialog. The rail, whose panes with no address yet wait
   // disabled, is the frame's, so the pane says what the scope's wait says.
-  "settings/billing/route-loading": {
+  "app/settings/billing/route-loading": {
     region: "pane",
     files: ["settings/scope-wait.tsx"],
   },
@@ -46,109 +46,109 @@ export const billingOwners = {
   // webhook has written the plan: the pane names what it is doing and the
   // comparison reads that sentence rather than a control. The landings of the
   // Project pane's and the Workspace pane's Upgrade say the same.
-  "settings/billing/confirming": {
+  "app/settings/billing/confirming": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/confirming/project": {
+  "app/settings/billing/confirming/project": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/confirming/workspace": {
+  "app/settings/billing/confirming/workspace": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
   // The bounded confirmation ended before Team appeared. The pane owns this
   // notice and its one fresh read, just as it owns confirming.
-  "settings/billing/delayed": {
+  "app/settings/billing/delayed": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
   // Check again's write: the pane owns its one fresh read, its working word
   // and the operation, as it owns the delayed notice.
-  "settings/billing/delayed/checking": {
+  "app/settings/billing/delayed/checking": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/trial": ownerOnTeam,
+  "app/settings/billing/trial": ownerOnTeam,
   // A Team period that accepts no overage: an owner's drawing draws Save
   // limit, and the admin's reads the limit as a fact, as on the admin's page.
-  "settings/billing/on-hold": ownerOnTeam,
-  "settings/billing/on-hold/admin": {
+  "app/settings/billing/on-hold": ownerOnTeam,
+  "app/settings/billing/on-hold/admin": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  "settings/billing/on-hold/no-billing-period": ownerOnTeam,
-  "settings/billing/on-hold/price-unverified": ownerOnTeam,
-  "settings/billing/on-hold/deletion-started": ownerOnTeam,
-  "settings/billing/past-due": ownerOnTeam,
-  "settings/billing/ending": ownerOnTeam,
+  "app/settings/billing/on-hold/no-billing-period": ownerOnTeam,
+  "app/settings/billing/on-hold/price-unverified": ownerOnTeam,
+  "app/settings/billing/on-hold/deletion-started": ownerOnTeam,
+  "app/settings/billing/past-due": ownerOnTeam,
+  "app/settings/billing/ending": ownerOnTeam,
   // The same facts read by an admin, whose way on is a sentence rather than a
   // control, so this page too is compared by what it says.
-  "settings/billing/admin": {
+  "app/settings/billing/admin": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
   // The free plan read by an admin has the same role boundary and no action.
-  "settings/billing/admin-free": {
+  "app/settings/billing/admin-free": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
   // The deployment's own two: billing that is not configured at all, whose
   // whole drawing is one notice, and a configured price the catalogue could
   // not confirm, which keeps the section its title and its way on.
-  "settings/billing/unavailable": {
+  "app/settings/billing/unavailable": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/unpriced": {
+  "app/settings/billing/unpriced": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
   // Upgrade to Team's and Manage billing's writes, which leave for Stripe.
   // The plans own each control, its working word and the operation, and the
   // free plan's state title.
-  "settings/billing/checkout-opening": {
+  "app/settings/billing/checkout-opening": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  "settings/billing/portal-opening": ownerOnTeam,
+  "app/settings/billing/portal-opening": ownerOnTeam,
   // The Checkout landing over each setup form, which the form's Upgrade
   // returns to: the pane owns what it says while it confirms the plan, as on
   // the landing above, and the form beneath answers for its own labels in its
   // own drawings.
-  "settings/billing/repository-step": {
+  "app/settings/billing/repository-step": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/cli-form": {
+  "app/settings/billing/cli-form": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
   // The Checkout landing over each viewer page whose plan line offers an
   // owner Upgrade: the pane owns what it says while it confirms the plan, as
   // on the landings above, and the viewer page answers for its own labels.
-  "settings/billing/viewer": {
+  "app/settings/billing/viewer": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/viewer/pull-request": {
+  "app/settings/billing/viewer/pull-request": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/viewer/build": {
+  "app/settings/billing/viewer/build": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
-  "settings/billing/viewer/agent": {
+  "app/settings/billing/viewer/agent": {
     region: "pane",
     files: ["settings/panes/billing-pane.tsx"],
   },
   // The plans in the desktop app's window, where each Stripe action carries
   // the external glyph because it opens Stripe's pages in the browser.
-  "settings/billing/desktop": {
+  "app/settings/billing/desktop": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  "settings/billing/desktop/team": ownerOnTeam,
+  "app/settings/billing/desktop/team": ownerOnTeam,
 } as const satisfies Record<string, Owner>;

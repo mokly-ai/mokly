@@ -29,7 +29,7 @@ const hoverClasses = [
 ];
 
 test("desktop: Version history lists each depicted release by month, linked to its frame", () => {
-  const { document } = siteDocument("site/changelog", "desktop");
+  const { document } = siteDocument("marketing-site/changelog", "desktop");
   const panel = only(byClass(document, "site-release-index"), "panel");
   assert.equal(panel.tagName, "nav");
   assert.equal(attribute(panel, "aria-label"), "Version history");
@@ -96,13 +96,13 @@ test("desktop: Version history lists each depicted release by month, linked to i
 });
 
 test("mobile: the changelog draws no Version history panel", () => {
-  const { document } = siteDocument("site/changelog", "mobile");
+  const { document } = siteDocument("marketing-site/changelog", "mobile");
   assert.equal(byClass(document, "site-release-index").length, 0);
 });
 
 for (const viewport of ["mobile", "desktop"] as const) {
   test(`${viewport}: the page title is a selected text layer`, () => {
-    const { document } = siteDocument("site/changelog", viewport);
+    const { document } = siteDocument("marketing-site/changelog", viewport);
     const layer = only(byClass(document, "site-changelog-heading"), "layer");
     assert.equal(label(only(tagged(layer, "h1"), "h1")), "What’s new in Mokly");
     const selection = only(byClass(layer, "site-sel"), "selection");
@@ -120,7 +120,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the timeline draws a keyframe for each release on at most three lanes`, () => {
-    const { document } = siteDocument("site/changelog", viewport);
+    const { document } = siteDocument("marketing-site/changelog", viewport);
     const timeline = only(
       byClass(document, "site-changelog-timeline"),
       "timeline",
@@ -156,7 +156,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
   });
 
   test(`${viewport}: the filter offers all notes and four groups with their counts`, () => {
-    const { document } = siteDocument("site/changelog", viewport);
+    const { document } = siteDocument("marketing-site/changelog", viewport);
     const filter = only(byClass(document, "site-changelog-filter"), "filter");
     assert.equal(filter.tagName, "fieldset");
     assert.equal(attribute(filter, "aria-label"), "Show notes");
@@ -187,12 +187,12 @@ for (const viewport of ["mobile", "desktop"] as const) {
 }
 
 test("every promised changelog control changes more than color on hover", () => {
-  assertHoverChangesMoreThanColor(hoverClasses, "site/changelog");
+  assertHoverChangesMoreThanColor(hoverClasses, "marketing-site/changelog");
 });
 
 test("split site styles own the changelog compositions", () => {
   assert.ok(
-    siteStyles("site/changelog").includes(".site-release {"),
+    siteStyles("marketing-site/changelog").includes(".site-release {"),
     ".site-release",
   );
 });

@@ -4,15 +4,15 @@ import { openSource } from "../../../../fixtures/site";
 
 /** Owning site screens, addressed by catalogue path. */
 export const SITE_SCREENS = {
-  changelog: "site/changelog",
-  complaints: "site/complaints",
-  docs: "site/docs",
-  download: "site/download",
-  home: "site/home",
-  pricing: "site/pricing",
-  privacy: "site/privacy",
-  security: "site/security",
-  terms: "site/terms",
+  changelog: "marketing-site/changelog",
+  complaints: "marketing-site/complaints",
+  docs: "marketing-site/docs",
+  download: "marketing-site/download",
+  home: "marketing-site/home",
+  pricing: "marketing-site/pricing",
+  privacy: "marketing-site/privacy",
+  security: "marketing-site/security",
+  terms: "marketing-site/terms",
 } as const;
 
 /** One of the nine site screens in the design catalogue. */
@@ -60,7 +60,7 @@ export const SITE_PAGE_NAMES: Readonly<Record<SiteScreen, string>> = {
  * the application's `/sign-up`, which the sign-up screen of the product
  * mockups owns.
  */
-export const SIGN_UP_SCREEN = "account/sign-up";
+export const SIGN_UP_SCREEN = "app/account/sign-up";
 
 /** Where Get started goes in the header, the menu and the home hero. */
 export const GET_STARTED_SCREEN = SIGN_UP_SCREEN;

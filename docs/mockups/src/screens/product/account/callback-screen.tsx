@@ -10,7 +10,7 @@ import { AccountShell } from "./account-shell";
  * Where Back to sign in leads: sign in in the browser, or the entry screen of
  * the desktop app's window, which is what `/sign-in` draws there.
  */
-type SignIn = "account/sign-in" | "account/sign-in/desktop";
+type SignIn = "app/account/sign-in" | "app/account/sign-in/desktop";
 
 type CallbackFailure = {
   id: string;
@@ -38,7 +38,7 @@ function CallbackFailurePage({
   id,
   title,
   message,
-  signIn = "account/sign-in",
+  signIn = "app/account/sign-in",
 }: CallbackFailure) {
   return (
     <AccountShell id={id} title={title} identity={{ kind: "none" }}>
@@ -61,7 +61,7 @@ function CallbackFailurePage({
 export function CallbackPendingScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="account/callback"
+      id="app/account/callback"
       title="Signing you in"
       identity={{ kind: "none" }}
     >
@@ -76,7 +76,7 @@ export function CallbackPendingScreen(_props: { viewport: Viewport }) {
 export function EmailCallbackInvalidScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/email-invalid"
+      id="app/account/callback/email-invalid"
       title="This link isn’t valid"
       message="Request another sign-in link"
     />
@@ -87,7 +87,7 @@ export function EmailCallbackInvalidScreen(_props: { viewport: Viewport }) {
 export function EmailCallbackExpiredScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/email-invalid/expired"
+      id="app/account/callback/email-invalid/expired"
       title="This link has expired"
       message="Request another sign-in link"
     />
@@ -98,7 +98,7 @@ export function EmailCallbackExpiredScreen(_props: { viewport: Viewport }) {
 export function EmailCallbackUsedScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/email-invalid/used"
+      id="app/account/callback/email-invalid/used"
       title="This link has already been used"
       message="Request another sign-in link"
     />
@@ -109,7 +109,7 @@ export function EmailCallbackUsedScreen(_props: { viewport: Viewport }) {
 export function EmailCallbackFailureScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/email-invalid/failure"
+      id="app/account/callback/email-invalid/failure"
       title="We couldn’t sign you in"
       message="Request another sign-in link"
     />
@@ -124,9 +124,9 @@ export function EmailCallbackFailureScreen(_props: { viewport: Viewport }) {
 export function DesktopCallbackExpiredScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/desktop-expired"
+      id="app/account/callback/desktop-expired"
       title="This sign-in has expired"
-      signIn="account/sign-in/desktop"
+      signIn="app/account/sign-in/desktop"
     />
   );
 }
@@ -135,9 +135,9 @@ export function DesktopCallbackExpiredScreen(_props: { viewport: Viewport }) {
 export function DesktopCallbackFailureScreen(_props: { viewport: Viewport }) {
   return (
     <CallbackFailurePage
-      id="account/callback/desktop-expired/failure"
+      id="app/account/callback/desktop-expired/failure"
       title="We couldn’t sign you in"
-      signIn="account/sign-in/desktop"
+      signIn="app/account/sign-in/desktop"
     />
   );
 }

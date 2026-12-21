@@ -3,7 +3,7 @@
  * and icons of the note groups, the dates in the page's words, the months of
  * Version history and every count the page draws. Each count is computed
  * from the notes, so the page states no number of its own. The names and the
- * icons are the ones that `site/changelog` draws.
+ * icons are the ones that `marketing-site/changelog` draws.
  */
 
 import type { GroupKind, GroupKindOrOther } from "../../changelog/groups.js";

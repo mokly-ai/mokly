@@ -52,7 +52,7 @@ function pathOf(
   return path;
 }
 
-const agentPath = "viewer/standalone/agent";
+const agentPath = "app/viewer/branch/agent";
 
 /** Every element with the role of an alert. */
 function alerts(node: Element | ReturnType<typeof drawnPage>["main"]) {
@@ -243,7 +243,7 @@ test("in another member's session, the sign-in notice stands over the line that 
   assert.equal(notice.parentNode, line.parentNode);
   const order = childElements(line.parentNode as Element);
   assert.ok(order.indexOf(notice) < order.indexOf(line));
-  assert.deepEqual(signInOffers(page), ["account/sign-in"]);
+  assert.deepEqual(signInOffers(page), ["app/account/sign-in"]);
   assert.deepEqual(
     actions(page).filter(([, name]) => name === agentCopy.openPullRequest),
     [],
@@ -256,7 +256,7 @@ test("each draft draws the sign-in notice in place of its composer, with no Open
     pathOf(agentPanelSituations, "default-branch", agentPath + "/sign-in"),
   ]) {
     const page = drawnPage(path);
-    assert.deepEqual(signInOffers(page), ["account/sign-in"], path);
+    assert.deepEqual(signInOffers(page), ["app/account/sign-in"], path);
     assert.deepEqual(byLabel(page, "mkc-agent-message-label"), [], path);
     assert.deepEqual(byClassName(page, "mbk-agent-aside"), [], path);
     assert.deepEqual(
@@ -270,7 +270,7 @@ test("each draft draws the sign-in notice in place of its composer, with no Open
 test("the New branch dialog draws the sign-in notice in place of its field and its foot", () => {
   const path = pathOf(agentBarSituations, "sign-in", agentPath + "/new-branch");
   const page = drawnPage(path);
-  assert.deepEqual(signInOffers(page), ["account/sign-in"]);
+  assert.deepEqual(signInOffers(page), ["app/account/sign-in"]);
   assert.deepEqual(byLabel(page, "mkc-new-branch-message-label"), []);
   assert.deepEqual(
     actions(page).filter(([, name]) => name === "Create"),

@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/input.mockup";
-import { WriteFailure } from "../../../entries/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { causes, failureReference } from "../../../fixtures/product-states";
@@ -100,7 +100,7 @@ function DangerPane({
     <SettingsSurface
       pane="danger"
       state={state}
-      screen={scopeLoading ? "settings/danger/scope-loading" : undefined}
+      screen={scopeLoading ? "app/settings/danger/scope-loading" : undefined}
       viewport={viewport}
       title="Delete project"
     >

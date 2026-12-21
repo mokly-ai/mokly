@@ -27,7 +27,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
     const entry = siteEntry(id);
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
-    assert.equal(entry.path.split("/")[0], "site");
+    assert.equal(entry.path.split("/")[0], "marketing-site");
     assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const viewport of ["mobile", "desktop"] as const)
@@ -42,23 +42,26 @@ test("every site screen owns its folder, viewports and schemes", () => {
 test("the Site folder holds the nine canonical screens, the open menu and their tour in order", () => {
   assert.deepEqual(
     catalogueEntries()
-      .filter((entry) => entry.path.startsWith("site/"))
+      .filter((entry) => entry.path.startsWith("marketing-site/"))
       .map((entry) => entry.path)
       .sort(),
     [
       ...screens,
-      "site/docs/first-screen",
-      "site/docs/first-screen-desktop",
-      "site/docs/layers",
-      "site/home/menu",
-      "site/tour",
+      "marketing-site/docs/first-screen",
+      "marketing-site/docs/first-screen-desktop",
+      "marketing-site/docs/layers",
+      "marketing-site/home/menu",
+      "marketing-site/tour",
     ].sort(),
   );
-  const menu = siteEntry("site/home/menu");
+  const menu = siteEntry("marketing-site/home/menu");
   assert.equal(menu.kind, "screen");
-  assert.equal("variantOf" in menu ? menu.variantOf : undefined, "site/home");
+  assert.equal(
+    "variantOf" in menu ? menu.variantOf : undefined,
+    "marketing-site/home",
+  );
 
-  const tour = siteEntry("site/tour");
+  const tour = siteEntry("marketing-site/tour");
   assert.equal(tour.kind, "use-case");
   if (tour.kind !== "use-case") return;
   assert.deepEqual(
@@ -97,7 +100,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
         const footerLinks = elements(footer, (node) => node.tagName === "a");
         assert.ok(
           headerLinks.some(
-            (node) => attribute(node, "data-mokly-link") === "site/docs",
+            (node) =>
+              attribute(node, "data-mokly-link") === "marketing-site/docs",
           ),
         );
         assert.ok(
@@ -114,14 +118,14 @@ for (const viewport of ["mobile", "desktop"] as const) {
           byClass(document, "site-brand").map((node) =>
             attribute(node, "data-mokly-link"),
           ),
-          ["site/home", "site/home"],
+          ["marketing-site/home", "marketing-site/home"],
         );
       }
     });
   }
 
   test(`${viewport}: header and footer retain the documented destinations`, () => {
-    const { document } = siteDocument("site/home", viewport);
+    const { document } = siteDocument("marketing-site/home", viewport);
     const headerLinks = elements(
       byClass(document, "site-header")[0]!,
       (node) => node.tagName === "a",
@@ -136,11 +140,11 @@ for (const viewport of ["mobile", "desktop"] as const) {
     assert.deepEqual(
       headerLinks.map((node) => attribute(node, "data-mokly-link")),
       [
-        "site/docs",
-        "site/changelog",
-        "site/pricing",
+        "marketing-site/docs",
+        "marketing-site/changelog",
+        "marketing-site/pricing",
         undefined,
-        "account/sign-up",
+        "app/account/sign-up",
       ],
     );
     const footerLinks = elements(
@@ -160,14 +164,14 @@ for (const viewport of ["mobile", "desktop"] as const) {
     assert.deepEqual(
       footerLinks.map((node) => attribute(node, "data-mokly-link")),
       [
-        "site/home",
-        "site/docs",
-        "site/changelog",
-        "site/pricing",
-        "site/terms",
-        "site/privacy",
-        "site/complaints",
-        "site/security",
+        "marketing-site/home",
+        "marketing-site/docs",
+        "marketing-site/changelog",
+        "marketing-site/pricing",
+        "marketing-site/terms",
+        "marketing-site/privacy",
+        "marketing-site/complaints",
+        "marketing-site/security",
       ],
     );
   });
@@ -175,15 +179,15 @@ for (const viewport of ["mobile", "desktop"] as const) {
 
 /** The style module of each site screen's area. */
 const areaModules: Record<SiteScreenPath, string> = {
-  "site/home": "home",
-  "site/docs": "docs",
-  "site/changelog": "changelog",
-  "site/pricing": "pricing",
-  "site/download": "download",
-  "site/terms": "legal",
-  "site/privacy": "legal",
-  "site/complaints": "legal",
-  "site/security": "legal",
+  "marketing-site/home": "home",
+  "marketing-site/docs": "docs",
+  "marketing-site/changelog": "changelog",
+  "marketing-site/pricing": "pricing",
+  "marketing-site/download": "download",
+  "marketing-site/terms": "legal",
+  "marketing-site/privacy": "legal",
+  "marketing-site/complaints": "legal",
+  "marketing-site/security": "legal",
 };
 
 /** The sheets that one site style module imports, as repository paths. */

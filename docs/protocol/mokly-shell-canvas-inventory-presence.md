@@ -1,18 +1,18 @@
 # Canvas Presence Inventory
 
 This continues the [Canvas design inventory](./mokly-shell-canvas-inventory.md).
-It lists the Presence folder of the `viewer-design/canvas` family. The columns of the
+It lists the Presence folder of the `app/viewer` family. The columns of the
 [Canvas inventory](./mokly-shell-canvas-inventory.md#inventory) and its
 [family rules](./mokly-shell-canvas-inventory.md#family-rules) apply to every
 entry here.
 
 ## Inventory
 
-| Entry                                           | Folder             | State                                                     | Tab     | Phone sheet |
-| ----------------------------------------------- | ------------------ | --------------------------------------------------------- | ------- | ----------- |
-| `viewer-design/canvas/presence/cursors`         | Presence           | Maya Chen's pointer and selection on Mobile · Light       | Inspect | None        |
-| `viewer-design/canvas/presence/cursors/between` | Presence (variant) | Maya Chen's pointer between the two light frames          | Inspect | None        |
-| `viewer-design/canvas/presence/many`            | Presence           | Four pointers, two selections of the Toolbar, row readers | Inspect | Catalogue   |
+| Entry                                 | Folder             | State                                                     | Tab     | Phone sheet |
+| ------------------------------------- | ------------------ | --------------------------------------------------------- | ------- | ----------- |
+| `app/viewer/presence/cursors`         | Presence           | Maya Chen's pointer and selection on Mobile · Light       | Inspect | None        |
+| `app/viewer/presence/cursors/between` | Presence (variant) | Maya Chen's pointer between the two light frames          | Inspect | None        |
+| `app/viewer/presence/many`            | Presence           | Four pointers, two selections of the Toolbar, row readers | Inspect | Catalogue   |
 
 ## Presence
 

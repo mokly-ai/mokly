@@ -1,12 +1,13 @@
 /** Validate situation ownership independently of the derived product inventory. */
 
-import { productFamilies } from "./product-families";
+import { productFamilies, screenPath } from "./product-families";
 
 export interface ProductSituationIdentity {
   path: string;
   family: keyof typeof productFamilies;
   screen: string;
   name: string;
+  folder?: string;
   parent?: string;
 }
 
@@ -20,7 +21,11 @@ export function situationIdentityViolations(
   if (byPath.size !== situations.length)
     problems.push("duplicate situation path");
   for (const situation of situations) {
-    const owner = situation.family + "/" + situation.screen;
+    const parent = situation.parent ? byPath.get(situation.parent) : undefined;
+    const owner =
+      situation.folder ??
+      parent?.folder ??
+      screenPath(situation.family, situation.screen);
     const screens: readonly string[] = productFamilies[situation.family];
     if (!screens.includes(situation.screen))
       problems.push("situation names a known screen: " + situation.path);
@@ -28,7 +33,6 @@ export function situationIdentityViolations(
       problems.push(
         "situation stays under its owning screen: " + situation.path,
       );
-    const parent = situation.parent ? byPath.get(situation.parent) : undefined;
     if (
       situation.parent &&
       (!parent ||
@@ -40,8 +44,8 @@ export function situationIdentityViolations(
       );
     const base = situation.parent ?? owner;
     const siblingRecovery =
-      situation.path === "settings/workspace/slug-recovery" &&
-      situation.parent === "settings/workspace/slug" &&
+      situation.path === "app/settings/workspace/slug-recovery" &&
+      situation.parent === "app/settings/workspace/slug" &&
       situation.name === "recovery";
     if (!siblingRecovery && situation.path !== base + "/" + situation.name)
       problems.push(

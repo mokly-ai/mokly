@@ -37,7 +37,7 @@ import { agentPanelSituations } from "./situations/agent-panel";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
-const diff = "viewer/standalone/agent/diff";
+const diff = "app/viewer/branch/agent/diff";
 const reading = pathOf(agentPanelSituations, "reading", diff);
 const notFound = pathOf(agentPanelSituations, "not-found", diff);
 const paused = pathOf(agentPanelSituations, "paused", diff);

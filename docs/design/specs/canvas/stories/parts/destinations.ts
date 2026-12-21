@@ -6,13 +6,12 @@
  * so Canvas links reach them.
  */
 export const STORY_PAGES = {
-  storyFailed: "viewer-design/canvas/stories/failed",
-  storyFailedInspect: "viewer-design/canvas/stories/failed/inspect",
-  storyFailedChanges: "viewer-design/canvas/stories/failed/changes",
-  storybookLink: "viewer-design/canvas/stories/storybook",
-  storybookLinkInChanges:
-    "viewer-design/canvas/stories/storybook/changes-filter",
-  storyAdded: "viewer-design/canvas/stories/storybook/added",
+  storyFailed: "app/viewer/stories/failed",
+  storyFailedInspect: "app/viewer/stories/failed/inspect",
+  storyFailedChanges: "app/viewer/stories/failed/changes",
+  storybookLink: "app/viewer/stories/storybook",
+  storybookLinkInChanges: "app/viewer/stories/storybook/changes-filter",
+  storyAdded: "app/viewer/stories/storybook/added",
 } as const;
 
 export type StoryDestination = (typeof STORY_PAGES)[keyof typeof STORY_PAGES];

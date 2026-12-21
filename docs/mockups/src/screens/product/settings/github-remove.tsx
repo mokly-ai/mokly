@@ -37,7 +37,7 @@ function RemoveModal({ working }: { working: boolean }) {
           instance="cancel-remove-github-account"
           tone="quiet"
           size="md"
-          to="settings/github"
+          to="app/settings/github"
           disabled={working}
         />
       </div>
@@ -54,7 +54,7 @@ export function SettingsGitHubRemoveScreen({
     <GitHubPane
       viewport={viewport}
       state="default"
-      screen="settings/github/remove"
+      screen="app/settings/github/remove"
       modal={<RemoveModal working={false} />}
     />
   );
@@ -74,7 +74,7 @@ export function SettingsGitHubRemoveLoadingScreen({
     <GitHubPane
       viewport={viewport}
       state="default"
-      screen="settings/github/remove/loading"
+      screen="app/settings/github/remove/loading"
       modal={<RemoveModal working />}
     />
   );

@@ -39,7 +39,7 @@ function factValue(page: DrawnPage, term: string): Element {
 test("a suspension whose link could not be read says so and keeps the step's action", () => {
   for (const viewport of viewports) {
     const page = drawnPage(
-      "account/install-app/suspended-unreadable",
+      "app/account/install-app/suspended-unreadable",
       viewport,
     );
     assert.deepEqual(facts(page), [["App", "SuspendedCouldn’t loadTry again"]]);
@@ -50,7 +50,7 @@ test("a suspension whose link could not be read says so and keeps the step's act
     ]);
     // Reading again is the suspension page, where the link is.
     assert.deepEqual(links(page, "Try again").map(destination), [
-      "account/install-app/error",
+      "app/account/install-app/error",
     ]);
     assert.ok(page.html.includes("Publish with the CLI instead"), viewport);
   }
@@ -58,7 +58,10 @@ test("a suspension whose link could not be read says so and keeps the step's act
 
 test("a suspension whose link is being read holds the link's place and keeps the step's action", () => {
   for (const viewport of viewports) {
-    const page = drawnPage("account/install-app/suspended-loading", viewport);
+    const page = drawnPage(
+      "app/account/install-app/suspended-loading",
+      viewport,
+    );
     assert.deepEqual(facts(page), [["App", "Suspended"]]);
     assert.deepEqual(links(page, "Resume on GitHub"), []);
     // Only the link waits, so only the fact is the waiting region, and the
@@ -89,7 +92,7 @@ test("a suspension whose link is being read holds the link's place and keeps the
 
 test("the GitHub accounts fact holds its place while its read runs", () => {
   for (const viewport of viewports) {
-    const page = drawnPage("settings/workspace/accounts-loading", viewport);
+    const page = drawnPage("app/settings/workspace/accounts-loading", viewport);
     const value = factValue(page, "GitHub accounts");
     assert.equal(label(value), "Loading GitHub accountsManage");
     assert.deepEqual(byClass(value, "fo-sr-only").map(label), [
@@ -112,11 +115,14 @@ test("the GitHub accounts fact holds its place while its read runs", () => {
 
 test("a failed read of the GitHub accounts offers it again and keeps the pane", () => {
   for (const viewport of viewports) {
-    const page = drawnPage("settings/workspace/accounts-unreadable", viewport);
+    const page = drawnPage(
+      "app/settings/workspace/accounts-unreadable",
+      viewport,
+    );
     const value = factValue(page, "GitHub accounts");
     assert.equal(label(value), "Couldn’t loadTry againManage");
     assert.deepEqual(links(page, "Try again").map(destination), [
-      "settings/workspace",
+      "app/settings/workspace",
     ]);
     // A failed read is a state of the fact, not of the pane: no state body
     // and no write failure stand in for the pane.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import changelog from "../entries/site/changelog.mockup";
+import changelog from "../entries/marketing-site/changelog.mockup";
 import { RELEASES } from "../screens/design/site/parts/releases";
 
 test("changelog metadata names the depicted first and last releases", () => {

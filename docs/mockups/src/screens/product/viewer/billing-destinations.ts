@@ -21,20 +21,20 @@ export type UpgradePage = "branch" | "pull-request" | "build" | "agent";
 /** Each page's drawing, and the drawing of the landing over that page. */
 const pages = {
   branch: {
-    page: "viewer/standalone/plan",
-    billing: "settings/billing/viewer",
+    page: "app/viewer/branch/plan",
+    billing: "app/settings/billing/viewer",
   },
   "pull-request": {
-    page: "viewer/pull-request/plan",
-    billing: "settings/billing/viewer/pull-request",
+    page: "app/viewer/pull-request/plan",
+    billing: "app/settings/billing/viewer/pull-request",
   },
   build: {
-    page: "viewer/standalone/build/failed/plan",
-    billing: "settings/billing/viewer/build",
+    page: "app/viewer/branch/build/failed/plan",
+    billing: "app/settings/billing/viewer/build",
   },
   agent: {
-    page: "viewer/standalone/agent/plan",
-    billing: "settings/billing/viewer/agent",
+    page: "app/viewer/branch/agent/plan",
+    billing: "app/settings/billing/viewer/agent",
   },
 } as const satisfies Record<UpgradePage, { page: string; billing: string }>;
 

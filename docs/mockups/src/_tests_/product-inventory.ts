@@ -18,6 +18,7 @@ import {
   isProductPath,
   productFamilies,
   productStates,
+  screenPath,
 } from "./product-families";
 import { situationIdentityViolations } from "./product-situation-policy";
 import { productSituations, situationStatePaths } from "./product-situations";
@@ -109,7 +110,7 @@ export function expectedProductScreens(): ExpectedScreen[] {
   return [
     ...families.flatMap(([family, names]) =>
       names.flatMap((name) => {
-        const path = family + "/" + name;
+        const path = screenPath(family, name);
         return screensOf(
           path,
           productStates.slice(1).map((state) => path + "/" + state),
@@ -123,7 +124,7 @@ export function expectedProductScreens(): ExpectedScreen[] {
       path: screen.path,
       variants: screen.variants,
       family: "account" as const,
-      owner: "account/callback",
+      owner: "app/account/callback",
     })),
   ];
 }
@@ -143,7 +144,8 @@ export function inventoryPages(): {
     ...families.flatMap(([family, names]) =>
       names.flatMap((name) =>
         productStates.map((state) => ({
-          path: family + "/" + name + (state === "default" ? "" : "/" + state),
+          path:
+            screenPath(family, name) + (state === "default" ? "" : "/" + state),
           state,
         })),
       ),
@@ -191,7 +193,7 @@ export function productInventoryViolations(
       if (variant?.kind !== "screen" || palette(path) !== "default")
         problems.push("variant in its family's palette: " + path);
     }
-    if (!entry.path.startsWith(screen.family + "/"))
+    if (!isProductPath(entry.path))
       problems.push("family path: " + screen.path);
   }
   const required = expected

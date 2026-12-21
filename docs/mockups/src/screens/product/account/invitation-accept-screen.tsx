@@ -25,8 +25,8 @@ function InvitationAcceptPage({ state }: { state: State }) {
     <AccountShell
       id={
         expired
-          ? "account/invitation-accept/expired"
-          : stateScreenPath("account/invitation-accept", state)
+          ? "app/account/invitation-accept/expired"
+          : stateScreenPath("app/account/invitation-accept", state)
       }
       title={
         openFailed || opening
@@ -53,7 +53,7 @@ function InvitationAcceptPage({ state }: { state: State }) {
             <Action
               label="Try again"
               tone="primary"
-              to="account/invitation-accept/loading"
+              to="app/account/invitation-accept/loading"
             />
           }
         />
@@ -73,7 +73,7 @@ function InvitationAcceptPage({ state }: { state: State }) {
             <Action
               label="Sign in with another email"
               tone="primary"
-              to="account/sign-in"
+              to="app/account/sign-in"
             />
           }
         >

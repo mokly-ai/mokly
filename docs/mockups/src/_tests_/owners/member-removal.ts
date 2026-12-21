@@ -3,7 +3,7 @@ import type { Owner } from "../app-regions";
 export const memberRemovalOwners = {
   // Losing access is asked in a modal over the list, so the page draws the
   // list beneath and the modal's own two decisions.
-  "settings/members/remove": {
+  "app/settings/members/remove": {
     region: "pane",
     files: [
       "settings/panes/members-pane.tsx",

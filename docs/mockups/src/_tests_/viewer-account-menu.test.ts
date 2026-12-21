@@ -1,5 +1,5 @@
 /**
- * The open menus of `viewer/standalone/account-menu`: the account menu
+ * The open menus of `app/viewer/menus/account-menu`: the account menu
  * under the full bar's avatar, More under the compact bar's trigger, and More
  * as a phone's bottom sheet. Each menu ends with the same account rows: who is
  * signed in and Theme, then Settings, Docs, Changelog and Sign out. Docs and
@@ -35,7 +35,7 @@ import { destination, linksIn } from "./drawn-page";
 
 type Node = DefaultTreeAdapterMap["node"];
 
-const menuPath = "viewer/standalone/account-menu";
+const menuPath = "app/viewer/menus/account-menu";
 const named = sample.workspace + " / " + sample.project;
 
 /** The items of the account rows, in their order, in every menu. */
@@ -145,11 +145,11 @@ test("a phone opens More as a bottom sheet over the inert viewer", () => {
   // Docs and Changelog to the site's pages, and Sign out to sign-in. The last
   // link shows the dialog's look over the viewer.
   assert.deepEqual(linksIn(one(drawn, "catalogue-links")).map(destination), [
-    "settings/sections",
-    "site/docs",
-    "site/changelog",
-    "account/sign-in",
-    "viewer/standalone/settings",
+    "app/settings/sections",
+    "marketing-site/docs",
+    "marketing-site/changelog",
+    "app/account/sign-in",
+    "app/viewer/branch/settings",
   ]);
 });
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Panel } from "../../../entries/panel.mockup";
+import { Panel } from "../../../entries/app/panel.mockup";
 
 /**
  * A question a pane asks over itself, or the one render of a secret it just

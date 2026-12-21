@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 import { MockLink } from "@mokly/mokly";
 
-import { Input } from "../../../entries/input.mockup";
+import { Input } from "../../../entries/app/input.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
   failureReference,
@@ -15,7 +15,7 @@ import { AccountShell } from "./account-shell";
 function ChangeEmail() {
   return (
     <p className="fo-account-switch">
-      Wrong address? <MockLink to="account/sign-up">Change email</MockLink>
+      Wrong address? <MockLink to="app/account/sign-up">Change email</MockLink>
     </p>
   );
 }
@@ -72,7 +72,7 @@ function MagicLinkPage({ state }: { state: ScreenState }) {
   const outstanding = state === "default" || state === "loading";
   return (
     <AccountShell
-      id={stateScreenPath("account/magic-link", state)}
+      id={stateScreenPath("app/account/magic-link", state)}
       title="Check your email"
       detail={
         outstanding ? (
@@ -85,7 +85,7 @@ function MagicLinkPage({ state }: { state: ScreenState }) {
       identity={{
         kind: "link",
         label: "Sign in",
-        to: "account/sign-in",
+        to: "app/account/sign-in",
       }}
       below={outstanding || state === "error" ? <ChangeEmail /> : undefined}
     >

@@ -31,7 +31,7 @@ export function EntryPage({
     <AccountShell
       id={
         password === undefined
-          ? stateScreenPath("account/" + mode, situation)
+          ? stateScreenPath("app/account/" + mode, situation)
           : passwordScreenPath(password)
       }
       title={copy.title}

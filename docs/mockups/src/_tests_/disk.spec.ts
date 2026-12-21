@@ -71,27 +71,27 @@ test("the complete generated catalogue is present", () => {
   expect(new Set(expected).size).toBe(expected.length);
   expect(
     files.filter((file) =>
-      file.startsWith(currentDocumentPath("settings/project/")),
+      file.startsWith(currentDocumentPath("app/settings/project/")),
     ),
   ).toEqual(
     [
-      "settings/project",
-      "settings/project/builds-saving",
-      "settings/project/empty",
-      "settings/project/error",
-      "settings/project/loading",
-      "settings/project/no-builds",
-      "settings/project/public",
-      "settings/project/scope-loading",
-      "settings/project/visibility/plan",
-      "settings/project/visibility/plan-admin",
-      "settings/project/visibility/private",
-      "settings/project/slug",
-      "settings/project/slug/conflict",
-      "settings/project/slug/empty",
-      "settings/project/slug/error",
-      "settings/project/slug/loading",
-      "settings/project/visibility",
+      "app/settings/project",
+      "app/settings/project/builds-saving",
+      "app/settings/project/empty",
+      "app/settings/project/error",
+      "app/settings/project/loading",
+      "app/settings/project/no-builds",
+      "app/settings/project/public",
+      "app/settings/project/scope-loading",
+      "app/settings/project/visibility/plan",
+      "app/settings/project/visibility/plan-admin",
+      "app/settings/project/visibility/private",
+      "app/settings/project/slug",
+      "app/settings/project/slug/conflict",
+      "app/settings/project/slug/empty",
+      "app/settings/project/slug/error",
+      "app/settings/project/slug/loading",
+      "app/settings/project/visibility",
     ]
       .flatMap((id) =>
         (["mobile", "desktop"] as const).flatMap((viewport) =>
@@ -139,7 +139,7 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
     });
     expect(await page.evaluate(documentViolations)).toEqual([]);
     await checkDiskOverlay(page);
-    if (path.startsWith("settings/"))
+    if (path.startsWith("app/settings/"))
       expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
     expect(
       await page.evaluate(

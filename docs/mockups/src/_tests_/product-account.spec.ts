@@ -55,7 +55,7 @@ for (const viewport of productViewports)
       "account entry leaves for the public site: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("account/sign-up"));
+        await page.goto(url("app/account/sign-up"));
         await expect(
           page.getByRole("link", { name: "Mokly home" }),
         ).toHaveAttribute("href", site.home);
@@ -72,9 +72,9 @@ for (const viewport of productViewports)
           .click();
         await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
           "data-mkc-screen",
-          "account/sign-in",
+          "app/account/sign-in",
         );
-        await page.goto(url("account/sign-up/empty"));
+        await page.goto(url("app/account/sign-up/empty"));
         await expect(
           page.getByRole("textbox", { name: "Email", exact: true }),
         ).toHaveValue("");
@@ -89,7 +89,7 @@ for (const viewport of productViewports)
       async ({ page }) => {
         await page.setViewportSize(size);
         for (const screen of ["sign-in", "sign-up"]) {
-          await page.goto(url("account/" + screen + "/github-opens-soon"));
+          await page.goto(url("app/account/" + screen + "/github-opens-soon"));
           // Nothing failed, so nothing is announced as an alert and there is
           // no reference to disclose; the notice is polite and stands where
           // that control's causes stand.
@@ -153,7 +153,7 @@ for (const viewport of productViewports)
         const fill = rgb(tokens.color[scheme].accentSolid);
         const heights = new Set<number>();
         for (const [screen, identity, step] of accountFrame) {
-          await page.goto(url("account/" + screen));
+          await page.goto(url("app/account/" + screen));
           const panel = page.locator(".fo-account-panel");
           const header = page.locator(".fo-account-header");
           await expect(panel).toBeVisible();

@@ -2,7 +2,7 @@ import type { ProductSituation } from "../product-situation";
 
 export const pullRequestSituations = [
   {
-    path: "viewer/pull-request/closed",
+    path: "app/viewer/pull-request/closed",
     family: "viewer",
     screen: "pull-request",
     name: "closed",
@@ -10,15 +10,15 @@ export const pullRequestSituations = [
     states: ["default"],
   },
   {
-    path: "viewer/pull-request/closed/merged",
+    path: "app/viewer/pull-request/closed/merged",
     family: "viewer",
     screen: "pull-request",
     name: "merged",
-    parent: "viewer/pull-request/closed",
+    parent: "app/viewer/pull-request/closed",
     states: ["default"],
   },
   {
-    path: "viewer/pull-request/fork",
+    path: "app/viewer/pull-request/fork",
     family: "viewer",
     screen: "pull-request",
     name: "fork",
@@ -26,7 +26,7 @@ export const pullRequestSituations = [
     states: ["default"],
   },
   {
-    path: "viewer/pull-request/plan",
+    path: "app/viewer/pull-request/plan",
     family: "viewer",
     screen: "pull-request",
     name: "plan",
@@ -34,11 +34,11 @@ export const pullRequestSituations = [
     states: ["default"],
   },
   {
-    path: "viewer/pull-request/plan/reader",
+    path: "app/viewer/pull-request/plan/reader",
     family: "viewer",
     screen: "pull-request",
     name: "reader",
-    parent: "viewer/pull-request/plan",
+    parent: "app/viewer/pull-request/plan",
     states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

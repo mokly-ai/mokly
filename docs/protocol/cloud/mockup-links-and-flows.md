@@ -5,7 +5,7 @@ between mockups, the slug fixtures and the use-case flows.
 
 ## Links
 
-Use `MockLink to="account/sign-up"`, a relative `./` or `../` path,
+Use `MockLink to="app/account/sign-up"`, a relative `./` or `../` path,
 or an imported definition reference. Put a real anchor in separate `fragment`.
 `mockLink` accepts the same targets. Ordinary entries resolve relative links
 from the parent folder; an index uses its own path; variants use their parent's
@@ -19,7 +19,7 @@ Every build, validation and publish that this repository runs uses
 `--strict`, so both errors and warnings must be fixed in source.
 
 Do not use product routes such as `/sign-up` as mockup `href`s. Link the
-catalogue path `account/sign-up` with `MockLink`. No rendered screen
+catalogue path `app/account/sign-up` with `MockLink`. No rendered screen
 holds a link or a resource URL that starts with `/`.
 Public-site links use real external `href`s to the site origin fixture.
 The running app resolves those paths on its shared app/site origin.
@@ -30,8 +30,8 @@ Product fixtures use slug routes such as `/mokly-team/mokly-cloud` and carry rea
 `workspace.slug` and `project.slug` fields; publication IDs remain UUIDs.
 Create-workspace, both repository naming choices, project-created and the
 workspace/project settings panes draw the slug and resulting address. The
-two settings edits are the `settings/workspace/slug` and
-`settings/project/slug` screens beside their panes rather than extra pane
+two settings edits are the `app/settings/workspace/slug` and
+`app/settings/project/slug` screens beside their panes rather than extra pane
 states. Create-workspace and choose-repository also own suggestion-failure
 screens, reusing their form components and showing retry plus editable fields.
 

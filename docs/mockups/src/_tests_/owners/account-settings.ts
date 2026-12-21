@@ -9,7 +9,7 @@ import type { Owner } from "../app-regions";
  * of known clients, so the revoke drawings answer to that list too.
  */
 export const accountSettingsOwners = {
-  "settings/personal-keys": {
+  "app/settings/personal-keys": {
     region: "pane",
     files: [
       "settings/panes/personal-keys-pane.tsx",
@@ -17,46 +17,46 @@ export const accountSettingsOwners = {
       ...shared,
     ],
   },
-  "settings/personal-keys/create": {
+  "app/settings/personal-keys/create": {
     region: "pane",
     files: ["settings/panes/key-create.tsx"],
   },
-  "settings/personal-keys/create/projects": {
+  "app/settings/personal-keys/create/projects": {
     region: "pane",
     files: ["settings/panes/key-create.tsx"],
   },
-  "settings/personal-keys/create/reveal": {
+  "app/settings/personal-keys/create/reveal": {
     region: "pane",
     files: ["settings/panes/key-create.tsx", "settings/panes/key-reveal.tsx"],
   },
-  "settings/personal-keys/revoke": {
+  "app/settings/personal-keys/revoke": {
     region: "pane",
     files: ["settings/panes/key-revoke.tsx", "settings/panes/key-list.tsx"],
   },
-  "settings/personal-keys/revoke/menu": {
+  "app/settings/personal-keys/revoke/menu": {
     region: "pane",
     files: ["settings/panes/key-list.tsx"],
   },
-  "settings/signed-in-apps": {
+  "app/settings/signed-in-apps": {
     region: "pane",
     files: ["settings/panes/signed-in-apps-pane.tsx", ...shared],
   },
   // The rows draw no control the comparison reads, so the mark of this app's
   // own sign-in is declared as the page's sentence.
-  "settings/signed-in-apps/desktop": {
+  "app/settings/signed-in-apps/desktop": {
     region: "pane",
     files: ["settings/panes/signed-in-apps-pane.tsx"],
   },
-  "settings/signed-in-apps/revoke": {
+  "app/settings/signed-in-apps/revoke": {
     region: "pane",
     files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },
   // The open menu's one row is the page's sentence, declared beside it.
-  "settings/signed-in-apps/revoke/menu": {
+  "app/settings/signed-in-apps/revoke/menu": {
     region: "pane",
     files: ["settings/panes/signed-in-apps-pane.tsx"],
   },
-  "settings/signed-in-apps/revoke/current": {
+  "app/settings/signed-in-apps/revoke/current": {
     region: "pane",
     files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },

@@ -18,7 +18,7 @@ import type { CatalogueDefinition } from "./load-catalogue";
 
 test("registry policy accepts screens with variants and rejects missing views, themes, folders, caps and broken flows", () => {
   assert.deepEqual(catalogueViolations(fixtureCatalogue()), []);
-  assert.equal(variantParent(fixtureCatalogue()[1]), "viewer/screen");
+  assert.equal(variantParent(fixtureCatalogue()[1]), "app/screen");
   const mutations: [string, (entries: CatalogueDefinition[]) => void][] = [
     ["duplicate entry path", (entries) => entries.push(entries[0])],
     [
@@ -56,7 +56,7 @@ test("registry policy accepts screens with variants and rejects missing views, t
       "flow references use screen paths",
       (entries) =>
         Object.assign(entries[2], {
-          steps: [{ screenPath: entries[0] }, { screenPath: "viewer/screen" }],
+          steps: [{ screenPath: entries[0] }, { screenPath: "app/screen" }],
         }),
     ],
     [
@@ -73,8 +73,7 @@ test("registry policy accepts screens with variants and rejects missing views, t
     ],
     [
       "variant needs a parent of its kind and path",
-      (entries) =>
-        Object.assign(entries[1], { path: "viewer/elsewhere/empty" }),
+      (entries) => Object.assign(entries[1], { path: "app/elsewhere/empty" }),
     ],
     [
       "at most four variants per screen",
@@ -158,19 +157,19 @@ test("component policy rejects a parent with zero saved variants", async () => {
 
 test("source policy preserves letter case and refuses case collisions", () => {
   const entries = fixtureCatalogue();
-  Object.assign(entries[0], { path: "viewer/Screen" });
+  Object.assign(entries[0], { path: "app/Screen" });
   Object.assign(entries[1], {
-    path: "viewer/Screen/empty",
-    variantOf: "viewer/Screen",
+    path: "app/Screen/empty",
+    variantOf: "app/Screen",
   });
   Object.assign(entries[2], {
-    steps: [{ screenPath: "viewer/Screen" }, { screenPath: "viewer/Screen" }],
+    steps: [{ screenPath: "app/Screen" }, { screenPath: "app/Screen" }],
   });
   assert.deepEqual(catalogueViolations(entries), []);
   assert.ok(
     catalogueViolations([
       ...entries,
-      { ...entries[0], path: "viewer/screen" },
+      { ...entries[0], path: "app/screen" },
     ]).includes("duplicate entry path"),
   );
 });

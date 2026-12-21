@@ -38,7 +38,7 @@ test("browse a settings pane on the canvas in both schemes", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(screenUrl("settings/project"));
+  await page.goto(screenUrl("app/settings/project"));
   await expect(page.locator("iframe")).toHaveCount(4);
   for (const [label, viewport, scheme] of [
     ["Mobile · Light", "mobile", "light"],
@@ -48,7 +48,7 @@ test("browse a settings pane on the canvas in both schemes", async ({
   ] as const) {
     const frame = canvasFrame(page, label);
     await expect(
-      frame.locator('[data-mkc-screen="settings/project"]'),
+      frame.locator('[data-mkc-screen="app/settings/project"]'),
     ).toBeVisible();
     await expect(frame.locator(wrapper)).toHaveAttribute(
       "data-color-scheme",
@@ -65,7 +65,7 @@ test("browse a settings pane on the canvas in both schemes", async ({
   await desktop
     .getByRole("link", { name: "Project API keys", exact: true })
     .click();
-  await expect(page).toHaveURL(screenUrl("settings/project-keys"));
+  await expect(page).toHaveURL(screenUrl("app/settings/project-keys"));
   expect(errors).toEqual([]);
 });
 
@@ -73,7 +73,7 @@ test("every settings pane is reachable from the dialog rail", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(screenUrl("settings/account"));
+  await page.goto(screenUrl("app/settings/account"));
   mkdirSync(screenshots, { recursive: true });
   for (const [label, pane] of [
     ["Personal API keys", "personal-keys"],
@@ -92,9 +92,9 @@ test("every settings pane is reachable from the dialog rail", async ({
       .getByRole("navigation", { name: "Settings sections" })
       .getByRole("link", { name: label, exact: true })
       .click();
-    await expect(page).toHaveURL(screenUrl("settings/" + pane));
+    await expect(page).toHaveURL(screenUrl("app/settings/" + pane));
     await expect(
-      frame.locator('[data-mkc-screen="settings/' + pane + '"]'),
+      frame.locator('[data-mkc-screen="app/settings/' + pane + '"]'),
     ).toBeVisible();
   }
   await page.screenshot({
@@ -108,7 +108,7 @@ test("account entry keeps keyboard focus and reaches sign in", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(screenUrl("account/sign-up"));
+  await page.goto(screenUrl("app/account/sign-up"));
   const frame = canvasFrame(page, "Desktop · Light");
   await expect(frame.locator(wrapper)).toHaveAttribute(
     "data-viewport",
@@ -123,7 +123,7 @@ test("account entry keeps keyboard focus and reaches sign in", async ({
     .locator(".fo-account-switch")
     .getByRole("link", { name: "Sign in" })
     .click();
-  await expect(page).toHaveURL(screenUrl("account/sign-in"));
+  await expect(page).toHaveURL(screenUrl("app/account/sign-in"));
   await expect(
     frame.getByRole("heading", { name: "Sign in to Mokly" }),
   ).toBeVisible();

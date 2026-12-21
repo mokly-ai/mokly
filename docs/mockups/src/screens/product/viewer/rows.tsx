@@ -17,7 +17,7 @@ import type { PanelRow } from "./panel-rows";
  * instead: a closed or fork pull request's, or the Team card.
  */
 const failedBuildDrawings: Partial<Record<BuildName, string>> = {
-  lockfile: "viewer/standalone/build/lockfile",
+  lockfile: "app/viewer/branch/build/lockfile",
 };
 
 /**
@@ -25,7 +25,7 @@ const failedBuildDrawings: Partial<Record<BuildName, string>> = {
  * publication's own details, or the failed build's.
  */
 function failedDetails(ref: PublicationRef): string {
-  if (ref.build === undefined) return "viewer/standalone/failed";
+  if (ref.build === undefined) return "app/viewer/branch/failed";
   const drawing = failedBuildDrawings[ref.build];
   if (drawing === undefined)
     throw new Error("The failed build " + ref.build + " has no drawing.");

@@ -8,7 +8,7 @@ import {
   productInventoryViolations,
 } from "./product-inventory";
 
-const folder = "viewer/standalone/build";
+const folder = "app/viewer/branch/build";
 
 /** The screens one folder owns and their variants, in authored order. */
 function screensIn(owner: string): [string, readonly string[]][] {
@@ -79,12 +79,12 @@ test("the build details sit in their own folder beside Standalone", () => {
       const module = ownerModule(path);
       assert.ok(module, path);
       assert.ok(
-        module.startsWith("viewer/standalone/build/"),
+        module.startsWith("app/viewer/branch/build/"),
         path + " " + module,
       );
     }
   // The running build owns the folder, and its siblings are screens beside it.
-  assert.equal(ownerModule(folder), "viewer/standalone/build/index.mockup.tsx");
+  assert.equal(ownerModule(folder), "app/viewer/branch/build/index.mockup.tsx");
   // A sibling screen filed as one of the running build's variants is refused.
   for (const sibling of [
     "/unreadable",
@@ -98,7 +98,7 @@ test("the build details sit in their own folder beside Standalone", () => {
 });
 
 test("the pull request folder holds the closed, fork and Team cards beside the pull request", () => {
-  const pull = "viewer/pull-request";
+  const pull = "app/viewer/pull-request";
   assert.deepEqual(screensIn(pull), [
     [
       pull,
@@ -116,14 +116,14 @@ test("the pull request folder holds the closed, fork and Team cards beside the p
   for (const card of ["/fork", "/plan"])
     assert.equal(
       ownerModule(pull + card),
-      "viewer/pull-request" + card + ".mockup.tsx",
+      "app/viewer/pull-request" + card + ".mockup.tsx",
     );
   for (const sibling of ["/closed", "/fork", "/plan"])
     assert.ok(refusedAsVariant(pull, pull + sibling), sibling);
 });
 
 test("the refused and the busy publishing card are screens beside Publish", () => {
-  const publish = "viewer/standalone/publish";
+  const publish = "app/viewer/branch/publish";
   const screens = new Map(
     expectedProductScreens().map(({ path, variants }) => [path, variants]),
   );
@@ -135,6 +135,6 @@ test("the refused and the busy publishing card are screens beside Publish", () =
   for (const beside of ["-refused", "-busy"])
     assert.equal(
       ownerModule(publish + beside),
-      "viewer/standalone/publish" + beside + ".mockup.tsx",
+      "app/viewer/branch/publish" + beside + ".mockup.tsx",
     );
 });

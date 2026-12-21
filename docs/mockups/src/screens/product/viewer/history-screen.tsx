@@ -23,12 +23,12 @@ function destination(entry: HistoryEntry) {
     return {
       to:
         entry.state === "failed"
-          ? "viewer/standalone/build/failed"
-          : "viewer/standalone/build",
+          ? "app/viewer/branch/build/failed"
+          : "app/viewer/branch/build",
     };
   return entry.state === "failed"
-    ? { to: "viewer/standalone/failed" }
-    : { to: "viewer/standalone" };
+    ? { to: "app/viewer/branch/failed" }
+    : { to: "app/viewer/branch" };
 }
 
 /** What one row says it is, in the words publications and builds share. */
@@ -86,12 +86,12 @@ function HistoryPage({
 }) {
   return (
     <ViewerPanelScreen
-      id={older ? "viewer/history/older" : "viewer/history"}
+      id={older ? "app/viewer/menus/history/older" : "app/viewer/menus/history"}
       state={state}
       viewport={viewport}
       title={title}
       subtitle={publication.branch}
-      close="viewer/standalone"
+      close="app/viewer/branch"
     >
       <div className="fo-panel-stack">
         {state === "loading" ? (
@@ -124,7 +124,7 @@ function HistoryPage({
               <Action
                 instance="history-retry"
                 label="Try again"
-                to="viewer/history"
+                to="app/viewer/menus/history"
                 tone="primary"
                 size="md"
                 icon="retry"
@@ -139,7 +139,7 @@ function HistoryPage({
               <Action
                 instance="history-switch"
                 label="Choose another branch"
-                to="viewer/switcher"
+                to="app/viewer/menus/switcher"
                 tone="primary"
                 size="md"
               />

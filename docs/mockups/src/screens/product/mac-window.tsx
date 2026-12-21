@@ -1,7 +1,7 @@
 import { MockLink } from "@mokly/mokly";
 
 import { CatalogueLinks } from "../../components/catalogue-links";
-import { WindowControls } from "../../entries/window-controls.mockup";
+import { WindowControls } from "../../entries/app/window-controls.mockup";
 
 /**
  * The class that a screen root takes when it draws the Mac app window. It
@@ -23,10 +23,10 @@ export function MacWindowControls() {
 }
 
 const macDrawings = [
-  { path: "viewer/standalone/mac-app", label: "Viewer in the Mac app" },
-  { path: "account/sign-in/mac-app", label: "Sign in in the Mac app" },
+  { path: "app/viewer/branch/mac-app", label: "Viewer in the Mac app" },
+  { path: "app/account/sign-in/mac-app", label: "Sign in in the Mac app" },
   {
-    path: "settings/sections/mac-app",
+    path: "app/settings/sections/mac-app",
     label: "Settings in the Mac app",
   },
 ] as const;

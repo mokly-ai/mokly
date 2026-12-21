@@ -43,7 +43,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     const url = (screen: string, state?: string) =>
       pathToFileURL(
         screenFile(
-          "viewer/" + screen + (state ? "/" + state : ""),
+          "app/viewer/" + screen + (state ? "/" + state : ""),
           viewport,
           scheme,
         ),
@@ -58,9 +58,9 @@ for (const viewport of ["desktop", "mobile"] as const)
       "the switcher groups references by kind: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("switcher"));
+        await page.goto(url("menus/switcher"));
         await expectSwitcherReferences(page);
-        await page.goto(url("switcher", "empty"));
+        await page.goto(url("menus/switcher", "empty"));
         await expect(switcherSearch(page)).toHaveValue("settings");
         await expect(
           page.getByRole("heading", {
@@ -72,7 +72,7 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     test("switcher keyboard cues: " + label, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto(url("switcher"));
+      await page.goto(url("menus/switcher"));
       if (viewport === "mobile") return expectPhoneSwitcher(page);
       await expectSwitcherKeyboardCues(page);
     });
@@ -80,7 +80,7 @@ for (const viewport of ["desktop", "mobile"] as const)
     for (const state of ["empty", "loading", "error", "no-branches"] as const)
       test(`switcher keys in ${state}: ${label}`, async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("switcher", state));
+        await page.goto(url("menus/switcher", state));
         if (viewport === "mobile") return expectPhoneSwitcher(page);
         const searchable = state === "empty" || state === "no-branches";
         await expectSwitcherWithoutRows(page, searchable);
@@ -90,7 +90,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       "history keeps the current publication in place: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("history"));
+        await page.goto(url("menus/history"));
         const rows = page.locator(".content-list-row");
         await expect(rows).toHaveCount(referenceHistory.length);
         await expect(
@@ -105,11 +105,11 @@ for (const viewport of ["desktop", "mobile"] as const)
               links.map((link) => link.getAttribute("data-mokly-link")),
             );
         expect(await details("Publishing now")).toEqual([
-          "viewer/standalone/build",
+          "app/viewer/branch/build",
         ]);
         expect((await details("Unable to publish")).sort()).toEqual([
-          "viewer/standalone/build/failed",
-          "viewer/standalone/failed",
+          "app/viewer/branch/build/failed",
+          "app/viewer/branch/failed",
         ]);
         await expect(
           rows.filter({ hasText: referenceHistory[3].time }).getByRole("link"),
@@ -121,7 +121,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       "share offers and links the screens of the document's view: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("share"));
+        await page.goto(url("menus/share"));
         const link = page.getByRole("textbox", { name: "Publication link" });
         await expect(link).toHaveValue(
           publicationAddress + shareQueries[viewport].screen,
@@ -178,7 +178,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         ).toBeVisible();
         // A current-only publication offers no screen, so its link names the
         // whole catalogue in the same view.
-        await page.goto(url("share", "catalogue"));
+        await page.goto(url("menus/share", "catalogue"));
         await expect(link).toHaveValue(
           publicationAddress + shareQueries[viewport].catalogue,
         );
@@ -189,7 +189,7 @@ for (const viewport of ["desktop", "mobile"] as const)
       "the projects panel offers every workspace: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("projects"));
+        await page.goto(url("menus/projects"));
         const dialog = page.getByRole("dialog");
         await expect(
           page.getByRole("heading", { level: 1, name: "Projects" }),
@@ -209,7 +209,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.getByRole("link", { name: "Close", exact: true }).click();
         await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
           "data-mkc-screen",
-          "viewer/standalone",
+          "app/viewer/branch",
         );
       },
     );

@@ -1,5 +1,5 @@
 import type { RowMenuContent } from "../../../components/responsive-menu";
-import { ResponsiveMenu } from "../../../entries/responsive-menu.mockup";
+import { ResponsiveMenu } from "../../../entries/app/responsive-menu.mockup";
 import type { ApiKey } from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";

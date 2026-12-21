@@ -30,7 +30,7 @@ export function workspaceOverlayTests({
       label,
     async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto(url("account/choose-repository/open"));
+      await page.goto(url("app/account/choose-repository/open"));
       const trigger = page
         .getByTestId("firna-selector")
         .filter({ hasText: "Repository" })
@@ -85,10 +85,10 @@ export function workspaceOverlayTests({
         exact: true,
         includeHidden: viewport === "mobile",
       });
-      await page.goto(url("settings/github"));
+      await page.goto(url("app/settings/github"));
       await expect(trigger).toHaveAttribute("aria-expanded", "false");
       await expect(page.getByRole("menu")).toHaveCount(0);
-      await page.goto(url("settings/github/menu"));
+      await page.goto(url("app/settings/github/menu"));
       await expect(trigger).toHaveAttribute("aria-expanded", "true");
       const menu = page.getByRole("menu", { name: "Actions for " + name });
       for (const item of ["Manage on GitHub", "Remove"])
@@ -115,14 +115,14 @@ export function workspaceOverlayTests({
         expect(Math.round(sheet.width)).toBe(size.width);
       }
       expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
-      await page.goto(url("settings/github/remove"));
+      await page.goto(url("app/settings/github/remove"));
       await expect(
         page.getByText("Remove " + name + "?", { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Remove", exact: true }),
       ).toBeEnabled();
-      await page.goto(url("settings/github/remove/loading"));
+      await page.goto(url("app/settings/github/remove/loading"));
       // The working control refuses a second press through its busy state
       // and keeps focus, as Write in progress in `folio-chrome.md` defines.
       await expect(

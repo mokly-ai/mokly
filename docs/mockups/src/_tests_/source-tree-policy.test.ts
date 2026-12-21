@@ -32,8 +32,8 @@ function fixture(module: string, title = "Fixture", authoredPath?: string) {
   };
 }
 
-const index = "account/profile/index.mockup.tsx";
-const sibling = "account/profile/edit.mockup.tsx";
+const index = "app/account/profile/index.mockup.tsx";
+const sibling = "app/account/profile/edit.mockup.tsx";
 
 test("canonical source directories satisfy the independent structure checks", async () => {
   assert.deepEqual(sourceTreeViolations(await loadDefinitions()), []);
@@ -46,7 +46,7 @@ test("canonical source directories satisfy the independent structure checks", as
 for (const [name, entries, message] of [
   [
     "repeated owner name",
-    [fixture("account/profile/profile.mockup.tsx")],
+    [fixture("app/account/profile/profile.mockup.tsx")],
     "directory owner uses index",
   ],
   [
@@ -56,12 +56,12 @@ for (const [name, entries, message] of [
   ],
   [
     "nested file is not a sibling",
-    [fixture(index), fixture("account/profile/nested/edit.mockup.tsx")],
+    [fixture(index), fixture("app/account/profile/nested/edit.mockup.tsx")],
     "index requires a sibling module",
   ],
   [
     "authored path equal to the file path",
-    [fixture(sibling, "Fixture", "account/profile/edit")],
+    [fixture(sibling, "Fixture", "app/account/profile/edit")],
     "authored path is forbidden",
   ],
   [
@@ -82,8 +82,8 @@ for (const [name, entries, message] of [
   [
     "callback owner title",
     [
-      fixture("account/callback/index.mockup.tsx", "Sign-in link landing"),
-      fixture("account/callback/email-invalid.mockup.tsx"),
+      fixture("app/account/callback/index.mockup.tsx", "Sign-in link landing"),
+      fixture("app/account/callback/email-invalid.mockup.tsx"),
     ],
     "callback owner keeps its pending title",
   ],
@@ -103,9 +103,9 @@ test("variants do not count as sibling source modules", () => {
     ...parent,
     definition: {
       ...parent.definition,
-      path: "account/profile/empty",
+      path: "app/account/profile/empty",
       slug: "empty",
-      variantOf: "account/profile",
+      variantOf: "app/account/profile",
     },
   };
   assert.ok(

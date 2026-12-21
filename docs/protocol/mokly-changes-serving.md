@@ -14,9 +14,9 @@ writes.
 
 ## Design references
 
-The Changes designs `viewer-design/canvas/changes/**` and the component comparisons
+The Changes designs `app/viewer/changes/**` and the component comparisons
 of the [component designs](./mokly-component-design.md) under
-`viewer-design/canvas/components/**` depict this behaviour. The
+`app/viewer/components/**` depict this behaviour. The
 [pane](./mokly-comparison-panes.md#design-references) and
 [shell](./mokly-shell-design.md) contracts own each state.
 

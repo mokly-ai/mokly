@@ -128,7 +128,8 @@ for (const scheme of ["light", "dark"] as const) {
       const heights: number[] = [];
       for (const [screen, identity] of identities) {
         await page.goto(
-          pathToFileURL(screenFile("account/" + screen, "mobile", scheme)).href,
+          pathToFileURL(screenFile("app/account/" + screen, "mobile", scheme))
+            .href,
         );
         const header = page.locator(".fo-account-header");
         const panel = page.locator(".fo-account-panel");

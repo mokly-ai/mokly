@@ -48,7 +48,7 @@ const people = membership.active.map((person) => person.email);
  */
 const waits = [
   {
-    wait: "settings/workspace/loading",
+    wait: "app/settings/workspace/loading",
     heard: ["Loading projects…", "screen-reader-only"],
     headings: ["Projects"],
     rows: 1,
@@ -58,7 +58,7 @@ const waits = [
     hidden: workspace.projects.map((project) => project.repository),
   },
   {
-    wait: "settings/github/loading",
+    wait: "app/settings/github/loading",
     heard: ["Loading GitHub accounts…", "screen-reader-only"],
     headings: [""],
     rows: 1,
@@ -72,7 +72,7 @@ const waits = [
     ],
   },
   {
-    wait: "settings/members/loading",
+    wait: "app/settings/members/loading",
     heard: ["Loading members…", "screen-reader-only"],
     headings: ["People"],
     rows: 1,
@@ -84,7 +84,7 @@ const waits = [
     hidden: [...people, membership.invited.email, "Invited", "You"],
   },
   {
-    wait: "settings/billing/loading",
+    wait: "app/settings/billing/loading",
     heard: ["Loading billing…", "visible"],
     headings: ["Agents"],
     rows: 0,
@@ -100,7 +100,7 @@ const waits = [
     ],
   },
   {
-    wait: "settings/billing/confirming",
+    wait: "app/settings/billing/confirming",
     heard: ["Confirming your subscription…", "visible"],
     headings: ["Agents"],
     rows: 0,
@@ -116,7 +116,7 @@ const waits = [
     ],
   },
   {
-    wait: "settings/project-keys/loading",
+    wait: "app/settings/project-keys/loading",
     heard: ["Loading project API keys…", "screen-reader-only"],
     headings: [""],
     rows: 1,
@@ -127,7 +127,7 @@ const waits = [
     hidden: [projectKeys[0].name, projectKeys[0].prefix, "Create key"],
   },
   {
-    wait: "settings/personal-keys/loading",
+    wait: "app/settings/personal-keys/loading",
     heard: ["Loading personal API keys…", "screen-reader-only"],
     headings: [""],
     rows: 1,
@@ -137,7 +137,7 @@ const waits = [
     hidden: [personalKeys[0].name, personalKeys[0].prefix, "Create key"],
   },
   {
-    wait: "settings/signed-in-apps/loading",
+    wait: "app/settings/signed-in-apps/loading",
     heard: ["Loading signed-in apps…", "screen-reader-only"],
     headings: [],
     rows: 1,
@@ -147,7 +147,7 @@ const waits = [
     hidden: [logins[0].client, logins[0].device, logins[0].used],
   },
   {
-    wait: "settings/access/loading",
+    wait: "app/settings/access/loading",
     heard: ["Loading project access…", "screen-reader-only"],
     headings: ["From Mokly", "Project grants"],
     rows: 2,
@@ -192,7 +192,7 @@ test("a settings pane's read draws the pane's own layout and names it once", () 
 });
 
 test("billing names its read in the plan's place and keeps every fact's label", () => {
-  const loaded = facts(drawnPage("settings/billing")).map(([term]) => term);
+  const loaded = facts(drawnPage("app/settings/billing")).map(([term]) => term);
   assert.deepEqual(loaded, [
     "Plan",
     "Editors",
@@ -206,8 +206,8 @@ test("billing names its read in the plan's place and keeps every fact's label", 
   ]);
   for (const viewport of viewports)
     for (const [id, name] of [
-      ["settings/billing/loading", "Loading billing…"],
-      ["settings/billing/confirming", "Confirming your subscription…"],
+      ["app/settings/billing/loading", "Loading billing…"],
+      ["app/settings/billing/confirming", "Confirming your subscription…"],
     ] as const)
       assert.deepEqual(
         facts(drawnPage(id, viewport)),
@@ -218,8 +218,8 @@ test("billing names its read in the plan's place and keeps every fact's label", 
 
 test("the Workspace pane keeps what it knows while its lists load", () => {
   for (const viewport of viewports) {
-    const where = "settings/workspace/loading " + viewport;
-    const page = drawnPage("settings/workspace/loading", viewport);
+    const where = "app/settings/workspace/loading " + viewport;
+    const page = drawnPage("app/settings/workspace/loading", viewport);
     const held = waitRegion(page, where);
     // Only the projects list waits for the projects read, under its heading.
     assert.deepEqual(
@@ -247,7 +247,7 @@ test("the Workspace pane keeps what it knows while its lists load", () => {
     );
     assert.deepEqual(
       links(page, "Create project").map(destination),
-      ["account/choose-repository"],
+      ["app/account/choose-repository"],
       where,
     );
     assert.deepEqual(actions(page).slice(-3), [

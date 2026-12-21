@@ -1,7 +1,7 @@
 import type { ProductSituation } from "../product-situation";
 
 /** The repository step, which the CLI form is a situation of. */
-export const repositoryStep = "account/choose-repository";
+export const repositoryStep = "app/account/choose-repository";
 
 /**
  * The private choice of one setup form, declared once for both forms:
@@ -78,22 +78,22 @@ export function privateChoice<const Form extends string>(form: Form) {
  */
 export const privateChoiceBeside = [
   {
-    path: "account/choose-repository/private/opens-soon",
+    path: "app/account/choose-repository/private/opens-soon",
     family: "account",
     screen: "choose-repository",
     name: "opens-soon",
-    parent: "account/choose-repository/private",
+    parent: "app/account/choose-repository/private",
     sibling: true,
     states: ["default"],
     gated: "Create project",
     unavailable: "Upgrade",
   },
   {
-    path: "account/choose-repository/private/desktop",
+    path: "app/account/choose-repository/private/desktop",
     family: "account",
     screen: "choose-repository",
     name: "desktop",
-    parent: "account/choose-repository/private",
+    parent: "app/account/choose-repository/private",
     sibling: true,
     states: ["default"],
     gated: "Create project",
@@ -101,11 +101,11 @@ export const privateChoiceBeside = [
   // The window after it read the plan again on focus: Team, with Private
   // still chosen and Create project enabled.
   {
-    path: "account/choose-repository/private/desktop/team",
+    path: "app/account/choose-repository/private/desktop/team",
     family: "account",
     screen: "choose-repository",
     name: "team",
-    parent: "account/choose-repository/private/desktop",
+    parent: "app/account/choose-repository/private/desktop",
     states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

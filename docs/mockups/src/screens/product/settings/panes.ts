@@ -121,5 +121,5 @@ export type SurfaceId = PaneId | "sections";
 export const sections = ["You", "Workspace", "Project"] as const;
 
 export function paneScreenPath(id: SurfaceId) {
-  return "settings/" + id;
+  return "app/settings/" + id;
 }

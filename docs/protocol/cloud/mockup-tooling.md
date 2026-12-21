@@ -37,9 +37,9 @@ The configuration names no output directory, rebuild recipe or shared-impact
 list, because Mokly has none of these fields.
 
 Stylesheet rules match the entry route `<path>/index.html`, not the generated
-view route. Use `site/**/index.html`, then
+view route. Use `marketing-site/**/index.html`, then
 `email/**/index.html`, then
-`product/{account,recovery,settings,viewer}/**/index.html`, then `**/*.html`.
+`app/{account,not-found,settings,viewer}/**/index.html`, then `**/*.html`.
 The site rule links only the Geist and Instrument Serif font sheets; each site
 screen imports its other sheets per
 [Imported site styles](#imported-site-styles).
@@ -53,10 +53,10 @@ its base folder, `docs/mockups`. The rules apply only to the entries of the
 cloud part.
 
 The design part has its own root, renderer, and stylesheet rules, and its rules
-apply only to its own entries. Its root takes the path prefix `viewer-design`, so its
-entries sit in the Viewer design folder, with paths such as
-`viewer-design/canvas/overview`. That folder holds only the designs of the
-local `@mokly/viewer`; every other folder holds the cloud views.
+apply only to its own entries. Its `specs/canvas` root takes the path prefix
+`app/viewer`, and its `specs/library` root takes `app/viewer/library`. So its
+shell designs sit in the App › Viewer folder beside the cloud's viewer
+screens, with paths such as `app/viewer/overview`.
 
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
@@ -176,27 +176,27 @@ boundary.
 ## Variant Slugs
 
 A variant declares an explicit slug beneath its file-derived parent path.
-`settings/workspace/slug-recovery/error` uses slug `error` beneath
-`settings/workspace/slug-recovery`. Case and authored order are
+`app/settings/workspace/slug-recovery/error` uses slug `error` beneath
+`app/settings/workspace/slug-recovery`. Case and authored order are
 preserved. These variants use the following authored slugs. Titles and
 filename suffixes do not determine them.
 
 | Parent path                          | Slug             |
 | ------------------------------------ | ---------------- |
-| `account/callback/email-invalid`     | `expired`        |
-| `account/callback/email-invalid`     | `used`           |
-| `account/callback/email-invalid`     | `failure`        |
-| `settings/project/visibility`        | `plan`           |
-| `settings/project/visibility`        | `plan-admin`     |
-| `settings/project-keys/create`       | `reveal`         |
-| `settings/project-keys/create`       | `copy`           |
-| `settings/project-keys/revoke`       | `menu`           |
-| `viewer/standalone/build/failed`     | `timed-out`      |
-| `viewer/standalone/build/failed`     | `infrastructure` |
-| `viewer/standalone/build/failed`     | `plan`           |
-| `viewer/standalone/build/failed`     | `version`        |
-| `viewer/standalone/build/superseded` | `cancelled`      |
-| `viewer/standalone/publish`          | `publishing`     |
+| `app/account/callback/email-invalid` | `expired`        |
+| `app/account/callback/email-invalid` | `used`           |
+| `app/account/callback/email-invalid` | `failure`        |
+| `app/settings/project/visibility`    | `plan`           |
+| `app/settings/project/visibility`    | `plan-admin`     |
+| `app/settings/project-keys/create`   | `reveal`         |
+| `app/settings/project-keys/create`   | `copy`           |
+| `app/settings/project-keys/revoke`   | `menu`           |
+| `app/viewer/branch/build/failed`     | `timed-out`      |
+| `app/viewer/branch/build/failed`     | `infrastructure` |
+| `app/viewer/branch/build/failed`     | `plan`           |
+| `app/viewer/branch/build/failed`     | `version`        |
+| `app/viewer/branch/build/superseded` | `cancelled`      |
+| `app/viewer/branch/publish`          | `publishing`     |
 
 Component saved variants use the same parent-path and slug rule. Policy tests
 check each variant's parent, kind and complete path.

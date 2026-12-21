@@ -79,12 +79,12 @@ built catalogue holds the inventory. Its cases live in
 allows, and its checks in `stage-problems.ts`. The closed pull request card
 maps a closed and a merged pull request to their own drawings, and the fork
 card has its own, and a plan-refused pull request's Team card maps to
-`viewer/pull-request/plan` and its `reader` variant. Its maps are typed
+`app/viewer/pull-request/plan` and its `reader` variant. Its maps are typed
 by `UnpublishedStage`, `BuildAction`, `BuildLine` and `RequestControl`, so a
 new card, action or request control fails to compile until it names a
 drawing. Every reachable body has a drawing, with no exception list. A
 reviewer's queued and running builds, which offer no Cancel, map to the
-`queued` and `running` variants of `viewer/standalone/build/reader`,
+`queued` and `running` variants of `app/viewer/branch/build/reader`,
 and the plan refusal's wait for the workspace read maps to its `plan-loading`
 variant. The inventory's modules type their
 definitions with `@mokly/mokly`, so `tsconfig.json` maps that package's type

@@ -27,7 +27,7 @@ export function settingsDocumentViolations(): string[] {
   for (const popover of popovers)
     if (popover.hasAttribute("aria-modal"))
       problems.push("row menu popover must stay non-modal");
-  const surface = document.querySelector("[data-mkc-screen^='settings/']");
+  const surface = document.querySelector("[data-mkc-screen^='app/settings/']");
   if (!surface) return problems;
   if (!surface.querySelector(".fo-dialog, .fo-layer"))
     problems.push("settings frame required");

@@ -1,4 +1,4 @@
-import { WriteFailure } from "../../entries/write-failure.mockup";
+import { WriteFailure } from "../../entries/app/write-failure.mockup";
 import {
   billing,
   causes,

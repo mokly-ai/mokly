@@ -38,7 +38,7 @@ import {
   waitRegion,
 } from "./drawn-page";
 
-const page = "account/oauth-authorize";
+const page = "app/account/oauth-authorize";
 
 test("the approval page names the account and the request, and offers Allow only where its state allows", () => {
   const confirmation = "Signed in as " + onboarding.email;
@@ -119,7 +119,7 @@ test("the CLI's answers go to its own listener, and the code page is one catalog
       where,
     );
     assert.ok(
-      drawing.html.includes('data-mokly-link="account/oauth-code"'),
+      drawing.html.includes('data-mokly-link="app/account/oauth-code"'),
       where,
     );
   }
@@ -213,7 +213,7 @@ test("the code page shows the code where it holds one, with one way to copy it",
     ["/empty", ["This link isn’t valid", undefined], false],
     ["/error", [title, line], true],
   ] as const)
-    for (const [where, drawing] of drawings("account/oauth-code" + state)) {
+    for (const [where, drawing] of drawings("app/account/oauth-code" + state)) {
       assert.deepEqual(heading(drawing), heads, where);
       assert.equal(drawing.html.includes(exampleCode), holds, where);
       assert.deepEqual(

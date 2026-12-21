@@ -3,39 +3,39 @@ import type { DocumentPalette } from "@mokly-cloud/tokens/palettes";
 import { variantParent } from "./catalogue-variants";
 import type { InventoryRecord } from "./catalogue-variants";
 
-/** The account and settings screens with permanent paths and family folders. */
+/** The account and settings screens with permanent paths and App folders. */
 const accountScreens = [
   {
-    path: "account/sign-up",
-    folder: ["Account", "Sign up"],
+    path: "app/account/sign-up",
+    folder: ["App", "Account", "Sign up"],
   },
   {
-    path: "account/project-created",
-    folder: ["Account", "Project created"],
+    path: "app/account/project-created",
+    folder: ["App", "Account", "Project created"],
   },
-  { path: "settings/sections", folder: ["Settings"] },
+  { path: "app/settings/sections", folder: ["App", "Settings"] },
   {
-    path: "settings/project",
-    folder: ["Settings", "Project"],
+    path: "app/settings/project",
+    folder: ["App", "Settings", "Project"],
   },
   {
-    path: "settings/workspace",
-    folder: ["Settings", "Workspace"],
+    path: "app/settings/workspace",
+    folder: ["App", "Settings", "Workspace"],
   },
 ] as const;
 
 /**
- * The viewer's permanent screens, which keep their paths and family folders
+ * The viewer's permanent screens, which keep their paths and App folders
  * and render in the Canvas palette.
  */
 const viewerScreens = [
   {
-    path: "viewer/standalone",
-    folder: ["Viewer", "Standalone"],
+    path: "app/viewer/branch",
+    folder: ["App", "Viewer", "Branch"],
   },
-  { path: "viewer/pull-request", folder: ["Viewer"] },
-  { path: "viewer/switcher", folder: ["Viewer"] },
-  { path: "viewer/share", folder: ["Viewer"] },
+  { path: "app/viewer/pull-request", folder: ["App", "Viewer"] },
+  { path: "app/viewer/menus/switcher", folder: ["App", "Viewer"] },
+  { path: "app/viewer/menus/share", folder: ["App", "Viewer"] },
 ] as const;
 
 /** Every permanent screen, with the palette its rendered documents carry. */
@@ -72,9 +72,9 @@ export function folioInventoryViolations(
     else if (palette(path) !== required)
       problems.push(required + " palette required: " + path);
     else if (
-      entry.path.split("/").slice(0, 1).join("/") !==
+      entry.path.split("/").slice(0, 2).join("/") !==
       folder
-        .slice(0, 1)
+        .slice(0, 2)
         .map((part) => part.toLowerCase())
         .join("/")
     )
@@ -83,13 +83,13 @@ export function folioInventoryViolations(
   for (const entry of entries)
     for (const family of retired)
       if (
-        entry.kind !== "component" &&
-        (entry.path.startsWith(family + "-") ||
-          entry.path === family ||
-          entry.path === "product-" + family ||
-          entry.path.startsWith("flow-" + family + "-") ||
-          entry.path.startsWith(family + "/") ||
-          entry.path.startsWith("product/" + family + "/"))
+        (entry.path.startsWith(family + "-") &&
+          !entry.path.startsWith("marketing-site/")) ||
+        entry.path === family ||
+        entry.path === "product-" + family ||
+        entry.path.startsWith("flow-" + family + "-") ||
+        entry.path.startsWith(family + "/") ||
+        entry.path.startsWith("product/" + family + "/")
       )
         problems.push("retired family entry: " + entry.path);
   return problems;

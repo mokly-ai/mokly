@@ -54,8 +54,8 @@ test("the parity owner table is still true of the application", () => {
 test("pending labels belong to their real owning sources", () => {
   const label = "Finding an available address";
   for (const screen of [
-    "account/create-workspace/suggestion-loading",
-    "account/choose-repository/suggestion-loading",
+    "app/account/create-workspace/suggestion-loading",
+    "app/account/choose-repository/suggestion-loading",
   ] as const)
     assert.ok(
       drawnLabels(screenView(screen, "desktop"), screen).includes(label),

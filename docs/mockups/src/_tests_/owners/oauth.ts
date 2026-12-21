@@ -7,26 +7,26 @@ import type { Owner } from "../app-regions";
  * known clients, so the drawing of Allow at work answers to that list too.
  */
 export const oauthOwners = {
-  "account/oauth-authorize": {
+  "app/account/oauth-authorize": {
     region: "panelled",
     files: [
       "screens/account/oauth-authorize-screen.tsx",
       "api/oauth_clients.ts",
     ],
   },
-  "account/oauth-authorize/session-loading": {
+  "app/account/oauth-authorize/session-loading": {
     region: "panelled",
     files: ["screens/account/oauth-authorize-screen.tsx"],
   },
-  "account/oauth-authorize/desktop": {
+  "app/account/oauth-authorize/desktop": {
     region: "panelled",
     files: ["screens/account/oauth-authorize-screen.tsx"],
   },
-  "account/oauth-authorize/desktop/done": {
+  "app/account/oauth-authorize/desktop/done": {
     region: "panelled",
     files: ["screens/account/oauth-authorize-screen.tsx"],
   },
-  "account/oauth-code": {
+  "app/account/oauth-code": {
     region: "panelled",
     files: ["screens/account/oauth-code-screen.tsx"],
   },

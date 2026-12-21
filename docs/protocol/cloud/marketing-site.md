@@ -93,7 +93,7 @@ page leads with Open project whether or not the project's default branch is
 publishing, as
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding)
 defines. No other account screen or state adds a contextual site link. Its
-catalogue path is `account/project-created`.
+catalogue path is `app/account/project-created`.
 
 The signed-in account menu, and **More** on compact widths, link **Docs** at
 `/docs/` and **Changelog** at `/changelog/`, as
@@ -146,7 +146,7 @@ the site.
 
 The home, docs, changelog, pricing, Terms, Privacy, Complaints and Security
 screens live in the dogfood catalogue's `Design › Site` folder with stable
-`site/*` paths. An eight-step site tour reuses those owning screen
+`marketing-site/*` paths. An eight-step site tour reuses those owning screen
 components. Each screen renders mobile/desktop and light/dark, and the site
 and the mockups share selectors as [Site mockups](./site-mockups.md#mockups)
 requires. Sign-in and sign-up remain product screens under the

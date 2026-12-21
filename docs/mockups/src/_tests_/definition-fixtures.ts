@@ -33,14 +33,14 @@ export function fixtureState(slug: string): CatalogueDefinition {
     title: "Fixture state",
     description: "Policy fixture state",
     props: { state: slug },
-    path: "viewer/screen/" + slug,
-    variantOf: "viewer/screen",
+    path: "app/screen/" + slug,
+    variantOf: "app/screen",
   };
 }
 
 /**
- * `viewer/screen`, which draws `FixtureScreen` and its `empty` state
- * `FixtureState`, and `flows/journey`, which steps through it twice.
+ * `app/screen`, which draws `FixtureScreen` and its `empty` state
+ * `FixtureState`, and `app/flows/journey`, which steps through it twice.
  */
 export function fixtureCatalogue(): CatalogueDefinition[] {
   const screen = defineScreen({
@@ -48,7 +48,7 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
     props: { state: "default" },
     render: ({ state }) =>
       createElement(state === "empty" ? FixtureState : FixtureScreen),
-    useCasePaths: ["flows/journey"],
+    useCasePaths: ["app/flows/journey"],
     variants: [
       {
         slug: "empty",
@@ -59,22 +59,19 @@ export function fixtureCatalogue(): CatalogueDefinition[] {
     ],
   });
   return [
-    { ...screen, path: "viewer/screen" },
+    { ...screen, path: "app/screen" },
     fixtureState("empty"),
     {
       ...defineUseCase({
         ...fixtureMetadata,
-        steps: [
-          { screenPath: "viewer/screen" },
-          { screenPath: "viewer/screen" },
-        ],
+        steps: [{ screenPath: "app/screen" }, { screenPath: "app/screen" }],
       }),
-      path: "flows/journey",
+      path: "app/flows/journey",
     },
   ];
 }
 
-/** `fixture`, with a `children` slot, and its saved variant `filled`. */
+/** `app/fixture`, with a `children` slot, and its saved variant `filled`. */
 export function fixtureComponent(): CatalogueDefinition[] {
   const registration = defineComponent({
     ...fixtureMetadata,
@@ -90,15 +87,15 @@ export function fixtureComponent(): CatalogueDefinition[] {
       createElement("div", null, label, children),
   });
   return [
-    { ...registration, path: "fixture" },
+    { ...registration, path: "app/fixture" },
     {
       kind: "component",
       slug: "filled",
       title: "Filled",
       props: { label: "Filled" },
       slots: { children: "Child" },
-      path: "fixture/filled",
-      variantOf: "fixture",
+      path: "app/fixture/filled",
+      variantOf: "app/fixture",
     },
   ];
 }

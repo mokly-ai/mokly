@@ -11,24 +11,24 @@ each catalogue row, are in the
 
 ## Presence
 
-| Path                                      | State                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| `viewer/standalone/presence`              | Two people: Maya Chen has the same screen open                     |
-| `viewer/standalone/presence/many`         | Seven others: more people than the full bar's stack draws          |
-| `viewer/standalone/presence/following`    | The reader follows Alex onto pull request #1                       |
-| `viewer/standalone/presence/reconnecting` | The live channel reconnects                                        |
-| `viewer/standalone/person-menu`           | Alex's menu with Go to and Follow, open under Alex's avatar        |
-| `viewer/standalone/person-menu/people`    | The list of people, open under the overflow or the compact control |
-| `viewer/standalone/person-menu/from-list` | Jordan Lee's menu, which their row opens in the list's place       |
+| Path                                       | State                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| `app/viewer/presence/readers`              | Two people: Maya Chen has the same screen open                     |
+| `app/viewer/presence/readers/many`         | Seven others: more people than the full bar's stack draws          |
+| `app/viewer/presence/readers/following`    | The reader follows Alex onto pull request #1                       |
+| `app/viewer/presence/readers/reconnecting` | The live channel reconnects                                        |
+| `app/viewer/menus/person-menu`             | Alex's menu with Go to and Follow, open under Alex's avatar        |
+| `app/viewer/menus/person-menu/people`      | The list of people, open under the overflow or the compact control |
+| `app/viewer/menus/person-menu/from-list`   | Jordan Lee's menu, which their row opens in the list's place       |
 
 The modules of these screens live under `src/screens/product/viewer/`, and
-their entries are `src/entries/viewer/standalone/presence.mockup.tsx`
+their entries are `src/entries/app/viewer/presence/readers.mockup.tsx`
 and `person-menu.mockup.tsx`. Each draws the ready viewer, and each is a
-screen beside `viewer/standalone` with its states as its variants.
+screen beside `app/viewer/branch` with its states as its variants.
 
 The bar shows the other signed-in members who have the project open. A reader
 alone, and a reader who is not signed in, sees no people, as
-`viewer/standalone` draws its bar. A person with many tabs is one
+`app/viewer/branch` draws its bar. A person with many tabs is one
 avatar. A person's colour is one of the eight people colours of the Canvas
 palette, from their user ID, so two people can share a colour. The drawing of
 many people gives its seven others the seven colours that the reader's own

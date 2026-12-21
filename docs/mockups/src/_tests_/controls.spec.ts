@@ -18,7 +18,7 @@ function variantUrl(
   scheme: "light" | "dark" = "light",
 ): string {
   return pathToFileURL(
-    componentFile(component + "/" + variant, viewport, scheme),
+    componentFile("app/" + component + "/" + variant, viewport, scheme),
   ).href;
 }
 
@@ -247,7 +247,7 @@ test("adapted Firna calls to action support keyboard navigation from disk", asyn
   page,
 }) => {
   await page.goto(
-    pathToFileURL(screenFile("settings/sections/empty", "desktop")).href,
+    pathToFileURL(screenFile("app/settings/sections/empty", "desktop")).href,
   );
   const action = page
     .locator("main")
@@ -257,7 +257,7 @@ test("adapted Firna calls to action support keyboard navigation from disk", asyn
   await expect(action).not.toHaveCSS("outline-style", "none");
   await action.press("Enter");
   await expect(page).toHaveURL(
-    pathToFileURL(screenFile("account/create-workspace", "desktop")).href,
+    pathToFileURL(screenFile("app/account/create-workspace", "desktop")).href,
   );
 });
 

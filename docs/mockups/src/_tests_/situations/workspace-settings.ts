@@ -7,7 +7,7 @@ export const workspaceSettingsSituations = [
   // The pane's three states leave room for one more drawing only, so each is
   // a screen beside it.
   {
-    path: "settings/account/scope-loading",
+    path: "app/settings/account/scope-loading",
     family: "settings",
     screen: "account",
     name: "scope-loading",
@@ -16,7 +16,7 @@ export const workspaceSettingsSituations = [
     pending: true,
   },
   {
-    path: "settings/account/session-loading",
+    path: "app/settings/account/session-loading",
     family: "settings",
     screen: "account",
     name: "session-loading",
@@ -25,7 +25,7 @@ export const workspaceSettingsSituations = [
     pending: true,
   },
   {
-    path: "settings/account/github-connecting",
+    path: "app/settings/account/github-connecting",
     family: "settings",
     screen: "account",
     name: "github-connecting",
@@ -37,7 +37,7 @@ export const workspaceSettingsSituations = [
   // the web: the one more drawing the pane's states leave room for, so it is
   // the pane's fourth variant.
   {
-    path: "settings/account/desktop",
+    path: "app/settings/account/desktop",
     family: "settings",
     screen: "account",
     name: "desktop",
@@ -47,56 +47,56 @@ export const workspaceSettingsSituations = [
   // the top bar. One drawing for each composition of a top bar shows the space
   // they take: the account header, the viewer bar and the settings frames.
   {
-    path: "account/sign-in/mac-app",
+    path: "app/account/sign-in/mac-app",
     family: "account",
     screen: "sign-in",
     name: "mac-app",
     states: ["default"],
   },
   {
-    path: "settings/sections/mac-app",
+    path: "app/settings/sections/mac-app",
     family: "settings",
     screen: "sections",
     name: "mac-app",
     states: ["default"],
   },
   {
-    path: "settings/workspace/suspended",
+    path: "app/settings/workspace/suspended",
     family: "settings",
     screen: "workspace",
     name: "suspended",
     states: ["default"],
   },
   {
-    path: "settings/workspace/absent",
+    path: "app/settings/workspace/absent",
     family: "settings",
     screen: "workspace",
     name: "absent",
     states: ["default"],
   },
   {
-    path: "settings/workspace/accounts-loading",
+    path: "app/settings/workspace/accounts-loading",
     family: "settings",
     screen: "workspace",
     name: "accounts-loading",
     states: ["default"],
   },
   {
-    path: "settings/workspace/accounts-unreadable",
+    path: "app/settings/workspace/accounts-unreadable",
     family: "settings",
     screen: "workspace",
     name: "accounts-unreadable",
     states: ["default"],
   },
   {
-    path: "settings/workspace/plan",
+    path: "app/settings/workspace/plan",
     family: "settings",
     screen: "workspace",
     name: "plan",
     states: ["default"],
   },
   {
-    path: "settings/workspace/plan-member",
+    path: "app/settings/workspace/plan-member",
     family: "settings",
     screen: "workspace",
     name: "plan-member",
@@ -105,7 +105,7 @@ export const workspaceSettingsSituations = [
   // The Workspace pane asked for by its address while the settings scope
   // loads, and Save's write.
   {
-    path: "settings/workspace/scope-loading",
+    path: "app/settings/workspace/scope-loading",
     family: "settings",
     screen: "workspace",
     name: "scope-loading",
@@ -113,7 +113,7 @@ export const workspaceSettingsSituations = [
     pending: true,
   },
   {
-    path: "settings/workspace/saving",
+    path: "app/settings/workspace/saving",
     family: "settings",
     screen: "workspace",
     name: "saving",
@@ -121,14 +121,14 @@ export const workspaceSettingsSituations = [
     pending: true,
   },
   {
-    path: "settings/workspace/slug",
+    path: "app/settings/workspace/slug",
     family: "settings",
     screen: "workspace",
     name: "slug",
     states: productStates,
   },
   {
-    path: "settings/github/suspended",
+    path: "app/settings/github/suspended",
     family: "settings",
     screen: "github",
     name: "suspended",
@@ -136,7 +136,7 @@ export const workspaceSettingsSituations = [
     states: ["default"],
   },
   {
-    path: "settings/github/member",
+    path: "app/settings/github/member",
     family: "settings",
     screen: "github",
     name: "member",
@@ -144,7 +144,7 @@ export const workspaceSettingsSituations = [
     states: ["default"],
   },
   {
-    path: "settings/github/menu",
+    path: "app/settings/github/menu",
     family: "settings",
     screen: "github",
     name: "menu",
@@ -156,14 +156,14 @@ export const workspaceSettingsSituations = [
   // account opens the web. The pane's other single drawings are declared
   // siblings, so this one is its fourth variant.
   {
-    path: "settings/github/desktop",
+    path: "app/settings/github/desktop",
     family: "settings",
     screen: "github",
     name: "desktop",
     states: ["default"],
   },
   {
-    path: "settings/github/remove",
+    path: "app/settings/github/remove",
     family: "settings",
     screen: "github",
     name: "remove",
@@ -173,7 +173,7 @@ export const workspaceSettingsSituations = [
   // Add GitHub account's write, which leaves for GitHub, a screen beside the
   // pane like its other single drawings.
   {
-    path: "settings/github/adding",
+    path: "app/settings/github/adding",
     family: "settings",
     screen: "github",
     name: "adding",
@@ -182,11 +182,11 @@ export const workspaceSettingsSituations = [
     pending: true,
   },
   {
-    path: "settings/workspace/slug-recovery",
+    path: "app/settings/workspace/slug-recovery",
     family: "settings",
     screen: "workspace",
     name: "recovery",
-    parent: "settings/workspace/slug",
+    parent: "app/settings/workspace/slug",
     states: ["default", "error"],
   },
 ] as const satisfies readonly ProductSituation[];

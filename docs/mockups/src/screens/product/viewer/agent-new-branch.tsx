@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { Panel } from "../../../entries/panel.mockup";
+import { Panel } from "../../../entries/app/panel.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
 import { Action } from "../page-parts";
 
@@ -138,7 +138,7 @@ export function NewBranchDialog({
                     label={newBranchCopy.close}
                     tone="quiet"
                     size="sm"
-                    to="viewer/standalone"
+                    to="app/viewer/branch"
                   />
                 ),
               }

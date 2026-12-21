@@ -12,7 +12,7 @@ import { ControlPlaceholder } from "../placeholders";
 import type { SlotBar } from "./published-bar";
 
 /** The drawing of the New branch dialog, which the cloud's own bar opens. */
-export const newBranchPath = "viewer/standalone/agent/new-branch";
+export const newBranchPath = "app/viewer/branch/agent/new-branch";
 
 /**
  * New branch: the + joined to the right of the branch selector, which opens

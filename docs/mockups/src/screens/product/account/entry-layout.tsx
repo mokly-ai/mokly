@@ -30,14 +30,14 @@ export const entryCopy = {
     title: "Sign in to Mokly",
     switchCopy: "New to Mokly? ",
     switchLabel: "Create an account",
-    switchTo: "account/sign-up",
+    switchTo: "app/account/sign-up",
     identity: { kind: "none" } satisfies AccountIdentity,
   },
   "sign-up": {
     title: "Create your account",
     switchCopy: "Already have an account? ",
     switchLabel: "Sign in",
-    switchTo: "account/sign-in",
+    switchTo: "app/account/sign-in",
     identity: { kind: "none" } satisfies AccountIdentity,
   },
 } as const satisfies Record<EntryMode, unknown>;

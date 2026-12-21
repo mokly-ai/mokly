@@ -20,7 +20,7 @@ function NotFoundPage({ screen }: { screen: string }) {
             action={
               <Action
                 label="Open dashboard"
-                to="viewer/standalone"
+                to="app/viewer/branch"
                 tone="primary"
               />
             }
@@ -32,17 +32,17 @@ function NotFoundPage({ screen }: { screen: string }) {
 }
 
 export function NotFoundScreen(_props: { viewport: Viewport }) {
-  return <NotFoundPage screen="recovery/not-found" />;
+  return <NotFoundPage screen="app/not-found" />;
 }
 
 export function NotFoundEmptyScreen(_props: { viewport: Viewport }) {
-  return <NotFoundPage screen="recovery/not-found/empty" />;
+  return <NotFoundPage screen="app/not-found/empty" />;
 }
 
 export function NotFoundLoadingScreen(_props: { viewport: Viewport }) {
-  return <NotFoundPage screen="recovery/not-found/loading" />;
+  return <NotFoundPage screen="app/not-found/loading" />;
 }
 
 export function NotFoundErrorScreen(_props: { viewport: Viewport }) {
-  return <NotFoundPage screen="recovery/not-found/error" />;
+  return <NotFoundPage screen="app/not-found/error" />;
 }
