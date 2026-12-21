@@ -12,6 +12,16 @@ import type { CatalogueDefinition, LoadedDefinition } from "./load-catalogue";
 /** The folders and screens at the top of the Pages section. */
 export const pageRoots = ["app", "email", "marketing-site", "tokens"] as const;
 
+/** The groups at the top of the Components section. */
+export const componentGroups = [
+  "content",
+  "forms",
+  "illustrations",
+  "layout",
+  "settings",
+  "status",
+] as const;
+
 /** Consumer constraints beyond the package's own schema and byte-drift checks. */
 export function catalogueViolations(
   entries: readonly CatalogueDefinition[],
@@ -38,10 +48,11 @@ export function catalogueViolations(
   }
   for (const entry of entries) {
     const roots: readonly string[] = pageRoots;
+    const groups: readonly string[] = componentGroups;
     const component = (variantParent(entry) ?? entry.path).split("/");
     if (
       entry.kind === "component"
-        ? component.length !== 2 || component[0] !== "app"
+        ? component.length !== 2 || !groups.includes(component[0] ?? "")
         : !roots.includes(entry.path.split("/")[0] ?? "")
     )
       problems.push("folder outside the catalogue roots: " + entry.path);

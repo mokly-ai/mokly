@@ -13,16 +13,16 @@ mockups import no AGPL path, such as `docs/mockups` or `packages/app`.
 
 ## What the folder holds
 
-| Path                                   | Holds                                          | Catalogue paths         |
-| -------------------------------------- | ---------------------------------------------- | ----------------------- |
-| `specs/canvas/`                        | The Canvas viewer family                       | `app/viewer/**`         |
-| `specs/library/`                       | The viewer components                          | `app/viewer/{group}/**` |
-| `specs/parts/` and `specs/components/` | The parts that the designs share               | None                    |
-| `renderer.tsx`                         | The renderer of the design part                | None                    |
-| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                    |
-| `design*.css`                          | The shared, layout, and global design styles   | None                    |
-| `design-library/`                      | The own styles of each shared design component | None                    |
-| `design-fonts/`                        | The self-hosted Geist faces                    | None                    |
+| Path                                   | Holds                                          | Catalogue paths |
+| -------------------------------------- | ---------------------------------------------- | --------------- |
+| `specs/canvas/`                        | The Canvas viewer family                       | `app/viewer/**` |
+| `specs/library/`                       | The viewer components                          | `viewer/**`     |
+| `specs/parts/` and `specs/components/` | The parts that the designs share               | None            |
+| `renderer.tsx`                         | The renderer of the design part                | None            |
+| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None            |
+| `design*.css`                          | The shared, layout, and global design styles   | None            |
+| `design-library/`                      | The own styles of each shared design component | None            |
+| `design-fonts/`                        | The self-hosted Geist faces                    | None            |
 
 ## The catalogue
 
@@ -34,12 +34,14 @@ the role of each part, and
 [mockup tooling](../protocol/cloud/mockup-tooling.md) gives the configuration.
 Every path of the design part resolves from this folder. Its root
 `specs/canvas/` takes the path prefix `app/viewer`, and its root
-`specs/library/` takes the same prefix. So the shell designs, such as
+`specs/library/` takes `viewer`. So the shell designs, such as
 `app/viewer/overview`, sit in the catalogue's App › Viewer folder beside the
-cloud's Branch, Pull request and Menus folders. Each component group, such as
-`app/viewer/chrome`, sits directly in that folder, with no folder between Viewer
-and the group, and the library README is the `app/viewer/component-library`
-document. The design part has its own renderer and its own
+cloud's Branch, Pull request and Menus folders. The components sit in the
+Components section's Viewer folder, beside the cloud's component groups, and
+each component group, such as `viewer/chrome`, sits directly in that folder.
+The library README and its Canvas parts page declare the paths
+`app/viewer/component-library` and `app/viewer/canvas-parts`, so they stay
+beside the shell designs. The design part has its own renderer and its own
 stylesheet rules, and its rules apply only to its own entries.
 
 `renderer.tsx` gives each render the scheme that Mokly requested, and

@@ -121,7 +121,9 @@ Tree:
       Common, Library, Design, or Misc.
 - [ ] No folder repeats its section, such as a Components folder in the
       Components section, and no wrapper folder adds nothing to the folder
-      above it.
+      above it. A section whose top holds only one folder fails this check.
+- [ ] No folder holds one subfolder beside many loose entries of the same
+      kind.
 
 States and flows:
 

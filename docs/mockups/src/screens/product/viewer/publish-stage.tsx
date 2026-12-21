@@ -1,4 +1,4 @@
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { requestOperations } from "../../../fixtures/build-copy";
 import { failureReference } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";

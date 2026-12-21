@@ -1,6 +1,6 @@
-import { Input } from "../../../entries/app/input.mockup";
-import { Segmented } from "../../../entries/app/segmented.mockup";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   kindLabels,
   loginCopy,

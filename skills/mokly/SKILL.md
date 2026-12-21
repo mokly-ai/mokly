@@ -92,15 +92,27 @@ reader where the entry is in the product. These rules apply to folders, root
 - Do not repeat the section. The Components section holds only components,
   so a folder named Components or Shared components adds nothing.
 - Do not add a wrapper folder whose name adds nothing to the folder above
-  it. Put its groups directly in that folder.
-- When two roots or parts draw the same product area, give them the same
-  path prefix, so one folder holds both. Do not let a source folder name,
-  such as `library` or `design`, become a catalogue folder.
+  it. Put its groups directly in that folder. A section whose top holds only
+  one folder has such a wrapper, for example Components › App when only the
+  app uses components.
+- Group the entries of a folder in one way. Do not put one subfolder beside
+  many loose entries of the same kind. Either group every entry, or group
+  none.
+- Group components by what they are for, such as Forms, Layout, or Status,
+  not by the product area that uses them. Add a product level, such as App
+  or Site, only when more than one product has its own components.
+- One catalogue tree holds both sections. A folder shows in a section only
+  when it holds an entry of that section's kind. So components and the
+  screens of the same product area can use different top-level folders.
+- Do not let a source folder name, such as `library` or `design`, become a
+  catalogue folder.
 
-After each change to a path, a root, or a folder record, read the folder path
-of each changed entry in each section, for example Components › App › Viewer
-› Chrome › Top bar. Each step must narrow the place in the product. When a
-step repeats another step or names the source, move the entries.
+After each change to a path, a root, or a folder record, build the catalogue
+and read the folder path of each changed entry in each section, for example
+Components › Viewer › Chrome › Top bar. Also read the top two levels of each
+section as a whole. Each step must narrow the place in the product. When a
+step repeats another step, names the source, or sits beside loose entries,
+move the entries.
 
 ## Check the work
 

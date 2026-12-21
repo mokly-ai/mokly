@@ -9,9 +9,9 @@ Status: The Canvas artboards still copy Browse's head, with its waiting and fail
 ## Scope
 
 These twenty-five components render both Mokly's design artboards and the
-independent pages under **Components → App → Viewer**. Each group folder, such
-as Chrome or Panels, sits directly in that Viewer folder. This is the
-consumer's mockup library. The ten outside the Canvas viewer render the
+independent pages under **Components → Viewer**. Each group folder, such as
+Chrome or Panels, sits directly in that Viewer folder. This is the consumer's
+mockup library. The ten outside the Canvas viewer render the
 `@mokly/ui` component that the shipped shell uses: each view imports its
 component, and each component sheet imports the package stylesheets of the
 component and of each package component that it renders, each by its
@@ -171,8 +171,10 @@ without slot content; only its variants and the composing screens fill slots.
 `{slug}.view.tsx` implements its markup, or renders the `@mokly/ui` component
 that provides it. Each `{slug}.mockup.ts` re-exports the
 definition from its group directory, deriving
-`app/viewer/{group}/{slug}`. Variant slugs append one segment. No folder sits
-between Viewer and a group, and folder records title only named groups.
+`viewer/{group}/{slug}`. Variant slugs append one segment. No folder sits
+between Viewer and a group, and folder records title only named groups. This
+README and `canvas-parts.md` declare paths under `app/viewer`, so the Specs
+section lists them beside the shell designs.
 
 Call the definition's `.Component` from screen adapters. Never import a `.view`
 module into a screen or create a second standalone implementation. Leave whole

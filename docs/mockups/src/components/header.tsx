@@ -1,6 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../entries/app/button.mockup";
+import { Button } from "../entries/forms/button.mockup";
 import { site } from "../fixtures/site";
 
 import { componentInput, componentMetadata } from "./metadata";

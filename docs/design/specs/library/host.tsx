@@ -23,8 +23,8 @@ export function LibraryHost({
   input: RenderInput;
   children: ReactNode;
 }) {
-  // Library paths are app/viewer/{group}/{slug}, then a variant's slug.
-  const slug = input.entry.path.split("/")[3] ?? "";
+  // Library paths are viewer/{group}/{slug}, then a variant's slug.
+  const slug = input.entry.path.split("/")[2] ?? "";
   const content =
     slug === "metadata-row" && input.props.presentation === "props" ? (
       <dl className="mbk-props">{children}</dl>

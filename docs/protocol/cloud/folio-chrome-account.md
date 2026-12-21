@@ -71,7 +71,7 @@ it carries only the identity and the two legal links.
   panel. A grey box around a value reads as a disabled input, and a fixed label
   column strands the value mid-panel at this width.
 - **Selection field**. A value the reader chooses from a list is the
-  registered `app/selector`: a labelled field the width of the panel,
+  registered `forms/selector`: a labelled field the width of the panel,
   searchable when it opens, never an options list drawn open inline, so a row
   is chosen by a press and nothing highlights on hover. One 13px muted line
   sits under it when the list may be short of what the reader wants, carrying

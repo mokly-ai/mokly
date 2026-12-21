@@ -1,3 +1,7 @@
+---
+path: "app/viewer/canvas-parts"
+---
+
 # Canvas Viewer Parts
 
 This page continues the [viewer component library](./README.md). It

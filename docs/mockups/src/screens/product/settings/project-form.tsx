@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Input } from "../../../entries/app/input.mockup";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { project, sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
