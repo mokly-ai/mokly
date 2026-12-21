@@ -34,7 +34,6 @@ pub enum BuildTriggerView {
 pub enum BuildFailureView {
     Exit,
     UploadRejected,
-    UnsupportedLockfile,
     UnsupportedMoklyVersion,
     UncommittedChanges,
     OutputLimit,

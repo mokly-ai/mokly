@@ -67,7 +67,7 @@ function linksIn(node: Node): Element[] {
 }
 
 const named = sample.workspace + " / " + sample.project;
-const menuPath = "product/viewer/standalone/account-menu";
+const menuPath = "app/viewer/menus/account-menu";
 
 /** The ready pill's state in its name; the pill shows only its mark. */
 const readyPhrase = "Ready";
@@ -81,7 +81,7 @@ function pillControl(pill: Element, where: string): Element {
 }
 
 test("each composition's pill is one control, named by every word it can show", () => {
-  const drawn = page("product/viewer/standalone");
+  const drawn = page("app/viewer/branch");
   // Both bars draw their pill in the centre slot, and the compact bar leaves
   // its start slot empty, so its pill comes right after the package's mark.
   const compactness = (slot: Element) =>
@@ -131,7 +131,7 @@ test("each composition's pill is one control, named by every word it can show", 
 });
 
 test("a pull request's pill keeps its number in semibold before its title in sans", () => {
-  const drawn = page("product/viewer/pull-request");
+  const drawn = page("app/viewer/pull-request");
   const reference = pullRequest.number + " " + pullRequest.title;
   // A ready pull request's pill shows its author, and its name adds Ready.
   const phrase = "Ready";
@@ -165,8 +165,8 @@ test("a pull request's pill keeps its number in semibold before its title in san
 
 test("the avatar's control keeps the reader's whole name, and its initials stay outside it", () => {
   for (const [id, whole, initials] of [
-    ["product/viewer/standalone", sample.viewer.name, sample.viewer.initials],
-    ["product/viewer/standalone/account", denseViewerChrome.email, undefined],
+    ["app/viewer/branch", sample.viewer.name, sample.viewer.initials],
+    ["app/viewer/branch/account", denseViewerChrome.email, undefined],
   ] as const) {
     const account = one(page(id), "fo-canvas-account");
     const [control, ...more] = buttonsIn(account);
@@ -184,10 +184,7 @@ test("the avatar's control keeps the reader's whole name, and its initials stay 
 
 test("the project switcher is one control that leads with the workspace, and History and More draw their glyphs inside their controls", () => {
   const svg = (node: Element) => node.tagName === "svg";
-  for (const id of [
-    "product/viewer/standalone",
-    "product/viewer/standalone/empty",
-  ]) {
+  for (const id of ["app/viewer/branch", "app/viewer/branch/empty"]) {
     const drawn = page(id);
     // The one control reads as the whole name, is named by it and holds it
     // as its wrapper's tooltip, with the switcher's chevron inside it.
@@ -224,17 +221,15 @@ test("Share is filled only where it is the screen's one primary action", () => {
         label(element) === "Share",
     ).map((element) => attribute(element, "data-testid"));
   // The ready viewer, a panel open over it, and the cloud's own bar.
-  assert.deepEqual(share("product/viewer/standalone"), [
-    "firna-button-primary",
-  ]);
-  assert.deepEqual(share("product/viewer/share"), ["firna-button-secondary"]);
-  assert.deepEqual(share("product/viewer/standalone/empty"), [
+  assert.deepEqual(share("app/viewer/branch"), ["firna-button-primary"]);
+  assert.deepEqual(share("app/viewer/menus/share"), ["firna-button-secondary"]);
+  assert.deepEqual(share("app/viewer/branch/empty"), [
     "firna-button-secondary",
   ]);
 });
 
 test("the cloud's bar leads each control to its screen and draws no Settings", () => {
-  const bar = one(page("product/viewer/standalone/empty"), "fo-top-bar");
+  const bar = one(page("app/viewer/branch/empty"), "fo-top-bar");
   // The project's control is named by the whole name it shows.
   const [project] = linksIn(bar);
   assert.ok(project);
@@ -253,29 +248,26 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
   // reader who can start a branch, New branch's + follows each pill and
   // opens the dialog's drawing, because a start needs no publication.
   const pill = publication.branch + ", Not published";
-  const plus = ["New branch", "product/viewer/standalone/agent/new-branch"];
+  const plus = ["New branch", "app/viewer/branch/agent/new-branch"];
   assert.deepEqual(
     linksIn(bar).map((link) => [
       attribute(link, "aria-label") ?? label(link),
       destination(link),
     ]),
     [
-      [named, "product/viewer/projects"],
-      [pill, "product/viewer/switcher"],
+      [named, "app/viewer/menus/projects"],
+      [pill, "app/viewer/menus/switcher"],
       plus,
-      [pill, "product/viewer/switcher"],
+      [pill, "app/viewer/menus/switcher"],
       plus,
-      ["History", "product/viewer/history"],
-      ["History", "product/viewer/history"],
-      ["Share", "product/viewer/share"],
+      ["History", "app/viewer/menus/history"],
+      ["History", "app/viewer/menus/history"],
+      ["Share", "app/viewer/menus/share"],
       [sample.viewer.name, menuPath],
       ["More", menuPath],
     ],
   );
-  for (const id of [
-    "product/viewer/standalone",
-    "product/viewer/standalone/empty",
-  ])
+  for (const id of ["app/viewer/branch", "app/viewer/branch/empty"])
     for (const viewport of ["desktop", "mobile"] as const)
       assert.equal(
         buttonsIn(page(id, viewport)).some(

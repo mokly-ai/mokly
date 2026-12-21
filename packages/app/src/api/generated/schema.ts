@@ -1160,23 +1160,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suggest a free agent branch name for the reader without reserving it. */
-        get: operations["suggestAgentBranchName"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
         parameters: {
             query?: never;
@@ -1739,14 +1722,6 @@ export interface components {
         AgentBranchCreated: {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
-        };
-        /** @description A free branch name for the reader, which nothing reserves. */
-        AgentBranchNameSuggestion: {
-            /**
-             * @description A name of the form {login}/{city}-{suffix} that no agent branch of the project had
-             *     when the API read it.
-             */
-            name: string;
         };
         /** @description The pull request of an agent branch. */
         AgentBranchPullRequest: {
@@ -2314,7 +2289,7 @@ export interface components {
         BuildFailure: {
             step: components["schemas"]["BuildStep"];
             /** @enum {string} */
-            cause: "exit" | "upload-rejected" | "unsupported-lockfile" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
+            cause: "exit" | "upload-rejected" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
             /** Format: int32 */
             exitCode: number | null;
         };
@@ -2538,14 +2513,6 @@ export interface components {
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
-            /**
-             * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
-             *     it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
-             *     lower case, a city of the API's list and four characters from a to z and 0 to 9, and
-             *     no agent branch of the project has it. Else the start makes a new name instead of
-             *     refusing the request.
-             */
-            name?: string;
         };
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
@@ -6608,30 +6575,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreenGrant"];
-                };
-            };
-            "4XX": components["responses"]["ErrorResponse"];
-            "5XX": components["responses"]["ErrorResponse"];
-        };
-    };
-    suggestAgentBranchName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                projectId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A name for the reader's GitHub login that no agent branch of the project had when read. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentBranchNameSuggestion"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

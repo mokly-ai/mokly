@@ -64,7 +64,7 @@ export function PullRequestPage({
   const status = { ...current, author: pull.author };
   const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
   const shared = {
-    id: "product/viewer/pull-request",
+    id: "app/viewer/pull-request",
     state,
     screen,
     viewport,

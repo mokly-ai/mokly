@@ -46,18 +46,18 @@ missing, extra or changed files.
 
 ## Catalogue And Checks
 
-The `Design › Email` folder owns `design/email/sign-in` and
-`design/email/invitation`, tagged `email` and `folio`, drawn in both viewports
+The `Email` folder owns `email/sign-in` and
+`email/invitation`, tagged `email` and `folio`, drawn in both viewports
 and schemes from one named component each, with `data-mkc-screen` on the root.
 The mockups build writes their documents at
 `static/mokly-generated/design/email/<kind>/index.<viewport>[.dark].html` in
 its `mokly-static/` output. They are not product
 inventory screens and have no empty, loading or error state: a delivered
 document has one state. The sign-in email is a step of
-`flows/product-onboarding` between the magic-link screen and connecting
-GitHub; `flows/product-invitation` runs `product/settings/members`,
-`product/settings/members/invite`, `design/email/invitation`,
-`product/account/sign-in`, `product/account/invitation-accept`. An email
+`app/flows/onboarding` between the magic-link screen and connecting
+GitHub; `app/flows/invitation` runs `app/settings/members`,
+`app/settings/members/invite`, `email/invitation`,
+`app/account/sign-in`, `app/account/invitation-accept`. An email
 document links only the base stylesheet and the email frame stylesheet,
 because the email depends on nothing linked and the frame needs only the
 canvas and the inbox lines.

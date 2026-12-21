@@ -267,10 +267,8 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       hostClick(
         event,
         input.catalogue,
-        input.context,
         environmentRef.current,
         requestRoute,
-        stateRef.current,
         elements,
       );
     },

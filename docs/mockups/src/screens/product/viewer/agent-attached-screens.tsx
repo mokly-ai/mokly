@@ -1,7 +1,7 @@
 import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { AgentNote, AgentPictureView, AgentPrompt } from "@mokly/ui/agent-log";
 
-import { Panel } from "../../../entries/design/panel.mockup";
+import { Panel } from "../../../entries/layout/panel.mockup";
 import {
   attachedFiles,
   attachedTurn,

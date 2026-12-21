@@ -33,7 +33,7 @@ import {
   agentPanelSituations,
 } from "./situations/agent-panel";
 
-const agent = "product/viewer/standalone/agent";
+const agent = "app/viewer/branch/agent";
 const tab = agent + "/attachments";
 const dialog = agent + "/new-branch/attachments";
 

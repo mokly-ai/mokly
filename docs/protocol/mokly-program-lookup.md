@@ -11,7 +11,7 @@ by name.
   `xdg-open` on Linux, and `cmd.exe` on Windows.
 - Node, for the render sidecars and for the probes and installs of
   [base dependencies](./mokly-base-dependencies.md).
-- The package managers `npm`, `pnpm` and `yarn` of a
+- The package managers `npm`, `pnpm`, `yarn` and `bun` of a
   [base install](./mokly-base-install-processes.md#manager-executables).
 - `claude`, for the [agent programs](./mokly-connect-agents.md#agent-programs)
   of `mokly connect`.

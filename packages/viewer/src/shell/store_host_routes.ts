@@ -8,8 +8,6 @@ import { eligibleAnchor } from "../navigation/activation.js";
 import { folderTitleLookup } from "../registry/folder_titles.js";
 
 import type { Catalogue } from "./catalogue.js";
-import { changesActivation, changesRow } from "./changes_activation.js";
-import type { ShellContext } from "./context.js";
 import type { LiveRouteLocation } from "./live_selection.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import type { ShellElements } from "./root_context.js";
@@ -163,10 +161,8 @@ export function announceNavigation(
 export function hostClick(
   event: ShellClickEvent,
   catalogue: Catalogue,
-  context: ShellContext,
   environment: EmbeddedShellEnvironment | undefined,
   request: (route: ShellRoute) => void,
-  state: ShellState,
   elements?: ShellElements,
 ): void {
   const target = event.target instanceof Element ? event.target : undefined;
@@ -180,10 +176,7 @@ export function hostClick(
   const url = new URL(href, environment.baseUrl);
   if (!ownedCatalogueUrl(url, environment.baseUrl, anchor.ownerDocument))
     return;
-  const requested = routeFromUrl(catalogue, url);
-  const route = changesRow(anchor, elements)
-    ? changesActivation(catalogue, context, state.selection, requested)
-    : requested;
+  const route = routeFromUrl(catalogue, url);
   event.preventDefault();
   elements?.pressRoute(anchor, route);
   if (route.view.kind === "missing") {

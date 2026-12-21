@@ -14,7 +14,6 @@ import { act, renderHook } from "@testing-library/react";
 import type { ViewerSelection } from "../src/host/types.js";
 import type { Catalogue } from "../src/shell/catalogue.js";
 import { catalogueNavSections } from "../src/shell/nav_model.js";
-import { shellContext } from "../src/shell/projection.js";
 import { useShellBrowser } from "../src/shell/store_browser.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
@@ -53,7 +52,6 @@ function standalone(t: TestContext, address: string) {
     (props: { state: ShellState }) =>
       useShellBrowser({
         catalogue,
-        context: shellContext(catalogue.publicModel, props.state.selection),
         interactive: true,
         sections: catalogueNavSections(catalogue),
         setState(action) {

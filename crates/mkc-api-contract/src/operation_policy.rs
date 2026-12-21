@@ -36,7 +36,6 @@ impl Operation {
             self,
             Self::UploadAgentAttachment
                 | Self::CreateAgentBranch
-                | Self::SuggestAgentBranchName
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
                 | Self::ListAgentBranches

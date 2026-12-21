@@ -58,7 +58,7 @@ export const heads = {
   infrastructure: head("2a6c8f1e4b97d03a5c28e1f6b9d4a07c3e52f8b1", main.name),
   plan: head("9e4d3b7a1c58f02e6b93d4a7c1e85f03b26d9a4c", firna.name),
   version: head("0c5e8a3f6d21b97c4e05a8f3d1b6c29e7a43f0d5", protocol.name),
-  lockfile: head("4c19e7b2a8d03f56e1b9c4a72d8f05e3b6a1c94d", bun.name),
+  bun: head("4c19e7b2a8d03f56e1b9c4a72d8f05e3b6a1c94d", bun.name),
   superseded: head("c47e1d9b2f85a03c6e1d97b4a2f08c5e3d16b9a4", sydney.name),
   cancelled: head("f2b81d4c9e36a07b5d18f2c4e9a63b07d5c1e8f2", rotation.name),
   queued: head("7a3c9e5b1d84f26c0e7a39d5b2f18c4e6a07d3b9", rotation.name),

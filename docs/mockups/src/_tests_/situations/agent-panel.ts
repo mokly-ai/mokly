@@ -4,7 +4,7 @@ import type { ProductSituation } from "../product-situation";
 import { agentLimitSituations } from "./agent-limits";
 
 /** The folder of the agents panel's drawings. */
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "app/viewer/branch/agent";
 
 /**
  * One screen beside the agents panel's canonical drawing, in its folder,
@@ -14,7 +14,7 @@ function besideAgent<const Name extends string>(name: Name) {
   return {
     path: `${agentPath}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
     parent: agentPath,
     sibling: true,
@@ -30,7 +30,7 @@ function variantOf<const Screen extends string, const Name extends string>(
   return {
     path: `${agentPath}/${screen}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
     parent: `${agentPath}/${screen}` as const,
     states: ["default"],
@@ -71,14 +71,14 @@ const agentSessionSituations = [
   {
     path: agentPath,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name: "agent",
     states: productStates,
   },
   {
     path: `${agentPath}/working`,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name: "working",
     parent: agentPath,
     states: ["default"],
@@ -220,7 +220,7 @@ export const agentBarSituations = [
   variantOf("new-branch", "start-from"),
   variantOf("new-branch", "spent"),
   variantOf("new-branch", "sign-in"),
-  // The dialog's reads of the proposed name and the start branches, the
+  // The dialog's read of the start branches, the
   // read of a search in its Start from list, and that list's failed read,
   // after which Create waits disabled for a known start branch.
   { ...screenIn("new-branch", "reading"), pending: true },

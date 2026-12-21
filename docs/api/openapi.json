@@ -6618,65 +6618,6 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
-      "get": {
-        "tags": [
-          "Workspace"
-        ],
-        "summary": "Suggest a free agent branch name for the reader without reserving it.",
-        "operationId": "suggestAgentBranchName",
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A name for the reader's GitHub login that no agent branch of the project had when read.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentBranchNameSuggestion"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "$ref": "#/components/responses/ErrorResponse"
-          },
-          "5XX": {
-            "$ref": "#/components/responses/ErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiKey": []
-          },
-          {
-            "oauthAccessToken": []
-          }
-        ],
-        "x-reasons": [
-          "internal-error",
-          "not-found",
-          "payload-too-large",
-          "permission-denied",
-          "scope-missing",
-          "session-expired",
-          "unauthenticated",
-          "validation-failed"
-        ]
-      }
-    },
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
       "put": {
         "tags": [
@@ -9279,20 +9220,6 @@
         },
         "additionalProperties": false
       },
-      "AgentBranchNameSuggestion": {
-        "type": "object",
-        "description": "A free branch name for the reader, which nothing reserves.",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "A name of the form {login}/{city}-{suffix} that no agent branch of the project had\nwhen the API read it."
-          }
-        },
-        "additionalProperties": false
-      },
       "AgentBranchPullRequest": {
         "type": "object",
         "description": "The pull request of an agent branch.",
@@ -11226,7 +11153,6 @@
             "enum": [
               "exit",
               "upload-rejected",
-              "unsupported-lockfile",
               "unsupported-mokly-version",
               "uncommitted-changes",
               "output-limit",
@@ -11963,10 +11889,6 @@
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
             "description": "Effort of the composer. Defaults to high."
-          },
-          "name": {
-            "type": "string",
-            "description": "A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps\nit when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in\nlower case, a city of the API's list and four characters from a to z and 0 to 9, and\nno agent branch of the project has it. Else the start makes a new name instead of\nrefusing the request."
           }
         },
         "additionalProperties": false

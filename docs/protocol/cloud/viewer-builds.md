@@ -60,7 +60,6 @@ commands and exit codes stay in the output and the check:
 | `exit` at install           | Installing dependencies failed.                                       |
 | `exit` at publish           | The catalogue couldn’t be built.                                      |
 | `upload-rejected`           | Mokly couldn’t accept this catalogue.                                 |
-| `unsupported-lockfile`      | Mokly installs with npm, pnpm or Yarn.                                |
 | `unsupported-mokly-version` | Update `@mokly/mokly` to 0.25.0 or later to publish.                  |
 | `uncommitted-changes`       | The build left files that Git doesn’t ignore; add them to .gitignore. |
 | `output-limit`              | The build printed too much output; print less to publish.             |
@@ -80,8 +79,8 @@ into the repository.
 [Billing](./billing.md), **Publishing to private projects is on Team**. An
 owner's action is **Upgrade** in place of Try again; everyone else reads “Ask
 an owner to upgrade to Team.” as the line, with no action.
-`product/viewer/standalone/build/failed/plan` draws the owner's card, and the
-`plan` and `plan-loading` variants of `product/viewer/standalone/build/reader`
+`app/viewer/branch/build/failed/plan` draws the owner's card, and the
+`plan` and `plan-loading` variants of `app/viewer/branch/build/reader`
 draw the card for everyone else and the card while the workspace read runs. Both
 this card and the empty stage use the [workspace-role
 rule](./viewer-chrome.md#workspace-role) before choosing owner or non-owner
@@ -90,15 +89,14 @@ draws the owner's action as a placeholder, as the
 [Wait](./folio-chrome.md#compositions) composition defines. A read that failed
 for another reason than `not-found` replaces the card with that read's **This
 workspace couldn’t load** and its Try again, which
-`product/viewer/standalone/workspace-unreadable` draws. `unsupported-lockfile`
-offers Publish from CI as a link to the CI setup guide in place of Try again.
+`app/viewer/branch/workspace-unreadable` draws.
 `uncommitted-changes` offers Try again.
 
 Cancel shows while `canCancel` is true; the build it answers with replaces the
 card at once. A queued or running build read by someone who may not cancel it,
 such as a reviewer, offers no action, and a queued one still reads “Waiting to
-start.”, as `product/viewer/standalone/build/reader/queued` draws; a running one
-has no line, as `product/viewer/standalone/build/reader/running` draws. After
+start.”, as `app/viewer/branch/build/reader/queued` draws; a running one
+has no line, as `app/viewer/branch/build/reader/running` draws. After
 Cancel succeeds, focus moves to the card title and a polite status announces the
 new title, because the control the reader pressed is gone. The title uses the
 [focus contract](./design-tokens.md#radius-elevation-and-focus): it is a focus
@@ -108,7 +106,7 @@ status reads the title the card shows, so the two never disagree. Try again
 shows while the project's `canRequestBuilds` is true and requests a build for
 the same reference (its branch, or its pull request); the card then follows the
 new build's route. A finished build read by someone the project does not let
-request builds offers no action, as `product/viewer/standalone/build/reader`
+request builds offers no action, as `app/viewer/branch/build/reader`
 draws. `build-already-active` opens that build, `build-already-published` opens
 that publication, and any other refusal is reported beside the control through
 the write-failure fragment of [Folio chrome](./folio-chrome.md#compositions).
@@ -117,7 +115,7 @@ chooses its sentence by the typed `cause`: `fork-pull-request` reads the [fork
 card](#reference-cards)'s title as a sentence, “This pull request is from a
 fork.”; `closed-pull-request` reads “This pull request is closed.” A cause the
 application does not know reads the API's own message. Refusals add no CI guide.
-`product/viewer/standalone/build/refused` draws the closed pull request's
+`app/viewer/branch/build/refused` draws the closed pull request's
 refusal; a fork's refusal has the same body with its own sentence, so it has no
 drawing of its own. Each of these refusals keeps the control's own label,
 because the same request would be refused again. A refusal the same request
@@ -129,7 +127,7 @@ A refused or failed Cancel shows its cause above the control through the
 write-failure fragment. The control keeps Cancel, with Cancelling… while it
 runs, because Try again on a build card requests a new build. This is the
 fragment's [named Cancel exception](./folio-chrome.md#compositions).
-`product/viewer/standalone/build/refused/cancel` draws a Cancel refused while
+`app/viewer/branch/build/refused/cancel` draws a Cancel refused while
 Mokly is busy.
 
 Open catalogue opens the publication route, with `view=changes` when the build
@@ -210,7 +208,7 @@ Apply this order:
    owner gets **Upgrade**; anyone else reads “Ask an owner to upgrade to
    Team.” While the role read runs, show no owner-specific copy or action.
    A read failure other than `not-found` shows the workspace's Try again.
-   `product/viewer/pull-request/plan` and its `reader` variant draw the card
+   `app/viewer/pull-request/plan` and its `reader` variant draw the card
    for a pull request.
 5. Its `newestBuild` is `failed` or `timed-out` and newer than its
    `newestPublication`: that build's card.
@@ -236,14 +234,14 @@ follow this order's publishing card.
 
 The closed card names the row's state, **This pull request is closed** or
 **This pull request was merged**, with no line and Choose another branch to
-open the switcher. `product/viewer/pull-request/closed` and its `merged`
+open the switcher. `app/viewer/pull-request/closed` and its `merged`
 variant draw it. [Closing a pull request](./cloud-builds.md#availability-and-eligibility)
 blocks new builds; a queued or running build can still publish.
 
 The fork card is **This pull request is from a fork**, with one line,
 “Review this pull request’s screens locally.”, and Choose another branch.
 It offers no publish action, request to ask a member or CI guide.
-`product/viewer/pull-request/fork` draws it.
+`app/viewer/pull-request/fork` draws it.
 The fact comes from the
 [read-model fork rule](./viewer-read-model.md#pull-requests--listpullrequests).
 The published Mokly CI guide's **Forks** section requires local review and

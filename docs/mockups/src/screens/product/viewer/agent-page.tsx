@@ -146,7 +146,7 @@ export function AgentPage({
   const shown = stageSubject(stage);
   return (
     <ViewerScreen
-      id="product/viewer/standalone"
+      id="app/viewer/branch"
       state="default"
       screen={screen}
       viewport={viewport}

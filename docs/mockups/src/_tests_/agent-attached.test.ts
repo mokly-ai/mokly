@@ -29,7 +29,7 @@ import type { Element } from "./design-site-test-helpers";
 import { destination, drawnPage, only } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
 
-const attached = "product/viewer/standalone/agent/attached";
+const attached = "app/viewer/branch/agent/attached";
 const preview = attached + "/preview";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];

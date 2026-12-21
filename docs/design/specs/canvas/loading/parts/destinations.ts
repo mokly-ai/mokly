@@ -4,19 +4,19 @@
  * starts with `loading`, so no key of another state kind replaces one.
  */
 export const LOADING_PAGES = {
-  loadingCatalogue: "design/canvas/loading/catalogue",
-  loadingCatalogueFailed: "design/canvas/loading/catalogue/failed",
-  loadingCatalogueVersion: "design/canvas/loading/catalogue/version",
-  loadingEntry: "design/canvas/loading/entry",
-  loadingEntryFailed: "design/canvas/loading/entry/failed",
-  loadingEntryComponent: "design/canvas/loading/entry/component",
-  loadingEntryComponentFailed: "design/canvas/loading/entry/component-failed",
-  loadingChanges: "design/canvas/loading/changes",
-  loadingChangesPreparing: "design/canvas/loading/changes/preparing",
-  loadingChangesUnavailable: "design/canvas/loading/changes/unavailable",
-  loadingChangesEmpty: "design/canvas/loading/changes/empty",
-  loadingChangesWithout: "design/canvas/loading/changes/without-changes",
-  loadingMissing: "design/canvas/loading/missing",
+  loadingCatalogue: "app/viewer/loading/catalogue",
+  loadingCatalogueFailed: "app/viewer/loading/catalogue/failed",
+  loadingCatalogueVersion: "app/viewer/loading/catalogue/version",
+  loadingEntry: "app/viewer/loading/entry",
+  loadingEntryFailed: "app/viewer/loading/entry/failed",
+  loadingEntryComponent: "app/viewer/loading/entry/component",
+  loadingEntryComponentFailed: "app/viewer/loading/entry/component-failed",
+  loadingChanges: "app/viewer/loading/changes",
+  loadingChangesPreparing: "app/viewer/loading/changes/preparing",
+  loadingChangesUnavailable: "app/viewer/loading/changes/unavailable",
+  loadingChangesEmpty: "app/viewer/loading/changes/empty",
+  loadingChangesWithout: "app/viewer/loading/changes/without-changes",
+  loadingMissing: "app/viewer/loading/missing",
 } as const;
 
 export type LoadingDestination =

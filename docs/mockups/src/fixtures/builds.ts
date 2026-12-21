@@ -11,13 +11,13 @@ import {
   uploads,
 } from "./build-heads";
 import {
+  bunInstallOutput,
   checkoutOutput,
   elidedInstallOutput,
   fetchingOutput,
   installOutput,
   lockfileMismatchOutput,
   unreachableOutput,
-  unsupportedLockfileOutput,
 } from "./build-output";
 import {
   cliOutput,
@@ -135,18 +135,17 @@ export const builds = {
     ],
   },
   /**
-   * Alex's branch that moved the repository to Bun: the only lockfile it
-   * tracks is `bun.lock`, so the build stops before it installs anything.
+   * Alex's branch that moved the repository to Bun, with nothing published
+   * yet: the lockfile search finds `bun.lock`, and Bun installs now.
    */
-  lockfile: {
+  bun: {
     reference: bun,
-    checkout: heads.lockfile,
-    state: "failed",
+    checkout: heads.bun,
+    state: "running",
     step: "install",
-    cause: "unsupported-lockfile",
-    time: "15 Sep, 12:18",
-    elapsed: 3_000,
-    output: [...checkoutOutput(heads.lockfile), ...unsupportedLockfileOutput()],
+    time: "15 Sep, 16:31",
+    elapsed: 14_000,
+    output: [...checkoutOutput(heads.bun), ...bunInstallOutput()],
   },
   /** The push the running build replaced while it installed. */
   superseded: {

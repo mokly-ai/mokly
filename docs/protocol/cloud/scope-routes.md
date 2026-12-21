@@ -176,7 +176,6 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-attachments`                                           | `agents:write`   |
 | `GET /v1/projects/{projectId}/agent-branches`                                               | `agents:read`    |
 | `POST /v1/projects/{projectId}/agent-branches`                                              | `agents:write`   |
-| `GET /v1/projects/{projectId}/agent-branches/name-suggestion`                               | `agents:read`    |
 | `GET /v1/projects/{projectId}/agent-branches/{branchId}`                                    | `agents:read`    |
 | `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`                      | `agents:write`   |
 | `POST /v1/projects/{projectId}/agent-branches/{branchId}/reader`                            | `agents:write`   |

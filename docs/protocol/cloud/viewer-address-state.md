@@ -127,8 +127,8 @@ The package distinguishes a user route activation from an incompatible
 controlled value supplied by the host. A package route activation proposes its
 destination in one complete selection, with any filter clearing the
 destination needs and All when the destination is not in Changes. A shell link
-activated in Changes may also propose that destination's first changed viewport
-and scheme in the same selection; the cloud writes it like any other proposal.
+activated in Changes keeps the viewport and the scheme, as one activated in All
+does.
 For an already controlled selection whose entry conflicts with its search or
 tags, the package shows the destination in its stage without emitting a
 replacement selection; the address therefore remains the host's requested value

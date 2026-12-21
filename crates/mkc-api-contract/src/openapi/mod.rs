@@ -3,7 +3,6 @@
 mod account;
 mod agent_attachments;
 mod agent_branch_list;
-mod agent_branch_names;
 mod agent_branch_readers;
 mod agent_file_diffs;
 mod agent_logins;

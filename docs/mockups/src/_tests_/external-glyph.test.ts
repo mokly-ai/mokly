@@ -18,19 +18,19 @@ import { catalogueEntries, viewUsage } from "./catalogue-index";
 /** Each checked action and every page that draws it. */
 const outbound = {
   "Continue in browser": [
-    "product/account/sign-in/desktop",
-    "product/account/sign-in/mac-app",
-    "product/account/sign-up/desktop",
+    "app/account/sign-in/desktop",
+    "app/account/sign-in/mac-app",
+    "app/account/sign-up/desktop",
   ],
   "Open browser again": [
-    "product/account/sign-in/desktop/waiting",
-    "product/account/sign-up/desktop/waiting",
+    "app/account/sign-in/desktop/waiting",
+    "app/account/sign-up/desktop/waiting",
   ],
-  "Open Mokly": ["product/account/oauth-authorize/desktop/done"],
+  "Open Mokly": ["app/account/oauth-authorize/desktop/done"],
   "Set up publishing": [
-    "product/viewer/share/empty",
-    "product/viewer/standalone/empty",
-    "product/viewer/switcher/no-branches",
+    "app/viewer/menus/share/empty",
+    "app/viewer/branch/empty",
+    "app/viewer/menus/switcher/no-branches",
   ],
 };
 
@@ -48,8 +48,8 @@ const everyView = [
  * route takes the form's place.
  */
 const formBeneathWideDialog = new Set([
-  "product/settings/billing/repository-step",
-  "product/settings/billing/cli-form",
+  "app/settings/billing/repository-step",
+  "app/settings/billing/cli-form",
 ]);
 
 /** The views in which one page draws its actions. */
@@ -75,7 +75,7 @@ function drawnGlyphs(label: string): Record<string, string[]> {
     if (entry.kind !== "screen") continue;
     for (const view of viewUsage(entry.path))
       for (const instance of view.instances) {
-        if (instance.componentId !== "design/button") continue;
+        if (instance.componentId !== "forms/button") continue;
         if (stringProp(instance, "label") !== label) continue;
         const glyph = stringProp(instance, "icon") ?? "none";
         (pages[entry.path] ??= []).push(
@@ -100,12 +100,12 @@ test("in the desktop app's window each GitHub and Stripe action trades its own g
   // Each action keeps its label in the window, so the browser drawings of the
   // same label must still carry the action's own glyph.
   for (const [label, inWindow, own] of [
-    ["Connect GitHub", "product/settings/account/desktop", "github"],
-    ["Add GitHub account", "product/settings/github/desktop", "start"],
-    ["Install on GitHub", "product/account/install-app/desktop", "github"],
-    ["Upgrade to Team", "product/settings/billing/desktop", "none"],
-    ["Manage billing", "product/settings/billing/desktop/team", "none"],
-    ["Upgrade", "product/account/choose-repository/private/desktop", "none"],
+    ["Connect GitHub", "app/settings/account/desktop", "github"],
+    ["Add GitHub account", "app/settings/github/desktop", "start"],
+    ["Install on GitHub", "app/account/install-app/desktop", "github"],
+    ["Upgrade to Team", "app/settings/billing/desktop", "none"],
+    ["Manage billing", "app/settings/billing/desktop/team", "none"],
+    ["Upgrade", "app/account/choose-repository/private/desktop", "none"],
   ] as const) {
     const drawn = drawnGlyphs(label);
     assert.deepEqual(drawn[inWindow], everyView, label);
@@ -123,9 +123,9 @@ test("in the desktop app's window each GitHub and Stripe action trades its own g
 test("the desktop app's Allow and Cancel leave the browser, and the CLI's do not", () => {
   const none = everyView.map((view) => view.replace("external", "none"));
   const approval = {
-    "product/account/oauth-authorize": none,
-    "product/account/oauth-authorize/desktop": everyView,
-    "product/account/oauth-authorize/session-loading": none,
+    "app/account/oauth-authorize": none,
+    "app/account/oauth-authorize/desktop": everyView,
+    "app/account/oauth-authorize/session-loading": none,
   };
   assert.deepEqual(drawnGlyphs("Allow"), approval);
   // Other surfaces draw a Cancel of their own, so only the approval pages'

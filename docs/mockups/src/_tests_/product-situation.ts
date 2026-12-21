@@ -6,6 +6,11 @@ export type ProductSituation = {
   screen: string;
   name: string;
   states: readonly (typeof productStates)[number][];
+  /**
+   * The folder that holds the situation when it does not sit in its screen's
+   * folder, such as the Menus folder that holds the account menu.
+   */
+  folder?: string;
   /** The path of the situation this one belongs to, rather than the screen. */
   parent?: string;
   /**

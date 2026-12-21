@@ -19,7 +19,7 @@ export function SettingsBillingDesktopScreen({
       viewport={viewport}
       state="empty"
       host="window"
-      screen="product/settings/billing/desktop"
+      screen="app/settings/billing/desktop"
     />
   );
 }
@@ -35,7 +35,7 @@ export function SettingsBillingDesktopTeamScreen({
       viewport={viewport}
       state="default"
       host="window"
-      screen="product/settings/billing/desktop/team"
+      screen="app/settings/billing/desktop/team"
     />
   );
 }

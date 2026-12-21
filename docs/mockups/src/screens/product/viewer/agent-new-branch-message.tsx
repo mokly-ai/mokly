@@ -17,8 +17,8 @@ import { agentPath } from "./agent-tabs";
  */
 
 /**
- * What Create draws: ready to send; waiting, disabled, until the proposed
- * name and the start branch are known; its working word while its write
+ * What Create draws: ready to send; waiting, disabled, until the start
+ * branch is known; its working word while its write
  * runs; or Try again after a refusal that the same start can pass.
  */
 export type CreateState = "ready" | "waiting" | "creating" | "retry";

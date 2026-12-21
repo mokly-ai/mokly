@@ -7,14 +7,14 @@
  * into `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const ELEMENT_PAGES = {
-  elementSelected: "design/canvas/elements/selected",
-  elementHover: "design/canvas/elements/hover",
-  elementHoverNested: "design/canvas/elements/hover/nested",
-  elementOutside: "design/canvas/elements/outside",
-  elementOutsideInvoice: "design/canvas/elements/outside/invoice",
-  elementPath: "design/canvas/elements/path",
-  elementPathActions: "design/canvas/elements/path/actions",
-  elementUnavailable: "design/canvas/elements/unavailable",
+  elementSelected: "app/viewer/elements/selected",
+  elementHover: "app/viewer/elements/hover",
+  elementHoverNested: "app/viewer/elements/hover/nested",
+  elementOutside: "app/viewer/elements/outside",
+  elementOutsideInvoice: "app/viewer/elements/outside/invoice",
+  elementPath: "app/viewer/elements/path",
+  elementPathActions: "app/viewer/elements/path/actions",
+  elementUnavailable: "app/viewer/elements/unavailable",
 } as const;
 
 export type ElementDestination =

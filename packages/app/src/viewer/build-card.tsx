@@ -4,9 +4,8 @@ import type { Build, Project } from "../api/types";
 import { Action } from "../components/action";
 import { CheckoutUpgrade } from "../components/checkout-upgrade";
 import { Icon } from "../components/icons";
-import { ExternalLink, Pending } from "../components/page-parts";
+import { Pending } from "../components/page-parts";
 import { ControlPlaceholder } from "../components/placeholders";
-import { site } from "../config";
 import { cancelBuild } from "../data/builds";
 import { buildPath, publicationPath } from "../navigation/paths";
 import { alwaysSendable, nothingToDo, useWrite } from "../settings/write";
@@ -18,7 +17,6 @@ import {
   buildLine,
   buildTitle,
   cancellingOperation,
-  publishFromCiLabel,
   publishingLabel,
   publishingOperation,
 } from "./build-copy";
@@ -133,9 +131,8 @@ function TryAgain({
 }
 
 /**
- * The control that draws one action the card offers. Publish from CI is a
- * link, like every other control that offers the CI setup guide. Upgrade
- * starts Stripe's Checkout from the build's page, which Checkout returns to.
+ * The control that draws one action the card offers. Upgrade starts Stripe's
+ * Checkout from the build's page, which Checkout returns to.
  */
 function ActionControl({
   action,
@@ -175,10 +172,6 @@ function ActionControl({
           size="md"
           testID="build-upgrade"
         />
-      );
-    case "publish-from-ci":
-      return (
-        <ExternalLink to={site.publishFromCi} label={publishFromCiLabel} />
       );
     case "try-again":
       return <TryAgain {...props} />;
