@@ -36,11 +36,11 @@ const agents: readonly LoginAgent[] = ["Claude"];
 export const agentPanes = {
   personal: {
     id: "agents",
-    connect: { Claude: "product/settings/agents/connect" },
+    connect: { Claude: "app/settings/agents/connect" },
   },
   workspace: {
     id: "workspace-agents",
-    connect: { Claude: "product/settings/workspace-agents/connect" },
+    connect: { Claude: "app/settings/workspace-agents/connect" },
   },
 } as const satisfies Record<
   LoginScope,
@@ -118,7 +118,7 @@ export function AgentsPane({
           action={
             <Action
               label="Try again"
-              to={"product/settings/" + pane}
+              to={"app/settings/" + pane}
               tone="primary"
               size="md"
               icon="retry"

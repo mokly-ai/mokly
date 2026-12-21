@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { sandboxTones } from "../../../fixtures/agent-session";
 import type { AgentBranchRef } from "../../../fixtures/agent-session";
-import type { BuildName } from "../../../fixtures/builds";
 import type { PublicationRef } from "../../../fixtures/publications";
 import { publicationTones } from "../../../fixtures/publications";
 import { TextBar } from "../placeholders";
@@ -12,24 +11,14 @@ import { PanelList } from "./panel-rows";
 import type { PanelRow } from "./panel-rows";
 
 /**
- * The drawing of each failed build a failed row opens. That build's
- * own address shows it, while the reference's stage may show another card
- * instead: a closed or fork pull request's, or the Team card.
- */
-const failedBuildDrawings: Partial<Record<BuildName, string>> = {
-  lockfile: "product/viewer/standalone/build/lockfile",
-};
-
-/**
  * Where a row with nothing ready whose newest attempt failed leads: a failed
- * publication's own details, or the failed build's.
+ * publication's own details. A failed build's row would open that build's
+ * own address, and no drawn row takes its failure from a build.
  */
 function failedDetails(ref: PublicationRef): string {
-  if (ref.build === undefined) return "product/viewer/standalone/failed";
-  const drawing = failedBuildDrawings[ref.build];
-  if (drawing === undefined)
+  if (ref.build !== undefined)
     throw new Error("The failed build " + ref.build + " has no drawing.");
-  return drawing;
+  return "app/viewer/branch/failed";
 }
 
 /**
@@ -42,7 +31,7 @@ type ListedRef = PublicationRef | AgentBranchRef;
 interface RefDestinations {
   refs: readonly ListedRef[];
   destination: string;
-  /** Where a reference with nothing ready opens while its first build runs. */
+  /** Where a reference with nothing ready opens while a build runs. */
   building: string;
   /** Where a reference with nothing ready opens; its address resolves too. */
   unpublished: string;

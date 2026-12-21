@@ -67,8 +67,8 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
   ).toHaveCount(1);
   await expect(
     rows.filter({ hasText: "Unable to publish" }).getByRole("link"),
-  ).toHaveCount(3);
-  await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(2);
+  ).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(3);
   const current = rows.filter({ hasText: publication.branch });
   await expect(current).toContainText("Publishing now");
   await expect(current).toContainText("Current");
@@ -81,28 +81,24 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
       .getByRole("link")
       .getAttribute("data-mokly-link");
   expect(await opens(buildingPullRequest.title)).toBe(
-    "product/viewer/pull-request/publishing",
+    "app/viewer/pull-request/publishing",
   );
-  expect(await opens("alex/token-rotation")).toBe(
-    "product/viewer/standalone/publish",
-  );
+  expect(await opens("alex/token-rotation")).toBe("app/viewer/branch/publish");
   expect(await opens("calummoore/protocol-docs")).toBe(
-    "product/viewer/standalone/failed",
+    "app/viewer/branch/failed",
   );
-  expect(await opens("alex/bun-migration")).toBe(
-    "product/viewer/standalone/build/lockfile",
-  );
+  expect(await opens("alex/bun-migration")).toBe("app/viewer/branch/build/bun");
   await expect(rows.filter({ hasText: "alex/onboarding-copy" })).toContainText(
     "Unable to publish",
   );
-  expect(await opens("alex/onboarding-copy")).toBe("product/viewer/standalone");
+  expect(await opens("alex/onboarding-copy")).toBe("app/viewer/branch");
   // An agent branch's row says what its sandbox gives the stage, as the pill
   // does, with no SHA, and opens the drawing of the branch's address.
   for (const agent of agentBranches) {
     const row = rows.filter({ hasText: agent.name });
     await expect(row).toContainText(agentCopy.states[agent.sandbox]);
     await expect(row.locator(".mono-value")).toHaveCount(0);
-    expect(await opens(agent.name)).toBe("product/viewer/standalone/agent");
+    expect(await opens(agent.name)).toBe("app/viewer/branch/agent");
   }
 }
 

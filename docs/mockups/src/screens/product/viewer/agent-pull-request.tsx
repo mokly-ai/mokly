@@ -1,6 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { causes, failureReference } from "../../../fixtures/product-states";
 
@@ -79,7 +79,7 @@ export function RefusedBranchLine({
       <div className="fo-agent-head-failure">
         <div className="fo-write-failure">
           <p className="fo-copy" role="alert">
-            <MockLink to="product/account/sign-in">{copy.signIn.link}</MockLink>
+            <MockLink to="app/account/sign-in">{copy.signIn.link}</MockLink>
             {copy.signIn.after}
           </p>
           <BranchLine commits={commits} pullRequest="offered" {...start} />

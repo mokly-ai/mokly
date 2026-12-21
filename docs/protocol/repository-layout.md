@@ -211,7 +211,7 @@ the cloud deploys unreleased Mokly code from `main`.
 
 The private repository stores one public commit ID, the pin.
 Its Rust crates use Cargo git dependencies at that commit. Its CI and its
-Dockerfiles check out that commit, and build the app image and the frame probe
+Dockerfiles check out that commit, and build the web app and the frame probe
 from it. The private CI deploys the production site from that commit, with the
 Worker and the API. Each push to public `main` starts the private pin
 workflow, as the

@@ -23,7 +23,7 @@ import {
 } from "./design-site-test-helpers";
 import { destination, drawnPage } from "./drawn-page";
 
-const viewer = "product/viewer/standalone";
+const viewer = "app/viewer/branch";
 const dialog = viewer + "/agent/new-branch";
 const loading = viewer + "/agent/loading";
 

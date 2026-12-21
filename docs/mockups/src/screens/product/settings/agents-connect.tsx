@@ -1,6 +1,6 @@
-import { Input } from "../../../entries/design/input.mockup";
-import { Segmented } from "../../../entries/design/segmented.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { Segmented } from "../../../entries/app/segmented.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import {
   kindLabels,
   loginCopy,
@@ -181,7 +181,7 @@ export function ConnectModal({
           label="Cancel"
           tone="quiet"
           size="sm"
-          to={"product/settings/" + agentPanes[scope].id}
+          to={"app/settings/" + agentPanes[scope].id}
           disabled={connecting}
         />
       }

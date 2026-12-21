@@ -8,8 +8,8 @@ repository and the license of each of their paths.
 The root `mokly.config.json` is the one catalogue of every product design. It
 has two [parts](./mokly-configuration-parts.md): the cloud part, whose base
 folder is `docs/mockups/`, and the design part, whose base folder is
-`docs/design/`. The design part keeps the entry paths of the design mockups,
-such as `design/canvas/overview`. [Mockup tooling](./cloud/mockup-tooling.md)
+`docs/design/`. The design part puts the shell designs in the App › Viewer
+folder, such as `app/viewer/overview`, beside the cloud's viewer screens. [Mockup tooling](./cloud/mockup-tooling.md)
 defines the configuration, commands, and scope of each cloud check.
 `npm run mockups:serve` serves the catalogue for design work.
 

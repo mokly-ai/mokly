@@ -23,7 +23,7 @@ export function ViewerStandalonePublishScreen({
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish"
+      screen="app/viewer/branch/publish"
       subject={unpublishedBranch}
       stage={<StagePublish reference="branch" />}
     />
@@ -44,7 +44,7 @@ export function ViewerPublishRefusedScreen({
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish-refused"
+      screen="app/viewer/branch/publish-refused"
       subject={unpublishedBranch}
       stage={
         <StagePublish
@@ -67,7 +67,7 @@ export function ViewerPublishBusyScreen({ viewport }: { viewport: Viewport }) {
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish-busy"
+      screen="app/viewer/branch/publish-busy"
       subject={unpublishedBranch}
       stage={<StagePublish reference="branch" busy />}
     />
@@ -88,7 +88,7 @@ export function ViewerPublishRefusedPullRequestScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish-refused/pull-request"
+      screen="app/viewer/branch/publish-refused/pull-request"
       stage={
         <StagePublish
           reference="pull-request"
@@ -109,7 +109,7 @@ export function ViewerStandalonePublishPullRequestScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish/pull-request"
+      screen="app/viewer/branch/publish/pull-request"
       stage={<StagePublish reference="pull-request" />}
     />
   );
@@ -128,7 +128,7 @@ export function ViewerStandalonePublishReaderScreen({
     <StandalonePage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish/reader"
+      screen="app/viewer/branch/publish/reader"
       subject={unpublishedBranch}
       account={namedReader(members[2])}
       access="read"
@@ -147,7 +147,7 @@ export function ViewerStandalonePullRequestReaderScreen({
     <PullRequestPage
       viewport={viewport}
       state="empty"
-      screen="product/viewer/standalone/publish/reader-pull-request"
+      screen="app/viewer/branch/publish/reader-pull-request"
       account={namedReader(members[2])}
       access="read"
       stage={<StagePublishReader reference="pull-request" />}
@@ -168,7 +168,7 @@ export function ViewerStandalonePublishingScreen({
     <StandalonePage
       viewport={viewport}
       state="default"
-      screen="product/viewer/standalone/publish/publishing"
+      screen="app/viewer/branch/publish/publishing"
       subject={builds.setup.reference.name}
       publicationMeta={{ state: "publishing", detail: "Publishing now" }}
       stage={<BuildStage build={builds.setup} />}

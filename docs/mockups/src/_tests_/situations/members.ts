@@ -9,7 +9,7 @@ export const memberSituations = [
   // The pane asked for by its address while the settings scope loads. Its
   // controls wait disabled.
   {
-    path: "product/settings/members/scope-loading",
+    path: "app/settings/members/scope-loading",
     family: "settings",
     screen: "members",
     name: "scope-loading",
@@ -19,7 +19,7 @@ export const memberSituations = [
   },
   // A person's row menu, open over the list.
   {
-    path: "product/settings/members/menu",
+    path: "app/settings/members/menu",
     family: "settings",
     screen: "members",
     name: "menu",
@@ -30,7 +30,7 @@ export const memberSituations = [
   // The invite and role modals, and the revoke confirmation, each with its
   // write running on its own control.
   {
-    path: "product/settings/members/invite",
+    path: "app/settings/members/invite",
     family: "settings",
     screen: "members",
     name: "invite",
@@ -39,7 +39,7 @@ export const memberSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/members/invitation-sending",
+    path: "app/settings/members/invitation-sending",
     family: "settings",
     screen: "members",
     name: "invitation-sending",
@@ -49,7 +49,7 @@ export const memberSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/members/role",
+    path: "app/settings/members/role",
     family: "settings",
     screen: "members",
     name: "role",
@@ -58,7 +58,7 @@ export const memberSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/members/role-saving",
+    path: "app/settings/members/role-saving",
     family: "settings",
     screen: "members",
     name: "role-saving",
@@ -68,7 +68,7 @@ export const memberSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/members/revoke",
+    path: "app/settings/members/revoke",
     family: "settings",
     screen: "members",
     name: "revoke",
@@ -77,7 +77,7 @@ export const memberSituations = [
     overlay: true,
   },
   {
-    path: "product/settings/members/invitation-revoking",
+    path: "app/settings/members/invitation-revoking",
     family: "settings",
     screen: "members",
     name: "invitation-revoking",

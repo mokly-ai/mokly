@@ -1,5 +1,5 @@
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import {
   causes,
   failureReference,
@@ -18,7 +18,7 @@ export type PasswordSituation =
   "default" | "empty" | "password-refused" | "signing-in" | "failure";
 
 /** The page that draws the section at rest; every other situation is beneath it. */
-const sectionPath = "product/account/sign-in/preview-password";
+const sectionPath = "app/account/sign-in/preview-password";
 
 /** The page that draws the password section in one situation. */
 export function passwordScreenPath(situation: PasswordSituation): string {

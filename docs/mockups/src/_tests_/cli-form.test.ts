@@ -23,7 +23,7 @@ test("the CLI form names a repository from any host and is refused with the way 
   assert.ok(!onboarding.cliRepository.startsWith("github.com/"));
   assert.ok(onboarding.cliRepository.split("/").length >= 3);
   const id = (slug: string) =>
-    "product/account/choose-repository/cli" + (slug ? "/" + slug : "");
+    "app/account/choose-repository/cli" + (slug ? "/" + slug : "");
   for (const viewport of viewports) {
     for (const slug of ["", "empty", "loading", "error", "workspace-loading"])
       assert.ok(
@@ -39,11 +39,11 @@ test("the CLI form names a repository from any host and is refused with the way 
     // The project has no repository link, so it cannot build: it lands where
     // nothing is publishing yet, never on a running build.
     assert.deepEqual(links(filled, "Create project").map(destination), [
-      "product/account/project-created/empty",
+      "app/account/project-created/empty",
     ]);
     // A workspace with connected accounts came from the repository step.
     assert.deepEqual(links(filled, "Back").map(destination), [
-      "product/account/choose-repository",
+      "app/account/choose-repository",
     ]);
     assert.equal(stepsDone(filled), 2);
 
@@ -54,7 +54,7 @@ test("the CLI form names a repository from any host and is refused with the way 
     assert.ok(!untouched.html.includes(onboarding.cliRepository));
     // A workspace with nothing installed came from the install step.
     assert.deepEqual(links(untouched, "Back").map(destination), [
-      "product/account/install-app",
+      "app/account/install-app",
     ]);
     assert.equal(stepsDone(untouched), 1);
 
@@ -70,7 +70,7 @@ test("the CLI form names a repository from any host and is refused with the way 
     assert.deepEqual(actions(refused), [["primary", "Create project"]]);
     assert.ok(refused.html.includes(causes.duplicate));
     assert.deepEqual(links(refused, "Open it").map(destination), [
-      "product/viewer/standalone",
+      "app/viewer/branch",
     ]);
     assert.ok(refused.html.includes("<summary>Details</summary>"));
   }
@@ -79,7 +79,7 @@ test("the CLI form names a repository from any host and is refused with the way 
 test("the CLI form's Private on the free plan is the same form, waiting on Team", () => {
   for (const viewport of viewports) {
     const chosen = drawnPage(
-      "product/account/choose-repository/cli/private",
+      "app/account/choose-repository/cli/private",
       viewport,
     );
     assert.ok(chosen.html.includes("<h1>Publish with the CLI</h1>"));
@@ -90,7 +90,7 @@ test("the CLI form's Private on the free plan is the same form, waiting on Team"
       ["primary", "Create project"],
     ]);
     assert.deepEqual(links(chosen, "Back").map(destination), [
-      "product/account/choose-repository",
+      "app/account/choose-repository",
     ]);
     assert.equal(stepsDone(chosen), 2);
   }

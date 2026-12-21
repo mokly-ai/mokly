@@ -2225,7 +2225,7 @@ export interface components {
         BuildFailure: {
             step: components["schemas"]["BuildStep"];
             /** @enum {string} */
-            cause: "exit" | "upload-rejected" | "unsupported-lockfile" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
+            cause: "exit" | "upload-rejected" | "unsupported-mokly-version" | "uncommitted-changes" | "output-limit" | "deadline" | "idle" | "plan-required" | "infrastructure" | "repository-unavailable";
             /** Format: int32 */
             exitCode: number | null;
         };

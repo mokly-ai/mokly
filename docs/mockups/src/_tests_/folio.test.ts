@@ -91,7 +91,7 @@ test("Canvas screens have permanent ids and folders, with all registered control
       "window-controls",
       "write-failure",
     ]
-      .map((name) => "design/" + name)
+      .map((name) => "app/" + name)
       .sort(),
   );
 });
@@ -113,7 +113,7 @@ test("retired product families stay absent while the Design site is present", ()
     "src/fixtures/product-review.ts",
     "src/fixtures/release.ts",
     "product/workspace",
-    "src/entries/product/workspace",
+    "src/entries/app/workspace",
     "src/screens/product/workspace",
     "src/screens/product/sidebar.tsx",
     "src/screens/product/publication-details.tsx",
@@ -133,9 +133,9 @@ test("retired product families stay absent while the Design site is present", ()
       "route-mirroring path: " + path,
     );
   for (const path of [
-    screenFile("product/viewer/standalone", "desktop"),
+    screenFile("app/viewer/branch", "desktop"),
     resolve(catalogueRoot, "src/screens/product/viewer/chrome.tsx"),
-    screenFile("design/site/home", "desktop"),
+    screenFile("marketing-site/home", "desktop"),
     resolve(catalogueRoot, "src/screens/design/site/home_screen.tsx"),
   ])
     assert.ok(existsSync(path), "viewer path: " + path);
@@ -144,7 +144,7 @@ test("retired product families stay absent while the Design site is present", ()
     "utf8",
   );
   assert.ok(!config.includes("explore/"));
-  assert.ok(!config.includes("marketing"));
+  assert.ok(!config.replaceAll("marketing-site/", "").includes("marketing"));
 });
 
 test("all preserved Canvas screens render both widths and schemes at permanent IDs", () => {
@@ -160,7 +160,7 @@ test("all preserved Canvas screens render both widths and schemes at permanent I
 });
 
 test("ready viewer pages render the published package shell and cloud slots", () => {
-  for (const id of ["product/viewer/standalone", "product/viewer/pull-request"])
+  for (const id of ["app/viewer/branch", "app/viewer/pull-request"])
     for (const viewport of ["mobile", "desktop"] as const)
       for (const scheme of ["light", "dark"] as const) {
         const html = readFileSync(screenFile(id, viewport, scheme), "utf8");
@@ -197,7 +197,7 @@ test("the desktop dialog opens over the viewer stage with its slots blank", () =
   for (const viewport of ["mobile", "desktop"] as const)
     for (const scheme of ["light", "dark"] as const) {
       const pane = readFileSync(
-        screenFile("product/settings/project", viewport, scheme),
+        screenFile("app/settings/project", viewport, scheme),
         "utf8",
       );
       const label = viewport + " " + scheme;
