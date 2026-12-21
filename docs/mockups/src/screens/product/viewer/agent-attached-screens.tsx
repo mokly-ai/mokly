@@ -195,11 +195,13 @@ function PictureDialog({
         />
       }
     >
-      <AgentPictureView
-        picture={
-          <SamplePicture scheme={scheme} fit="contain" label={file.name} />
-        }
-      />
+      <div className="fo-agent-picture-body">
+        <AgentPictureView
+          picture={
+            <SamplePicture scheme={scheme} fit="contain" label={file.name} />
+          }
+        />
+      </div>
     </Panel>
   );
 }
