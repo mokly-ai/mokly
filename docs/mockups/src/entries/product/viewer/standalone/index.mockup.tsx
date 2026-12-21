@@ -41,7 +41,7 @@ export default defineScreen({
       slug: "empty",
       title: "Standalone · Empty",
       description:
-        "Standalone — the branch has no publication in a project that cannot build, so the stage offers Set up publishing.",
+        "Standalone — the branch has no ready publication, and Sam, a reviewer with no member access, reads one line in the stage. A member's stage starts the branch's view sandbox instead.",
       tags: ["product", "canvas", "viewer", "empty"],
       props: { state: "empty" },
     },

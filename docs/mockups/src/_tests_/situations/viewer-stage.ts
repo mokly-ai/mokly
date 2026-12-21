@@ -2,13 +2,6 @@ import type { ProductSituation } from "../product-situation";
 
 export const viewerStageSituations = [
   {
-    path: "product/viewer/standalone/reader",
-    family: "viewer",
-    screen: "standalone",
-    name: "reader",
-    states: ["default"],
-  },
-  {
     path: "product/viewer/standalone/version",
     family: "viewer",
     screen: "standalone",

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
@@ -29,18 +28,18 @@ export interface ShownBranch extends StagePublication {
 }
 
 /**
- * What the stage of an agent drawing shows, and what the pill says of it:
+ * What the stage of an agent drawing shows. The pill names the branch, and
+ * the short SHA of a publication that the stage shows:
  *
  * - `live`: the agent branch's live screens, as the session changed them or
- *   not, with Live in the pill and in the stage's tag row, or, while serve's
- *   newest rebuild `failed`, Build failed in the tag row in place of Live.
+ *   not, with Live in the stage's tag row, or, while serve's newest rebuild
+ *   `failed`, Build failed in the tag row in place of Live.
  * - `starting`: the start branch's screens, dimmed under their note, while
- *   the sandbox starts, and Starting in the pill.
+ *   the sandbox starts.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
  *   stage, the branch's newest or, while it has none, its start branch's,
- *   and Paused with its short SHA in the pill.
- * - `published`: a branch's publication, with the Ready check and short SHA
- *   in the pill. This is a branch that Mokly did not make, or an agent branch
+ *   with its short SHA in the pill.
+ * - `published`: a branch's publication, with its short SHA in the pill. This is a branch that Mokly did not make, or an agent branch
  *   while the Agent tab reads it. The pill and stage keep that publication
  *   until the read answers.
  */
@@ -72,15 +71,12 @@ function stageSubject(stage: AgentStage): PublishedSubject {
     return {
       label: stage.branch.name,
       kind: "branch",
-      meta: { state: "ready", detail: "Ready", sha: stage.branch.sha },
+      meta: { sha: stage.branch.sha },
     };
-  const state = stage.kind;
-  const meta = { state, detail: agentCopy.states[state] } as const;
   return {
     label: agentBranch.name,
     kind: "branch",
-    meta:
-      stage.kind === "paused" ? { ...meta, sha: stage.publication.sha } : meta,
+    meta: stage.kind === "paused" ? { sha: stage.publication.sha } : {},
   };
 }
 

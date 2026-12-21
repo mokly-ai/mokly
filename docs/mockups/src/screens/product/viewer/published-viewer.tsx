@@ -71,7 +71,7 @@ export interface AgentTab {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  meta: { state: "ready", detail: "Ready", sha: publication.sha },
+  meta: { sha: publication.sha },
   kind: "branch",
 };
 
@@ -132,6 +132,7 @@ export function PublishedViewer({
   presence,
   access = "start",
   agent,
+  tag,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -146,6 +147,11 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /**
+   * What the stage's tag row adds after the change status with no panel
+   * open, such as Live over a view sandbox's live screens.
+   */
+  tag?: ReactNode;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
@@ -179,7 +185,9 @@ export function PublishedViewer({
                 : {})}
               agentTab={access !== "none"}
               {...(agent === undefined
-                ? {}
+                ? tag === undefined
+                  ? {}
+                  : { tag }
                 : {
                     agentPanel: agent.panel,
                     edited: agent.edited ?? false,

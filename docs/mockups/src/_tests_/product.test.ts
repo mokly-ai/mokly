@@ -99,7 +99,7 @@ test("every standard product screen owns canonical, empty, loading and error sta
   );
 });
 
-test("all 478 inventory pages render both widths and schemes with their stable identity", () => {
+test("all 475 inventory pages render both widths and schemes with their stable identity", () => {
   let rendered = 0;
   for (const { path: id, state } of inventoryPages())
     for (const view of ["mobile", "desktop"] as const)
@@ -131,7 +131,7 @@ test("all 478 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 478);
+  assert.equal(rendered / 4, 475);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {
@@ -174,7 +174,7 @@ test("the onboarding journey ends where the new project is set up", () => {
       "product/account/install-app",
       "product/account/choose-repository",
       "product/account/project-created",
-      "product/viewer/standalone/publish/publishing",
+      "product/viewer/standalone/live/starting",
     ],
   );
   for (const step of flow.steps) {
@@ -191,16 +191,14 @@ test("the onboarding journey ends where the new project is set up", () => {
   assert.ok(html.includes("Open project"));
   assert.ok(html.includes("Mokly is publishing main."));
   assert.ok(
-    html.includes(
-      'data-mokly-link="product/viewer/standalone/publish/publishing"',
-    ),
+    html.includes('data-mokly-link="product/viewer/standalone/live/starting"'),
   );
   assert.ok(!html.includes('data-mokly-link="workspace'));
   const landing = readFileSync(
-    screenFile("product/viewer/standalone/publish/publishing", "desktop"),
+    screenFile("product/viewer/standalone/live/starting", "desktop"),
     "utf8",
   );
-  assert.ok(landing.includes("Publishing this branch"));
+  assert.ok(landing.includes("Opening live screens"));
   assert.ok(landing.includes("fo-stage-canvas"));
 });
 
@@ -213,14 +211,14 @@ function linksBeneathBody(page: DrawnPage): [string, string | undefined][] {
 
 test("a new project with nothing publishing leads with Open project and shows no command", () => {
   for (const viewport of ["desktop", "mobile"] as const) {
-    // Open project is the one control. It opens the project's viewer, drawn
-    // here as the Set up publishing stage of a project that cannot build.
+    // Open project is the one control. It opens the project's viewer, where
+    // the stage starts the default branch's view sandbox.
     const idle = drawnPage("product/account/project-created/empty", viewport);
     assert.ok(!idle.html.includes("Mokly is publishing"), viewport);
     assert.deepEqual(actions(idle), [["primary", "Open project"]], viewport);
     assert.deepEqual(
       links(idle, "Open project").map(destination),
-      ["product/viewer/standalone/empty"],
+      ["product/viewer/standalone/live/starting"],
       viewport,
     );
     // The CI setup guide is the link beneath the body, as on the page of a

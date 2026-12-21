@@ -146,18 +146,13 @@ unreachable mapped body; rejection cases remove each of those reader-dependent
 mappings, and each of their drawings from the inventory.
 
 The test also maps each way a refused build request reads beside the control
-that sent it. Over every catalogued reason except the two that open what
-already answers for the head, the publishing card's control reads the way
-back where the same request could succeed, which
-`product/viewer/standalone/publish-refused` draws, and keeps its own label
-where it would be refused again, which its `pull-request` variant draws. A
-build card's Try again reads Try again either way, which
-`product/viewer/standalone/build/refused` draws.
+that sent it. A build card's Try again reads Try again whether or not the same
+request could succeed, which `product/viewer/standalone/build/refused` draws.
 
 The refusing controls come from each card's own request controls: the
 `RequestControl` union and `requestControls` record of
-`packages/app/src/viewer/request-controls.ts`, through which the publishing card's
-Publish and the build card's Try again and Cancel read their labels. A build
+`packages/app/src/viewer/request-controls.ts`, through which the build card's
+Try again and Cancel read their labels. A build
 card action joins the union when `buildActionControls`, keyed by every action,
 says its control sends a request. The drawing test enumerates them, including
 Cancel, and its mapping is keyed by the union, so a new request control fails

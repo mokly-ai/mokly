@@ -1640,14 +1640,6 @@
     "slug": "error"
   },
   {
-    "oldId": "viewer-pull-request-publishing",
-    "path": "product/viewer/pull-request/publishing",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/pull-request/index.mockup.tsx",
-    "parent": "product/viewer/pull-request",
-    "slug": "publishing"
-  },
-  {
     "oldId": "viewer-share",
     "path": "product/viewer/share",
     "kind": "screen",
@@ -1868,42 +1860,6 @@
     "path": "product/viewer/standalone/plan-reader",
     "kind": "screen",
     "module": "docs/mockups/src/entries/product/viewer/standalone/plan-reader.mockup.tsx"
-  },
-  {
-    "oldId": "viewer-standalone-publish",
-    "path": "product/viewer/standalone/publish",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/publish.mockup.tsx"
-  },
-  {
-    "oldId": "viewer-standalone-publish-pull-request",
-    "path": "product/viewer/standalone/publish/pull-request",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/publish.mockup.tsx",
-    "parent": "product/viewer/standalone/publish",
-    "slug": "pull-request"
-  },
-  {
-    "oldId": "viewer-standalone-publish-reader",
-    "path": "product/viewer/standalone/publish/reader",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/publish.mockup.tsx",
-    "parent": "product/viewer/standalone/publish",
-    "slug": "reader"
-  },
-  {
-    "oldId": "viewer-standalone-publishing",
-    "path": "product/viewer/standalone/publish/publishing",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/publish.mockup.tsx",
-    "parent": "product/viewer/standalone/publish",
-    "slug": "publishing"
-  },
-  {
-    "oldId": "viewer-standalone-reader",
-    "path": "product/viewer/standalone/reader",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/reader.mockup.tsx"
   },
   {
     "oldId": "viewer-standalone-unreadable",

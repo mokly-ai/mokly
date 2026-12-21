@@ -102,49 +102,35 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/build-copy.ts"],
   },
-  // A reference showing its running build draws the same card.
-  "product/viewer/standalone/publish/publishing": {
+  // A reference with nothing ready shows its view sandbox: the live screens,
+  // the start's steps and each refusal or failure, which the view sandbox's
+  // stage draws.
+  "product/viewer/standalone/live": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    pending: "viewer/view-sandbox-stage.tsx",
   },
-  "product/viewer/pull-request/publishing": {
+  "product/viewer/standalone/live/starting": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    pending: "viewer/view-sandbox-copy.ts",
   },
-  // The publishing card takes its labels from `build-copy.ts`. The reviewer's
-  // waiting card keeps the switcher `stage.tsx` writes.
-  "product/viewer/standalone/publish": {
+  "product/viewer/standalone/live/minutes": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    pending: "viewer/view-sandbox-copy.ts",
   },
-  "product/viewer/standalone/publish/pull-request": {
+  "product/viewer/standalone/live/repository": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    pending: "viewer/view-sandbox-copy.ts",
   },
-  "product/viewer/standalone/publish/reader": {
+  "product/viewer/standalone/live/failed": {
     region: "stage",
-    files: ["viewer/build-copy.ts", "viewer/stage.tsx"],
+    pending: "viewer/view-sandbox-copy.ts",
   },
-  "product/viewer/standalone/publish/reader-pull-request": {
+  "product/viewer/pull-request/live": {
     region: "stage",
-    files: ["viewer/build-copy.ts", "viewer/stage.tsx"],
+    pending: "viewer/view-sandbox-stage.tsx",
   },
-  // A refused publish request keeps the card's labels from `build-copy.ts`.
-  // Where the same request could succeed, the control reads the shared way
-  // back, which `settings/write.ts` writes; otherwise it keeps its own label.
-  "product/viewer/standalone/publish-refused": {
+  "product/viewer/pull-request/live/starting": {
     region: "stage",
-    files: ["viewer/build-copy.ts", "settings/write.ts"],
-  },
-  "product/viewer/standalone/publish-refused/pull-request": {
-    region: "stage",
-    files: ["viewer/build-copy.ts"],
-  },
-  // Publish this branch while its request runs keeps the card's title; its
-  // working word and the operation screen readers hear are in
-  // `build-copy.ts` too.
-  "product/viewer/standalone/publish-busy": {
-    region: "stage",
-    files: ["viewer/build-copy.ts"],
+    pending: "viewer/view-sandbox-copy.ts",
   },
 } as const satisfies Record<string, Owner>;

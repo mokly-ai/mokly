@@ -16,10 +16,6 @@ export const viewerStageOwners = {
     region: "stage",
     files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
   },
-  "product/viewer/standalone/reader": {
-    region: "stage",
-    files: ["viewer/stage.tsx"],
-  },
   // The same branch in a project the free plan publishes nothing to. The card
   // is the stage's own, like every other one it draws for a branch with no
   // publication, and the owner's way on is the one Upgrade of every plan line.

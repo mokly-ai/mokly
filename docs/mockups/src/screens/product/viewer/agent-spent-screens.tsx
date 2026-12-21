@@ -24,7 +24,7 @@ const teamSpentPath = agentPath + "/credits/team-spent";
 
 /**
  * Cal's Team workspace used its session minutes with no overage room left:
- * the sandbox pauses, so the pill says Paused and the stage shows the
+ * the sandbox pauses, so the stage shows the
  * branch's newest publication, and the notice says that sessions resume
  * when the billing period renews. Cal, an owner, gets Open billing.
  */
@@ -94,7 +94,7 @@ export function AgentDraftSpentScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * Mokly stopped the first turn when the session minutes ran out. The
- * sandbox stays paused, so the pill says Paused and the stage shows the
+ * sandbox stays paused, so the stage shows the
  * start branch's publication, because the branch has none yet. The spent
  * notice takes the composer's place.
  */

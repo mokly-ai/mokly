@@ -13,25 +13,17 @@ import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
 import { stageBody } from "./stage";
-import { StageUnpublished } from "./unpublished-stage";
+import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
-  default: {
-    state: "ready",
-    detail: "Ready",
-    sha: publication.sha,
-  },
-  empty: { state: "none", detail: "Not published" },
-  loading: { detail: "Loading" },
-  error: { state: "failed", detail: "Publication unavailable" },
+  default: { sha: publication.sha },
+  empty: {},
+  loading: {},
+  error: {},
 } as const satisfies Record<ScreenState, SlotMeta>;
 
-/** A failed attempt is named for what it tried; it still has its commit. */
-export const failedMeta = {
-  state: "failed",
-  detail: "Unable to publish",
-  sha: publication.sha,
-} as const satisfies SlotMeta;
+/** A failed attempt still has its commit, which the pill names. */
+export const failedMeta = { sha: publication.sha } as const satisfies SlotMeta;
 
 /**
  * The standalone entry: the chrome names the branch, or waits for a read to
@@ -42,7 +34,7 @@ export function StandalonePage({
   state,
   viewport,
   screen,
-  unpublished = <StageUnpublished />,
+  unpublished = <StageNothingToShow reference="branch" />,
   stage,
   latest = false,
   publicationMeta,
@@ -55,6 +47,7 @@ export function StandalonePage({
   macApp,
   presence,
   access,
+  tag,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -98,6 +91,8 @@ export function StandalonePage({
    * cloud's own bar draws New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
+  /** What the stage's tag row adds, such as Live over live screens. */
+  tag?: ReactNode;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -120,6 +115,7 @@ export function StandalonePage({
         published
         {...(presence === undefined ? {} : { presence })}
         {...(access === undefined ? {} : { access })}
+        {...(tag === undefined ? {} : { tag })}
         publishedSubject={{
           label: name,
           meta: current,

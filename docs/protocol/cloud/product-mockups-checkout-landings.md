@@ -36,8 +36,7 @@ form's title.
 `product/viewer/standalone`, the private project on the free plan whose stage
 card offers an owner **Upgrade** beside the switcher;
 `product/viewer/standalone/plan-reader` is the same card read by everyone
-else, with one sentence to ask an owner in place of the action, as
-`product/viewer/standalone/reader` is for the unpublished branch. Values and
+else, with one sentence to ask an owner in place of the action. Values and
 copy come from [Billing](./billing.md). The owner's **Upgrade** leads to
 `product/settings/billing/viewer`. The same card on
 `product/viewer/pull-request/plan`, the plan-refused build's card on

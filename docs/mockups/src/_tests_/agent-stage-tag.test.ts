@@ -35,8 +35,8 @@ const heads = {
   mobile: "mbk-entry-bar-title",
 } as const satisfies Record<Viewport, string>;
 
-/** The pill's name, which says Live on both drawings. */
-const pill = 'aria-label="' + agentBranch.name + ", " + agentCopy.states.live;
+/** The pill's name, which names the branch alone on both drawings. */
+const pill = 'aria-label="' + agentBranch.name;
 
 /** The first class of an element. */
 function kind(element: Element): string {
@@ -44,10 +44,10 @@ function kind(element: Element): string {
 }
 
 // Catches Live left beside Build failed, a tag drawn outside the head that
-// names the entry or before the change status, and a pill that leaves Live.
-test("the tag row says Live, or Build failed in its place while the newest rebuild failed, and the pill keeps Live", () => {
+// names the entry or before the change status, and a pill that names a state.
+test("the tag row says Live, or Build failed in its place while the newest rebuild failed, and the pill names no state", () => {
   for (const [id, tag, words] of [
-    [agentPath, "fo-agent-live", agentCopy.states.live],
+    [agentPath, "fo-agent-live", agentCopy.live],
     [buildFailed, "fo-agent-build-failed", agentCopy.buildFailed],
   ] as const)
     for (const viewport of viewports) {

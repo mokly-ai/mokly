@@ -223,18 +223,4 @@ export const drawings: readonly Drawing[] = [
     action: button("Try again"),
     steps: ["Stopped", "Not run", "Not run"],
   },
-  {
-    path: "product/viewer/standalone/publish/publishing",
-    build: builds.setup,
-    title: "Publishing this branch",
-    action: button("Cancel", "secondary"),
-    steps: ["Running", "Waiting", "Waiting"],
-  },
-  {
-    path: "product/viewer/pull-request/publishing",
-    build: builds.pullRequest,
-    title: "Publishing this pull request",
-    action: button("Cancel", "secondary"),
-    steps: ["Done", "Done", "Running"],
-  },
 ];

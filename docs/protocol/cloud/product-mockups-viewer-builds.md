@@ -56,20 +56,32 @@ follow [Viewer builds](./viewer-builds.md#build-card). These six screens are dec
 siblings of the running build in `src/_tests_/product-situations.ts`, so none of them
 becomes one of its variants.
 
-`product/viewer/standalone/publish`, a screen beside
-`product/viewer/standalone`, is a branch with nothing published in a project
-that can build: Publish this branch, with Publish from CI — the CI setup guide
-— as the secondary link. Its variants are
-`product/viewer/standalone/publish/pull-request` (Publish this pull request),
-`product/viewer/standalone/publish/reader` (a reviewer, who is told who can
-publish and offered the switcher),
-`product/viewer/standalone/publish/publishing` (a new project's default branch,
-whose first build runs in the stage) and
-`product/viewer/standalone/publish/reader-pull-request` (the reviewer's waiting
-card for a pull request). The Set up publishing and reader drawings
-stay for projects that cannot build. `product/viewer/pull-request/publishing`,
-the fourth variant of `product/viewer/pull-request`, is a pull request whose
-first build runs. `product/viewer/pull-request/closed`, a screen beside
+## View Sandboxes
+
+A reference with nothing ready shows a member its
+[view sandbox](./view-sandboxes.md), not a card that asks for a build.
+`product/viewer/standalone/live`, a screen beside `product/viewer/standalone`,
+is a new project's default branch read by Cal, a member: the live screens of
+the branch's view sandbox, with Live in the stage's tag row. The pill names the
+branch and the short SHA of the head that the sandbox checked out. Its variants
+are `product/viewer/standalone/live/starting` (Opening live screens over the
+start's setup steps, where onboarding's Open project and the switcher's rows
+with nothing ready arrive), `product/viewer/standalone/live/minutes` (the
+workspace's session minutes are spent, with Upgrade to Team),
+`product/viewer/standalone/live/repository` (Mokly can't reach the repository,
+with Try again) and `product/viewer/standalone/live/failed` (the sandbox ended
+before its live screens were ready, with Try again).
+`product/viewer/pull-request/live` is Cal's open pull request from the
+project's repository with nothing published, whose first build runs: its live
+screens on Changes. Its `starting` variant is the same start's setup steps.
+Sam, a reviewer, reads a reference with nothing ready as Nothing to show yet,
+which `product/viewer/standalone/empty` and `product/viewer/pull-request/empty`
+draw. Until the application draws a view sandbox, the owners of these drawings
+in `src/_tests_/owners/build.ts` are pending.
+
+## Reference Cards
+
+`product/viewer/pull-request/closed`, a screen beside
 `product/viewer/pull-request` in its `pull-request/` folder, is the closed pull
 request card at the alias of Alex's closed pull request, titled This pull
 request is closed, with Choose another branch and no line. Its variant
@@ -83,16 +95,6 @@ fork, open with nothing published: This pull request is from a fork, with
 opens the switcher drawing. Its copy and action are owned by
 [Viewer builds](./viewer-builds.md#reference-cards).
 
-`product/viewer/standalone/publish-refused` is a screen beside
-`product/viewer/standalone/publish`, which already holds four variants: the
-branch's Publish this branch refused while Mokly was busy. The write-failure
-fragment sets “Mokly is busy. Try again in a moment.” above the shared
-[control-with-guide fragment](./folio-chrome.md#compositions) — Try again with
-Publish from CI beside it — and Details beneath. Its `pull-request` variant is
-Publish this pull request refused because the project no longer builds: “This
-project publishes from CI.” above the control, which keeps its label. At 320px
-with enlarged text the guide wraps beneath the control and stays above Details.
-
 Every build drawing's output box is the labelled, focusable Output region of
 [Viewer compositions](./folio-viewer.md#compositions), and its title is the focus
 target Cancel hands focus to. The build fixtures take each cause's sentence
@@ -100,23 +102,19 @@ from the cause table of [Viewer builds](./viewer-builds.md#build-card).
 
 `product/viewer/history` lists a publishing build and a
 failed build among the branch's publications, each opening its own details.
-`product/viewer/switcher` rows read Publishing now from an active build: the
-branch Cal reads still opens its ready publication. The pull request with
-nothing ready opens its running build, `product/viewer/pull-request/publishing`,
-and Alex's `alex/bun-migration`, with nothing ready, opens its running build,
-`product/viewer/standalone/build/bun`. The branch with nothing published opens
-`product/viewer/standalone/publish`.
+`product/viewer/switcher` rows name no state: each row opens its reference's
+alias. The branch Cal reads opens its ready publication while a newer build
+runs. The pull request, Alex's `alex/bun-migration` and the other branches
+with nothing ready open the view sandbox's start,
+`product/viewer/pull-request/live/starting` or
+`product/viewer/standalone/live/starting`.
 
 Under the [parity rule](./mockup-verification.md#application-parity), every
 build-card action and every empty-stage card, for branches and for pull
-requests, has a drawing in this inventory. `src/_tests_/app-owners.ts` names
-the application owners of the reviewer's pull request card. The refused Try
+requests, has a drawing in this inventory. The refused Try
 again's owners are the build card's, and its refusal
 sentence is a fixture cause that `app-parity-copy.test.ts` reads from
-`api/form-error.ts`. The refused publishing card's owner is
-`viewer/build-copy.ts`, with `settings/write.ts` for the way back, and its
-two refusal sentences are fixture causes read from `api/form-error.ts` and
-`api/labels.ts`. The reader bodies' owner is `viewer/build-copy.ts`. The plan
+`api/form-error.ts`. The reader bodies' owner is `viewer/build-copy.ts`. The plan
 line for everyone but an owner is a declared sentence it writes through
 `askAnOwnerToUpgrade`, and the queued line, “Waiting to start.”, is a declared
 sentence it writes itself. The closed pull request card's owner is
@@ -146,14 +144,12 @@ busy. The write-failure fragment sets “Mokly is busy. Try again in a moment.�
 above the control and Details beneath it. The same request can succeed, so the
 control still leads to the cancelled build, and it still reads Cancel.
 
-The switcher draws a failed row under the
-[failed-row rule](./viewer-build-navigation.md#history-and-switcher):
+The switcher draws the rows of the
+[row rule](./viewer-build-navigation.md#history-and-switcher):
 `calummoore/protocol-docs`, whose newest attempt is a failed publication,
-opens `product/viewer/standalone/failed`. No drawn row takes its failure from
-a failed build.
-`product/viewer/switcher` also draws a branch whose newest attempt failed over
-an earlier ready publication. Its row shows the failed state and opens that
-ready publication, `product/viewer/standalone`, not the failure's details.
+opens the view sandbox's start, and a branch whose newest attempt failed over
+an earlier ready publication opens that publication, `product/viewer/standalone`.
+Neither row shows the failure. History opens a failure's details.
 
 The new drawings have the owners of the cards they repeat:
 `viewer/stage.tsx` with `components/checkout-upgrade.tsx` for the owner's Team
@@ -169,11 +165,7 @@ to this contract. The application's drawing test maps the new drawings.
 Each control that sends a request draws its
 [Write in progress](./folio-chrome.md#compositions) as a screen of its own,
 because each drawing it is pressed on already has four variants.
-`product/viewer/standalone/publish-busy`, a screen beside
-`product/viewer/standalone/publish`, is the branch's Publish this branch while
-its build request runs: the control reads Publishing… with the busy spinner,
-screen readers hear Publishing this branch, and Publish from CI stays beside
-it. In the `build/` folder, `product/viewer/standalone/build/cancel-busy` is the
+In the `build/` folder, `product/viewer/standalone/build/cancel-busy` is the
 running build's Cancel while its request runs. It reads Cancelling…, and
 screen readers hear Cancelling this build.
 `product/viewer/standalone/build/try-again-busy` is the failed install's Try
@@ -183,6 +175,6 @@ output. The pressed control stays focusable and leads nowhere until its
 request answers. Both build screens are declared siblings of the running
 build, as the six screens above are.
 
-The owner of the three drawings is `viewer/build-copy.ts`, which writes each
+The owner of the two drawings is `viewer/build-copy.ts`, which writes each
 card's title, each working word and each operation that a screen reader
 hears. `viewer-writes.test.ts` holds each drawing to the card at rest.

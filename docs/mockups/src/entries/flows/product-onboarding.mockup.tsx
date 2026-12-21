@@ -42,10 +42,10 @@ export default defineUseCase({
         "Mokly is already publishing the default branch; Open project opens the project's viewer, and the CI setup guide stays the other way to publish.",
     },
     {
-      screenPath: "product/viewer/standalone/publish/publishing",
-      title: "Watch the first publication",
+      screenPath: "product/viewer/standalone/live/starting",
+      title: "Open the live screens",
       description:
-        "The viewer is the application, so onboarding ends inside it: the chrome is mounted and the stage shows the default branch's first build.",
+        "The viewer is the application, so onboarding ends inside it: the chrome is mounted and the stage starts the default branch's view sandbox, whose live screens show before the first publication.",
     },
   ],
 });

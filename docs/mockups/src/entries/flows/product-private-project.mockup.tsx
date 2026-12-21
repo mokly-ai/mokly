@@ -49,10 +49,10 @@ export default defineUseCase({
         "The Visibility fact reads Private, and Mokly is publishing main.",
     },
     {
-      screenPath: "product/viewer/standalone/publish/publishing",
-      title: "Watch the first publication",
+      screenPath: "product/viewer/standalone/live/starting",
+      title: "Open the live screens",
       description:
-        "Open project opens the project's viewer, where the default branch's first build runs.",
+        "Open project opens the project's viewer, where the stage starts the default branch's view sandbox.",
     },
   ],
 });

@@ -168,8 +168,7 @@ function SwitcherPage({
               label="Branches"
               refs={listedBranches}
               destination="product/viewer/standalone"
-              building="product/viewer/standalone/build/bun"
-              unpublished="product/viewer/standalone/publish"
+              unpublished="product/viewer/standalone/live/starting"
               agent="product/viewer/standalone/agent"
               current={publication.branch}
               active={active}
@@ -179,8 +178,7 @@ function SwitcherPage({
               label="Pull requests"
               refs={pullRequests}
               destination="product/viewer/pull-request"
-              building="product/viewer/pull-request/publishing"
-              unpublished="product/viewer/standalone/publish/pull-request"
+              unpublished="product/viewer/pull-request/live/starting"
             />
           </>
         )}

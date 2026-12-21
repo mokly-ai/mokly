@@ -4,7 +4,6 @@ import {
   ViewerPullRequestEmptyScreen,
   ViewerPullRequestErrorScreen,
   ViewerPullRequestLoadingScreen,
-  ViewerPullRequestPublishingScreen,
   ViewerPullRequestScreen,
 } from "../../../../screens/product/viewer/pull-request-screen";
 
@@ -14,7 +13,6 @@ const screens = {
   empty: ViewerPullRequestEmptyScreen,
   loading: ViewerPullRequestLoadingScreen,
   error: ViewerPullRequestErrorScreen,
-  publishing: ViewerPullRequestPublishingScreen,
 };
 
 export default defineScreen({
@@ -33,7 +31,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "empty", "loading", "error", "publishing"] },
+      state: { enum: ["default", "empty", "loading", "error"] },
     },
   } as const,
   props: { state: "default" },
@@ -46,7 +44,7 @@ export default defineScreen({
       slug: "empty",
       title: "Pull request · Empty",
       description:
-        "Pull request — the check has not published a catalogue yet.",
+        "Pull request — nothing is published yet, and Sam, a reviewer with no member access, reads one line in the stage.",
       tags: ["product", "canvas", "viewer", "empty"],
       props: { state: "empty" },
     },
@@ -65,19 +63,6 @@ export default defineScreen({
         "Pull request — the publication is unavailable and the switcher recovers it.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
-    },
-    {
-      slug: "publishing",
-      title: "Pull request · Publishing",
-      description:
-        "Pull request — nothing is ready yet and its first build runs, so the alias shows that build until the publication arrives. The switcher's publishing pull request opens here.",
-      relatedDocs: [
-        "docs/protocol/cloud/viewer-builds.md",
-        "docs/protocol/cloud/product-mockups-viewer.md",
-        "docs/protocol/cloud/viewer.md",
-      ],
-      tags: ["product", "canvas", "viewer", "publishing"],
-      props: { state: "publishing" },
     },
   ],
 });

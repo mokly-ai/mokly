@@ -2,10 +2,10 @@ import { MockLink } from "@mokly/mokly";
 import type { Viewport } from "@mokly/mokly";
 
 import { CatalogueLinks } from "../../../components/catalogue-links";
-import { sample } from "../../../fixtures/product";
+import { members, sample } from "../../../fixtures/product";
 import { denseViewerChrome } from "../../../fixtures/product-states";
 
-import { addressReader } from "./account-trigger";
+import { addressReader, namedReader } from "./account-trigger";
 import {
   StageFailed,
   StageWorkspaceUnreadable,
@@ -20,19 +20,30 @@ import { StandalonePage, failedMeta } from "./standalone-page";
 import {
   StagePlanRequired,
   StagePlanRequiredReader,
-  StageUnpublishedReader,
 } from "./unpublished-stage";
 
 export function ViewerStandaloneScreen({ viewport }: { viewport: Viewport }) {
   return <StandalonePage viewport={viewport} state="default" />;
 }
 
+/**
+ * The branch with nothing published, read by Sam, a reviewer with a direct
+ * project grant and so no member access: the stage starts no sandbox for him
+ * and reads one line, and his bar has no New branch's +.
+ */
 export function ViewerStandaloneEmptyScreen({
   viewport,
 }: {
   viewport: Viewport;
 }) {
-  return <StandalonePage viewport={viewport} state="empty" />;
+  return (
+    <StandalonePage
+      viewport={viewport}
+      state="empty"
+      account={namedReader(members[2])}
+      access="none"
+    />
+  );
 }
 
 export function ViewerStandaloneLoadingScreen({
@@ -100,7 +111,7 @@ export function ViewerStandaloneUnreadableScreen({
       state="error"
       screen="product/viewer/standalone/unreadable"
       reference="This project"
-      publicationMeta={{ state: "none", detail: "Not published" }}
+      publicationMeta={{}}
       stage={<StageUnreadable />}
     />
   );
@@ -196,22 +207,6 @@ export function ViewerStandaloneCatalogueErrorScreen({
   );
 }
 
-/** The unpublished branch as a reader who cannot publish it sees it. */
-export function ViewerStandaloneReaderScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <StandalonePage
-      viewport={viewport}
-      state="empty"
-      screen="product/viewer/standalone/reader"
-      unpublished={<StageUnpublishedReader />}
-    />
-  );
-}
-
 /**
  * The same branch in a private project the free plan publishes nothing to.
  * A private project on Free starts no branch either, so this page and the
@@ -266,7 +261,7 @@ export function ViewerStandaloneWorkspaceUnreadableScreen({
       viewport={viewport}
       state="error"
       screen="product/viewer/standalone/workspace-unreadable"
-      publicationMeta={{ state: "none", detail: "Not published" }}
+      publicationMeta={{}}
       stage={<StageWorkspaceUnreadable />}
       access="read"
     />

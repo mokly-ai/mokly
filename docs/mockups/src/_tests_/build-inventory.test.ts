@@ -100,44 +100,37 @@ test("the build details sit in their own folder beside Standalone", () => {
     assert.ok(refusedAsVariant(folder, folder + sibling), sibling);
 });
 
-test("the pull request folder holds the closed, fork and Team cards beside the pull request", () => {
+test("the pull request folder holds the closed, fork, live and Team cards beside the pull request", () => {
   const pull = "product/viewer/pull-request";
   assert.deepEqual(screensIn(pull), [
-    [
-      pull,
-      [
-        pull + "/empty",
-        pull + "/loading",
-        pull + "/error",
-        pull + "/publishing",
-      ],
-    ],
+    [pull, [pull + "/empty", pull + "/loading", pull + "/error"]],
+    [pull + "/live", [pull + "/live/starting"]],
     [pull + "/closed", [pull + "/closed/merged"]],
     [pull + "/fork", []],
     [pull + "/plan", [pull + "/plan/reader"]],
   ]);
-  for (const card of ["/fork", "/plan"])
+  for (const card of ["/fork", "/live", "/plan"])
     assert.equal(
       ownerModule(pull + card),
       "product/viewer/pull-request" + card + ".mockup.tsx",
     );
-  for (const sibling of ["/closed", "/fork", "/plan"])
+  for (const sibling of ["/closed", "/fork", "/live", "/plan"])
     assert.ok(refusedAsVariant(pull, pull + sibling), sibling);
 });
 
-test("the refused and the busy publishing card are screens beside Publish", () => {
-  const publish = "product/viewer/standalone/publish";
+test("a view sandbox's start, refusals and failure are variants of its live screens", () => {
   const screens = new Map(
     expectedProductScreens().map(({ path, variants }) => [path, variants]),
   );
-  assert.equal(screens.get(publish)?.length, 4);
-  assert.deepEqual(screens.get(publish + "-refused"), [
-    publish + "-refused/pull-request",
-  ]);
-  assert.deepEqual(screens.get(publish + "-busy"), []);
-  for (const beside of ["-refused", "-busy"])
-    assert.equal(
-      ownerModule(publish + beside),
-      "product/viewer/standalone/publish" + beside + ".mockup.tsx",
-    );
+  const branch = "product/viewer/standalone/live";
+  assert.deepEqual(
+    screens.get(branch),
+    ["starting", "minutes", "repository", "failed"].map(
+      (variant) => branch + "/" + variant,
+    ),
+  );
+  assert.equal(ownerModule(branch), branch + ".mockup.tsx");
+  const pull = "product/viewer/pull-request/live";
+  assert.deepEqual(screens.get(pull), [pull + "/starting"]);
+  assert.equal(ownerModule(pull), pull + ".mockup.tsx");
 });

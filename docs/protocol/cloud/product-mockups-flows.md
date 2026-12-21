@@ -8,7 +8,7 @@ The site's separate tour belongs to Design at
 - `flows/product-onboarding`: product/account/sign-up → product/account/magic-link →
   design/email/sign-in → product/account/create-workspace → product/account/install-app →
   product/account/choose-repository → product/account/project-created →
-  product/viewer/standalone/publish/publishing.
+  product/viewer/standalone/live/starting.
 - `flows/product-browse`: product/viewer/standalone → product/viewer/switcher →
   product/viewer/pull-request → product/viewer/history → product/viewer/share.
 
@@ -23,7 +23,7 @@ The site's separate tour belongs to Design at
 - `flows/product-private-project`: product/account/choose-repository →
   product/account/choose-repository/private → product/account/choose-repository/private/opening →
   product/settings/billing/repository-step → product/account/choose-repository/private/team →
-  product/account/project-created/private → product/viewer/standalone/publish/publishing.
+  product/account/project-created/private → product/viewer/standalone/live/starting.
 - `flows/product-agent`: product/viewer/standalone →
   product/viewer/standalone/agent/new-branch → product/viewer/standalone/agent/loading →
   product/viewer/standalone/agent/working → product/viewer/standalone/agent.

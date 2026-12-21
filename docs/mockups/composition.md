@@ -113,7 +113,7 @@ of its pane draws, such as Connect GitHub, Add GitHub account, Upgrade to
 Team, Manage billing, Check again, Send invitation, Revoke invitation, Save
 role, the Workspace pane's Save and Make private, the
 GitHub accounts pane's suspended, member and row menu drawings,
-and the viewer's own, `product/viewer/standalone/reader` among them, with the
+and the viewer's own, `product/viewer/standalone/live` among them, with the
 route's project read, the read of a publication's address, the workspace read
 that decides the Team card and a publication that CI still uploads, each over
 the stage's waiting card, and the build details one folder deeper:
@@ -131,10 +131,8 @@ and its drawing for the desktop app, `desktop`, with its `done` variant, are
 screens beside it. The code page, `product/account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
 `product/viewer/pull-request` owns its folder the same way, with the closed,
-fork and Team pull request cards beside it. The refused publishing card is a screen
-beside `product/viewer/standalone/publish`, which already holds four variants;
-it and the build card compose one control-with-guide fragment,
-`src/screens/product/viewer/control-guide.tsx`. A confirmation or
+fork, live and Team pull request cards beside it. The build card composes one
+control-with-guide fragment, `src/screens/product/viewer/control-guide.tsx`. A confirmation or
 reveal a settings pane opens over itself is drawn the same way:
 `product/settings/project/visibility` carries both role-specific free-plan refusals as
 variants, `product/settings/project-keys/create` carries naming a key through to

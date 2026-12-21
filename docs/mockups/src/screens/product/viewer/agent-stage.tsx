@@ -13,7 +13,7 @@ export function LiveTag() {
   return (
     <span className="fo-agent-live">
       <span className="fo-agent-live-dot" aria-hidden="true" />
-      {agentCopy.states.live}
+      {agentCopy.live}
     </span>
   );
 }

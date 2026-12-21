@@ -20,13 +20,11 @@ import { AccountShell } from "./account-shell";
 const defaultBranch = builds.setup.reference.name;
 
 /**
- * Where Open project leads: to the viewer with the first build, or to the
- * project's empty viewer.
+ * Where Open project leads: to the viewer, where the default branch has no
+ * ready publication yet, so the stage starts its view sandbox, whether or not
+ * a first build runs.
  */
-const openProject = {
-  default: "product/viewer/standalone/publish/publishing",
-  empty: "product/viewer/standalone/empty",
-} as const;
+const openProject = "product/viewer/standalone/live/starting";
 
 /**
  * The facts established in setup, or their waiting form. The source form
@@ -127,12 +125,7 @@ function ProjectCreatedBody({
         {state === "loading" ? (
           <Action label="Open project" tone="primary" disabled block />
         ) : (
-          <Action
-            label="Open project"
-            to={openProject[state]}
-            tone="primary"
-            block
-          />
+          <Action label="Open project" to={openProject} tone="primary" block />
         )}
       </div>
     </>

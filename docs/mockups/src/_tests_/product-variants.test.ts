@@ -127,16 +127,18 @@ test("each product screen keeps its states and situations within four variants",
     "product/viewer/pull-request/empty",
     "product/viewer/pull-request/loading",
     "product/viewer/pull-request/error",
-    "product/viewer/pull-request/publishing",
   ]);
   assert.deepEqual(byId.get("product/viewer/pull-request/closed"), [
     "product/viewer/pull-request/closed/merged",
   ]);
-  assert.deepEqual(byId.get("product/viewer/standalone/publish"), [
-    "product/viewer/standalone/publish/pull-request",
-    "product/viewer/standalone/publish/reader",
-    "product/viewer/standalone/publish/publishing",
-    "product/viewer/standalone/publish/reader-pull-request",
+  assert.deepEqual(byId.get("product/viewer/standalone/live"), [
+    "product/viewer/standalone/live/starting",
+    "product/viewer/standalone/live/minutes",
+    "product/viewer/standalone/live/repository",
+    "product/viewer/standalone/live/failed",
+  ]);
+  assert.deepEqual(byId.get("product/viewer/pull-request/live"), [
+    "product/viewer/pull-request/live/starting",
   ]);
   assert.deepEqual(byId.get("product/viewer/standalone/build"), [
     "product/viewer/standalone/build/empty",
@@ -154,9 +156,6 @@ test("each product screen keeps its states and situations within four variants",
     "product/viewer/standalone/build/reader/plan-loading",
     "product/viewer/standalone/build/reader/queued",
     "product/viewer/standalone/build/reader/running",
-  ]);
-  assert.deepEqual(byId.get("product/viewer/standalone/publish-refused"), [
-    "product/viewer/standalone/publish-refused/pull-request",
   ]);
   assert.deepEqual(byId.get("product/viewer/pull-request/fork"), []);
   assert.deepEqual(byId.get("product/viewer/pull-request/plan"), [

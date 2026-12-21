@@ -65,8 +65,8 @@ export const agentCopy = {
       ", in the same sandbox as the other sessions of this branch.",
   },
   startsFrom: (branch: string) => "Starts a new branch from " + branch,
-  /** What the pill says of an agent branch's sandbox. */
-  states: { live: "Live", starting: "Starting", paused: "Paused" },
+  /** What the stage's tag row says while it shows live screens. */
+  live: "Live",
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",

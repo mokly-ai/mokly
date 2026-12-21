@@ -43,22 +43,23 @@ function hasClass(element: Element, name: string): boolean {
 
 /**
  * How each drawing's bar draws the +: as a control, in its waiting form, or
- * not at all. Cal and the member who cannot publish can start a branch; the
- * route's project read and a publication's read decide the pill and the +;
- * the private project on Free starts no branch; and Sam is a reviewer.
+ * not at all. Cal can start a branch, also while his stage starts a view
+ * sandbox; the route's project read and a publication's read decide the pill
+ * and the +; the private project on Free starts no branch; and Sam is a
+ * reviewer with no member access.
  */
 const bars = [
-  ["product/viewer/standalone/empty", "control"],
-  ["product/viewer/standalone/reader", "control"],
+  ["product/viewer/standalone/live/starting", "control"],
   ["product/viewer/standalone/version", "control"],
   ["product/viewer/standalone/build", "control"],
-  ["product/viewer/pull-request/empty", "control"],
+  ["product/viewer/pull-request/live/starting", "control"],
   ["product/viewer/standalone/project-loading", "waiting"],
   ["product/viewer/standalone/publication-loading", "waiting"],
   ["product/viewer/standalone/plan", "none"],
   ["product/viewer/standalone/plan-loading", "none"],
   ["product/viewer/pull-request/plan", "none"],
-  ["product/viewer/standalone/publish/reader", "none"],
+  ["product/viewer/standalone/empty", "none"],
+  ["product/viewer/pull-request/empty", "none"],
   ["product/viewer/standalone/build/reader", "none"],
 ] as const;
 

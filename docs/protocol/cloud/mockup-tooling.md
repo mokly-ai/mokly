@@ -194,7 +194,7 @@ filename suffixes do not determine them.
 | `product/viewer/standalone/build/failed`     | `plan`           |
 | `product/viewer/standalone/build/failed`     | `version`        |
 | `product/viewer/standalone/build/superseded` | `cancelled`      |
-| `product/viewer/standalone/publish`          | `publishing`     |
+| `product/viewer/standalone/live`             | `starting`       |
 
 Component saved variants use the same parent-path and slug rule. Policy tests
 check each variant's parent, kind and complete path.

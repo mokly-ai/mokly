@@ -29,7 +29,6 @@ const outbound = {
   "Open Mokly": ["product/account/oauth-authorize/desktop/done"],
   "Set up publishing": [
     "product/viewer/share/empty",
-    "product/viewer/standalone/empty",
     "product/viewer/switcher/no-branches",
   ],
 };

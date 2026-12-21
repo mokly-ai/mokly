@@ -16,9 +16,8 @@ import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess, AgentTab } from "./published-viewer";
 
 /**
- * Whether a page takes the published path, from its state and the stage body
- * that its fallback path draws. Only the `default` state with an `undefined`
- * body takes it. Any other body, also `false`, takes the fallback path.
+ * Whether a page takes the published path: only the `default` state with an
+ * `undefined` stage body does. Any other body, also `false`, takes the fallback.
  */
 export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
   return state === "default" && body === undefined;
@@ -26,13 +25,11 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
- * whose own slots name the publication, so it takes the subject, the view
- * and the people in the bar of that viewer, and refuses a `publication` and a
- * stage body. The fallback form draws the
- * cloud's bar, which shows the `publication` that it requires, above the stage
- * body, and refuses the ready viewer's props. While the route reads the
- * project, the fallback form takes that read as `waiting` in place of the
- * heading and the stage body.
+ * whose own slots name the publication: it takes the subject, the view, the
+ * people in its bar and the stage's tag, such as Live, and refuses a
+ * `publication` and a stage body. The fallback form draws the cloud's bar,
+ * which shows the `publication` that it requires, above the stage body. While
+ * the route reads the project, it takes that read as `waiting` instead.
  */
 type ViewerScreenProps = {
   id: string;
@@ -58,6 +55,7 @@ type ViewerScreenProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
+      tag?: ReactNode;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -70,13 +68,12 @@ type ViewerScreenProps = {
       presence?: never;
       access?: never;
       agent?: never;
+      tag?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
-       * The project read the route still runs. The whole frame waits for it,
-       * and the heading names it, because the heading's own text, the
-       * project, is the read's to give. The frame draws the stage's waiting
-       * card itself.
+       * The project read the route still runs: the whole frame waits for it,
+       * the heading names it, and the frame draws the stage's waiting card.
        */
       | { waiting: string; heading?: never; children?: never }
     ))
@@ -103,6 +100,7 @@ export function ViewerScreen({
   presence,
   access,
   agent,
+  tag,
   publication,
   waiting,
   children,
@@ -132,6 +130,7 @@ export function ViewerScreen({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
+          {...(tag === undefined ? {} : { tag })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

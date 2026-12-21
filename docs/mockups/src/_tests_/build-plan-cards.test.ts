@@ -65,22 +65,21 @@ test("a plan-refused pull request shows the branch's Team card by the reader's r
       views(card.branch).map(({ view, page }) => [view, stageMarkup(page)]),
     );
     for (const { where, view, page } of views(card.path)) {
-      // The chrome names the open pull request, its author and that nothing
-      // is published, and on desktop the reader the card is drawn for.
+      // The chrome names the open pull request and no state, and on desktop
+      // the reader the card is drawn for.
       const bar = byClass(page, "fo-top-bar")[0];
       assert.ok(bar, where);
       const named = (text: string) =>
         elements(bar, (node) => label(node) === text).length > 0;
-      // Each composition's pill is one control, named by the whole reference
-      // and the state's phrase: the full pill shows both, and the compact
-      // pill the number alone.
+      // Each composition's pill is one control, named by the whole
+      // reference: the full pill shows it, and the compact pill the number
+      // alone.
       const fullReference = pullRequest.number + " " + pullRequest.title;
-      const phrase = pullRequest.author + " · Not published";
       const references = elements(
         bar,
         (node) =>
           (node.tagName === "a" || node.tagName === "button") &&
-          attribute(node, "aria-label") === fullReference + ", " + phrase,
+          attribute(node, "aria-label") === fullReference,
       );
       assert.equal(
         references.length,
@@ -96,11 +95,6 @@ test("a plan-refused pull request shows the branch's Team card by the reader's r
           : [pullRequest.number]
         ).sort(),
         where + " keeps the full and compact reference labels",
-      );
-      assert.deepEqual(
-        byClass(bar, "fo-top-state-detail").map(label),
-        view.startsWith("desktop") ? [phrase] : [],
-        where,
       );
       if (view.startsWith("desktop"))
         assert.ok(named(card.reader), where + " names " + card.reader);
