@@ -38,26 +38,115 @@
   white-space: pre-wrap;
 }
 
-/* The agent's reply, with the names in it in mono. */
+/* The agent's reply: its blocks one under another, in the log's type, with
+   the names in it in mono. A line break in a run of words breaks the line. */
 .mbk-agent-reply {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   font-size: 13px;
   line-height: 20px;
+  overflow-wrap: break-word;
+  white-space: pre-line;
 }
 
 .mbk-agent-reply-text {
   margin: 0;
 }
 
+/* Headings stay in the log's scale: the top level a step larger, the others
+   at the text's size, each in the strong weight. */
+.mbk-agent-reply-heading {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.mbk-agent-reply-heading[data-level="1"] {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* The hidden name comes first, so the reply's first block is its second
+   child. */
+.mbk-agent-reply > .mbk-agent-reply-heading:nth-child(2) {
+  margin-top: 0;
+}
+
 .mbk-agent-reply-points {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding-left: 18px;
+}
+
+.mbk-agent-reply-points > li > :is(.mbk-agent-reply-points, p, pre) {
+  margin-top: 4px;
+}
+
+.mbk-agent-reply-quote {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--cv-border-strong);
+  color: var(--cv-text-secondary);
 }
 
 .mbk-agent-code-name {
   font-family: var(--cv-mono);
   font-size: 12px;
+}
+
+.mbk-agent-reply-code {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--cv-border);
+  border-radius: 8px;
+  background: var(--cv-surface-muted);
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+.mbk-agent-reply-link {
+  color: var(--cv-signal-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mbk-agent-reply-rule {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--cv-border);
+}
+
+/* A wide table scrolls inside the reply rather than widen the log. */
+.mbk-agent-reply-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.mbk-agent-reply-table > table {
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-reply-table :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--cv-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mbk-agent-reply-table th {
+  background: var(--cv-surface-muted);
+  font-weight: 600;
 }
 
 .mbk-agent-note {
