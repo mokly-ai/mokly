@@ -30,7 +30,10 @@ export interface PanelInput {
   /** The build the stage shows, which history marks as the current entry. */
   buildId?: string;
   publicationRef?: PublicationRef;
-  /** The reference that the address names, which an agent branch's row reads. */
+  /**
+   * The reference that the address names without a commit, which an agent
+   * branch's row reads: at one commit, the stage shows no live screens.
+   */
   addressRef?: PublicationRef;
   refLabel?: string;
   selection: ViewerSelection;

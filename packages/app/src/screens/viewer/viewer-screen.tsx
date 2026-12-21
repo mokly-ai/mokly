@@ -263,7 +263,7 @@ export function ViewerScreen({
           live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
-          addressRef={publicationRef}
+          addressRef={commit === undefined ? publicationRef : undefined}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}

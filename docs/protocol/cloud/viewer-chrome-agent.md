@@ -20,9 +20,9 @@ beside the branch selector and the New branch dialog.
   branch list gives for its name.
 - An agent branch's row has no status dot and no line: no sandbox state and
   no short SHA, because the list gives no publication of the stage.
-- The row says Current only at the branch's own address. On a saved
-  publication or a build of the branch, the row is a link to the branch's
-  address. Reason: only that address shows the branch's live screens.
+- The row says Current only at the branch's own address with no commit. At
+  the branch at one commit, as a saved publication redirects there, or on a
+  build of the branch, the row is a link to the branch's address. Reason: only that address shows the branch's live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps
