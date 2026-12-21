@@ -28,12 +28,9 @@ test("an unmodified own page of a folder leaves Changes, and its changed member 
 
   await changed.click();
 
-  // The landing's address names the first changed view's Mobile viewport.
+  // A click under Changes keeps the viewport, so the address names none.
   await expect(page).toHaveURL(
-    new RegExp(
-      `/view/${comparisonPaths.folderChanged}/\\?viewport=mobile$`,
-      "u",
-    ),
+    new RegExp(`/view/${comparisonPaths.folderChanged}/$`, "u"),
   );
   await expect(changed).toHaveAttribute("aria-current", "page");
   await expect(page.locator('button[data-filter="changed"]')).toHaveAttribute(

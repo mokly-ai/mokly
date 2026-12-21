@@ -30,7 +30,7 @@ A mounted viewer keeps this shell state:
   viewport, scheme and filters across in-shell navigation. Its address names
   a viewport other than Both as `viewport=mobile` or `viewport=desktop`, and
   an address without `viewport` shows Both: each destination address of a
-  navigation, the Changes landing's included, names the kept viewport, and a
+  navigation names the kept viewport, and a
   change on the shown entry, by a toggle of the
   [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) or a pick of
   the compact frame picker, replaces the query of the current history entry.
