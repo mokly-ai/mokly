@@ -8,7 +8,7 @@ The site's separate tour belongs to Design at
 - `app/flows/onboarding`: app/account/sign-up → app/account/magic-link →
   email/sign-in → app/account/create-workspace → app/account/install-app →
   app/account/choose-repository → app/account/project-created →
-  app/viewer/branch/publish/publishing.
+  app/viewer/branch/live/starting.
 - `app/flows/browse`: app/viewer/branch → app/viewer/menus/switcher →
   app/viewer/pull-request → app/viewer/menus/history → app/viewer/menus/share.
 
@@ -23,7 +23,7 @@ The site's separate tour belongs to Design at
 - `app/flows/private-project`: app/account/choose-repository →
   app/account/choose-repository/private → app/account/choose-repository/private/opening →
   app/settings/billing/repository-step → app/account/choose-repository/private/team →
-  app/account/project-created/private → app/viewer/branch/publish/publishing.
+  app/account/project-created/private → app/viewer/branch/live/starting.
 - `app/flows/agent`: app/viewer/branch →
   app/viewer/branch/agent/new-branch → app/viewer/branch/agent/loading →
   app/viewer/branch/agent/working → app/viewer/branch/agent.

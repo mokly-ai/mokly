@@ -20,7 +20,7 @@ const relatedDocs = [
 export default defineScreen({
   title: "Agent · Paused",
   description:
-    "Agent — the branch's sandbox paused after 10 minutes with no turn and no reader. The pill says Paused, and the stage shows the branch's newest publication. The next message resumes the sandbox.",
+    "Agent — the branch's sandbox paused after 10 minutes with no turn and no reader. The stage shows the branch's newest publication, and the pill names its short SHA. The next message resumes the sandbox.",
   relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "paused"],
   propSchema: {

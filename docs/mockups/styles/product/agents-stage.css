@@ -1,47 +1,12 @@
-/* What the live stage adds to the stage of an agent branch: Live in the
-   stage's tag row while the shown screens follow the sandbox, or Build
-   failed in its place while serve's newest rebuild failed, and the cover
-   over the start branch's screens, dimmed under their note, while the
-   sandbox starts. `viewer.css` imports this sheet, so the application and
-   the drawings draw both from the same rules. Every rule is scoped to the
+/* What the live stage adds to the stage of an agent branch: the cover over
+   the start branch's screens, dimmed under their note, while the sandbox
+   starts. `viewer.css` imports this sheet, so the application and
+   the drawings draw it from the same rules. Every rule is scoped to the
    element that carries `data-color-scheme`, the renderer's wrapper in a
    drawing and the document root in the application, and styles cloud
    elements only, never a registered control's own parts or a package
    part. */
 
-/* Live and Build failed in the stage's tag row share one frame, the size of
-   the change status beside them. */
-[data-color-scheme] :is(.fo-agent-live, .fo-agent-build-failed) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
-  border: 1px solid;
-  border-radius: var(--mk-radius-tight);
-  font-family: var(--mk-font-sans);
-  font-size: 11px;
-  line-height: 1;
-  font-weight: var(--mk-font-semibold);
-}
-/* Live, in the signal ink on its soft tint. */
-[data-color-scheme] .fo-agent-live {
-  border-color: var(--mk-color-signal-soft);
-  background: var(--mk-color-signal-soft);
-  color: var(--mk-color-signal-deep);
-}
-/* Build failed, in the danger ink on its soft tint, as every failure tone
-   pairs them, with no glyph, as the change status beside it has none. */
-[data-color-scheme] .fo-agent-build-failed {
-  border-color: var(--mk-color-danger-soft);
-  background: var(--mk-color-danger-soft);
-  color: var(--mk-color-danger);
-}
-[data-color-scheme] .fo-agent-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 /* The start branch's screens, dimmed under their note while the sandbox
    starts. The cover fills the box over the preview pane that holds it, the
    viewer's stage overlay, under the right panel and the dock. */

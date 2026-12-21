@@ -3,8 +3,8 @@ import type { AgentBranch } from "../../data/agent-branches";
 import type { AgentDiscovery } from "../../data/agent-discovery";
 import { everyBranch, everyPullRequest } from "../../data/publications";
 import type { PagedItems, PublicationRef } from "../../data/publications";
-import type { ReferenceRowState } from "../build-state";
-import { publicationTones, publishedDay, shortSha } from "../resolution";
+import { referenceRowState } from "../build-state";
+import { shortSha } from "../resolution";
 import { rowTarget, sameReference } from "../switcher-row";
 import type { RefRow } from "../switcher-row";
 
@@ -89,23 +89,14 @@ export function refRowId(ref: PublicationRef): string {
     : "pull-request:" + ref.number;
 }
 
-/** What one reference's newest attempt says about itself. */
-function detailFor(row: ReferenceRowState): string {
-  if (row.state === "ready" && row.publishedAt) {
-    return "Published " + publishedDay(row.publishedAt);
-  }
-  if (row.state === "publishing") return "Publishing now";
-  if (row.state === "failed") return "Unable to publish";
-  return "No publication yet";
-}
-
 /**
- * One reference's row. Its state comes from the newer of its newest
- * publication and newest build, and its short SHA from whichever that was.
- * A branch reads in mono, as a reference does, and a pull request keeps its
- * number and title in sans. The reference the reader is on is where they
- * already are, so its row takes the neutral fill and says Current; every
- * other row leads where `rowTarget` says.
+ * One reference's row. It names no state and has no status dot: its line
+ * holds a pull request's author and the short SHA of the newer of its newest
+ * publication and newest build, or either alone. A branch reads in mono, as a
+ * reference does, and a pull request keeps its number and title in sans. The
+ * reference the reader is on is where they already are, so its row takes the
+ * neutral fill and says Current; every other row opens its reference's
+ * address.
  */
 export function rowFor(
   row: RefRow,
@@ -113,19 +104,17 @@ export function rowFor(
   projectSlug: string,
   current: PublicationRef | undefined,
 ): PanelRow {
-  const { state, href } = rowTarget(row, workspaceSlug, projectSlug);
-  const detail = detailFor(state);
+  const sha = shortSha(referenceRowState(row.newest, row.newestBuild).headSha);
+  const line = [row.author, sha].filter((part) => part !== undefined);
   const shown: PanelRow = {
     id: refRowId(row.ref),
     title: row.title,
     form: row.ref.kind === "branch" ? "reference" : "pullRequest",
-    detail: row.author ? row.author + " · " + detail : detail,
-    status: publicationTones[state.state],
-    sha: shortSha(state.headSha),
+    ...(line.length === 0 ? {} : { detail: line.join(" · ") }),
   };
   return sameReference(row.ref, current)
     ? { ...shown, current: true, mark: "Current" }
-    : { ...shown, href };
+    : { ...shown, href: rowTarget(row, workspaceSlug, projectSlug) };
 }
 
 /** A row that leads somewhere, with the press that follows it. */
