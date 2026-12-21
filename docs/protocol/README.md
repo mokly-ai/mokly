@@ -78,6 +78,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 
 - [Base Source And Dependency Preparation](./mokly-base-preparation.md)
 - [Base Dependency Installation](./mokly-base-dependencies.md)
+- [Base Manager Configuration](./mokly-base-manager-configuration.md)
 - [Base Install Processes](./mokly-base-install-processes.md)
 - [Branch-Point Entry Lookup](./mokly-branch-point-lookup.md)
 - [Catalogue Change Metadata And Removed Pages](./mokly-catalogue-changes.md)
@@ -188,8 +189,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Package](./mokly-frame-package.md)
 - [Frame Probe](./mokly-frame-probe.md)
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)
-- [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md)
-- [Frame Probe Wire Protocol v7](./mokly-frame-probe-wire-v7.md), [v8](./mokly-frame-probe-wire-v8.md) and [v9](./mokly-frame-probe-wire-v9.md)
+- [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md), [v7](./mokly-frame-probe-wire-v7.md), [v8](./mokly-frame-probe-wire-v8.md) and [v9](./mokly-frame-probe-wire-v9.md)
 - [Frame Probes Of Earlier Releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame Usage](./mokly-frame-usage.md)
 - [Instance Copies](./mokly-viewer-instance-copies.md)

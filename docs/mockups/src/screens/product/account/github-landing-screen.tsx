@@ -16,7 +16,7 @@ function BackToInstall({ refused }: { refused: boolean }) {
     <div className="fo-account-actions">
       <Action
         label="Back to install"
-        to="product/account/install-app"
+        to="app/account/install-app"
         tone="primary"
         icon={refused ? "retry" : undefined}
         block
@@ -48,7 +48,7 @@ function InstallLanding({ id, title }: { id: string; title: string }) {
 export function InstallSetupScreen(_props: { viewport: Viewport }) {
   return (
     <InstallLanding
-      id="product/account/callback/install-setup"
+      id="app/account/callback/install-setup"
       title="Install the Mokly app"
     />
   );
@@ -61,7 +61,7 @@ export function InstallSetupScreen(_props: { viewport: Viewport }) {
 export function InstallAuthorizeScreen(_props: { viewport: Viewport }) {
   return (
     <InstallLanding
-      id="product/account/callback/install-authorize"
+      id="app/account/callback/install-authorize"
       title="GitHub installation"
     />
   );
@@ -75,7 +75,7 @@ export function InstallAuthorizeScreen(_props: { viewport: Viewport }) {
 export function InstallRequestedScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="product/account/callback/install-requested"
+      id="app/account/callback/install-requested"
       title="Installation requested"
       detail="An owner of the GitHub organization approves it on GitHub."
       identity={{ kind: "signed-in" }}
@@ -92,7 +92,7 @@ export function InstallRequestedScreen(_props: { viewport: Viewport }) {
 export function InstallConflictScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="product/account/callback/install-conflict"
+      id="app/account/callback/install-conflict"
       title="This GitHub account is connected to another workspace"
       identity={{ kind: "signed-in" }}
     >
@@ -112,7 +112,7 @@ export function InstallConflictScreen(_props: { viewport: Viewport }) {
 export function InstallDeniedScreen(_props: { viewport: Viewport }) {
   return (
     <AccountShell
-      id="product/account/callback/install-denied"
+      id="app/account/callback/install-denied"
       title="You don’t administer this GitHub account"
       identity={{ kind: "signed-in" }}
     >

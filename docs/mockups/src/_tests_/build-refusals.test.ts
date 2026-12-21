@@ -72,12 +72,7 @@ test("a refused Try again stands above the control, with no guide", () => {
   const refused = refusedBy("Try again");
   assert.deepEqual(
     refused.map(({ path, refusal }) => [path, refusal]),
-    [
-      [
-        "product/viewer/standalone/build/refused",
-        { cause: causes.closedPullRequest },
-      ],
-    ],
+    [["app/viewer/branch/build/refused", { cause: causes.closedPullRequest }]],
   );
   for (const { path } of refused) {
     // The same request would be refused again, so the control keeps its own
@@ -97,10 +92,10 @@ test("a refused Cancel keeps its label and can still cancel the build", () => {
     refused.map(({ path, refusal }) => [path, refusal]),
     [
       [
-        "product/viewer/standalone/build/refused/cancel",
+        "app/viewer/branch/build/refused/cancel",
         {
           cause: causes.busy,
-          opens: "product/viewer/standalone/build/superseded/cancelled",
+          opens: "app/viewer/branch/build/superseded/cancelled",
         },
       ],
     ],

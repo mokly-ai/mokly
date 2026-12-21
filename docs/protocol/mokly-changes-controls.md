@@ -112,15 +112,16 @@ When a ready classification marks only some of a screen's views changed, the
 leaving the reviewer to find the difference. A toggle of its
 [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) that hides a
 changed view is marked. Its head lists the same views as
-`Changed views`. When the current selection is not itself a changed entry,
-activating a changed row while the
-Changes filter is selected opens that destination's first changed view instead
-of the sticky selection, unless the URL names a viewport or scheme. Once a
-changed entry is selected, later row activations keep the sticky axes. An
-unmodified parent row opens the parent under
-[variant navigation](./mokly-variant-navigation.md#changes-rows). A direct
-URL, an All-filter activation, Back, Forward, and a reload open no first
-changed view.
+`Changed views`. A click under Changes never changes the Browse tab's
+selection: a row, a Variants link, or a stepper step that the reader activates
+while the Changes filter is selected keeps the sticky viewport and scheme, as
+an activation under All does. Only a viewport or a scheme that the link's URL
+names changes them. An unmodified parent row opens the parent under
+[variant navigation](./mokly-variant-navigation.md#changes-rows).
+Decision by Cal on 2026-12-21: a click under Changes keeps the Browse
+selection (rejected: open the destination's first changed view), because the
+Frames choice is the reader's, and its marks already name a changed view that
+the choice hides.
 These marks and the `Changed views` row apply in a static build with Changes as
 well as in Serve.
 

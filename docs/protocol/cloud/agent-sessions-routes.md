@@ -24,7 +24,7 @@ A supplied invalid or expired credential gets the refusal that
 
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
   takes the start branch and the first message, as `startBranch` and
-  `message`, and an optional proposed name. It makes the agent branch, its
+  `message`. It makes the agent branch, its
   first session with the agent `claude`, and the message together, or none of
   them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
@@ -78,8 +78,8 @@ A supplied invalid or expired credential gets the refusal that
   branch outside this rule. The API does not check that the start branch exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-  owns the route of the proposed name, the routes that hide and show a tab,
-  the proposed name of a start, and the `hidden` field of each session.
+  owns the name of a new agent branch, the routes that hide and show a tab,
+  and the `hidden` field of each session.
 - [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
   changed file of a turn.
 - The [session host](./catalogue-session-host.md#screen-grants) page owns the

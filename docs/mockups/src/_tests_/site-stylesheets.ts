@@ -21,22 +21,22 @@ const entriesRoot = resolve(repositoryRoot, "docs/mockups/src/entries");
 
 /** The canonical site screens, in the order of the site tour. */
 export const siteScreens = [
-  "design/site/home",
-  "design/site/docs",
-  "design/site/changelog",
-  "design/site/pricing",
-  "design/site/download",
-  "design/site/terms",
-  "design/site/privacy",
-  "design/site/complaints",
-  "design/site/security",
+  "marketing-site/home",
+  "marketing-site/docs",
+  "marketing-site/changelog",
+  "marketing-site/pricing",
+  "marketing-site/download",
+  "marketing-site/terms",
+  "marketing-site/privacy",
+  "marketing-site/complaints",
+  "marketing-site/security",
 ] as const;
 
 /** The entry path of one canonical site screen. */
 export type SiteScreenPath = (typeof siteScreens)[number];
 
 /** The configuration rule that links the font sheets to every site document. */
-const siteStylesheetRule = "design/site/**/index.html";
+const siteStylesheetRule = "marketing-site/**/index.html";
 
 /**
  * The sheets that the site rule of the cloud part of `mokly.config.json`
@@ -73,7 +73,9 @@ function entryModule(path: SiteScreenPath): string {
  * `docs/mockups/styles/site/base.css` orders the areas, then every site
  * screen in the order of the site tour.
  */
-const styleOrder = [...new Set(["design/site/terms", ...siteScreens] as const)];
+const styleOrder = [
+  ...new Set(["marketing-site/terms", ...siteScreens] as const),
+];
 
 /**
  * The site stylesheets as repository paths, in the cascade order of a site

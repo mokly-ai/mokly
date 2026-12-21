@@ -87,7 +87,7 @@ export function ChangesTab({
   const step = (direction: "next" | "previous"): boolean => {
     const href = position?.[direction]?.href;
     if (state.panelShown !== "changes" || !href) return false;
-    navigateLink(href, "stepper");
+    navigateLink(href);
     return true;
   };
   useShellKeyAction("nextChange", () => step("next"));

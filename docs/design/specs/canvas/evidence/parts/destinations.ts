@@ -7,15 +7,15 @@
  * state kind replaces one.
  */
 export const EVIDENCE_PAGES = {
-  evidenceStyles: "design/canvas/evidence/styles",
-  evidenceStylesUnresolved: "design/canvas/evidence/styles/unresolved",
-  evidenceStylesUnnamed: "design/canvas/evidence/styles/unnamed",
-  evidenceStylesExcluded: "design/canvas/evidence/styles/excluded",
-  evidenceUnchanged: "design/canvas/evidence/unchanged",
-  evidenceUnchangedAction: "design/canvas/evidence/unchanged/action",
-  evidencePage: "design/canvas/evidence/page",
-  evidencePageInspect: "design/canvas/evidence/page/inspect",
-  evidenceIgnored: "design/canvas/evidence/ignored",
+  evidenceStyles: "app/viewer/evidence/styles",
+  evidenceStylesUnresolved: "app/viewer/evidence/styles/unresolved",
+  evidenceStylesUnnamed: "app/viewer/evidence/styles/unnamed",
+  evidenceStylesExcluded: "app/viewer/evidence/styles/excluded",
+  evidenceUnchanged: "app/viewer/evidence/unchanged",
+  evidenceUnchangedAction: "app/viewer/evidence/unchanged/action",
+  evidencePage: "app/viewer/evidence/page",
+  evidencePageInspect: "app/viewer/evidence/page/inspect",
+  evidenceIgnored: "app/viewer/evidence/ignored",
 } as const;
 
 export type EvidenceDestination =

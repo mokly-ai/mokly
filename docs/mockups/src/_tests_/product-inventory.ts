@@ -14,7 +14,12 @@ import {
 } from "./callback-landings";
 import { screenVariantLimit, variantParent } from "./catalogue-variants";
 import type { InventoryRecord } from "./catalogue-variants";
-import { productFamilies, productStates } from "./product-families";
+import {
+  isProductPath,
+  productFamilies,
+  productStates,
+  screenPath,
+} from "./product-families";
 import { situationIdentityViolations } from "./product-situation-policy";
 import { productSituations, situationStatePaths } from "./product-situations";
 
@@ -105,7 +110,7 @@ export function expectedProductScreens(): ExpectedScreen[] {
   return [
     ...families.flatMap(([family, names]) =>
       names.flatMap((name) => {
-        const path = "product/" + family + "/" + name;
+        const path = screenPath(family, name);
         return screensOf(
           path,
           productStates.slice(1).map((state) => path + "/" + state),
@@ -119,7 +124,7 @@ export function expectedProductScreens(): ExpectedScreen[] {
       path: screen.path,
       variants: screen.variants,
       family: "account" as const,
-      owner: "product/account/callback",
+      owner: "app/account/callback",
     })),
   ];
 }
@@ -140,11 +145,7 @@ export function inventoryPages(): {
       names.flatMap((name) =>
         productStates.map((state) => ({
           path:
-            "product/" +
-            family +
-            "/" +
-            name +
-            (state === "default" ? "" : "/" + state),
+            screenPath(family, name) + (state === "default" ? "" : "/" + state),
           state,
         })),
       ),
@@ -192,7 +193,7 @@ export function productInventoryViolations(
       if (variant?.kind !== "screen" || palette(path) !== "default")
         problems.push("variant in its family's palette: " + path);
     }
-    if (!entry.path.startsWith("product/" + screen.family + "/"))
+    if (!isProductPath(entry.path))
       problems.push("family path: " + screen.path);
   }
   const required = expected
@@ -204,9 +205,7 @@ export function productInventoryViolations(
   if (required.join() !== declared.join())
     problems.push("structure covers the declared inventory");
   const actual = entries
-    .filter(
-      (entry) => entry.kind === "screen" && entry.path.startsWith("product/"),
-    )
+    .filter((entry) => entry.kind === "screen" && isProductPath(entry.path))
     .map((entry) => entry.path)
     .sort();
   if (actual.join() !== required.join())

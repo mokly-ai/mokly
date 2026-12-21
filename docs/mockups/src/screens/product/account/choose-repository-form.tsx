@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -76,7 +76,7 @@ export function RepositoryForm({
         <div className="fo-account-actions">
           <Action
             label="Try again"
-            to="product/account/choose-repository"
+            to="app/account/choose-repository"
             tone="primary"
             icon="retry"
             block

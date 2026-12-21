@@ -37,9 +37,9 @@ const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
 test("the settings index waits with every section and pane an owner sees", () => {
   for (const viewport of viewports) {
-    const where = "product/settings/sections/loading " + viewport;
-    const page = drawnPage("product/settings/sections/loading", viewport);
-    const loaded = drawnPage("product/settings/sections", viewport);
+    const where = "app/settings/sections/loading " + viewport;
+    const page = drawnPage("app/settings/sections/loading", viewport);
+    const loaded = drawnPage("app/settings/sections", viewport);
     assert.deepEqual(
       pendingLabels(page),
       [["Loading settings…", "screen-reader-only"]],
@@ -65,7 +65,7 @@ test("the settings index waits with every section and pane an owner sees", () =>
 });
 
 test("a pane asked for by its address draws its own wait and names the scope read once", () => {
-  const id = "product/settings/members/scope-loading";
+  const id = "app/settings/members/scope-loading";
   for (const viewport of viewports) {
     const where = id + " " + viewport;
     const page = drawnPage(id, viewport);
@@ -79,7 +79,7 @@ test("a pane asked for by its address draws its own wait and names the scope rea
     // The pane draws its own wait: the same heading, row and controls as
     // while it reads its members.
     const own = waitRegion(
-      drawnPage("product/settings/members/loading", viewport),
+      drawnPage("app/settings/members/loading", viewport),
       where,
     );
     assert.equal(placeholderRows(held).length, 1, where);
@@ -134,10 +134,10 @@ test("a pane asked for by its address draws its own wait and names the scope rea
 test("a pane that reads nothing of its own waits for the scope in its own layout", () => {
   for (const viewport of viewports)
     for (const entry of paneWaits) {
-      const id = "product/settings/" + entry.pane + "/scope-loading";
+      const id = "app/settings/" + entry.pane + "/scope-loading";
       const where = id + " " + viewport;
       const page = drawnPage(id, viewport);
-      const loaded = drawnPage("product/settings/" + entry.pane, viewport);
+      const loaded = drawnPage("app/settings/" + entry.pane, viewport);
       // The scope read is named once, for screen readers only.
       assert.deepEqual(
         pendingLabels(page),
@@ -192,16 +192,16 @@ test("a pane that reads nothing of its own waits for the scope in its own layout
   // The rail draws the sections that the address's scope gives an owner,
   // with the pane the address names as the current one.
   for (const entry of paneWaits) {
-    const id = "product/settings/" + entry.pane + "/scope-loading";
+    const id = "app/settings/" + entry.pane + "/scope-loading";
     assert.deepEqual(currentPane(drawnPage(id, "desktop")), [entry.current]);
   }
 });
 
 test("a waiting label keeps its known words beside a bar for the scope's name", () => {
   for (const viewport of viewports) {
-    const where = "product/settings/danger/scope-loading " + viewport;
+    const where = "app/settings/danger/scope-loading " + viewport;
     const held = waitRegion(
-      drawnPage("product/settings/danger/scope-loading", viewport),
+      drawnPage("app/settings/danger/scope-loading", viewport),
       where,
     );
     // The field is named by its label row, whose bar stands for the project.

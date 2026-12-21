@@ -1,25 +1,26 @@
-import { OptionsList } from "../../../entries/design/options-list.mockup";
+import { OptionsList } from "../../../entries/app/options-list.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
 import { agentBranch, startBranches } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
 import { AgentGlyph } from "../agent-icons";
 import { Action, Pending } from "../page-parts";
-import { ControlPlaceholder, TextBar } from "../placeholders";
+import { ControlPlaceholder } from "../placeholders";
 
 /**
  * The New branch dialog's top row: the branch control, which names the start
- * branch and opens the Start from list, then "→ new branch {name}", then the
- * project.
+ * branch and opens the Start from list, then "→ new branch", then the
+ * project. The row names no branch name, because the start makes the name
+ * from the first message.
  */
 
 /**
  * What the top row draws:
  *
- * - `ready`: the start branch and the proposed name are known, with the
- *   Start from list open or not, and `control` the drawing that the branch
+ * - `ready`: the start branch is known, with the Start from list open or
+ *   not, and `control` the drawing that the branch
  *   control leads to, where the drawings have one.
- * - `reading`: the reads of the proposed name and of the start branches
- *   run, so the row is the waiting region.
+ * - `reading`: the read of the start branches runs, so the row is the
+ *   waiting region.
  * - `search`: the Start from list is open while the read of a search runs,
  *   and `control` is the drawing that the branch control leads to.
  * - `failed`: the Start from list's read failed, and the list is open.
@@ -160,9 +161,9 @@ function StartPlace({ state }: { state: TopState }) {
 
 /**
  * The dialog's top row: the branch control, the new branch, the project.
- * While the reads of the proposed name and of the start branches run, the
- * row is the waiting region: the branch control is a placeholder, the
- * proposed name a bar, and the project stays as text. The row has no text
+ * While the read of the start branches runs, the row is the waiting region:
+ * the branch control is a placeholder, and "new branch" and the project stay
+ * as text. The row has no text
  * place for the read's name, so screen readers alone hear it.
  */
 export function TopRow({ state }: { state: TopState }) {
@@ -176,14 +177,7 @@ export function TopRow({ state }: { state: TopState }) {
       </span>
       <span className="fo-new-branch-name">
         <AgentGlyph name="arrow" size={14} />
-        <span>
-          {newBranchCopy.to}{" "}
-          {state.kind === "reading" ? (
-            <TextBar width="9em" />
-          ) : (
-            <code>{agentBranch.name}</code>
-          )}
-        </span>
+        <span>{newBranchCopy.to}</span>
       </span>
       <span className="fo-new-branch-project">{sample.project}</span>
     </div>

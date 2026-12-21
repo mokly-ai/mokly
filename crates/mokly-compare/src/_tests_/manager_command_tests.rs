@@ -10,7 +10,8 @@ use crate::manager::{Manager, Root};
 use crate::manager_command::{arguments, variables};
 use crate::manager_environment::allowed;
 
-fn request(manager: Manager, args: Vec<OsString>) -> Command {
+/// A command of `manager` in the folder `frontend` of the private copy.
+pub(super) fn request(manager: Manager, args: Vec<OsString>) -> Command {
     let directory = Path::new("/private").join("frontend");
     Command {
         program: manager.program().into(),
@@ -34,6 +35,7 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
         Manager::Pnpm,
         Manager::YarnClassic,
         Manager::YarnBerry,
+        Manager::Bun,
     ] {
         let root = Root {
             directory: "frontend".into(),
@@ -53,7 +55,7 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
                 assert!(args.iter().any(|arg| arg == "--mode=skip-build"));
                 assert!(args.iter().any(|arg| arg == "--immutable"));
             }
-            Manager::Pnpm | Manager::YarnClassic => {
+            Manager::Pnpm | Manager::YarnClassic | Manager::Bun => {
                 for flag in ["--frozen-lockfile", "--ignore-scripts"] {
                     assert!(args.iter().any(|arg| arg == flag), "{manager:?} {flag}");
                 }
@@ -96,6 +98,23 @@ fn manager_installs_allow_registry_access_and_keep_scripts_and_storage_private()
         }
         if manager == Manager::Npm {
             assert_eq!(captured.len(), 4);
+            continue;
+        }
+        if manager == Manager::Bun {
+            assert_eq!(captured["BUN_INSTALL_GLOBAL_STORE"], "0");
+            assert_eq!(captured["GIT_ALLOW_PROTOCOL"], "");
+            assert_eq!(
+                captured["BUN_TMPDIR"],
+                frontend.join(".bun-cache").join(".tmp").into_os_string()
+            );
+            assert_eq!(
+                captured["BUN_INSTALL_GLOBAL_DIR"],
+                frontend
+                    .join("package.json")
+                    .join(".bun-global")
+                    .into_os_string()
+            );
+            assert_eq!(captured.len(), 8);
             continue;
         }
         assert_eq!(captured["GIT_ALLOW_PROTOCOL"], "");
@@ -159,6 +178,7 @@ fn scripts_on_install_commands_omit_only_script_suppression_flags() {
         Manager::Pnpm,
         Manager::YarnClassic,
         Manager::YarnBerry,
+        Manager::Bun,
     ] {
         let root = Root {
             directory: "frontend".into(),
@@ -252,40 +272,4 @@ fn allowed_matches_case_insensitively_on_windows_only() {
     for name in ["systemroot", "Path", "LocalAppData", "lc_ctype"] {
         assert_eq!(allowed(OsStr::new(name)), cfg!(windows), "{name}");
     }
-}
-
-#[test]
-fn berry_install_disables_base_environment_files() {
-    let mut command = request(Manager::YarnBerry, vec!["--immutable".into()]);
-    command.size_root = Some("/ns/dependencies/entries/key".into());
-    let captured = variables(&command).into_iter().collect::<BTreeMap<_, _>>();
-    // The override points above the private entry, where a base cannot commit
-    // a file, and the `?` marks it optional, so Berry injects no file.
-    let mut expected = Path::new("/ns/dependencies/entries")
-        .join(".mokly-no-environment-file")
-        .into_os_string();
-    expected.push("?");
-    assert_eq!(captured["YARN_INJECT_ENVIRONMENT_FILES"], expected);
-}
-
-#[test]
-fn scripts_mode_is_stored_on_the_command_instead_of_inferred_from_arguments() {
-    let mut install = request(Manager::Npm, vec!["rebuild-base".into()]);
-    install.scripts = true;
-    let captured = variables(&install);
-    assert!(
-        !captured
-            .iter()
-            .any(|(name, _)| *name == "npm_config_ignore_scripts")
-    );
-
-    let probe = request(Manager::Npm, vec!["--version".into()]);
-    let captured = variables(&probe);
-    assert_eq!(
-        captured
-            .iter()
-            .find(|(name, _)| *name == "npm_config_ignore_scripts")
-            .map(|(_, value)| value),
-        Some(&OsString::from("true"))
-    );
 }

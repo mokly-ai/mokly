@@ -30,7 +30,7 @@ names the allowance and keeps the output of the process.
 
 The rule applies to each server that reports a start line, so a new server
 needs no new entry here. The API and the catalogue server report their
-address. The app server writes `App server listening on port {port}`.
+address.
 
 Decision: one start allowance for every server start of the tests, from one
 shared value. A test starts at most three server processes, so at the full

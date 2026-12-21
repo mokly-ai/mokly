@@ -19,5 +19,5 @@ export const canvasOverviewScreen = defineScreen({
     ),
   }),
   slug: "overview",
-  title: "Canvas viewer",
+  title: "Overview",
 });

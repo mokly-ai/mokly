@@ -93,7 +93,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
       context.snapshotId !== undefined,
     );
     if (!entry?.href) return false;
-    latest.current.navigateLink(entry.href, "catalogue");
+    latest.current.navigateLink(entry.href);
     return true;
   };
   useShellKeyAction("nextEntry", () => step(1));

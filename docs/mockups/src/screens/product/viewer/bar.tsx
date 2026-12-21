@@ -88,11 +88,11 @@ export function ViewerBar({
       </span>
       <span className="fo-top-slot fo-top-trail">
         <span className="fo-top-fixed fo-full-bar-only fo-bar-label-only">
-          <HistoryTrigger to="product/viewer/history" disabled={waiting} />
+          <HistoryTrigger to="app/viewer/menus/history" disabled={waiting} />
         </span>
         <span className="fo-top-fixed fo-full-bar-only fo-bar-glyph-only">
           <HistoryTrigger
-            to="product/viewer/history"
+            to="app/viewer/menus/history"
             disabled={waiting}
             iconOnly
           />
@@ -100,7 +100,7 @@ export function ViewerBar({
         <span className="fo-top-fixed fo-full-bar-only">
           <ShareTrigger
             tone="secondary"
-            to="product/viewer/share"
+            to="app/viewer/menus/share"
             disabled={waiting}
           />
         </span>

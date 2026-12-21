@@ -6,7 +6,6 @@ import type { Dispatch, SetStateAction } from "react";
 import type { ViewerSelection } from "../host/types.js";
 
 import type { Catalogue } from "./catalogue.js";
-import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import { useShellRoot } from "./root_context.js";
 import { routeDocumentKey, routeFromUrl } from "./routes.js";
@@ -19,7 +18,6 @@ import {
   canonicalRouteUrl,
   destinationUrl,
   destinationViewport,
-  routeWithViewport,
   viewportUrl,
 } from "./store_browser_urls.js";
 import { withRoute } from "./store_filters.js";
@@ -28,7 +26,6 @@ import { viewTitle } from "./view_title.js";
 
 interface BrowserStoreInput {
   catalogue: Catalogue;
-  context: ShellContext;
   interactive: boolean;
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
@@ -50,41 +47,29 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
   const installedDocumentKey = useRef<string | undefined>(undefined);
   const pendingFocus = useRef(false);
 
-  const install = useCallback(
-    (
-      url: URL,
-      push: boolean,
-      focusMain = true,
-      activated?: ReturnType<typeof routeFromUrl>,
-    ) => {
-      const win = window;
-      const { catalogue, sections, setState } = latest.current;
-      const route = activated ?? routeFromUrl(catalogue, url);
-      if (push) {
-        win.history.pushState(null, "", url);
-      } else if (win.location.href !== url.href) {
-        win.history.replaceState(win.history.state, "", url);
-      }
-      installedDocumentKey.current = routeDocumentKey(url);
-      if (focusMain) pendingFocus.current = true;
-      setState((state) => withRoute(state, route, catalogue, sections));
-    },
-    [],
-  );
+  const install = useCallback((url: URL, push: boolean, focusMain = true) => {
+    const win = window;
+    const { catalogue, sections, setState } = latest.current;
+    const route = routeFromUrl(catalogue, url);
+    if (push) {
+      win.history.pushState(null, "", url);
+    } else if (win.location.href !== url.href) {
+      win.history.replaceState(win.history.state, "", url);
+    }
+    installedDocumentKey.current = routeDocumentKey(url);
+    if (focusMain) pendingFocus.current = true;
+    setState((state) => withRoute(state, route, catalogue, sections));
+  }, []);
 
   const transition = useCallback(
-    async (
-      requested: URL,
-      push: boolean,
-      activated?: ReturnType<typeof routeFromUrl>,
-    ) => {
+    async (requested: URL, push: boolean) => {
       if (!latest.current.interactive) return;
       const win = window;
       const requestedRoute = routeFromUrl(latest.current.catalogue, requested);
       // A navigation's address names the kept viewport, and a history
       // step's address names its own.
       const viewport = destinationViewport(
-        (activated ?? requestedRoute).viewport,
+        requestedRoute.viewport,
         stateRef.current.selection.viewport,
         push,
       );
@@ -92,24 +77,16 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
       const sameDocument =
         installedDocumentKey.current === routeDocumentKey(destination);
       const canonical = destinationUrl(requested, requestedRoute, viewport);
-      const shown = activated && routeWithViewport(activated, viewport);
       const controller = new AbortController();
       sequence.current?.abort();
       sequence.current = controller;
       if (sameDocument) {
-        if (shown) {
-          install(
-            canonical,
-            push && win.location.href !== canonical.href,
-            true,
-            shown,
-          );
-        } else if (push && win.location.href !== destination.href)
+        if (push && win.location.href !== destination.href)
           win.location.assign(destination.href);
         if (sequence.current === controller) sequence.current = undefined;
         return;
       }
-      install(canonical, push, true, shown);
+      install(canonical, push);
       if (sequence.current === controller) sequence.current = undefined;
     },
     [install],
@@ -187,9 +164,6 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
   return shellBrowserActions({
     elements,
     catalogue: input.catalogue,
-    context: input.context,
     navigate,
-    state: () => stateRef.current,
-    transition,
   });
 }

@@ -1,6 +1,6 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { copyRefused, exampleCode } from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
@@ -9,7 +9,7 @@ import { Action, StateMessage } from "../page-parts";
 import { AccountShell } from "./account-shell";
 
 /** The page's own drawing, which each state names. */
-const codePath = "product/account/oauth-code";
+const codePath = "app/account/oauth-code";
 
 /**
  * The code page on the app origin, at `/oauth/code`, where Allow sends a CLI

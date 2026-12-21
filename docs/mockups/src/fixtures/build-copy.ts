@@ -10,7 +10,6 @@ export const causeSentences = {
   "exit at install": "Installing dependencies failed.",
   "exit at publish": "The catalogue couldn’t be built.",
   "upload-rejected": "Mokly couldn’t accept this catalogue.",
-  "unsupported-lockfile": "Mokly installs with npm, pnpm or Yarn.",
   "unsupported-mokly-version":
     "Update `@mokly/mokly` to 0.25.0 or later to publish.",
   "uncommitted-changes":

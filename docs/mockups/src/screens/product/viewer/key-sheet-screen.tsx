@@ -15,10 +15,10 @@ import { useMockupRenderContext } from "../../../render-context";
 import { ViewerChrome } from "./chrome";
 
 /** The page of the key sheet over the viewer. */
-export const viewerKeySheetPath = "product/viewer/standalone/keys";
+export const viewerKeySheetPath = "app/viewer/branch/keys";
 
 /** The page that Close returns to: the viewer without the sheet. */
-const closeDestination = "product/viewer/standalone";
+const closeDestination = "app/viewer/branch";
 
 /**
  * The key sheet over the viewer, as `?` opens it in the cloud: the package's

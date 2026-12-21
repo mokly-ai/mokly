@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/app/input.mockup";
+import { WriteFailure } from "../../../entries/app/write-failure.mockup";
 import { project, sample } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -114,7 +114,7 @@ export function ProjectForm({
                       <code>{project.slug}</code>
                       <Action
                         label="Change"
-                        to="product/settings/project/slug"
+                        to="app/settings/project/slug"
                         tone="quiet"
                         size="sm"
                       />

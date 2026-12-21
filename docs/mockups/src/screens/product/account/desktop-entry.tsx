@@ -36,9 +36,7 @@ export function DesktopEntryPage({
   const waiting = state === "waiting";
   return (
     <AccountShell
-      id={
-        screen ?? stateScreenPath("product/account/" + mode + "/desktop", state)
-      }
+      id={screen ?? stateScreenPath("app/account/" + mode + "/desktop", state)}
       macApp={macApp}
       title={waiting ? "Check your browser" : entryCopy[mode].title}
       identity={entryCopy[mode].identity}
@@ -46,7 +44,7 @@ export function DesktopEntryPage({
       <div className="fo-account-actions">
         <Action
           label={waiting ? "Open browser again" : "Continue in browser"}
-          to="product/account/oauth-authorize/desktop"
+          to="app/account/oauth-authorize/desktop"
           tone="primary"
           icon="external"
           block

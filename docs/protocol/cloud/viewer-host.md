@@ -207,8 +207,8 @@ upstream headline unchanged. Put optional `ViewerError.details` as plain text
 in a closed **Details** disclosure; omit that disclosure when details are
 absent. Do not invent an API request reference.
 
-The sibling `product/viewer/standalone/version` depicts this card in both
-viewports and schemes. The `product/viewer/standalone/error` screen
+The sibling `app/viewer/branch/version` depicts this card in both
+viewports and schemes. The `app/viewer/branch/error` screen
 links to it with a catalogue-only `MockLink` below the artboard.
 The drawing and the app use the same version-failure card.
 

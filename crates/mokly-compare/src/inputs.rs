@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 
 use crate::dependency_paths::LOCKFILES;
 use crate::error::Result;
+use crate::input_selection::Selection;
 use crate::local_packages;
 use crate::manager_plan;
 use crate::manifest::Manifest;
@@ -129,23 +130,6 @@ pub(crate) fn is_lock(path: &str) -> bool {
         .is_some_and(|name| LOCKFILES.contains(&name))
 }
 
-pub(crate) fn manager_lock(path: &str) -> bool {
-    matches!(
-        path.rsplit('/').next(),
-        Some("pnpm-lock.yaml" | "yarn.lock")
-    ) && !path.split('/').any(|part| part == "node_modules")
-}
-
-pub(crate) fn selected(path: &str, manager_config: bool) -> bool {
-    is_lock(path)
-        || path.rsplit('/').next() == Some("package.json")
-        || manager_config
-            && matches!(
-                path.rsplit('/').next(),
-                Some("pnpm-workspace.yaml" | ".yarnrc.yml" | ".yarnrc" | ".npmrc")
-            )
-}
-
 /// Dependency inventory read boundary over an immutable source side.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = InputReaderMock))]
 pub trait InputReader: Send + Sync {
@@ -166,13 +150,11 @@ pub struct SourceInputs;
 impl InputReader for SourceInputs {
     fn read(&self, sources: &dyn Sources, limits: Limits) -> Result<Inputs> {
         let entries = sources.list(&[None], limits)?;
-        let manager_config = entries
-            .iter()
-            .any(|entry| manager_lock(entry.path.as_str()));
+        let selection = Selection::new(entries.iter().map(|entry| entry.path.as_str()));
         let entries: Vec<_> = entries
             .into_iter()
             .filter(|entry| {
-                selected(entry.path.as_str(), manager_config)
+                selection.selected(entry.path.as_str())
                     && !entry
                         .path
                         .as_str()

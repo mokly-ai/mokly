@@ -4,7 +4,7 @@ import { MacWindowLinks } from "../mac-window";
 
 import { StandalonePage } from "./standalone-page";
 
-const path = "product/viewer/standalone/mac-app";
+const path = "app/viewer/branch/mac-app";
 
 /**
  * The ready viewer in the Mac app. The window has no title bar, so its buttons

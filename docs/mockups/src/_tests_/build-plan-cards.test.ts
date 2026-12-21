@@ -28,32 +28,32 @@ import { buttons, stageMarkup, views } from "./stage-card-pages";
  */
 const planCards = [
   {
-    path: "product/viewer/pull-request/plan",
-    branch: "product/viewer/standalone/plan",
+    path: "app/viewer/pull-request/plan",
+    branch: "app/viewer/branch/plan",
     reader: sample.viewer.name,
     buttons: [
       [
         "Upgrade",
         "firna-button-primary",
-        "product/settings/billing/viewer/pull-request",
+        "app/settings/billing/viewer/pull-request",
       ],
       [
         "Choose another branch",
         "firna-button-secondary",
-        "product/viewer/switcher",
+        "app/viewer/menus/switcher",
       ],
     ],
   },
   {
-    path: "product/viewer/pull-request/plan/reader",
-    branch: "product/viewer/standalone/plan-reader",
+    path: "app/viewer/pull-request/plan/reader",
+    branch: "app/viewer/branch/plan-reader",
     reader: members[2].name,
     line: billing.copy.askOwner,
     buttons: [
       [
         "Choose another branch",
         "firna-button-primary",
-        "product/viewer/switcher",
+        "app/viewer/menus/switcher",
       ],
     ],
   },
@@ -133,8 +133,8 @@ test("a plan-refused pull request shows the branch's Team card by the reader's r
         branch
           .get(view)
           ?.replace(
-            'data-mokly-link="product/settings/billing/viewer"',
-            'data-mokly-link="product/settings/billing/viewer/pull-request"',
+            'data-mokly-link="app/settings/billing/viewer"',
+            'data-mokly-link="app/settings/billing/viewer/pull-request"',
           ),
         where,
       );
@@ -154,46 +154,46 @@ test("a plan-refused pull request shows the branch's Team card by the reader's r
  */
 const planLines = [
   {
-    owner: "product/viewer/standalone/plan",
-    reader: "product/viewer/standalone/plan-reader",
-    landing: "product/settings/billing/viewer",
-    close: "product/viewer/standalone/plan",
-    back: [sample.project, "product/viewer/standalone/plan"],
+    owner: "app/viewer/branch/plan",
+    reader: "app/viewer/branch/plan-reader",
+    landing: "app/settings/billing/viewer",
+    close: "app/viewer/branch/plan",
+    back: [sample.project, "app/viewer/branch/plan"],
   },
   {
-    owner: "product/viewer/pull-request/plan",
-    reader: "product/viewer/pull-request/plan/reader",
-    landing: "product/settings/billing/viewer/pull-request",
-    close: "product/viewer/pull-request/plan",
-    back: [sample.project, "product/viewer/pull-request/plan"],
+    owner: "app/viewer/pull-request/plan",
+    reader: "app/viewer/pull-request/plan/reader",
+    landing: "app/settings/billing/viewer/pull-request",
+    close: "app/viewer/pull-request/plan",
+    back: [sample.project, "app/viewer/pull-request/plan"],
   },
   {
-    owner: "product/viewer/standalone/build/failed/plan",
-    reader: "product/viewer/standalone/build/reader/plan",
-    landing: "product/settings/billing/viewer/build",
-    close: "product/viewer/standalone/build/failed/plan",
-    back: [sample.project, "product/viewer/standalone/build/failed/plan"],
+    owner: "app/viewer/branch/build/failed/plan",
+    reader: "app/viewer/branch/build/reader/plan",
+    landing: "app/settings/billing/viewer/build",
+    close: "app/viewer/branch/build/failed/plan",
+    back: [sample.project, "app/viewer/branch/build/failed/plan"],
   },
   {
-    owner: "product/viewer/standalone/agent/plan",
-    reader: "product/viewer/standalone/agent/plan/reader",
-    landing: "product/settings/billing/viewer/agent",
-    close: "product/viewer/standalone/agent/plan",
-    back: [sample.project, "product/viewer/standalone/agent/plan"],
+    owner: "app/viewer/branch/agent/plan",
+    reader: "app/viewer/branch/agent/plan/reader",
+    landing: "app/settings/billing/viewer/agent",
+    close: "app/viewer/branch/agent/plan",
+    back: [sample.project, "app/viewer/branch/agent/plan"],
   },
   {
-    owner: "product/settings/project/visibility/plan",
-    reader: "product/settings/project/visibility/plan-admin",
-    landing: "product/settings/billing/confirming/project",
-    close: "product/viewer/standalone",
-    back: ["Project", "product/settings/project/public"],
+    owner: "app/settings/project/visibility/plan",
+    reader: "app/settings/project/visibility/plan-admin",
+    landing: "app/settings/billing/confirming/project",
+    close: "app/viewer/branch",
+    back: ["Project", "app/settings/project/public"],
   },
   {
-    owner: "product/settings/workspace/plan",
-    reader: "product/settings/workspace/plan-member",
-    landing: "product/settings/billing/confirming/workspace",
-    close: "product/viewer/standalone",
-    back: ["Workspace", "product/settings/workspace/plan"],
+    owner: "app/settings/workspace/plan",
+    reader: "app/settings/workspace/plan-member",
+    landing: "app/settings/billing/confirming/workspace",
+    close: "app/viewer/branch",
+    back: ["Workspace", "app/settings/workspace/plan"],
   },
 ] as const;
 

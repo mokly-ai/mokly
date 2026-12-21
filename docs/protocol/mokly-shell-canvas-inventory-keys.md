@@ -1,7 +1,7 @@
 # Canvas Keyboard Shortcuts Inventory
 
 This continues the [Canvas design inventory](./mokly-shell-canvas-inventory.md).
-It lists the Keyboard shortcuts folder of the `design/canvas` family, which
+It lists the Keyboard shortcuts folder of the `app/viewer` family, which
 depicts the [key sheet](./mokly-shell-key-sheet.md) and the key hints. The
 columns of the [Canvas inventory](./mokly-shell-canvas-inventory.md#inventory)
 and its [family rules](./mokly-shell-canvas-inventory.md#family-rules) apply
@@ -10,22 +10,22 @@ as a bottom sheet.
 
 ## Inventory
 
-| Entry                                  | Folder                       | State                                                    | Tab    | Phone sheet |
-| -------------------------------------- | ---------------------------- | -------------------------------------------------------- | ------ | ----------- |
-| `design/canvas/keys/sheet`             | Keyboard shortcuts           | The key sheet over the overview, Single-key shortcuts on | Browse | Key sheet   |
-| `design/canvas/keys/sheet/off`         | Keyboard shortcuts (variant) | The same sheet with the switch off: single keys dim      | Browse | Key sheet   |
-| `design/canvas/keys/hints`             | Keyboard shortcuts           | The overview with Zoom in hovered: its tooltip names `+` | Browse | None        |
-| `design/canvas/keys/hints/zoom-out`    | Keyboard shortcuts (variant) | Zoom out hovered                                         | Browse | None        |
-| `design/canvas/keys/hints/actual-size` | Keyboard shortcuts (variant) | The zoom level hovered: Zoom to 100%                     | Browse | None        |
-| `design/canvas/keys/hints/fit`         | Keyboard shortcuts (variant) | Fit hovered                                              | Browse | None        |
-| `design/canvas/keys/hints/button`      | Keyboard shortcuts (variant) | The Keyboard shortcuts button hovered                    | Browse | None        |
-| `design/canvas/keys/hints/browse`      | Keyboard shortcuts (variant) | The Browse tab hovered                                   | Browse | None        |
-| `design/canvas/keys/hints/inspect`     | Keyboard shortcuts (variant) | The Inspect tab hovered                                  | Browse | None        |
-| `design/canvas/keys/hints/changes`     | Keyboard shortcuts (variant) | The Changes tab hovered                                  | Browse | None        |
+| Entry                               | Folder                       | State                                                    | Tab    | Phone sheet |
+| ----------------------------------- | ---------------------------- | -------------------------------------------------------- | ------ | ----------- |
+| `app/viewer/keys/sheet`             | Keyboard shortcuts           | The key sheet over the overview, Single-key shortcuts on | Browse | Key sheet   |
+| `app/viewer/keys/sheet/off`         | Keyboard shortcuts (variant) | The same sheet with the switch off: single keys dim      | Browse | Key sheet   |
+| `app/viewer/keys/hints`             | Keyboard shortcuts           | The overview with Zoom in hovered: its tooltip names `+` | Browse | None        |
+| `app/viewer/keys/hints/zoom-out`    | Keyboard shortcuts (variant) | Zoom out hovered                                         | Browse | None        |
+| `app/viewer/keys/hints/actual-size` | Keyboard shortcuts (variant) | The zoom level hovered: Zoom to 100%                     | Browse | None        |
+| `app/viewer/keys/hints/fit`         | Keyboard shortcuts (variant) | Fit hovered                                              | Browse | None        |
+| `app/viewer/keys/hints/button`      | Keyboard shortcuts (variant) | The Keyboard shortcuts button hovered                    | Browse | None        |
+| `app/viewer/keys/hints/browse`      | Keyboard shortcuts (variant) | The Browse tab hovered                                   | Browse | None        |
+| `app/viewer/keys/hints/inspect`     | Keyboard shortcuts (variant) | The Inspect tab hovered                                  | Browse | None        |
+| `app/viewer/keys/hints/changes`     | Keyboard shortcuts (variant) | The Changes tab hovered                                  | Browse | None        |
 
 ## Keyboard Shortcuts
 
-- The key sheet stands over the overview, `design/canvas/overview`, which
+- The key sheet stands over the overview, `app/viewer/overview`, which
   takes no input while the sheet is open. The sheet lists the keys of a
   standalone shell, Appearance included, in two columns, and a phone draws
   it as a bottom sheet with one column. Its Close opens the overview.
@@ -38,7 +38,7 @@ as a bottom sheet.
 - Each artboard draws the keys of an Apple platform, as its top bar's `⌘K`
   does.
 - The Keyboard shortcuts button of the overview, and of each hint state,
-  opens `design/canvas/keys/sheet`. Their zoom controls and tabs open what
+  opens `app/viewer/keys/sheet`. Their zoom controls and tabs open what
   they open from the overview.
 
 ## Related Docs

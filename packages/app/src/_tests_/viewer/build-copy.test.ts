@@ -24,7 +24,6 @@ test("each failure cause has its sentence", () => {
     "exit at install": "Installing dependencies failed.",
     "exit at publish": "The catalogue couldn’t be built.",
     "upload-rejected": "Mokly couldn’t accept this catalogue.",
-    "unsupported-lockfile": "Mokly installs with npm, pnpm or Yarn.",
     "unsupported-mokly-version":
       "Update `@mokly/mokly` to 0.25.0 or later to publish.",
     "uncommitted-changes":
@@ -133,10 +132,6 @@ test("the line says why a build ended, or that it waits", () => {
   assert.equal(
     text("uncommitted-changes", "publish"),
     causeSentences["uncommitted-changes"],
-  );
-  assert.equal(
-    text("unsupported-lockfile", "install"),
-    "Mokly installs with npm, pnpm or Yarn.",
   );
   assert.equal(
     text("repository-unavailable", null),

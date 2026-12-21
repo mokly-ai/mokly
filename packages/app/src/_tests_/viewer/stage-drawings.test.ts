@@ -52,40 +52,40 @@ const inventory: ReadonlySet<string> = new Set(
  * each.
  */
 const cardDrawings = {
-  "pull-request": { "pull-request": "product/viewer/pull-request/empty" },
+  "pull-request": { "pull-request": "app/viewer/pull-request/empty" },
   "closed-pull-request closed": {
-    "pull-request": "product/viewer/pull-request/closed",
+    "pull-request": "app/viewer/pull-request/closed",
   },
   "closed-pull-request merged": {
-    "pull-request": "product/viewer/pull-request/closed/merged",
+    "pull-request": "app/viewer/pull-request/closed/merged",
   },
-  "fork-pull-request": { "pull-request": "product/viewer/pull-request/fork" },
+  "fork-pull-request": { "pull-request": "app/viewer/pull-request/fork" },
   "pending-workspace": {
-    branch: "product/viewer/standalone/plan-loading",
-    "pull-request": "product/viewer/standalone/plan-loading",
+    branch: "app/viewer/branch/plan-loading",
+    "pull-request": "app/viewer/branch/plan-loading",
   },
   "unreadable-workspace": {
-    branch: "product/viewer/standalone/workspace-unreadable",
-    "pull-request": "product/viewer/standalone/workspace-unreadable",
+    branch: "app/viewer/branch/workspace-unreadable",
+    "pull-request": "app/viewer/branch/workspace-unreadable",
   },
   "plan-required owner": {
-    branch: "product/viewer/standalone/plan",
-    "pull-request": "product/viewer/pull-request/plan",
+    branch: "app/viewer/branch/plan",
+    "pull-request": "app/viewer/pull-request/plan",
   },
   "plan-required reader": {
-    branch: "product/viewer/standalone/plan-reader",
-    "pull-request": "product/viewer/pull-request/plan/reader",
+    branch: "app/viewer/branch/plan-reader",
+    "pull-request": "app/viewer/pull-request/plan/reader",
   },
   publish: {
-    branch: "product/viewer/standalone/publish",
-    "pull-request": "product/viewer/standalone/publish/pull-request",
+    branch: "app/viewer/branch/publish",
+    "pull-request": "app/viewer/branch/publish/pull-request",
   },
   "publish-reader": {
-    branch: "product/viewer/standalone/publish/reader",
-    "pull-request": "product/viewer/standalone/publish/reader-pull-request",
+    branch: "app/viewer/branch/publish/reader",
+    "pull-request": "app/viewer/branch/publish/reader-pull-request",
   },
-  "set-up administrator": { branch: "product/viewer/standalone/empty" },
-  "set-up reader": { branch: "product/viewer/standalone/reader" },
+  "set-up administrator": { branch: "app/viewer/branch/empty" },
+  "set-up reader": { branch: "app/viewer/branch/reader" },
 } as const satisfies Record<CardCase, Partial<Record<ReferenceKind, string>>>;
 
 /**
@@ -99,23 +99,22 @@ const cardDrawings = {
  */
 const bodyDrawings = {
   cancel: {
-    waiting: "product/viewer/standalone/build/empty",
-    none: "product/viewer/standalone/build",
+    waiting: "app/viewer/branch/build/empty",
+    none: "app/viewer/branch/build",
   },
-  "open-catalogue": { none: "product/viewer/standalone/build/published" },
-  "open-newer": { none: "product/viewer/standalone/build/superseded" },
-  upgrade: { none: "product/viewer/standalone/build/failed/plan" },
-  "publish-from-ci": { cause: "product/viewer/standalone/build/lockfile" },
+  "open-catalogue": { none: "app/viewer/branch/build/published" },
+  "open-newer": { none: "app/viewer/branch/build/superseded" },
+  upgrade: { none: "app/viewer/branch/build/failed/plan" },
   "try-again": {
-    cause: "product/viewer/standalone/build/failed",
-    none: "product/viewer/standalone/build/superseded/cancelled",
+    cause: "app/viewer/branch/build/failed",
+    none: "app/viewer/branch/build/superseded/cancelled",
   },
-  placeholder: { none: "product/viewer/standalone/build/reader/plan-loading" },
+  placeholder: { none: "app/viewer/branch/build/reader/plan-loading" },
   none: {
-    cause: "product/viewer/standalone/build/reader",
-    plan: "product/viewer/standalone/build/reader/plan",
-    none: "product/viewer/standalone/build/reader/running",
-    waiting: "product/viewer/standalone/build/reader/queued",
+    cause: "app/viewer/branch/build/reader",
+    plan: "app/viewer/branch/build/reader/plan",
+    none: "app/viewer/branch/build/reader/running",
+    waiting: "app/viewer/branch/build/reader/queued",
   },
 } as const satisfies Record<ActionCase, Partial<Record<LineCase, string>>>;
 
@@ -130,14 +129,14 @@ const bodyDrawings = {
  */
 const refusalDrawings = {
   publish: {
-    "way-back": "product/viewer/standalone/publish-refused",
-    "own-label": "product/viewer/standalone/publish-refused/pull-request",
+    "way-back": "app/viewer/branch/publish-refused",
+    "own-label": "app/viewer/branch/publish-refused/pull-request",
   },
   "try-again": {
-    "way-back": "product/viewer/standalone/build/refused",
-    "own-label": "product/viewer/standalone/build/refused",
+    "way-back": "app/viewer/branch/build/refused",
+    "own-label": "app/viewer/branch/build/refused",
   },
-  cancel: { "own-label": "product/viewer/standalone/build/refused/cancel" },
+  cancel: { "own-label": "app/viewer/branch/build/refused/cancel" },
 } as const satisfies Record<
   RequestControl,
   Partial<Record<RefusalCase, string>>
@@ -240,14 +239,14 @@ test("a body that depends on its reader is a body of its own", () => {
 });
 
 test("a drawing the inventory does not declare is reported", () => {
-  assert.deepEqual(undrawn("product/viewer/standalone/build", inventory), []);
+  assert.deepEqual(undrawn("app/viewer/branch/build", inventory), []);
   assert.deepEqual(
-    undrawn("product/viewer/standalone/build/failed/plan", inventory),
+    undrawn("app/viewer/branch/build/failed/plan", inventory),
     [],
     "a variant is a drawing",
   );
-  assert.deepEqual(undrawn("product/viewer/standalone/undrawn", inventory), [
-    "product/viewer/standalone/undrawn is not a drawing in the product inventory",
+  assert.deepEqual(undrawn("app/viewer/branch/undrawn", inventory), [
+    "app/viewer/branch/undrawn is not a drawing in the product inventory",
   ]);
   const card = cardDrawings["fork-pull-request"]["pull-request"];
   assert.deepEqual(cardProblems(without(inventory, card), cardDrawings), [

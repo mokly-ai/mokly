@@ -25,13 +25,13 @@ export type UpgradePane = Extract<PaneId, "project" | "workspace">;
  */
 const landings = {
   project: {
-    landing: "product/settings/billing/confirming/project",
-    pane: "product/settings/project/public",
+    landing: "app/settings/billing/confirming/project",
+    pane: "app/settings/project/public",
     title: "Project",
   },
   workspace: {
-    landing: "product/settings/billing/confirming/workspace",
-    pane: "product/settings/workspace/plan",
+    landing: "app/settings/billing/confirming/workspace",
+    pane: "app/settings/workspace/plan",
     title: "Workspace",
   },
 } as const satisfies Record<
