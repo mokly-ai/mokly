@@ -1,6 +1,6 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { ContentList } from "../../../entries/app/content-list.mockup";
+import { ContentList } from "../../../entries/content/content-list.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference, membership } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";

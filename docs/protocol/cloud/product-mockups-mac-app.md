@@ -37,6 +37,6 @@ empty 48px band at its top that moves the window, and its content starts below
 the band. A window in full screen looks the same as in a browser. Neither has
 a drawing.
 
-The registered `app/window-controls` illustration draws the buttons. It is
+The registered `illustrations/window-controls` illustration draws the buttons. It is
 decorative, hidden from assistive technology, and coloured with the window
 button tokens of [Design tokens: colour](./design-tokens-color.md).

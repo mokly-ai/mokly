@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { StatusDot } from "../../../entries/app/status-dot.mockup";
+import { StatusDot } from "../../../entries/status/status-dot.mockup";
 import { useMockupRenderContext } from "../../../render-context";
 import { WaitingDot } from "../placeholder-rows";
 import { TextBar } from "../placeholders";

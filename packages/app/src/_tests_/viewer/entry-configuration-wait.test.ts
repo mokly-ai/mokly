@@ -38,7 +38,8 @@ test("the same address resolves by the ordinary branch rules once the answer say
   await app.settle({ kind: "off" });
   assert.deepEqual(viewer.current.entry, {
     kind: "redirect",
-    publicationId: ready.id,
+    ref: { kind: "branch", name: ready.branch },
+    commit: ready.headSha,
   });
   assert.equal(app.state.branchReads, 0);
 });

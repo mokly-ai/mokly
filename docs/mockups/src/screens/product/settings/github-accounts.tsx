@@ -1,6 +1,6 @@
 import type { RowMenuContent } from "../../../components/responsive-menu";
-import { Badge } from "../../../entries/app/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/app/responsive-menu.mockup";
+import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import { githubAccounts } from "../../../fixtures/product";
 import type { GitHubAccount } from "../../../fixtures/product";
 import type { Host } from "../host";

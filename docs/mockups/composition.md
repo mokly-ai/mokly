@@ -59,9 +59,8 @@ which the application links, imports the stage, panel, settings, menu and
 check and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
 both bars, `agents-new-branch.css`, the New branch dialog,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
-under its own classes, `agents-stage.css`, what the live stage adds: Live or
-Build failed in the tag row and the cover over the start branch's dimmed
-screens, and
+under its own classes, `agents-stage.css`, what the live stage adds: the cover
+over the start branch's dimmed screens, and
 `agents-waits.css`, the waits of the Agent tab and of the New branch dialog, so
 every product drawing and the application draw those surfaces from the same
 rules. A Canvas sheet that only the drawings need loads only in the drawings
@@ -113,7 +112,7 @@ of its pane draws, such as Connect GitHub, Add GitHub account, Upgrade to
 Team, Manage billing, Check again, Send invitation, Revoke invitation, Save
 role, the Workspace pane's Save and Make private, the
 GitHub accounts pane's suspended, member and row menu drawings,
-and the viewer's own, `app/viewer/branch/reader` among them, with the
+and the viewer's own, `app/viewer/branch/live` among them, with the
 route's project read, the read of a publication's address, the workspace read
 that decides the Team card and a publication that CI still uploads, each over
 the stage's waiting card, and the build details one folder deeper:
@@ -131,10 +130,8 @@ and its drawing for the desktop app, `desktop`, with its `done` variant, are
 screens beside it. The code page, `app/account/oauth-code`, repeats its
 canonical drawing for Loading, because the code arrives in its address.
 `app/viewer/pull-request` owns its folder the same way, with the closed,
-fork and Team pull request cards beside it. The refused publishing card is a screen
-beside `app/viewer/branch/publish`, which already holds four variants;
-it and the build card compose one control-with-guide fragment,
-`src/screens/product/viewer/control-guide.tsx`. A confirmation or
+fork, live and Team pull request cards beside it. The build card composes one
+control-with-guide fragment, `src/screens/product/viewer/control-guide.tsx`. A confirmation or
 reveal a settings pane opens over itself is drawn the same way:
 `app/settings/project/visibility` carries both role-specific free-plan refusals as
 variants, `app/settings/project-keys/create` carries naming a key through to
@@ -201,19 +198,19 @@ approval page for the CLI and of the code page, and
 `src/_tests_/api-keys.test.ts` those of the two API key panes and the
 Signed-in apps pane.
 
-`app/settings-dialog`, `app/settings-layer` and `app/panel` are the
+`settings/settings-dialog`, `settings/settings-layer` and `layout/panel` are the
 registered overlay frames: the desktop rail-and-pane settings dialog, the mobile
 full-screen settings layer, and the viewer's panel, which is a centered modal on
 desktop and a bottom sheet on mobile. A settings pane's own confirmation and
 reveal modals take that same panel, and so does the mobile sheet of
-`app/responsive-menu`, a row's three-dot menu, which opens as an anchored
+`layout/responsive-menu`, a row's three-dot menu, which opens as an anchored
 popover on desktop. The panel frame and the menu live in `styles/overlays.css`,
 which `components.css` imports, so component previews and product pages draw
 them alike. Each takes its content as a slot and owns
 no `main` landmark or `h1`. The dialog is bounded between `min(700px, 90dvh)`
 and 90dvh, in the catalogue exactly as in the running app, so switching panes
 cannot resize it.
-`app/write-failure` is the one drawing of a refused write: the cause above
+`status/write-failure` is the one drawing of a refused write: the cause above
 the control, the control as the way back in its `control` slot, and the
 reference Mokly answered with in a collapsed disclosure. Every control that
 writes in the settings and account families references it, so no surface words
@@ -259,7 +256,7 @@ are read from `packages/app/src` on disk. Each direction has its own allowlist i
 any of them names the follow-up item in `plans/follow-ups/` that removes it.
 The follow-up items are private, so a test of the private repository checks
 that each named item exists.
-`app/review-illustration` registers the fictional product scene, browser/phone,
+`illustrations/review-illustration` registers the fictional product scene, browser/phone,
 review panel, art tiles, and SVG motifs through the `detail` prop. Its five saved
 variants are Fieldnotes, Screen review, Screen art, Journey art, and Change art.
 It remains Design-only historical material, with every saved variant retained

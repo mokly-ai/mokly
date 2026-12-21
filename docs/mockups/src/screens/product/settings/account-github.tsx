@@ -1,4 +1,4 @@
-import { Badge } from "../../../entries/app/badge.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { profile } from "../../../fixtures/product-states";
 import type { Host } from "../host";

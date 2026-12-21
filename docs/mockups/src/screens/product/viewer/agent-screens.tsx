@@ -149,25 +149,6 @@ export function AgentWorkingScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The first turn runs, and serve's newest rebuild failed after its edit,
- * with no rebuild waiting or running: the stage's tag row says Build failed
- * in place of Live, the pill keeps Live, and the screens stay as the last
- * rebuild that worked left them, without the edit. The reader acts through
- * Claude, in the composer.
- */
-export function AgentBuildFailedScreen({ viewport }: { viewport: Viewport }) {
-  const screen = agentPath + "/build-failed";
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={screen}
-      stage={{ kind: "live", edited: false, build: "failed" }}
-      panel={<WorkingPanel viewport={viewport} screen={screen} />}
-    />
-  );
-}
-
-/**
  * The canonical branch on a phone with the tab's sheet closed: the dock
  * names the Agent tab, which opens the sheet on it again. A desktop keeps
  * the tab in the right panel.

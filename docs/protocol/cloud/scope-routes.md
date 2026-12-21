@@ -166,28 +166,31 @@ means a missing or ended credential.
 
 ## Agents
 
-| Method and path                                                                             | Scope            |
-| ------------------------------------------------------------------------------------------- | ---------------- |
-| `GET /v1/account/agent-logins`                                                              | `agents:read`    |
-| `DELETE /v1/account/agent-logins/{agent}`                                                   | `agents:write`   |
-| `PUT /v1/account/agent-logins/{agent}`                                                      | `agents:write`   |
-| `GET /v1/projects/{projectId}/agent-branches`                                               | `agents:read`    |
-| `POST /v1/projects/{projectId}/agent-branches`                                              | `agents:write`   |
-| `GET /v1/projects/{projectId}/agent-branches/name-suggestion`                               | `agents:read`    |
-| `GET /v1/projects/{projectId}/agent-branches/{branchId}`                                    | `agents:read`    |
-| `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`                      | `agents:write`   |
-| `POST /v1/projects/{projectId}/agent-branches/{branchId}/reader`                            | `agents:write`   |
-| `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`                     | `agents:write`   |
-| `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions`                          | `agents:write`   |
-| `GET /v1/projects/{projectId}/agent-sessions`                                               | `agents:read`    |
-| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}`                                   | `agents:read`    |
-| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/events`                            | `agents:read`    |
-| `DELETE /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                         | `agents:write`   |
-| `PUT /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                            | `agents:write`   |
-| `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/messages`                         | `agents:write`   |
-| `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`   |
-| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`    |
-| `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`    |
-| `GET /v1/workspaces/{workspaceId}/agent-logins`                                             | `agents:read`    |
-| `DELETE /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                  | `agents:write` † |
-| `PUT /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                     | `agents:write` † |
+| Method and path                                                                             | Scope               |
+| ------------------------------------------------------------------------------------------- | ------------------- |
+| `GET /v1/account/agent-logins`                                                              | `agents:read`       |
+| `DELETE /v1/account/agent-logins/{agent}`                                                   | `agents:write`      |
+| `PUT /v1/account/agent-logins/{agent}`                                                      | `agents:write`      |
+| `GET /v1/projects/{projectId}/agent-branches`                                               | `agents:read`       |
+| `POST /v1/projects/{projectId}/agent-branches`                                              | `agents:write`      |
+| `GET /v1/projects/{projectId}/agent-branches/{branchId}`                                    | `agents:read`       |
+| `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request`                      | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-branches/{branchId}/reader`                            | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`                     | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions`                          | `agents:write`      |
+| `GET /v1/projects/{projectId}/agent-sessions`                                               | `agents:read`       |
+| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}`                                   | `agents:read`       |
+| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/events`                            | `agents:read`       |
+| `DELETE /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                         | `agents:write`      |
+| `PUT /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                            | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/messages`                         | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`      |
+| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`       |
+| `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`       |
+| `POST /v1/projects/{projectId}/view-sandboxes`                                              | `publications:read` |
+| `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}`                               | `publications:read` |
+| `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`                       | `publications:read` |
+| `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants`                | `publications:read` |
+| `GET /v1/workspaces/{workspaceId}/agent-logins`                                             | `agents:read`       |
+| `DELETE /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                  | `agents:write` †    |
+| `PUT /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                     | `agents:write` †    |

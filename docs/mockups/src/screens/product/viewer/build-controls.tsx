@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { requestOperations } from "../../../fixtures/build-copy";
 import { failureReference } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";

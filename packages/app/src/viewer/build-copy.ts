@@ -130,10 +130,7 @@ export const buildCardLabels = {
   openNewer: "Open the newer build",
 } as const;
 
-/**
- * What a control that requests a build reads while its request runs: Try
- * again on a build card and Publish on the publishing card alike.
- */
+/** What a build card's Try again reads while its build request runs. */
 export const publishingLabel = "Publishing…";
 
 /**
@@ -151,9 +148,6 @@ export const publishingOperation = {
  * its working word, `buildCardLabels.cancelling`.
  */
 export const cancellingOperation = "Cancelling this build";
-
-/** The link to the CI setup guide that the publishing card offers. */
-export const publishFromCiLabel = "Publish from CI";
 
 /** How far one step got, as the word beneath its name says it. */
 export const stepWords = {
@@ -193,22 +187,4 @@ export const buildStageCopy = {
   loading: "Loading build",
   unavailable: "This build is unavailable",
   unreadable: "This build couldn’t load",
-} as const;
-
-/**
- * What the publishing card says for a branch and for a pull request: its
- * title, the control that publishes the reference, and the line a reviewer
- * who cannot publish reads instead.
- */
-export const publishCardCopy = {
-  branch: {
-    title: "No publications yet",
-    publish: "Publish this branch",
-    askToPublish: "Ask a member or administrator to publish this branch.",
-  },
-  pullRequest: {
-    title: "No publication yet",
-    publish: "Publish this pull request",
-    askToPublish: "Ask a member or administrator to publish this pull request.",
-  },
 } as const;

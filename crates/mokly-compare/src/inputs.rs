@@ -4,13 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_git::identity::{ObjectId, RepoPath};
 use mokly_git::tree::{Entry, Limits};
+use mokly_install_roots::folders::install_directories;
 use sha2::{Digest, Sha256};
 
 use crate::dependency_paths::LOCKFILES;
 use crate::error::Result;
 use crate::input_selection::Selection;
 use crate::local_packages;
-use crate::manager_plan;
 use crate::manifest::Manifest;
 use crate::sources::Sources;
 
@@ -48,7 +48,7 @@ impl Inputs {
     }
 
     fn selected_lockfile(&self, configured: &[String]) -> Option<RepoPath> {
-        manager_plan::directories(configured)
+        install_directories(configured)
             .into_iter()
             .find_map(|root| {
                 let prefix = if root.is_empty() {

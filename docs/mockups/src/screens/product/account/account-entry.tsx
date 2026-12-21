@@ -1,8 +1,8 @@
 import { MockLink } from "@mokly/mokly";
 
-import { Button } from "../../../entries/app/button.mockup";
-import { Input } from "../../../entries/app/input.mockup";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { Button } from "../../../entries/forms/button.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   causes,
   failureReference,

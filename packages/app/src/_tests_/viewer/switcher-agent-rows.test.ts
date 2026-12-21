@@ -20,8 +20,8 @@ import { branchRow, summary } from "./build-fixtures";
 /*
  * The agent branches in the switcher's Branches group, as
  * `viewer-chrome-agent.md` gives them: one row for each name, in the branch
- * list's order after the default branch, where an agent branch's row says
- * what the pill says of its sandbox and opens the branch's own address.
+ * list's order after the default branch, where an agent branch's row names
+ * no state of its sandbox and opens the branch's own address.
  */
 
 const workspace = "acme";
@@ -82,54 +82,38 @@ test("the Branches group lists each agent branch once, after the default branch,
   ];
   const rows = branchRows(branchEntries(branches, agents), place());
   assert.deepEqual(
-    rows.map((row) => [row.id, row.detail, row.status, row.sha]),
+    rows.map((row) => [row.id, row.detail, row.status]),
     [
-      ["branch:main", "No publication yet", "neutral", undefined],
-      ["branch:aaa/new-9012", "Live", "success", undefined],
-      ["branch:alex/zeta", "No publication yet", "neutral", undefined],
-      ["branch:jo/lisbon-1234", "Paused", "neutral", undefined],
-      ["branch:jo/porto-5678", "Starting", "neutral", undefined],
-      ["branch:topic", "No publication yet", "neutral", undefined],
+      ["branch:main", undefined, undefined],
+      ["branch:aaa/new-9012", undefined, undefined],
+      ["branch:alex/zeta", undefined, undefined],
+      ["branch:jo/lisbon-1234", undefined, undefined],
+      ["branch:jo/porto-5678", undefined, undefined],
+      ["branch:topic", undefined, undefined],
     ],
   );
 });
 
-test("an agent branch's row says what the pill says of its sandbox and opens the branch's address", () => {
-  const cases: [string, Sandbox, string][] = [
-    [
-      "a starting sandbox",
-      { state: "starting", step: null, link: null },
-      "Starting",
-    ],
+test("an agent branch's row names no state of its sandbox and opens the branch's address", () => {
+  const cases: [string, Sandbox][] = [
+    ["a starting sandbox", { state: "starting", step: null, link: null }],
     [
       "a starting sandbox whose serve is ready",
       { state: "starting", step: "starting-screens", link: ready },
-      "Live",
     ],
-    ["a running sandbox whose serve is ready", running, "Live"],
+    ["a running sandbox whose serve is ready", running],
     [
       "a running sandbox whose link is offline",
       { state: "running", step: null, link: { ...ready, online: false } },
-      "Starting",
     ],
-    [
-      "a running sandbox whose serve starts",
-      { state: "running", step: null, link: { ...ready, serve: "starting" } },
-      "Starting",
-    ],
-    ["a paused sandbox", { state: "paused", step: null, link: null }, "Paused"],
-    ["a lost sandbox", { state: "lost", step: null, link: null }, "Paused"],
+    ["a paused sandbox", { state: "paused", step: null, link: null }],
+    ["a lost sandbox", { state: "lost", step: null, link: null }],
   ];
-  for (const [name, sandbox, words] of cases) {
+  for (const [name, sandbox] of cases) {
     const [row] = agentRows(agent("jo/lisbon-1234", sandbox), place());
     assert.deepEqual(
-      [row.detail, row.status, row.sha, row.href],
-      [
-        words,
-        words === "Live" ? "success" : "neutral",
-        undefined,
-        branchPath(workspace, project, "jo/lisbon-1234"),
-      ],
+      [row.detail, row.status, row.href],
+      [undefined, undefined, branchPath(workspace, project, "jo/lisbon-1234")],
       name,
     );
   }

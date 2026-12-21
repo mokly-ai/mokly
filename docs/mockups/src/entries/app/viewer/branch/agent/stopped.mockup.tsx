@@ -55,7 +55,7 @@ export default defineScreen({
       slug: "minutes",
       title: "Agent · Stopped when the session minutes ran out",
       description:
-        "Agent — Mokly stopped the turn when the Team workspace's session minutes ran out with no overage room left. The log says why, and Claude's work stays as far as it went. The sandbox stays paused, so the pill says Paused, and the spent notice with Open billing takes the composer's place.",
+        "Agent — Mokly stopped the turn when the Team workspace's session minutes ran out with no overage room left. The log says why, and Claude's work stays as far as it went. The sandbox stays paused, and the spent notice with Open billing takes the composer's place.",
       tags: ["product", "canvas", "viewer", "agent", "spent"],
       props: { state: "minutes" },
     },

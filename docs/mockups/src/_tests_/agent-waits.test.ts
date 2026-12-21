@@ -156,8 +156,8 @@ test("while the Agent tab reads the branch and after the read failed, the stage 
 
 // Catches a top row that names a guessed branch while its reads run, a read
 // named twice or not at all, a field pulled into the wait, which would drop
-// what the reader typed, and a Create that sends before the proposed name
-// and the start branch are known.
+// what the reader typed, and a Create that sends before the start branch is
+// known.
 test("while the New branch dialog reads, its top row is the waiting region and Create waits disabled", () => {
   for (const viewport of viewports) {
     const where = dialogReading + " " + viewport;
@@ -170,7 +170,7 @@ test("while the New branch dialog reads, its top row is the waiting region and C
       where,
     );
     assert.equal(byClass(row, "fo-wait-control").length, 1, where);
-    assert.equal(byClass(row, "fo-wait-text").length, 1, where);
+    assert.equal(byClass(row, "fo-wait-text").length, 0, where);
     assert.deepEqual(buttonsIn(row), [], where);
     assert.ok(label(row).includes(sample.project), where);
     for (const value of [agentBranch.name, agentBranch.from])

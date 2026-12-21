@@ -92,7 +92,7 @@
         "slug": "disabled"
       }
     ],
-    "path": "app/button"
+    "path": "forms/button"
   },
   {
     "propSchema": {
@@ -213,7 +213,7 @@
         "slug": "disabled"
       }
     ],
-    "path": "app/input"
+    "path": "forms/input"
   },
   {
     "propSchema": {
@@ -292,6 +292,6 @@
         "slug": "danger"
       }
     ],
-    "path": "app/badge"
+    "path": "status/badge"
   }
 ]

@@ -27,11 +27,7 @@ const outbound = {
     "app/account/sign-up/desktop/waiting",
   ],
   "Open Mokly": ["app/account/oauth-authorize/desktop/done"],
-  "Set up publishing": [
-    "app/viewer/menus/share/empty",
-    "app/viewer/branch/empty",
-    "app/viewer/menus/switcher/no-branches",
-  ],
+  "Set up publishing": ["app/viewer/menus/switcher/no-branches"],
 };
 
 /** Every view a page is drawn in, with the glyph each one must carry. */
@@ -75,7 +71,7 @@ function drawnGlyphs(label: string): Record<string, string[]> {
     if (entry.kind !== "screen") continue;
     for (const view of viewUsage(entry.path))
       for (const instance of view.instances) {
-        if (instance.componentId !== "app/button") continue;
+        if (instance.componentId !== "forms/button") continue;
         if (stringProp(instance, "label") !== label) continue;
         const glyph = stringProp(instance, "icon") ?? "none";
         (pages[entry.path] ??= []).push(

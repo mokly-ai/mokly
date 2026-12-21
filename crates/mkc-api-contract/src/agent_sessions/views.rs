@@ -156,15 +156,6 @@ pub struct AgentBranchCreated {
     pub session: AgentSessionView,
 }
 
-/// A free branch name for the reader, which nothing reserves.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct AgentBranchNameSuggestion {
-    /// A name of the form {login}/{city}-{suffix} that no agent branch of the project had
-    /// when the API read it.
-    pub name: String,
-}
-
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]

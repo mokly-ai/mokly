@@ -12,11 +12,10 @@ import { flags, projects, reads } from "./stage-cases";
 
 /**
  * The plan's part of the reference stage order in `viewer-builds.md`: while
- * the plan refuses publishing, every reference that no running build, closed
- * card or fork card answers for shows the Team card under the
- * workspace-role rule, an open pull request of the project's repository as
- * much as a branch; the pull request waiting card, which says its check will
- * publish it, appears only while the plan allows publishing.
+ * the plan refuses publishing, every reference that no closed card or fork
+ * card answers for shows the Team card under the workspace-role rule, an open
+ * pull request of the project's repository as much as a branch; a member's
+ * view sandbox appears only while the plan allows publishing.
  */
 
 /** A reference row the stage can be asked about, with what kind it is. */
@@ -89,15 +88,13 @@ function stageAt(
   read: Resource<Workspace>,
   member: boolean,
 ): string {
-  const stage = referenceStage(reference.row, project.publishingAllowed);
+  const stage = referenceStage(
+    reference.row,
+    project.publishingAllowed,
+    member,
+  );
   if (stage.kind !== "card") return stage.kind;
   const card = unpublishedStage(project, read, reference.pullRequest, {
-    reference: reference.pullRequest
-      ? { kind: "pull-request", number: 14 }
-      : reference.row
-        ? { kind: "branch", name: "topic" }
-        : undefined,
-    member,
     closed: stage.closed,
     fork: stage.fork,
   });
@@ -121,20 +118,30 @@ function* cases() {
           };
 }
 
-test("the waiting card appears only while the plan allows publishing", () => {
-  const waiting = new Set<string>();
-  for (const { reference, project, shown } of cases()) {
-    if (shown !== "pull-request") continue;
+test("a member's view sandbox appears only while the plan allows publishing", () => {
+  for (const { reference, project, member, shown } of cases()) {
+    const row = reference.row as ReturnType<typeof pullRow> | undefined;
+    const open =
+      row !== undefined &&
+      (!reference.pullRequest || (row.state === "open" && !row.fork));
     assert.equal(
-      project.publishingAllowed,
-      true,
-      reference.name + " waits for its check while the plan refuses",
+      shown === "view-sandbox",
+      project.publishingAllowed && member && open,
+      reference.name + (member ? " for a member" : " for a reader"),
     );
-    waiting.add(project.buildsAvailable ? "builds" : "no builds");
   }
-  // The card is still reached while the plan allows publishing: in a project
-  // that cannot build, and for a reader who cannot see builds in one that can.
-  assert.deepEqual([...waiting].sort(), ["builds", "no builds"]);
+});
+
+test("a reader without member access sees an attempt or nothing to show", () => {
+  for (const { reference, project, member, shown } of cases()) {
+    if (member || !project.publishingAllowed || !reference.row) continue;
+    const row = reference.row as ReturnType<typeof pullRow>;
+    if (reference.pullRequest && (row.state !== "open" || row.fork)) continue;
+    assert.ok(
+      ["build", "failed-publication", "nothing"].includes(shown),
+      reference.name + " shows " + shown,
+    );
+  }
 });
 
 test("while the plan refuses, an open pull request shows the card a branch shows", () => {

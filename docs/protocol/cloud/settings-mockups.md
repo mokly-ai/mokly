@@ -140,7 +140,7 @@ start of its secret, what it may do in the
 personal key, its end and its last use. The create modal asks for **Key
 name**, then **Expires**, with 90 days chosen from 30, 90 or 365 days or
 Never, then one choice for each area that the kind of key may reach. A
-personal key adds **Project access**, the registered `app/multi-select`,
+personal key adds **Project access**, the registered `forms/multi-select`,
 whose hint says "Leave empty for all projects." The project key form starts
 at Publish without Read, the key that CI needs. The personal key form starts
 with what the Mokly CLI asks for, and its API keys area offers Read only. The

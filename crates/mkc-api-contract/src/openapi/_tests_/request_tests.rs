@@ -4,6 +4,7 @@
 
 use serde_json::{Value, json};
 
+use crate::agent_sessions::view_sandbox::StartViewSandbox;
 use crate::github::input::{Install, Start};
 use crate::input::MagicLink;
 use crate::test_support::response_validation::{document, validator_at};
@@ -113,4 +114,27 @@ fn inspect(schema: &Value, pointer: &str) -> usize {
         }
     }
     checked
+}
+
+#[test]
+fn a_view_sandbox_start_names_the_head_or_one_full_commit() {
+    let start = |body: Value| serde_json::from_value::<StartViewSandbox>(body).unwrap();
+    let branch = json!({"kind": "branch", "name": "topic"});
+    assert!(
+        start(json!({"reference": branch, "commit": null}))
+            .validate()
+            .is_ok()
+    );
+    let sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
+    assert!(
+        start(json!({"reference": branch, "commit": sha}))
+            .validate()
+            .is_ok()
+    );
+    for commit in ["72d6047", "72D6047E8B1C5A93F0D24E6B7A1C8F35E09D4B21", ""] {
+        let body = json!({"reference": branch, "commit": commit});
+        assert!(start(body).validate().is_err(), "{commit}");
+    }
+    let empty = json!({"reference": {"kind": "branch", "name": ""}, "commit": null});
+    assert!(start(empty).validate().is_err());
 }

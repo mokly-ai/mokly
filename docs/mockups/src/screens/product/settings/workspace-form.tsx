@@ -1,4 +1,4 @@
-import { Input } from "../../../entries/app/input.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
 import { sample, workspace } from "../../../fixtures/product";
 import { billing } from "../../../fixtures/product-states";
 import { Action, Facts } from "../page-parts";

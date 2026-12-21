@@ -4,7 +4,7 @@ This is the visual-source sub-contract of [Site design](./site-design.md).
 
 ## Mockups
 
-The eight site screens live in the dogfood catalogue's `Design › Site` folder,
+The eight site screens live in the dogfood catalogue's `Marketing site` folder,
 with entry modules under `docs/mockups/src/entries/marketing-site/` and components
 under `docs/mockups/src/screens/design/site/`; the mockups build writes each
 screen's documents as

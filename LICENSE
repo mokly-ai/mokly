@@ -8,6 +8,7 @@ LICENSES/AGPL-3.0-only.txt.
   crates/mkc-domain/, crates/mkc-email-templates/, crates/mkc-live-interface/,
   crates/mkc-mokly-contract/, crates/mkc-upload-memory/, and
   crates/mkc-upload-memory-interface/
+- docs/design/
 - docs/mockups/, except the MIT email definitions under docs/mockups/src/emails/
 - infra/
 - packages/app/

@@ -19,7 +19,6 @@ import {
   type FramesHighlightControl,
   type FramesSectionModel,
 } from "./inspect_frames.js";
-import { useShellRoot } from "./root_context.js";
 
 /** What the workspace's Browse tab shows. */
 export interface WorkspaceBrowseModel {
@@ -34,12 +33,11 @@ export interface WorkspaceBrowseModel {
 }
 
 export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
-  const variantsRef = useShellRoot()?.elements.variants;
   return (
     <InspectPanel>
       {model.head}
       {model.evidence}
-      <InspectVariants sectionRef={variantsRef} variants={model.variants} />
+      <InspectVariants variants={model.variants} />
       <InspectFrames
         highlight={model.highlight}
         model={model.frames}

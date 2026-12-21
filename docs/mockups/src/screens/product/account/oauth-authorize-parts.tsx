@@ -1,5 +1,5 @@
 import type { ButtonIcon } from "../../../components/button";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { clients, cliScopes } from "../../../fixtures/api-keys";
 import { causes, failureReference } from "../../../fixtures/product-states";
 import type { Scope } from "../../../fixtures/scopes";
