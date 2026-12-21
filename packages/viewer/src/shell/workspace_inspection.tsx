@@ -18,7 +18,7 @@ import {
 } from "./frame_registry.js";
 import { canvasHighlightFocus, highlightDepths } from "./highlight_focus.js";
 import { useShellRoot } from "./root_context.js";
-import { useWorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
+import { WorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
 import {
   useWorkspaceInspectionGeometry,
   workspaceSessionSignature,
@@ -267,20 +267,24 @@ export function useWorkspaceInspection(
     };
   }, [registry]);
 
-  const overlay = useWorkspaceHighlightOverlay({
-    canvas: input.canvas,
-    data: input.data,
-    drawn: workspaceHighlighting && availability.available,
-    focus,
-    geometry,
-    layer: labelLayer,
-    onSelect: input.onLabel
-      ? (label) => latest.current.input.onLabel?.(label)
-      : undefined,
-    selection: elements?.selection,
-    sessions,
-    tab: elements?.panelTab,
-  });
+  const overlay = (
+    <WorkspaceHighlightOverlay
+      canvas={input.canvas}
+      data={input.data}
+      drawn={workspaceHighlighting && availability.available}
+      focus={focus}
+      geometry={geometry}
+      layer={labelLayer}
+      onSelect={
+        input.onLabel
+          ? (label) => latest.current.input.onLabel?.(label)
+          : undefined
+      }
+      selection={elements?.selection}
+      sessions={sessions}
+      tab={elements?.panelTab}
+    />
+  );
   return {
     available: availability.available,
     ...(availability.reason ? { reason: availability.reason } : {}),
