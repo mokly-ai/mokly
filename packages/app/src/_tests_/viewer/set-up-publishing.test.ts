@@ -24,24 +24,19 @@ registerHooks({
   },
 });
 
-/** The two cards that offer Set up publishing, loaded through the doubles. */
+/** The card that offers Set up publishing, loaded through the doubles. */
 async function cards() {
   const { NoBranches } = await import("../../viewer/panels/switcher");
-  const { NoPublication } = await import("../../viewer/panels/share");
-  return { NoBranches, NoPublication };
+  return { NoBranches };
 }
 
 /** Each card that offers an administrator Set up publishing, by its surface. */
 async function offered() {
-  const { NoBranches, NoPublication } = await cards();
+  const { NoBranches } = await cards();
   return [
     [
       "switcher",
       createElement(NoBranches, { setUpPublishing: site.publishFromCi }),
-    ],
-    [
-      "share",
-      createElement(NoPublication, { setUpPublishing: site.publishFromCi }),
     ],
   ] as const;
 }
@@ -90,14 +85,14 @@ test("every Set up publishing action draws the external glyph", async () => {
 });
 
 test("a Set up publishing address that would run in the page is never followed", async () => {
-  const { NoBranches, NoPublication } = await cards();
+  const { NoBranches } = await cards();
   for (const address of [
     "javascript:alert(1)",
     "JavaScript:alert(1)",
     "vbscript:msgbox(1)",
     "data:text/html,<p>hi</p>",
   ]) {
-    for (const card of [NoBranches, NoPublication]) {
+    for (const card of [NoBranches]) {
       assert.deepEqual(
         pressSetUpPublishing(createElement(card, { setUpPublishing: address })),
         { assigned: [], pushed: [] },
@@ -108,10 +103,6 @@ test("a Set up publishing address that would run in the page is never followed",
 });
 
 test("a reader who does not administer the project is offered no way to publish", async () => {
-  const { NoBranches, NoPublication } = await cards();
+  const { NoBranches } = await cards();
   assert.equal(pressSetUpPublishing(createElement(NoBranches, {})), undefined);
-  assert.equal(
-    pressSetUpPublishing(createElement(NoPublication, {})),
-    undefined,
-  );
 });

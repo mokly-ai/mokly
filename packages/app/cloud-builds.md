@@ -23,15 +23,16 @@ head than Mokly keeps, and turns chunks into output lines.
 A reference with no ready publication chooses its stage in the order
 `reference-stage.ts` gives: a closed pull request's card and a fork's card for
 every project and plan, then the plan's Team card, then the reference's view
-sandbox for a reader with member access, then a queued or running build, a
+sandbox for a project reader where the deployment runs view sandboxes, then a queued or running build, a
 failed build newer than the newest publication, a failed newest publication
 and **Nothing to show yet**. While the plan refuses publishing,
 `stage-view-decision.ts` gives an open pull request of the project's
 repository the Team card a branch gets, under the workspace-role rule.
 `view-sandbox.ts` holds the view sandbox's stage, `use-view-sandbox.ts` starts,
 reads, resumes and reports it, and `view-sandbox-stage.tsx` draws its cards, as
-[View sandboxes](../../docs/protocol/cloud/view-sandboxes.md) defines. `entry.ts` reads an alias's reference row once. It redirects to the
-row's `latestPublicationId` when it has one. Otherwise it gives the same row, or
+[View sandboxes](../../docs/protocol/cloud/view-sandboxes.md) defines. `entry.ts` reads an alias's reference row once. When the row has a
+`latestPublicationId`, it redirects to the reference at that publication's head
+SHA. Otherwise it gives the same row, or
 none, to the stage order above. A pull request alias takes its row from the list
 the route already read for the chrome, waiting for that read through
 `data/use-settled.ts`, also when that list holds no row for it. A branch alias
@@ -43,10 +44,9 @@ read a pull request row's state and its fork fact, and the fork card is
 `fork-card.tsx`. Switcher rows take their state from the newer of their newest
 publication and newest build, and history reads `readHistory`, which pins the
 entry that the stage shows when the page of `listHistory` does not hold it.
-`switcher-row.ts` chooses where a row leads: Details on a row with nothing
-ready whose newest build failed opens that build's address, Details on a
-failed publication opens its own details, and every other row opens the
-reference. The project
+`switcher-row.ts` chooses where a row leads: every row opens its reference's
+own address. A History row of a ready or failed publication opens its
+reference at the publication's head SHA, and a build's row opens the build. The project
 pane's Automatic builds switch writes on its own through `settings/write.ts`,
 and the finished project reads the default branch's row to say whether Mokly
 is publishing it.

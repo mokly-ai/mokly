@@ -1,8 +1,8 @@
 import type { Screen } from "../../api/types";
-import { Action } from "../../components/action";
-import { Pending, StateMessage } from "../../components/page-parts";
+import { Pending } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import { getShareLink, listScreens } from "../../data/publications";
+import { appOrigin } from "../../config";
+import { listScreens } from "../../data/publications";
 import type { PagedItems } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
@@ -107,74 +107,44 @@ function screensUnavailable(screens: Resource<PagedItems<Screen>>): boolean {
 }
 
 /**
- * A reference with no publication has nothing to share yet. Only a reader who
- * administers the project is offered the way to publish, as on the stage.
- */
-export function NoPublication({
-  setUpPublishing,
-}: {
-  setUpPublishing?: string;
-}) {
-  return (
-    <div className="fo-panel-stack">
-      <StateMessage
-        title="No publications yet"
-        icon="branch"
-        action={
-          setUpPublishing ? (
-            <Action
-              label="Set up publishing"
-              tone="primary"
-              size="md"
-              icon="external"
-              href={setUpPublishing}
-              testID="share-set-up-publishing"
-            />
-          ) : undefined
-        }
-      >
-        A link points at one publication, so this branch needs one first.
-      </StateMessage>
-    </div>
-  );
-}
-
-/**
- * The canonical link to what the reader is looking at. It pins one publication
- * and the selection that draws it; sharing grants nothing, so the panel says
- * who can already open it rather than offering to change that here.
+ * The link to what the reader is looking at, which the app composes: the
+ * reference at the commit that the stage shows, or the reference alone for a
+ * view sandbox that follows the head, never a publication. Sharing grants
+ * nothing, so the panel says who can already open it rather than offering to
+ * change that here.
  *
- * A publication with nothing to compare has no API screen selections to share,
- * and neither has one whose screens the API cannot list. So for both the screen
- * choice is not offered, and the publication's own link remains. Any other
- * failure of the screen list keeps its failed state and Try again.
+ * A publication with nothing to compare has no API screen selections to
+ * share, and neither has one whose screens the API cannot list. So for both
+ * the screen choice is not offered, and the link of the whole catalogue
+ * remains. Any other failure of the screen list keeps its failed state and
+ * Try again. Live screens have no screen list, so their link pins the screen
+ * that the address names.
  *
- * The panel offers only a link for the current address. `shareLinkState`
- * decides when to request it, so the link area prepares while the address
- * resolves or while a named screen waits for the screen list.
+ * The link waits while the address resolves, and while a named screen of a
+ * publication waits for the screen list.
  */
 export function SharePanel({
   projectId,
   publicationId,
+  target,
+  live,
   visibility,
   selection,
   defaults,
   comparable,
   onSelectScreen,
-  setUpPublishing,
 }: {
   projectId: string;
   publicationId?: string;
+  /** The address the link names, from `shareTarget`. */
+  target?: string;
+  /** Whether the stage shows live screens. */
+  live: boolean;
   visibility: "private" | "public";
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
   onSelectScreen: (screen?: string) => void;
-  /**
-   * Where Set up publishing goes; absent for a reader who does not administer
-   * the project, as on the stage.
-   */
-  setUpPublishing?: string;
 }) {
   const screens = useResource(
     () =>
@@ -184,49 +154,25 @@ export function SharePanel({
     "viewer-screens:" + (publicationId ?? "none"),
     comparable && publicationId !== undefined,
   );
-  const input = {
+  const sharing = shareLinkState({
     walk: screens.state,
     selection,
     defaults,
     comparable,
-    publicationId,
-  };
-  // The plan names the one link read. The second decision shows that read
-  // only while it belongs to the current selection.
-  const planned = shareLinkState(input);
-  const link = useResource(
-    () =>
-      publicationId === undefined || planned.request === undefined
-        ? Promise.reject(new Error("no link request"))
-        : getShareLink(projectId, publicationId, planned.request.selection),
-    planned.key,
-    planned.request !== undefined,
-    [],
-    // The link for one key never changes, so enabling the same read again
-    // keeps the held link. Try again still reads it again.
-    { reloadOnEnable: false },
-  );
-  const sharing = shareLinkState(input, link);
-  // A link points at one publication, so a reference that resolved with none
-  // has nothing to share yet and says so rather than opening over an empty
-  // body. While the address resolves, the link area prepares instead.
-  if (sharing.empty) {
-    return <NoPublication setUpPublishing={setUpPublishing} />;
-  }
+    target,
+    live,
+    origin: appOrigin,
+    visibility,
+  });
   return (
     <div className="fo-panel-stack">
-      <PaneResource
-        resource={sharing.visible}
-        waiting={
-          <Pending label="Preparing the publication link">
-            {(name) => <LinkWait hold={name} visibility={visibility} />}
-          </Pending>
-        }
-        failure="The link couldn’t be prepared"
-        onRetry={link.reload}
-      >
-        {(value) => <Link link={value} visibility={visibility} />}
-      </PaneResource>
+      {sharing.link ? (
+        <Link link={sharing.link} visibility={visibility} />
+      ) : (
+        <Pending label="Preparing the link">
+          {(name) => <LinkWait hold={name} visibility={visibility} />}
+        </Pending>
+      )}
       {comparable && !screensUnavailable(screens.state) && (
         <ScreenChoice
           resource={screens.state}

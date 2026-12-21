@@ -11,6 +11,7 @@ import {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import {
@@ -34,6 +35,7 @@ const apiReads: EntryReads = {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 };
 
 /**
@@ -44,6 +46,7 @@ function namesBranch(address: ViewerAddress): boolean {
   return (
     address.buildId === undefined &&
     address.publicationId === undefined &&
+    address.commit === undefined &&
     address.ref?.kind === "branch"
   );
 }
@@ -57,12 +60,13 @@ function addressKey(
     (address.viewSandbox ? "|live" : "");
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
+  const at = address.commit ? "@" + address.commit : "";
   if (address.ref?.kind === "branch") {
-    const agents = discovery.kind === "on" ? "|agents" : "";
-    return plan + "|branch:" + address.ref.name + agents;
+    const agents = discovery.kind === "on" && !at ? "|agents" : "";
+    return plan + "|branch:" + address.ref.name + at + agents;
   }
   if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number;
+    return plan + "|pull:" + address.ref.number + at;
   }
   return plan + "|standalone";
 }
@@ -111,7 +115,12 @@ export function useViewerEntry(
   );
   const view = useViewSandbox(
     first.kind === "view-sandbox"
-      ? { projectId, reference: first.reference, repositoryConnected }
+      ? {
+          projectId,
+          reference: first.reference,
+          commit: first.commit,
+          repositoryConnected,
+        }
       : undefined,
   );
   const invalidate = useInvalidateResources();

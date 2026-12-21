@@ -26,6 +26,7 @@ function viewSandbox(sandbox: Sandbox): ViewSandbox {
     id: "019a0000-0000-7000-8000-0000000000a1",
     projectId: "project",
     reference: { kind: "branch", name: "topic" },
+    commit: null,
     headSha: "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21",
     sandbox,
   };

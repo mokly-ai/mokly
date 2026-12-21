@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Project } from "../api/types";
 import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
-import { publicationPath } from "../navigation/paths";
+import { referencePath } from "../navigation/paths";
 
 import type { ViewerEntry } from "./entry";
 
@@ -112,7 +112,13 @@ export function useViewLatest(
     pullRequest,
     enabled: entry.kind === "publication",
   });
-  return latest
-    ? () => open(publicationPath(project.workspaceSlug, project.slug, latest))
+  // The reference resolves to its newest ready publication at its commit.
+  const ref: PublicationRef | undefined =
+    publicationRef ??
+    (publication?.branch
+      ? { kind: "branch", name: publication.branch }
+      : undefined);
+  return latest && ref
+    ? () => open(referencePath(project.workspaceSlug, project.slug, ref))
     : undefined;
 }

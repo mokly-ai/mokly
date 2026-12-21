@@ -21,6 +21,8 @@ import type { ViewSandboxStage } from "./view-sandbox";
 export interface ViewSandboxVisit {
   projectId: string;
   reference: PublicationRef;
+  /** The pinned commit of an address at one commit, or null for the head. */
+  commit: string | null;
   /** A project whose repository is not connected shows the repository card. */
   repositoryConnected: boolean;
 }
@@ -47,11 +49,12 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   }>();
   const projectId = visit?.projectId;
   const ref = visit?.reference;
+  const commit = visit?.commit ?? null;
   const connected = visit?.repositoryConnected ?? true;
   const key =
     ref === undefined
       ? ""
-      : `${projectId}|${ref.kind === "branch" ? ref.name : ref.number}|${attempt}`;
+      : `${projectId}|${ref.kind === "branch" ? ref.name : ref.number}|${commit}|${attempt}`;
   const reference = useRef(ref);
   reference.current = ref;
 
@@ -106,7 +109,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
     }
 
     function start() {
-      return settle(() => startViewSandbox(project, shownRef), true);
+      return settle(() => startViewSandbox(project, shownRef, commit), true);
     }
 
     function read() {
@@ -143,7 +146,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       document.removeEventListener("visibilitychange", visibilityChanged);
       leave();
     };
-  }, [key, projectId, connected]);
+  }, [key, projectId, connected, commit]);
 
   const stage: ViewSandboxStage = !connected
     ? { kind: "repository" }

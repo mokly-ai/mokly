@@ -11,7 +11,7 @@ import type { ScreenGrant } from "../api/types";
 import type { PublicationRef } from "./publications";
 
 type Schemas = components["schemas"];
-/** The live sandbox that shows a member a reference with nothing ready. */
+/** The live sandbox that shows a project reader a reference with nothing ready. */
 export type ViewSandbox = Schemas["ViewSandbox"];
 export type ViewSandboxReference = Schemas["ViewSandboxReference"];
 
@@ -24,16 +24,20 @@ export function viewSandboxReference(
     : { kind: "pull-request", number: ref.number };
 }
 
-/** Start the reference's view sandbox, resume it, or read it while it runs. */
+/**
+ * Start the view sandbox of a reference at its head, or at `commit`, resume
+ * it, or read it while it runs.
+ */
 export function startViewSandbox(
   projectId: string,
   ref: PublicationRef,
+  commit: string | null = null,
 ): Promise<ViewSandbox> {
   return expectBody((id) =>
     api.POST("/v1/projects/{projectId}/view-sandboxes", {
       params: { path: { projectId }, header: mutationHeaders() },
       headers: correlationHeader(id),
-      body: { reference: viewSandboxReference(ref) },
+      body: { reference: viewSandboxReference(ref), commit },
     }),
   );
 }

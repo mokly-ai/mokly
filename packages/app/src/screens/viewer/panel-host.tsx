@@ -23,6 +23,10 @@ export interface PanelInput {
   project: Project;
   workspaceId: string;
   publicationId?: string;
+  /** The address that Share's link names, from `shareTarget`. */
+  shareTarget?: string;
+  /** Whether the stage shows live screens, which Share links unlisted. */
+  live: boolean;
   /** The build the stage shows, which history marks as the current entry. */
   buildId?: string;
   publicationRef?: PublicationRef;
@@ -122,12 +126,13 @@ export function ViewerPanelHost(input: PanelInput) {
         <SharePanel
           projectId={project.id}
           publicationId={input.publicationId}
+          target={input.shareTarget}
+          live={input.live}
           visibility={project.visibility}
           selection={input.selection}
           defaults={input.defaults}
           comparable={input.comparable}
           onSelectScreen={input.onSelectScreen}
-          setUpPublishing={setUpPublishing}
         />
       )}
     </ViewerPanel>

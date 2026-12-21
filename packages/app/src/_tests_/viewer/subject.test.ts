@@ -152,7 +152,11 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
   // the build it found is read.
   for (const entry of [
     { kind: "loading" as const },
-    { kind: "redirect" as const, publicationId: "p1" },
+    {
+      kind: "redirect" as const,
+      ref: { kind: "branch", name: "main" } as const,
+      commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+    },
   ])
     assert.equal(chromeSubject({ entry }).label, undefined, entry.kind);
   assert.equal(
@@ -172,7 +176,11 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
   );
   assert.equal(
     chromeSubject({
-      entry: { kind: "redirect", publicationId: "p1" },
+      entry: {
+        kind: "redirect",
+        ref: { kind: "pull-request", number: 4 },
+        commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+      },
       publicationRef: { kind: "pull-request", number: 4 },
     }).label,
     "#4",

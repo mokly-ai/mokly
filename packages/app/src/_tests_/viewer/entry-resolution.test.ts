@@ -48,14 +48,19 @@ for (const kind of ["branch", "pull-request"] as const) {
     };
     assert.deepEqual(
       await resolveEntry(address, double, route, discoveryLeave()),
+      // The newest attempt failed, so the ready target is read for its
+      // commit, and the address names the reference at that commit.
       {
         kind: "redirect",
-        publicationId: "ready",
+        ref: address.ref,
+        commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
       },
     );
     assert.deepEqual(
       calls,
-      kind === "branch" ? ["listAgentSessions", "listBranches"] : [],
+      kind === "branch"
+        ? ["listAgentSessions", "listBranches", "getPublication"]
+        : ["getPublication"],
     );
     assert.equal(routeReads, kind === "branch" ? 0 : 1);
   });
