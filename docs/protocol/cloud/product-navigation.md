@@ -1,7 +1,5 @@
 # Product Navigation
 
-Status: The app still replaces a resolved alias with the publication address and opens no commit address. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the commit address.
-
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See

@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The app still writes publication addresses and gives a view sandbox only to a reader with member access. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the addresses.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request

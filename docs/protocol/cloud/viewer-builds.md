@@ -1,7 +1,5 @@
 # Viewer Builds
 
-Status: The app still gives a view sandbox only to a reader with member access, opens no commit address, and its Open catalogue opens the publication route. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
-
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card, the stage of a reference with no ready publication, builds in
 history, and the Automatic builds setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the

@@ -1,6 +1,6 @@
 # View Sandboxes
 
-Status: No server serves these routes yet, and the app does not open the address of a reference at one commit yet. Live view sandboxes, Milestone 4: Server (`plans/live-view-sandboxes.md#milestone-4-server`) in `mokly-ai/mokly-cloud` builds the routes, the sandbox and the session host, and Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the commit address.
+Status: The app still requires a session, so a signed-out reader of a public project cannot open the viewer and its view sandbox yet. The follow-up item Signed-out readers cannot open the viewer (`plans/follow-ups/signed-out-readers-cannot-open-the-viewer.md`) in `mokly-ai/mokly-cloud` builds it.
 
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project

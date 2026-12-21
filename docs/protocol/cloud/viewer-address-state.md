@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: The app still replaces a resolved alias with the publication address, opens no commit address, and its Share copies the publication link. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the addresses below.
+Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit. The follow-up item Presence names a publication (`plans/follow-ups/presence-names-a-publication.md`) in `mokly-ai/mokly-cloud` moves it to the reference address.
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines

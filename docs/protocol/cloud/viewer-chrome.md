@@ -1,7 +1,5 @@
 # Viewer Chrome
 
-Status: The app's Share still copies the publication link, and the app gives a view sandbox only to a reader with member access. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
-
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its

@@ -1,7 +1,5 @@
 # Catalogue Hosting: Session Host
 
-Status: The catalogue server does not serve the host of a view sandbox yet. Live view sandboxes, Milestone 4: Server (`plans/live-view-sandboxes.md#milestone-4-server`) in `mokly-ai/mokly-cloud` builds it.
-
 This is the session host sub-contract of
 Catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md`). A session host serves the live
 screens of one agent branch from the Mokly serve in the branch's

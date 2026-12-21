@@ -1,7 +1,5 @@
 # Viewer Build Navigation
 
-Status: The app's History rows still open a publication, and its build route's Share still offers the publication link. Live view sandboxes, Milestone 6: Share references and addresses (`plans/live-view-sandboxes.md#milestone-6-share-references-and-addresses`) builds the rules below.
-
 This is the navigation sub-contract of [Viewer builds](./viewer-builds.md).
 Viewer builds owns build cards, output, closed and fork card copy, and the
 reference stage order when no ready publication exists; this document owns
