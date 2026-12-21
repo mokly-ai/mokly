@@ -150,10 +150,10 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | `/dashboard`, a last opened project                        | That project's current slug viewer                                                                           |
 | `/:workspace`, no project                                  | `/install?workspaceId=W` until the installation is connected, otherwise that workspace's `/:workspace/-/new` |
 | Named workspace unknown or inaccessible                    | Replace with `/dashboard`, then use its ordinary authorized destination                                      |
-| `/:workspace/:project`, no ready publication on any ref    | The project's viewer, the default branch's build or publishing card in the stage                             |
+| `/:workspace/:project`, no ready publication on any ref    | The project's viewer, the default branch's view sandbox or card in the stage                                 |
 | UUID permalink                                             | The subject's current slug route with tail and query preserved                                               |
 | Retired workspace or project slug                          | The route with both current slugs, tail and query preserved                                                  |
-| Branch or pull request alias with no ready publication     | The project's viewer for that ref, its build or publishing card in the stage                                 |
+| Branch or pull request alias with no ready publication     | The project's viewer for that ref, its view sandbox or card in the stage                                     |
 | Publication expired, deleted or on another project         | The project's viewer, “This publication is unavailable” in the stage, switcher to recover                    |
 | Build unknown, deleted, elsewhere or not visible           | The project's viewer, “This build is unavailable” in the stage, switcher to recover                          |
 | Project unauthorized, another project accessible           | The last accessible project's viewer with the project switcher open                                          |
@@ -167,13 +167,10 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | Unmatched product path                                     | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
 
 With no ready publication, the project and alias rows show the reference's
-build, its failed newest publication or the publishing card, as
-[Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
-orders them; the publishing card is Set up
-publishing for a project that cannot build. Its
-[reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-places an active build before the closed or fork card, then applies the plan
-cards, for every project and plan.
+closed, fork or plan card, a member's [view sandbox](./view-sandboxes.md), a
+build card, a failed newest publication or Nothing to show yet, in the
+[reference stage order](./viewer-builds.md#references-without-a-ready-publication),
+for every project and plan.
 
 A project is in scope for the Project panes when the viewer beneath names one,
 or when an account or onboarding route names it with `settingsProject`.
@@ -206,8 +203,8 @@ settings are its panes, not pages. Docs and Changelog open the site's `/docs/`
 and `/changelog/`, as
 [Marketing site](./marketing-site.md#links-from-the-app-to-the-site) defines.
 The only full pages outside the viewer are account entry and onboarding, which
-end by opening the new project's viewer with its build or publishing card until
-the first publication arrives.
+end by opening the new project's viewer with its default branch's view
+sandbox until the first publication arrives.
 
 The package host contract, the mapping of the cloud actions into the package's
 three top-bar slots, and the mockup representation are in [Viewer

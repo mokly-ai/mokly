@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words. The app still shows a pull request's waiting card, **No publication yet**, in place of a view sandbox. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the stage.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
@@ -94,12 +94,11 @@ persisted failure classification, in the reviewer's terms. The developer's half
 — paths, versions, validation names — stays in the check run and the CLI, per
 [Product copy](./product-copy.md).
 
-A pull request's waiting card is
-**No publication yet** with “Publishing starts when this pull request’s check
-runs.” and Choose another branch. The
+A pull request with no ready publication shows a member its
+[view sandbox](./view-sandboxes.md), and a reader without member access
+**Nothing to show yet**, as the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication)
-selects it only while the plan allows publishing and the project cannot
-build. When publishing is refused, that same order selects the Team card,
+says. When publishing is refused, that same order selects the Team card,
 including for an open pull request from the project's repository, under its
 workspace-role rule.
 [Viewer builds](./viewer-builds.md#reference-cards) owns the closed and fork

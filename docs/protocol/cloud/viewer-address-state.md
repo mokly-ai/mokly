@@ -1,5 +1,7 @@
 # Viewer Address State
 
+Status: The app's alias still shows the publishing card in place of a view sandbox. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) builds the view sandbox.
+
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
 immutable publication addresses, reference alias resolution, URL round trips,
@@ -25,11 +27,11 @@ complete viewer selection, an open cloud `panel` and any settings pane. It
 drops only `branch` and the router-reserved `screen`. The replacement address
 names the publication. For example, `?branch=main&panel=history` becomes
 `?panel=history` and opens History. Without a ready target the alias remains and
-shows the reference's build, its failed newest publication or the publishing
-card, as [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
-orders them; a project that
-cannot build keeps Set up publishing. An alias that shows its running build
-resolves again once that build has published, which replaces it with the new
+shows the reference's view sandbox, build, failed newest publication or
+Nothing to show yet, as
+[Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
+orders them. An alias that shows its view sandbox or its running build
+resolves again once a build has published, which replaces it with the new
 publication like any alias that gains a ready target. An agent branch alias
 stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
 when the session list names an agent branch for the reader. The list requires

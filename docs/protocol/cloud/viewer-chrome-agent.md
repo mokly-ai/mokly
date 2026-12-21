@@ -1,5 +1,7 @@
 # Viewer Chrome: Agents Panel
 
+Status: The app's agent branch rows still say Live, Starting or Paused with a status dot. Live view sandboxes, Milestone 5: App (`plans/live-view-sandboxes.md#milestone-5-app`) removes the state.
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live
@@ -18,10 +20,8 @@ beside the branch selector and the New branch dialog.
 - Each agent branch is one row of the Branches group, in the group's order by
   name after the default branch. Its row takes the place of the row that the
   branch list gives for its name.
-- An agent branch's row says what the pill says of the branch's sandbox at
-  the branch's address, Live, Starting or Paused, with a status dot in the
-  tone of the pill's mark, as every row of the list has. It
-  shows no short SHA, because the list gives no publication of the stage.
+- An agent branch's row has no status dot and no line: no sandbox state and
+  no short SHA, because the list gives no publication of the stage.
 - The row says Current only at the branch's own address. On a saved
   publication or a build of the branch, the row is a link to the branch's
   address. Reason: only that address shows the branch's live screens.

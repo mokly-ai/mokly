@@ -188,6 +188,10 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-sessions/{sessionId}/stop`                             | `agents:write`   |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff` | `agents:read`    |
 | `GET /v1/projects/{projectId}/start-branches`                                               | `agents:read`    |
+| `POST /v1/projects/{projectId}/view-sandboxes`                                              | `agents:write`   |
+| `GET /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}`                               | `agents:read`    |
+| `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader`                       | `agents:write`   |
+| `POST /v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants`                | `agents:write`   |
 | `GET /v1/workspaces/{workspaceId}/agent-logins`                                             | `agents:read`    |
 | `DELETE /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                  | `agents:write` † |
 | `PUT /v1/workspaces/{workspaceId}/agent-logins/{agent}`                                     | `agents:write` † |
