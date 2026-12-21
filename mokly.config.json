@@ -72,13 +72,13 @@
       "dir": "docs/design",
       "roots": [
         { "dir": "specs/canvas", "path": "app/viewer" },
-        { "dir": "specs/library", "path": "app/viewer/library" }
+        { "dir": "specs/library", "path": "app/viewer" }
       ],
       "renderer": "renderer.tsx",
       "postcss": "postcss.config.mjs",
       "stylesheets": [
         {
-          "match": "app/viewer/library/**/index*.html",
+          "match": "app/viewer/{canvas,chrome,controls,inspector,panels,preview}/**/index*.html",
           "stylesheets": [
             "design.css",
             "design-preview.css",

@@ -1,12 +1,17 @@
-# Shared Design Components
+---
+path: "app/viewer/component-library"
+---
+
+# Viewer Component Library
 
 Status: The Canvas artboards still copy Browse's head, with its waiting and failed line, and the other parts of `@mokly/ui/inspect-panel`. The design copies item (`plans/follow-ups/design-copies-of-package-parts.md`) owns that fix. The failed states of the Canvas stage still copy the title, the sentence, Try again and the noun of each entry kind of the shipped `StageFailure` through `DetailsCard`. The state mockup item (`plans/follow-ups/ui-state-mockup-coverage.md`) owns that fix.
 
 ## Scope
 
 These twenty-five components render both Mokly's design artboards and the
-independent pages under **Components → Design → Shared components**. This is
-the consumer's mockup library. The ten outside the Canvas viewer render the
+independent pages under **Components → App → Viewer**. Each group folder, such
+as Chrome or Panels, sits directly in that Viewer folder. This is the
+consumer's mockup library. The ten outside the Canvas viewer render the
 `@mokly/ui` component that the shipped shell uses: each view imports its
 component, and each component sheet imports the package stylesheets of the
 component and of each package component that it renders, each by its
@@ -166,8 +171,8 @@ without slot content; only its variants and the composing screens fill slots.
 `{slug}.view.tsx` implements its markup, or renders the `@mokly/ui` component
 that provides it. Each `{slug}.mockup.ts` re-exports the
 definition from its group directory, deriving
-`app/viewer/library/{group}/{slug}`. Variant slugs append one segment. Folder
-records title the shared library and any named groups.
+`app/viewer/{group}/{slug}`. Variant slugs append one segment. No folder sits
+between Viewer and a group, and folder records title only named groups.
 
 Call the definition's `.Component` from screen adapters. Never import a `.view`
 module into a screen or create a second standalone implementation. Leave whole

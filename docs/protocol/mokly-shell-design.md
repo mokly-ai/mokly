@@ -7,7 +7,7 @@ in-place comparisons. The shell draws the Canvas design language: a dot-grid
 canvas, labelled frames, panels that float over the canvas, Geist type and one
 signal green. The visual source of truth is the
 [design mockups](./repository-layout.md#mockup-catalogues), whose entry paths
-start with `app/viewer` and `app/viewer/library`. This contract fixes the
+start with `app/viewer`. This contract fixes the
 palette, the type, the dimensions and the responsive behaviour that the
 implementation and the tests must keep. Runtime behaviour stays in
 [mokly-runtime.md](./mokly-runtime.md).

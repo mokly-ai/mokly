@@ -1,6 +1,6 @@
 # Canvas Viewer Parts
 
-This page continues the [shared design components](./README.md). It
+This page continues the [viewer component library](./README.md). It
 describes the parts of the Canvas viewer, the tabs of the right panel, the
 Changes tab, the palette scope of a Canvas root, and the Canvas scaffolds
 that the `app/viewer/**` family composes.

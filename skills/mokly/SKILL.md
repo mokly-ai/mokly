@@ -76,6 +76,32 @@ every file type:
 - Do not edit or commit generated output, such as `mokly-static/` and
   `.mokly-export-reservations/`. Git must ignore both.
 
+## Place an entry in the tree
+
+The catalogue tree is the map of the product that the reader browses. The
+tree has two sections: Specs and Components. Each folder path must tell the
+reader where the entry is in the product. These rules apply to folders, root
+`path` prefixes, declared `path` values, and folder titles:
+
+- Name each folder for a product area, a screen family, or a group of
+  components that the reader knows, such as Settings, Billing, Viewer, or
+  Forms.
+- Do not name a folder for its place in the repository or its role in the
+  source. Words such as Shared, Common, Library, Design, Mockups, Specs,
+  Misc, and Other tell the reader nothing about the product.
+- Do not repeat the section. The Components section holds only components,
+  so a folder named Components or Shared components adds nothing.
+- Do not add a wrapper folder whose name adds nothing to the folder above
+  it. Put its groups directly in that folder.
+- When two roots or parts draw the same product area, give them the same
+  path prefix, so one folder holds both. Do not let a source folder name,
+  such as `library` or `design`, become a catalogue folder.
+
+After each change to a path, a root, or a folder record, read the folder path
+of each changed entry in each section, for example Components › App › Viewer
+› Chrome › Top bar. Each step must narrow the place in the product. When a
+step repeats another step or names the source, move the entries.
+
 ## Check the work
 
 Check every change before you say that it is done.
