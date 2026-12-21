@@ -61,7 +61,9 @@ screens, with paths such as `app/viewer/overview`.
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
 The `cloud-mockups` suite runs build, then test. The build renders the entries
-of both parts. The `cloud-typecheck` suite type-checks the cloud mockups.
+of both parts. The `cloud-typecheck` suite type-checks the cloud mockups and
+the design mockups, because the shell designs import the cloud's top-bar
+parts.
 In CI the suite runs as parallel
 [mockup shards](./repository-checks.md#mockup-and-site-shards); each
 shard builds the catalogue first, and the shards do not wait for one another.

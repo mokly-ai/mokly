@@ -7,15 +7,23 @@ components that the designs render. The product screens live in
 shell lives in `@mokly/ui` under `packages/ui/src`. The folder holds no
 application code and no tests.
 
-The folder is an MIT path, under the
-[license scope](../protocol/repository-layout.md#license-scope). The design
-mockups import no AGPL path, such as `docs/mockups` or `packages/app`.
+The folder is an AGPL path, under the
+[license scope](../protocol/repository-layout.md#license-scope), as the cloud
+mockups under `docs/mockups` are. The shell designs show the top bar that a
+reader of a published branch sees in Mokly Cloud: the package bar with the
+cloud's controls in its host slots and no appearance selector.
+`specs/parts/cloud_bar.tsx` renders those controls with the parts of the cloud
+mockups, so the shell designs and the cloud's drawings draw one bar. A design
+that stands in `TopBarHostScope` with `serve` draws the npm package's own bar
+instead, with the appearance selector, as the designs of `specs/canvas/serve/`
+do.
 
 ## What the folder holds
 
 | Path                                   | Holds                                          | Catalogue paths         |
 | -------------------------------------- | ---------------------------------------------- | ----------------------- |
 | `specs/canvas/`                        | The Canvas viewer family                       | `app/viewer/**`         |
+| `specs/canvas/serve/`                  | Shell designs with the npm package's own bar   | `app/viewer/serve/**`   |
 | `specs/library/`                       | The shared design components                   | `app/viewer/library/**` |
 | `specs/parts/` and `specs/components/` | The parts that the designs share               | None                    |
 | `renderer.tsx`                         | The renderer of the design part                | None                    |
@@ -63,7 +71,7 @@ it renders, run these commands from the repository root:
 ```bash
 npm run build
 npm run mockups:check
-npm run typecheck
+npm run mockups:typecheck
 ```
 
 `npm run mockups:check` builds the root configuration with `--strict` into an
