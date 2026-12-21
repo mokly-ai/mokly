@@ -60,7 +60,7 @@ export const panelInput = componentInput({
         ),
         children: (
           <div className="fo-stack">
-            <Body color="muted">main · Published 15 Sep · 3e81b6c</Body>
+            <Body color="muted">main · Committed 15 Sep · 3e81b6c</Body>
           </div>
         ),
       },

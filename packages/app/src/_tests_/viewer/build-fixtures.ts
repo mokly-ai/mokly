@@ -108,6 +108,7 @@ export function branchRow(name: string, over: Partial<Branch> = {}): Branch {
     newestPublication: null,
     latestPublicationId: null,
     updatedAt: "2026-09-15T16:30:00Z",
+    committedAt: null,
     ...over,
   };
 }

@@ -2186,6 +2186,13 @@ export interface components {
             newestBuild: components["schemas"]["BuildSummary"] | null;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Committer date of the branch's head commit, as the provider last
+             *     reported it; null for a branch without a provider observation, a deleted
+             *     branch, or a read that gave no date.
+             */
+            committedAt: string | null;
         };
         Build: {
             /**
