@@ -1,7 +1,7 @@
 import { Body, Label } from "@firna/ui/typography";
 
-import { Avatar } from "../entries/app/avatar.mockup";
-import { Badge } from "../entries/app/badge.mockup";
+import { Avatar } from "../entries/status/avatar.mockup";
+import { Badge } from "../entries/status/badge.mockup";
 
 import { componentInput, componentMetadata } from "./metadata";
 

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { MenuSheet } from "../../../components/responsive-menu";
-import { Badge } from "../../../entries/app/badge.mockup";
-import { ResponsiveMenu } from "../../../entries/app/responsive-menu.mockup";
+import { ResponsiveMenu } from "../../../entries/layout/responsive-menu.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import type { Login } from "../../../fixtures/api-keys";
 import { logins } from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";

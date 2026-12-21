@@ -10,7 +10,7 @@ affected unless they also have independent changes.
 
 The components live in the repository's
 [design mockups](./repository-layout.md#mockup-catalogues), and their pages are
-the `app/viewer/library` entries. The package's browser shell stays in the
+the `viewer` entries. The package's browser shell stays in the
 package source, and consumer fixtures stay out of package runtime code. An
 inventory component that the [shared UI package](./mokly-ui-package.md)
 provides renders that package component through its `defineComponent`
@@ -53,16 +53,18 @@ environment badges or extra footers.
 
 ## Catalogue And Source Ownership
 
-`Components → Design → Shared components` sits beneath the same `Design`
-folder as `Specs → Design`: a folder holding both kinds appears in both
-sections with its own children in each, under the
-[catalogue tree rule](./mokly-catalogue.md#tree). The Components → Example →
-Components group stays beside it, and the Component explorer designs stand in
-the `Canvas viewer` folder of `Specs → Design`. The gallery folders are `Design → Shared components` and its `Canvas`,
-`Chrome`, `Controls`, `Inspector`, `Panels`, and `Preview` children. They
-contain the component parents of the inventory; each parent's variant
-entries nest beneath its row under the [variant contract](./mokly-variants.md)
-rather than adding folder members.
+The gallery folders are `Canvas`, `Chrome`, `Controls`, `Inspector`, `Panels`,
+and `Preview`. They sit directly in `Components → Viewer`, beside the cloud's
+component groups. The [catalogue tree rule](./mokly-catalogue.md#tree) shows a
+folder in the Components section only when it holds a component, so the
+`viewer` folder shows only there, and the shell designs stay in
+`Specs → App → Viewer`. No folder sits between Viewer and a gallery folder,
+because a folder named for its place in the source, such as Shared components
+or Design, tells the reader nothing about the product. The Component explorer
+designs stand in the `Component explorer` folder of `Specs → App → Viewer`.
+The gallery folders contain the component parents of the inventory; each
+parent's variant entries nest beneath its row under the
+[variant contract](./mokly-variants.md) rather than adding folder members.
 
 Each component is a `defineComponent` definition. For inventory group `G` and
 slug `S`:

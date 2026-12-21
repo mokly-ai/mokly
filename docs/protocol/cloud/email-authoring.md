@@ -46,7 +46,7 @@ missing, extra or changed files.
 
 ## Catalogue And Checks
 
-The `Design › Email` folder owns `email/sign-in` and
+The `Email` folder owns `email/sign-in` and
 `email/invitation`, tagged `email` and `folio`, drawn in both viewports
 and schemes from one named component each, with `data-mkc-screen` on the root.
 The mockups build writes their documents at

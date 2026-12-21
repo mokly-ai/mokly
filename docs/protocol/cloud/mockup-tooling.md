@@ -54,9 +54,10 @@ cloud part.
 
 The design part has its own root, renderer, and stylesheet rules, and its rules
 apply only to its own entries. Its `specs/canvas` root takes the path prefix
-`app/viewer`, and its `specs/library` root takes `app/viewer/library`. So its
-shell designs sit in the App › Viewer folder beside the cloud's viewer
-screens, with paths such as `app/viewer/overview`.
+`app/viewer`, and its `specs/library` root takes `viewer`. So its shell designs
+sit in the App › Viewer folder beside the cloud's viewer screens, with paths
+such as `app/viewer/overview`, and its component groups sit in the Components
+section's Viewer folder, with paths such as `viewer/chrome/top-bar`.
 
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.

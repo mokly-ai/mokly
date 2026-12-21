@@ -1,5 +1,5 @@
-import { Input } from "../../../entries/app/input.mockup";
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   causes,
   failureReference,

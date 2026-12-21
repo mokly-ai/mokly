@@ -201,19 +201,19 @@ approval page for the CLI and of the code page, and
 `src/_tests_/api-keys.test.ts` those of the two API key panes and the
 Signed-in apps pane.
 
-`app/settings-dialog`, `app/settings-layer` and `app/panel` are the
+`settings/settings-dialog`, `settings/settings-layer` and `layout/panel` are the
 registered overlay frames: the desktop rail-and-pane settings dialog, the mobile
 full-screen settings layer, and the viewer's panel, which is a centered modal on
 desktop and a bottom sheet on mobile. A settings pane's own confirmation and
 reveal modals take that same panel, and so does the mobile sheet of
-`app/responsive-menu`, a row's three-dot menu, which opens as an anchored
+`layout/responsive-menu`, a row's three-dot menu, which opens as an anchored
 popover on desktop. The panel frame and the menu live in `styles/overlays.css`,
 which `components.css` imports, so component previews and product pages draw
 them alike. Each takes its content as a slot and owns
 no `main` landmark or `h1`. The dialog is bounded between `min(700px, 90dvh)`
 and 90dvh, in the catalogue exactly as in the running app, so switching panes
 cannot resize it.
-`app/write-failure` is the one drawing of a refused write: the cause above
+`status/write-failure` is the one drawing of a refused write: the cause above
 the control, the control as the way back in its `control` slot, and the
 reference Mokly answered with in a collapsed disclosure. Every control that
 writes in the settings and account families references it, so no surface words
@@ -259,7 +259,7 @@ are read from `packages/app/src` on disk. Each direction has its own allowlist i
 any of them names the follow-up item in `plans/follow-ups/` that removes it.
 The follow-up items are private, so a test of the private repository checks
 that each named item exists.
-`app/review-illustration` registers the fictional product scene, browser/phone,
+`illustrations/review-illustration` registers the fictional product scene, browser/phone,
 review panel, art tiles, and SVG motifs through the `detail` prop. Its five saved
 variants are Fieldnotes, Screen review, Screen art, Journey art, and Change art.
 It remains Design-only historical material, with every saved variant retained

@@ -113,6 +113,18 @@ Copy:
 - [ ] The nouns match the other screens of the product.
 - [ ] No internal name, code, enum value, or file format shows.
 
+Tree:
+
+- [ ] Each folder path of a new or moved entry tells the reader where the
+      entry is in the product. Read it in Specs and in Components.
+- [ ] No folder is named for the source or the repository, such as Shared,
+      Common, Library, Design, or Misc.
+- [ ] No folder repeats its section, such as a Components folder in the
+      Components section, and no wrapper folder adds nothing to the folder
+      above it. A section whose top holds only one folder fails this check.
+- [ ] No folder holds one subfolder beside many loose entries of the same
+      kind.
+
 States and flows:
 
 - [ ] The states of the `mokly-screen-states` skill exist where they apply.

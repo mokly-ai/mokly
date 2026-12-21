@@ -1,6 +1,6 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/app/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { copyRefused, exampleCode } from "../../../fixtures/api-keys";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
