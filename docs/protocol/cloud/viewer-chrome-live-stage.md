@@ -1,7 +1,5 @@
 # Viewer Chrome: Live Stage
 
-Status: When the tab shows again while a read of the build state runs, the app does not read the build state again before the next 10-second read. A read that never answers stops all later reads. The follow-up item for the build state's reads (`plans/follow-ups/build-state-return-waits-for-a-running-read.md`) decides how the next read starts in both cases.
-
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
 the stage and the publication pill show on an agent branch, and on a
@@ -41,41 +39,12 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   while the stage shows a publication, that publication's short SHA. The
   pill names no state: no Live, Starting or Paused, and no mark. The live
   screens show no short SHA, because they have no commit of their own.
-  Decision: the pill names only the reference and its SHA (Cal, 2026-12-21),
-  and the stage's tag row says Live, so the pill does not say it twice.
+  Decision: the pill names only the reference and its SHA (Cal, 2026-12-21).
 - While the link of a `running` sandbox is offline, the stage keeps what it
   shows, the live screens or a publication, until the link is back or the
   sandbox is lost. Reason: the link of a running sandbox comes back within
   about 90 seconds after a deploy or a resume. A switch to the newest
   publication would flash at each reconnect.
-- While the stage shows the live screens, its tag row adds Live after the
-  screen's change status.
-- While the link of a `running` sandbox is offline, the stage's tag row drops
-  Live, also while the stage keeps the live screens. Reason: Live says that
-  the screens follow the sandbox, and they do not while the link is offline.
-- While the stage shows the live screens, the app reads serve's
-  [build state](../mokly-serve-build-state.md) through the live transport,
-  once when the screens show, every 10 seconds while the tab is visible, and
-  when the tab shows again, one read at a time (call 2826). The reads stop
-  when the live screens stop.
-  While the newest rebuild failed and no rebuild waits or runs, the tag row
-  says "Build failed" in place of Live. Reason: serve still serves the last
-  good screens, and the tag row tells the reader that the screens miss the
-  newest edit (call 2771).
-- A 404 from a serve without the route, a failed read, and a state that the
-  app cannot read, such as another format version, keep Live, also after a
-  read that said "Build failed". Reason: the tag names a failure only while
-  the newest read reports one (call 2827).
-- "Build failed" takes the frame of Live in the failure tone, the danger ink
-  on its soft tint, with no glyph, as the change status beside it has none
-  (call 2810).
-- The tag is its words alone, with no control, no tooltip and none of serve's
-  errors. Decision: the words alone, rather than the errors of the build state
-  behind the tag, because the reader acts through Claude, whose
-  Mokly MCP server (`docs/protocol/cloud/agent-sessions-sandbox-tools.md#the-mokly-mcp-server`)
-  reads the same errors, and the errors are a developer's detail that
-  [Product copy](./product-copy.md#voice) keeps out of primary copy
-  (call 2811).
 - While the sandbox starts, resumes or starts again and the stage shows the
   start branch's screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens
@@ -83,6 +52,16 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   dimmed screens. Once serve is ready, the stage shows the live screens.
 - When a paused or lost sandbox resumes or starts again, the stage keeps
   that publication until serve is ready, and then shows the live screens.
+
+## Tag Row
+
+The stage's tag row adds nothing after the screen's change status: no Live
+and no "Build failed", on an agent branch and on a view sandbox. The app
+does not read serve's [build state](../mokly-serve-build-state.md).
+Decision: no tag (Cal, 2026-12-21, B, over A, which kept "Build failed"
+alone). Reason: the pill and the stage already show what the reader sees, and
+the agent reads serve's errors through its Mokly MCP server
+(`docs/protocol/cloud/agent-sessions-sandbox-tools.md#the-mokly-mcp-server`).
 
 ## View Sandboxes
 
@@ -99,9 +78,9 @@ reference that shows a [view sandbox](./view-sandboxes.md).
   from the read.
 - When the sandbox runs, its link is online and serve is ready, the stage
   confirms the screen cookie of the view sandbox's session host and shows the
-  live screens, with Live and "Build failed" in the tag row by the rules of
-  the agent branch above. The pill names the reference and the short SHA of
-  the read's `headSha`, and no SHA while `headSha` is null.
+  live screens, with no tag, as the [tag row](#tag-row) says. The pill names
+  the reference and the short SHA of the read's `headSha`, and no SHA while
+  `headSha` is null.
 - While the sandbox is paused, the app resumes it through the start route.
   The stage shows the start's card until serve is ready again.
 - When the sandbox is `lost` after a start, the stage shows "The live screens

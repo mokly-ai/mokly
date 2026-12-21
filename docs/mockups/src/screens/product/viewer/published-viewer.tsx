@@ -58,14 +58,13 @@ export type AgentAccess = "start" | "read" | "none";
 
 /**
  * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows under it: `edited` frames, `tag` in
- * the stage's tag row, such as Live, and `cover` over the preview pane, such
- * as the note over the start branch's screens while a sandbox starts.
+ * Agent tab, and what the stage shows under it: `edited` frames and `cover`
+ * over the preview pane, such as the note over the start branch's screens
+ * while a sandbox starts.
  */
 export interface AgentTab {
   panel: ReactNode;
   edited?: boolean;
-  tag?: ReactNode;
   cover?: ReactNode;
 }
 
@@ -132,7 +131,6 @@ export function PublishedViewer({
   presence,
   access = "start",
   agent,
-  tag,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -147,11 +145,6 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
-  /**
-   * What the stage's tag row adds after the change status with no panel
-   * open, such as Live over a view sandbox's live screens.
-   */
-  tag?: ReactNode;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
@@ -185,13 +178,10 @@ export function PublishedViewer({
                 : {})}
               agentTab={access !== "none"}
               {...(agent === undefined
-                ? tag === undefined
-                  ? {}
-                  : { tag }
+                ? {}
                 : {
                     agentPanel: agent.panel,
                     edited: agent.edited ?? false,
-                    tag: agent.tag,
                   })}
             />
           </MainRegion>

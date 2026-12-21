@@ -59,10 +59,11 @@ Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
 Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with the
-[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `statusEnd` and
-`stageOverlay` with the [live stage](./viewer-chrome-live-stage.md): Live after
-the change status and the note over the start branch's dimmed screens.
-`railStart`, `railEnd`, `sidePanel` and `emptyState` stay empty. Failed private
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with
+the [live stage](./viewer-chrome-live-stage.md): the note over the start
+branch's dimmed screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and
+`emptyState` stay empty, because the stage's
+[tag row](./viewer-chrome-live-stage.md#tag-row) adds nothing. Failed private
 comparisons show the package's [failure state](./viewer.md#private-artifact-limit).
 Each panel trigger opens a cloud overlay. The + opens the New branch dialog.
 The account, **More** and people controls open menus. One overlay and one menu

@@ -36,7 +36,6 @@ export function PullRequestPage({
   account,
   presence,
   access,
-  tag,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -55,8 +54,6 @@ export function PullRequestPage({
    * bars draw New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
-  /** What the stage's tag row adds, such as Live over live screens. */
-  tag?: ReactNode;
 }) {
   const title = pull.number + " " + pull.title;
   const status = current;
@@ -78,7 +75,6 @@ export function PullRequestPage({
         {...(access === undefined ? {} : { access })}
         view="changes"
         {...(presence === undefined ? {} : { presence })}
-        {...(tag === undefined ? {} : { tag })}
         publishedSubject={{
           label: title,
           meta: status,

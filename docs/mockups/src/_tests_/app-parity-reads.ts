@@ -8,7 +8,9 @@ import {
   onboarding,
   previewPassword,
 } from "../fixtures/product-states";
+import { referenceHistory } from "../fixtures/build-history";
 import { publication, pullRequest } from "../fixtures/publications";
+import { viewBranch, viewPullRequest } from "../fixtures/view-sandbox";
 import { fullStack } from "../screens/product/viewer/presence-stack";
 
 import { ownerOf, repository } from "./app-owners";
@@ -145,6 +147,14 @@ const interpolated = [
   previewPassword.account,
   pullRequest.number,
   pullRequest.sha,
+  // The references of the view sandbox drawings and the commits that their
+  // pills name.
+  viewPullRequest.number + " " + viewPullRequest.title,
+  viewPullRequest.number,
+  viewPullRequest.sha,
+  viewBranch.sha,
+  viewBranch.name,
+  ...referenceHistory.map((entry) => entry.sha),
   ...presenceValues,
   ...onboarding.configPaths,
 ];

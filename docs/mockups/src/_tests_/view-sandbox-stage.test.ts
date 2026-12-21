@@ -1,8 +1,7 @@
 /**
- * The stage of a reference with no ready publication: a member's view
- * sandbox while it starts and when its start is refused or fails, and the
- * one line that a reader without member access reads. Its live screens are
- * checked with the agent stage's Live in `agent-stage-tag.test.ts`.
+ * The stage of a reference with no ready publication: a project reader's
+ * view sandbox while it starts and when its start is refused or fails, and
+ * the one line where no view sandbox can run.
  */
 
 import assert from "node:assert/strict";

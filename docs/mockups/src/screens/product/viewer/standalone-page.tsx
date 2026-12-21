@@ -47,7 +47,6 @@ export function StandalonePage({
   macApp,
   presence,
   access,
-  tag,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -91,8 +90,6 @@ export function StandalonePage({
    * cloud's own bar draws New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
-  /** What the stage's tag row adds, such as Live over live screens. */
-  tag?: ReactNode;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -115,7 +112,6 @@ export function StandalonePage({
         published
         {...(presence === undefined ? {} : { presence })}
         {...(access === undefined ? {} : { access })}
-        {...(tag === undefined ? {} : { tag })}
         publishedSubject={{
           label: name,
           meta: current,

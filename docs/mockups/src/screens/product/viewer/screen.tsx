@@ -26,7 +26,7 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
  * whose own slots name the publication: it takes the subject, the view, the
- * people in its bar and the stage's tag, such as Live, and refuses a
+ * people in its bar, and refuses a
  * `publication` and a stage body. The fallback form draws the cloud's bar,
  * which shows the `publication` that it requires, above the stage body. While
  * the route reads the project, it takes that read as `waiting` instead.
@@ -55,7 +55,6 @@ type ViewerScreenProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
-      tag?: ReactNode;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -68,7 +67,6 @@ type ViewerScreenProps = {
       presence?: never;
       access?: never;
       agent?: never;
-      tag?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -100,7 +98,6 @@ export function ViewerScreen({
   presence,
   access,
   agent,
-  tag,
   publication,
   waiting,
   children,
@@ -130,7 +127,6 @@ export function ViewerScreen({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
-          {...(tag === undefined ? {} : { tag })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

@@ -1,5 +1,19 @@
 import type { Owner } from "../app-regions";
 
+/**
+ * The live screens of a view sandbox, which the package draws: the cloud adds
+ * nothing to the stage, not even a tag, so the slot bar's controls are what
+ * the comparison reads.
+ */
+const liveBar: Owner = {
+  region: "bar",
+  files: [
+    "viewer/chrome.tsx",
+    "screens/viewer/slots.tsx",
+    "screens/viewer/more-menu.tsx",
+  ],
+};
+
 export const buildOwners = {
   // A build's titles and action labels come from `build-copy.ts`. The build
   // address's read, unknown and unreadable states also use the switcher and
@@ -102,21 +116,12 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/build-copy.ts"],
   },
-  // A reference with nothing ready shows its view sandbox: the live screens,
-  // the start's steps and each refusal or failure, which the view sandbox's
-  // stage draws.
-  "product/viewer/standalone/live": {
-    region: "stage",
-    files: ["viewer/agent/copy.ts"],
-  },
-  "product/viewer/standalone/live/reader": {
-    region: "stage",
-    files: ["viewer/agent/copy.ts"],
-  },
-  "product/viewer/standalone/live/commit": {
-    region: "stage",
-    files: ["viewer/agent/copy.ts"],
-  },
+  // A reference with nothing ready shows its view sandbox: the start's steps
+  // and each refusal or failure, which the view sandbox's stage draws. Its
+  // live screens add nothing to the stage, so the bar is their subject.
+  "product/viewer/standalone/live": liveBar,
+  "product/viewer/standalone/live/reader": liveBar,
+  "product/viewer/standalone/live/commit": liveBar,
   "product/viewer/standalone/live/starting": {
     region: "stage",
     files: ["viewer/view-sandbox-copy.ts"],
@@ -133,10 +138,7 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/view-sandbox-copy.ts"],
   },
-  "product/viewer/pull-request/live": {
-    region: "stage",
-    files: ["viewer/agent/copy.ts"],
-  },
+  "product/viewer/pull-request/live": liveBar,
   "product/viewer/pull-request/live/starting": {
     region: "stage",
     files: ["viewer/view-sandbox-copy.ts"],

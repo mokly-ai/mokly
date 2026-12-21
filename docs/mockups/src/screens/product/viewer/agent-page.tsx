@@ -7,7 +7,7 @@ import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { BuildFailedTag, LiveTag, StartCover } from "./agent-stage";
+import { StartCover } from "./agent-stage";
 import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess } from "./published-viewer";
 import { ViewerScreen } from "./screen";
@@ -32,8 +32,7 @@ export interface ShownBranch extends StagePublication {
  * the short SHA of a publication that the stage shows:
  *
  * - `live`: the agent branch's live screens, as the session changed them or
- *   not, with Live in the stage's tag row, or, while serve's newest rebuild
- *   `failed`, Build failed in the tag row in place of Live.
+ *   not.
  * - `starting`: the start branch's screens, dimmed under their note, while
  *   the sandbox starts.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
@@ -44,7 +43,7 @@ export interface ShownBranch extends StagePublication {
  *   until the read answers.
  */
 export type AgentStage =
-  | { kind: "live"; edited: boolean; build?: "failed" }
+  | { kind: "live"; edited: boolean }
   | { kind: "starting" }
   | { kind: "paused"; publication: StagePublication }
   | { kind: "published"; branch: ShownBranch };
@@ -139,11 +138,6 @@ export function AgentPage({
       agent={{
         panel,
         edited: stageEdited(stage),
-        ...(stage.kind === "live"
-          ? {
-              tag: stage.build === "failed" ? <BuildFailedTag /> : <LiveTag />,
-            }
-          : {}),
         ...(stage.kind === "starting"
           ? { cover: <StartCover from={agentBranch.from} /> }
           : {}),

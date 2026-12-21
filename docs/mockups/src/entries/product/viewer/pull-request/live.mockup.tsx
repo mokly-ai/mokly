@@ -14,7 +14,7 @@ const screens = {
 export default defineScreen({
   title: "Pull request · Live",
   description:
-    "Pull request — Cal's pull request #2 from the project's repository, with nothing published, opened by Cal, a member: the stage shows the live screens of its view sandbox on Changes, with Live after the change status, even while its first build runs. The pill names the pull request and the short SHA of its head, and no state.",
+    "Pull request — Cal's pull request #2 from the project's repository, with nothing published, opened by Cal, a member: the stage shows the live screens of its view sandbox on Changes, even while its first build runs. The pill names the pull request and the short SHA of its head, and no state.",
   relatedDocs: [
     "docs/protocol/cloud/view-sandboxes.md",
     "docs/protocol/cloud/viewer-builds.md",

@@ -8,7 +8,6 @@ import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
 import { namedReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
-import { LiveTag } from "./agent-stage";
 import type { AgentAccess } from "./published-viewer";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
@@ -23,7 +22,7 @@ import {
  * The view sandbox of a reference with no ready publication, as Cal, a
  * member, sees it: a new project's default branch and his pull request #2.
  * The stage starts the sandbox when he opens the reference, shows its setup
- * steps and then its live screens, with Live in the stage's tag row. The pill
+ * steps and then its live screens. The pill
  * names the reference and, once the sandbox checked out its head, the short
  * SHA, and no state. A refused or failed start shows its card. Each is one
  * screen component that renders in both viewports.
@@ -44,7 +43,6 @@ function BranchPage({
   screen,
   checkedOut,
   stage,
-  tag,
   sha = viewBranch.sha,
   account,
   access,
@@ -53,7 +51,6 @@ function BranchPage({
   screen: string;
   checkedOut: boolean;
   stage?: ReactNode;
-  tag?: ReactNode;
   /** The short SHA that the sandbox checked out. */
   sha?: string;
   account?: AccountLabel;
@@ -69,21 +66,13 @@ function BranchPage({
       {...(account === undefined ? {} : { account })}
       {...(access === undefined ? {} : { access })}
       {...(stage === undefined ? {} : { stage })}
-      {...(tag === undefined ? {} : { tag })}
     />
   );
 }
 
-/** The branch's live screens, with Live after the change status. */
+/** The branch's live screens. */
 export function ViewSandboxLiveScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <BranchPage
-      viewport={viewport}
-      screen={branchPath}
-      checkedOut
-      tag={<LiveTag />}
-    />
-  );
+  return <BranchPage viewport={viewport} screen={branchPath} checkedOut />;
 }
 
 /**
@@ -96,7 +85,6 @@ export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={branchPath + "/reader"}
       checkedOut
-      tag={<LiveTag />}
       account={namedReader(members[2])}
       access="none"
     />
@@ -120,7 +108,6 @@ export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
       screen={branchPath + "/commit"}
       checkedOut
       sha={failedCommit?.sha ?? viewBranch.sha}
-      tag={<LiveTag />}
     />
   );
 }
@@ -181,7 +168,7 @@ export function ViewSandboxFailedScreen({ viewport }: { viewport: Viewport }) {
   );
 }
 
-/** The pull request's live screens, on Changes, with Live. */
+/** The pull request's live screens, on Changes. */
 export function ViewSandboxPullRequestScreen({
   viewport,
 }: {
@@ -194,7 +181,6 @@ export function ViewSandboxPullRequestScreen({
       screen={pullRequestPath}
       pull={viewPullRequest}
       current={{ sha: viewPullRequest.sha }}
-      tag={<LiveTag />}
     />
   );
 }

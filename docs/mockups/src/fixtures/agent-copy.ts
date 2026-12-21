@@ -65,16 +65,9 @@ export const agentCopy = {
       ", in the same sandbox as the other sessions of this branch.",
   },
   startsFrom: (branch: string) => "Starts a new branch from " + branch,
-  /** What the stage's tag row says while it shows live screens. */
-  live: "Live",
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
-  /**
-   * What the stage's tag row says in place of Live while serve's newest
-   * rebuild failed and none waits or runs.
-   */
-  buildFailed: "Build failed",
   starting: "Starting the sandbox",
   /** The name of a session's log, which a keyboard reader scrolls. */
   log: "Conversation",

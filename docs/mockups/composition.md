@@ -59,9 +59,8 @@ which the application links, imports the stage, panel, settings, menu and
 check and presence sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
 both bars, `agents-new-branch.css`, the New branch dialog,
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
-under its own classes, `agents-stage.css`, what the live stage adds: Live or
-Build failed in the tag row and the cover over the start branch's dimmed
-screens, and
+under its own classes, `agents-stage.css`, what the live stage adds: the cover
+over the start branch's dimmed screens, and
 `agents-waits.css`, the waits of the Agent tab and of the New branch dialog, so
 every product drawing and the application draw those surfaces from the same
 rules. A Canvas sheet that only the drawings need loads only in the drawings

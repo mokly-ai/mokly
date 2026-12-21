@@ -29,9 +29,8 @@ under `src/screens/product/viewer/`, and the entries sit in
 On an agent branch, the tab's head is the tab row, one tab for each session
 with + and the session history at its end, and under it the branch line. The
 pill names the branch, with the short SHA of a publication that the stage
-shows, and names no state. While the stage shows
-the live screens, its tag row adds Live, or Build failed in its place while
-serve's newest rebuild failed. While the sandbox starts, the stage
+shows, and names no state. The stage's tag row adds nothing, as the
+[live stage](./viewer-chrome-live-stage.md#tag-row) decides. While the sandbox starts, the stage
 keeps the start branch's screens dimmed under their note, and while it is
 paused or lost, the stage shows the branch's newest publication. When the
 session host refuses the live screens, the cloud's own bar names the branch
@@ -51,9 +50,9 @@ the line that names the starter in another member's session.
 The flow `flows/product-agent` steps from the ready viewer through the New
 branch dialog, the start and a working turn to the finished turn.
 
-| Path                              | Canonical content and action                                                                            | Empty / missing data                                                   | Error recovery                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
-| `product/viewer/standalone/agent` | An agent branch with two session tabs after a finished turn: 1 commit, Open pull request, Live on stage | The draft on main, a branch that Mokly did not make: its starting line | The turn failed; Try again, Details |
+| Path                              | Canonical content and action                                                                                    | Empty / missing data                                                   | Error recovery                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
+| `product/viewer/standalone/agent` | An agent branch with two session tabs after a finished turn: 1 commit, Open pull request, live screens on stage | The draft on main, a branch that Mokly did not make: its starting line | The turn failed; Try again, Details |
 
 The loading state of `product/viewer/standalone/agent` is the start: Starting
 the sandbox with its steps and the start branch's screens dimmed. Every other situation is a variant or a screen beside it, as the
@@ -62,7 +61,6 @@ the sandbox with its steps and the start branch's screens dimmed. Every other si
 | Path                                                                | Belongs to                                           | Drawn as | What it draws                                                                                                                                                                                                            |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `product/viewer/standalone/agent/working`                           | `product/viewer/standalone/agent`                    | Variant  | A turn that runs: its open group of tool calls, Working with the time, and Stop beside Send                                                                                                                              |
-| `product/viewer/standalone/agent/build-failed`                      | `product/viewer/standalone/agent`                    | Screen   | A turn that runs while serve's newest rebuild failed: Build failed in the stage's tag row in place of Live, on the section's head and on a phone's entry bar                                                             |
 | `product/viewer/standalone/agent/from-main`                         | `product/viewer/standalone/agent`                    | Screen   | The finished branch started from main: 1 commit and Open pull request sit beside From main on the phone and below it in the default desktop panel                                                                        |
 | `product/viewer/standalone/agent/reading`                           | `product/viewer/standalone/agent`                    | Screen   | The tab while it reads the agent branch: its state part with a placeholder glyph and Reading the agent branch, no head and no composer, and the branch's publication on the pill and the stage                           |
 | `product/viewer/standalone/agent/unreadable`                        | `product/viewer/standalone/agent`                    | Screen   | The tab's failed read of the branch: The agent branch couldn’t load, with Try again and Details, centred in its body                                                                                                     |

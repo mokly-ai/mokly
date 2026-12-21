@@ -58,11 +58,11 @@ becomes one of its variants.
 
 ## View Sandboxes
 
-A reference with nothing ready shows a member its
+A reference with nothing ready shows a project reader its
 [view sandbox](./view-sandboxes.md), not a card that asks for a build.
 `product/viewer/standalone/live`, a screen beside `product/viewer/standalone`,
 is a new project's default branch read by Cal, a member: the live screens of
-the branch's view sandbox, with Live in the stage's tag row. The pill names the
+the branch's view sandbox. The pill names the
 branch and the short SHA of the head that the sandbox checked out. Its variants
 are `product/viewer/standalone/live/starting` (Opening live screens over the
 start's setup steps, where onboarding's Open project and the switcher's rows

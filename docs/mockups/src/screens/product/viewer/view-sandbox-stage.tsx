@@ -8,10 +8,11 @@ import { Action, StateMessage } from "../page-parts";
 import { StageCard } from "./stage-card";
 
 /**
- * The stage of a reference with no ready publication. A member's stage starts
- * the reference's view sandbox and shows its setup steps until serve is
- * ready, then the live screens. A refused or failed start shows one card
- * with its way on. A reader without member access reads one line.
+ * The stage of a reference with no ready publication. A project reader's
+ * stage starts the reference's view sandbox and shows its setup steps until
+ * serve is ready, then the live screens. A refused or failed start shows one
+ * card with its way on. Where no view sandbox can run, the stage reads one
+ * line.
  */
 
 /** The package's glyph of each state of a setup step. */
@@ -119,8 +120,9 @@ export function StageViewMinutes() {
 }
 
 /**
- * A reader without member access, at a reference with no ready publication:
- * one line. The pill still opens the switcher.
+ * A reference with no ready publication where no view sandbox can run, such
+ * as in a deployment without branch sandboxes: one line. The pill still
+ * opens the switcher.
  */
 export function StageNothingToShow({
   reference,

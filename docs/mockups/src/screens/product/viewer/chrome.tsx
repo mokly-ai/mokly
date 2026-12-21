@@ -44,11 +44,6 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
-      /**
-       * What the stage's tag row adds after the change status with no panel
-       * open, such as Live over a view sandbox's live screens.
-       */
-      tag?: ReactNode;
       publication?: never;
       waiting?: never;
     }
@@ -58,7 +53,6 @@ type ViewerChromeProps = {
       presence?: never;
       access?: never;
       agent?: never;
-      tag?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
@@ -96,7 +90,6 @@ export function ViewerChrome({
   presence,
   access,
   agent,
-  tag,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -139,7 +132,6 @@ export function ViewerChrome({
           {...(presence === undefined ? {} : { presence })}
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
-          {...(tag === undefined ? {} : { tag })}
         />
       ) : (
         <ViewerStage
