@@ -7,6 +7,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type * as Scratch from "../../../../apps/_tests_/scratch.mjs";
 import { catalogueOrigin } from "../../../app/src/_tests_/origins";
 import { DESKTOP_ORIGIN } from "../origin.js";
+import type { TabStripBridge } from "../tab-strip-bridge.js";
 
 import { keepLog, launchOutput, printCaptureFailure } from "./electron-output";
 import { recordFrames } from "./frame-record";
@@ -205,7 +206,9 @@ export async function expectShellSettings(
   expect(
     await page.evaluate(() => ({
       auth: Object.keys(window.moklyDesktopAuth ?? {}).sort(),
-      strip: window.moklyTabStrip === undefined,
+      strip:
+        (window as { moklyTabStrip?: TabStripBridge }).moklyTabStrip ===
+        undefined,
     })),
   ).toEqual({
     auth: ["accessToken", "deviceLabel", "exchangeCode", "signOut"],
@@ -219,7 +222,9 @@ export async function expectShellSettings(
   expect(
     await strip!.evaluate(() => ({
       auth: window.moklyDesktopAuth === undefined,
-      strip: Object.keys(window.moklyTabStrip ?? {}).sort(),
+      strip: Object.keys(
+        (window as { moklyTabStrip?: TabStripBridge }).moklyTabStrip ?? {},
+      ).sort(),
     })),
   ).toEqual({ auth: true, strip: ["close", "onState", "open", "select"] });
   // A development launch keeps the updater off, so its item is disabled.
