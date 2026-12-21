@@ -26,14 +26,15 @@ const page: HistoryEntry[] = [
  */
 async function history(shown: Build, items = page) {
   const { HistoryPanel } = await import("../../viewer/panels/history");
+  const { useHistoryRead } = await import("../../viewer/panels/history-read");
   answers.clear();
   answers.set("viewer-history:", {
     items,
     pinned: { kind: "build", build: shown },
   });
-  const { html } = draw(
-    {},
-    createElement(HistoryPanel, {
+  // The palette reads the history and hands its read to the tab.
+  function Palette() {
+    const read = useHistoryRead({
       projectId: "proj",
       workspaceSlug: "w",
       projectSlug: "p",
@@ -41,9 +42,17 @@ async function history(shown: Build, items = page) {
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
       onFollow: () => undefined,
+    });
+    return createElement(HistoryPanel, {
+      refLabel: "main",
+      query: "",
+      onQuery: () => undefined,
+      field: { label: "Search" },
+      history: read,
       onChoose: () => undefined,
-    }),
-  );
+    });
+  }
+  const { html } = draw({}, createElement(Palette));
   return html;
 }
 

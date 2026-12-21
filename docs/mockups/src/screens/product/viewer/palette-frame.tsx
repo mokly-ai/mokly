@@ -6,7 +6,7 @@ import type { Viewport } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { staticNoop } from "../../../components/static-controls";
-import { Panel } from "../../../entries/app/panel.mockup";
+import { Panel } from "../../../entries/layout/panel.mockup";
 import type { PaletteTab } from "../../../fixtures/command-palette";
 import {
   paletteTabLabels,

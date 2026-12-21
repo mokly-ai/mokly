@@ -79,11 +79,6 @@ export const allowedStates: readonly StateAllowance[] = [
     todo: "viewer-palette-screens-catalogue-states-lack-mockup.md draws the palette's Screens tab while the browser blocks the catalogue's cookie",
   },
   {
-    file: "viewer/panels/palette-screens.tsx",
-    title: "This catalogue needs a compatible viewer",
-    todo: "viewer-palette-screens-catalogue-states-lack-mockup.md draws the palette's Screens tab after a version failure of the catalogue",
-  },
-  {
     file: "viewer/panels/projects.tsx",
     title: "No workspaces yet",
     todo: "viewer-projects-without-workspaces-lacks-mockup.md draws the projects panel with no workspace at all",

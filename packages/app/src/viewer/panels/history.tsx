@@ -1,9 +1,7 @@
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import type { PublicationRef } from "../../data/publications";
 
-import { useHistoryRead } from "./history-read";
 import type { HistoryRead } from "./history-read";
 import { paletteNoMatch, matchingWords } from "./palette-tabs";
 import { PanelList } from "./panel-rows";
@@ -30,53 +28,27 @@ const waitingEntry: WaitingPanelRow = {
  * catalogue, and a build opens its build's details. The entry the stage shows
  * always has its row, pinned first when the page does not hold it, and the
  * search's keys start on it. It is the command palette's History tab, whose
- * `query` the palette holds: the search keeps the rows whose words hold it,
+ * `query` and `history` the palette holds: the read is the one that All's
+ * search shares, and the search keeps the rows whose words hold the query,
  * as `SearchList` gives the keys.
  */
 export function HistoryPanel({
-  projectId,
-  workspaceSlug,
-  projectSlug,
-  currentId,
-  currentBuildId,
   refLabel,
-  publicationRef,
-  query = "",
-  onQuery = () => undefined,
+  query,
+  onQuery,
   field,
   history,
-  onFollow,
   onChoose,
 }: {
-  projectId: string;
-  workspaceSlug: string;
-  projectSlug: string;
-  currentId?: string;
-  currentBuildId?: string;
   refLabel?: string;
-  publicationRef?: PublicationRef;
-  query?: string;
-  onQuery?: (next: string) => void;
-  field?: ListField;
-  /** The palette's read of this history, which All shares; else its own. */
-  history?: HistoryRead;
-  onFollow: (href: string) => void;
+  query: string;
+  onQuery: (next: string) => void;
+  field: ListField;
+  /** The palette's read of this history, which All shares. */
+  history: HistoryRead;
   onChoose: () => void;
 }) {
-  const own = useHistoryRead(
-    {
-      projectId,
-      workspaceSlug,
-      projectSlug,
-      currentId,
-      currentBuildId,
-      refLabel,
-      publicationRef,
-      onFollow,
-    },
-    history === undefined,
-  );
-  const { state, reload, rows } = history ?? own;
+  const { state, reload, rows } = history;
   const label = refLabel ?? "Every publication";
   const shown = matchingWords(rows, query);
   return (

@@ -25,7 +25,7 @@ type CatalogueIndex = Extract<
  * has read it, the wait for that read, or the stage's own failures with the
  * stage's way on: Try again for a refused or failed read, a new tab for a
  * browser that keeps the catalogue's cookie out, and Reload for a version
- * failure. A branch with no published catalogue has nothing to list, and the
+ * failure, which the tab names as its own failure. A branch with no published catalogue has nothing to list, and the
  * live screens of an agent branch are read by the viewer alone.
  */
 export type PaletteScreens =
@@ -135,19 +135,32 @@ export function ScreensState({ screens }: { screens: PaletteScreens }) {
         <PanelList label="Screens" rows={[waitingScreen]} />
       </Pending>
     );
-  if (screens.status === "failed")
+  // A failed read and a version failure are both the tab's own failure. The
+  // stage's version headline stays the stage card's own, so the tab gives
+  // its own words with the stage's way on: Try again, or Reload.
+  if (screens.status === "failed" || screens.status === "version")
     return (
       <StateMessage
         title="Screens couldn’t load"
         error
         action={
-          <Action
-            label="Try again"
-            tone="primary"
-            size="md"
-            icon="retry"
-            onPress={screens.retry}
-          />
+          screens.status === "failed" ? (
+            <Action
+              label="Try again"
+              tone="primary"
+              size="md"
+              icon="retry"
+              onPress={screens.retry}
+            />
+          ) : (
+            <Action
+              label="Reload"
+              tone="primary"
+              size="md"
+              icon="retry"
+              onPress={screens.reload}
+            />
+          )
         }
       />
     );
@@ -165,22 +178,6 @@ export function ScreensState({ screens }: { screens: PaletteScreens }) {
             onPress={() =>
               window.open(screens.catalogueUrl, "_blank", "noopener")
             }
-          />
-        }
-      />
-    );
-  if (screens.status === "version")
-    return (
-      <StateMessage
-        title="This catalogue needs a compatible viewer"
-        error
-        action={
-          <Action
-            label="Reload"
-            tone="primary"
-            size="md"
-            icon="retry"
-            onPress={screens.reload}
           />
         }
       />

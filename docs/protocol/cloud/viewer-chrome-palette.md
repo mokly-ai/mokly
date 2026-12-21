@@ -65,8 +65,10 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   Each row names its kind and whether it changed. The selected entry says
   Current. Choosing a row selects it and closes the palette. A publication
   with no catalogue index has no screens to search, and the tab says so.
-  While the catalogue cannot open, the tab shows the stage's own state and
-  its way on: Try again, a new tab, or Reload.
+  While the catalogue cannot open, the tab gives the stage's way on: Screens
+  couldn't load with Try again after a failed read, the catalogue in a new
+  tab while the browser keeps its cookie out, and Screens couldn't load with
+  Reload after a version failure.
 - **Actions** lists the viewer's actions in three groups. This branch: New
   branch, Share, Copy link, and Show changes only or Show all screens. Project:
   Switch project and Settings. Account: the theme switch, Docs, Changelog and

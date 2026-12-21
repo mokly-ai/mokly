@@ -179,12 +179,8 @@ export function CommandPalette({ input }: { input: PaletteInput }) {
         {input.tab === "history" && (
           <HistoryPanel
             {...shared}
-            {...input.history}
+            refLabel={input.history.refLabel}
             history={history}
-            projectId={input.projectId}
-            workspaceSlug={input.place.workspaceSlug}
-            projectSlug={input.place.projectSlug}
-            onFollow={input.place.onFollow}
             onChoose={() => input.onTab("switcher")}
           />
         )}
