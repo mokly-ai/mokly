@@ -8,6 +8,8 @@
 
 use std::collections::BTreeMap;
 
+use mokly_install_roots::folders::install_directories;
+
 use crate::ancestor_roots;
 use crate::error::{Error, Result};
 use crate::inputs::Inputs;
@@ -39,7 +41,7 @@ struct Choice {
 pub(crate) fn roots(inputs: &Inputs, configured: &[String]) -> Result<Vec<Root>> {
     let manifests = local_packages::manifests(&inputs.files)?;
     let mut roots = Vec::new();
-    for directory in directories(configured) {
+    for directory in install_directories(configured) {
         let Some(Choice { manager, requested }) = choice(inputs, &manifests, &directory)? else {
             continue;
         };
@@ -70,18 +72,6 @@ pub(crate) fn roots(inputs: &Inputs, configured: &[String]) -> Result<Vec<Root>>
         return Err(Error::UnsupportedManager);
     }
     Ok(roots)
-}
-
-pub(crate) fn directories(configured: &[String]) -> Vec<String> {
-    let mut candidates = vec![String::new()];
-    for configured in configured {
-        for directory in ancestor_roots::directories(configured) {
-            if !candidates.contains(&directory) {
-                candidates.push(directory);
-            }
-        }
-    }
-    candidates
 }
 
 /// The manager that the folder `directory` selects, or none when the folder

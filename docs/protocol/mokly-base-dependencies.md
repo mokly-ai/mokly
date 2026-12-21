@@ -43,8 +43,10 @@ Equal dependency identities reuse working third-party dependencies without
 install validation, including for outside `file:` packages. Importer lookup
 uses the matching directory in the selected dependency repository.
 Different inputs install each supported lockfile root selected by configuration
-ancestors and `moduleResolution.packageRoots`, including their ancestors. A nested app with no root
-lockfile is valid.
+ancestors and `moduleResolution.packageRoots`, including their ancestors. The
+repository root is the first candidate. A nested app with no root lockfile is
+valid. [Cloud builds](./cloud/cloud-build-runner.md#steps) install the same
+roots.
 An independent configured lockfile gets its own install. A root's
 `packageManager` selects its manager when present, and `bun@` selects Bun.
 Otherwise its lockfile selects the manager, and a Bun lockfile selects Bun
