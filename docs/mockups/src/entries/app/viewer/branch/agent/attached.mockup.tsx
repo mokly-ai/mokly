@@ -50,7 +50,7 @@ export default defineScreen({
       slug: "reader",
       title: "Agent · Sent attachments · Reviewer",
       description:
-        "Agent — Sam, a reviewer, reads Cal's session. He sees the same chips under the message and can open the screenshot, and the line that names Cal stands in the composer's place.",
+        "Agent — Sam, a reviewer, reads Cal's session. He sees the same chips under the message, and the line that names Cal stands in the composer's place. In the product the screenshot's chip opens the picture for him too; no drawing shows his picture view, so here the chip leads nowhere.",
       tags: ["product", "canvas", "viewer", "agent", "reader"],
       props: { state: "reader" },
     },
