@@ -1,4 +1,3 @@
-import { Body } from "@firna/ui/typography";
 import type { ReactNode } from "react";
 
 import { CommentThread } from "../../../entries/content/comment-thread.mockup";
@@ -117,9 +116,7 @@ function EditField({ text, conflict }: { text: string; conflict: boolean }) {
 function DeleteQuestion({ text }: { text: string }) {
   return (
     <div className="fo-comments-delete">
-      <div className="comment-text">
-        <Body>{text}</Body>
-      </div>
+      <div className="comment-text">{text}</div>
       <div className="fo-comments-ask">
         <p className="fo-comments-question">{commentCopy.deleteQuestion}</p>
         <div className="fo-comments-edit-foot">
