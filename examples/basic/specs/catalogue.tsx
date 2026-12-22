@@ -16,7 +16,6 @@ import { WorkspaceNote } from "../src/components/workspace-note/workspace-note.j
 
 import { renderExampleDocument } from "./document.js";
 
-
 /**
  * Firna needs handlers to render enabled controls without warnings. The
  * generated MockLink anchors navigate natively; these callbacks never run.
