@@ -40,35 +40,6 @@ interface Candidate {
 
 const UNAVAILABLE: ElementMatchResult = { kind: "unavailable" };
 
-function index(value: unknown): boolean {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function readableOwner(owner: unknown): boolean {
-  if (owner === null) return true;
-  if (typeof owner !== "object" || !("kind" in owner)) return false;
-  if (owner.kind === "root") return true;
-  return (
-    (owner.kind === "instance" || owner.kind === "slot") &&
-    "key" in owner &&
-    typeof owner.key === "string" &&
-    "copy" in owner &&
-    index(owner.copy)
-  );
-}
-
-/**
- * Check that a host's stored reference has an owner and a usable path.
- */
-function readable({ owner, path }: Record<"owner" | "path", unknown>): boolean {
-  return (
-    readableOwner(owner) &&
-    Array.isArray(path) &&
-    path.length > 0 &&
-    path.every(index)
-  );
-}
-
 function sameDetails(description: ElementRef, layer: ElementLayer): boolean {
   return (
     layer.tag === description.tag &&
@@ -138,13 +109,12 @@ function decide(candidates: readonly Candidate[]): ElementMatchResult {
     : UNAVAILABLE;
 }
 
-/** Find the element of a description in a frame's listed layers. */
+/** Find the element of a checked description in a frame's listed layers. */
 export function matchElement(
   description: ElementRef,
   layers: FrameLayers,
   ranges: readonly ComponentRangeRecord[],
 ): ElementMatchResult {
-  if (!readable(description)) return UNAVAILABLE;
   const owner = regionOfOwner(ranges, description.owner);
   if (owner === undefined) return UNAVAILABLE;
   const places = elementPlaces(layers);

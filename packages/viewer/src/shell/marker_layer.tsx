@@ -6,6 +6,7 @@ import {
   type MarkerRecord,
 } from "@mokly/ui/embedded-layout";
 
+import { record } from "../components/data.js";
 import type { ViewerMarker } from "../host/types.js";
 
 import type { MarkerStore } from "./marker_store.js";
@@ -23,7 +24,11 @@ export function MarkerLayer({ layerRef, markers, store }: MarkerLayerProps) {
     store.getSnapshot,
     store.getServerSnapshot,
   );
-  const content = new Map(markers.map((marker) => [marker.id, marker.content]));
+  const content = new Map(
+    markers
+      .filter((marker) => record(marker))
+      .map((marker) => [marker.id, marker.content]),
+  );
   return (
     <MarkerLayerView
       markers={placements.flatMap((placement): MarkerRecord[] =>

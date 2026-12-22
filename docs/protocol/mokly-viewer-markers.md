@@ -65,6 +65,11 @@ The viewer evaluates every marker to exactly one state:
   or unavailable; the key is absent; the entry is a page or document; the frame
   is showing a non-Current comparison; or boundary measurement fails.
 
+A target with a missing field, or with a field of another type, is
+`unavailable`, as a host can give back any value that it stored. An entry of
+`markers` that is not an object has no id: it is `unavailable`, and its state
+has an empty `id`.
+
 Unavailable markers do not cause navigation, scrolling or fallback to another
 instance. Marker evaluation does not emit inspection,
 selection or pick events.

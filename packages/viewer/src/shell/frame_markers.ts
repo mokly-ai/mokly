@@ -2,12 +2,7 @@
 
 import { intersectRectangles } from "@mokly/frame/internal";
 
-import type {
-  InstanceRef,
-  MarkerState,
-  ViewerEvents,
-  ViewerMarker,
-} from "../host/types.js";
+import type { InstanceRef, MarkerState, ViewerEvents } from "../host/types.js";
 
 import { visibleFrameBox } from "./component_geometry.js";
 import { matchesFrameElement } from "./frame_element_targets.js";
@@ -19,15 +14,14 @@ import {
 import {
   elementMarkerMeasurement,
   markerElementDemand,
-  markerTarget,
   sameMarkerTargets,
   type MarkerMeasurement,
-  type MarkerTarget,
 } from "./frame_marker_elements.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import type { MarkerTarget, MarkerTargets } from "./host_targets.js";
 import { markerRect, markerStatus } from "./marker_geometry.js";
 import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 
@@ -47,14 +41,12 @@ export class ShellFrameMarkers {
     private store: MarkerStore,
     private events: () => ViewerEvents,
     private report: (error: unknown) => Error,
-    private presentation: { current(): boolean; layer(): HTMLElement | null },
+    private layer: () => HTMLElement | null,
   ) {}
 
-  update(markers: readonly ViewerMarker[]): void {
+  update({ list: targets, uniqueIds }: MarkerTargets): void {
     if (this.disposed) return;
-    const targets = markers.map(markerTarget);
-    const invalid =
-      new Set(targets.map(({ id }) => id)).size !== targets.length;
+    const invalid = !uniqueIds;
     if (
       this.initialized &&
       this.invalid === invalid &&
@@ -100,35 +92,27 @@ export class ShellFrameMarkers {
   demandElements = () =>
     markerElementDemand(
       this.registry,
-      this.invalid || !this.presentation.current() ? [] : this.targets,
+      this.invalid ? [] : this.targets,
       this.sessions(),
     );
 
   private evaluate(): void {
     if (!this.initialized || this.disposed || this.invalid) return;
-    const current = this.presentation.current();
-    const layer = this.presentation.layer();
+    const layer = this.layer();
     const placements: MarkerPlacement[] = [];
-    const sessions = current ? this.sessions() : [];
+    const sessions = this.sessions();
     for (const target of this.targets) {
       const session = sessions.find((candidate) =>
-        "element" in target
-          ? matchesFrameElement(candidate, target.element)
-          : matchesFrameInstance(candidate, target.instance),
+        showsScope(candidate, target),
       );
       const usageReady = Boolean(session && validFrameUsage(session));
       const measurement =
-        session && usageReady
-          ? "element" in target
-            ? elementMarkerMeasurement(this.registry, session, target.element)
-            : this.measureInstance(session, target.instance)
-          : undefined;
+        session && usageReady ? this.measure(session, target) : undefined;
       const rect =
         session && layer && measurement?.boxes
           ? this.place(session, measurement.boxes, layer)
           : undefined;
       const status = markerStatus({
-        current,
         matched: Boolean(session?.mounted && session.element.isConnected),
         usageReady,
         present: measurement?.present ?? false,
@@ -155,6 +139,17 @@ export class ShellFrameMarkers {
       });
     }
     this.publish(placements);
+  }
+
+  private measure(
+    session: ShellFrameSession,
+    target: MarkerTarget,
+  ): MarkerMeasurement | undefined {
+    if ("element" in target)
+      return elementMarkerMeasurement(this.registry, session, target.element);
+    return "instance" in target
+      ? this.measureInstance(session, target.instance)
+      : undefined;
   }
 
   private measureInstance(
@@ -243,6 +238,12 @@ export class ShellFrameMarkers {
     this.disposed = true;
     this.targets = [];
   }
+}
+
+/** Whether a frame shows the scope of a marker's target. */
+function showsScope(session: ShellFrameSession, target: MarkerTarget): boolean {
+  if ("element" in target) return matchesFrameElement(session, target.element);
+  return "instance" in target && matchesFrameInstance(session, target.instance);
 }
 
 function sameStates(
