@@ -67,8 +67,12 @@ The viewer evaluates every marker to exactly one state:
 
 A target with a missing field, or with a field of another type, is
 `unavailable`, as a host can give back any value that it stored. An entry of
-`markers` that is not an object has no id: it is `unavailable`, and its state
-has an empty `id`.
+`markers` that is not an object, or whose `id` is not a string, has no id: it
+is `unavailable`, and its state has an empty `id`.
+
+While a measurement is pending, its marker keeps its last state and place, and
+the other markers follow their own frames. The first states of a prop value
+wait until every marker has one.
 
 Unavailable markers do not cause navigation, scrolling or fallback to another
 instance. Marker evaluation does not emit inspection,

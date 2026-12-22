@@ -29,6 +29,8 @@ import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 export class ShellFrameMarkers {
   private targets: readonly MarkerTarget[] = [];
   private lastStates: readonly MarkerState[] | undefined;
+  /** The last placements of the current targets, in their order. */
+  private placed: readonly MarkerPlacement[] | undefined;
   private invalid = false;
   private initialized = false;
   private disposed = false;
@@ -56,6 +58,7 @@ export class ShellFrameMarkers {
     this.initialized = true;
     this.targets = targets;
     this.lastStates = undefined;
+    this.placed = undefined;
     if (invalid) {
       this.invalid = true;
       this.store.set([]);
@@ -96,12 +99,17 @@ export class ShellFrameMarkers {
       this.sessions(),
     );
 
+  /**
+   * Place each marker. A marker whose measurement is pending keeps its last
+   * placement and holds no other marker, but the first placements of a list of
+   * targets wait until every marker has one.
+   */
   private evaluate(): void {
     if (!this.initialized || this.disposed || this.invalid) return;
     const layer = this.layer();
     const placements: MarkerPlacement[] = [];
     const sessions = this.sessions();
-    for (const target of this.targets) {
+    for (const [index, target] of this.targets.entries()) {
       const session = sessions.find((candidate) =>
         showsScope(candidate, target),
       );
@@ -123,7 +131,12 @@ export class ShellFrameMarkers {
             : "failed",
         visible: Boolean(rect),
       });
-      if (status === "pending") return;
+      if (status === "pending") {
+        const kept = this.placed?.[index];
+        if (!kept) return;
+        placements.push(kept);
+        continue;
+      }
       if (measurement?.failure)
         this.reportMeasurement(
           `${"element" in target ? "element" : "instance"}:${measurement.failure.cycle}`,
@@ -210,6 +223,7 @@ export class ShellFrameMarkers {
   }
 
   private publish(placements: readonly MarkerPlacement[]): void {
+    this.placed = placements;
     this.store.set(placements);
     const states = placements.map(({ id, status, match }) => ({
       id,

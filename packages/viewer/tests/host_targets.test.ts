@@ -43,6 +43,8 @@ test("a stored element description keeps only the fields of the contract", () =>
 
 test("a stored value with a bad or missing field is no element description", () => {
   const { tag: _tag, ...untagged } = element;
+  const sparse: number[] = [];
+  sparse[1] = 2;
   const values: Record<string, unknown> = {
     "not an object": 7,
     "a reference of an earlier release": {
@@ -61,10 +63,14 @@ test("a stored value with a bad or missing field is no element description", () 
     path: { ...element, path: { 0: 0, length: 1 } },
     "empty path": { ...element, path: [] },
     "path index": { ...element, path: [0, 1.5] },
+    "path hole": { ...element, path: sparse },
     tag: untagged,
     id: { ...element, id: 1 },
     className: { ...element, className: ["item"] },
     text: { ...element, text: "102" },
+    "negative text digest": { ...element, text: -1 },
+    "fractional text digest": { ...element, text: 1.5 },
+    "large text digest": { ...element, text: 2 ** 32 },
   };
   for (const [name, value] of Object.entries(values))
     assert.equal(readElementRef(value), undefined, name);
@@ -79,8 +85,11 @@ test("a marker entry gives a checked target, and a bad one keeps its place witho
     { id: "no target", content: null },
     null,
     null,
+    { instance, content: null },
+    { id: { toString: null }, instance, content: null },
+    { id: 7, element, content: null },
   ] as unknown as readonly ViewerMarker[];
-  // An entry that is not an object repeats no id.
+  // An entry without a text id repeats no id.
   assert.deepEqual(readMarkerTargets(markers), {
     list: [
       { id: "element", element },
@@ -88,8 +97,7 @@ test("a marker entry gives a checked target, and a bad one keeps its place witho
       { id: "bad key", unavailable: true },
       { id: "bad scope", unavailable: true },
       { id: "no target", unavailable: true },
-      { id: "", unavailable: true },
-      { id: "", unavailable: true },
+      ...Array.from({ length: 5 }, () => ({ id: "", unavailable: true })),
     ],
     uniqueIds: true,
   });

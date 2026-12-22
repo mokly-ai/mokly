@@ -16,6 +16,8 @@ import type {
   ViewerMarker,
 } from "../host/types.js";
 
+import { isTextDigest } from "./frame_layers.js";
+
 /** A marker without its content. Its bad target is `unavailable`. */
 export type MarkerTarget =
   | Omit<Extract<ViewerMarker, { instance: unknown }>, "content">
@@ -64,25 +66,31 @@ function readOwner(value: unknown): ElementOwner | null | undefined {
     : undefined;
 }
 
+/** The indexes of a path, a missing entry of a sparse array included. */
+function readPath(value: unknown): readonly number[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const path = Array.from<unknown>(value);
+  return path.length > 0 && path.every(index) ? path : undefined;
+}
+
 /** The checked description of a stored value, if it is one. */
 export function readElementRef(value: unknown): ElementRef | undefined {
   if (!record(value)) return undefined;
   const scope = readScope(value);
   const owner = readOwner(value["owner"]);
-  const { path, tag, id, className, text } = value;
+  const path = readPath(value["path"]);
+  const { tag, id, className, text } = value;
   if (
     !scope ||
     owner === undefined ||
-    !Array.isArray(path) ||
-    path.length === 0 ||
-    !path.every(index) ||
+    !path ||
     typeof tag !== "string" ||
     !textOrNull(id) ||
     !textOrNull(className) ||
-    typeof text !== "number"
+    !isTextDigest(text)
   )
     return undefined;
-  return { ...scope, owner, path: [...path], tag, id, className, text };
+  return { ...scope, owner, path, tag, id, className, text };
 }
 
 function readInstanceRef(value: unknown): InstanceRef | undefined {
@@ -92,9 +100,15 @@ function readInstanceRef(value: unknown): InstanceRef | undefined {
   return scope && typeof key === "string" ? { ...scope, key } : undefined;
 }
 
+/** The id of an entry, or undefined for an entry that has no usable one. */
+function markerId(marker: unknown): string | undefined {
+  const id = record(marker) ? marker["id"] : undefined;
+  return typeof id === "string" ? id : undefined;
+}
+
 function readMarker(marker: ViewerMarker): MarkerTarget {
-  if (!record(marker)) return { id: "", unavailable: true };
-  const { id } = marker;
+  const id = markerId(marker);
+  if (id === undefined) return { id: "", unavailable: true };
   if ("element" in marker) {
     const element = readElementRef(marker.element);
     return element ? { id, element } : { id, unavailable: true };
@@ -104,13 +118,13 @@ function readMarker(marker: ViewerMarker): MarkerTarget {
 }
 
 /**
- * Read a `markers` value. An entry that is not an object has no id, so it
- * repeats no id, and its state has an empty one.
+ * Read a `markers` value. An entry without a text id repeats no id, and its
+ * state has an empty one.
  */
 export function readMarkerTargets(
   markers: readonly ViewerMarker[],
 ): MarkerTargets {
-  const ids = markers.filter((marker) => record(marker)).map(({ id }) => id);
+  const ids = markers.map(markerId).filter((id) => id !== undefined);
   return {
     list: markers.map(readMarker),
     uniqueIds: new Set(ids).size === ids.length,

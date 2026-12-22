@@ -9,7 +9,7 @@ import type { CatalogueReadModel } from "@mokly/viewer";
 
 import { test } from "./browser_test.js";
 import { awaitPaneDocuments } from "./comparison_sections.js";
-import { chooseMode } from "./comparison_ui.js";
+import { chooseMode, showMode } from "./comparison_ui.js";
 import { markerFixture } from "./viewer_marker_fixture.js";
 import {
   expectMarkerAligned,
@@ -87,7 +87,7 @@ test("markers of a row that does not compare stay in Overlay, Difference and Swi
 
   const kept = `${canvasFrame("desktop")}[data-workspace-variant="${KEPT}"]`;
   for (const mode of ["Overlay", "Difference", "Swipe"] as const) {
-    await chooseMode(page, mode);
+    await showMode(page, mode, 4);
     await awaitPaneDocuments(page);
     await expectMarkerState(page, "compared", "unavailable");
     await expectMarkerState(page, "kept", "visible");
