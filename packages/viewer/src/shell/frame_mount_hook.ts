@@ -263,8 +263,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     if (input.sources) session.sources = input.sources;
     const layout = input.layout;
     const layoutChanged = layout?.stage !== session.layout?.stage;
+    const awayChanged = layout?.away !== session.layout?.away;
     if (layout) session.layout = layout;
-    if (layoutChanged || !sameFrameIdentity(session.identity, input.identity)) {
+    if (
+      layoutChanged ||
+      awayChanged ||
+      !sameFrameIdentity(session.identity, input.identity)
+    ) {
       session.identity = input.identity;
       registry?.changed();
       if (layoutChanged) registry?.refreshGeometry();

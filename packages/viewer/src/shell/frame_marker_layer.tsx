@@ -9,6 +9,7 @@ import { runCleanup } from "./cleanup.js";
 import { ShellFrameMarkers } from "./frame_markers.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { readMarkerTargets } from "./host_targets.js";
+import type { MissingViewCause } from "./marker_cause.js";
 import { MarkerLayer } from "./marker_layer.js";
 import { MarkerStore } from "./marker_store.js";
 import { useShellRoot } from "./root_context.js";
@@ -22,10 +23,12 @@ interface MarkerRuntime {
 /** Render host marker React nodes while frame sessions supply placement only. */
 export function ShellFrameMarkerLayer({
   markers,
+  missingView,
   onError,
   onMarkerChange,
 }: {
   markers: readonly ViewerMarker[];
+  missingView: MissingViewCause;
   onError?: ViewerEvents["onError"];
   onMarkerChange?: ViewerEvents["onMarkerChange"];
 }) {
@@ -42,6 +45,8 @@ export function ShellFrameMarkerLayer({
   const callbacks = useRef<ViewerEvents>(markerEvents(onError, onMarkerChange));
   callbacks.current = markerEvents(onError, onMarkerChange);
   latestMarkers.current = markers;
+  const latestMissing = useRef(missingView);
+  latestMissing.current = missingView;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -62,6 +67,7 @@ export function ShellFrameMarkerLayer({
       () => callbacks.current,
       (error) => report(error, "markers"),
       () => layer.current,
+      (scope) => latestMissing.current(scope),
     );
     const sync = () => {
       registry.refreshGeometry();

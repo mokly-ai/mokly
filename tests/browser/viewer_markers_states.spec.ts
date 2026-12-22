@@ -8,6 +8,7 @@ import { generationDocumentsNotice } from "./document_error_allowance.js";
 import { markerFixture } from "./viewer_marker_fixture.js";
 import {
   expectMarkerState,
+  expectMarkerUnavailable,
   openMarkerViewer,
   screenInstance,
   setViewerMarkers,
@@ -43,7 +44,7 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
     { id: "missing", instance: missing },
   ]);
   await expectMarkerState(page, "hidden", "hidden");
-  await expectMarkerState(page, "missing", "unavailable");
+  await expectMarkerUnavailable(page, "missing", "absent");
   await expect(page.locator("[data-mokly-marker]")).toHaveCount(0);
 
   await setViewerMarkers(page, [
@@ -72,7 +73,7 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
       screenPath: "pane/default",
     }),
   );
-  await expectMarkerState(page, "visible", "unavailable");
+  await expectMarkerUnavailable(page, "visible", "other-view");
   await page.evaluate(() =>
     window.viewerHarness.get("one").ref.current.select({ screenPath: "home" }),
   );
@@ -101,7 +102,7 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
   });
   // The modes stand in the band of the right panel's Changes tab.
   await chooseMode(page, "Side by side");
-  await expectMarkerState(page, "visible", "unavailable");
+  await expectMarkerUnavailable(page, "visible", "comparison");
   await chooseMode(page, "Current");
   await expectMarkerState(page, "visible", "visible");
 
@@ -126,7 +127,7 @@ test("same-origin marker states cover hidden, missing, other-screen, comparison 
     } as MoklyViewerProps;
     host.setMarkers([{ id: "pending", instance: visible }]);
   }, visible);
-  await expectMarkerState(page, "pending", "unavailable");
+  await expectMarkerUnavailable(page, "pending", "pending");
   await setViewerMarkers(page, []);
   await expect
     .poll(() =>

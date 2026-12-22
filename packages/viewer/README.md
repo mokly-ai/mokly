@@ -350,7 +350,8 @@ window only after that task has run.
   source loading, host integration, and instance and element operations. It
   imports the shared shell, which has no dependency on this directory
 - [`src/host/types.ts`](./src/host/types.ts) — the public viewer contract,
-  shared by the shell and the embedded host
+  shared by the shell and the embedded host. It exports the instance, element
+  and marker types of [`src/host/targets.ts`](./src/host/targets.ts)
 - [`src/viewer/host_bridge.tsx`](./src/viewer/host_bridge.tsx) and
   [`src/viewer/host_bridge_highlight.ts`](./src/viewer/host_bridge_highlight.ts) —
   the public handle and its highlight requests, geometry, and cancellation

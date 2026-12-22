@@ -1275,6 +1275,9 @@ remains behind `useViewerCapabilities`. The
 [rendering boundary of the component controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
 defines route loading, revision fencing, and the absence of the render
 capability in the static build.
+`marker_cause.ts` gives each `unavailable` marker its cause: from the frame of
+its view, and without one from the catalogue, the open entry and the delivery of
+its details. The session's layout says why the canvas leaves a mounted frame out.
 
 Before the first render, the browser entry reads the stored disclosure map
 and the navigation width through
