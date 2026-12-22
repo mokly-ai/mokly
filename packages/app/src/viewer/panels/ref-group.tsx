@@ -36,25 +36,29 @@ const listReset: CSSProperties = {
  * keeps its address and presses, a row that chooses is its frame, which a
  * press chooses, and the row the reader is on, which is no link, is its
  * frame. The active option draws the row focus on its item, around the
- * item's own padding, and the whole item scrolls into view.
+ * item's own padding, and the whole item scrolls into view, also when a read
+ * that updates the rows moves it to another `place` in the listbox.
  */
 function OptionRow({
   row,
   size,
   padding,
   id,
+  place,
   active,
 }: {
   row: PanelRow;
   size: RowSize;
   padding: CSSProperties;
   id: string;
+  /** How many options the listbox lists before this one. */
+  place: number;
   active: boolean;
 }) {
   const item = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (active) item.current?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+  }, [active, place]);
   const content = <RowItem row={row} size={size} />;
   return (
     <li ref={item} role="none" style={{ ...listReset, ...padding }}>
@@ -100,15 +104,18 @@ function cssLength(length: unknown): number | string | undefined {
  * list items, which a listbox may not hold. The list and its items have no
  * role of their own. Each option's id comes from `listId`, the listbox's own
  * id, and the key of its row; the option of the row with the key `active` is
- * selected and draws the focus.
+ * selected and draws the focus. `before` counts the options of the groups
+ * above this one.
  */
 function RefOptions({
   rows,
   listId,
+  before,
   active,
 }: {
   rows: readonly PanelRow[];
   listId: string;
+  before: number;
   active?: string;
 }) {
   const size = useCompact() ? "md" : "sm";
@@ -124,13 +131,14 @@ function RefOptions({
   return (
     <div className="fo-canvas-rows">
       <ul role="none" style={{ ...listReset, width: cssLength(list.width) }}>
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <OptionRow
             key={row.id}
             row={row}
             size={size}
             padding={padding}
             id={rowElementId(listId, row.id)}
+            place={before + index}
             active={row.id === active}
           />
         ))}
@@ -145,13 +153,14 @@ function RefOptions({
  * runs, `waiting` is the label's width in its own type, as a CSS length: the
  * label is a bar, and one placeholder row stands for the references. A loaded
  * group is a group of the switcher's listbox, `listId`, named by its label,
- * and `active` is the key of the row that the search's keys are on, when it
+ * `before` counts the options of the groups above it, and `active` is the key of the row that the search's keys are on, when it
  * is in the group. A `name` label is a name that a person wrote, such as a
  * branch, so it keeps its own case.
  */
 export function RefGroup(
   props: { label: string; name?: boolean } & (
-    { rows: PanelRow[]; listId: string; active?: string } | { waiting: string }
+    | { rows: PanelRow[]; listId: string; before: number; active?: string }
+    | { waiting: string }
   ),
 ) {
   const labelId = useId();
@@ -178,6 +187,7 @@ export function RefGroup(
       <RefOptions
         rows={props.rows}
         listId={props.listId}
+        before={props.before}
         active={props.active}
       />
     </section>

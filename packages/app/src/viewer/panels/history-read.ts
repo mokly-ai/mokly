@@ -155,8 +155,8 @@ export interface HistoryPlace {
 /**
  * The read of this reference's history, which the palette's History tab and
  * All's search share, and its rows, each row that leads somewhere with the
- * press that follows it. No row is listed until the read answers, or while a
- * palette that opens again has the project's kept answer. Nothing is read
+ * press that follows it. The rows are listed once the read answers, or at once
+ * from the project's kept answer when a palette opens again. Nothing is read
  * until `enabled`.
  */
 export function useHistoryRead(place: HistoryPlace, enabled = true) {

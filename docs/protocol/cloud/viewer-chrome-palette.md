@@ -87,11 +87,11 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
 
 A search that matches nothing says so, for the open tab, and offers to clear
 the search. While a tab's first read runs, the tab draws its rows as
-placeholders. A palette that opens again lists the last answer at once, and
-its read updates the rows in place, also after a move to another branch of
-the project. The answers of one project last until the reader leaves its
-pages. A failed read shows the failure and Try again, as every viewer panel
-does, also in place of an earlier answer.
+placeholders. A palette that opens again lists the last answer at once, and its
+read updates the rows in place, also after a move to another branch. Each
+project has its own answers, which last until the reader leaves the pages of
+projects or loads the page again. A failed read shows the failure and Try
+again, as every viewer panel does, also in place of an earlier answer.
 
 ## Related Docs
 

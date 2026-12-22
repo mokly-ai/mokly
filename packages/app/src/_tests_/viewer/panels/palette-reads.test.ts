@@ -165,32 +165,42 @@ test("All's search lists the history that the palette reads for it", async () =>
   }
 });
 
+/**
+ * The project's layout route, whose page draws the palette open on a tab, or
+ * no palette.
+ */
+async function projectPages() {
+  const { default: ProjectLayout } =
+    await import("../../../../app/[workspace]/[project]/_layout");
+  const { routed } = await import("../../press-doubles");
+  const tabs = {
+    switcher: await palette("switcher"),
+    history: await palette("history"),
+  };
+  return (open?: keyof typeof tabs) => {
+    routed.page = open ? tabs[open] : null;
+    return provided(createElement(ProjectLayout));
+  };
+}
+
 test("a palette that opens again lists the last branches while it reads again", async () => {
-  const { KeptPaletteReadsScope } =
-    await import("../../../viewer/panels/kept-reads");
-  const switcher = await palette("switcher");
-  const page = (open: boolean) =>
-    provided(
-      createElement(KeptPaletteReadsScope, {
-        children: open ? switcher : null,
-      }),
-    );
-  const waiting = () => screen.queryByText(/Loading branches/);
+  const page = await projectPages();
+  const waiting = () => screen.queryAllByText(/Loading branches/).length > 0;
   branches = async () => [branchRow("main")];
-  const view = render(page(false));
+  const view = render(page());
   try {
-    view.rerender(page(true));
+    view.rerender(page("switcher"));
     assert.ok(waiting(), "the first read waits");
     await waitFor(() => screen.getByRole("option", { name: /main/ }));
 
     // The rows show before the held read answers, and its answer joins them.
     let answer: ((items: Branch[]) => void) | undefined;
     branches = () => new Promise((resolve) => (answer = resolve));
-    view.rerender(page(false));
-    assert.equal(screen.queryByRole("option"), null);
-    view.rerender(page(true));
+    view.rerender(page());
+    assert.equal(screen.queryAllByRole("option").length, 0);
+    view.rerender(page("switcher"));
     screen.getByRole("option", { name: /main/ });
-    assert.equal(waiting(), null);
+    assert.equal(waiting(), false);
     await waitFor(() => assert.ok(answer, "the palette reads again"));
     screen.getByRole("option", { name: /main/ });
     answer?.([branchRow("main"), branchRow("topic")]);
@@ -198,15 +208,33 @@ test("a palette that opens again lists the last branches while it reads again", 
 
     // A failed read forgets the answer, so the next palette waits.
     branches = async () => undefined;
-    view.rerender(page(false));
-    view.rerender(page(true));
+    view.rerender(page());
+    view.rerender(page("switcher"));
     await waitFor(() => screen.getByText("Branches couldn’t load"));
-    view.rerender(page(false));
-    view.rerender(page(true));
+    view.rerender(page());
+    view.rerender(page("switcher"));
     assert.ok(waiting(), "no answer is kept after a failure");
   } finally {
     view.unmount();
     branches = async () => [];
+  }
+});
+
+test("a palette that opens again lists the last history while it reads again", async () => {
+  const page = await projectPages();
+  const waiting = () => screen.queryAllByText(/Loading history/).length > 0;
+  const view = render(page());
+  try {
+    view.rerender(page("history"));
+    assert.ok(waiting(), "the first read waits");
+    await waitFor(() => screen.getByRole("option", { name: /76d15b6/ }));
+    view.rerender(page());
+    assert.equal(screen.queryAllByRole("option").length, 0);
+    view.rerender(page("history"));
+    screen.getByRole("option", { name: /76d15b6/ });
+    assert.equal(waiting(), false);
+  } finally {
+    view.unmount();
   }
 });
 
