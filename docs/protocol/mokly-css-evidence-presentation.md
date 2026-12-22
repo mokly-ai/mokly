@@ -224,7 +224,7 @@ A whole-document page may use component elements
 under the [pages contract](./mokly-pages.md#authoring), but only screens and
 components have [usage records](./mokly-component-usage-records.md#validation).
 A page is therefore no consumer: its comparison details never link a changed
-component or say that sentence, and no component's Usage lists it.
+component or say that sentence, and no component's Used by lists it.
 
 The terminal line, “No changes to this screen.”, “No changes to this page.” or
 “No changes to this variant.”, appears only when the routed entry is

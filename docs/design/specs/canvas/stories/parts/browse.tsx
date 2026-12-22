@@ -1,5 +1,4 @@
-import { UsageList } from "@mokly/ui/usage-list";
-
+import { UsageList } from "../../../../../../packages/ui/src/usage-list/usage-list.js";
 import { useDesignInstance } from "../../../library/composition.js";
 import { externalLink } from "../../../library/controls/external-link.js";
 import { MetaRow } from "../../../parts/metadata_row.js";

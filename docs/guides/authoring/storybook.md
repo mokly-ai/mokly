@@ -333,8 +333,7 @@ React element args and arrays of React elements do too. Their file values
 remain available to the story. Other non-data args, such as a `Map`, still
 give a `props-not-data` warning.
 
-Mokly starts each render with exactly the data props it shows for that story.
-If you unset an optional prop in `mokly serve`, the story renders without it.
+Mokly starts each render with exactly the data props of that story.
 Non-data args start with the values the file defines. As in Storybook's
 preview, `argTypes.mapping` supplies mapped control values to the component
 and `argTypes.if` omits args whose conditions are false.

@@ -1,5 +1,5 @@
 /**
- * Usage in Serve under the live evidence contract: a Changes completion that
+ * Used by in Serve under the live evidence contract: a Changes completion that
  * adds the Affected section keeps the matching Used by link element, so a
  * keyboard interaction with that unchanged link goes on.
  */
@@ -16,7 +16,7 @@ import {
   usageRow,
 } from "./workspace_actions.js";
 
-test("a Changes completion keeps keyboard focus on an unchanged Usage link", async ({
+test("a Changes completion keeps keyboard focus on an unchanged Used by link", async ({
   page,
   changes,
 }) => {
@@ -25,7 +25,7 @@ test("a Changes completion keeps keyboard focus on an unchanged Usage link", asy
   const status = page.locator("[data-workspace-status]");
   await page.goto(`/view/${card}/`);
   await expect(status).toHaveText("Changed");
-  // At the head commit nothing changed, so Usage lists only Used by.
+  // At the head commit nothing changed, so the section lists only Used by.
   await changes.moveBase("head");
   await expect(status).toHaveText("Unmodified");
   const usage = await openUsage(page);

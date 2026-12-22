@@ -229,7 +229,7 @@ Changes. When the page has a
 the Story row. The configuration of the stories branch gives the URL of the
 published Storybook, so each story page there has a story URL. The row's
 link, `Open in Storybook`, opens the same story in the published Storybook, in
-a new tab, so the reader keeps their place and their prop edits. An
+a new tab, so the reader keeps their place. An
 external-link icon follows the text, and a screen-reader label adds
 `(opens in a new tab)`.
 

@@ -1,6 +1,6 @@
 # Canvas Selection Presentation
 
-Status: A Layers row's outline can stay after its row goes from under a resting pointer, and it then hides the frame's own hover outline and the outline of a host's element pick. The follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it.
+Status: A Layers row's outline can stay after its row goes from under a resting pointer, and it then hides the frame's own hover outline and the outline of a host's element pick. The follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. A later change shows it again.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance, a selected frame, and the

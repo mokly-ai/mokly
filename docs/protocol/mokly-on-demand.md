@@ -1,5 +1,7 @@
 # On-demand Serve
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. A later change shows it again.
+
 ## Startup And Completeness
 
 Serve validates the configuration, the catalogue model, the routes, the

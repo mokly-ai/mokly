@@ -153,7 +153,7 @@ test("a change of the Frames filter refits the canvas", async ({ page }) => {
   await expect.poll(zoom).toBe(both);
 });
 
-test("a variant set's frame label selects its frame, whose row Props edits", async ({
+test("a variant set's frame label selects its frame, and Variants checks its row", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

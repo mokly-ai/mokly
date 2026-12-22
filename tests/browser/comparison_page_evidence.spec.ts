@@ -158,7 +158,7 @@ test.describe("desktop whole-page evidence", () => {
     expect((await evidenceSpacing(evidence)).afterList).toBe("14px");
     await expect(evidence).not.toContainText(/Changed component/u);
     await expect(evidence).not.toContainText(SHARED);
-    // Card's Usage lists its consumers, and a page is none of them.
+    // Card's Used by lists its consumers, and a page is none of them.
     await page.goto(`/view/${comparisonPaths.component}/`);
     const usage = await openUsage(page);
     await expect(

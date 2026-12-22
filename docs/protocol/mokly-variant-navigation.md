@@ -1,5 +1,7 @@
 # Variant Navigation And Changes
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. A later change shows it again.
+
 ## Navigation Rows
 
 The catalogue tree lists no variants, in every layout and under every filter.

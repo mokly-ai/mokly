@@ -1,7 +1,7 @@
 /**
  * Route-specific evidence in the copied comparison shell, under the shell
  * delivery and artifact path contracts. A client navigation keeps the
- * document and shows the destination's own Usage and Details. A full load at
+ * document and shows the destination's own Used by and Details. A full load at
  * each URL form that a host can serve for a route shows the same evidence
  * under the canonical address, and a later client navigation keeps that
  * document.
@@ -35,7 +35,7 @@ async function expectKeptDocument(page: Page): Promise<void> {
   ).toBe(true);
 }
 
-/** Card's Usage lists the component and the three screens that its change affects. */
+/** Card's Browse tab lists the component and the three screens that its change affects. */
 async function expectAffectedConsumers(page: Page): Promise<void> {
   const usage = await openUsage(page);
   const affected = usage.locator('[data-inspect-section="affected"]');

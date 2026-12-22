@@ -17,10 +17,10 @@ have no Inspect tab. The Changes tab compares shown views with your base, as
 the entry or a shown view can compare. In a component's variant set, that
 view can be in any shown row.
 
-A full page load opens the Browse tab. A Used by link opens Inspect, with its
-component selected, and a link that asks for a comparison opens Changes. The
-tab you choose stays as you move to another entry that has it. Otherwise the
-Browse tab opens.
+A full page load opens the Browse tab. A component's Used by link opens
+Inspect, with the component selected, and a link that asks for a comparison
+opens Changes. The tab you choose stays as you move to another entry that has
+it. Otherwise the Browse tab opens.
 
 ## What the Browse tab holds
 
