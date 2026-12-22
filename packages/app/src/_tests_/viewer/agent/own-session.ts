@@ -9,6 +9,10 @@ import { createElement } from "react";
 
 import { api, setCsrfToken } from "../../../api/client";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
+import type {
+  AgentSession,
+  AgentSessionEvent,
+} from "../../../data/agent-sessions";
 import { agentView } from "../../../viewer/agent/state";
 import { useAgentTab } from "../../../viewer/agent/use-agent-tab";
 import {
@@ -102,11 +106,20 @@ export function busy(): Response {
 
 /**
  * The Agent tab on the reader's own session, whose log holds the failed
- * turn, with the tab's own state and its one write, as the viewer gives them.
+ * turn or `events`, with the tab's own state and its one write, as the viewer
+ * gives them.
  */
-export async function drawOwnSession(): Promise<void> {
+export async function drawOwnSession(
+  activity: AgentSession["activity"] = "idle",
+  events: AgentSessionEvent[] = failedTurn("agent_failed"),
+): Promise<void> {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
-  const own = agentSession({ id: "own", title: "Hero", starter: reader });
+  const own = agentSession({
+    id: "own",
+    title: "Hero",
+    starter: reader,
+    activity,
+  });
   const running = { state: "running", step: null, link: null } as const;
   const follow: AgentFollowState = {
     branchId: "made-branch",
@@ -114,7 +127,7 @@ export async function drawOwnSession(): Promise<void> {
     sessions: { status: "ready", value: [own] },
     events: {
       sessionId: own.id,
-      state: { status: "ready", value: failedTurn("agent_failed") },
+      state: { status: "ready", value: events },
     },
   };
   const access = {

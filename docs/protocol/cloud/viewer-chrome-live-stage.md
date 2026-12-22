@@ -73,7 +73,7 @@ the agent reads serve's errors through its Mokly MCP server
   resumes it, through the start route, with the address's commit or null. A
   reader with no credential of a public project starts it too.
 - While the sandbox starts, the stage shows the card "Opening live screens"
-  over the setup steps of the agent start: "Cloning {repository}",
+  over the setup steps of its start: "Cloning {repository}",
   "Installing dependencies" and "Starting live screens", with the current step
   from the read.
 - When the sandbox runs, its link is online and serve is ready, the stage

@@ -109,7 +109,7 @@ test("a later load clears an element marker and highlight, then Back remounts th
             .events.findLast((event) => event.name === "markers")?.value,
       ),
     )
-    .toEqual([{ id: "element", status: "unavailable" }]);
+    .toEqual([{ id: "element", status: "unavailable", cause: "pending" }]);
 
   await goBack(frame);
   await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");

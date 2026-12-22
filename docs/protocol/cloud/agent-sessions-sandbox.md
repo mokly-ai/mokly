@@ -21,10 +21,16 @@ owns the GitHub token of a turn.
 
 - A branch's sandbox is `starting`, `running`, `paused` or `lost`. A branch
   with no sandbox that has not ended counts as `lost`.
-- `starting` lasts from a start or a resume until the provider work is done
-  and the sandbox's link is online, so that the first turn can wait for
-  `running`. While a start clones, starts `connect` or installs, the branch
-  read names the step: `cloning`, `starting-screens` or `installing`.
+- `starting` lasts from a start or a resume until the sandbox's link is
+  online, so that the first turn can wait for `running`. While a start clones,
+  starts `connect` or installs, the branch read names the step: `cloning`,
+  `starting-screens` or `installing`.
+- The sandbox of an agent branch is `running` as soon as its link is online,
+  also while its dependencies still install. Decision: the first turn does not
+  wait for the install (Calum, 2026-12-22), because Claude can read and edit
+  files without the dependencies. A
+  [view sandbox](./view-sandboxes.md#the-view-sandbox) is `running` only after
+  its install.
 - The branch read also gives `link`: the
   [current link](./connected-machines-routes.md#notices) of the branch's sandbox,
   with its `id` and whether it is `online`, or null while the
@@ -57,7 +63,7 @@ owns the GitHub token of a turn.
 - A failed start ends the sandbox, as a lost one ends, with the
   [line of its cause](./agent-sessions-sandbox-ends.md#log-lines). A sandbox that pauses while it starts goes on from its step when it
   resumes.
-- While the sandbox starts, the Agent tab's log names its steps, as
+- While the sandbox starts, the Agent tab's log shows "Working", as
   [The Agent tab](./viewer-chrome-agent.md#the-agent-tab) says.
 
 ## Pause And Resume
