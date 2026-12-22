@@ -28,8 +28,8 @@ test("View latest follows the address's branch when another branch uploaded the 
     useViewLatest(
       project,
       { kind: "publication", publication: shown },
-      { kind: "branch", name: "main" },
-      () => undefined,
+      { ref: { kind: "branch", name: "main" } },
+      { follow: () => undefined, reload: () => undefined },
     ),
   );
   t.after(unmount);

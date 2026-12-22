@@ -5,7 +5,7 @@ import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 import { referencePath } from "../navigation/paths";
 
-import type { ViewerEntry } from "./entry";
+import type { ViewerAddress, ViewerEntry } from "./entry";
 import { refOf } from "./resolution";
 
 /**
@@ -89,19 +89,21 @@ export function useLatestPublication(input: {
 
 /**
  * What View latest does while a newer publication of the reader's reference
- * has arrived: `open` that publication's address. A pull request's address
- * polls its pull request, a branch's address its branch, and any other address
- * the branch that produced the publication.
+ * has arrived. At the reference's own address it resolves that address again,
+ * which keeps the selection. An address at one commit leaves the commit: it
+ * opens the reference's own address. A pull request's address polls its pull
+ * request, a branch's address its branch, and any other address the branch
+ * that produced the publication.
  */
 export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
   entry: ViewerEntry,
-  publicationRef: PublicationRef | undefined,
-  open: (href: string) => void,
+  address: Pick<ViewerAddress, "ref" | "commit">,
+  actions: { follow: (href: string) => void; reload: () => void },
 ): (() => void) | undefined {
+  const { ref: publicationRef, commit } = address;
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  // The reference resolves to its ready target at its commit.
   const ref = publicationRef ?? (publication ? refOf(publication) : undefined);
   const latest = useLatestPublication({
     projectId: project.id,
@@ -110,7 +112,8 @@ export function useViewLatest(
     pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
     enabled: entry.kind === "publication",
   });
-  return latest && ref
-    ? () => open(referencePath(project.workspaceSlug, project.slug, ref))
-    : undefined;
+  if (!latest || !ref) return undefined;
+  if (publicationRef && commit === undefined) return actions.reload;
+  return () =>
+    actions.follow(referencePath(project.workspaceSlug, project.slug, ref));
 }

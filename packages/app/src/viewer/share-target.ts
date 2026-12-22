@@ -2,7 +2,7 @@ import type { Build, Project } from "../api/types";
 import type { PublicationRef } from "../data/publications";
 import { projectPath, referencePath } from "../navigation/paths";
 
-import type { ViewerEntry } from "./entry";
+import type { ViewerAddress, ViewerEntry } from "./entry";
 import { publicationReference } from "./entry-parts";
 
 /** A build's own reference: its pull request, else its branch. */
@@ -14,29 +14,32 @@ function buildReference(build: Build): PublicationRef {
 
 /**
  * The address that Share copies, without the viewer's keys, as
- * `viewer-address-state.md` gives it: the reference at the commit that the
- * stage shows, the reference alone for a view sandbox that follows the head,
- * and the project for a standalone address with no reference. It never names
- * a publication. Nothing while the address resolves, and nothing for a build
- * address whose build has not published.
+ * `viewer-address-state.md` gives it: the reference alone, which follows the
+ * reference as it moves, or the reference at one commit when the address
+ * names that commit, a publication or a build, and the project for a
+ * standalone address with no reference. It never names a publication. Nothing
+ * while the address resolves, and nothing for a build address whose build has
+ * not published.
  */
 export function shareTarget(input: {
   entry: ViewerEntry;
   project: Pick<Project, "workspaceSlug" | "slug">;
-  /** The reference that the address names. */
-  addressRef?: PublicationRef;
-  /** The commit that the address names. */
-  commit?: string;
+  /** What the address names. */
+  address: Pick<ViewerAddress, "ref" | "commit" | "publicationId">;
   /** The build of a build address, once it is read. */
   build?: Build;
 }): string | undefined {
-  const { entry, project, addressRef, commit } = input;
+  const { entry, project, address } = input;
+  const { ref: addressRef, commit } = address;
   const at = (ref: PublicationRef, sha?: string | null) =>
     referencePath(project.workspaceSlug, project.slug, ref, sha);
   switch (entry.kind) {
     case "publication": {
       const ref = addressRef ?? publicationReference(entry.publication);
-      return ref ? at(ref, entry.publication.headSha) : undefined;
+      const named = address.publicationId !== undefined;
+      return ref
+        ? at(ref, named ? entry.publication.headSha : commit)
+        : undefined;
     }
     case "view-sandbox":
       return at(entry.reference, entry.commit);

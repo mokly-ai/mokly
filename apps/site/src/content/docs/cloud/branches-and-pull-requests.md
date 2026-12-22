@@ -46,14 +46,17 @@ details instead of opening a catalogue that is not there.
 
 ## What a viewer link carries
 
-The address of what you are reading holds the publication and your place in it:
+The address of what you are reading holds the branch or pull request and your
+place in it. Without a commit, it follows the branch as it moves. It
+holds one commit after you open that commit in History, or when you come from
+a build, a GitHub check or the link that `mokly publish` prints.
 
-| Key        | Values                                              |
-| ---------- | --------------------------------------------------- |
-| `view`     | `all` or `changes`; a check link asks for `changes` |
-| `screen`   | The screen you have open; absent is the catalogue   |
-| `viewport` | `desktop` or `mobile`                               |
-| `scheme`   | `light` or `dark`                                   |
+| Key               | Values                                              |
+| ----------------- | --------------------------------------------------- |
+| `view`            | `all` or `changes`; a check link asks for `changes` |
+| `catalogueScreen` | The screen you have open; absent is the catalogue   |
+| `viewport`        | `desktop` or `mobile`                               |
+| `scheme`          | `light` or `dark`                                   |
 
 A value that does not fit the publication falls back to the default rather than
 failing the page. Back and forward restore what you were reading. A link to a

@@ -95,7 +95,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
-| `share`       | Share                                                              | The link of the reference or the commit on the stage, its screen/view projection and Copy link                                  |
+| `share`       | Share                                                              | The link of the reference, or of the one commit that the address names, its screen/view projection and Copy link                |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
@@ -173,11 +173,10 @@ Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
 GitHub in the switcher and the Changes tab, read from the publication's own
-`pullRequest` rather than from the address: the check link and
-every resolved alias name a publication and no reference, so only the
-publication can say which review produced it. An address that shows a
-publication which another reference uploaded for the same commit keeps the name
-of its own reference. An alias with nothing published
+`pullRequest` rather than from the address: a branch's address names no pull
+request, so only the publication can say which review produced it. An address
+that shows a publication which another reference uploaded for the same commit
+keeps the name of its own reference. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that

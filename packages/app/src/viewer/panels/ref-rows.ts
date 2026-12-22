@@ -93,16 +93,16 @@ export function refRowId(ref: PublicationRef): string {
  * One reference's row. It names no state and has no status dot: its line
  * holds a pull request's author and the short SHA of the newer of its newest
  * publication and newest build, or either alone. A branch reads in mono, as a
- * reference does, and a pull request keeps its number and title in sans. The
- * reference the reader is on is where they already are, so its row takes the
- * neutral fill and says Current; every other row opens its reference's
- * address.
+ * reference does, and a pull request keeps its number and title in sans. At
+ * the reference's own address, `address`, the reader is already there, so its
+ * row takes the neutral fill and says Current; every other row opens its
+ * reference's address, also from one commit of that reference.
  */
 export function rowFor(
   row: RefRow,
   workspaceSlug: string,
   projectSlug: string,
-  current: PublicationRef | undefined,
+  address: PublicationRef | undefined,
 ): PanelRow {
   const sha = shortSha(referenceRowState(row.newest, row.newestBuild).headSha);
   const line = [row.author, sha].filter((part) => part !== undefined);
@@ -112,7 +112,7 @@ export function rowFor(
     form: row.ref.kind === "branch" ? "reference" : "pullRequest",
     ...(line.length === 0 ? {} : { detail: line.join(" · ") }),
   };
-  return sameReference(row.ref, current)
+  return sameReference(row.ref, address)
     ? { ...shown, current: true, mark: "Current" }
     : { ...shown, href: rowTarget(row, workspaceSlug, projectSlug) };
 }

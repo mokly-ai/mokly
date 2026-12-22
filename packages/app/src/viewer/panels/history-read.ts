@@ -10,6 +10,7 @@ import {
   publicationTones,
   publishedMoment,
   shortSha,
+  uploadedFor,
 } from "../resolution";
 import { publicationStatus } from "../state-words";
 
@@ -29,14 +30,35 @@ function detailFor(publication: Publication, current: boolean): string {
 interface RowContext {
   workspaceSlug: string;
   projectSlug: string;
+  /** The reference whose history this is. */
+  publicationRef?: PublicationRef;
   currentId?: string;
   currentBuildId?: string;
+  /** The one commit that the address names. */
+  commit?: string;
+  /** Whether the stage is an agent branch's, which can show its start branch. */
+  agentStage?: boolean;
 }
 
 /**
- * The publication the stage shows is where the reader already is, so it takes
- * the neutral fill and carries no destination, and its state line already
- * says Current publication, so it carries no mark either.
+ * The reference that a publication's row opens at its commit: the reader's own
+ * reference, also when another reference uploaded the publication. An agent
+ * branch that shows its start branch's publication opens the start branch.
+ */
+function rowReference(
+  publication: Publication,
+  { publicationRef: reader, agentStage }: RowContext,
+): PublicationRef | undefined {
+  return reader && (!agentStage || uploadedFor(publication, reader))
+    ? reader
+    : publicationReference(publication);
+}
+
+/**
+ * The publication the stage shows takes the neutral fill, and its state line
+ * already says Current publication, so it carries no mark. At its commit's
+ * address the reader is already there, so it carries no destination. At its
+ * reference's address it opens the commit, as every other row does.
  */
 function publicationRow(
   publication: Publication,
@@ -44,7 +66,7 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const ref = publicationReference(publication);
+  const ref = rowReference(publication, context);
   const openable =
     (state === "ready" || state === "failed") && ref && publication.headSha;
   return {
@@ -54,7 +76,7 @@ function publicationRow(
     status: publicationTones[state],
     sha: shortSha(publication.headSha),
     current,
-    ...(current || !openable
+    ...((current && context.commit === publication.headSha) || !openable
       ? {}
       : {
           // The reference at the publication's commit, never the publication:
@@ -125,6 +147,10 @@ export interface HistoryPlace {
   currentBuildId?: string;
   refLabel?: string;
   publicationRef?: PublicationRef;
+  /** The one commit that the address names. */
+  commit?: string;
+  /** Whether the stage is an agent branch's. */
+  agentStage?: boolean;
   onFollow: (href: string) => void;
 }
 

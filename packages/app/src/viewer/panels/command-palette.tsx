@@ -43,6 +43,9 @@ export interface PaletteInput {
     currentBuildId?: string;
     refLabel?: string;
     publicationRef?: RefPlace["current"];
+    /** The one commit that the address names. */
+    commit?: string;
+    agentStage?: boolean;
   };
   screens: PaletteScreens;
   /** The selected entry of the catalogue, whose row says Current. */

@@ -10,7 +10,7 @@ import { discoveryLeave } from "../data/agent-fixtures";
 
 import { agentBranch, agentSession } from "./agent-fixtures";
 import { branchRow } from "./build-fixtures";
-import { noRouteList, reads } from "./entry-resolution-fixture";
+import { noRouteList, reads, readTarget } from "./entry-resolution-fixture";
 
 /*
  * A branch address that can name an agent branch, as `viewer-address-state.md`
@@ -70,7 +70,7 @@ test("an agent branch keeps its branch entry and reads the first session's branc
   ]);
 });
 
-test("a not-found session list keeps the branch publication redirect", async () => {
+test("a not-found session list keeps the branch and its publication", async () => {
   const branch = agentBranch();
   const { double, calls } = reads({
     branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
@@ -92,11 +92,7 @@ test("a not-found session list keeps the branch publication redirect", async () 
       noRouteList,
       discoveryLeave(),
     ),
-    {
-      kind: "redirect",
-      ref: { kind: "branch", name: branch.name },
-      commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
-    },
+    { kind: "publication", publication: readTarget },
   );
   assert.deepEqual(calls, [
     "listAgentSessions",
@@ -139,15 +135,14 @@ test("where agents run, a ready branch waits for the session list, and a failed 
   order.push("released");
   held.resolve();
   assert.deepEqual(await pending, {
-    kind: "redirect",
-    ref: { kind: "branch", name: "main" },
-    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+    kind: "publication",
+    publication: readTarget,
   });
   assert.deepEqual(started, ["listAgentSessions", "listBranches"]);
   assert.deepEqual(order, ["released", "resolved"]);
 });
 
-test("where branch sandboxes are off, a ready branch redirects while the agent reads never answer, and starts none", async () => {
+test("where branch sandboxes are off, a ready branch shows its publication while the agent reads never answer, and starts none", async () => {
   const { double, calls } = reads({
     branches: [branchRow("main", { latestPublicationId: "ready" })],
   });
@@ -172,9 +167,8 @@ test("where branch sandboxes are off, a ready branch redirects while the agent r
     started.promise,
   ]);
   assert.deepEqual(first, {
-    kind: "redirect",
-    ref: { kind: "branch", name: "main" },
-    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+    kind: "publication",
+    publication: readTarget,
   });
   assert.deepEqual(calls, ["listBranches", "getPublication"]);
 });

@@ -17,12 +17,9 @@ import { followed, refRowId, rowFor } from "./ref-rows";
 export interface BranchRowPlace {
   workspaceSlug: string;
   projectSlug: string;
-  /** The reference that the reader is on, whose branch row says Current. */
-  current: PublicationRef | undefined;
   /**
-   * The reference that the address names. An agent branch's row says Current
-   * only at the branch's own address, because a saved publication or a build
-   * of the branch is not where its live screens show.
+   * The reference that the address names without a commit, whose row says
+   * Current: at one commit or a build of a branch, the row leads back to it.
    */
   address: PublicationRef | undefined;
   /** How a row that leads somewhere is followed: the switcher's own move. */
@@ -59,12 +56,12 @@ export function branchRows(
   entries: readonly BranchEntry[],
   place: BranchRowPlace,
 ): PanelRow[] {
-  const { workspaceSlug, projectSlug, current, follow } = place;
+  const { workspaceSlug, projectSlug, address, follow } = place;
   return entries.map((entry) =>
     entry.kind === "agent"
       ? agentRowFor(entry.branch, place)
       : followed(
-          rowFor(entry.row, workspaceSlug, projectSlug, current),
+          rowFor(entry.row, workspaceSlug, projectSlug, address),
           follow,
         ),
   );
