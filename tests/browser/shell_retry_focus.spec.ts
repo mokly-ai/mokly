@@ -14,7 +14,7 @@ import { test } from "./browser_test.js";
 import { showProps } from "./live_props.js";
 import { failThenHold, retry } from "./retry_focus.js";
 import { networkFailure } from "./shell_error_allowances.js";
-import { openUsage } from "./workspace_actions.js";
+import { openUsage, showPropsSection } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
 const DETAIL = `/mokly-viewer/entries/${ENTRY}.json`;
@@ -61,6 +61,7 @@ test("Try again on the stage focuses its loading state, then its first frame", a
 test("Try again in Props focuses Loading props, then the panel heading", async ({
   page,
 }) => {
+  await showPropsSection(page);
   const held = await openFailed(page);
   // Props edits the row of the selected frame, so this chooses the
   // component's own row first.

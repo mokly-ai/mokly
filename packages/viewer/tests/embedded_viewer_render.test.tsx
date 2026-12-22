@@ -15,7 +15,7 @@ import {
   embeddedMarkup,
   heldEmbeddedMarkup,
 } from "./presentation_v7_helpers.js";
-import { propsHidden } from "./props_hidden.js";
+import { showPropsSection } from "./props_section_on.js";
 import { htmlIds, htmlReferences } from "./shell_markup.js";
 
 const fixture = rawIndexFixture();
@@ -250,7 +250,7 @@ test("distinct identifier prefixes keep roots apart", () => {
 });
 
 test("published props have no fields", (t) => {
-  if (propsHidden(t)) return;
+  showPropsSection(t);
   const { details, index, markup, variant } = collidingComponent();
   const propsOf = (html: string) => {
     const props = html.slice(html.indexOf('data-inspect-section="props"'));

@@ -1,5 +1,7 @@
 # Core concepts
 
+Status: Inspect does not show the [Props section](../../../../docs/protocol/mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how the viewer reads a catalogue, what a selection holds, and how a host connects to the viewer.
 
 ## Catalogue sources
@@ -224,9 +226,6 @@ See the [marker contract](../../../../docs/protocol/mokly-viewer-markers.md)
 and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll).
 
 ## Live controls
-
-Inspect does not show the Props section for now, so the viewer sends no
-temporary edits. These rules hold when the section shows again.
 
 Entry detail v5 supplies control declaration order. The Props section follows it
 for editable fields and saved values. Saved props appear when the detail loads.

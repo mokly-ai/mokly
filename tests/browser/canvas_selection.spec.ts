@@ -11,8 +11,6 @@
 
 import { expect } from "@playwright/test";
 
-import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
-
 import { test } from "./browser_test.js";
 import {
   anyDrawnSelection,
@@ -31,6 +29,7 @@ import {
   setFrames,
   viewportFrame,
   zoomToTags,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 test("a click in Inspect selects the Toolbar, and Escape or the empty canvas clears it", async ({
@@ -153,16 +152,14 @@ test("a change of the Frames filter refits the canvas", async ({ page }) => {
   await expect.poll(zoom).toBe(both);
 });
 
-test("a variant set's frame label selects its frame, and Variants checks its row", async ({
+test("a variant set's frame label selects its frame, whose row Props edits", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await showPropsSection(page);
   await page.goto("/view/example/components/action/");
-  if (PROPS_SECTION_SHOWN)
-    await expect(await openPropsFold(page)).toContainText(
-      "Choose a variant to edit its props.",
-    );
-  else await openPanelTab(page, "Inspect");
+  const props = await openPropsFold(page);
+  await expect(props).toContainText("Choose a variant to edit its props.");
   await page
     .getByRole("button", { name: "Disabled · Light", exact: true })
     .click();
@@ -172,10 +169,7 @@ test("a variant set's frame label selects its frame, and Variants checks its row
   await expect(frame).toBeVisible();
   await expect(frame.locator(".mbk-canvas-selection-handle")).toHaveCount(4);
   await expect(selection(page)).toContainText("Frame");
-  if (PROPS_SECTION_SHOWN)
-    await expect(await openPropsFold(page)).not.toContainText(
-      "Choose a variant to edit its props.",
-    );
+  await expect(props).not.toContainText("Choose a variant to edit its props.");
   // The Browse tab's Variants checks the selected frame's row.
   await openPanelTab(page, "Browse");
   const checked = page.locator(

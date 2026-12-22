@@ -1,6 +1,6 @@
 # Component Controls Design
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so a reader reaches none of these controls. The section, its form and its states stay, and a later change shows it again.
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so a reader reaches none of these controls. The section, its form and its states stay. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 ## Controls Panel
 
@@ -14,7 +14,7 @@ a mobile render opens the panel sheet at Props over the chosen frame. The two
 states of the static build on the Browse tab show the same chosen frame, as
 the [owning catalogue](#owning-catalogue) says. The controls fill Inspect's
 Props section under the
-[inspector design](./mokly-component-inspector-design.md#inspect), and the
+[inspector sections](./mokly-component-inspector-sections.md#props-section), and the
 [workspace design](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
 gives the Frames filter and highlighting.
 

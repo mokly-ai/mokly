@@ -10,7 +10,7 @@ import { expect, type Page, type Route } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { chooseRow } from "./live_props.js";
 import { networkFailure } from "./shell_error_allowances.js";
-import { openPropsFold } from "./workspace_actions.js";
+import { openPropsFold, showPropsSection } from "./workspace_actions.js";
 
 const ORIGIN = "example/components/toolbar";
 /** Its index lists `query, showToolbar`; its detail declares `showToolbar, query`. */
@@ -38,6 +38,7 @@ async function holdDetail(page: Page, fail = false) {
 
 /** Open Props on the origin, then move to the destination in the page. */
 async function openDestination(page: Page) {
+  await showPropsSection(page);
   await page.goto(`/view/${ORIGIN}/`);
   await expect(title(page)).toHaveText("Toolbar");
   await openPropsFold(page);

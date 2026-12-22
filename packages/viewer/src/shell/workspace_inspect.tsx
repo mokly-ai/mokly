@@ -24,7 +24,7 @@ import {
 } from "@mokly/ui/inspect-selection";
 import { InspectSplit } from "@mokly/ui/layers-tree";
 
-import { PROPS_SECTION_SHOWN } from "./props_section.js";
+import { propsSectionShown } from "./props_section.js";
 import { scrollToStartWithin } from "./scroll_within.js";
 import { useFrameLayers } from "./use_frame_layers.js";
 import type { WorkspaceData } from "./workspace_data.js";
@@ -83,7 +83,7 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
           sectionRef={selection}
           selection={model.selection}
         />
-        {PROPS_SECTION_SHOWN ? (
+        {propsSectionShown() ? (
           <InspectFold count={model.props.count} name="props" title="Props">
             {model.props.body}
           </InspectFold>

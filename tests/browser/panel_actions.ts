@@ -4,9 +4,7 @@
  * reveal of a control that the panel holds.
  */
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
-
-import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
@@ -62,12 +60,21 @@ export async function openPanelTab(
 }
 
 /**
+ * Show Inspect's Props section on this page, whatever the product's switch
+ * says. A spec calls it before the page loads the shell.
+ */
+export async function showPropsSection(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    globalThis.moklyPropsSection = true;
+  });
+}
+
+/**
  * Open Inspect's folded Props section, and return its content; a press on an
- * open section's head would fold it. While Inspect shows no Props section, a
- * spec that opens it is skipped.
+ * open section's head would fold it. The spec shows the section first, with
+ * `showPropsSection`.
  */
 export async function openPropsFold(scope: Page | Locator): Promise<Locator> {
-  if (!PROPS_SECTION_SHOWN) test.skip(true, "Inspect shows no Props section");
   const section = scope.locator('[data-inspect-section="props"]');
   const head = section.locator(":scope > summary");
   await revealInPanel(scope, head);

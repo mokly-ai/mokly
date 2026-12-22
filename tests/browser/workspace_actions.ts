@@ -6,6 +6,7 @@ export {
   closeOpenSheet,
   openCatalogueSheet,
   openPropsFold,
+  showPropsSection,
   openUsage,
   openPanelSheet,
   openPanelTab,

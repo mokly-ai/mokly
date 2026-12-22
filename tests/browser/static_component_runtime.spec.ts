@@ -1,7 +1,5 @@
 import { expect } from "@playwright/test";
 
-import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
-
 import { showProps } from "./live_props.js";
 import { staticRequests } from "./static_delivery_assertions.js";
 import { test } from "./static_test.js";
@@ -15,6 +13,7 @@ import {
   openUsage,
   usageRow,
   openPanelTab,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 /**
@@ -37,19 +36,18 @@ for (const viewport of ["mobile", "desktop"] as const) {
     // canvas, and below the layout breakpoint in the compact layout too.
     if (viewport === "mobile") await page.setViewportSize(NARROW_WINDOW);
     const requests = staticRequests(page);
+    await showPropsSection(page);
     await page.goto("/view/example/components/action/disabled/");
     await chooseViewport(page, viewport);
-    if (PROPS_SECTION_SHOWN) {
-      // The routed saved variant's frame is selected, so Props shows its row.
-      const props = await showProps(page);
-      await expect(
-        props.getByRole("heading", { name: "Saved props" }),
-      ).toBeVisible();
-      await expect(props).toContainText(
-        "Open this catalogue locally to edit props.",
-      );
-      await expect(props.locator("input, textarea, select")).toHaveCount(0);
-    }
+    // The routed saved variant's frame is selected, so Props shows its row.
+    const props = await showProps(page);
+    await expect(
+      props.getByRole("heading", { name: "Saved props" }),
+    ).toBeVisible();
+    await expect(props).toContainText(
+      "Open this catalogue locally to edit props.",
+    );
+    await expect(props.locator("input, textarea, select")).toHaveCount(0);
     const frame = page.frameLocator(variantFrame("disabled"));
     await expect(frame.getByRole("button").first()).toBeDisabled();
     await chooseScheme(page, "dark");

@@ -12,8 +12,6 @@ import {
   type Page,
 } from "@playwright/test";
 
-import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
-
 import { test } from "./browser_test.js";
 import { layersHead } from "./layers_actions.js";
 import { showProps } from "./live_props.js";
@@ -24,6 +22,7 @@ import {
   openUsage,
   openPanelTab,
   usageRow,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 const ACTION = "/view/example/components/action/";
@@ -32,6 +31,7 @@ test("desktop: the example's React action renders live edits", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  await showPropsSection(page);
   await page.goto(`${ACTION}?viewport=desktop`);
   // Props edits the row of the selected frame, the component's own one.
   const props = await showProps(page);
@@ -151,9 +151,7 @@ test("Inspect holds the Layers tree above Selection, which takes the rest of the
     "No registered components are used in this view.",
   );
   const inspect = page.locator('[role="tabpanel"]:not([hidden])');
-  await expect(inspect.locator(".mbk-inspect-fold")).toHaveCount(
-    PROPS_SECTION_SHOWN ? 1 : 0,
-  );
+  await expect(inspect.locator(".mbk-inspect-fold")).toHaveCount(0);
   const details = page.locator(".mbk-inspect-details");
   await expect(
     details.locator("[data-inspect-section]").first(),

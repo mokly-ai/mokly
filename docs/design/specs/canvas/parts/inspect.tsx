@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { MetadataCode } from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
+import { PROPS_SECTION_SHOWN } from "../../../../../packages/viewer/src/shell/props_section.js";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
@@ -127,13 +128,6 @@ function InspectFold({
     </details>
   );
 }
-
-/**
- * Whether Inspect draws its Props section, as `packages/viewer/src/shell/props_section.ts` says for the product. Cal
- * took the section out on 2026-12-22 and plans to bring it back, so each
- * artboard keeps the section's content, and this switch draws it again.
- */
-const PROPS_SECTION_SHOWN: boolean = false;
 
 /**
  * Inspect's folded Props section, under Selection. The artboards that own

@@ -115,7 +115,7 @@ test("a row without an address is a picture, which adds no link", () => {
 
 test("Used by always shows, and the affected consumers show only when there are some", () => {
   const { rerender } = render(<UsageList affected={[]} usedBy={[]} />);
-  assert.deepEqual(headings(), ["Used by 0"]);
+  assert.deepEqual(headings(), ["Used by"]);
   assert.ok(screen.getByText("No recorded consumers."));
   rerender(
     <UsageList affected={[row("Welcome")]} usedBy={[row("A"), row("B")]} />,

@@ -1,5 +1,7 @@
 # Component Inspector Sections
 
+Status: Inspect does not show the [Props section](#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 This continues the [component inspector design](./mokly-component-inspector-design.md)
 with the rules of two sections: Used by, at the end of the Browse tab, and
 Props, which Inspect does not show for now.
@@ -14,14 +16,15 @@ no Used by. When a component's change affects screens or components, a second
 list, Affected screens and components, follows with a head and a count of its
 own, and independent screen Changes membership is preserved.
 
-The head of each list holds the count of its rows. Each row is one link over
-its whole width: the glyph of the consumer's kind, its title, and, at the
-right edge, the count of its instances, such as `3×`, or `nested · 5×` when
-the consumer holds the component only through another component. A screen
-reader hears the whole words, such as `Nested use, 5 instances`. A use case's
-row has no count. A removed consumer's title ends with `· Removed`. A list
-shows its first five rows. When it has more, `Show all 10` below it, with the
-count of the list, shows them all, and `Show fewer` returns to the first five.
+The head of each list holds the count of its rows, and an empty list has no
+count there. Each row is one link over its whole width: the glyph of the
+consumer's kind, its title, and, at the right edge, the count of its instances,
+such as `3×`, or `nested · 5×` when the consumer holds the component only
+through another component. A screen reader hears the whole words, such as
+`Nested use, 5 instances`. A use case's row has no count. A removed consumer's
+title ends with `· Removed`. A list shows its first five rows. When it has
+more, `Show all 10` below it, with the count of the list, shows them all, and
+`Show fewer` returns to the first five.
 
 While the [route details](./mokly-component-explorer.md#catalogue-and-component-pages)
 of a component load, after they failed, and while the catalogue has not been
@@ -41,9 +44,9 @@ checked, the section keeps its head without a count and says so in one line.
 ## Props Section
 
 Inspect shows no Props section. Decision by Cal on 2026-12-22: the section
-leaves Inspect for now, and Selection takes its place. It comes back in a
-later change, so its form, its states, its mockups and its render route stay.
-Until then no control in the viewer edits props.
+leaves Inspect for now, and Selection takes its place. It comes back, so its
+form, its states, its mockups and its render route stay. Until then no control
+in the viewer edits props.
 
 The rules of the section hold when it shows. It is a folded section below
 Selection: a native disclosure whose head names the section and its field

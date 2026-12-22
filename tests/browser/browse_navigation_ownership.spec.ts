@@ -1,6 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 import { showProps } from "./live_props.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
@@ -17,6 +18,7 @@ import {
   chooseScheme,
   DOCUMENT_FRAME,
   openPanelTab,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
@@ -86,15 +88,15 @@ test("an unowned document in a reading frame stays frame-owned during a scheme h
     const reading = page.locator(DOCUMENT_FRAME);
     await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
     // The frame navigates itself to a document that the shell did not give it.
-    await reading.evaluate((iframe: HTMLIFrameElement) =>
-      iframe.contentWindow!.location.assign(
-        "/static/mokly-generated/example/screens/welcome/index.mobile.html",
+    const unowned = await untilFrameLoads(reading, () =>
+      reading.evaluate((iframe: HTMLIFrameElement) =>
+        iframe.contentWindow!.location.assign(
+          "/static/mokly-generated/example/screens/welcome/index.mobile.html",
+        ),
       ),
     );
+    expect(unowned).toMatch(/\/screens\/welcome\/index\.mobile\.html$/);
     const link = "[data-mokly-link]";
-    await expect(
-      page.frameLocator(DOCUMENT_FRAME).locator(link).first(),
-    ).toBeVisible();
     await chooseScheme(page, "dark");
     await requestStarted;
     await expect(reading).toHaveAttribute("data-mokly-frame-state", "loading");
@@ -117,6 +119,7 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
   allowBrowserError(renderedNestedDocument);
   // A Props edit replaces each shown frame's document with the edit's
   // render; a canvas frame keeps its own scheme through an appearance change.
+  await showPropsSection(page);
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   const element = page.locator(canvasFrame("mobile"));
   const frame = page.frameLocator(canvasFrame("mobile"));

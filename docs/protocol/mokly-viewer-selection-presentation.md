@@ -1,6 +1,6 @@
 # Canvas Selection Presentation
 
-Status: A Layers row's outline can stay after its row goes from under a resting pointer, and it then hides the frame's own hover outline and the outline of a host's element pick. The follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. A later change shows it again.
+Status: A Layers row's outline can stay after its row goes from under a resting pointer, and it then hides the frame's own hover outline and the outline of a host's element pick. The follow-up item for the row outline (`plans/follow-ups/layers-row-outline-outlives-row.md`) ends it. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance, a selected frame, and the
@@ -91,7 +91,7 @@ frame selected.
 
 Decision of the element inspection orchestrator on 2026-12-04: on a variant
 set, a cleared instance leaves its frame selected, so that
-[Props](./mokly-component-inspector-design.md#inspect) keeps editing that
+[Props](./mokly-component-inspector-sections.md#props-section) keeps editing that
 frame's variant after a prop edit, which replaces the frame. A clear of the
 frame too was rejected, because Props would then ask for a variant after each
 prop edit, and so was an instance that stays selected when the new document's
@@ -108,7 +108,7 @@ each corner and the frame's size in a tag below its middle. The frame's
 [label](./mokly-shell-device-chrome.md#canvas-frames) names it, so the
 selection has no name tag and no redline. The variant set's Props then edits
 the variant of that frame, under the
-[inspector design](./mokly-component-inspector-design.md#inspect).
+[inspector sections](./mokly-component-inspector-sections.md#props-section).
 
 ## Hover Outline
 

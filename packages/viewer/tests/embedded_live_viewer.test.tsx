@@ -29,10 +29,10 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
-import { propsHidden } from "./props_hidden.js";
+import { showPropsSection } from "./props_section_on.js";
 
 test("the embedded viewer reads the live descriptor and sends edited props with the render token", async (t) => {
-  if (propsHidden(t)) return;
+  showPropsSection(t);
   const serve = editableEmbeddedServe(5);
   const { reads } = serve;
   const view = await renderEmbeddedServe(t, serve, {

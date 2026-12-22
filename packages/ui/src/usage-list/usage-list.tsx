@@ -116,7 +116,7 @@ function UsageRows({
   const shown = expanded ? rows : rows.slice(0, SHOWN_ROWS);
   return (
     <InspectSection
-      count={rows.length}
+      count={rows.length === 0 ? undefined : rows.length}
       headingRef={headingRef}
       label={LISTS[list]}
       name={list}

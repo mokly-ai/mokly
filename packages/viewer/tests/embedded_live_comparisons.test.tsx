@@ -19,7 +19,7 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
-import { propsHidden } from "./props_hidden.js";
+import { showPropsSection } from "./props_section_on.js";
 
 test("the transport follows Serve's selection redirect and renews the live generation", async (t) => {
   const serve = fakeEmbeddedServe();
@@ -117,7 +117,7 @@ test("the transport carries historical documents and renews the live removed det
 });
 
 test("a URL viewer without a live source keeps Props read-only", async (t) => {
-  if (propsHidden(t)) return;
+  showPropsSection(t);
   const serve = fakeEmbeddedServe();
   serve.goLive();
   const view = await renderEmbeddedServe(t, serve, {

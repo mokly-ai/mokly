@@ -1,7 +1,5 @@
 import { expect } from "@playwright/test";
 
-import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
-
 import {
   detailsRow,
   hasMarker,
@@ -22,6 +20,7 @@ import {
   chooseViewport,
   DOCUMENT_FRAME,
   expectFrameSource,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 for (const viewport of ["mobile", "desktop"] as const) {
@@ -122,20 +121,19 @@ test("copied component variants retain their fragment and read-only props after 
   page,
 }) => {
   const requests = staticRequests(page);
+  await showPropsSection(page);
   await page.goto("/view/example/components/action/disabled/?fragment=action");
   await expect(page.locator("#mb-main h2")).toContainText("Action");
-  if (PROPS_SECTION_SHOWN) {
-    // The routed saved variant's frame is selected, so Props shows its row.
-    const props = await showProps(page);
-    await expect(props).toContainText(
-      "Open this catalogue locally to edit props.",
-    );
-    await expect(
-      props.getByRole("heading", { name: "Saved props" }),
-    ).toBeVisible();
-    await expect(props).toContainText("disabled");
-    await expect(props.locator("input, textarea, select")).toHaveCount(0);
-  }
+  // The routed saved variant's frame is selected, so Props shows its row.
+  const props = await showProps(page);
+  await expect(props).toContainText(
+    "Open this catalogue locally to edit props.",
+  );
+  await expect(
+    props.getByRole("heading", { name: "Saved props" }),
+  ).toBeVisible();
+  await expect(props).toContainText("disabled");
+  await expect(props.locator("input, textarea, select")).toHaveCount(0);
   await page.reload();
   await expect(page).toHaveURL(/\/action\/disabled\/\?fragment=action$/);
   await expect(page.locator("#mb-main h2")).toContainText("Action");
