@@ -57,11 +57,12 @@ the site, the shards hold these checks:
 | Site `n`, from 2 to `N`   | Browser shard `n` of `N`                           |
 
 With two mockup shards, shard 1 runs the checks without a browser and shard 2
-runs both browser suites. One shard runs the complete suite. Decision: the
-policy tests run beside the determinism check, because beside the served suite
-they made Mockup 2 the longest job of CI. The mockup and
+runs both browser suites. One shard runs the complete suite. The mockup and
 site browser suites run their tests in parallel mode, so a browser shard is
 Playwright's even split by test count.
+
+Decision: the policy tests run beside the determinism check, because beside the
+served suite they made Mockup 2 the longest job of CI.
 
 ## CI Jobs
 
