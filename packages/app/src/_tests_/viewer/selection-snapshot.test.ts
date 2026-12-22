@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { readQuery } from "../../navigation/query";
-import type { ViewerSelection } from "../../viewer/host";
 import {
   carriedQuery,
+  referenceResolutionHref,
+} from "../../viewer/carried-query";
+import type { ViewerSelection } from "../../viewer/host";
+import {
   cloudPanels,
   readViewerState,
-  referenceResolutionHref,
   viewerHref,
 } from "../../viewer/selection";
 

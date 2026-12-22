@@ -18,8 +18,8 @@ import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
+import { startedQuery } from "../carried-query";
 import { useDraftStart } from "../panels/use-start-from";
-import { startedQuery } from "../selection";
 
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";

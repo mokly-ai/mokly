@@ -5,7 +5,7 @@ import {
   carriedQuery,
   referenceResolutionHref,
   startedQuery,
-} from "../../viewer/selection";
+} from "../../viewer/carried-query";
 
 import { defaults, removed } from "./fixtures";
 import { selection } from "./selection-fixture";

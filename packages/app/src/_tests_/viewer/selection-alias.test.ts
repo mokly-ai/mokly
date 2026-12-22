@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  cloudPanels,
-  readViewerState,
-  referenceResolutionHref,
-} from "../../viewer/selection";
+import { referenceResolutionHref } from "../../viewer/carried-query";
+import { cloudPanels, readViewerState } from "../../viewer/selection";
 
 import { defaults } from "./fixtures";
 
