@@ -9,6 +9,7 @@ import { Field } from "../../components/field";
 import { TextBar } from "../../components/placeholders";
 import { writeFailure } from "../../components/write-failure";
 import { useCompact } from "../../layout/viewport";
+import { copyLink } from "../share-link";
 import type { ShareLink } from "../share-state";
 
 /** What the reader is told about who can open the link they are copying. */
@@ -78,16 +79,10 @@ export function Link({
   const { toast } = useToast();
   const [refused, setRefused] = useState(false);
   const copy = useCallback(async () => {
-    const clipboard = globalThis.navigator.clipboard;
-    try {
-      if (!clipboard) throw new Error("no clipboard");
-      await clipboard.writeText(link.url);
-    } catch {
-      setRefused(true);
-      return;
-    }
-    setRefused(false);
-    toast({ title: "Link copied", tone: "success", variant: "solid" });
+    const copied = await copyLink(link.url);
+    setRefused(!copied);
+    if (copied)
+      toast({ title: "Link copied", tone: "success", variant: "solid" });
   }, [link.url, toast]);
   return (
     <LinkLayout

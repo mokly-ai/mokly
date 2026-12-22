@@ -1,6 +1,48 @@
 import type { Owner } from "../app-regions";
 
 export const viewerPanelOwners = {
+  // The command palette draws each tab in its own file. The tabs, the
+  // placeholders and the states of a search that matches nothing are
+  // `palette-tabs.ts`'s, and every failed read's Try again is the shared
+  // resource state's.
+  "app/viewer/menus/command-palette": {
+    region: "panel",
+    files: [
+      "viewer/panels/palette-tabs.ts",
+      "viewer/panels/palette-all.tsx",
+      "components/resource-state.tsx",
+    ],
+  },
+  "app/viewer/menus/command-palette/search": {
+    region: "panel",
+    files: [
+      "viewer/panels/palette-all.tsx",
+      "viewer/panels/palette-actions.tsx",
+    ],
+  },
+  "app/viewer/menus/command-palette/branches": {
+    region: "panel",
+    files: ["viewer/panels/switcher.tsx", "components/resource-state.tsx"],
+  },
+  "app/viewer/menus/command-palette/history": {
+    region: "panel",
+    files: ["viewer/panels/history.tsx", "components/resource-state.tsx"],
+  },
+  "app/viewer/menus/command-palette/screens": {
+    region: "panel",
+    files: [
+      "viewer/panels/palette-screens.tsx",
+      "viewer/panels/palette-tabs.ts",
+    ],
+  },
+  "app/viewer/menus/command-palette/screens/search": {
+    region: "panel",
+    files: ["viewer/panels/palette-screens.tsx"],
+  },
+  "app/viewer/menus/command-palette/actions": {
+    region: "panel",
+    files: ["viewer/panels/palette-tabs.ts"],
+  },
   // A project with nothing observed yet draws no rows and offers no retry, so
   // the panel alone answers for it.
   "app/viewer/menus/switcher/no-branches": {
@@ -11,7 +53,7 @@ export const viewerPanelOwners = {
   // row first; the rows and the pinned row are History's own.
   "app/viewer/menus/history/older": {
     region: "panel",
-    files: ["viewer/panels/history.tsx"],
+    files: ["viewer/panels/history.tsx", "viewer/panels/history-read.ts"],
   },
   // What the bar calls the reader is the slot bar's, which no screen owns; the
   // stage this page answers for holds the catalogue, so its region is blank.

@@ -1,13 +1,17 @@
 /**
  * The shell's keys from inside a canvas frame: Escape clears what the shown
- * tab draws, and a search key moves focus to the search field.
+ * tab draws, and a search key moves focus to the search field, or goes to a
+ * host that takes the search keys.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
+
 import {
+  ORIGIN,
   canvasPlans,
   fakeAdapter,
   registerDom,
@@ -94,6 +98,62 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     for (const key of ["escape", "search"] as const)
       act(() => mounts[0]!.onEvent!({ type: "canvas-key", key }));
     assert.deepEqual(requests, ["search"]);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** An embedded viewer's host that takes the search keys. */
+function searchingHost(onSearchKey: () => void): EmbeddedShellEnvironment {
+  return {
+    baseUrl: new URL(ORIGIN),
+    controlled: false,
+    events: () => ({ onSearchKey }),
+    onNavigation: () => undefined,
+    open: () => null,
+    selection: {
+      colorScheme: "light",
+      screenPath: "product/browse/home",
+      search: "",
+      tags: [],
+      view: "all",
+      viewport: "both",
+    },
+  };
+}
+
+test("a host that takes the search keys hears them from the root and from inside a frame, and the field takes no focus", async (t) => {
+  registerDom(t);
+  const [plan] = canvasPlans("product/browse/home");
+  assert.ok(plan);
+  const { adapter, mounts } = fakeAdapter();
+  const requests: string[] = [];
+  const bar = { current: { focusSearch: () => requests.push("field") } };
+  const view = renderInShell(
+    adapter,
+    plan.entry.path,
+    <Root plan={plan}>
+      <SearchKeys bar={bar} />
+    </Root>,
+    "",
+    undefined,
+    searchingHost(() => requests.push("host")),
+  );
+  try {
+    await act(flush);
+    act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
+    const root = view.container.firstElementChild;
+    assert.ok(root);
+    const key = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      code: "KeyK",
+      ctrlKey: true,
+      key: "k",
+    });
+    act(() => void root.dispatchEvent(key));
+    assert.equal(key.defaultPrevented, true);
+    assert.deepEqual(requests, ["host", "host"]);
   } finally {
     view.unmount();
   }

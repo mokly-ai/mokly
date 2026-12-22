@@ -79,12 +79,12 @@ export const probeRuntime = (
   const tick = (time: number) => {
     pending = 0;
     position.__flush(time);
+    canvas.__flush();
     if (time - last < 1000 / 60) {
       schedule();
       return;
     }
     last = time;
-    canvas.__flush();
     focus.__flush();
     let hover: ReturnType<typeof point> | undefined;
     try {

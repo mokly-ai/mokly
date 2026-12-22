@@ -3,6 +3,7 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { ElementRef } from "../host/types.js";
 
+import { namedDescription } from "./element_description.js";
 import {
   requestListedElements,
   StaleElementList,
@@ -75,11 +76,12 @@ async function measureFrame(
     current,
     limit,
   );
-  const elements = new Set(matched.elements);
-  const boundaries = matched.boundaries.filter(({ element }) =>
-    elements.has(element),
-  );
-  return { session, elements, layers: matched.state.layers, boundaries };
+  return {
+    session,
+    elements: new Set(matched.elements),
+    layers: matched.state.layers,
+    boundaries: matched.boundaries,
+  };
 }
 
 /**
@@ -209,7 +211,7 @@ export async function scrollToFrameElement(
   scope: readonly ShellFrameSession[],
   reference: ElementRef,
 ): Promise<void> {
-  const target = { ...reference };
+  const target = namedDescription(reference);
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;

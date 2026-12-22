@@ -48,7 +48,11 @@ test("native release jobs build locked targets and gate publication on the matri
     rows.map(({ target }) => target).sort(),
     NATIVE_TARGETS.map(({ target }) => target).sort(),
   );
-  assert.ok(native.steps.some(({ run }) => run === "npm ci --ignore-scripts"));
+  assert.ok(
+    native.steps.some(
+      ({ run }) => run === "npm ci --ignore-scripts || npm ci --ignore-scripts",
+    ),
+  );
   assert.ok(
     native.steps.some(({ run }) =>
       run?.includes("scripts/release/verify-fresh.mjs"),
