@@ -194,8 +194,8 @@ export async function resolveAgentEntry(
 
 /**
  * Turn one viewer address into what the stage shows, through the given reads.
- * An agent branch keeps its address. Other references follow their newest
- * ready publication. A standalone address prefers the default branch.
+ * An agent branch keeps its address. Other references follow their ready
+ * target. A standalone address prefers the default branch.
  * Publication and build addresses open the record they name. A branch
  * address looks for an agent branch only with `discovery`, the leave of a
  * deployment that runs branch sandboxes; without it the address reads only

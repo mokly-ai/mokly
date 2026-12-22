@@ -34,8 +34,8 @@ export async function readLatestPublication(
 }
 
 /**
- * The newest ready publication on the reference the reader is inside, when it
- * is not the one they are reading. The reader is never moved: this only decides
+ * The ready target of the reference the reader is inside, when it is not the
+ * publication they are reading. The reader is never moved: this only decides
  * whether the chrome offers the way there, because taking a reader off the
  * publication they are studying loses their place in it.
  *
@@ -101,7 +101,7 @@ export function useViewLatest(
 ): (() => void) | undefined {
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  // The reference resolves to its newest ready publication at its commit.
+  // The reference resolves to its ready target at its commit.
   const ref = publicationRef ?? (publication ? refOf(publication) : undefined);
   const latest = useLatestPublication({
     projectId: project.id,
