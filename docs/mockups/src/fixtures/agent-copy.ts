@@ -68,7 +68,6 @@ export const agentCopy = {
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
-  starting: "Starting the sandbox",
   /** The name of a session's log, which a keyboard reader scrolls. */
   log: "Conversation",
   /** The line that folds a turn's work, and the line of a subagent's thread. */

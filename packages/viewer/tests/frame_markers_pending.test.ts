@@ -57,6 +57,7 @@ function markersFixture() {
       return error as Error;
     },
     () => null,
+    () => "other-view",
   );
   const targets = {
     list: sessions.map((session) => ({
@@ -91,7 +92,7 @@ test("a pending marker keeps its state, and a marker whose frame leaves becomes 
   show([kept]);
   markers.changed();
   assert.deepEqual(states.slice(1), [
-    [measured[0], { id: "compared", status: "unavailable" }],
+    [measured[0], { id: "compared", status: "unavailable", cause: "unknown" }],
   ]);
 });
 
@@ -108,7 +109,7 @@ test("the first states of new markers wait until every marker has one", () => {
   assert.deepEqual(states, [
     [
       { id: "kept", status: "hidden" },
-      { id: "compared", status: "unavailable" },
+      { id: "compared", status: "unavailable", cause: "unknown" },
     ],
   ]);
 });

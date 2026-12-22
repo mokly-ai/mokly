@@ -9,7 +9,7 @@ import {
   alexTurn,
   runningTurn,
   sessions,
-  start,
+  startingTime,
   turn,
   turnError,
 } from "../../../fixtures/agent-session";
@@ -21,13 +21,7 @@ import { Action } from "../page-parts";
 
 import { TurnFoot } from "./agent-files";
 import type { OpenDiff } from "./agent-files";
-import {
-  StartSteps,
-  TurnFailure,
-  TurnReply,
-  TurnWork,
-  TurnWorking,
-} from "./agent-log";
+import { TurnFailure, TurnReply, TurnWork, TurnWorking } from "./agent-log";
 
 /**
  * The turns of a session's log, as the drawings show them. Each starts with
@@ -196,14 +190,14 @@ export function FailedTurn() {
 }
 
 /**
- * The first message of a new branch, while its sandbox starts: the steps of
- * the start, the one that runs named as the wait.
+ * The first message of a new branch, while its sandbox starts: Working, as in
+ * a running turn, with the time since the message.
  */
 export function StartingTurn() {
   return (
     <>
       <Prompt who="You" />
-      <StartSteps steps={start.steps} running={start.running} />
+      <TurnWorking time={startingTime} />
     </>
   );
 }

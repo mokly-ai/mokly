@@ -17,6 +17,7 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import type { FrameAway } from "./frame_layout_context.js";
 import {
   useMountedShellFrame,
   type FrameReadyListener,
@@ -49,6 +50,8 @@ type ViewEntry = Extract<
 
 /** One frame of a view: what it shows and where it stands. */
 export interface ViewFrameInput {
+  /** Why the canvas leaves the frame out, if it does. */
+  away: FrameAway | undefined;
   entry: ViewEntry;
   fragment?: string | undefined;
   /**
@@ -115,7 +118,7 @@ export function useViewFrame(input: ViewFrameInput) {
     generation,
     identity,
     forwardScroll: input.forwardScroll,
-    layout: { stage: input.stage },
+    layout: { away: input.away, stage: input.stage },
     onCanvasInput: input.onCanvasInput,
     onReady: input.onReady,
     sources: input.sources,
