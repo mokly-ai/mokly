@@ -607,10 +607,12 @@ one.
 - If you read the index, read the moved fields from the detail file of the
   entry: the file of its family, or the historical file of a removed entry.
   Index records no longer carry `propSchema`, `props`, `controls`,
-  `details.description`, or `details.relatedDocs`.
+  or `details.description`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
-- Remove reads of `details.relatedDocs`. The detail file still carries the
-  field, and it is always an empty list.
+- Remove reads of `details.relatedDocs`. Index records no longer carry the
+  field. The detail file still carries it, and it is always an empty list. The
+  types `EntryMetadata` and `EntryRecord` of `@mokly/model` no longer have
+  `relatedDocs`, so remove it from each value of these types too.
 - Remove reads of `details.rationale`. Use the entry description to show the
   design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level
