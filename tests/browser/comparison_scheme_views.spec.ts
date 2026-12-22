@@ -119,8 +119,6 @@ test("a dark-only change marks the views it hides and opens on one", async ({
     shadow: "rgb(255, 255, 255) 0px 0px 0px 1.5px",
     width: "6px",
   });
-  const row = page.locator("[data-workspace-changed-views]");
-  await expect(row).toHaveText("Changed viewsMobile · Dark, Desktop · Dark");
 
   // With Desktop off too, the Desktop toggle hides Desktop · Dark.
   await setFrames(page, { mobile: true, desktop: false });

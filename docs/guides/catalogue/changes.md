@@ -229,14 +229,13 @@ Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
 on that view's frame. When a toggle under Frames in the Browse tab hides a
-frame whose view changed, that toggle carries a dot. The Browse tab names
-those views under Changed views. On a narrow screen, where one frame shows at
-a time, opening the entry from Changes takes you straight to the first of
-them. Opening it from All, following a link with a viewport or scheme in it,
-or reloading keeps the view you were on. The status beside the title describes
-the shown frames of the entry you opened. If their statuses differ, Changed
-wins over Added, then Removed, then Unmodified, while the toggle dots and
-Changed views point to changes in hidden frames.
+frame whose view changed, that toggle carries a dot. On a narrow screen, where
+one frame shows at a time, opening the entry from Changes takes you straight
+to the first changed view. Opening it from All, following a link with a
+viewport or scheme in it, or reloading keeps the view you were on. The status
+beside the title describes the shown frames of the entry you opened. If their
+statuses differ, Changed wins over Added, then Removed, then Unmodified, while
+the toggle dots point to changes in hidden frames.
 
 ## Added and removed
 

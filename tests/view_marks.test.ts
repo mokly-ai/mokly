@@ -3,19 +3,10 @@ import test from "node:test";
 
 import { createCatalogue } from "../packages/viewer/dist/shell/catalogue.js";
 import { publicWorkspace } from "../packages/viewer/dist/shell/public_workspace.js";
-import {
-  changedViewsLabel,
-  type ChangedView,
-} from "../packages/viewer/dist/shell/view_marks.js";
 
 import { catalogueModel } from "./helpers/viewer_catalogue.js";
 
-const DARK_ONLY: readonly ChangedView[] = [
-  { viewport: "mobile", colorScheme: "dark" },
-  { viewport: "desktop", colorScheme: "dark" },
-];
-
-test("changed views are ordered and named mobile first, light before dark", () => {
+test("changed views are ordered mobile first, light before dark", () => {
   const fixture = catalogueModel();
   const original = fixture.screens[1]!;
   const mobile = original.views[0]!;
@@ -49,6 +40,4 @@ test("changed views are ordered and named mobile first, light before dark", () =
     { viewport: "mobile", colorScheme: "dark" },
     { viewport: "desktop", colorScheme: "dark" },
   ]);
-  assert.equal(changedViewsLabel(DARK_ONLY), "Mobile · Dark, Desktop · Dark");
-  assert.equal(changedViewsLabel([]), "");
 });

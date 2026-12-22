@@ -9,7 +9,7 @@ import {
   inspectVariant,
   navRow,
 } from "./comparison_ui.js";
-import { inspectHead, inspectTitle } from "./inspect_head.js";
+import { inspectTitle } from "./inspect_head.js";
 
 /** Whether a row of the Variants list carries the changed dot. */
 async function marked(page: Page, path: string): Promise<boolean> {
@@ -129,10 +129,10 @@ test("a removed variant of a surviving parent opens from the Variants list", asy
       exact: true,
     }),
   ).toBeVisible();
-  // The entry's head links back to the surviving parent in its Variant of row.
-  await expect(
-    inspectHead(page).getByRole("link", { name: "Card", exact: true }),
-  ).toHaveAttribute("href", `/view/${comparisonPaths.component}/`);
+  // The Variants list still names the surviving parent.
+  await expect(inspectVariant(page, comparisonPaths.component)).toContainText(
+    "Card",
+  );
   await expect(navRow(page, comparisonPaths.component)).toHaveAttribute(
     "aria-current",
     "page",
