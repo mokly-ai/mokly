@@ -27,6 +27,16 @@ export interface KeyedResource<T> {
   state: Resource<T>;
 }
 
+/** Where a read keeps its last answer. */
+export interface KeptAnswer<T> {
+  answers: Map<string, T>;
+  /**
+   * What the kept answer is of: the request key, or less than it where a part
+   * of the request key only refines the answer.
+   */
+  key: string;
+}
+
 /** How a read reuses an earlier answer. */
 export interface ResourceOptions<T> {
   /**
@@ -35,11 +45,11 @@ export interface ResourceOptions<T> {
    */
   reloadOnEnable?: boolean;
   /**
-   * The last answer of each key, held by an owner that outlives the screen. A
+   * The last answer of this read, held by an owner that outlives the screen. A
    * screen that opens again shows the kept answer, marked refreshing, while
-   * its read runs. A failed read forgets the kept answer of its key.
+   * its read runs. A failed read forgets the kept answer.
    */
-  kept?: Map<string, T>;
+  kept?: KeptAnswer<T>;
 }
 
 /** Static keys or keys derived from the loaded value. */
@@ -100,7 +110,8 @@ export function useResource<T>(
     { key: string; attempt: number; invalidation: number } | undefined
   >(undefined);
   const reloadOnEnable = options.reloadOnEnable ?? true;
-  const { kept } = options;
+  const keptAnswers = options.kept?.answers;
+  const keptKey = options.kept?.key ?? key;
   const versions = useResourceInvalidationVersions();
   // The loader closes over whatever the screen is showing now, and is rebuilt
   // every render; the key is what says which thing is being loaded, so it is
@@ -155,13 +166,13 @@ export function useResource<T>(
           typeof configured === "function" ? configured(value) : configured;
         readFor.current = key;
         completed.current = { key, attempt, invalidation };
-        kept?.set(key, value);
+        keptAnswers?.set(keptKey, value);
         setHeld({ key, state: { status: "ready", value } });
       })
       .catch((caught: unknown) => {
         if (!mayAnswer()) return;
         completed.current = { key, attempt, invalidation };
-        kept?.delete(key);
+        keptAnswers?.delete(keptKey);
         setHeld({
           key,
           state: {
@@ -171,7 +182,16 @@ export function useResource<T>(
         });
       });
     return () => reads.invalidate();
-  }, [attempt, key, enabled, invalidation, reloadOnEnable, reads, kept]);
+  }, [
+    attempt,
+    key,
+    enabled,
+    invalidation,
+    reloadOnEnable,
+    reads,
+    keptAnswers,
+    keptKey,
+  ]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const set = useCallback(
@@ -185,11 +205,14 @@ export function useResource<T>(
         completed.current = undefined;
       }
       readFor.current = latestKey.current;
-      kept?.set(latestKey.current, value);
+      keptAnswers?.set(keptKey, value);
       setHeld({ key: latestKey.current, state: { status: "ready", value } });
     },
-    [reads, kept],
+    [reads, keptAnswers, keptKey],
   );
-  const state = keptWhileLoading(resourceForKey(key, held), kept?.get(key));
+  const state = keptWhileLoading(
+    resourceForKey(key, held),
+    keptAnswers?.get(keptKey),
+  );
   return { key: held.key, state, reload, set };
 }

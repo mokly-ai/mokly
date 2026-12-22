@@ -5,7 +5,7 @@ import type { HistoryRead } from "../../data/builds";
 
 import type { Refs } from "./ref-rows";
 
-/** The last answer of each of the command palette's reads, by its key. */
+/** The last answers of each of the command palette's reads, by what they are of. */
 export interface KeptPaletteReads {
   refs: Map<string, Refs>;
   history: Map<string, HistoryRead>;

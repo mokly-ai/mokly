@@ -34,13 +34,15 @@ export interface RefPlace {
  */
 export function useRefsRead(projectId: string, enabled = true) {
   const discovery = discoveryAnswer(useConfiguration());
-  const kept = useKeptPaletteReads()?.refs;
+  const answers = useKeptPaletteReads()?.refs;
+  const key =
+    "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : "");
   return useResource(
     () => readRefs(projectId, grantedDiscovery(discovery)),
-    "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : ""),
+    key,
     enabled && discovery.kind !== "pending",
     [],
-    { kept },
+    { kept: answers && { answers, key } },
   );
 }
 

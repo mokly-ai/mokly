@@ -89,7 +89,11 @@ before(() => {
 after(() => api.eject(answering));
 
 /** The palette's input on `tab`, with Share offered for one publication. */
-function input(tab: PaletteTab, onClose: () => void): PaletteInput {
+function input(
+  tab: PaletteTab,
+  onClose: () => void,
+  currentId = "p1",
+): PaletteInput {
   const nothing = () => undefined;
   return {
     tab,
@@ -103,7 +107,7 @@ function input(tab: PaletteTab, onClose: () => void): PaletteInput {
       onFollow: nothing,
     },
     history: {
-      currentId: "p1",
+      currentId,
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
     },
@@ -141,10 +145,16 @@ function provided(children: ReactNode) {
 }
 
 /** The palette alone. */
-async function palette(tab: PaletteTab, onClose: () => void = () => undefined) {
+async function palette(
+  tab: PaletteTab,
+  onClose: () => void = () => undefined,
+  currentId?: string,
+) {
   const { CommandPalette } =
     await import("../../../viewer/panels/command-palette");
-  return createElement(CommandPalette, { input: input(tab, onClose) });
+  return createElement(CommandPalette, {
+    input: input(tab, onClose, currentId),
+  });
 }
 
 /** The palette in its providers. */
@@ -176,6 +186,7 @@ async function projectPages() {
   const tabs = {
     switcher: await palette("switcher"),
     history: await palette("history"),
+    historyOfNext: await palette("history", undefined, "p2"),
   };
   return (open?: keyof typeof tabs) => {
     routed.page = open ? tabs[open] : null;
@@ -220,7 +231,7 @@ test("a palette that opens again lists the last branches while it reads again", 
   }
 });
 
-test("a palette that opens again lists the last history while it reads again", async () => {
+test("a palette that opens again on another entry lists the last history while it reads again", async () => {
   const page = await projectPages();
   const waiting = () => screen.queryAllByText(/Loading history/).length > 0;
   const view = render(page());
@@ -230,7 +241,7 @@ test("a palette that opens again lists the last history while it reads again", a
     await waitFor(() => screen.getByRole("option", { name: /76d15b6/ }));
     view.rerender(page());
     assert.equal(screen.queryAllByRole("option").length, 0);
-    view.rerender(page("history"));
+    view.rerender(page("historyOfNext"));
     screen.getByRole("option", { name: /76d15b6/ });
     assert.equal(waiting(), false);
   } finally {
