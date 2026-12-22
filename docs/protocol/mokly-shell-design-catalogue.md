@@ -146,7 +146,8 @@ itself:
   Archive, is a picture.
 - The brand opens `app/viewer/stage/home`. The dock's Catalogue opens
   `app/viewer/stage/catalogue`, whose All filter returns to
-  `app/viewer/overview`. The top bar draws no menu. On the canonical branch, the All filter of a
+  `app/viewer/overview`. The overview's dock opens
+  `app/viewer/search/field/closed`, the same sheet in All. The top bar draws no menu. On the canonical branch, the All filter of a
   removed screen's artboard opens `app/viewer/stage/home`, because the
   removed entry is not in All.
 - Welcome's Changes tab opens `app/viewer/changes/current`, each compare

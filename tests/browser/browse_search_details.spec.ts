@@ -76,6 +76,7 @@ test("the tag chips of the Details rows enter, keep, and clear their term", asyn
 
   await page.click(formsChip);
   await expect(searchField(page)).toHaveValue("");
+  await expect(searchField(page)).toBeVisible();
   await expect(page.locator(formsChip)).not.toHaveClass(/active/);
   await expect(page.locator(tourRow)).toBeVisible();
   expect(await hasMarker(page)).toBe(true);

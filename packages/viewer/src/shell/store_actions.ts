@@ -5,6 +5,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { ViewerSelection } from "../host/types.js";
 import { viewHref } from "../navigation/routes.js";
 
+import { inCompactLayout } from "./canvas_layout.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import {
@@ -12,7 +13,6 @@ import {
   encodeDisclosureMap,
 } from "./disclosure_storage.js";
 import { toggledFilter } from "./frames_filter.js";
-import { narrowShellShown } from "./layout_breakpoint.js";
 import { navigationFiltering } from "./nav_model.js";
 import {
   folderRevealPath,
@@ -123,7 +123,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         );
         if (proposal) input.propose(proposal.selection, proposal.rawQuery);
       }
-      const sheet = narrowShellShown();
+      const sheet = inCompactLayout();
       input.setState((current) => {
         const selection = input.embedded
           ? current.selection

@@ -115,7 +115,7 @@ const openSearch = {
   ...closedSearch,
   open: true,
   pickerDestination: CANVAS_PAGES.tagPicker,
-  toggleDestination: CANVAS_PAGES.overview,
+  toggleDestination: CANVAS_PAGES.searchClosed,
 } as const;
 /**
  * Own props hold only keys that every variant sets, so no variant inherits a

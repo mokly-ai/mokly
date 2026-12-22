@@ -178,7 +178,8 @@ the open state and the query: it receives each request through `onOpenChange`
 and each typed text through `onSearch`, and it clears the query of a search
 that closes. A row that the host opens takes no focus, and `inputRef` gives
 the host the field, so that its search keys can focus it. `tagPicker` is the
-slot before Close search. The `shortcut` of the record names the key in the
+slot before Close search. While `tagPickerOpen` is set, the field leaves Escape
+to the host, which closes the picker first. The `shortcut` of the record names the key in the
 toggle's tooltip: `⌘K` for `command`, or `Ctrl K` for `control`. The toggle
 and the field then name the search keys, `⌘K`, Ctrl+K, and `/`, to assistive
 technology through `aria-keyshortcuts`, and the host binds them. A host that

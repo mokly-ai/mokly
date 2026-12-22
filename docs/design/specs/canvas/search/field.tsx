@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import { artboardStates } from "../../parts/artboards.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 
-import { SearchArtboard } from "./parts/artboard.js";
+import { ClosedSearchArtboard, SearchArtboard } from "./parts/artboard.js";
 
 export const canvasSearchScreen = defineScreen({
   ...canvasDesignMetadata,
@@ -25,6 +25,15 @@ export const canvasSearchScreen = defineScreen({
         mobile: <SearchArtboard query viewport="mobile" />,
         slug: "query",
         title: "Query",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "The catalogue after the search closes: no query, the whole catalogue, and on a phone the catalogue sheet still open.",
+        desktop: <ClosedSearchArtboard viewport="desktop" />,
+        mobile: <ClosedSearchArtboard viewport="mobile" />,
+        slug: "closed",
+        title: "Closed",
       },
     ],
   ),

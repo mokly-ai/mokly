@@ -59,9 +59,10 @@ notes outside the rendered screens.
   with selection, query, and filtered rows kept consistent. Search typing is
   still a depiction inside these screens; the outer shell provides real search.
 - The catalogue's search toggle links to `app/viewer/search/field` where the
-  artboard shows the example catalogue, and the open search's toggle and Close
-  search link back. On a phone, each search state opens the catalogue sheet,
-  which holds the field, its query and an open picker.
+  artboard shows the example catalogue in All, and the open search's toggle and
+  Close search link to `app/viewer/search/field/closed`. On a phone, each search
+  state opens the catalogue sheet, which holds the field, its query and an open
+  picker, and the closed state keeps the sheet open.
 - One Appearance selector sits in the top bar on both wide and narrow
   artboards.
 - The Changes tab holds the five compare modes: Current, Side by side, Overlay,

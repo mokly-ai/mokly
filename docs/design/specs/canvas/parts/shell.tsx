@@ -200,7 +200,9 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-dock-place">
         <phoneDock.Component
           moklyInstance={dockInstance}
-          catalogueDestination={CANVAS_PAGES.catalogue}
+          catalogueDestination={
+            transitions.catalogueSheet ?? CANVAS_PAGES.catalogue
+          }
           {...optional("tab", props.tab)}
           {...optional("tabDestination", transitions.panelSheet)}
           {...optional(

@@ -142,6 +142,7 @@ export function SearchRow({
   );
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    if (search.tagPickerOpen) return;
     event.preventDefault();
     onClose();
   };

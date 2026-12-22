@@ -16,6 +16,8 @@ import { tagFilterPage } from "./tags.js";
 
 interface SearchState {
   active?: CatalogueTag | undefined;
+  /** The search is closed, and the catalogue sheet stays open on a phone. */
+  closed?: boolean | undefined;
   design: CanvasDestination;
   picker?: boolean | undefined;
   rows?: readonly NavNode[] | undefined;
@@ -30,6 +32,7 @@ interface SearchState {
  */
 function WelcomeSearch({
   active,
+  closed = false,
   design,
   picker = false,
   rows,
@@ -43,7 +46,9 @@ function WelcomeSearch({
         filter: "all",
         activeKey: "welcome",
         rows,
-        search: { value, activeTag: active, pickerOpen: picker },
+        search: closed
+          ? undefined
+          : { value, activeTag: active, pickerOpen: picker },
       }}
       compactZoom={FITS.phone}
       design={design}
@@ -80,6 +85,24 @@ export function SearchArtboard({
       design={query ? CANVAS_PAGES.searchQuery : CANVAS_PAGES.searchField}
       rows={query ? titledRows("Welcome") : undefined}
       value={query ? "welcome" : undefined}
+      viewport={viewport}
+    />
+  );
+}
+
+/**
+ * The catalogue after the search closes: the whole catalogue in All, which on
+ * a phone stands in its open sheet.
+ */
+export function ClosedSearchArtboard({
+  viewport,
+}: {
+  viewport: ArtboardViewport;
+}) {
+  return (
+    <WelcomeSearch
+      closed
+      design={CANVAS_PAGES.searchClosed}
       viewport={viewport}
     />
   );

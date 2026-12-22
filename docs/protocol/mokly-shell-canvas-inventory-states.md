@@ -27,6 +27,7 @@ entry here.
 | `app/viewer/loading/missing`                 | Loading and recovery           | Item not found on the canvas, with a link to the catalogue home               | None    | None             |
 | `app/viewer/search/field`                    | Search                         | Welcome with the search open and its field empty                              | Browse  | Catalogue        |
 | `app/viewer/search/field/query`              | Search (variant)               | The query `welcome`, which keeps Welcome alone                                | Browse  | Catalogue        |
+| `app/viewer/search/field/closed`             | Search (variant)               | The search closed again: no query, and the whole catalogue in All             | Browse  | Catalogue        |
 | `app/viewer/search/tags`                     | Search                         | Welcome with an empty query and the tag picker open                           | Browse  | Catalogue        |
 | `app/viewer/search/tags/forms`               | Search (variant)               | `tag:forms`, picker closed: Welcome, Details and the Action stay              | Browse  | Catalogue        |
 | `app/viewer/search/tags/forms-picker`        | Search (variant)               | The forms filter with the picker open                                         | Browse  | Catalogue        |

@@ -140,6 +140,23 @@ test("Escape of an input method's composition keeps the search open", () => {
   assert.deepEqual(asked, []);
 });
 
+test("Escape in the field leaves an open tag picker to the host", () => {
+  const asked: boolean[] = [];
+  render(
+    <CatalogueNavigation
+      {...column({
+        search: search({
+          onOpenChange: (open) => asked.push(open),
+          open: true,
+          tagPickerOpen: true,
+        }),
+      })}
+    />,
+  );
+  assert.equal(fireEvent.keyDown(field(), { key: "Escape" }), true);
+  assert.deepEqual(asked, []);
+});
+
 test("each typed search text reaches the callback in order", () => {
   const queries: string[] = [];
   render(

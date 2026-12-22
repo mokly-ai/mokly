@@ -7,7 +7,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import type { ViewerSelection } from "../host/types.js";
 
-import { narrowShellShown } from "./layout_breakpoint.js";
+import { inCompactLayout } from "./canvas_layout.js";
 import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellStore } from "./store_context.js";
 import type { ShellState } from "./store_state.js";
@@ -32,18 +32,20 @@ export function searchActions({
   ShellStore,
   "setSearch" | "setSearchOpen" | "setTagPicker" | "toggleTag"
 > {
-  const enter = (raw: string) => {
+  const setQuery = (raw: string) => {
     const query = parseSearchQuery(raw);
     updateSelection({ search: query.freeText, tags: query.tags }, raw);
   };
+  /** A query that the reader edits, which stays in view once it is empty. */
+  const enter = (raw: string) => {
+    setQuery(raw);
+    setState((current) => ({ ...current, searchOpen: true }));
+  };
   return {
-    setSearch(value) {
-      enter(value);
-      setState((current) => ({ ...current, searchOpen: true }));
-    },
+    setSearch: enter,
     setSearchOpen(open) {
       if (open) {
-        const sheet = narrowShellShown();
+        const sheet = inCompactLayout();
         setState((current) => ({
           ...current,
           ...(sheet && current.sheet !== "catalogue"
@@ -53,7 +55,7 @@ export function searchActions({
         }));
         return;
       }
-      if (stateRef.current.query !== "") enter("");
+      if (stateRef.current.query !== "") setQuery("");
       setState((current) => ({
         ...current,
         searchOpen: false,

@@ -15,53 +15,49 @@ function tags(active: CatalogueTag | null, picker: boolean) {
   return { active, picker, artboards: TAG_FILTERS };
 }
 
-/** The stage and the tabs of Welcome while no query filters the catalogue. */
-const unfiltered = {
-  zoomIn: C.zoomed,
-  fit: C.overview,
-  inspectTab: C.layersDefault,
-  changesTab: C.changesCurrent,
-} as const;
-
-/** A tag's filter, which Fit keeps with the picker closed. */
-function filtered(
-  tag: CatalogueTag,
-  picker: boolean,
+/**
+ * An open search, whose toggle and Close search open the catalogue with the
+ * search closed and no query. Fit refits the stage with the picker closed.
+ */
+function open(
   fit: SearchDestination,
+  tagState?: NavigationState["tags"],
 ): NavigationState {
-  return { search: C.overview, tags: tags(tag, picker), canvas: { fit } };
+  return {
+    search: S.searchClosed,
+    ...(tagState === undefined ? {} : { tags: tagState }),
+    canvas: { fit, close: C.overview },
+  };
 }
 
 /**
  * The authored transitions of the Search artboards.
  * `../../parts/navigation_states.ts` spreads them into the family's states.
- * The search's toggle and Close search open the overview, whose search is
- * closed and has no query. With no query, a click outside the open picker
- * closes it, so each control opens what it opens on the overview. A filtered artboard keeps its query:
- * Fit refits it with the picker closed, and the Changes filter, the Inspect
- * and Changes tabs, and Zoom in keep the query too, which no artboard shows,
- * so they are pictures. Each catalogue row opens its entry's artboard.
+ * The Changes filter, the Inspect and Changes tabs, and Zoom in keep the
+ * search open, which no artboard shows, so they are pictures. The tag
+ * controls of the query `welcome` keep that query, which no artboard shows
+ * with a tag or the picker, so they are pictures too. Each catalogue row
+ * opens its entry's artboard. The closed search moves as the overview does,
+ * with the catalogue sheet open on a phone.
  */
 export const SEARCH_NAVIGATION_STATES = {
-  [S.searchField]: {
+  [S.searchField]: open(S.searchField, tags(null, false)),
+  [S.searchQuery]: open(S.searchQuery),
+  [S.searchClosed]: {
     changes: C.catalogue,
-    search: C.overview,
+    search: S.searchField,
     tags: tags(null, false),
-    canvas: { ...unfiltered, close: C.overview },
+    canvas: {
+      zoomIn: C.zoomed,
+      fit: S.searchClosed,
+      inspectTab: C.layersDefault,
+      changesTab: C.changesCurrent,
+      close: C.overview,
+    },
   },
-  [S.searchQuery]: {
-    search: C.overview,
-    tags: tags(null, false),
-    canvas: { fit: S.searchQuery },
-  },
-  [S.tagPicker]: {
-    changes: C.catalogue,
-    search: C.overview,
-    tags: tags(null, true),
-    canvas: unfiltered,
-  },
-  [S.tagForms]: filtered("forms", false, S.tagForms),
-  [S.tagFormsPicker]: filtered("forms", true, S.tagForms),
-  [S.tagOnboarding]: filtered("onboarding", false, S.tagOnboarding),
-  [S.tagOnboardingPicker]: filtered("onboarding", true, S.tagOnboarding),
+  [S.tagPicker]: open(S.searchField, tags(null, true)),
+  [S.tagForms]: open(S.tagForms, tags("forms", false)),
+  [S.tagFormsPicker]: open(S.tagForms, tags("forms", true)),
+  [S.tagOnboarding]: open(S.tagOnboarding, tags("onboarding", false)),
+  [S.tagOnboardingPicker]: open(S.tagOnboarding, tags("onboarding", true)),
 } satisfies Record<SearchDestination, NavigationState>;

@@ -41,6 +41,11 @@ export interface NavigationSearch {
   shortcut?: SearchShortcut | undefined;
   /** The control at the end of the field, such as a tag picker. */
   tagPicker?: ReactNode;
+  /**
+   * Whether that control shows its panel, which the host closes for Escape.
+   * The field then leaves Escape to the host, so one Escape closes one layer.
+   */
+  tagPickerOpen?: boolean | undefined;
   /** The address that the toggle opens in a static depiction. */
   toggleHref?: string | undefined;
 }

@@ -53,19 +53,17 @@ paths from the [design-link contract](./mokly-design-links.md), never raw URLs
 or guessed labels. The catalogue's resource and prop limits apply. Controls
 below use text, boolean, number and primitive enum selections only.
 
-1. **Top bar:** an optional query string; available tag records, optional
-   active tag and picker-open flag; explicit navigation destinations; and an
+1. **Top bar:** the brand's destination, the host that fills its slots, and an
    `auto/light/dark` interface appearance that falls back to the render
    context's scheme. It draws no menu, as the shell's bar does. Controls:
-   query, picker-open and appearance. The appearance setting is the
+   host and appearance. The appearance setting is the
    catalogue's own and is the design catalogue's only appearance control. This
    component owns it, so every artboard with a top bar draws it; screens do not
    opt in. The value defaults to the scheme the file was rendered for and is
    overridden only to depict a different setting, as the `auto-appearance`
    sample does.
-   Brand/search structure belongs to this component;
-   it composes the registered picker, chip and appearance selector. Mobile keeps
-   compact branding.
+   The brand belongs to this component, and it composes the registered
+   appearance selector. Mobile keeps compact branding.
 2. **Catalogue navigation:** row records with stable key, label, kind
    `folder/screen/component/flow/page/document/variant`, depth, optional
    count/open/destination, changed mark, and moved flag; a variant row follows
@@ -73,7 +71,10 @@ below use text, boolean, number and primitive enum selections only.
    variant's changed mark and current state; selected destination,
    All/Changes state, changed count and presentation
    `responsive/drawer`, and optional Changes availability
-   `ready/pending/preparing/unavailable`.
+   `ready/pending/preparing/unavailable`; and an optional search with its open
+   and picker-open flags, its query, tag records and optional active tag, and
+   the destinations of its toggle and picker. It composes the registered tag
+   picker.
    Controls: All/Changes, availability and presentation. A `variant` row never
    counts as a folder child. The changed mark is a trailing dot, never an edge
    or rail. A moved row's label ends in `· Moved` and, like a Removed row, it

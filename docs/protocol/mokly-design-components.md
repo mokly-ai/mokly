@@ -204,7 +204,7 @@ transient prop renders; see
 An unused child's stylesheet must not be linked merely because another saved
 variant uses that child: an absent component cannot justify suppressing that
 resource in the current view. A nested CSS edit never becomes a parent or
-screen change through an unused stylesheet link, as in a closed Top bar picker
+screen change through an unused stylesheet link, as in a closed picker
 or an empty Tag picker. No shared global sheet is filtered out as a substitute
 for matching changed rules to component output. Standalone stories and screen
 stylesheets never hold copies of the same rules.

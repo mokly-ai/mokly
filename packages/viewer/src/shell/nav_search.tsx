@@ -37,7 +37,7 @@ export function useCatalogueSearch(store: ShellStore): NavigationSearch {
     if (requested.current) latest.current.setSearchOpen(true);
   }, [latest, takeFocus]);
   useSearchKeys(focusSearch);
-  const { query, searchOpen, sheet } = store.state;
+  const { query, searchOpen, sheet, tagPickerOpen } = store.state;
   const open = searchShown({ query, searchOpen });
   useLayoutEffect(takeFocus, [open, sheet, takeFocus]);
   const keys = useSearchKeyHost() === undefined;
@@ -55,7 +55,8 @@ export function useCatalogueSearch(store: ShellStore): NavigationSearch {
       query,
       shortcut,
       tagPicker,
+      tagPickerOpen,
     }),
-    [id, latest, open, query, shortcut, tagPicker],
+    [id, latest, open, query, shortcut, tagPicker, tagPickerOpen],
   );
 }

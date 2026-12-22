@@ -207,8 +207,7 @@ help and error nodes, whose ids are the input id followed by `-help` and
 `-error`, and the surface, border and invalid state of whatever native control
 the caller puts in its slot, so a prop panel reads the same in every host.
 
-Components may compose registered children. Top bar → Tag picker → Tag chip
-records the full nested ownership chain. Components supplied in a caller's slot
+Components may compose registered children. Components supplied in a caller's slot
 retain that caller's ownership.
 
 A design link to the artboard that renders it names the current page with
