@@ -121,6 +121,7 @@ export function EvidenceRuntime({
       ))}
       <ShellFrameMarkerLayer
         markers={markers}
+        missingView={() => "other-view"}
         onError={() => probe.markerErrors++}
         onMarkerChange={(states) => {
           probe.markerStates = states;

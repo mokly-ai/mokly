@@ -388,8 +388,9 @@ with no control, and whose open state the host holds in the same way;
 Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
 with strong, emphasised, struck and code runs and links, drawn as elements and
 never as host HTML, where only an `http`, `https` or `mailto` link opens;
-`AgentWorking`, the running turn's word as a status, which announces it
-once, and its time beside it, outside the status; `AgentTurnFoot`, a
+`AgentWorking`, the busy line of a running turn or of a message that waits
+for its turn, with its word as a status, which announces it once, and its
+time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, or no counts for a file with neither, pressed while
 its diff shows, which asks for its file or, pressed, for none through
@@ -401,10 +402,10 @@ content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
-`AgentStartSteps`, the start of the sandbox with each step done, running or
-waiting. `AgentPictureView` draws the larger view of a picture inside the
-host's dialog: the host's picture, named by its own text, on the muted
-surface. Under the log, `AgentNotice` draws a notice of what stops the next
+`AgentStartSteps`, the start of a view sandbox on the stage's card with each
+step done, running or waiting. `AgentPictureView` draws the larger view of a
+picture inside the host's dialog: the host's picture, named by its own text,
+on the muted surface. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
 details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
 line over the composer with a glyph, its words, an optional control and the
@@ -975,7 +976,7 @@ override the desktop layout rules.
   `AgentDiff` of `agent-diff.tsx`, one file's diff and what stands in place
   of its lines
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
-  — `AgentStartSteps`: the start of the sandbox and its steps
+  — `AgentStartSteps`: the start of a view sandbox and its steps
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
   — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
   notice, the quiet line over the composer, the aside under the log, and the
