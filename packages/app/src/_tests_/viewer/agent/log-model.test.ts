@@ -6,7 +6,11 @@ import type {
   AgentToolKind,
   AgentToolState,
 } from "../../../data/agent-sessions";
-import { logEntries, turnTime } from "../../../viewer/agent/log-model";
+import {
+  logEntries,
+  turnTime,
+  waitingSince,
+} from "../../../viewer/agent/log-model";
 import { replyBlocks } from "../../../viewer/agent/reply-blocks";
 import { stepVerb } from "../../../viewer/agent/steps";
 
@@ -221,4 +225,44 @@ test("a turn's time, a step's verb and a reply's blocks read as the log shows th
     { kind: "paragraph", parts: ["Done. Widened ", { code: ".hero" }, "."] },
     { kind: "list", items: [["One"], ["Two ", { code: "x" }]] },
   ]);
+});
+
+test("the running time counts from the oldest message that waits, and goes on in its turn", () => {
+  const at = (
+    event: AgentSessionEvent,
+    seconds: number,
+  ): AgentSessionEvent => ({
+    ...event,
+    createdAt: `2026-12-09T12:00:0${seconds}Z`,
+  });
+  const first = at(message(1), 1);
+  const turn = at(started(3), 3);
+  const end = at(
+    stored({ kind: "turn-end", sequence: 5, turnId: "t1", thread: null }),
+    5,
+  );
+  const stop = stored({ kind: "stop", sequence: 5 });
+  const cases: [string, AgentSessionEvent[], string | undefined][] = [
+    ["no message", [], undefined],
+    ["two messages", [first, at(message(2), 2)], first.createdAt],
+    ["a running turn", [first, turn], undefined],
+    ["a message that steers", [first, turn, at(message(4), 4)], undefined],
+    ["an ended turn", [first, turn, end], undefined],
+    [
+      "a steering message that waits again",
+      [first, turn, at(message(4), 4), end],
+      "2026-12-09T12:00:04Z",
+    ],
+    [
+      "a new message after a steered turn",
+      [first, turn, at(message(4), 4), end, at(message(6), 6)],
+      "2026-12-09T12:00:06Z",
+    ],
+    ["a stopped message", [first, stop], undefined],
+  ];
+  for (const [name, events, since] of cases)
+    assert.equal(waitingSince(events), since, name);
+
+  const [, entry] = logEntries([first, turn], "reader");
+  assert.equal(entry?.kind === "turn" && entry.turn.startedAt, first.createdAt);
 });

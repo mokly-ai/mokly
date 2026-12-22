@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { AgentFailure, AgentReply, AgentWorking } from "@mokly/ui/agent-log";
 import type { AgentReplyBlock } from "@mokly/ui/agent-log";
-import { AgentStartSteps } from "@mokly/ui/agent-start-steps";
 import { AgentWork } from "@mokly/ui/agent-work";
 import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
@@ -94,38 +93,6 @@ export function TurnWorking({ time }: { time: string }) {
       glyph={<AgentGlyph name="running" size={14} />}
       label={agentCopy.working}
       time={time}
-    />
-  );
-}
-
-/** The package's glyph of each state of a step of the start. */
-const stepGlyphs = {
-  done: <AgentGlyph name="done" size={13} />,
-  running: <AgentGlyph name="running" size={14} />,
-  waiting: <AgentGlyph name="next" size={13} />,
-};
-
-/**
- * The start of the branch's sandbox, a wait: Starting the sandbox, which
- * names it, then its steps, done up to the one that runs and the ones after
- * it waiting their turn.
- */
-export function StartSteps({
-  steps,
-  running,
-}: {
-  steps: readonly string[];
-  running: number;
-}) {
-  return (
-    <AgentStartSteps
-      title={agentCopy.starting + "…"}
-      glyphs={stepGlyphs}
-      steps={steps.map((label, index) => ({
-        label,
-        state:
-          index < running ? "done" : index === running ? "running" : "waiting",
-      }))}
     />
   );
 }

@@ -107,7 +107,7 @@ export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The new branch's sandbox starts: its steps in the log, and the start
+ * The new branch's sandbox starts: Working in the log, and the start
  * branch's screens dimmed on the stage under their note.
  */
 export function AgentLoadingScreen({ viewport }: { viewport: Viewport }) {

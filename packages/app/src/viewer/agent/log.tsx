@@ -21,7 +21,7 @@ import type {
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
 import { TurnFiles } from "./file-diff";
 import type { DiffRead } from "./file-diff";
-import { logEntries, turnTime } from "./log-model";
+import { logEntries, turnTime, waitingSince } from "./log-model";
 import type { LogEntry, TurnView } from "./log-model";
 import { replyBlocks } from "./reply-blocks";
 import { offersRetry } from "./turn-retry";
@@ -36,7 +36,7 @@ import { TurnWork } from "./work";
 /** The diff read of a changed file of the shown session, by turn and place. */
 type TurnDiffRead = (turnId: string, index: number) => Promise<AgentFileDiff>;
 
-/** How long a running turn has run, counted each second. */
+/** Working, with the time since the member sent the message, counted each second. */
 function RunningTime({ since }: { since: string | undefined }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -193,22 +193,25 @@ function Entry({
  * The log of one session. `onRetry` sends the messages that started a failed
  * turn again, oldest first, for the session's starter only. `readDiff` reads
  * the diff of a changed file of the session's turns, which every reader of
- * the log may read; without it, the chips open nothing.
+ * the log may read; without it, the chips open nothing. While a message waits
+ * for its turn, as while the sandbox starts, the log ends with Working, as a
+ * running turn does.
  */
 export function SessionLog({
   events,
   readerId,
   onRetry,
   readDiff,
-  children,
+  waits = false,
 }: {
   events: readonly AgentSessionEvent[];
   readerId: string;
   onRetry: ((messages: readonly string[]) => void) | undefined;
   readDiff?: TurnDiffRead;
-  /** What follows the events, such as the start of the sandbox. */
-  children?: ReactNode;
+  /** Whether the session's activity says that a message waits or a turn runs. */
+  waits?: boolean;
 }) {
+  const since = waits ? waitingSince(events) : undefined;
   return (
     <AgentLog label={agentCopy.log}>
       {logEntries(events, readerId).map((entry) => (
@@ -219,7 +222,7 @@ export function SessionLog({
           readDiff={readDiff}
         />
       ))}
-      {children}
+      {since !== undefined && <RunningTime since={since} />}
     </AgentLog>
   );
 }
