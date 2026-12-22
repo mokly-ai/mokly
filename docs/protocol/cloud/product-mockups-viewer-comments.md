@@ -1,18 +1,8 @@
 # Product Mockups: Viewer Comments
 
-Status: The drawings show Open and Resolved without counts and without All,
-"Comment" in place of "Post comment", no "Discard this draft?" question with
-Discard and Keep writing, three placeholder rows in place of one, and the pick
-prompt over the stage, until Milestone 11
-(`plans/screen-comments.md#milestone-11-mockups-of-the-comments-place`) of the
-screen comments plan redraws them. The drawing of a deleted first comment,
-`app/viewer/branch/comments/thread/deleted`, names the author of the first reply
-on its row and its pin. They name the thread author there, once that milestone
-redraws them.
-
 This inventory is part of [Product mockups: viewer](./product-mockups-viewer.md).
 It lists the drawings of [screen comments](./screen-comments.md): the
-comments panel with its list, an open thread, a new thread, the writes, the
+Comments tab with its list, an open thread, a new thread, the writes, the
 places of a thread in a later publication, and the threads of a merged pull
 request. [Screen comments: viewer](./screen-comments-viewer.md) gives the
 rules that the app follows. Its paths match the current source and generated
@@ -23,20 +13,25 @@ catalogue.
 | Path                                                | State                                                                                          |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `app/viewer/branch/comments`                        | The open threads of Home: on an instance, on an element and on the screen, with their pins     |
-| `app/viewer/branch/comments/empty`                  | Home has no open thread: No comments yet, and no pin                                           |
-| `app/viewer/branch/comments/loading`                | The list reads: its rows in their placeholder form                                             |
+| `app/viewer/branch/comments/empty`                  | Home has no thread: No comments yet, and no pin                                                |
+| `app/viewer/branch/comments/loading`                | The list reads: one placeholder row                                                            |
 | `app/viewer/branch/comments/error`                  | The list read failed: Comments couldn’t load, with Try again and Details                       |
-| `app/viewer/branch/comments/resolved`               | Show is on Resolved: the resolved thread on the first card                                     |
+| `app/viewer/branch/comments/resolved`               | The filter is on Resolved: the resolved thread on the first card                               |
 | `app/viewer/branch/comments/new`                    | The composer of a new thread on the screen                                                     |
-| `app/viewer/branch/comments/new/pick`               | The pick of a part runs, with its prompt over the stage                                        |
+| `app/viewer/branch/comments/new/pick`               | The pick of a part runs, with its prompt in the bar and the phone sheet closed                 |
 | `app/viewer/branch/comments/new/part`               | A picked heading inside the card: Comment on offers Screen, Card · feature and Heading         |
 | `app/viewer/branch/comments/new/posting`            | Comment posts: Posting…, with the text kept in the disabled field                              |
+| `app/viewer/branch/comments/new/discard`            | The reader leaves with an unsent draft: Discard this draft?, with Keep writing and Discard     |
+| `app/viewer/branch/comments/closed`                 | The phone sheet closed on the Comments tab: the pins stay                                      |
+| `app/viewer/branch/comments/hidden`                 | The stage shows one view: the rows of the other views have the eye-off mark                    |
+| `app/viewer/branch/comments/hidden/thread`          | A thread on a hidden view open: This view is hidden., with Show it                             |
 | `app/viewer/branch/comments/thread`                 | Maya Chen's thread on Button · hero, with the reader's own reply                               |
 | `app/viewer/branch/comments/thread/element`         | A thread on the heading, an element                                                            |
 | `app/viewer/branch/comments/thread/screen`          | A thread on the whole screen, which has no pin                                                 |
 | `app/viewer/branch/comments/thread/resolved`        | The resolved thread on the first card, with Reopen                                             |
-| `app/viewer/branch/comments/thread/deleted`         | A deleted first comment with replies: Comment deleted                                          |
+| `app/viewer/branch/comments/thread/deleted`         | A deleted first comment with replies: Comment deleted, with the thread author on the pin       |
 | `app/viewer/branch/comments/thread/own`             | Edit of the reader's own reply, with Cancel and Save                                           |
+| `app/viewer/branch/comments/thread/own/menu`        | The open menu of the reader's own reply: Edit and Delete                                       |
 | `app/viewer/branch/comments/thread/own/delete`      | Delete of the reader's own reply: Delete this comment?                                         |
 | `app/viewer/branch/comments/thread/own/conflict`    | A version conflict: the text kept, with This thread changed. Check your text, then save again. |
 | `app/viewer/branch/comments/thread/refused`         | A refused reply: the cause, Try again and Details                                              |
@@ -46,7 +41,8 @@ catalogue.
 | `app/viewer/branch/comments/place/not-here`         | A thread not in this publication open: Not in this publication, with View original             |
 | `app/viewer/branch/comments/place/expired`          | Its origin publication expired: The original publication has expired.                          |
 | `app/viewer/pull-request/comments`                  | Pull request #1 merged: the list and the pins, with the read-only line in the composer's place |
-| `app/viewer/pull-request/comments/thread`           | A thread of the merged pull request, with no Resolve, Reply, Edit or Delete                    |
+| `app/viewer/pull-request/comments/thread`           | A thread of the merged pull request: no Resolve, Reply or Edit, and Delete stays               |
+| `app/viewer/pull-request/comments/closed`           | Pull request #1 closed without a merge: the same screen, with its own read-only line           |
 
 The modules of these screens are the `comments-*.tsx` modules under
 `src/screens/product/viewer/`. Their entries live under
@@ -79,7 +75,7 @@ the text of the comment that the reader edits or deletes.
 - A pin is a button over the top end corner of its part, with the initials of
   the thread author. Its name gives that person and the part. The open
   thread's pin shows as selected, with an outline around its part. A guessed
-  place adds a question mark to the pin.
+  place adds a warning mark to the pin.
 - Opening a thread on a part moves the stage to the frame of that part. A
   thread on the screen, and a thread not in this publication, keep the view.
 - The pick of a part leaves the stage undimmed. A press on any element picks

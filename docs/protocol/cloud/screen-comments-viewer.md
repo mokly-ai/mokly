@@ -2,8 +2,7 @@
 
 Status: The app shows no comments until Milestone 7
 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen
-comments plan. The place of the pick prompt waits for Milestone 12 of that plan
-(`plans/screen-comments.md`).
+comments plan.
 
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
@@ -14,12 +13,13 @@ registered `content/comment-thread` composition.
 
 ## Who Sees Comments
 
-Readers without member access see no comments: no pins and no Comments tab. The app proves member access as it does for the
-Agent tab. The project and the session reads prove it, as
-[Viewer builds](./viewer-builds.md) says, and so does a readable private
-project. On a public project, for a reader whose access neither proves, the
-first list read is the probe. Its `not-found` or `scope-missing` hides the
-comments. Until the probe answers, the app shows no comments.
+Readers without member access see no comments: no pins and no Comments tab. The
+app proves member access as it does for the Agent tab. The project and the
+session reads prove it, as [Viewer builds](./viewer-builds.md) says, and so does
+a readable private project. On a public project, for a reader whose access
+neither proves, the first list read is the probe. Its `not-found` or
+`scope-missing` hides the comments. Until the probe answers, the app shows no
+comments.
 
 ## The Comments Tab
 
@@ -87,10 +87,10 @@ view.
 ## Part Names
 
 An instance shows as `{title} · {instanceId}` from its part, such as
-`Button · hero`, as the [rows of Layers](../mokly-viewer-layers.md#rows) name
-it. It shows so in every place, whether the shown publication places the part
-or not. An element shows a word for its tag, such as Heading. A thread on the
-screen shows Screen. Each part name has the glyph of its kind.
+`Button · hero`, as the [rows of Layers](../mokly-viewer-layers.md#rows) name it. It shows
+so in every place, whether the shown publication places the part or not. An
+element shows a word for its tag, such as Heading. A thread on the screen shows
+Whole screen. Each part name has the glyph of its kind.
 
 ## The List
 
@@ -137,9 +137,9 @@ author and no time. The reply composer waits at the foot, with the field "Reply"
 and the button Reply.
 
 A read-only thread offers no Resolve, Reopen, Reply or Edit. Delete stays on
-each comment with `canDelete`. On a
-read-only thread, and on the list of a publication whose pull request is
-closed or merged, one line replaces the composer:
+each comment with `canDelete`. On a read-only thread, and on the list of a
+publication whose pull request is closed or merged, one line replaces the
+composer:
 
 - "This pull request was merged. It takes no new comments."
 - "This pull request is closed. It takes no new comments.", when the pull
@@ -153,18 +153,23 @@ show there.
 
 ## A New Thread
 
-The composer of a new thread holds the field, Pick a part and Post comment.
-It shows when `canComment` is true. Without a pick, the field says "Comment on"
+The composer of a new thread holds the field, Pick a part and Post comment. It
+shows when `canComment` is true. Without a pick, the field says "Comment on"
 with the title of the screen, such as "Comment on Home", and Post comment starts
-a thread on the screen. Post comment and Reply show as an arrow.
+a thread on the screen. Post comment and Reply show as an arrow, which widens to
+their working word.
 
 Pick a part starts `startPick("element")`. A frame without element details
 offers no part to pick, as [Element
 pick](../mokly-viewer-element-host-features.md#element-pick) says, so the reader
 comments on the screen there. While the pick runs, Pick a part shows as pressed.
 A prompt says "Click a part to comment on it", or "Tap a part to comment on it"
-on a phone, with Cancel. Where the viewer gives no pick and no marker, as on a
-page or a document entry, the composer offers no Pick a part.
+on a phone, with Cancel. The prompt stands in the middle slot of the bar, in the
+place of the publication pill, so it covers no part of the stage. The compact
+bar also hides **More** while the pick runs. In the compact layout, the pick
+closes the panel sheet, and its end or Cancel opens the sheet again with the
+draft. Where the viewer gives no pick and no marker, as on a page or a document
+entry, the composer offers no Pick a part.
 
 After a pick, "Comment on" chooses the part, and the field says "Add a
 comment". When the picked element is inside an instance, "Comment on" offers
@@ -190,8 +195,8 @@ failure](./folio-chrome.md#compositions) rules:
   Mokly's reference. Try again sends the same command again, with the same
   `Idempotency-Key`.
 
-Edit puts the text of the comment in a field named "Edit comment" in its
-place, with Cancel and Save. Delete asks in place: "Delete this comment?",
+Edit puts the text of the comment in a field named "Edit comment" in its place,
+with Cancel and Save. Delete asks under the comment: "Delete this comment?",
 with Cancel and Delete.
 
 On `version-conflict`, the app reads the thread again. An edit keeps the
@@ -203,9 +208,9 @@ and does not write again.
 The composer keeps an unsent draft for its target, a thread or a new thread,
 while the screen stays. Leaving a thread keeps its draft. When the reader
 changes the screen or the publication while a draft is unsent, the app first
-asks "Discard this draft?", with Discard and Keep writing. Discard drops the
-draft and makes the change. Keep writing keeps the draft, the screen and the
-publication.
+asks "Discard this draft?" above the composer, with Keep writing and Discard.
+Discard drops the draft and makes the change. Keep writing keeps the draft, the
+screen and the publication.
 
 ## Address, Share And Reads
 

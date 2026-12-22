@@ -229,8 +229,10 @@ host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
 tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
 between the tabs and select them, and `tabId` and `panelId` give the ids that
 join each tab to its body. `selectedRef` receives the selected tab's button,
-so the host can move focus there. Tabs that pass the strip's width scroll
-sideways with no scroll bar, under a 24px fade at each edge past which tabs
+so the host can move focus there. A strip of five tabs or more takes less
+space round each label, and a smaller label in a narrowed panel and in a
+sheet narrower than 390px, so that five tabs fit. Tabs that pass the strip's
+width scroll sideways with no scroll bar, under a 24px fade at each edge past which tabs
 stand, and the strip scrolls the least distance that shows the selected tab
 whole, clear of the fade, when the selected tab changes and when the strip
 shows or changes its width. It does the same after a change of its tabs that
