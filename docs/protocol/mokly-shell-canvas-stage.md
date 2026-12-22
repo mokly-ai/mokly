@@ -216,7 +216,7 @@ and zoom.
 - Fit places the section, also when the stage changes size. There is no zoom
   pill, and the wide section takes the pill's room, so its box stands in line
   with the top and bottom edges of the floating panels. The text wraps to the
-  frame's width and keeps its size, also on a narrow stage.
+  frame's width and keeps its size while the stage has room for it.
 - The wheel over the canvas or the frame scrolls the document vertically,
   without a press first, once the frame has loaded. The frame is always
   [active](./mokly-shell-canvas-active-frame.md#which-frame-is-active).
