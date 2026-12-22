@@ -122,11 +122,7 @@ The entries that `main` saves stay below the cache budget of the
 [CI timing report](./ci-duration-budgets.md#actions-cache), which keeps
 headroom under the 10 GB limit.
 
-The Rust build cache follows the `main`-only save rule above. Testboxes restore with
-the cache options of the CI viewer, browser, and static-delivery jobs and never
-save, because they run unreviewed local trees, even when their workflow runs on
-`main`. CI saves on GitHub-hosted runners, so no job refreshes the cache that
-Testboxes read. The cache
+The Rust build cache follows the `main`-only save rule above. The cache
 scopes each entry to its branch, so no pull request can change what `main` or
 another pull request restores. A restored cache is the job's private copy.
 Cargo rebuilds every artifact whose inputs differ, so cache state never changes

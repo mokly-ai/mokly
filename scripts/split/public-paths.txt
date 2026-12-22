@@ -263,12 +263,10 @@ scripts/verification/**
 
 # Workflows and actions
 # Each public workflow has its own line. The private workflows are
-# cloud-ci.yml, cloud-blacksmith-testbox.yml, deploy.yml, foundation.yml,
-# preview.yml with the cloud previews, and site-deploy.yml with the production
-# site deploy. .github/cloud-ci-budgets.json is private too.
+# cloud-ci.yml, deploy.yml, foundation.yml, preview.yml with the cloud
+# previews, and site-deploy.yml with the production site deploy. .github/cloud-ci-budgets.json is private too.
 .github/actionlint.yaml
 .github/actions/**
-.github/workflows/blacksmith-testbox.yml
 .github/workflows/catalogue-preview.yml
 .github/workflows/cloud-pin-trigger.yml
 .github/workflows/ci.yml

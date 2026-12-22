@@ -64,7 +64,8 @@ Viewer or Browser evidence reports. The viewer and browser reports remain
 required. The Testbox workflow lifetime stays at 30 minutes.
 
 The remote runner takes its plan and its Testbox workflow from its caller. The
-public gate warms `blacksmith-testbox.yml` and plans the commands above. The
+public gate warms `blacksmith-testbox.yml` and plans the commands above. That
+workflow file no longer exists, so no public remote run can start. The
 private task runner gives its own plan and its own workflow, as the private
 task runner guide (`crates/mkc-xtask/README.md`) says. A plan without report
 commands downloads no report and runs no aggregate; its summary prints

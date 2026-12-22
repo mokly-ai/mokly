@@ -25,8 +25,6 @@ const RUST_CACHE_ACTION = "Swatinem/rust-cache@";
 const MAIN_ONLY = "${{ github.ref == 'refs/heads/main' }}";
 /** The start of a narrowed save condition: `main` and more terms. */
 const MAIN_AND = "${{ github.ref == 'refs/heads/main' && ";
-/** Testboxes run unreviewed local trees on `main`, so they never save. */
-const RESTORE_ONLY_WORKFLOWS = [".github/workflows/blacksmith-testbox.yml"];
 /** The installer whose pinned release is part of the audit tool identity. */
 const RUST_AUDIT_INSTALLER = "scripts/verification/rust-audit-tool.mjs";
 /** Release automation builds every published binary without a cache. */
@@ -57,20 +55,14 @@ interface Workflow {
   readonly runs?: { readonly steps?: readonly WorkflowStep[] };
 }
 
-test("Rust build caches save only from main, and Testboxes never save", async () => {
+test("Rust build caches save only from main", async () => {
   let caches = 0;
   for (const file of await publicAutomationFiles()) {
     for (const step of stepsOf(await readWorkflow(file))) {
       if (!isRustCache(step)) continue;
       caches += 1;
-      if (RESTORE_ONLY_WORKFLOWS.includes(file))
-        assert.equal(
-          step.with?.["save-if"],
-          false,
-          `${file} must never save its Rust build cache`,
-        );
       // A step that restores the entry of another job never saves.
-      else if (step.with?.["save-if"] !== false)
+      if (step.with?.["save-if"] !== false)
         assert.ok(
           savesOnlyFromMain(step.with?.["save-if"]),
           `${file} must save its Rust build cache only from main, not ${String(step.with?.["save-if"])}`,
