@@ -5,5 +5,64 @@ xtask = "run --locked --package xtask --target-dir target/xtask --"
 # repository's Cargo configuration.
 mkc-xtask = "run --locked --package mkc-xtask --target-dir target/xtask --"
 
+# Debug and test builds of Mokly spend most of a render in these crates: the
+# allocator, compression, encoding, and the HTML, CSS, JSON, and text parsers.
+# Only they build optimised. The entries stand here and not in `Cargo.toml`,
+# because the Rust build cache of CI hashes this file into its key, but not the
+# root manifest. A change of this list thus makes CI save a new entry.
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.cssparser]
+opt-level = 3
+
+[profile.dev.package.data-encoding]
+opt-level = 3
+
+[profile.dev.package.fancy-regex]
+opt-level = 3
+
+[profile.dev.package.html5ever]
+opt-level = 3
+
+[profile.dev.package.html5gum]
+opt-level = 3
+
+[profile.dev.package.jetscii]
+opt-level = 3
+
+[profile.dev.package.libmimalloc-sys]
+opt-level = 3
+
+[profile.dev.package.markup5ever]
+opt-level = 3
+
+[profile.dev.package.memchr]
+opt-level = 3
+
+[profile.dev.package.mimalloc]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.percent-encoding]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.seahash]
+opt-level = 3
+
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.simd-adler32]
+opt-level = 3
+
+[profile.dev.package.zerotrie]
+opt-level = 3
+
 [env]
 AWS_LC_SYS_USE_SYSTEM = { value = "0", force = true }
