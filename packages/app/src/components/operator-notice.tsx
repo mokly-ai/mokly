@@ -52,9 +52,10 @@ function useReportedHeight(element: HTMLElement | null): void {
  * The operator's notice: one bar at the top of every page of a signed-in
  * person, above everything, with a warning glyph before its text and Close
  * at its end. Close is the quiet registered Button in the theme of the other
- * scheme, so its glyph takes the bar's inverted ink. The text is plain text. A closed notice stays closed in this
- * browser until a notice with another `id` comes. No notice shows while the
- * answer is read or after a failed read.
+ * scheme, so its glyph takes the bar's inverted ink. The text is plain text.
+ * A closed notice stays closed in this browser until a notice with another
+ * `id` comes. No notice shows while the answer is read or after a failed
+ * read.
  */
 export function OperatorNoticeBar() {
   const { state } = useConfigurationRead();

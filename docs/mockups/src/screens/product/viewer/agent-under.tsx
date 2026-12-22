@@ -21,8 +21,9 @@ import type { StopNotice } from "./agent-stop-notices";
  * decides the height of the tab's sheet on a phone:
  *
  * - `composer`: the reader's own composer, with the line of paused agent
- *   messages, the line of a skipped login and the credit line over it, or on a branch that Mokly did not make the
- *   line that its first message starts a new branch from `startsFrom`.
+ *   messages, the line of a skipped login and the credit line over it, or on
+ *   a branch that Mokly did not make the line that its first message starts
+ *   a new branch from `startsFrom`.
  * - `notice`: a notice that stops the next message, in place of the
  *   reader's composer.
  * - `limit`: the refusal of the reader's message at the workspace's limit,

@@ -15,8 +15,8 @@ import type { EntryMode } from "./entry-copy";
  * GitHub action, the `or` rule, the Email field and the email action, sign
  * in's password section where it has one, then the line under the body that
  * switches to the other entry screen. Sign up while new accounts are closed
- * draws only its notice in the form's place. The screen passes its live controls,
- * and its wait passes their waiting forms.
+ * draws only its notice in the form's place. The screen passes its live
+ * controls, and its wait passes their waiting forms.
  */
 export function EntryLayout({
   mode,
