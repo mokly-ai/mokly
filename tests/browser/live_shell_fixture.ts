@@ -130,6 +130,8 @@ async function settledRevision(
   for (const entry of [...index.screens, ...index.components]) {
     if (!("detailId" in entry)) continue;
     const response = await fetch(`${url}/${familyDetailPath(entry.path)}`);
+    // A publication after the index read can move or remove the entry.
+    if (response.status === 404) return undefined;
     const file = readEntryDetail(await response.json());
     if (
       !("revision" in file) ||
