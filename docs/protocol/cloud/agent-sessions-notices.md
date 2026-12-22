@@ -71,8 +71,8 @@ or its `sandbox.link` is null. Decision: the stage follows that notice,
 rather than an `agent-branch` notice from each link write, because Connected
 machines lets the agents panel name the read after a link notice. Decision:
 the panel reads nothing on that notice, rather than the branch again,
-because the panel shows nothing of the link, and the pill takes its state
-from the stage.
+because the panel shows nothing of the link, and the pill takes what it
+shows from the stage.
 
 While a visible tab shows an agent branch, the panel follows the branch read
 for the Agent tab and for the

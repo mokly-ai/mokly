@@ -25,8 +25,8 @@ export function ShareLink(props: { link: string } | { hold: ReactNode }) {
       <div className="fo-canvas-share-link">
         <Input
           moklyInstance="share-link"
-          label="Publication link"
-          name="publication-link"
+          label="Link"
+          name="share-link"
           type="text"
           {...(waits
             ? { waiting: true, hold: props.hold }

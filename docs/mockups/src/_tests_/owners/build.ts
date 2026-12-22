@@ -1,5 +1,19 @@
 import type { Owner } from "../app-regions";
 
+/**
+ * The live screens of a view sandbox, which the package draws: the cloud adds
+ * nothing to the stage, not even a tag, so the slot bar's controls are what
+ * the comparison reads.
+ */
+const liveBar: Owner = {
+  region: "bar",
+  files: [
+    "viewer/chrome.tsx",
+    "screens/viewer/slots.tsx",
+    "screens/viewer/more-menu.tsx",
+  ],
+};
+
 export const buildOwners = {
   // A build's titles and action labels come from `build-copy.ts`. The build
   // address's read, unknown and unreadable states also use the switcher and
@@ -102,49 +116,31 @@ export const buildOwners = {
     region: "stage",
     files: ["viewer/build-copy.ts"],
   },
-  // A reference showing its running build draws the same card.
-  "app/viewer/branch/publish/publishing": {
+  // A reference with nothing ready shows its view sandbox: the start's steps
+  // and each refusal or failure, which the view sandbox's stage draws. Its
+  // live screens add nothing to the stage, so the bar is their subject.
+  "app/viewer/branch/live": liveBar,
+  "app/viewer/branch/live/reader": liveBar,
+  "app/viewer/branch/live/commit": liveBar,
+  "app/viewer/branch/live/starting": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    files: ["viewer/view-sandbox-copy.ts"],
   },
-  "app/viewer/pull-request/publishing": {
+  "app/viewer/branch/live/minutes": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    files: ["viewer/view-sandbox-copy.ts", "viewer/agent/copy.ts"],
   },
-  // The publishing card takes its labels from `build-copy.ts`. The reviewer's
-  // waiting card keeps the switcher `stage.tsx` writes.
-  "app/viewer/branch/publish": {
+  "app/viewer/branch/live/repository": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    files: ["viewer/view-sandbox-copy.ts"],
   },
-  "app/viewer/branch/publish/pull-request": {
+  "app/viewer/branch/live/failed": {
     region: "stage",
-    files: ["viewer/build-copy.ts"],
+    files: ["viewer/view-sandbox-copy.ts"],
   },
-  "app/viewer/branch/publish/reader": {
+  "app/viewer/pull-request/live": liveBar,
+  "app/viewer/pull-request/live/starting": {
     region: "stage",
-    files: ["viewer/build-copy.ts", "viewer/stage.tsx"],
-  },
-  "app/viewer/branch/publish/reader-pull-request": {
-    region: "stage",
-    files: ["viewer/build-copy.ts", "viewer/stage.tsx"],
-  },
-  // A refused publish request keeps the card's labels from `build-copy.ts`.
-  // Where the same request could succeed, the control reads the shared way
-  // back, which `settings/write.ts` writes; otherwise it keeps its own label.
-  "app/viewer/branch/publish-refused": {
-    region: "stage",
-    files: ["viewer/build-copy.ts", "settings/write.ts"],
-  },
-  "app/viewer/branch/publish-refused/pull-request": {
-    region: "stage",
-    files: ["viewer/build-copy.ts"],
-  },
-  // Publish this branch while its request runs keeps the card's title; its
-  // working word and the operation screen readers hear are in
-  // `build-copy.ts` too.
-  "app/viewer/branch/publish-busy": {
-    region: "stage",
-    files: ["viewer/build-copy.ts"],
+    files: ["viewer/view-sandbox-copy.ts"],
   },
 } as const satisfies Record<string, Owner>;

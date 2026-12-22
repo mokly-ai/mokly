@@ -43,7 +43,7 @@ export default defineScreen({
       slug: "spent",
       title: "Agent · New session · Session minutes spent",
       description:
-        "Agent — Cal opened a draft tab while his Team workspace gets no new sandbox time. The sandbox is paused, so the pill says Paused, and the spent notice with Open billing stands in the composer's place before any send.",
+        "Agent — Cal opened a draft tab while his Team workspace gets no new sandbox time. The sandbox is paused, and the spent notice with Open billing stands in the composer's place before any send.",
       tags: ["product", "canvas", "viewer", "agent", "spent"],
       props: { state: "spent" },
     },

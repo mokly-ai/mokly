@@ -134,11 +134,12 @@ The `id` is a UUID string. The `sequence` is an integer. Each kind has one
 required read scope and a protocol page that defines its writes, `id`,
 `sequence` and reads.
 
-| Kinds                                          | Scope           | Protocol page                                                |
-| ---------------------------------------------- | --------------- | ------------------------------------------------------------ |
-| `build`, `build-log`                           | `builds:read`   | [Cloud build API](./cloud-build-api.md#live-notices)         |
-| `agent-branch`, `agent-session`, `agent-event` | `agents:read`   | [Agent sessions notices](./agent-sessions-notices.md)        |
-| `connect-link`                                 | `projects:read` | [Connected machines](./connected-machines-routes.md#notices) |
+| Kinds                                          | Scope               | Protocol page                                                |
+| ---------------------------------------------- | ------------------- | ------------------------------------------------------------ |
+| `build`, `build-log`                           | `builds:read`       | [Cloud build API](./cloud-build-api.md#live-notices)         |
+| `agent-branch`, `agent-session`, `agent-event` | `agents:read`       | [Agent sessions notices](./agent-sessions-notices.md)        |
+| `connect-link`                                 | `projects:read`     | [Connected machines](./connected-machines-routes.md#notices) |
+| `view-sandbox`                                 | `publications:read` | [View sandboxes](./view-sandboxes.md#live-notices)           |
 
 A browser session holds every scope and receives all known notice kinds.
 

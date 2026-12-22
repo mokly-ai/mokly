@@ -176,18 +176,4 @@ export const refusals: readonly DrawnRefusal[] = [
     back: "Cancel",
     reference: true,
   },
-  // The publishing card's request refused while Mokly was busy: the same
-  // request can succeed, so the control reads the way back.
-  {
-    ...refusedSave,
-    id: "app/viewer/branch/publish-refused",
-  },
-  // Refused because the project no longer builds: pressing it again would be
-  // refused again, so the control keeps its own label.
-  {
-    id: "app/viewer/branch/publish-refused/pull-request",
-    cause: causes.buildsUnavailable,
-    back: "Publish this pull request",
-    reference: true,
-  },
 ];

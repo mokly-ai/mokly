@@ -6,7 +6,6 @@ import { expect, test } from "@playwright/test";
 import { drawings } from "./build-drawings";
 import { screenFile } from "./catalogue-paths";
 import { rgb } from "./color-metrics";
-import { publishCards } from "./stage-drawings";
 import { viewerDocumentViolations } from "./viewer-document-policy";
 import { accentFills, focusOutline, refusalLayout } from "./viewer-measures";
 
@@ -18,20 +17,18 @@ const buildCards: readonly string[] = drawings.map(({ path }) => path);
 
 /**
  * Every other page the reference stage order adds: the build address's own
- * states, the publishing cards, and the closed, fork and Team cards a pull
- * request alias shows.
+ * states, a view sandbox's start, refusals and failure, and the closed, fork
+ * and Team cards a pull request alias shows.
  */
 const buildStages = [
   "app/viewer/branch/build/loading",
   "app/viewer/branch/build/error",
   "app/viewer/branch/build/unreadable",
-  "app/viewer/branch/publish",
-  "app/viewer/branch/publish/pull-request",
-  "app/viewer/branch/publish/reader",
-  "app/viewer/branch/publish/reader-pull-request",
-  "app/viewer/branch/publish-refused",
-  "app/viewer/branch/publish-refused/pull-request",
-  "app/viewer/branch/publish-busy",
+  "app/viewer/branch/live/starting",
+  "app/viewer/branch/live/minutes",
+  "app/viewer/branch/live/repository",
+  "app/viewer/branch/live/failed",
+  "app/viewer/pull-request/live/starting",
   "app/viewer/pull-request/closed",
   "app/viewer/pull-request/closed/merged",
   "app/viewer/pull-request/fork",
@@ -42,16 +39,11 @@ const buildStages = [
 /**
  * Every refused request the stage draws, the card that holds it, and whether
  * the card offers the CI setup guide beside its control. A refusal never adds
- * the guide; the publishing card keeps its own.
+ * the guide.
  */
-const refusedRequests = [
-  ...drawings
-    .filter(({ refusal }) => refusal)
-    .map(({ path }) => ({ path, card: ".fo-build", guide: false })),
-  ...publishCards
-    .filter(({ cause }) => cause)
-    .map(({ path }) => ({ path, card: ".fo-state", guide: true })),
-];
+const refusedRequests = drawings
+  .filter(({ refusal }) => refusal)
+  .map(({ path }) => ({ path, card: ".fo-build", guide: false }));
 
 for (const viewport of ["desktop", "mobile"] as const)
   for (const scheme of ["light", "dark"] as const) {

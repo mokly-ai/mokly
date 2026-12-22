@@ -84,9 +84,6 @@ const agentSessionSituations = [
     parent: agentPath,
     states: ["default"],
   },
-  // The running turn while serve's newest rebuild failed, which the stage's
-  // tag row says in place of Live.
-  besideAgent("build-failed"),
   // The finished branch started from main, whose short name shares its row
   // with the commits and Open pull request.
   besideAgent("from-main"),

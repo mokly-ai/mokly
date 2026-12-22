@@ -52,6 +52,10 @@ impl Operation {
                 | Self::HideAgentSessionTab
                 | Self::ShowAgentSessionTab
                 | Self::ListStartBranches
+                | Self::StartViewSandbox
+                | Self::GetViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 
@@ -82,7 +86,11 @@ impl Operation {
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
             Self::CreateAgentBranch
             | Self::CreateAgentBranchSession
-            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
+            | Self::SendAgentSessionMessage
+            | Self::StartViewSandbox
+            | Self::GetViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }
@@ -121,6 +129,18 @@ impl Operation {
                 | Self::GetBuild
                 | Self::ListBuildLog
                 | Self::GetShareLink
+                | Self::GetViewSandbox
+        )
+    }
+
+    /// A write that a reader with no credential may send for a public project: the view
+    /// sandbox routes, which need project read access.
+    pub fn anonymous_write(self) -> bool {
+        matches!(
+            self,
+            Self::StartViewSandbox
+                | Self::ReportViewSandboxReader
+                | Self::IssueViewSandboxScreenGrant
         )
     }
 

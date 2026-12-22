@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::error::ApiError;
 use crate::operation::Operation;
 use crate::test_support::response_validation::{document, validator_at};
-use crate::test_support::route_security::anonymous;
+use crate::test_support::route_security::{anonymous, anonymous_write};
 
 use super::enum_values::enum_values;
 
@@ -31,6 +31,11 @@ fn every_operation_appears_once_and_has_matching_security_and_reasons() {
             assert_eq!(
                 anonymous(method, contract),
                 operation.anonymous_read(),
+                "{id}"
+            );
+            assert_eq!(
+                anonymous_write(method, contract),
+                operation.anonymous_write(),
                 "{id}"
             );
             let Some(reasons) = contract.get("x-reasons") else {

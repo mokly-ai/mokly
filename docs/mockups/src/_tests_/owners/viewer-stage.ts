@@ -6,7 +6,11 @@ export const viewerStageOwners = {
   // them rather than writing their copy itself.
   "app/viewer/branch": {
     region: "stage",
-    files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
+    files: [
+      "viewer/stage.tsx",
+      "viewer/stage-view.tsx",
+      "viewer/view-sandbox-copy.ts",
+    ],
   },
   // The sentence a failed read announces is chosen in `stage-view.tsx` and
   // handed to the card `stage.tsx` draws, so both answer for this page. The
@@ -15,10 +19,6 @@ export const viewerStageOwners = {
   "app/viewer/branch/unreadable": {
     region: "stage",
     files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
-  },
-  "app/viewer/branch/reader": {
-    region: "stage",
-    files: ["viewer/stage.tsx"],
   },
   // The same branch in a project the free plan publishes nothing to. The card
   // is the stage's own, like every other one it draws for a branch with no

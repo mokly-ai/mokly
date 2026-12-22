@@ -132,6 +132,25 @@ export function branchPath(
   return `${projectPath(workspaceSlug, projectSlug)}/branches?${query}`;
 }
 
+/**
+ * A branch or pull request alias, at one commit when `commit` names one. The
+ * app links every reference this way and never a publication.
+ */
+export function referencePath(
+  workspaceSlug: string,
+  projectSlug: string,
+  ref:
+    { kind: "branch"; name: string } | { kind: "pull-request"; number: number },
+  commit?: string | null,
+): string {
+  const path =
+    ref.kind === "branch"
+      ? branchPath(workspaceSlug, projectSlug, ref.name)
+      : pullRequestPath(workspaceSlug, projectSlug, ref.number);
+  if (!commit) return path;
+  return path + (path.includes("?") ? "&" : "?") + "commit=" + commit;
+}
+
 /** A durable settings destination with enough slugs for its scope. */
 export type SettingsPathTarget =
   | {

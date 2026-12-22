@@ -67,7 +67,6 @@ const diffRead = {
 export const agentPanelOwners = {
   "app/viewer/branch/agent": panel,
   "app/viewer/branch/agent/working": panel,
-  "app/viewer/branch/agent/build-failed": panel,
   "app/viewer/branch/agent/from-main": panel,
   "app/viewer/branch/agent/reading": panel,
   "app/viewer/branch/agent/unreadable": panel,

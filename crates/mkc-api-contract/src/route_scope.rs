@@ -77,7 +77,13 @@ impl Operation {
             | Self::GetPublication
             | Self::ListScreens
             | Self::GetShareLink
-            | Self::IssueCatalogueGrant => ScopeRequirement::Required(Scope::PublicationsRead),
+            | Self::IssueCatalogueGrant
+            | Self::StartViewSandbox
+            | Self::GetViewSandbox
+            | Self::ReportViewSandboxReader
+            | Self::IssueViewSandboxScreenGrant => {
+                ScopeRequirement::Required(Scope::PublicationsRead)
+            }
             Self::ListPublishTargets
             | Self::UploadPublication
             | Self::UploadPublicationBlob

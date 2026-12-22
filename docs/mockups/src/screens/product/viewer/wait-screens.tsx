@@ -35,7 +35,7 @@ export function ViewerProjectLoadingScreen({
       state="loading"
       screen="app/viewer/loading/project"
       viewport={viewport}
-      publication={<SlotPlaceholder viewport={viewport} />}
+      publication={<SlotPlaceholder />}
       waiting="Opening your project"
     />
   );
@@ -45,7 +45,7 @@ export function ViewerProjectLoadingScreen({
  * A publication's address while its publication is read, as every alias
  * opens it once it resolves. The address names a publication and no
  * reference, so the reference trigger waits as its placeholder in its own
- * frame beside the state's Loading, and the heading names the project alone.
+ * frame, and the heading names the project alone.
  * The project is known, so the rest of the bar is the loaded bar, and the
  * stage's waiting card names the read.
  */
@@ -85,9 +85,9 @@ export function ViewerPlanLoadingScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The address names a publication that CI still uploads. The chrome says that
- * it is publishing, with its commit, and the stage's waiting card names the
- * wait until the catalogue is ready.
+ * The address names a publication that CI still uploads. The chrome names its
+ * commit, and the stage's waiting card names the wait until the catalogue is
+ * ready.
  */
 export function ViewerUploadingScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -95,11 +95,7 @@ export function ViewerUploadingScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       state="loading"
       screen="app/viewer/branch/uploading"
-      publicationMeta={{
-        state: "publishing",
-        detail: "Publishing now",
-        sha: publication.sha,
-      }}
+      publicationMeta={{ sha: publication.sha }}
       stage={<StageWait label="Publishing this branch" />}
     />
   );

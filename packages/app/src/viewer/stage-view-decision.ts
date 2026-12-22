@@ -1,6 +1,5 @@
 import type { ApiError } from "../api/errors";
 import type { Build, Workspace, Project } from "../api/types";
-import type { PublicationRef } from "../data/publications";
 import type { Resource } from "../data/use-resource";
 
 import type { ClosedPullRequestState } from "./resolution";
@@ -9,12 +8,6 @@ import type { WorkspaceRole } from "./workspace-role";
 
 /** The card an unpublished address needs once its project is known. */
 export type UnpublishedStage =
-  /**
-   * An open pull request of a project that cannot build, or that this reader
-   * cannot see build: its check publishes it. Only while the plan allows
-   * publishing, because a refused plan takes no new publication.
-   */
-  | { kind: "pull-request" }
   /**
    * A pull request that is closed or merged, with no build still running. It
    * gets no new build, so the card names how it closed and offers the
@@ -29,18 +22,15 @@ export type UnpublishedStage =
   | { kind: "pending-workspace" }
   | { kind: "unreadable-workspace"; error: ApiError }
   | { kind: "plan-required"; canUpgrade: boolean }
-  /** A reader who can request a build is offered to publish the reference. */
-  | { kind: "publish"; reference: PublicationRef }
-  /** A reviewer of a project that can build waits for someone who can. */
-  | { kind: "publish-reader"; pullRequest: boolean }
-  | { kind: "set-up" };
+  /**
+   * Nothing to show: a reader without member access, a deployment without
+   * view sandboxes, or a project with no reference. The pill opens the
+   * switcher, so the card has no action.
+   */
+  | { kind: "nothing" };
 
-/** Who reads this address: what decides the build cards a project offers. */
+/** What the address told of the pull request it names, if it names one. */
 export interface UnpublishedReader {
-  /** The reference the card publishes; a project with no branch has none. */
-  reference?: PublicationRef;
-  /** Whether the reader has member access, which builds are shown to. */
-  member: boolean;
   /**
    * How the pull request the address names closed, when it is closed or
    * merged. It gets no new build, so it has a card of its own.
@@ -53,26 +43,18 @@ export interface UnpublishedReader {
   fork: boolean;
 }
 
-/**
- * A reader the address told nothing about: no member access, and no pull
- * request facts.
- */
-const unknownReader: UnpublishedReader = {
-  member: false,
-  closed: undefined,
-  fork: false,
-};
+/** An address that told nothing of a pull request. */
+const unknownReader: UnpublishedReader = { closed: undefined, fork: false };
 
 /**
  * Choose an unpublished card without briefly offering a refused action, in
- * the order `viewer-builds.md` gives it once no build answers for the
- * reference. A closed or merged pull request names how it closed, and then an
- * open one from a fork names that, for every project and plan. The Team card
- * comes next whenever the plan refuses publishing, for a branch and for an
- * open pull request of the project's repository alike, under the
- * workspace-role rule; a project that can build then offers to publish
- * the reference, or says who can; and a project that cannot build keeps Set
- * up publishing, or the waiting card for a pull request.
+ * the order `viewer-builds.md` gives it once no view sandbox, build or failed
+ * publication answers for the reference. A closed or merged pull request
+ * names how it closed, and then an open one from a fork names that, for
+ * every project and plan. The Team card comes next whenever the plan refuses
+ * publishing, for a branch and for an open pull request of the project's
+ * repository alike, under the workspace-role rule. Otherwise there is
+ * nothing to show.
  */
 export function unpublishedStage(
   project: Project,
@@ -92,14 +74,7 @@ export function unpublishedStage(
     }
     return { kind: "plan-required", canUpgrade: role.kind === "owner" };
   }
-  const { reference } = reader;
-  if (reference && project.canRequestBuilds) {
-    return { kind: "publish", reference };
-  }
-  if (reference && project.buildsAvailable && reader.member) {
-    return { kind: "publish-reader", pullRequest: isPullRequest };
-  }
-  return isPullRequest ? { kind: "pull-request" } : { kind: "set-up" };
+  return { kind: "nothing" };
 }
 
 /**
