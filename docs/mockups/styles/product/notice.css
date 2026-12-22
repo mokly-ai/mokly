@@ -36,10 +36,11 @@
   overflow-wrap: anywhere;
 }
 /* Close is the quiet registered Button in the theme of the other scheme,
-   so its glyph takes the bar's inverted ink. */
+   so its glyph takes the bar's inverted ink. It stands 8px from the end, so
+   the button's hit area stays inside the window. */
 .fo-operator-notice-close {
   position: absolute;
-  inset-inline-end: var(--mk-space-1);
+  inset-inline-end: var(--mk-space-2);
   top: 50%;
   display: flex;
   transform: translateY(-50%);
