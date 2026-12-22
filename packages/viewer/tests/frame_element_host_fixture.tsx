@@ -76,13 +76,9 @@ export function hostMount(list: ElementLayers = fixtureLayers) {
 
 /**
  * The description of the `main` of `fixtureLayers` in the home screen's
- * light view of `viewport`: the only top element of the Action's region. A
- * frame that measures no box for it gives no position.
+ * light view of `viewport`: the only top element of the Action's region.
  */
-export function mainElement(
-  viewport: "desktop" | "mobile",
-  position: ElementRef["position"] = null,
-): ElementRef {
+export function mainElement(viewport: "desktop" | "mobile"): ElementRef {
   return {
     screenPath,
     viewport,
@@ -93,7 +89,6 @@ export function mainElement(
     id: null,
     className: "  action secondary",
     text: 2166136261,
-    position,
   };
 }
 

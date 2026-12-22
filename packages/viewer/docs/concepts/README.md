@@ -190,8 +190,8 @@ regions in the live page from them.
 An `ElementRef` describes one element of a view. It carries the same scope
 fields as `InstanceRef`. These fields identify the entry, flow step when
 present, viewport, and colour scheme. It also describes the element: its owner
-region, its path in that region, its tag, its `id` and `class`, a digest of its
-own text, and its position in the owner region. See the
+region, its path in that region, its tag, its `id` and `class`, and a digest of
+its own text. See the
 [element reference contract](../../../../docs/protocol/mokly-element-references.md#element-reference).
 
 The viewer finds the described element in the live element layers of a mounted
