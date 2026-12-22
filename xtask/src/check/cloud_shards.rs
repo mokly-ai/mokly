@@ -27,10 +27,10 @@ pub(super) fn app_commands() -> Vec<CommandSpec> {
 /// Every mockup shard builds the catalogue that the checks read.
 ///
 /// The `cloud-typecheck` suite type-checks the mockup workspace, so this suite
-/// runs no type check. With three or more shards, shard 1 runs the
-/// determinism check, shard 2 runs the policy tests and the served suite,
-/// and the other shards split the disk suite. Two shards split the work into
-/// a part without a browser and a browser part. One shard, or none, runs the
+/// runs no type check. Shard 1 runs the checks without a browser: the
+/// determinism check and the policy tests. With three or more shards, shard 2
+/// runs the served suite, and the other shards split the disk suite. With two
+/// shards, shard 2 runs both browser suites. One shard, or none, runs the
 /// complete suite.
 pub(super) fn mockup_commands(shard: Option<Shard>) -> Vec<CommandSpec> {
     let Some(shard) = shard.filter(|shard| shard.total() > 1) else {
@@ -38,10 +38,9 @@ pub(super) fn mockup_commands(shard: Option<Shard>) -> Vec<CommandSpec> {
     };
     let mut commands = built(["mockups:build"]);
     match (shard.index(), shard.total()) {
-        (1, 2) => commands.extend(["test:determinism", "test:policy"].map(mockups)),
+        (1, _) => commands.extend(["test:determinism", "test:policy"].map(mockups)),
         (2, 2) => commands.extend([mockup_disk(None), mockups("test:serve")]),
-        (1, _) => commands.push(mockups("test:determinism")),
-        (2, _) => commands.extend(["test:policy", "test:serve"].map(mockups)),
+        (2, _) => commands.push(mockups("test:serve")),
         _ => commands.push(mockup_disk(shard.after(MOCKUP_LEADING_SHARDS))),
     }
     commands
