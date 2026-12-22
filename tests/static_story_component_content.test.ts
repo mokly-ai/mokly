@@ -15,7 +15,7 @@ function consumer(label: string) {
   return `import { defineScreen } from "@mokly/mokly";
 import { Badge } from "./Badge.js";
 const Body = () => <><Badge key="saved"><i>${label}</i></Badge><Badge key="saved"><i>Repeat</i></Badge></>;
-export default defineScreen({ title: "Consumer", description: "", relatedDocs: [], render: Body });`;
+export default defineScreen({ title: "Consumer", description: "", render: Body });`;
 }
 
 function refConsumer(label: string) {
@@ -24,7 +24,7 @@ import { defineScreen } from "@mokly/mokly";
 import { Box, Forward } from "./ref-content.js";
 const ref = createRef();
 const Body = () => <Box><Forward ref={ref} label={${JSON.stringify(label)}} /></Box>;
-export default defineScreen({ title: "Ref consumer", description: "", relatedDocs: [], render: Body });`;
+export default defineScreen({ title: "Ref consumer", description: "", render: Body });`;
 }
 
 for (const vite of [false, true]) {
@@ -70,7 +70,7 @@ for (const vite of [false, true]) {
       "usage/affected.mockup.tsx",
       `import { defineScreen } from "@mokly/mokly";
       import { Badge } from "./Badge.js";
-      export default defineScreen({ title: "Affected", description: "", relatedDocs: [],
+      export default defineScreen({ title: "Affected", description: "",
         render: () => <Badge><i>Stable child</i></Badge> });`,
     );
     for (const args of [

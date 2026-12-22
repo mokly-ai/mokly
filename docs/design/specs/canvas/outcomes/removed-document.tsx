@@ -7,10 +7,11 @@ import {
 import type { PendingDetails } from "../loading/parts/details.js";
 import type { CanvasDestination } from "../parts/destinations.js";
 import type { CanvasFrameSpec } from "../parts/frames.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { FITS } from "../parts/sketches.js";
 
 import { OUTCOME_PAGES as O } from "./parts/destinations.js";
-import { removedMetadata, removedState } from "./parts/metadata.js";
+import { removedState } from "./parts/metadata.js";
 import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
 import {
   LIGHT_ONLY_CHANGES,
@@ -147,7 +148,7 @@ function LightOnly({
 }
 
 export const canvasRemovedDocumentScreen = defineScreen({
-  ...removedMetadata,
+  ...canvasDesignMetadata,
   description:
     "Getting started, a page of the Handbook folder that a branch removed with the folder, opens its previous version as one reading frame, with the Removed status and Showing previous version in the section head. Its Changes tab offers no compare mode.",
   ...artboardStates(

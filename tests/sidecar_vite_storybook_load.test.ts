@@ -175,7 +175,7 @@ test("Vite keeps the Node environment through transforms, evaluation and renderi
       `const evaluationMode = ${liveMode};`,
     ),
     [page]: `import { definePage } from '@mokly/mokly';
-      export default definePage({ title: 'Mode', description: '', relatedDocs: [],
+      export default definePage({ title: 'Mode', description: '',
         render: () => '<p>' + ${liveMode} + '</p>' });`,
   });
   const params = paramsFor(root);

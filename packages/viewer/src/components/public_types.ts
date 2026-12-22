@@ -16,7 +16,6 @@ export interface ComponentMetadata extends Omit<
   CatalogueDetails,
   "relatedDocs"
 > {
-  relatedDocs: readonly string[];
   path: string;
   title: string;
   kind: CatalogueComponent["kind"];

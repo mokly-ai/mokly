@@ -26,7 +26,7 @@ fn page_callback_warnings_print_and_strict_keeps_existing_output() {
     write(
         root.path(),
         "specs/statement.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Statement',description:'',relatedDocs:[],render:()=> '<!doctype html><html><head></head><body><mokly-ignore-scope enabled=\"true\" typo=\"x\"><mokly-ignore id=\"clock\" extra=\"y\" class=\"z\">Clock</mokly-ignore></mokly-ignore-scope></body></html>'});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Statement',description:'',render:()=> '<!doctype html><html><head></head><body><mokly-ignore-scope enabled=\"true\" typo=\"x\"><mokly-ignore id=\"clock\" extra=\"y\" class=\"z\">Clock</mokly-ignore></mokly-ignore-scope></body></html>'});",
     );
     let plain = run(&root, false);
     assert_eq!(plain.status.code(), Some(0));

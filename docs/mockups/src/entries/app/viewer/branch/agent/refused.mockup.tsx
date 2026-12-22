@@ -11,17 +11,10 @@ const screens = {
   workspace: AgentRefusedWorkspaceScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-logins.md",
-];
-
 export default defineScreen({
   title: "Agent · Refused login",
   description:
     "Agent — Cal's turn skipped his refused Claude subscription and ran on the workspace's API key, so no credit line shows. The line over the composer says that his Claude login stopped working, with Replace, which opens his Agents pane.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "refused"],
   propSchema: {
     type: "object",

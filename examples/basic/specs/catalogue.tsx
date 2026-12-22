@@ -16,9 +16,7 @@ import { WorkspaceNote } from "../src/components/workspace-note/workspace-note.j
 
 import { renderExampleDocument } from "./document.js";
 
-const metadata = {
-  relatedDocs: ["examples/basic/notes.md"],
-};
+const metadata = {};
 
 /**
  * Firna needs handlers to render enabled controls without warnings. The

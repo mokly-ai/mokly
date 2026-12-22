@@ -7,6 +7,6 @@ export type DetailMetadata = {
  */
 description: string,
 /**
- * Validated document references or display labels.
+ * Always empty. Readers of this format number require the field.
  */
 relatedDocs: Array<string>, };

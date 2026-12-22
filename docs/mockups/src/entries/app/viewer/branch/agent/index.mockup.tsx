@@ -17,17 +17,10 @@ const screens = {
   working: AgentWorkingScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent",
   description:
     "Agent — Cal's agent branch calummoore/hero-primary-button-7k2q after a finished turn, on the Agent tab of the right panel: his session's tab beside Alex's, the branch line with 1 commit and Open pull request, his message, Claude's work folded into one line, the reply, the turn's time and a chip for each changed file.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "default"],
   useCasePaths: ["app/flows/agent"],
   propSchema: {

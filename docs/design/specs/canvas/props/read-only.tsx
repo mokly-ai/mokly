@@ -11,6 +11,7 @@ import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { DetailsInspect } from "../parts/inspect_details.js";
 import { shownFrames } from "../parts/inspect_layers.js";
 import { ActionBrowse } from "../parts/inspect_sets.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
@@ -26,7 +27,7 @@ import {
   VARIANT_TITLES,
   type ChosenVariant,
 } from "./parts/inspect.js";
-import { propsDesignMetadata, propsState } from "./parts/metadata.js";
+import { propsState } from "./parts/metadata.js";
 import { ChosenVariantArtboard } from "./parts/stage.js";
 
 /** The artboards of each variant chosen in a static build, on each tab. */
@@ -135,7 +136,7 @@ function NoProps({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasPropsReadOnlyScreen = defineScreen({
-  ...propsDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "A static build shows saved props without fields: Props lists Default's saved props read-only and says where to edit them.",
   ...artboardStates(

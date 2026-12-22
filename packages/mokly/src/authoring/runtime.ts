@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import type * as React from "react";
 
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
+import type { RemovedField } from "../generated/sidecar/RemovedField.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
 import type { RenderContext } from "./types.js";
@@ -12,7 +13,21 @@ import type { SourcePaths } from "./usage.js";
 
 export const brand = Symbol.for("mokly.definition");
 export const wrapperBrand = Symbol.for("mokly.component");
-export const removedRationaleField = "rationale";
+/** Input fields that an entry can still declare, and whose values Mokly ignores. */
+export const removedFields: readonly RemovedField[] = [
+  "rationale",
+  "relatedDocs",
+];
+
+/** The removed fields that an input declares, without reading their values. */
+export function declaredRemovedFields(input: object): RemovedField[] {
+  return removedFields.filter((field) => Object.hasOwn(input, field));
+}
+
+/** Whether a key names a removed field. */
+export function isRemovedField(key: PropertyKey): boolean {
+  return removedFields.some((field) => field === key);
+}
 
 export interface DefinitionData {
   kind: string;

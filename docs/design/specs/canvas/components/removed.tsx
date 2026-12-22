@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -21,7 +22,7 @@ import { COMPACT_FRAME, RemovedChanges } from "./parts/changes.js";
 import { ConsumerArtboard } from "./parts/consumer.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import { RemovedInspect } from "./parts/inspect_states.js";
-import { explorerChangesMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 import {
   PAIR_FITS,
   compactFrames,
@@ -104,11 +105,7 @@ function RemovedComparison({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasExplorerRemovedScreen = defineScreen({
-  ...explorerChangesMetadata,
-  relatedDocs: [
-    ...explorerChangesMetadata.relatedDocs,
-    "docs/protocol/mokly-removed-previews.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected, while Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen.",
   ...artboardStates(

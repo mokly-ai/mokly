@@ -23,7 +23,7 @@ for (const vite of [false, true]) {
       "usage/Badge_Chip.mockup.tsx",
       `import { defineComponent } from "@mokly/mokly";
       export default defineComponent({
-        title: "Badge", description: "", relatedDocs: [],
+        title: "Badge", description: "",
         propSchema: { type: "object", additionalProperties: false,
           properties: { label: { type: "string" } }, required: ["label"] },
         props: { label: "Saved" },
@@ -46,7 +46,7 @@ for (const vite of [false, true]) {
       `import { defineScreen } from "@mokly/mokly";
       import badge from "./Badge_Chip.mockup.js";
       import { Pill } from "./Pill.stories.js";
-      export default defineScreen({ title: "Consumer", description: "", relatedDocs: [],
+      export default defineScreen({ title: "Consumer", description: "",
         render: () => <>
           <badge.Component key="ignored" moklyInstance="explicit" label="Explicit" />
           <badge.Component moklyInstance="explicit" label="Repeated explicit" />

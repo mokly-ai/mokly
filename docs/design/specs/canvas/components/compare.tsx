@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
@@ -25,7 +26,7 @@ import {
 } from "./parts/changes.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import { DefaultInspect } from "./parts/inspect_default.js";
-import { explorerChangesMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 import {
   PAIR_FITS,
   actionCompareFrames,
@@ -137,7 +138,7 @@ function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasExplorerCompareScreen = defineScreen({
-  ...explorerChangesMetadata,
+  ...canvasDesignMetadata,
   description:
     "A changed component compares on its variant set: the Action's Default variant on the Changes tab, where Overlay holds both versions in every frame of the set. The stepper, Compared, the compare modes, and the comparison details with the saved variant follow. A return to Overlay discards a props edit, because a comparison compares the saved props.",
   ...artboardStates(

@@ -5,10 +5,6 @@ export default defineUseCase({
   description:
     "Cal moves from the branch he is reading into a pull request, checks what was published before, and copies the link.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/viewer.md",
-    "docs/protocol/cloud/product-mockups.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     { screenPath: "app/viewer/branch", title: "Read the branch" },

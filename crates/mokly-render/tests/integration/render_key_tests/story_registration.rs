@@ -46,7 +46,7 @@ fn story_registration_edits_move_related_render_keys_on_both_compilers() {
             "specs/story-target.mockup.tsx",
             r#"import { defineScreen } from "@mokly/mokly";
 import { Badge } from "./story-targets.js";
-export default defineScreen({ title: "Story target", description: "", relatedDocs: [],
+export default defineScreen({ title: "Story target", description: "",
   render: () => <Badge /> });
 "#,
         );

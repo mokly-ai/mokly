@@ -1,13 +1,14 @@
 import { defineScreen } from "@mokly/mokly";
 
 import { artboardStates } from "../../parts/artboards.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
 import {
   DefaultStateArtboard,
   type DefaultState,
 } from "./parts/default_state.js";
 import { PROPS_PAGES as P } from "./parts/destinations.js";
-import { propsDesignMetadata, propsState } from "./parts/metadata.js";
+import { propsState } from "./parts/metadata.js";
 import { DEFAULT_SAVED } from "./parts/values.js";
 
 /** Default's saved props in read-only fields while editing starts. */
@@ -27,7 +28,7 @@ const FAILED: DefaultState = {
 };
 
 export const canvasPropsPreparingScreen = defineScreen({
-  ...propsDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "Until local Serve installs editing, Props shows Default's saved props in read-only fields under Preparing to edit props…. Browsing keeps working, and a later refresh keeps editing available once it starts. The fields keep their place, so they do not move when they turn editable.",
   ...artboardStates(

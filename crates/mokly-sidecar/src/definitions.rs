@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::removed_field::RemovedField;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -74,14 +75,10 @@ pub struct Variant {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub address: Option<String>,
-    /// The screen variant declares the removed `rationale` field.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub removed_rationale: Option<bool>,
-    /// Related document override.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub related_docs: Option<Vec<String>>,
+    /// Removed fields that the screen variant declares.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<RemovedField>>")]
+    pub removed_fields: Vec<RemovedField>,
     /// Flow membership override.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -112,10 +109,10 @@ pub struct Definition {
     /// Shared entry metadata.
     #[serde(flatten)]
     pub metadata: EntryMetadata,
-    /// The entry declares the removed `rationale` field.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub removed_rationale: Option<bool>,
+    /// Removed fields that the entry declares.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<RemovedField>>")]
+    pub removed_fields: Vec<RemovedField>,
     /// Authored schema JSON; only the core's PropValidator interprets it.
     #[serde(
         default,

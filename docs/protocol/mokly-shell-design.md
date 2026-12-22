@@ -124,22 +124,20 @@ preview scheme and the compact layout.
   with `›` separators. A folder crumb opens the folder's own page when one
   exists, and otherwise expands that folder in the catalogue.
 
-The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
-names the entry, its kind and its change status, and shows its
-description and its Details rows: Path, Source, Story, Storybook, Address,
-Moved from, Schemes,
-Changed views, Tags, Related docs, Dependencies and Used by, in that order.
-Paths render as monospace chips that may wrap after each `/`; use
-cases render as pill chips with the flow icon; a related doc that is itself a
-catalogue document links to its entry; the Schemes row is plain text naming the
-schemes the screen renders in (`light, dark`). The Changed views row is plain
-text naming the views a ready classification marked changed
-(`Mobile · Dark, Desktop · Dark`), mobile before desktop and light before dark;
-it is hidden while no view is named. The Tags row lists the tags the entry
-declares as pill chips with the tag icon: selecting one enters `tag:<tag>` in
-the search field, so the filter stays visible and clearable there, and the chip
-whose tag is in the entered query carries the accent active state with contrast
-text and glyph. An entry that declares no tags omits the row.
+The head of the [Browse tab](./mokly-component-inspector-design.md#browse) names
+the entry, its kind and its change status, and shows its description and its
+Details rows: Path, Source, Story, Storybook, Address, Moved from, Schemes,
+Changed views, Tags, Dependencies and Used by, in that order. Paths render as
+monospace chips that may wrap after each `/`; use cases render as pill chips
+with the flow icon; the Schemes row is plain text naming the schemes the screen
+renders in (`light, dark`). The Changed views row is plain text naming the views
+a ready classification marked changed (`Mobile · Dark, Desktop · Dark`), mobile
+before desktop and light before dark; it is hidden while no view is named. The
+Tags row lists the tags the entry declares as pill chips with the tag icon:
+selecting one enters `tag:<tag>` in the search field, so the filter stays
+visible and clearable there, and the chip whose tag is in the entered query
+carries the accent active state with contrast text and glyph. An entry that
+declares no tags omits the row.
 
 Details have no rendered-file or route row: every file derives from the entry's
 path, and the address bar already shows the shell URL. A moved entry's Details

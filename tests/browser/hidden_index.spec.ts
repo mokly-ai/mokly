@@ -9,7 +9,7 @@ test.beforeAll(async () => {
     "specs/index.mockup.tsx": `
 import React from "react";
 import {defineComponent, defineScreen, defineFolder} from "@mokly/mokly";
-const meta = {relatedDocs: [], description: "Hidden folders"};
+const meta = {description: "Hidden folders"};
 const shot = (path, title, extra = {}) => defineScreen({...meta, path, title, props: {}, render: () => <main>{title}</main>, ...extra});
 const part = (path, title, extra = {}) => defineComponent({...meta, path, title, propSchema: {type: "object", properties: {}, additionalProperties: false}, props: {}, render: () => <span>{title}</span>, ...extra});
 export const kit = part("fx/kit", "Kit", {slug: "index", variants: [{slug: "sealed", title: "Kit sealed", props: {}}]});

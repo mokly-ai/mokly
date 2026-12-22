@@ -3,7 +3,7 @@
  * another deployment answered, and once they arrive, in the standalone shell
  * over a data source whose every detail request waits for the test. The head
  * shows the title and the Details rows of the index at once; the
- * description and the related docs wait for every route detail.
+ * description waits for every route detail.
  */
 
 import assert from "node:assert/strict";
@@ -38,7 +38,7 @@ function pathAndSource(head: ReturnType<typeof inspectHead>) {
   return { path: value("Path"), source: value("Source") };
 }
 
-test("a screen's head waits for its family file, then shows its description and related docs", async (t) => {
+test("a screen's head waits for its family file, then shows its description, and no related docs of an earlier writer", async (t) => {
   registerShellDocument(t, HOME_URL);
   const shell = await renderPublicationShell(indexFixture(), []);
   const head = inspectHead(shell);
@@ -47,8 +47,8 @@ test("a screen's head waits for its family file, then shows its description and 
   // The index gives the Details rows, so they show while the text waits.
   assert.deepEqual(pathAndSource(head), { path: HOME, source: HOME_SOURCE });
   assert.equal(head.queryByText("The landing screen.")?.textContent, undefined);
-  assert.equal(head.queryByText("Related docs")?.textContent, undefined);
 
+  // Stored publications of this format number can hold authored values.
   const detail = detailFileFixture({ path: HOME });
   detail.entries[0]!.details.relatedDocs = ["docs/notes.md"];
   await act(async () => {
@@ -57,7 +57,8 @@ test("a screen's head waits for its family file, then shows its description and 
   });
   assert.equal(head.queryByRole("status")?.textContent, undefined);
   assert.equal(head.getByText("The landing screen.").tagName, "P");
-  assert.equal(head.getByText("Related docs").textContent, "Related docs");
+  assert.equal(head.queryByText("Related docs")?.textContent, undefined);
+  assert.equal(head.queryByText("docs/notes.md")?.textContent, undefined);
 });
 
 test("after the route's detail failed, the head's Try again loads it again", async (t) => {

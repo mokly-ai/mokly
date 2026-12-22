@@ -47,7 +47,7 @@ test("CSS Modules compile each generation once at one and four imports", async (
           (file, index) =>
             `import map${index}, { card as name${index} } from "./${file}";`,
         ),
-        `export default definePage({title:"Maps",description:"Maps",relatedDocs:[],render:()=>'<main class="' + [${files.map((_, index) => `map${index}.card, name${index}`).join(",")}].join(' ') + '">Maps</main>'});`,
+        `export default definePage({title:"Maps",description:"Maps",render:()=>'<main class="' + [${files.map((_, index) => `map${index}.card, name${index}`).join(",")}].join(' ') + '">Maps</main>'});`,
       ].join("\n"),
     );
     const before = compilations;

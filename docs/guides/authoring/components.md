@@ -18,7 +18,6 @@ export const action = defineComponent({
   element: "app-action",
   title: "Action",
   description: "The primary action.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,

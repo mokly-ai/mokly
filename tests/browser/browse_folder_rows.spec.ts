@@ -9,7 +9,7 @@ test.beforeAll(async () => {
   server = await serveCatalogue({
     "specs/index.mockup.tsx": `import React from "react";
 import {defineFolder, definePage, defineScreen} from "@mokly/mokly";
-const meta = {relatedDocs: []};
+const meta = {};
 const shot = (id) => ({...meta, props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
 export const guide = definePage({...meta, path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
 export const intro = defineScreen({...shot("intro"), slug: "intro", path: "fixture/guide/intro", title: "Intro", description: "Intro"});

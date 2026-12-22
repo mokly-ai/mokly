@@ -142,7 +142,7 @@ test("JSX and authoring modules keep marked reuse with baseUrl enabled", async (
   );
   await write(
     path.join(root, "entry.jsx"),
-    "import {definePage} from '@mokly/mokly'; export const view=()=> <b>x</b>; export const page=definePage({title:'JSX',description:'',relatedDocs:[],render:()=>'<p>page</p>'});",
+    "import {definePage} from '@mokly/mokly'; export const view=()=> <b>x</b>; export const page=definePage({title:'JSX',description:'',render:()=>'<p>page</p>'});",
   );
   const first = await bundle(params, build, undefined, undefined, "serveEdit");
   assert.equal(

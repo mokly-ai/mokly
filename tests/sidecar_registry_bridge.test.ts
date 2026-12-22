@@ -210,7 +210,7 @@ test("uses a registration whose declaring paths do not reach another definition"
   const bridge = new RegistryBridge();
   const pages = () => {
     const { definePage } = createAuthoring(new AuthoringRuntime(), "pages.ts");
-    const input = { description: "", relatedDocs: [], render: () => "" };
+    const input = { description: "", render: () => "" };
     return [
       definePage({ ...input, title: "First" }),
       definePage({ ...input, title: "Second" }),

@@ -2,9 +2,7 @@ import { Button } from "@firna/ui/button";
 
 import { defineComponent } from "@mokly/mokly";
 
-const metadata = {
-  relatedDocs: ["notes.md"],
-};
+const metadata = {};
 const noop = () => {};
 
 export function createComponents(area: string) {

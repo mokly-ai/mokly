@@ -17,7 +17,7 @@ function Controls() { return <>
 <MockLink asChild to="details"><button id="outline-reset" style={{outlineStyle:"none"}}>Focus me</button></MockLink>
 <script>window.__consumerScriptRan = true;</script>
 </>; }
-const metadata = {description: "Link controls", relatedDocs: []};
+const metadata = {description: "Link controls"};
 export const home = defineScreen({...metadata, path: "home", title: "Home", useCasePaths: ["tour"], props: {}, render: () => <Controls/>});
 export const details = defineScreen({...metadata, path: "details", title: "Details", useCasePaths: ["tour"], props: {}, render: () => <main>Details</main>});
 export const tour = defineUseCase({...metadata, path: "tour", title: "Tour", steps: [{screenPath: "home"}, {screenPath: "details"}]});`,

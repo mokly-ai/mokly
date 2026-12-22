@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Remove a GitHub account",
   description:
     "Remove a GitHub account — the question asked over the row it belongs to, naming what stops and what stays. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/github-app.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

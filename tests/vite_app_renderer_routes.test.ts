@@ -17,7 +17,7 @@ const site = "apps/site";
 function screen(title: string) {
   return `import React from 'react';
     import { defineScreen } from '@mokly/mokly';
-    export default defineScreen({ title: ${JSON.stringify(title)}, description: '', relatedDocs: [],
+    export default defineScreen({ title: ${JSON.stringify(title)}, description: '',
       render: () => <p>${title}</p> });`;
 }
 

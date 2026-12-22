@@ -138,8 +138,7 @@ itself:
   or on Inspect. The rows of Survey, Invite, Archive and Timeline open the
   `long`, `loading`, `unavailable` and `no-view` states of
   `app/viewer/outcomes/removed`.
-- The moved Invoice's Related docs row opens `app/viewer/stage/document`.
-  The stepper's Previous change and Next change open the Changes artboards of
+- The stepper's Previous change and Next change open the Changes artboards of
   Welcome, Details, the Example tour, Invoice, Farewell, Survey, Invite and
   Archive in the order of the Changes filter. A control whose neighbour has no
   Changes artboard, such as Payment terms before Farewell or Timeline after

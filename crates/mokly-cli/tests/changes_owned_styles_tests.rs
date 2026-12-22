@@ -7,7 +7,7 @@ use changes_support::{base, run, write};
 
 #[test]
 fn native_base_owned_style_edits_change_only_the_owning_component() {
-    let card = "import {defineComponent} from '@mokly/mokly';export const card=defineComponent({title:'Card',description:'',relatedDocs:[],element:'ui-card',props:{},propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <><style>{'.card{color:red}'}</style><p className='card'>Card</p></>});";
+    let card = "import {defineComponent} from '@mokly/mokly';export const card=defineComponent({title:'Card',description:'',element:'ui-card',props:{},propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <><style>{'.card{color:red}'}</style><p className='card'>Card</p></>});";
     let root = base(&[
         ("specs/card.mockup.tsx", card),
         (

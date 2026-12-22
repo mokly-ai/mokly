@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Editing the workspace slug with its live address and link consequence.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

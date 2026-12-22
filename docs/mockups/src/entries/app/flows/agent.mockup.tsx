@@ -5,11 +5,6 @@ export default defineUseCase({
   description:
     "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/agent-sessions.md",
-    "docs/protocol/cloud/viewer-chrome-agent.md",
-    "docs/protocol/cloud/product-mockups.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     {

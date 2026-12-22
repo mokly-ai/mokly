@@ -108,6 +108,11 @@ operating system's cache directory.
   ignores a remaining `rationale` and gives a `removed-field` warning, so
   `mokly build --strict` fails until you delete it. On a component variant,
   the build fails with `unknown field rationale`.
+- Delete the removed `relatedDocs` field from each entry and each screen
+  variant. Details no longer shows a Related docs row. Mokly ignores a remaining
+  `relatedDocs` and gives a `removed-field` warning, so `mokly build --strict`
+  fails until you delete it. In TypeScript, the definition types no longer have
+  the field.
 - Remove each backslash (`\`) and each colon (`:`) from the repository paths
   of your sources. Rename the file or the directory that has one. The build
   fails with `invalid-source-path` for each file that a root matches, also a
@@ -601,6 +606,8 @@ one.
   Index records no longer carry `propSchema`, `props`, `controls`,
   `details.description`, or `details.relatedDocs`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- Remove reads of `details.relatedDocs`. The detail file still carries the
+  field, and it is always an empty list.
 - Remove reads of `details.rationale`. Use the entry description to show the
   design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level

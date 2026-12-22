@@ -17,13 +17,6 @@ const screens = {
   "deletion-started": SettingsBillingOnHoldDeletionScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/settings-dialog.md",
-  "docs/protocol/cloud/billing.md",
-  "docs/protocol/cloud/agent-usage.md",
-];
-
 const tail =
   " Static controls depict the documented action; no live writes occur.";
 
@@ -32,7 +25,6 @@ export default defineScreen({
   description:
     "Billing — a Team workspace whose subscription has no confirmed metered item, read by its owner: Mokly credits are used up, no overage is spent, and one line under the limit field says that overage is on hold until Mokly sets it up. Save limit stays." +
     tail,
-  relatedDocs,
   tags: ["product", "folio", "settings", "overage"],
   propSchema: {
     type: "object",

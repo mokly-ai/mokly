@@ -17,23 +17,22 @@ rule reads a source file or a repository path on its own.
 
 - A source edit alone never lists an entry. An unreferenced public file alone
   never lists an entry and never supplies evidence.
-- Reviewable metadata is the address, the titles, the descriptions, the
-  tags, the related-document links, the use case steps and
-  memberships, and the view structure: the set of viewports and colour
-  schemes. It excludes folder titles, source locations, and declared
-  dependencies.
+- Reviewable metadata is the address, the titles, the descriptions, the tags,
+  the use case steps and memberships, and the view structure: the set of
+  viewports and colour schemes. It excludes folder titles, source locations, and
+  declared dependencies.
 - A changed component lists its consumers as affected, not as changes, under
   the [component attribution contract](./mokly-component-changes.md). An
   affected-only screen does not make its use cases changed.
 - A use case is listed when a step's `screenPath` names the exact changed
   screen, including a variant, or when its own metadata or steps changed.
-- A variant of either kind is projected independently. Its projection keeps
-  its own and inherited title, description, tags, related documents, and colour
-  schemes; its props and supplied slots; `variantOf`; and its parent's title.
-  Only the parent projects the schema, controls, and declared slots.
-  A changed parent title marks the variant, while a change confined to the
-  variant never adds the parent. A parent that moves carries its variants under the
-  [move contract](./mokly-moves.md).
+- A variant of either kind is projected independently. Its projection keeps its
+  own and inherited title, description, tags, and colour schemes; its props and
+  supplied slots; `variantOf`; and its parent's title. Only the parent projects
+  the schema, controls, and declared slots. A changed parent title marks the
+  variant, while a change confined to the variant never adds the parent. A
+  parent that moves carries its variants under the [move
+  contract](./mokly-moves.md).
 - Pages and documents use the same material and resource rules on their
   documents: one per colour scheme for a document, one for a page. They have
   no viewport views and no comparison controls.

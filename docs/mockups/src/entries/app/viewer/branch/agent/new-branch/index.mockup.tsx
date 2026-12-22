@@ -15,18 +15,10 @@ const screens = {
   "sign-in": AgentNewBranchSignInScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/viewer-chrome-new-branch.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent · New branch",
   description:
     "Agent — the + beside the branch selector opened the New branch dialog over the viewer: the branch control on calummoore/sydney-v1, “→ new branch” and the project in its top row, Cal's first message, and the attach clip, the model menu and Create in its foot. The clip opens the device's file picker, and Create makes the branch and starts its sandbox.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "new-branch"],
   useCasePaths: ["app/flows/agent"],
   propSchema: {

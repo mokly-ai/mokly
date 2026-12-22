@@ -11,7 +11,7 @@ import { command } from "./helpers/static_publication.js";
 const component = (step: number) => `
 import React from 'react';
 import {defineComponent} from '@mokly/mokly';
-export default defineComponent({path:'count',title:'Count',description:'',relatedDocs:[],
+export default defineComponent({path:'count',title:'Count',description:'',
   propSchema:{type:'object',additionalProperties:false,properties:{count:{type:'integer',multipleOf:2}}},
   props:{count:6},controls:{count:{kind:'number',minimum:0,maximum:4,step:${step}}},
   variants:[{slug:'valid',title:'Valid',props:{count:0}}],

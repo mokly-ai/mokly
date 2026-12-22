@@ -20,7 +20,7 @@ test(
         '{"review":{"base":"fixture-base"},"colorSchemes":["light","dark"]}',
       );
       const source = (dark: string) =>
-        `import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},colorSchemes:['light','dark'],render(_props,{colorScheme}){return React.createElement('p',null,colorScheme==='dark'?'${dark}':'Light');}});`;
+        `import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',props:{},colorSchemes:['light','dark'],render(_props,{colorScheme}){return React.createElement('p',null,colorScheme==='dark'?'${dark}':'Light');}});`;
       await write(root, "specs/home.mockup.ts", source("Before"));
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "base dark views");

@@ -40,7 +40,7 @@ fn mockup_stage_builds_before_checks_and_propagates_real_failures() {
         "import { readFileSync } from 'node:fs';\nreadFileSync('../../workspace-built');\n",
     );
     fixture.write("mokly.config.json", r#"{"repoRoot":".","roots":[{"dir":"entries","files":["**/*.mockup.{ts,tsx}"]}],"moduleResolution":{"packageRoots":["."]}}"#);
-    fixture.write("entries/screen.mockup.tsx", "import { defineScreen } from '@mokly/mokly';\nexport const screen = defineScreen({ title: 'Screen', description: 'Fixture', relatedDocs: [], render: (_, context) => <main>{context.viewport}</main> });\n");
+    fixture.write("entries/screen.mockup.tsx", "import { defineScreen } from '@mokly/mokly';\nexport const screen = defineScreen({ title: 'Screen', description: 'Fixture', render: (_, context) => <main>{context.viewport}</main> });\n");
     let policy = "import { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('policy', () => assert.equal(1, 1));\ntest('fresh output', () => assert.ok(!readFileSync(new URL('../mokly-static/static/mokly-generated/screen/index.mobile.html', import.meta.url), 'utf8').includes('stale')));\n";
     fixture.write("tests/policy.test.mjs", policy);
     let args = ["check", "--suite", "cloud-mockups", "--executor", "local"];

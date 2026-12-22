@@ -4,11 +4,9 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import {
-  explorerChangesMetadata,
-  explorerState,
-} from "../components/parts/metadata.js";
+import { explorerState } from "../components/parts/metadata.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { CanvasShell } from "../parts/shell.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -101,11 +99,7 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasStoryFailedScreen = defineScreen({
-  ...explorerChangesMetadata,
-  relatedDocs: [
-    ...explorerChangesMetadata.relatedDocs,
-    "docs/protocol/mokly-storybook.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "The Menu's Expanded story renders its list through a portal on this branch, so it could not render. Each of its frames holds the error document that Mokly writes in place of the story: the story and its failure, the !mokly tag that leaves the story out, and then the reason. The document follows the scheme of its view, so the Dark frame shows it dark.",
   ...artboardStates(

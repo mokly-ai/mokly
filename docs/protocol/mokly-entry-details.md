@@ -44,23 +44,25 @@ Each file has a head, a record table and its entries:
 
 ## Entries And Views
 
-Each entry carries its `path` and its `details`: the description and the
-related docs, which the
-[index records](./mokly-catalogue.md#index-records) do not carry. A screen or
-component entry also carries its [complete props](./mokly-entry-props.md#one-model)
-as `props`, in the shape of the
-[canonical wire props](./mokly-component-props.md#canonical-wire-props). It
-carries one view for each view of its index record, in the same order. A
-current component variant carries its own `controls` only when they differ
-from its parent's, under the
-[family schema rule](./mokly-catalogue-serialization.md#family-schema). Their
-keys are exactly the keys of the head's `controlOrder`, and the core's readers
-reject a file whose variant controls name other keys. No other entry carries
-`controls`.
-Each view carries the `documentKey` of its document and its usage, which names
+Each entry carries its `path` and its `details`: the description, which the
+[index records](./mokly-catalogue.md#index-records) do not carry, and
+`relatedDocs`, which is always an empty list. Readers ignore the content of
+`relatedDocs`. Decision: the field stays until the next entry detail number,
+because the readers of number 5 require it. A new number only for this field was
+rejected, because the viewer then rejects stored publications, and Mokly Cloud
+refuses uploads from released CLIs. A screen or component entry also carries its
+[complete props](./mokly-entry-props.md#one-model) as `props`, in the shape of
+the [canonical wire props](./mokly-component-props.md#canonical-wire-props). It
+carries one view for each view of its index record, in the same order. A current
+component variant carries its own `controls` only when they differ from its
+parent's, under the [family schema
+rule](./mokly-catalogue-serialization.md#family-schema). Their keys are exactly
+the keys of the head's `controlOrder`, and the core's readers reject a file
+whose variant controls name other keys. No other entry carries `controls`. Each
+view carries the `documentKey` of its document and its usage, which names
 records of the table. A page entry carries the document key of its page, and a
-document entry the key of each colour scheme. The
-[document key rules](./mokly-shell-delivery.md#document-keys) define each key.
+document entry the key of each colour scheme. The [document key
+rules](./mokly-shell-delivery.md#document-keys) define each key.
 
 `RuleEvidence` and `ResourceEvidence` are the per-view records of the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4),

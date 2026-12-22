@@ -5,12 +5,13 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { PendingProps, type PendingDetails } from "../loading/parts/details.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 
 import { PROPS_PAGES as P } from "./parts/destinations.js";
 import { ChosenVariantInspect } from "./parts/inspect.js";
-import { propsDesignMetadata, propsState } from "./parts/metadata.js";
+import { propsState } from "./parts/metadata.js";
 import { ChosenVariantArtboard } from "./parts/stage.js";
 
 /** The route's details while they load. */
@@ -60,7 +61,7 @@ function Loading({
 }
 
 export const canvasPropsLoadingScreen = defineScreen({
-  ...propsDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields, and Usage waits too, both without a count. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
   ...artboardStates(

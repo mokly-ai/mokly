@@ -31,14 +31,13 @@ sources.
 | `marketing-site/security`                  | Security controls and reporting                                                  |
 | `marketing-site/tour`                      | Home → Docs → Changelog → Pricing → four legal documents                         |
 
-Every site entry records the shared related documents, declared once for all of
-them. The pricing entry adds [Billing](./billing.md) and
-[Billing plan gates](./billing-plan-gates.md), which hold its facts. Each site
-document takes the font sheets from the site's stylesheet rule, and the shared
-site sheets and those of its own area from its screen's imports, as
-[Mockup tooling](./mockup-tooling.md#imported-site-styles) requires.
-File-derived paths place entries in Site; slug-derived folder titles suffice
-without a `_folder.json` record. The tour is registered from
+[Billing](./billing.md) and [Billing plan gates](./billing-plan-gates.md) hold
+the facts of the pricing entry. Each site document takes the font sheets from
+the site's stylesheet rule, and the shared site sheets and those of its own area
+from its screen's imports, as [Mockup
+tooling](./mockup-tooling.md#imported-site-styles) requires. File-derived paths
+place entries in Site; slug-derived folder titles suffice without a
+`_folder.json` record. The tour is registered from
 `docs/mockups/src/entries/marketing-site/tour.mockup.tsx`. Each screen is one
 component rendering mobile and desktop views in light and dark. Every header
 draws the closed menu control. The home's `menu` state draws the open menu over

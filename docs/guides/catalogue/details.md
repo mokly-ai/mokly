@@ -26,11 +26,11 @@ Browse tab opens.
 
 The Browse tab lists these parts from the top, each when the entry has it:
 
-- The entry's title, its kind, its change status and its description, then
-  its details: its path and source file, the address that a screen declares,
-  the previous path when Changes paired a moved entry, its schemes, the views
-  that changed, its tags as chips you can search from, its related documents
-  and the flows that use it. Each folder of its path is a breadcrumb.
+- The entry's title, its kind, its change status and its description, then its
+  details: its path and source file, the address that a screen declares, the
+  previous path when Changes paired a moved entry, its schemes, the views that
+  changed, its tags as chips you can search from, and the flows that use it.
+  Each folder of its path is a breadcrumb.
 - The comparison details of an entry without a Changes tab, as Stylesheet
   evidence below explains.
 - Variants: the entry and its saved variants. Choose one to open it.

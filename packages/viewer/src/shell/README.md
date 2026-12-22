@@ -124,12 +124,8 @@ and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
 route result. `details_rows.tsx` resolves the lookups of the entry's
-Details rows, including links between a screen and its variants, the
-`Changed views` row, and Related docs links, and `@mokly/ui/metadata-row`
-draws them. A related doc links to its
-document when it is a public `mock:<path>` reference or, in Serve and the
-static build, the source path of a current document; a removed entry keeps
-plain labels.
+Details rows, including links between a screen and its variants and the
+`Changed views` row, and `@mokly/ui/metadata-row` draws them.
 
 `view_marks.ts` is the shared vocabulary for per-view change evidence: the two
 axes that name a view, their reader labels, the wording of the change marks,
@@ -441,8 +437,7 @@ shows the loading state, or the unavailable state with retry, which
 the title and the Details rows of the index at once, and it reads the routed
 delivery with `useRouteDelivery()`: until every route detail arrives, its
 description's place holds `Loading description…`, or after a failure
-`Description couldn’t be loaded.` with Try again. The Related docs row waits
-for the detail too. A route without details, such as a removed entry
+`Description couldn’t be loaded.` with Try again. A route without details, such as a removed entry
 without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a

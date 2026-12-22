@@ -22,7 +22,7 @@ fn kit(consumer: &Consumer) {
     );
     consumer.write(
         "specs/node_modules/kit/index.js",
-        "import { defineComponent } from \"@mokly/mokly\";\n\nexport const badge = defineComponent({\n  element: \"app-badge\",\n  title: \"Badge\",\n  description: \"Badge.\",\n  relatedDocs: [],\n  propSchema: { type: \"object\", additionalProperties: false, properties: {} },\n  props: {},\n  render: () => \"Badge\",\n});\n",
+        "import { defineComponent } from \"@mokly/mokly\";\n\nexport const badge = defineComponent({\n  element: \"app-badge\",\n  title: \"Badge\",\n  description: \"Badge.\",\n  \n  propSchema: { type: \"object\", additionalProperties: false, properties: {} },\n  props: {},\n  render: () => \"Badge\",\n});\n",
     );
 }
 
@@ -36,7 +36,7 @@ fn moving_the_re_export_of_an_installed_definition_renders_its_importers_again()
     );
     consumer.write(
         "specs/board/board.mockup.tsx",
-        "import { defineScreen } from \"@mokly/mokly\";\nimport { badge } from \"kit\";\n\nexport const board = defineScreen({\n  title: \"Board\",\n  description: \"Board.\",\n  relatedDocs: [],\n  props: {},\n  render: () => (\n    <main>\n      <badge.Component />\n    </main>\n  ),\n});\n",
+        "import { defineScreen } from \"@mokly/mokly\";\nimport { badge } from \"kit\";\n\nexport const board = defineScreen({\n  title: \"Board\",\n  description: \"Board.\",\n  \n  props: {},\n  render: () => (\n    <main>\n      <badge.Component />\n    </main>\n  ),\n});\n",
     );
     let first = consumer.generation(consumer.prepare().unwrap());
     first.render("board/board/index.mobile.html").unwrap();

@@ -19,7 +19,6 @@ pub(crate) fn page_index(paths: &[&str]) -> CatalogueReadModel {
                         "title": path,
                         "description": "",
                         "tags": [],
-                        "relatedDocs": [],
                         "isIndex": false,
                         "source": {"path": format!("specs/{path}.page.html"), "line": 1, "column": 1},
                         "rootIndex": 0

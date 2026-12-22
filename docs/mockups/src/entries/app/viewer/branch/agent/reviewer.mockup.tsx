@@ -13,17 +13,10 @@ const screens = {
   hidden: AgentReviewerHiddenScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent · Reviewer",
   description:
     "Agent — Sam reviews, and a reviewer starts nothing: the bar has no + and the tab row no +, and a line names the session's starter in the composer's place. Sam reads Cal's session.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "reviewer"],
   propSchema: {
     type: "object",

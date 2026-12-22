@@ -35,7 +35,7 @@ pub struct DetailEntry {
 pub struct DetailMetadata {
     /// Description text.
     pub description: String,
-    /// Validated document references or display labels.
+    /// Always empty. Readers of this format number require the field.
     pub related_docs: Vec<String>,
 }
 

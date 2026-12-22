@@ -5,6 +5,7 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { DetailsStage } from "../loading/parts/stage_state.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
@@ -23,7 +24,7 @@ import {
   PENDING_DETAILS,
   type DefaultInspectState,
 } from "./parts/inspect_default.js";
-import { explorerMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 
 /** A state of Default's usage: listed, loading, or failed to load. */
 type UsageState = Exclude<DefaultInspectState, "props">;
@@ -118,7 +119,7 @@ function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasExplorerUsageScreen = defineScreen({
-  ...explorerMetadata,
+  ...canvasDesignMetadata,
   description:
     "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes. A saved variant uses its parent's lists, which arrive in the same family file.",
   ...artboardStates(

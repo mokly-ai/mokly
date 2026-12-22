@@ -17,17 +17,10 @@ const screens = {
   preview: AgentAttachedPreviewScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent · Sent attachments",
   description:
     "Agent — Cal's later message with the screenshot and the console log, after its turn. A chip for each file stands under the message with its name and size: the screenshot's thumbnail opens the picture larger, and the log's chip opens nothing. Claude read both files and pushed a second commit.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "attach"],
   useCasePaths: ["app/flows/agent"],
   propSchema: {

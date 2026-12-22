@@ -2,9 +2,8 @@
  * The Details rows of Inspect's head, in the order of the shell design:
  * Path, whose folder segments are breadcrumbs, Source, Story and Storybook
  * of a stories entry, the address that a screen declares, Moved from,
- * Schemes, Changed views, Location, Variant of, Tags, Related docs and Used
- * by. The index gives every row at once, apart from Related docs, which
- * waits for the entry's text. `@mokly/ui/metadata-row` draws the rows.
+ * Schemes, Changed views, Location, Variant of, Tags and Used by. The index
+ * gives every row at once. `@mokly/ui/metadata-row` draws the rows.
  */
 
 import {
@@ -24,7 +23,6 @@ import { branchPoints } from "./catalogue_branch_point.js";
 import type { CatalogueCrumb } from "./crumbs.js";
 import {
   ChangedViewsRow,
-  RelatedDocChips,
   TagChips,
   UsedByChips,
   VariantOfChip,
@@ -69,18 +67,12 @@ export function EntryDetailRows({
   changedViews,
   crumbs,
   entry,
-  relatedDocs,
 }: {
   catalogue: Catalogue;
   changedViews: readonly ChangedView[] | undefined;
   /** The crumbs of the entry's folders, as its head gives them. */
   crumbs: readonly CatalogueCrumb[];
   entry: ShellCatalogueRoutedEntry;
-  /**
-   * The entry's related docs, once every route detail arrived, and none
-   * before, so that no other row can wait for the text.
-   */
-  relatedDocs: readonly string[];
 }) {
   const store = useShellStore();
   const removed = catalogue.removedEntries.find(
@@ -121,15 +113,6 @@ export function EntryDetailRows({
       ) : null}
       <VariantOfChip catalogue={catalogue} entry={entry} />
       <TagChips values={entry.tags} />
-      {relatedDocs.length > 0 ? (
-        <MetadataRow label="Related docs">
-          <RelatedDocChips
-            catalogue={catalogue}
-            removed={removed !== undefined}
-            values={relatedDocs}
-          />
-        </MetadataRow>
-      ) : null}
       {entry.kind === "screen" ? (
         <UsedByChips catalogue={catalogue} useCasePaths={entry.useCasePaths} />
       ) : null}

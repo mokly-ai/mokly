@@ -68,7 +68,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Account home",
   description: "The account landing screen.",
-  relatedDocs: [],
   props: { name: "Sam" },
   render: (props) => <main>Hello, {props.name}</main>,
 });

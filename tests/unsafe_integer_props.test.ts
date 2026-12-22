@@ -15,10 +15,10 @@ test(
   async (context) => {
     const root = await consumer(context, {
       "specs/entries.mockup.ts": `import React from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly';
-      export const count=defineComponent({path:'count',title:'Count',description:'',relatedDocs:[],
+      export const count=defineComponent({path:'count',title:'Count',description:'',
         propSchema:{type:'object',additionalProperties:false,properties:{count:{type:'integer'}},required:['count']},
         props:{count:0},render:({count})=>React.createElement('p',null,count)});
-      export const home=defineScreen({path:'home',title:'Home',description:'',relatedDocs:[],
+      export const home=defineScreen({path:'home',title:'Home',description:'',
         render:()=>React.createElement(count.Component,{count:9007199254740993})});`,
     });
     const built = await command(
