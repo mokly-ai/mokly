@@ -47,8 +47,11 @@ import { LocalStage } from "./local-stage";
 import { viewerScreen } from "./local-wait";
 
 /** Repositories opens from the project control's place, the switcher from the pill. */
-function localOpener(panel: LocalPanelId): OverlayOpener {
-  return panel === "repositories" ? "projects" : "switcher";
+function localOpener(
+  _open: LocalPanelId | undefined,
+  next: LocalPanelId,
+): OverlayOpener {
+  return next === "repositories" ? "projects" : "switcher";
 }
 
 /** The checkout's address, which the route read for the screen. */

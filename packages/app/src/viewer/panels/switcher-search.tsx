@@ -35,9 +35,12 @@ interface Focusable {
  * row draws the focus, so the field draws no ring of its own. On a pointer
  * surface the field takes the focus once it can be searched; on a touch
  * surface it waits for the reader, so the panel opens without the on-screen
- * keyboard.
+ * keyboard. The command palette names the field Search and gives each tab's
+ * placeholder.
  */
 export function SwitcherSearch({
+  label = searchLabel,
+  placeholder = label,
   value,
   onChange,
   disabled,
@@ -45,8 +48,11 @@ export function SwitcherSearch({
   onFocusChange,
   onStep,
   onOpen,
-  label = searchLabel,
 }: {
+  /** The field's name for assistive technology. */
+  label?: string;
+  /** What the empty field shows, its name unless the caller says otherwise. */
+  placeholder?: string;
   value: string;
   onChange: (next: string) => void;
   disabled: boolean;
@@ -55,8 +61,6 @@ export function SwitcherSearch({
   onFocusChange: (focused: boolean) => void;
   onStep: (step: RowStep) => void;
   onOpen: (tab: RowTab) => void;
-  /** What the search finds, when the switcher lists more than references. */
-  label?: string;
 }) {
   const compact = useCompact();
   const [field, setField] = useState<Focusable | null>(null);
@@ -80,7 +84,7 @@ export function SwitcherSearch({
           inputRef={setField}
           nativeID="publication-search"
           accessibilityLabel={label}
-          placeholder={label}
+          placeholder={placeholder}
           prefixIcon={icons.search}
           variant="plain"
           focusIndicator="none"

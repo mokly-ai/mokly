@@ -4,6 +4,7 @@ import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
+import { openingOpener } from "../../viewer/panels/palette-tabs";
 import { cloudPanels, viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
@@ -17,8 +18,11 @@ interface PanelWriteInput<Panel extends string> {
   closeMenus: () => void;
   /** The panels that the route keeps, which the writer writes. */
   panels: readonly Panel[];
-  /** The bar's action that opens a panel, to which its close returns focus. */
-  opener: (panel: Panel) => OverlayOpener;
+  /**
+   * The bar's action that opens the next panel, to which its close returns
+   * focus, or none when the open panel's control keeps it.
+   */
+  opener: (open: Panel | undefined, next: Panel) => OverlayOpener | undefined;
 }
 
 /**
@@ -28,12 +32,11 @@ interface PanelWriteInput<Panel extends string> {
 export function usePanelAddress(
   input: Omit<PanelWriteInput<PanelId>, "panels" | "opener">,
 ) {
-  return usePanelWrites({ ...input, panels: cloudPanels, opener: cloudOpener });
-}
-
-/** Each cloud panel opens from the bar's action of the same name. */
-function cloudOpener(panel: PanelId): OverlayOpener {
-  return panel;
+  return usePanelWrites({
+    ...input,
+    panels: cloudPanels,
+    opener: openingOpener,
+  });
 }
 
 /**
@@ -60,11 +63,13 @@ export function usePanelWrites<Panel extends string>(
 
   // One overlay is one entry: reaching another panel from the one that is open
   // replaces it, so closing either lands on the publication rather than on the
-  // panel the reader came through.
+  // panel the reader came through. A change of the palette's tab keeps the
+  // control that opened the palette, which takes the focus back.
   const openPanel = useCallback(
     (next: Panel) => {
       closeMenus();
-      overlayOpening(opener(next));
+      const action = opener(panel, next);
+      if (action !== undefined) overlayOpening(action);
       go({ selection, panel: next }, panel === undefined);
     },
     [closeMenus, go, selection, panel, opener],

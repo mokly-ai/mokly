@@ -159,7 +159,7 @@ deletes the private folder of the run. A failure prints `! Connect could not del
 
 A lost socket does not end the command. Serve and the agent processes keep
 running, and the command reconnects with the delay of
-[the socket](./mokly-connect-link.md#the-socket). A paused machine resumes
+[Retries](./mokly-connect-link-closes.md#retries). A paused machine resumes
 with the same process and reconnects with the same link token.
 
 ## Platforms

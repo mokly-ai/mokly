@@ -132,7 +132,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [Mokly Skills Installation](./mokly-skills-install.md)
 - [Component Controls](./mokly-component-controls.md) and their [requests](./mokly-component-control-requests.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
-- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md) and its [build errors](./mokly-mcp-build-errors.md)
+- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) with its [closes](./mokly-connect-link-closes.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md) and its [build errors](./mokly-mcp-build-errors.md)
 - [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) with its [lifeline](./mokly-serve-lifeline.md), and its [build state](./mokly-serve-build-state.md)
 - [Mokly Local Host](./mokly-local-host.md), its [streams](./mokly-local-host-streams.md) and its [agents](./mokly-local-host-agents.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)

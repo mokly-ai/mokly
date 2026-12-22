@@ -188,6 +188,12 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
+   * in place of the catalogue's search field, such as to open the command
+   * palette.
+   */
+  onSearchKey?: () => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

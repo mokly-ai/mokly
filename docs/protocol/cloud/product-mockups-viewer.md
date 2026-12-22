@@ -36,6 +36,14 @@ and `app/viewer/pull-request/live` draw, as
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md#view-sandboxes)
 lists.
 
+The [command palette](./viewer-chrome-palette.md) has its own entries:
+`app/viewer/menus/command-palette` draws All, and its `branches`, `history`,
+`screens` and `actions` entries draw the other tabs. Each tab draws its rows,
+a search that matches nothing, its loading rows and its failure. All and
+Screens also draw a search. History's empty drawing has no earlier
+publication, and Actions draws no loading and no failure, because it reads
+nothing.
+
 The ready drawing is a static depiction composed of workspace `@mokly/ui` parts.
 Its embedded layout holds the cloud chrome in the `topBarStart`, `topBarCenter`
 and `topBarEnd` host slots of the package top bar, which takes no end control,

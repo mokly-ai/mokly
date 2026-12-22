@@ -1,0 +1,159 @@
+import "../../dom";
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { renderHook } from "@testing-library/react";
+
+import { ApiError } from "../../../api/errors";
+import type { ViewerAddressState } from "../../../screens/viewer/address-state";
+import type { ViewerCatalogue } from "../../../screens/viewer/viewer-catalogue";
+import type { AccessState } from "../../../viewer/access";
+import type { ViewerSelection } from "../../../viewer/host";
+import { openingOpener } from "../../../viewer/panels/palette-tabs";
+import { cloudPanels, readViewerState } from "../../../viewer/selection";
+import type { PanelId } from "../../../viewer/selection";
+import { publication } from "../fixtures";
+
+import { index } from "./palette-fixtures";
+
+/**
+ * The viewer screen's side of the command palette: what its Screens tab lists
+ * for each state of the catalogue, which control a tab change leaves to take
+ * the focus back, and how a screen choice writes the address.
+ */
+
+const retry = () => undefined;
+const reload = () => undefined;
+
+/** A ready publication's catalogue, with its access and its index read. */
+function opened(
+  access: AccessState,
+  status: ViewerCatalogue["state"]["read"]["status"] = "ready",
+  failed = false,
+): ViewerCatalogue {
+  return {
+    access: { state: access, retry },
+    state: failed
+      ? { read: { status }, failure: { details: "index v99" } }
+      : { read: { status } },
+    publication: publication(),
+  };
+}
+
+const refusal = new ApiError({
+  code: "unavailable",
+  reason: "unavailable",
+  message: "The API is busy.",
+  requestId: "req_palette_host",
+  status: 503,
+});
+
+test("Screens follows the stage's state of the catalogue", async () => {
+  const { paletteScreens } =
+    await import("../../../screens/viewer/palette-host");
+  const open: AccessState = { status: "open" };
+  const hosted = {
+    ...opened(open),
+    hosted: { kind: "publication", index } as ViewerCatalogue["hosted"],
+  };
+  assert.deepEqual(paletteScreens(hosted, reload), { status: "ready", index });
+  assert.deepEqual(paletteScreens(opened(open), reload), {
+    status: "waiting",
+  });
+  assert.deepEqual(paletteScreens(opened({ status: "granting" }), reload), {
+    status: "waiting",
+  });
+  // A refused exchange and a failed read both offer Try again, which repeats
+  // the exchange and then the read.
+  for (const catalogue of [
+    opened({ status: "refused", error: refusal }),
+    opened(open, "failed"),
+  ])
+    assert.deepEqual(paletteScreens(catalogue, reload), {
+      status: "failed",
+      retry,
+    });
+  assert.deepEqual(paletteScreens(opened({ status: "blocked" }), reload), {
+    status: "blocked",
+    catalogueUrl: "https://p-p1.catalogues.example",
+  });
+  assert.deepEqual(paletteScreens(opened(open, "ready", true), reload), {
+    status: "version",
+    reload,
+  });
+  // Live screens have no index to list, and nor has a publication that is
+  // not ready.
+  const live = { ...opened(open), liveOrigin: "http://localhost:4000" };
+  assert.deepEqual(paletteScreens(live, reload), {
+    status: "none",
+    live: true,
+  });
+  const validating = {
+    ...opened(open),
+    publication: publication({ state: "validating" }),
+  };
+  assert.deepEqual(paletteScreens(validating, reload), {
+    status: "none",
+    live: false,
+  });
+});
+
+test("a change of the palette's tab keeps the control that opened the palette", () => {
+  const cases: [PanelId | undefined, PanelId, string | undefined][] = [
+    [undefined, "switcher", "switcher"],
+    [undefined, "history", "history"],
+    [undefined, "search", undefined],
+    ["switcher", "history", undefined],
+    ["history", "switcher", undefined],
+    ["search", "switcher", undefined],
+    ["switcher", "share", "share"],
+    ["share", "switcher", "switcher"],
+  ];
+  for (const [open, next, opener] of cases)
+    assert.equal(openingOpener(open, next), opener, `${open} to ${next}`);
+});
+
+test("a screen choice replaces the palette's entry with the selection of that screen", async () => {
+  const { usePaletteHost } =
+    await import("../../../screens/viewer/palette-host");
+  const defaults = { scheme: "light" as const };
+  const { state } = readViewerState(
+    { panel: "screens" },
+    defaults,
+    cloudPanels,
+  );
+  const address: ViewerAddressState = {
+    pathname: "/acme/catalogue/main",
+    search: "?panel=screens",
+    state,
+    corrected: false,
+    defaults,
+    panel: state.panel,
+    settingsRequested: false,
+    comparable: true,
+  };
+  const writes: [{ selection: ViewerSelection; panel?: PanelId }, boolean][] =
+    [];
+  const nothing = () => undefined;
+  const { result } = renderHook(() =>
+    usePaletteHost(
+      address,
+      "Catalogue",
+      opened({ status: "open" }),
+      { newBranch: { kind: "hidden" }, shareable: true },
+      {
+        account: { onSettings: nothing, onSignOut: nothing, onLeave: nothing },
+        go: (next, push) => writes.push([next, push]),
+        openPanel: nothing,
+        closePanel: nothing,
+      },
+    ),
+  );
+  result.current.onSelectScreen("product/browse/start");
+  assert.equal(writes.length, 1);
+  const [next, push] = writes[0]!;
+  assert.equal(push, false);
+  assert.equal(next.panel, undefined);
+  assert.equal(next.selection.screen, "product/browse/start");
+});

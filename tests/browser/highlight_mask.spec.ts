@@ -166,6 +166,7 @@ for (const layout of ["canvas", "narrow"] as const)
         host.props = {
           ...host.props,
           frameAdapter: {
+            ...adapter,
             async mount(frame, view) {
               const mounted = await adapter.mount(frame, view);
               return {

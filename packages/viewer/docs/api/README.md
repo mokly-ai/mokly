@@ -32,6 +32,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
+| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the search field, which then shows no key hint                                                                                        |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
@@ -281,3 +282,15 @@ against a schema that the core already accepted. It does not check the schema
 again. `validateProps` checks the schema with `validatePropSchema` first, then
 checks the value in the same way. Each returns the checked props, or throws an
 error whose message names the context and the exact property path.
+
+`catalogueSearch(index, query, view?)` lists the current entries of a
+catalogue index that the shell's
+[search rule](../../../../docs/protocol/mokly-folders.md#titles) keeps for
+`query`, in the order of the catalogue's tree. Each entry gives its `path`,
+`title`, `kind` (`screen`, `component`, `use-case`, or `document`), its parent
+in `variantOf` for a variant, and `changed`, whether Changes includes it.
+Pages, removed entries and the entries below a hidden folder are not listed.
+With `view` set to `changes`, only the entries that Changes includes are
+listed, hidden folders included. A host that lists the
+catalogue's entries itself, such as a command palette, uses it so that its
+search finds what the shell's search finds.

@@ -9,8 +9,19 @@ import type {
 } from "./host";
 import { isScreenPath } from "./screen-path";
 
-/** The overlays a viewer slot opens; an absent value means every one is shut. */
-export type PanelId = "projects" | "switcher" | "history" | "share";
+/**
+ * The overlays over the viewer; an absent value means every one is shut. The
+ * command palette's tabs are panels too: All is `search`, Branches is
+ * `switcher`, History is `history`, and Screens and Actions are their own.
+ */
+export type PanelId =
+  | "projects"
+  | "switcher"
+  | "history"
+  | "share"
+  | "search"
+  | "screens"
+  | "actions";
 export type LocalPanelId = "repositories" | "switcher";
 
 export const cloudPanels: readonly PanelId[] = [
@@ -18,6 +29,9 @@ export const cloudPanels: readonly PanelId[] = [
   "switcher",
   "history",
   "share",
+  "search",
+  "screens",
+  "actions",
 ];
 export const localPanels: readonly LocalPanelId[] = [
   "repositories",

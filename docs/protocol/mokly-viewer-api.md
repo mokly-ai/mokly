@@ -143,6 +143,7 @@ type ViewerCommonProps = {
   onStagePointer?: (pointer: StagePointer | null) => void;
   onStageViewChange?: (event: StageViewEvent) => void;
   onStageSelectionChange?: (selection: StageSelection | null) => void;
+  onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
 };
@@ -163,6 +164,9 @@ declare function MoklyViewer(
 ): JSX.Element | null;
 declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
+
+`onSearchKey` takes the [search keys](./mokly-shell-design-top-bar.md#search-keys)
+in place of the search field, so that a host opens its own search.
 
 `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)

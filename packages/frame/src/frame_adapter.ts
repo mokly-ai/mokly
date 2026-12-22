@@ -180,6 +180,20 @@ export interface MountedFrame {
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
 }
+/** The attributes with which a host creates the `<iframe>` of a mount. */
+export interface FrameOpening {
+  sandbox: "allow-same-origin allow-scripts";
+  src: string;
+}
 export interface FrameAdapter {
+  /**
+   * The attributes with which the mount of `url` opens a new frame on a page
+   * of `hostOrigin`, or undefined when that mount would reject. A host sets
+   * them before the `<iframe>` enters the document, and calls `mount` with
+   * the same `url` before the frame can load, such as in the same task. The
+   * frame's one navigation is then the navigation of the mount. An adapter
+   * without this method navigates each frame itself.
+   */
+  opening?(url: URL, hostOrigin: string): FrameOpening | undefined;
   mount(frame: HTMLIFrameElement, view: FrameMount): Promise<MountedFrame>;
 }

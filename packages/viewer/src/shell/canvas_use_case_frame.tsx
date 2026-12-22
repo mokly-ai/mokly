@@ -112,6 +112,7 @@ export function CanvasUseCaseFrame({
           inert={frame.held}
           key={frame.generation}
           ref={frame.frameRef}
+          sandbox={frame.sandbox}
           src={frame.initialSource}
           title={`${entry.title} — ${viewport} — ${scheme}`}
         />

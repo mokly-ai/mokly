@@ -10,6 +10,7 @@ import { createElement } from "react";
 
 import type { DesktopLocalBridge } from "../../../../../desktop/src/local-bridge";
 import type { Workspace } from "../../../api/types";
+import type { PaletteHost } from "../../../screens/viewer/palette-host";
 import { localBridge } from "../../local/local-fixture";
 import { forget, seen } from "../../press-doubles";
 import { project } from "../../viewer/stage-view-fixtures";
@@ -24,6 +25,26 @@ const workspace: Workspace = {
   githubInstallationState: "connected",
   version: 1,
 };
+
+const nothing = () => undefined;
+
+/** What the palette reads; Projects reads none of it. */
+const palette = {
+  tabHref: () => "",
+  onTab: nothing,
+  screens: { status: "none", live: false },
+  onSelectScreen: nothing,
+  actions: {
+    view: "all",
+    comparable: false,
+    onView: nothing,
+    projects: nothing,
+    settings: nothing,
+    scheme: "light",
+    onTheme: nothing,
+    signOut: nothing,
+  },
+} satisfies PaletteHost;
 
 /** Projects over the cloud viewer, in a browser or in the desktop app. */
 async function projectsPanel(
@@ -61,8 +82,8 @@ async function projectsPanel(
       comparable: false,
       onClose: () => undefined,
       onFollow: () => undefined,
-      onChoose: () => undefined,
       onSelectScreen: () => undefined,
+      palette,
     }),
   );
   return view;
