@@ -59,7 +59,7 @@ impl Owned {
         );
         let folder = folders.into_iter().next().unwrap();
         assert!(folder.is_dir(), "expected a runner directory: {folder:?}");
-        folder
+        folder.canonicalize().unwrap()
     }
 
     /// Wait for the Connect process to exit.

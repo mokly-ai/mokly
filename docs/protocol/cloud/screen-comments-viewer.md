@@ -4,12 +4,11 @@ Status: The app shows no comments until Milestone 7
 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen
 comments plan. The place of the comments panel, its Comments control, its phone
 form, the place of the pick prompt, and whether the pins show while the panel is
-closed wait for Milestone 12 of that plan (`plans/screen-comments.md`). How a
-thread shows when the stage hides its view, such as on a phone, waits for a
-decision of that plan. So do the words of a row and of an open thread while the
-viewer cannot place a thread, such as while a frame loads. The person whom the
-row and the pin of a thread name after its first comment is deleted waits for
-decision 12 of that plan
+closed wait for Milestone 12 of that plan (`plans/screen-comments.md`). So do
+how a thread shows when the stage hides its view, such as on a phone, and the
+words of a row and of an open thread while the viewer cannot place a thread,
+such as while a frame loads. The person whom the row and the pin of a thread
+name after its first comment is deleted waits for decision 12 of that plan
 (`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
 The drawings show the earlier line of a read-only thread, and no Delete there,
 until Milestone 11 of that plan redraws them.

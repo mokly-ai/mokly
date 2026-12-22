@@ -74,9 +74,9 @@ function addressKey(
 /**
  * Resolve one viewer address with the API's reads. `discovery` is what the
  * page's configuration answer says of agent discovery: a branch address waits
- * while it is pending, because an agent branch keeps its address and an
- * ordinary branch leaves it for its publication, and every other address
- * resolves at once. `pullRequests` is the pull request list the route read for
+ * while it is pending, because an agent branch has a stage of its own and an
+ * ordinary branch shows its publication, and every other address resolves at
+ * once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
  * listing the same rows again. A reference that shows its view sandbox starts
  * and follows it here, and `repositoryConnected` says whether it can start.

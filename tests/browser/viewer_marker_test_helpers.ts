@@ -30,12 +30,14 @@ export function screenInstance(
 }
 
 /**
- * The Action instance of the saved variant `pane/second` in one viewport's
- * Light view: the canvas shows a component's desktop views.
+ * The Action instance of a saved variant of `pane`, `pane/second` unless
+ * given, in one viewport's Light view: the canvas shows a component's
+ * desktop views.
  */
 export function variantInstance(
   fixture: MarkerFixture,
   viewport: "mobile" | "desktop" = "mobile",
+  path = "pane/second",
 ): InstanceRef {
   const component = fixture.index.components.find(
     ({ path }) => path === "pane",
@@ -44,7 +46,7 @@ export function variantInstance(
     .filter(
       (entry) => "variantOf" in entry && entry.variantOf === component.path,
     )
-    .find(({ path }) => path === "pane/second")!;
+    .find((entry) => entry.path === path)!;
   const detail = readDetailEntry(
     fixture.details.current[component.path],
     variant.path,
@@ -54,7 +56,7 @@ export function variantInstance(
   )!;
   if (view.usage.status !== "ready") throw new Error("Expected ready usage");
   return {
-    screenPath: "pane/second",
+    screenPath: path,
     viewport,
     colorScheme: "light",
     key: view.usage.instances.find(

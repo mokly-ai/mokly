@@ -129,11 +129,11 @@ function SharePage({
   // reader's own scheme, and so does the link. Only a screen that the light
   // fallback shows names its scheme, so that the link opens the view the
   // reader sees.
-  // A view sandbox that follows the head has no screen list: its link names
-  // the branch alone, with the screen and the view that the address names.
+  // A view sandbox has no screen list: its link carries the screen and the
+  // view that the address names.
   const live = state === "empty";
   const link = live
-    ? publicationLink({ head: true, screen: shareSelection.screen, viewport })
+    ? publicationLink({ screen: shareSelection.screen, viewport })
     : publicationLink({
         screen: state === "error" ? undefined : selected?.screen.id,
         viewport,

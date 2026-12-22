@@ -8,6 +8,7 @@ import { FrameError } from "@mokly/frame/internal";
 import { flush } from "./data_fakes.js";
 import {
   elementHost,
+  fixtureLayers,
   hostMount,
   visibleBox,
 } from "./frame_element_host_fixture.js";
@@ -138,4 +139,122 @@ test("a box limit from an element highlight rejects the call and leaves the elem
   await act(flush);
   assert.deepEqual(host.picks, ["start"]);
   assert.deepEqual(framePicks, [true]);
+});
+
+test("a click inside the host's click listener selects nothing, and a listener that throws leaves the element pick active", async (t) => {
+  // The Action's `main` holds a `button`, session id 2.
+  const main = fixtureLayers.layers[0]!;
+  const button = { ...main, element: 2, tag: "button", parent: 1 };
+  const mounted = hostMount({ layers: [main, button], places: [] });
+  const host = await elementHost(t, { mounted });
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => host.handle().startPick("element"));
+  const click = (element: number) =>
+    ({
+      type: "click",
+      key: host.instance.key,
+      boxes: [visibleBox],
+      element,
+    }) as const;
+  // The host's click listener records each click with `clicked.push`. It
+  // throws at the first click, and clicks the button inside the second.
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    const length = record(...events);
+    if (length === 1) throw new Error("The host failed.");
+    if (length === 2) host.emit(click(2));
+    return length;
+  };
+  assert.throws(() => host.emit(click(1)), { message: "The host failed." });
+  assert.deepEqual(host.picks, ["start"]);
+  host.emit(click(1));
+  await act(flush);
+  assert.deepEqual(
+    [...host.clicked].map(({ element }) => element?.tag),
+    ["main", "main", "button"],
+  );
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
+  assert.deepEqual(host.errors, []);
+});
+
+test("a click inside the click listener of a click without an element selects its element", async (t) => {
+  const host = await elementHost(t);
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => host.handle().startPick("element"));
+  const click = {
+    type: "click",
+    key: host.instance.key,
+    boxes: [visibleBox],
+  } as const;
+  // The host answers the first click, which names no element, with a click
+  // on the Action's `main`.
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    const length = record(...events);
+    if (length === 1) host.emit({ ...click, element: 1 });
+    return length;
+  };
+  host.emit(click);
+  await act(flush);
+  assert.deepEqual(
+    [...host.clicked].map(({ element }) => element),
+    [null, host.element],
+  );
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
+  assert.deepEqual(host.errors, []);
+});
+
+test("a click that ends a host pick in Inspect keeps the reader's selection, and the next click selects", async (t) => {
+  const host = await elementHost(t, { tab: "Inspect" });
+  const handle = host.handle();
+  // The row of the selection, which Inspect's Layers tree marks, after each
+  // click.
+  const rows: (string | undefined)[] = [];
+  const click = async () => {
+    host.emit({
+      type: "click",
+      key: host.instance.key,
+      boxes: [visibleBox],
+      element: 1,
+    });
+    await act(flush);
+    const row = host.rendered.queryByRole("treeitem", { selected: true });
+    rows.push(row?.textContent ?? undefined);
+  };
+  // The host bridge hears each click before the canvas, and each pick ends
+  // in its click: by the selection without a click listener, by the
+  // selection after the listener, and by a cancel inside the listener.
+  await act(() => handle.startPick());
+  await click();
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => handle.startPick("element"));
+  await click();
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    handle.cancelPick();
+    return record(...events);
+  };
+  await act(() => handle.startPick());
+  await click();
+  await click();
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", instance: host.instance },
+    "start",
+    { reason: "selected", element: host.element },
+    "start",
+    { reason: "cancelled" },
+  ]);
+  // Without a pick, the click selects the Action, whose id is `action`.
+  assert.deepEqual(rows, [undefined, undefined, undefined, "Action · action"]);
+  assert.deepEqual(host.errors, []);
 });

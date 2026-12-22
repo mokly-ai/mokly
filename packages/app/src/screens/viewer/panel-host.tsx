@@ -33,10 +33,14 @@ export interface PanelInput {
   buildId?: string;
   publicationRef?: PublicationRef;
   /**
-   * The reference that the address names without a commit, which an agent
-   * branch's row reads: at one commit, the stage shows no live screens.
+   * The reference whose own address this is, whose switcher row says Current:
+   * at one commit, the row leads back to the reference.
    */
   addressRef?: PublicationRef;
+  /** The one commit that the address names, which History's row opens. */
+  commit?: string;
+  /** Whether the stage is an agent branch's. */
+  agentStage: boolean;
   refLabel?: string;
   selection: ViewerSelection;
   defaults: SelectionDefaults;
@@ -98,6 +102,8 @@ export function ViewerPanelHost(input: PanelInput) {
             currentBuildId: input.buildId,
             refLabel: input.refLabel,
             publicationRef: input.publicationRef,
+            commit: input.commit,
+            agentStage: input.agentStage,
           },
           selected: input.selection.screen,
           // Copy link copies Share's link, where the viewer offers Share.

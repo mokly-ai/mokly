@@ -39,8 +39,8 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/-/new/cli`                                    | Create a project that publishes with the CLI                                          |
 | `/:workspace/:project/setup`                               | Project created; configure publishing                                                 |
 | `/:workspace/:project`                                     | Default branch's latest ready publication viewer                                      |
-| `/:workspace/:project/branches?branch=...`                 | Resolve a branch to its latest ready publication, at its commit                       |
-| `/:workspace/:project/pull-requests/:number`               | Resolve a PR to its latest ready publication, at its commit                           |
+| `/:workspace/:project/branches?branch=...`                 | A branch: its latest ready publication, which follows the branch as it moves          |
+| `/:workspace/:project/pull-requests/:number`               | A PR: its latest ready publication, which follows the PR as it moves                  |
 | `…/branches?branch=...&commit=...`, `…/:number?commit=...` | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
 | `/:workspace/:project/publications/:publicationId`         | Outside links only: replace with the publication's reference at its commit            |
 | `/:workspace/:project/builds/:buildId`                     | One build's details in the viewer stage                                               |
@@ -179,11 +179,12 @@ or when an account or onboarding route names it with `settingsProject`.
 “You need access to this project” is the message the recovery carries; it never
 names the project, its workspace or its publications.
 
-The check's details URL resolves to the immutable publication route with
+The check's details URL names the publication's reference at its commit, with
 `view=changes`. Screen links add `catalogueScreen`, `viewport`, and `scheme` as
-defined in [Viewer address state](./viewer-address-state.md). Share links always pin a publication; they never follow a branch
-silently. Refreshing a branch/PR alias may select a newer ready publication,
-but refreshing a publication URL never does. Failed uploads do not replace
+defined in [Viewer address state](./viewer-address-state.md). A Share link of a
+branch or a PR follows it. Only an address that names a commit pins what it
+shows. Refreshing a branch/PR alias may select a newer ready publication,
+but refreshing an address at one commit never moves to a newer commit. Failed uploads do not replace
 the latest ready publication. An unpublished branch uses the reference stage
 that [Viewer builds](./viewer-builds.md#references-without-a-ready-publication) defines.
 A build check (`docs/protocol/cloud/changes-check-builds.md`) links its build route

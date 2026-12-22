@@ -129,12 +129,14 @@ impl Operation {
             | Self::GetAgentBranch
             | Self::ListAgentSessions
             | Self::GetAgentSession
+            | Self::GetAgentSessionAttachment
             | Self::ListAgentSessionEvents
             | Self::GetAgentTurnFileDiff
             | Self::ListStartBranches
             | Self::ListAccountAgentLogins
             | Self::ListWorkspaceAgentLogins => ScopeRequirement::Required(Scope::AgentsRead),
-            Self::CreateAgentBranch
+            Self::UploadAgentAttachment
+            | Self::CreateAgentBranch
             | Self::OpenAgentBranchPullRequest
             | Self::ReportAgentBranchReader
             | Self::IssueScreenGrant

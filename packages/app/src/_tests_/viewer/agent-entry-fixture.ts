@@ -13,7 +13,7 @@ import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import { agentsOn, configuration } from "../data/agent-fixtures";
 
 import { agentBranch, agentSession } from "./agent-fixtures";
-import { branchRow, logWindow } from "./build-fixtures";
+import { branchRow, logWindow, pullRow } from "./build-fixtures";
 import { publication } from "./fixtures";
 
 function page<T>(items: T[], nextCursor: string | null = null) {
@@ -103,6 +103,13 @@ export function agentEntryFixture(
               }),
             ),
           );
+        case "/v1/projects/{projectId}/pull-requests":
+          return page([
+            pullRow({
+              branch: branch.name,
+              latestPublicationId: saved.get(branch.name)?.id ?? null,
+            }),
+          ]);
         case "/v1/projects/{projectId}/publications": {
           const name = query.get("branch");
           state.publicationReads.push([name, offset]);
@@ -119,7 +126,11 @@ export function agentEntryFixture(
               String(offset + 50),
             );
           }
-          const row = name === null ? undefined : saved.get(name);
+          const commit = query.get("commit");
+          const row =
+            name === null
+              ? [...saved.values()].find(({ headSha }) => headSha === commit)
+              : saved.get(name);
           return page(row ? [row] : []);
         }
         case "/v1/projects/{projectId}/publications/{publicationId}":

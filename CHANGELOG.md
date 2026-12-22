@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.32.0](https://github.com/mokly-ai/mokly/compare/v0.31.0...v0.32.0) (2026-12-22)
+
+
+### Features
+
+* **viewer:** add the command palette to the hosted viewer ([#66](https://github.com/mokly-ai/mokly/issues/66)) ([b0e7e0e](https://github.com/mokly-ai/mokly/commit/b0e7e0e3f81ffa0ba8de222b72f75ec0af303607))
+
+
+### Bug Fixes
+
+* **frame:** report canvas wheel, pinch and scroll in every animation frame ([#81](https://github.com/mokly-ai/mokly/issues/81)) ([60a00c2](https://github.com/mokly-ai/mokly/commit/60a00c279054f1afabb42ddfc9054ddc5005e7c6))
+* **link:** complete the close handshake on the host ([#78](https://github.com/mokly-ai/mokly/issues/78)) ([c745255](https://github.com/mokly-ai/mokly/commit/c74525540badc4a6acc8ab36a270a50bb3618e2c))
+* **viewer:** open each cross-origin frame at the address of its mount ([#79](https://github.com/mokly-ai/mokly/issues/79)) ([af306fe](https://github.com/mokly-ai/mokly/commit/af306fe2a9147fa5a53acf47d2e4af99eb9726b8))
+
 ## [0.31.0](https://github.com/mokly-ai/mokly/compare/v0.30.0...v0.31.0) (2026-12-22)
 
 

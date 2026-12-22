@@ -34,7 +34,6 @@ test("an owner names one copy of an instance, and a missing copy matches nothing
     id: null,
     className: null,
     text: 201,
-    position: null,
   };
   assert.deepEqual(matchElement(card, cards, ranges), {
     kind: "exact",
@@ -65,7 +64,6 @@ test("an exact match is an element of the owner region", () => {
     id: null,
     className: null,
     text: 9,
-    position: null,
   };
   const at = (...layers: readonly ElementLayer[]) =>
     matchElement(own, table(layers, ranges), ranges);
@@ -91,7 +89,6 @@ test("a null owner names the elements outside every region from the children of 
     id: null,
     className: null,
     text: 400,
-    position: null,
   };
   assert.deepEqual(
     matchElement(outside, table([header, main, paragraph], []), []),

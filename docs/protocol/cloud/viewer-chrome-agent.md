@@ -1,5 +1,7 @@
 # Viewer Chrome: Agents Panel
 
+Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
+
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
 the branch selector, the Agent tab of the viewer's right panel, and the live
@@ -20,9 +22,9 @@ beside the branch selector and the New branch dialog.
   branch list gives for its name.
 - An agent branch's row has no status dot and no line: no sandbox state and
   no short SHA, because the list gives no publication of the stage.
-- The row says Current only at the branch's own address with no commit. At
-  the branch at one commit, as a saved publication redirects there, or on a
-  build of the branch, the row is a link to the branch's address. Reason: only that address shows the branch's live screens.
+- The row says Current by the
+  [Current row rule](./viewer-chrome-switcher.md#current-row) of every row.
+  Only the branch's own address shows its live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps
@@ -146,11 +148,11 @@ beside the branch selector and the New branch dialog.
   with the line "Starts a new branch from {branch}" above it. Its first
   message starts an agent branch from the shown branch. A reviewer's tab
   there says "No sessions on this branch", with no composer.
-- The log shows the member's message, then the turn's steps as one group,
-  "{n} tool calls, {m} messages", with the icons of its tools, then the reply,
-  as [Viewer chrome: replies](./viewer-chrome-agent-replies.md) draws it. A
-  finished turn ends with its time, such as "1m 48s", and a chip for each
-  changed file with "+{added} −{removed}".
+- The log shows the member's message and its
+  [attachment chips](./agent-sessions-attachments.md#the-log), the group of
+  steps with tool icons and "{n} tool calls, {m} messages", then the
+  [Markdown reply](./viewer-chrome-agent-replies.md). A finished turn ends with
+  its time, such as "1m 48s", and a "+{added} −{removed}" chip for each changed file.
 - A turn that stopped or failed ends with its stop line or its failure. When
   it changed files, the same time and chips follow, and a press on a chip
   opens the diff as for a finished turn (call 2870).
@@ -191,21 +193,19 @@ beside the branch selector and the New branch dialog.
   beside the send button. The send button is an up arrow named "Send".
 - Enter in the field sends, as Send does, and Shift+Enter starts a new line.
   The field draws no focus ring, because the composer's box frames it.
-- Send is disabled while the field is blank, that is, empty or only white
-  space, as the [route's rule](./agent-sessions-routes.md) says. When Send
-  reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends kept
-  messages again, it stays enabled. Decision: a disabled Send, rather than a
+- Send is disabled while the field is blank, that is, empty or only white space,
+  as the [route's rule](./agent-sessions-routes.md) says, and while an attachment
+  holds it, as [The Composer](./agent-sessions-attachments.md#the-composer) says.
+  When Send reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends
+  kept messages again, it stays enabled. Decision: a disabled Send, rather than a
   press that reports the blank field, because such a press can only fail.
 - The composer stays ready while the sandbox starts, as
   [Messages](./agent-sessions-turns.md#messages) says.
 - The composer's foot holds the attach clip and the model menu. The clip's
-  accessible name and its tooltip are "Attach files".
-- A press on the clip opens a small popover that says "Coming soon". The clip
-  attaches nothing.
-- Decision: no file attaches to a message in this version, rather than
-  images only or any file, because the Mokly MCP server already shows the
-  agent each screen, and an upload needs its own route, stored files and a
-  folder for them in the sandbox. The clip stays, with its popover.
+  accessible name and its tooltip are "Attach files". A press on the clip
+  opens the file picker of the device.
+  [Agent sessions: attachments](./agent-sessions-attachments.md#the-composer)
+  owns the clip, the paste, the drop and the chips of the composer.
 - The model menu offers the Claude models and efforts that the runner offers,
   with Opus at High first.
 - Only a session's starter has its composer. A reviewer's tab has no + and no

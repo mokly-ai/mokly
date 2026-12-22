@@ -1,10 +1,15 @@
 import type { PickEnd, PickTarget, ViewerEvents } from "../host/types.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+/** The end of a pick that selects a target. */
+export type PickSelection = Extract<PickEnd, { reason: "selected" }>;
+
 /** A single cancellable activation shared by all concurrent start requests. */
 export class Picking {
   active = false;
   private epoch = 0;
+  /** The epoch of the activation whose one selection a click reserved. */
+  private reserved: number | undefined;
   private cancellation: AbortController | undefined;
   private pending: Promise<void> | undefined;
   private requested: PickTarget | undefined;
@@ -73,6 +78,27 @@ export class Picking {
     };
     void pending.then(settled, settled);
     return pending;
+  }
+  /**
+   * Reserve the one selection of the active pick for a click while the host
+   * handles the click, so that a click that the host causes meanwhile
+   * selects nothing. Undefined when the click selects nothing itself, when
+   * no pick is active, or when another click holds the reservation until its
+   * `release`.
+   */
+  reserveSelection(
+    selection: PickSelection | undefined,
+  ): { selection: PickSelection; release(): void } | undefined {
+    if (!selection || !this.active || this.reserved === this.epoch)
+      return undefined;
+    const epoch = this.epoch;
+    this.reserved = epoch;
+    return {
+      selection,
+      release: () => {
+        if (this.reserved === epoch) this.reserved = undefined;
+      },
+    };
   }
   end(event?: PickEnd, cause: unknown = new ObsoleteInspection()): void {
     if (!this.active && !this.pending) return;

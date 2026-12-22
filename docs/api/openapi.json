@@ -6026,6 +6026,237 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-attachments": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Upload one attachment for a message in a project.",
+        "description": "A project member or admin can upload any file, including an empty file. The file can hold up to 64,000,000 bytes. A private project on Free receives `plan-required`.",
+        "operationId": "uploadAgentAttachment",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Mokly-Attachment-Name",
+            "in": "header",
+            "description": "File name in percent-encoded UTF-8. A missing or unusable name becomes attachment.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Metadata of the new attachment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAttachment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "upload-timeout",
+          "upload-unavailable",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read the bytes of an attachment of an agent session.",
+        "description": "Any reader of the session can read attachments named by its messages. Other attachment IDs receive `not-found`.",
+        "operationId": "getAgentSessionAttachment",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw file bytes. Content-Type is the recorded media type.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The attachment disposition with the file name."
+              },
+              "Content-Security-Policy": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "sandbox"
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "nosniff"
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain; charset=utf-8": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
       "get": {
         "tags": [
@@ -9316,6 +9547,51 @@
         },
         "additionalProperties": false
       },
+      "AgentAttachment": {
+        "type": "object",
+        "description": "The metadata of one uploaded file.",
+        "required": [
+          "attachmentId",
+          "name",
+          "mediaType",
+          "sizeBytes"
+        ],
+        "properties": {
+          "attachmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A new ID for each upload."
+          },
+          "name": {
+            "type": "string",
+            "description": "The file name after cleaning, or `attachment` when no usable name was given."
+          },
+          "mediaType": {
+            "$ref": "#/components/schemas/AgentAttachmentMediaType",
+            "description": "The media type that the API found from the file bytes."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of bytes in the file.",
+            "maximum": 64000000,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentAttachmentMediaType": {
+        "type": "string",
+        "description": "A media type that the API can assign to an attachment.",
+        "enum": [
+          "image/png",
+          "image/jpeg",
+          "image/gif",
+          "image/webp",
+          "text/plain; charset=utf-8",
+          "application/octet-stream"
+        ]
+      },
       "AgentBranch": {
         "type": "object",
         "required": [
@@ -10102,6 +10378,7 @@
               "actor",
               "messageId",
               "body",
+              "attachments",
               "kind"
             ],
             "properties": {
@@ -10124,6 +10401,13 @@
               },
               "body": {
                 "type": "string"
+              },
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AgentAttachment"
+                },
+                "description": "Attachments in request order. An unattached message has an empty list."
               },
               "kind": {
                 "type": "string",
@@ -12202,6 +12486,14 @@
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
           },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "IDs of attachments in message order. Defaults to an empty list."
+          },
           "model": {
             "$ref": "#/components/schemas/AgentModel",
             "description": "Model of the composer. Defaults to opus."
@@ -12223,6 +12515,14 @@
             "type": "string",
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "IDs of attachments in message order. Defaults to an empty list."
           },
           "model": {
             "$ref": "#/components/schemas/AgentModel",
@@ -15871,6 +16171,14 @@
             "type": "string",
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "IDs of attachments in message order. Defaults to an empty list."
           },
           "model": {
             "$ref": "#/components/schemas/AgentModel",

@@ -6,11 +6,11 @@ use super::metadata::{DeferredOperations, Metadata};
 use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
-    account, agent_branch_list, agent_branch_readers, agent_file_diffs, agent_logins,
-    agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals, billing, builds,
-    catalogue_access, comments, configuration, connect, github, grants, health, live, members,
-    oauth, projects, publications, publish_targets, screen_grants, start_branches, uploads,
-    view_sandboxes, workspaces,
+    account, agent_attachments, agent_branch_list, agent_branch_readers, agent_file_diffs,
+    agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
+    billing, builds, catalogue_access, comments, configuration, connect, github, grants, health,
+    live, members, oauth, projects, publications, publish_targets, screen_grants, start_branches,
+    uploads, view_sandboxes, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -54,6 +54,7 @@ impl OpenApi for ApiDoc {
             grants::Doc::openapi(),
             builds::Doc::openapi(),
             agent_sessions::Doc::openapi(),
+            agent_attachments::Doc::openapi(),
             agent_file_diffs::Doc::openapi(),
             agent_branch_list::Doc::openapi(),
             agent_pull_requests::Doc::openapi(),

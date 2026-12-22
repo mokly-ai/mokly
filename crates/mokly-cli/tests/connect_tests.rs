@@ -3,6 +3,8 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+#[path = "connect/attachment_tests.rs"]
+mod attachment_tests;
 #[path = "connect/checkout_tests.rs"]
 mod checkout_tests;
 #[path = "connect/claude.rs"]

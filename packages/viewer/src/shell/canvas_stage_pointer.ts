@@ -169,7 +169,7 @@ export function bindStagePointer(
   canvas.addEventListener("pointerover", move, true);
   canvas.addEventListener("pointermove", move, true);
   canvas.addEventListener("pointerleave", leave);
-  const stop = registry?.subscribeEvents((session, event, previous) => {
+  const stop = registry?.subscribeEvents((session, event, arrival) => {
     if (event.type !== "canvas-pointer" || session.layout?.stage !== stageRef)
       return;
     if (hover?.kind === "frame" && hover.element === session.element) {
@@ -177,7 +177,7 @@ export function bindStagePointer(
       // A scroll-only report repeats the previous viewport point. Keep the
       // last pointer input in host coordinates while the canvas moves.
       const point =
-        viewport && !samePoint(viewport, viewportPoint(previous))
+        viewport && !samePoint(viewport, viewportPoint(arrival.previousPointer))
           ? framePagePoint(session.element, viewport)
           : hover.point;
       hover = { ...hover, point, sample: event };

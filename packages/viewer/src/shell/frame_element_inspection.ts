@@ -30,6 +30,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import { readElementRef } from "./host_targets.js";
 import { ObsoleteInspection } from "./inspection_work.js";
 
 export interface FrameElementHighlight {
@@ -75,11 +76,12 @@ async function measureFrame(
     current,
     limit,
   );
-  const elements = new Set(matched.elements);
-  const boundaries = matched.boundaries.filter(({ element }) =>
-    elements.has(element),
-  );
-  return { session, elements, layers: matched.state.layers, boundaries };
+  return {
+    session,
+    elements: new Set(matched.elements),
+    layers: matched.state.layers,
+    boundaries: matched.boundaries,
+  };
 }
 
 /**
@@ -209,7 +211,8 @@ export async function scrollToFrameElement(
   scope: readonly ShellFrameSession[],
   reference: ElementRef,
 ): Promise<void> {
-  const target = { ...reference };
+  const target = readElementRef(reference);
+  if (!target) throw new FrameError("missing-instance");
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;

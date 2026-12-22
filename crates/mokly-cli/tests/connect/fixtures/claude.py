@@ -100,6 +100,7 @@ helper = servers["agent-runner"]
 record = {
     "environment": sorted(os.environ),
     "pid": os.getpid(),
+    "prompt": prompt["message"]["content"],
     "search_paths": {key: os.environ.get(key) for key in ("PATH", "LD_LIBRARY_PATH")},
     "mokly": servers.get("mokly"),
     "mcp_helper": {"command": helper["command"], "args": helper["args"]},
