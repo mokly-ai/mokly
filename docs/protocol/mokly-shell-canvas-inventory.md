@@ -131,7 +131,7 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 60 screens and 110
+order rather than becoming folder members. The family holds 61 screens and 111
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 

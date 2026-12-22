@@ -25,16 +25,6 @@ import { RightPanel, type PanelTab } from "./panel.js";
 /** The sheet that a compact artboard shows open. */
 export type CanvasSheet = "catalogue" | "panel";
 
-/** The search field's query and the tag picker of the top bar. */
-export interface CanvasSearch {
-  /** The query in the search field, such as `tag:forms`. */
-  value?: string | undefined;
-  /** The tag that the query enters, whose chip the picker marks. */
-  activeTag?: string | undefined;
-  /** The tag picker open under the search field. */
-  pickerOpen?: boolean | undefined;
-}
-
 /**
  * The selected entry, which the right panel shows, with its selected tab and
  * that tab's body; on home and on a route that matches no entry, none.
@@ -52,7 +42,7 @@ type CanvasSelected =
 type CanvasShellProps = CanvasSelected & {
   design: CanvasDestination;
   viewport: ArtboardViewport;
-  /** The catalogue's filter and its selected row. */
+  /** The catalogue's filter, its search and its selected row. */
   catalogue: CatalogueView;
   /** The sheet that the compact form shows open. */
   sheet?: CanvasSheet | undefined;
@@ -67,8 +57,6 @@ type CanvasShellProps = CanvasSelected & {
    * which the compact form draws a component's frames.
    */
   compactZoom?: number | undefined;
-  /** The top bar's search query and tag picker; an empty, closed field by default. */
-  search?: CanvasSearch | undefined;
   /** The others who have the project open, whom the cloud's bar shows. */
   people?: TopBarPeople | undefined;
   /** The stage on the canvas. */
@@ -135,14 +123,11 @@ export function CanvasShell(props: CanvasShellProps) {
  * cloud's controls in its host slots, unless the design stands in the npm
  * package's Serve scope.
  */
-function CanvasTopBar({ people, search, viewport }: CanvasShellProps) {
+function CanvasTopBar({ people, viewport }: CanvasShellProps) {
   return (
     <TopBar
-      activeTag={search?.activeTag}
       links={{ brand: CANVAS_PAGES.home }}
       people={people}
-      searchValue={search?.value}
-      tagPickerOpen={search?.pickerOpen}
       viewport={viewport}
     />
   );

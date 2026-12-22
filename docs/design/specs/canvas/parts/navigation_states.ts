@@ -131,8 +131,8 @@ const detailsSelection = {
  * nothing selected closes its phone sheet onto the same Inspect with the
  * sheet closed, for Welcome and Details, and each dock opens the sheet
  * again.
- * The overview is Welcome's search with no query: its tag picker button
- * opens the picker, and its Tags row's chips open their filters.
+ * The overview's search is closed: its toggle opens the empty search, and its
+ * Tags row's chips open their filters.
  */
 export const CANVAS_NAVIGATION_STATES = {
   ...ELEMENT_NAVIGATION_STATES,
@@ -149,6 +149,7 @@ export const CANVAS_NAVIGATION_STATES = {
   ...PRESENCE_NAVIGATION_STATES,
   [C.overview]: {
     changes: C.catalogue,
+    search: C.searchField,
     tags: { active: null, picker: false, artboards: TAG_FILTERS },
     canvas: { ...welcome, ...tabs },
   },

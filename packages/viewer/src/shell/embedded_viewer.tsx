@@ -137,7 +137,7 @@ export function EmbeddedViewerShell({
         slots={slots}
         statusId={statusId}
         theme={normalizeTheme(theme)}
-        topBar={(host) => <TopBar catalogue={store.catalogue} host={host} />}
+        topBar={(host) => <TopBar host={host} />}
       />
     </HostTabsProvider>
   );

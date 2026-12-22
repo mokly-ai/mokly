@@ -23,19 +23,19 @@ rather than pinning them in its fixture, so the top bar's samples name the
 scheme they rendered for; a fixture sets such a prop only to depict a different
 setting, as the `auto-appearance` sample does.
 
-| Group / slug                  | Variant names                                                                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| chrome / top-bar              | `default`, `search`, `tag-picker`, `auto-appearance`                                                                                          |
-| chrome / catalogue-navigation | `all`, `changes`, `empty`, `drawer`, `loading`, `preparing`, `unavailable`, `variants`, `changed-variants`, `folder-screen`, `changed-member` |
-| chrome / appearance-selector  | `auto`, `light`, `dark`, `compact`                                                                                                            |
-| controls / tag-picker         | `all`, `selected`, `empty`                                                                                                                    |
-| controls / tag-chip           | `default`, `selected`, `inactive`                                                                                                             |
-| controls / change-status      | `unmodified`, `added`, `changed`, `removed`                                                                                                   |
-| controls / external-link      | `storybook`                                                                                                                                   |
-| inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                              |
-| inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                               |
-| inspector / layers-tree       | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                     |
-| preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                         |
+| Group / slug                  | Variant names                                                                                                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| chrome / top-bar              | `default`, `auto-appearance`                                                                                                                                                        |
+| chrome / catalogue-navigation | `all`, `changes`, `empty`, `drawer`, `loading`, `preparing`, `unavailable`, `variants`, `changed-variants`, `folder-screen`, `changed-member`, `search`, `tag-search`, `tag-picker` |
+| chrome / appearance-selector  | `auto`, `light`, `dark`, `compact`                                                                                                                                                  |
+| controls / tag-picker         | `all`, `selected`, `empty`                                                                                                                                                          |
+| controls / tag-chip           | `default`, `selected`, `inactive`                                                                                                                                                   |
+| controls / change-status      | `unmodified`, `added`, `changed`, `removed`                                                                                                                                         |
+| controls / external-link      | `storybook`                                                                                                                                                                         |
+| inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                                                                    |
+| inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                                                                     |
+| inspector / layers-tree       | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                                                           |
+| preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                                                               |
 
 The [Canvas viewer parts](./mokly-design-component-library-canvas.md) page
 lists the other components.

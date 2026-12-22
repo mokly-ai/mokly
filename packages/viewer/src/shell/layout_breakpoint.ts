@@ -19,3 +19,13 @@ export const NARROW_SHELL = "(width < 56.25rem)";
  * narrower, such as 284px in place of 312px.
  */
 export const NARROW_PANELS = "(width < 73.75rem)";
+
+/**
+ * Whether the shell shows its compact layout at the current width, where the
+ * catalogue is a sheet.
+ */
+export function narrowShellShown(): boolean {
+  return (
+    typeof window !== "undefined" && window.matchMedia(NARROW_SHELL).matches
+  );
+}

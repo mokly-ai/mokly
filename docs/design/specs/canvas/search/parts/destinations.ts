@@ -1,8 +1,11 @@
 /**
- * The Search artboards: the tag picker and its filters of the Canvas viewer family. `../../parts/destinations.ts`
- * spreads them into `CANVAS_PAGES`, so Canvas links reach them.
+ * The Search artboards of the Canvas viewer family: the search field, and the
+ * tag picker with its filters. `../../parts/destinations.ts` spreads them into
+ * `CANVAS_PAGES`, so Canvas links reach them.
  */
 export const SEARCH_PAGES = {
+  searchField: "app/viewer/search/field",
+  searchQuery: "app/viewer/search/field/query",
   tagPicker: "app/viewer/search/tags",
   tagForms: "app/viewer/search/tags/forms",
   tagFormsPicker: "app/viewer/search/tags/forms-picker",

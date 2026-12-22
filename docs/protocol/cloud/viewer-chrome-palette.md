@@ -23,9 +23,9 @@ Screens and Actions, in this order. Each tab is a `panel` value of the
 
 The viewer takes ⌘K, Ctrl+K and `/` where the package hears them, on its
 embedded root and from a canvas frame, through
-[`onSearchKey`](../mokly-viewer-api.md). The catalogue's own search field
-stays in the rail and filters the catalogue. It shows no key hint, because the
-keys open the palette.
+[`onSearchKey`](../mokly-viewer-api.md). The catalogue's
+[own search](../mokly-shell-design-search.md) stays in the catalogue and
+filters it. It names no key, because the keys open the palette.
 
 Decision: the palette replaces the switcher and History panels, so the pill
 and History open its tabs and their old addresses stay valid. A separate

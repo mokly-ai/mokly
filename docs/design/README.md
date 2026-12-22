@@ -118,7 +118,7 @@ adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
 holds the settled copy of the controls in Inspect's Props section.
 
-`specs/canvas/` holds the Canvas viewer family: 60 screens and 110 saved
+`specs/canvas/` holds the Canvas viewer family: 61 screens and 111 saved
 variants in sixteen folders, which the
 [Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
 screen opens as four frames on a dot-grid canvas, between the floating

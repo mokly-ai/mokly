@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch, searchCatalogue } from "./catalogue_search.js";
 
 const detailsRow =
   'a[data-nav-row][data-route="example/screens/details/index.html"]';
@@ -18,6 +19,7 @@ function chip(tag: string): string {
 }
 
 async function openPicker(page: Page): Promise<void> {
+  await openSearch(page);
   await page.click(toggle);
   await expect(page.locator(panel)).toBeVisible();
   await expect(page.locator(toggle)).toHaveAttribute("aria-expanded", "true");
@@ -70,7 +72,7 @@ test("Escape closes the open picker, keeps the query, and returns focus to its t
   page,
 }) => {
   await page.goto("/view/example/tour/");
-  await page.fill(search, "welcome");
+  await searchCatalogue(page, "welcome");
   await openPicker(page);
   await page.keyboard.press("Escape");
 
@@ -165,21 +167,23 @@ test("Space activates the focused picker chip natively", async ({ page }) => {
   await expect(page.locator(toggle)).toBeFocused();
 });
 
-test("a narrow viewport drops the picker as a sheet under the bar", async ({
-  page,
-}) => {
-  await page.setViewportSize({ height: 900, width: 420 });
-  await page.goto("/");
-  await openPicker(page);
+for (const width of [1280, 390])
+  test(`the picker drops from the search field at the field's width at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 900, width });
+    await page.goto("/");
+    await openPicker(page);
 
-  const sheet = await page.locator(panel).boundingBox();
-  const bar = await page.locator(".mbk-topbar").boundingBox();
-  if (!sheet || !bar) throw new Error("the picker and bar must be laid out");
-  expect(Math.round(sheet.width)).toBe(Math.round(bar.width));
-  expect(Math.round(sheet.x)).toBe(Math.round(bar.x));
-  expect(Math.round(sheet.y)).toBe(Math.round(bar.y + bar.height));
+    const sheet = await page.locator(panel).boundingBox();
+    const field = await page.locator(".mbk-search").boundingBox();
+    if (!sheet || !field)
+      throw new Error("the picker and the field must be laid out");
+    expect(sheet.width).toBeCloseTo(field.width, 0);
+    expect(sheet.x).toBeCloseTo(field.x, 0);
+    expect(sheet.y).toBeGreaterThanOrEqual(field.y + field.height);
 
-  await page.click(chip("onboarding"));
-  await expect(page.locator(search)).toHaveValue("tag:onboarding");
-  await expectClosed(page);
-});
+    await page.click(chip("onboarding"));
+    await expect(page.locator(search)).toHaveValue("tag:onboarding");
+    await expectClosed(page);
+  });

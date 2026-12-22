@@ -1,48 +1,55 @@
 import type { ArtboardViewport } from "../../../parts/artboards.js";
+import type { NavNode } from "../../../parts/nav.js";
 import type { CatalogueTag } from "../../../parts/tags.js";
+import {
+  CANVAS_PAGES,
+  type CanvasDestination,
+} from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import { WelcomeBrowse } from "../../parts/inspect_welcome.js";
 import { CanvasShell } from "../../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../../parts/sketches.js";
 import { CanvasStage } from "../../parts/stage.js";
 
-import { taggedRows } from "./tagged_rows.js";
+import { taggedRows, titledRows } from "./tagged_rows.js";
 import { tagFilterPage } from "./tags.js";
 
-/**
- * Welcome on the overview while its search enters a tag or opens the tag
- * picker: the top bar's field holds `tag:<tag>`, the picker under it marks
- * that tag's chip, the catalogue in All keeps only the rows that match, and
- * Browse's Tags row reads the same tag. Without a tag, the field is empty
- * and the catalogue whole. On a phone, an open picker drops as a sheet
- * under the bar, and no other sheet opens.
- */
-export function TagSearchArtboard({
-  active,
-  picker,
-  viewport,
-}: {
+interface SearchState {
   active?: CatalogueTag | undefined;
-  picker: boolean;
+  design: CanvasDestination;
+  picker?: boolean | undefined;
+  rows?: readonly NavNode[] | undefined;
+  value?: string | undefined;
   viewport: ArtboardViewport;
-}) {
+}
+
+/**
+ * Welcome on the overview with the catalogue's search open over the rows that
+ * its query keeps. On a phone, the catalogue sheet is open, because the
+ * search stands in it.
+ */
+function WelcomeSearch({
+  active,
+  design,
+  picker = false,
+  rows,
+  value,
+  viewport,
+}: SearchState) {
   const entry = CANVAS_ENTRIES.welcome;
   return (
     <CanvasShell
       catalogue={{
         filter: "all",
         activeKey: "welcome",
-        rows: active === undefined ? undefined : taggedRows(active),
+        rows,
+        search: { value, activeTag: active, pickerOpen: picker },
       }}
       compactZoom={FITS.phone}
-      design={tagFilterPage(active, picker)}
+      design={design}
       entry={entry}
       panel={<WelcomeBrowse activeTag={active} />}
-      search={{
-        value: active === undefined ? undefined : `tag:${active}`,
-        activeTag: active,
-        pickerOpen: picker,
-      }}
+      sheet="catalogue"
       tab="browse"
       viewport={viewport}
       zoom={FITS.welcome}
@@ -54,5 +61,53 @@ export function TagSearchArtboard({
         zoom={FITS.welcome}
       />
     </CanvasShell>
+  );
+}
+
+/**
+ * The search with no query over the whole catalogue, or with the query
+ * `welcome`, which keeps Welcome alone.
+ */
+export function SearchArtboard({
+  query = false,
+  viewport,
+}: {
+  query?: boolean;
+  viewport: ArtboardViewport;
+}) {
+  return (
+    <WelcomeSearch
+      design={query ? CANVAS_PAGES.searchQuery : CANVAS_PAGES.searchField}
+      rows={query ? titledRows("Welcome") : undefined}
+      value={query ? "welcome" : undefined}
+      viewport={viewport}
+    />
+  );
+}
+
+/**
+ * The search that enters a tag or opens the tag picker: the field holds
+ * `tag:<tag>`, the picker under it marks that tag's chip, the catalogue in
+ * All keeps only the rows that match, and Browse's Tags row reads the same
+ * tag. Without a tag, the field is empty and the catalogue whole.
+ */
+export function TagSearchArtboard({
+  active,
+  picker,
+  viewport,
+}: {
+  active?: CatalogueTag | undefined;
+  picker: boolean;
+  viewport: ArtboardViewport;
+}) {
+  return (
+    <WelcomeSearch
+      active={active}
+      design={tagFilterPage(active, picker)}
+      picker={picker}
+      rows={active === undefined ? undefined : taggedRows(active)}
+      value={active === undefined ? undefined : `tag:${active}`}
+      viewport={viewport}
+    />
   );
 }

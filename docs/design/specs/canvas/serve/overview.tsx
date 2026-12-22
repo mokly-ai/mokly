@@ -13,7 +13,7 @@ import { canvasDesignMetadata } from "../parts/metadata.js";
 export const serveOverviewScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The Overview in the npm package's Serve: the package's own top bar, with the search, the tag picker and the appearance selector, and none of the cloud's controls. The canvas, the catalogue and the right panel are the same as in the cloud's Overview.",
+    "The Overview in the npm package's Serve: the package's own top bar, with the appearance selector and none of the cloud's controls. The canvas, the catalogue and the right panel are the same as in the cloud's Overview.",
   ...artboards({
     desktop: (
       <TopBarHostScope host="serve">

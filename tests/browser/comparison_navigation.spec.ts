@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { searchCatalogue } from "./catalogue_search.js";
 import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -187,7 +188,7 @@ test("editing an active filter reveals newly matching groups", async ({
   await components.locator(":scope > summary").click();
   await expect(components).not.toHaveAttribute("open", "");
 
-  await page.fill("[data-mokly-search]", "bold");
+  await searchCatalogue(page, "bold");
 
   await expect(components).toHaveAttribute("open", "");
   // The tree lists no variants, so the bold variant's parent row matches.

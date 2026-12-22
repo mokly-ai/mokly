@@ -126,7 +126,7 @@ variant. Icons, decorative primitives and miniature subject screen
 implementations remain internal helpers unless separately specified.
 
 Components instantiate other registered components where the child is part of
-their implementation: Top bar → Tag picker → Tag chip is a required example.
+their implementation: Catalogue navigation → Tag picker → Tag chip is a required example.
 Screen-provided actions, metadata content and preview documents are slots owned
 by the calling screen. Repeated siblings use stable semantic `moklyInstance`
 ids (such as a field key or tag id), never array positions or displayed labels.
