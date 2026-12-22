@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.9.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.8.0...desktop-v0.9.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* the build failure cause list of the API no longer holds `unsupported-lockfile`.
+
+### Features
+
+* **agent:** draw the agent's reply as Markdown ([#71](https://github.com/mokly-ai/mokly/issues/71)) ([d392457](https://github.com/mokly-ai/mokly/commit/d392457767e78d0794b3ae7b2f09002cde007b6a))
+* **app:** add a static Pages build of the web app export ([#33](https://github.com/mokly-ai/mokly/issues/33)) ([7e912ea](https://github.com/mokly-ai/mokly/commit/7e912eabcfd5b087171d8e8e91d5383eda0b1346))
+* **cloud:** name agent branches from the first message ([#59](https://github.com/mokly-ai/mokly/issues/59)) ([1eddca1](https://github.com/mokly-ai/mokly/commit/1eddca157c64be4a8bcaadc472c4f41f057f9cb5))
+* **cloud:** show live view sandboxes in place of the empty stage, and link references, not publications ([#67](https://github.com/mokly-ai/mokly/issues/67)) ([bebd8b0](https://github.com/mokly-ai/mokly/commit/bebd8b06a856779033baf705b1d0e8b14401b842))
+* support Bun repositories in base installs and cloud builds ([#53](https://github.com/mokly-ai/mokly/issues/53)) ([5daaade](https://github.com/mokly-ai/mokly/commit/5daaadec318c4f8064402bab3b55448cfc755a49))
+* **viewer:** open only the sections when the catalogue first loads ([#52](https://github.com/mokly-ai/mokly/issues/52)) ([cc94eaf](https://github.com/mokly-ai/mokly/commit/cc94eaff53fb198f4379f4a77252f9d592078331))
+
+
+### Bug Fixes
+
+* **app:** turn the Agent tab's running glyph ([#56](https://github.com/mokly-ai/mokly/issues/56)) ([2206516](https://github.com/mokly-ai/mokly/commit/2206516a39b9d25eac89c7f43314436d2a2240a8))
+* **viewer:** give the current panel row a neutral fill ([#51](https://github.com/mokly-ai/mokly/issues/51)) ([519dbef](https://github.com/mokly-ai/mokly/commit/519dbefcac67453120b309adfa0979d93760b282))
+* **viewer:** keep the Browse selection on a click under Changes ([#63](https://github.com/mokly-ai/mokly/issues/63)) ([6d12f27](https://github.com/mokly-ai/mokly/commit/6d12f27b7362b4fa9da4b3dde3a628dc624a0c5b))
+* **viewer:** stop rendering the whole workspace on each canvas pan ([#60](https://github.com/mokly-ai/mokly/issues/60)) ([770f9bb](https://github.com/mokly-ai/mokly/commit/770f9bb0e03da5cb8f8bad1265c2e9833deda828))
+
 ## [0.8.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.7.0...desktop-v0.8.0) (2026-12-18)
 
 
