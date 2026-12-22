@@ -1,0 +1,85 @@
+# Operator Switches
+
+The operator of a Mokly Cloud deployment can change three things while the
+service runs: a short notice to every signed-in person, whether new accounts
+can be made, and whether people can send messages to agents. This page gives
+the public contract of the three: the fields of the
+[configuration answer](./rest-api-surface.md#configuration-answer), the
+refusals of the API, and what the app shows. How the operator sets them is
+not part of the public contract.
+
+## Configuration Fields
+
+`GET /v1/configuration` has three more required fields:
+
+| Field           | Type                                   | Meaning                                                  |
+| --------------- | -------------------------------------- | -------------------------------------------------------- |
+| `signUps`       | boolean                                | True when a person without an account can make one       |
+| `agentMessages` | boolean                                | True when people can send messages to agents             |
+| `notice`        | `{id: string, text: string}` or `null` | The operator's notice to every signed-in person, or none |
+
+The schema of `notice` is `OperatorNotice`. Its `id` changes with each new
+notice. Its `text` is plain text of 1 to 280 characters. The app never
+renders it as HTML.
+
+## Refusals
+
+| Reason                  | HTTP | Operations                                                                    |
+| ----------------------- | ---- | ----------------------------------------------------------------------------- |
+| `sign-ups-closed`       | 400  | `verifyMagicLink` and `verifyGitHubSignIn`, for a person without an account   |
+| `agent-messages-paused` | 400  | `createAgentBranch`, `createAgentBranchSession` and `sendAgentSessionMessage` |
+
+Both reasons have the code `failed-precondition` and no `data`, as their
+nearest neighbours in the [reason catalogue](./rest-api.md#reason-catalogue),
+such as `agent-login-required` and `magic-link-expired`, do.
+
+A person who has an account can always sign in. `sendMagicLink` does not
+refuse while new accounts are closed: it follows the same path for every
+address and never says whether an address has an account, as
+[Magic links](./auth-sessions.md#magic-links) requires. The exchange of the
+link refuses a person without an account, and so does the GitHub callback.
+Only the person who holds the mailbox or the GitHub account reads that
+answer. Decision: the refusal comes at the exchange. Rejected: a refusal of
+`sendMagicLink`, because its answer would tell a stranger whether an address
+has an account.
+
+`agent-messages-paused` refuses each write that sends a message to an agent
+or starts a session with one. A turn that already runs finishes. Stop, the
+reads of sessions and their events, and the view sandboxes stay available.
+
+## The App
+
+The app reads the configuration answer once per page load, and an open tab
+reads it again: every 5 minutes while the tab is visible, and at once when
+the tab becomes visible after its last read is 5 minutes old. A read again
+never turns a settled answer back into a pending one. A failed read changes
+nothing. While the answer is read, and after a failed first read, new
+accounts stay open, agent messages stay on and no notice shows, so the
+refusal of the API is the only word on a switch that the page could not read.
+
+- **Notice.** A bar at the top of every page of a signed-in person, above
+  everything, as `app/viewer/branch/notice` draws it: the warning glyph, the
+  text and Close. Its ink is inverted: the text color of the scheme is its
+  surface. On a desktop it is 36px high with its text centred. On a phone its
+  text starts at the left and wraps, and the bar is at least 40px high. The
+  bar takes its own room and pushes the page down. The viewer takes the
+  bar's height off its own. Close keeps the notice's `id` in the browser's
+  local storage, so the notice stays closed in that browser until a notice
+  with another `id` comes.
+- **New accounts closed.** Sign up keeps its title and shows "New accounts
+  are closed for now." in the place of its form, with "Already have an
+  account? Sign in" under the panel, as `app/account/sign-up/closed` draws
+  it. A sign-up page that was open when the switch changed shows the same
+  once it reads the answer again, and the typed address stays. An email or
+  GitHub landing that the API refuses with `sign-ups-closed` says "New
+  accounts are closed for now", with Back to sign in.
+- **Agent messages paused.** The quiet warning line over the reader's
+  composer says "Agent messages are paused for now", with no action, and
+  Send is off, as `app/viewer/branch/agent/messages-paused` draws it. The
+  first message of the New branch dialog shows the same line, and Create is
+  off. A send that the API refuses with `agent-messages-paused` keeps the
+  draft, shows the line and reads the answer again.
+
+Related: [REST API](./rest-api.md),
+[Authentication and sessions](./auth-sessions.md),
+[Agent sessions: routes](./agent-sessions-routes.md).

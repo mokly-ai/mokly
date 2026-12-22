@@ -87,10 +87,15 @@ the shared validator and replaces the route.
 | Missing or `magic-link-invalid`    | `This link isn’t valid`           | `Request another sign-in link` | **Back to sign in**  |
 | `magic-link-expired`               | `This link has expired`           | `Request another sign-in link` | **Back to sign in**  |
 | `magic-link-used`                  | `This link has already been used` | `Request another sign-in link` | **Back to sign in**  |
+| `sign-ups-closed`                  | `New accounts are closed for now` | None                           | **Back to sign in**  |
 | Any other API or transport failure | `We couldn’t sign you in`         | `Request another sign-in link` | **Back to sign in**  |
 
 **Back to sign in** is the sole primary action and goes to `/sign-in`. An API
 failure also shows its error details; missing local input has none.
+`sign-ups-closed` comes when the link would make a new account while the
+operator closes new accounts, as
+[Operator switches](./operator-switches.md#refusals) defines. Its state shows
+no message, because a new link cannot help.
 
 ## Desktop Callback
 
@@ -166,6 +171,7 @@ known sign-in purpose returns to `/sign-in`, a connection purpose returns to
 | `github-identity-conflict`                                              | Sign-in            | This GitHub account is connected to another Mokly account | **Back to sign in**     | `/sign-in`                        |
 | `github-identity-conflict`                                              | Connection         | This GitHub account is connected to another Mokly account | **Back to account**     | `/settings/account`               |
 | `operation-unavailable`                                                 | Sign-in/connection | GitHub sign-in opens soon                                 | **Continue with email** | `/sign-in` or `/settings/account` |
+| `sign-ups-closed`                                                       | Sign-in            | New accounts are closed for now                           | **Back to sign in**     | `/sign-in`                        |
 | `internal-error`, provider/transport failure or an unrecognized refusal | Sign-in/connection | GitHub sign-in failed                                     | **Back to sign in**     | `/sign-in` or `/settings/account` |
 | `github-installation-conflict`                                          | Installation       | This GitHub account is connected to another workspace     | **Back to install**     | `/install`                        |
 | `permission-denied`                                                     | Installation       | You don’t administer this GitHub account                  | **Back to install**     | `/install`                        |

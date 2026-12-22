@@ -1,22 +1,22 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
 
 import { Action } from "../../components/action";
-import { AppLink } from "../../components/app-link";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
-import { Pending } from "../../components/page-parts";
 import { sendMagicLink, startGitHubSignIn } from "../../data/auth";
-import { useConfigurationRead } from "../../data/configuration-provider";
+import {
+  useConfigurationRead,
+  useHeldConfiguration,
+} from "../../data/configuration-provider";
+import { signUpsClosed } from "../../data/operator-switches";
 import { isDesktopShell } from "../../navigation/desktop-shell";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 
-import { AccountShell } from "./account-shell";
-import type { ShellWait } from "./account-shell";
 import { DesktopEntryScreen, DesktopSignInWait } from "./desktop-entry-screen";
-import { entryCopy } from "./entry-copy";
+import { entryClosedCopy } from "./entry-copy";
 import type { EntryMode } from "./entry-copy";
+import { EntryLayout, signInWaitPanel } from "./entry-layout";
 import { PasswordSection } from "./preview-password";
 
 /**
@@ -36,96 +36,7 @@ export function EntryScreen({
   return mode === "sign-in" ? (
     <BrowserSignIn returnTo={returnTo} />
   ) : (
-    <BrowserEntry mode={mode} returnTo={returnTo} />
-  );
-}
-
-/**
- * The panel that sign in and sign up draw, loaded or waiting: the title, the
- * GitHub action, the `or` rule, the Email field and the email action, sign
- * in's password section where it has one, then the line under the body that
- * switches to the other entry screen. The screen passes its live controls,
- * and its wait passes their waiting forms.
- */
-function EntryLayout({
-  mode,
-  notice,
-  github,
-  email,
-  submit,
-  password,
-  wait,
-}: {
-  mode: EntryMode;
-  notice?: ReactNode;
-  github: ReactNode;
-  email: ReactNode;
-  submit: ReactNode;
-  password?: ReactNode;
-  wait?: ShellWait;
-}) {
-  const text = entryCopy[mode];
-  return (
-    <AccountShell
-      screen={"account-" + mode}
-      title={text.title}
-      documentTitle={text.documentTitle}
-      identity={{ kind: "none" }}
-      wait={wait}
-      below={
-        <p className="fo-account-switch">
-          {text.switchCopy}
-          <AppLink href={text.switchTo}>{text.switchLabel}</AppLink>
-        </p>
-      }
-    >
-      <div className="fo-account-form">
-        {notice}
-        {github}
-        <div className="or-divider">
-          <span>or</span>
-        </div>
-        {email}
-        {submit}
-        {password}
-      </div>
-    </AccountShell>
-  );
-}
-
-/**
- * Sign in's panel with each control in its waiting form. No place of the
- * panel waits for an answer, so the operation is named for screen readers
- * only. It has no password section, because only the configuration answer
- * says whether there is one, and production has none.
- *
- * A render helper rather than a component, so sign in's own wait is the same
- * `EntryLayout` element as the panel that replaces it: the frame around the
- * panel, with its skip link and header, stays in place, and so does focus.
- */
-function signInWaitPanel(): ReactElement {
-  return (
-    <EntryLayout
-      mode="sign-in"
-      wait={(panel) => (
-        <Pending label="Opening Mokly" labelMode="screen-reader-only">
-          {panel(undefined)}
-        </Pending>
-      )}
-      github={
-        <Action
-          label="Continue with GitHub"
-          tone="secondary"
-          icon="github"
-          block
-          disabled
-        />
-      }
-      email={<Field label="Email" name="sign-in-email" type="email" waiting />}
-      submit={
-        <Action label="Continue with email" tone="primary" block disabled />
-      }
-    />
+    <BrowserSignUp returnTo={returnTo} />
   );
 }
 
@@ -166,6 +77,18 @@ function BrowserSignIn({ returnTo }: { returnTo: string }) {
 }
 
 /**
+ * Sign up in a browser tab, which takes the answer that the page holds and
+ * reads nothing again: it draws its form while the answer is read and after a
+ * failed read, and its notice in the form's place where the answer says that
+ * new accounts are closed. A refresh of the answer that closes or opens them
+ * changes the page in place, and the typed address stays.
+ */
+function BrowserSignUp({ returnTo }: { returnTo: string }) {
+  const closed = signUpsClosed(useHeldConfiguration());
+  return <BrowserEntry mode="sign-up" returnTo={returnTo} closed={closed} />;
+}
+
+/**
  * Sign in and sign up share one composition and one process: an address, a
  * one-use link, and the same GitHub action beside it.
  *
@@ -185,6 +108,7 @@ function BrowserEntry({
   returnTo,
   waiting = false,
   account,
+  closed = false,
 }: {
   mode: EntryMode;
   returnTo: string;
@@ -192,6 +116,8 @@ function BrowserEntry({
   waiting?: boolean;
   /** The shared account that sign in's password section signs in. */
   account?: string;
+  /** Whether sign up takes no new account, which draws its notice alone. */
+  closed?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -237,6 +163,20 @@ function BrowserEntry({
     },
   });
   if (waiting) return signInWaitPanel();
+  if (closed) {
+    return (
+      <EntryLayout
+        mode={mode}
+        notice={
+          // In the place where a notice about Continue with GitHub stands,
+          // polite, with no way back: nothing failed.
+          <section className="fo-notice" role="status">
+            {entryClosedCopy}
+          </section>
+        }
+      />
+    );
+  }
   return (
     <EntryLayout
       mode={mode}

@@ -10,8 +10,9 @@
   display: flex;
   flex-direction: column;
   /* A fixed height for the package shell's `height: 100%`. No 100vh minimum
-     from `.folio-root`: it is taller than 100dvh while phone toolbars show. */
-  height: 100dvh;
+     from `.folio-root`: it is taller than 100dvh while phone toolbars show.
+     The operator's notice above the viewer takes its own height off. */
+  height: calc(100dvh - var(--fo-notice-height));
   min-height: 0;
   position: relative;
   /* The package bar keeps clear of the window's buttons: its padding at each

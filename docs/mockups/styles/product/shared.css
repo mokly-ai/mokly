@@ -15,6 +15,13 @@
   inherits: true;
   initial-value: 0px;
 }
+/* The height of the operator's notice at the top of the page, which the app
+   reports while the notice shows. The viewer takes it off its full height. */
+@property --fo-notice-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 :root {
   --fo-window-inset: env(titlebar-area-x, 0px);
   --fo-window-inset-end: calc(
@@ -30,7 +37,8 @@
 .fo-stage-bar,
 .fo-account-header,
 .fo-layer-bar,
-.fo-window-band {
+.fo-window-band,
+.fo-operator-notice {
   -webkit-app-region: drag;
 }
 /* A part that something else covers, such as a surface of the viewer package
@@ -43,7 +51,8 @@
   .fo-stage-bar,
   .fo-account-header,
   .fo-layer-bar,
-  .fo-window-band
+  .fo-window-band,
+  .fo-operator-notice
 )[data-mkc-drag-covered] {
   -webkit-app-region: no-drag;
 }
@@ -57,7 +66,8 @@
     .fo-stage-bar,
     .fo-account-header,
     .fo-layer-bar,
-    .fo-window-band
+    .fo-window-band,
+    .fo-operator-notice
   )
   :is(
     a[href],

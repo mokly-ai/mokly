@@ -23,6 +23,7 @@ const headings = {
   expired: "This link has expired",
   used: "This link has already been used",
   failed: "We couldn’t sign you in",
+  closed: "New accounts are closed for now",
 } as const;
 
 type FailedState = keyof typeof headings;
@@ -35,6 +36,7 @@ const refusals: Partial<Record<ApiError["reason"], FailedState>> = {
   "magic-link-invalid": "invalid",
   "magic-link-expired": "expired",
   "magic-link-used": "used",
+  "sign-ups-closed": "closed",
 };
 
 /**
@@ -81,6 +83,19 @@ function CallbackRecovery({ error }: { error?: ApiError }) {
 }
 
 /**
+ * The body of a landing whose link would make a new account while new
+ * accounts are closed: another link changes nothing, so the one way on is
+ * Back to sign in, for a reader who has an account under another address.
+ */
+function ClosedRecovery() {
+  return (
+    <div className="fo-account-actions">
+      <Action label="Back to sign in" tone="primary" block href={signInPath} />
+    </div>
+  );
+}
+
+/**
  * The email landing in each of its states: one account shell, whose heading
  * and body follow the state. Without a failure, the landing waits for the
  * exchange. A failure draws the heading of its state over the recovery.
@@ -96,7 +111,9 @@ export function EmailLanding({ failure }: { failure?: CallbackFailure }) {
       title={failure ? headings[failedState(failure.error)] : "Signing you in"}
       identity={{ kind: "none" }}
     >
-      {failure ? (
+      {failure && failedState(failure.error) === "closed" ? (
+        <ClosedRecovery />
+      ) : failure ? (
         <CallbackRecovery error={failure.error} />
       ) : (
         // Success replaces the route, so the landing waits as one state card

@@ -49,6 +49,9 @@ The private repository holds the other cloud protocol pages and their index
   credentials, cookies, rotation and CSRF. [Preview sign-in](./preview-sign-in.md)
   owns the password exchange, the configuration answer's password field and the
   sign-in section.
+- [Operator switches](./operator-switches.md) — the notice, the switch of new
+  accounts and the switch of agent messages that the operator sets while the
+  service runs, their refusals and what the app shows.
 - [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
   logins and revoke. [OAuth pages](./oauth-pages.md) covers the approval and
   code pages.

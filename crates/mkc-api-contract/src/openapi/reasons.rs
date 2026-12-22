@@ -1,6 +1,8 @@
 //! Shared reason spellings; operation attributes own the ordered reason lists.
 
 pub(super) const AGENT_LOGIN_REQUIRED: &str = "agent-login-required";
+/// The operator paused messages to agents.
+pub(super) const AGENT_MESSAGES_PAUSED: &str = "agent-messages-paused";
 pub(super) const AGENT_MINUTES_SPENT: &str = "agent-minutes-spent";
 /// The runner could not answer a file diff request.
 pub(super) const AGENT_RUNNER_UNAVAILABLE: &str = "agent-runner-unavailable";
@@ -40,6 +42,8 @@ pub(super) const PULL_REQUEST_NO_COMMITS: &str = "pull-request-no-commits";
 pub(super) const RATE_LIMITED: &str = "rate-limited";
 pub(super) const SCOPE_MISSING: &str = "scope-missing";
 pub(super) const SESSION_EXPIRED: &str = "session-expired";
+/// The sign-in would make a new account while new accounts are closed.
+pub(super) const SIGN_UPS_CLOSED: &str = "sign-ups-closed";
 pub(super) const SLUG_RESERVED: &str = "slug-reserved";
 pub(super) const SLUG_TAKEN: &str = "slug-taken";
 pub(super) const START_BRANCH_MISSING: &str = "start-branch-missing";

@@ -46,6 +46,7 @@ The token package holds the status roles itself:
 | `successSoft`     | `#e3eee6` | `#223029` | Success backgrounds              |
 | `warning`         | `#80570c` | `#f4cd75` | Warning text and icons           |
 | `warningSoft`     | `#fff2ce` | `#3b3015` | Warning backgrounds              |
+| `warningInverse`  | `#f2c14e` | `#a16207` | Warning icons on inverted ink    |
 | `danger`          | `#b42332` | `#ffafb7` | Error/destructive text and icons |
 | `dangerSoft`      | `#ffe9ea` | `#441e28` | Error backgrounds                |
 | `info`            | `#175cd3` | `#9fc3ff` | Informational text and icons     |

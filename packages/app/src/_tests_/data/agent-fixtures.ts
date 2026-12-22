@@ -83,6 +83,9 @@ export function configuration(
     billing: false,
     github: true,
     previewPassword: null,
+    signUps: true,
+    agentMessages: true,
+    notice: null,
     ...over,
   };
 }

@@ -34,6 +34,7 @@ export interface Spent {
  */
 export type SendRefusal =
   | { kind: "spent"; spent: Spent }
+  | { kind: "paused" }
   | {
       kind: "limit";
       error: ApiError;
@@ -52,7 +53,10 @@ export type FootPlace =
  * sign-in notice over its line while Mokly cannot use the reader's token. The
  * notices take the composer's place. `composer` is the composer with the
  * lines over it, the line of a draft on a branch that Mokly did not make, and
- * the refusal at the workspace's limit around it.
+ * the refusal at the workspace's limit around it. `paused` is the line that
+ * says that agent messages are paused: `held` while the configuration answer
+ * says so, which turns Send off, and not held after a send that the API
+ * refused as paused before the page read the answer again.
  */
 export type AgentFoot =
   | { kind: "none" }
@@ -64,6 +68,7 @@ export type AgentFoot =
       kind: "composer";
       startsFrom: string | undefined;
       limit: Extract<SendRefusal, { kind: "limit" }> | undefined;
+      paused?: { held: boolean };
     };
 
 /**
@@ -78,6 +83,8 @@ export function agentFoot(input: {
   readerId: string;
   place: FootPlace;
   refusal: SendRefusal | undefined;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused?: boolean;
 }): AgentFoot {
   const { access, place } = input;
   const refusal = input.refusal;
@@ -102,18 +109,23 @@ export function agentFoot(input: {
     kind: "composer",
     startsFrom: place.kind === "branch-draft" ? place.branch : undefined,
     limit: refusal?.kind === "limit" ? refusal : undefined,
+    ...(input.paused === true || refusal?.kind === "paused"
+      ? { paused: { held: input.paused === true } }
+      : {}),
   };
 }
 
 /**
- * The lines over the composer, from the top: the line of a skipped login,
- * then the credit line, nearest the composer.
+ * The lines over the composer, from the top: the line of paused agent
+ * messages, the line of a skipped login, then the credit line, nearest the
+ * composer.
  */
 export function composerLines<Line>(lines: {
+  paused?: Line | undefined;
   skipped: Line | undefined;
   credit: Line | undefined;
 }): Line[] {
-  return [lines.skipped, lines.credit].filter(
+  return [lines.paused, lines.skipped, lines.credit].filter(
     (line): line is Line => line !== undefined,
   );
 }
@@ -186,6 +198,8 @@ export function agentView(input: {
   readerId: string;
   choice: TabChoice;
   refusal: PlacedRefusal | undefined;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused?: boolean;
 }): AgentView {
   const { access, follow } = input;
   if (access.kind === "loading" || !follow) return { kind: "wait" };
@@ -202,6 +216,7 @@ export function agentView(input: {
       access,
       readerId: input.readerId,
       place,
+      paused: input.paused,
       refusal:
         input.refusal?.key === placeKey(place)
           ? input.refusal.refusal
