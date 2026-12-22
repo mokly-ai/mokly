@@ -34,12 +34,14 @@ test("element markers measure the visible union and report hidden or unavailable
     { id: "wrong-scope", element: { ...element, stepIndex: 0 }, content: null },
     { id: "unmatched", element: { ...element, tag: "aside" }, content: null },
     { id: "null", element: stored, content: null },
+    null as unknown as ViewerMarker,
   ];
   const states = [
     { id: "present", status: "visible", match: "exact" },
     { id: "wrong-scope", status: "unavailable" },
     { id: "unmatched", status: "unavailable" },
     { id: "null", status: "unavailable" },
+    { id: "", status: "unavailable" },
   ];
   host.update(markers);
   await settleGeometry();

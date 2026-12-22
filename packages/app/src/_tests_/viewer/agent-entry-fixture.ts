@@ -126,7 +126,11 @@ export function agentEntryFixture(
               String(offset + 50),
             );
           }
-          const row = name === null ? undefined : saved.get(name);
+          const commit = query.get("commit");
+          const row =
+            name === null
+              ? [...saved.values()].find(({ headSha }) => headSha === commit)
+              : saved.get(name);
           return page(row ? [row] : []);
         }
         case "/v1/projects/{projectId}/publications/{publicationId}":

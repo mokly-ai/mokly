@@ -60,6 +60,16 @@ function layerText(value: unknown, empty: boolean): value is string {
   );
 }
 
+/** Whether a value can be an own-text digest: an unsigned 32-bit integer. */
+export function isTextDigest(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 0xffffffff
+  );
+}
+
 function validLayer(layer: ElementLayer): boolean {
   return (
     Number.isSafeInteger(layer.element) &&
@@ -68,9 +78,7 @@ function validLayer(layer: ElementLayer): boolean {
     NAMESPACES.has(layer.namespace) &&
     (layer.id === null || layerText(layer.id, true)) &&
     (layer.className === null || layerText(layer.className, true)) &&
-    Number.isInteger(layer.text) &&
-    layer.text >= 0 &&
-    layer.text <= 0xffffffff
+    isTextDigest(layer.text)
   );
 }
 

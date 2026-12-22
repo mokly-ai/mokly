@@ -22,11 +22,10 @@ the bar, or right after the mark while `topBarStart` is empty; then its search,
 its end control and `topBarEnd`. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
 fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
-joined to its right for a reader who can start one, and with its Changes badge,
-its pull request on GitHub and View latest beside it when each applies, and
-history, share and account fill `topBarEnd`. The bar has no Settings action
-and no theme toggle: Settings and
-Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
+joined to its right for a reader who can start one, and with its pull request
+on GitHub and View latest beside it when each applies, and history, share and
+account fill `topBarEnd`. The bar has no Settings action and no theme toggle:
+Settings and Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so
 that the bar holds only the navigation, the publication and the actions on it.
 Cloud-owned wrappers constrain variable workspace, project and reference labels
@@ -35,7 +34,7 @@ accessible names and tooltips. Fixed actions and the package's own controls
 remain readable and never overlap at supported widths. Workspace display names
 remain separate from route slugs; a reader without workspace metadata can use
 the project response's real workspace slug as its label. One switch width in rem
-chooses the layout: the narrowest bar that keeps every control of the full
+chooses the layout: a bar at least that wide keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
@@ -52,23 +51,26 @@ targets across the product. Choosing the project, history or share closes the
 menu and opens the same cloud overlay as its desktop control. Dismissing an
 overlay returns focus to the current trigger of the cloud action that opened
 it: **More** while the compact bar groups that action, or the action's own
-trigger while the bar shows it, in whichever slot holds it. That focus
-obligation belongs to the logical action across the cloud fallback, the
+trigger while the bar shows it, in whichever slot holds it. The trigger draws
+its focus ring only when the reader opened the overlay from the keyboard. A
+choice in it that leads to another reference, commit, view or screen moves
+focus to the viewer, with no ring, so that the viewer hears its keys. That
+focus obligation belongs to the logical action across the cloud fallback, the
 package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
-its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with the
-[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with
-the [live stage](./viewer-chrome-live-stage.md): the note over the start
-branch's dimmed screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and
-`emptyState` stay empty, because the stage's
-[tag row](./viewer-chrome-live-stage.md#tag-row) adds nothing. Failed private
-comparisons show the package's [failure state](./viewer.md#private-artifact-limit).
-Each panel trigger opens a cloud overlay. The + opens the New branch dialog.
-The account, **More** and people controls open menus. One overlay and one menu
-can open at a time. Opening a menu closes the previous menu and takes its
-focus. Opening an overlay closes the menu.
+its own top bar and catalogue. Cloud also fills the Changes tab's [check
+slot](./viewer-chrome-check.md), `hostTabs` with the [Agent
+tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with the [live
+stage](./viewer-chrome-live-stage.md): the note over the start branch's dimmed
+screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
+empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row)
+adds nothing. Failed private comparisons show the package's [failure
+state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
+overlay. The + opens the New branch dialog. The account, **More** and people
+controls open menus. One overlay and one menu can open at a time. Opening a
+menu closes the previous menu and takes its focus. Opening an overlay closes
+the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -174,12 +176,14 @@ resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
 GitHub in the switcher and the Changes tab, read from the publication's own
 `pullRequest` rather than from the address: a branch's address names no pull
-request, so only the publication can say which review produced it. An alias with nothing published
+request, so only the publication can say which review produced it. An address
+that shows a publication which another reference uploaded for the same commit
+keeps the name of its own reference. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that
-produced it. Switching a branch or pull request resolves its newest ready
-publication, or the stage that the reference order chooses. The pill and the
+produced it. Switching a branch or pull request resolves its
+[ready target](./viewer-read-model.md#ready-target), or the stage that the reference order chooses. The pill and the
 switcher rows name no publication state, and the rows have no status dot:
 History alone lists each publication's and build's state; there is no list
 page. Decision: the pill and the rows show the reference and its short SHA
@@ -194,8 +198,9 @@ carries for readers with member access, are in History And Switcher.
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
 changing the publication. The live app makes the screen behind an overlay inert,
-traps focus and returns it to the trigger. The exact geometry is the viewer top
-bar and panel compositions in [Viewer compositions](./folio-viewer.md).
+traps focus and returns it to the trigger on a dismissal. The exact geometry is
+the viewer top bar and panel compositions in [Viewer
+compositions](./folio-viewer.md).
 
 The search, the rows and the keys of the switcher are in [Viewer chrome:
 switcher](./viewer-chrome-switcher.md). The pill and History open tabs of the

@@ -1,9 +1,8 @@
 import type { Box } from "@mokly/frame";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
-import type { ElementMatch, ElementRef, ViewerMarker } from "../host/types.js";
+import type { ElementMatch, ElementRef } from "../host/types.js";
 
-import { namedDescription } from "./element_description.js";
 import { matchElement, type ElementMatchResult } from "./element_match.js";
 import type { ElementGeometryDemand } from "./frame_element_geometry.js";
 import type { FrameElementState } from "./frame_element_session.js";
@@ -13,18 +12,9 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-
-export type MarkerTarget =
-  | Omit<Extract<ViewerMarker, { instance: unknown }>, "content">
-  | Omit<Extract<ViewerMarker, { element: unknown }>, "content">;
+import type { MarkerTarget } from "./host_targets.js";
 
 type ListedState = Extract<FrameElementState, { kind: "ready" }>;
-
-export function markerTarget(marker: ViewerMarker): MarkerTarget {
-  return "element" in marker
-    ? { id: marker.id, element: namedDescription(marker.element) }
-    : { id: marker.id, instance: { ...marker.instance } };
-}
 
 /** Whether two descriptions name the same element in the same way. */
 function sameDescription(left: ElementRef, right: ElementRef): boolean {
@@ -47,6 +37,8 @@ export function sameMarkerTargets(
     previous.every((target, index) => {
       const candidate = next[index];
       if (candidate?.id !== target.id) return false;
+      if ("unavailable" in target || "unavailable" in candidate)
+        return "unavailable" in target && "unavailable" in candidate;
       const left = "element" in target ? target.element : target.instance;
       const right =
         "element" in candidate ? candidate.element : candidate.instance;

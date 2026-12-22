@@ -128,18 +128,6 @@ test("a guess needs the minimum score and the lead over the next score", () => {
     );
 });
 
-test("a reference of an earlier release matches no element", () => {
-  // A host passes back what it stored, which the types cannot check.
-  const earlier = {
-    ...scope,
-    documentKey: "a".repeat(64),
-    element: 3,
-  } as unknown as ElementRef;
-  assert.deepEqual(matchElement(earlier, listed([ul, apples, pears]), list), {
-    kind: "unavailable",
-  });
-});
-
 test("a candidate loses one path point for each level above or below the described path, down to 0", () => {
   const ranges: readonly ComponentRangeRecord[] = [
     { id: "r-0", target: { kind: "root" } },

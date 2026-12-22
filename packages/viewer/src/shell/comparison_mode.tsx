@@ -1,6 +1,6 @@
 /**
  * The chosen comparison mode, which `useComparison` owns, and the mode that
- * the canvas shows, which host markers and the host's pick follow.
+ * the canvas shows, which the host's pick follows.
  */
 
 import { createContext, useContext, useLayoutEffect, useState } from "react";

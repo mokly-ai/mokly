@@ -130,6 +130,7 @@ export function ViewerScreen({
     project,
     entry,
     publication,
+    publicationRef,
     pullRequest,
     address,
     placement,
@@ -195,7 +196,6 @@ export function ViewerScreen({
     workspace: workspaceValue?.name ?? project.workspaceSlug,
     subject,
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
-    view: state.selection.view,
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
@@ -253,6 +253,7 @@ export function ViewerScreen({
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
+          agentStage={entry.kind === "agent-branch"}
           addressRef={ownReference(named, subject.ref)}
           refLabel={subject.label}
           selection={state.selection}

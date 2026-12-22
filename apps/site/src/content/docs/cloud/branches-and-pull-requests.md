@@ -24,6 +24,10 @@ Opening a branch or a pull request resolves to its latest ready publication.
 Open it again after a new publish and you may get a newer one; open a
 publication address again and you always get the same screens.
 
+A publication belongs to its commit. When a branch or a pull request moves to a
+commit that is already published, it shows that publication at once, whichever
+branch published it.
+
 A failed upload never replaces the publication that is ready, so what your team
 is reading stays readable while a build is being fixed.
 

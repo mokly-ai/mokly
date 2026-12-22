@@ -54,15 +54,15 @@ export function controlDocumentViolations({
   for (const button of document.querySelectorAll<HTMLElement>(
     '[data-testid^="firna-button-"]',
   )) {
-    if (
-      button.getAttribute("aria-disabled") === "true" &&
-      disabled !== "all" &&
-      !disabled.includes(button.textContent?.trim() ?? "")
-    )
-      problems.push("enabled action rendered disabled");
     // An icon-only Button draws its glyph alone: it is named by its
     // accessible name, which an element around it gives as its tooltip.
     const name = button.getAttribute("aria-label")?.trim();
+    if (
+      button.getAttribute("aria-disabled") === "true" &&
+      disabled !== "all" &&
+      !disabled.includes(button.textContent?.trim() || name || "")
+    )
+      problems.push("enabled action rendered disabled");
     if (!button.textContent?.trim()) {
       if (!name || !button.querySelector("svg"))
         problems.push("action label required");

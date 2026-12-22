@@ -8,6 +8,7 @@
 import { Component, useMemo, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 
+import { record } from "../components/data.js";
 import type {
   MoklyLiveViewerProps,
   MoklyViewerHandle,
@@ -210,10 +211,17 @@ function hostMarkers(
   markers: readonly ViewerMarker[],
   errors: HostErrors,
 ): readonly ViewerMarker[] {
-  return markers.map((marker) => ({
-    ...marker,
-    content: <HostContent mark={errors.mark}>{marker.content}</HostContent>,
-  }));
+  // An entry that is not an object stays as it is, for the marker reader.
+  return markers.map((marker) =>
+    record(marker)
+      ? {
+          ...marker,
+          content: (
+            <HostContent mark={errors.mark}>{marker.content}</HostContent>
+          ),
+        }
+      : marker,
+  );
 }
 
 /**

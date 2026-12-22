@@ -9,17 +9,22 @@ import {
   CornerDownLeft,
   Eye,
   File,
+  FileImage,
   FilePen,
   FileText,
   GitBranch,
+  ImageOff,
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
   Paperclip,
+  RotateCw,
   Search,
   Sparkles,
   Square,
   SquareTerminal,
+  Upload,
+  X,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -69,6 +74,14 @@ const glyphs = {
   chevron: ChevronDown,
   disclosure: ChevronRight,
   file: File,
+  /** The kinds of an attached file, and a picture whose thumbnail failed. */
+  picture: FileImage,
+  text: FileText,
+  pictureOff: ImageOff,
+  /** An attachment chip's Remove and Try again, and the drop zone. */
+  remove: X,
+  retry: RotateCw,
+  drop: Upload,
 } as const satisfies Record<string, LucideIcon>;
 
 /** A glyph name of the panel. */
