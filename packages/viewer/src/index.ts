@@ -10,6 +10,7 @@ export type {
   FrameEvent,
   FrameMount,
   FrameNavigation,
+  FrameOpening,
   InstanceBoundary,
   InstanceBoxModel,
   MountedFrame,

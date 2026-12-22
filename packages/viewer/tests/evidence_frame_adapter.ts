@@ -19,6 +19,7 @@ export function evidenceAdapter(
   probe: EvidenceAdapterProbe,
 ): FrameAdapter {
   return {
+    ...adapter,
     async mount(frame, options) {
       probe.mounts++;
       const mounted = await adapter.mount(frame, options);
