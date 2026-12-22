@@ -6,7 +6,13 @@ import type { MutableRefObject, RefObject } from "react";
 import type { Box, FrameEvent } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
-import type { PickEnd, ViewerEvents } from "../host/types.js";
+import type {
+  ElementRef,
+  InstanceRef,
+  PickEnd,
+  PickTarget,
+  ViewerEvents,
+} from "../host/types.js";
 import { describeFrameElement } from "../shell/frame_element_descriptions.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
@@ -21,7 +27,7 @@ import type {
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
-import type { Picking } from "./picking.js";
+import type { Picking, PickSelection } from "./picking.js";
 
 interface HostBridgeEventInput {
   active: MutableRefObject<boolean>;
@@ -35,6 +41,18 @@ interface HostBridgeEventInput {
   registry: ShellFrameRegistry | undefined;
   report(error: unknown, code: "frame"): Error;
   selectedEntryPath: string | null;
+}
+
+/** What a click selects for a pick of `target`, if it hit one. */
+function pickSelection(
+  target: PickTarget | undefined,
+  instance: InstanceRef | null,
+  element: ElementRef | null,
+): PickSelection | undefined {
+  if (target === "element" && element) return { reason: "selected", element };
+  if (target === "instance" && instance)
+    return { reason: "selected", instance };
+  return undefined;
 }
 
 /**
@@ -112,9 +130,12 @@ export function useHostBridgeEvents({
         callbacks.current.onInstanceHover?.(detail);
         return;
       }
-      // The first click of a pick keeps its selection while the host handles
-      // it, also against a click that the host causes in its listener.
-      const reservation = picks ? picking.reserveSelection() : undefined;
+      // The first click that hits the pick's target keeps its selection while
+      // the host handles it, also against a click that the host causes in its
+      // listener.
+      const reservation = picks
+        ? picking.reserveSelection(pickSelection(target, instance, element))
+        : undefined;
       try {
         if (instance) callbacks.current.onInstanceClick?.(detail);
       } finally {
@@ -123,10 +144,7 @@ export function useHostBridgeEvents({
       // The click listener can end or replace the pick.
       if (!reservation || !picking.active || owned !== pickSessions.current)
         return;
-      if (target === "element" && element)
-        clearInspection({ reason: "selected", element });
-      if (target === "instance" && instance)
-        clearInspection({ reason: "selected", instance });
+      clearInspection(reservation.selection);
     },
     [
       active,

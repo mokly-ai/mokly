@@ -6,9 +6,9 @@ import { viewerFailures } from "../host/failures.js";
 import type { ViewerEvents, ViewerMarker } from "../host/types.js";
 
 import { runCleanup } from "./cleanup.js";
-import { useShellComparisonMode } from "./comparison_mode.js";
 import { ShellFrameMarkers } from "./frame_markers.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { readMarkerTargets } from "./host_targets.js";
 import { MarkerLayer } from "./marker_layer.js";
 import { MarkerStore } from "./marker_store.js";
 import { useShellRoot } from "./root_context.js";
@@ -32,9 +32,6 @@ export function ShellFrameMarkerLayer({
   const shellRoot = useShellRoot();
   const elements = shellRoot?.elements;
   const root = shellRoot?.element;
-  const mode = useShellComparisonMode();
-  const currentMode = useRef(mode);
-  currentMode.current = mode;
   const registry = useOptionalShellFrameRegistry();
   const [store] = useState(() => new MarkerStore());
   const localLayer = useRef<HTMLDivElement>(null);
@@ -64,10 +61,7 @@ export function ShellFrameMarkerLayer({
       store,
       () => callbacks.current,
       (error) => report(error, "markers"),
-      {
-        current: () => currentMode.current === "current",
-        layer: () => layer.current,
-      },
+      () => layer.current,
     );
     const sync = () => {
       registry.refreshGeometry();
@@ -85,7 +79,8 @@ export function ShellFrameMarkerLayer({
     const current: MarkerRuntime = {
       sync,
       update(next) {
-        if (next.some((marker) => "element" in marker)) {
+        const targets = readMarkerTargets(next);
+        if (targets.list.some((target) => "element" in target)) {
           releaseElements ??= acquireMarkerElementGeometry(
             registry,
             owner,
@@ -95,7 +90,7 @@ export function ShellFrameMarkerLayer({
           releaseElements?.();
           releaseElements = undefined;
         }
-        owner.update(next);
+        owner.update(targets);
       },
       dispose() {
         if (disposed) return;

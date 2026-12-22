@@ -1,8 +1,9 @@
 import { useCallback, type MutableRefObject } from "react";
 import { flushSync } from "react-dom";
 
+import { FrameError } from "@mokly/frame/internal";
+
 import type { MoklyViewerHandle } from "../host/types.js";
-import { namedDescription } from "../shell/element_description.js";
 import {
   measureElementHighlight,
   publishElementHighlight,
@@ -14,6 +15,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { readElementRef } from "../shell/host_targets.js";
 import { InspectionWork } from "../shell/inspection_work.js";
 
 import { turnOffFrameHighlights } from "./host_bridge_element_pick.js";
@@ -65,7 +67,9 @@ export function useHostBridgeElementHighlight({
         () => operation.current === request,
       );
       pendingOperation.current = request;
-      const references = elements.map((element) => namedDescription(element));
+      const references = elements.flatMap(
+        (element) => readElementRef(element) ?? [],
+      );
       const scope = visibleCurrentSessions();
       const pending = new Set(
         scope.filter((session) =>
@@ -74,6 +78,8 @@ export function useHostBridgeElementHighlight({
       );
       pendingSessions.current = pending;
       try {
+        if (references.length !== elements.length)
+          throw new FrameError("missing-instance");
         // The host waits for this call, so a frame that answered
         // `missing-instance` gets a limited wait for its next list.
         const frames = await work.run(() =>
