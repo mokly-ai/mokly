@@ -5,7 +5,11 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import {
+  catalogueFixture,
+  indexFixture,
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** The Details body of one current or removed entry of the edited fixture. */
@@ -39,6 +43,23 @@ test("a screen's declared address follows its source in a code chip, and a scree
     details(home, () => {}),
     /data-inspect-address|>Address</,
   );
+});
+
+test("the head repeats neither the schemes of Frames nor the parent of Variants", () => {
+  const labels = (markup: string) =>
+    [...markup.matchAll(/<span class="mbk-meta-k mbk-reset">([^<]*)</gu)].map(
+      ([, label]) => label,
+    );
+  const screen = "product/browse/details";
+  const dark = details(screen, (index) => {
+    const entry = index.screens.find(({ path }) => path === screen);
+    assert.ok(entry);
+    entry.colorSchemes = ["light", "dark"];
+    entry.views = withDarkViews(entry.views);
+  });
+  assert.deepEqual(labels(dark), ["Path", "Source", "Moved from", "Used by"]);
+  const variant = details("components/action/default", () => {});
+  assert.deepEqual(labels(variant), ["Path", "Source"]);
 });
 
 test("a removed entry names its folders, and a top-level one has no empty Location row", () => {
