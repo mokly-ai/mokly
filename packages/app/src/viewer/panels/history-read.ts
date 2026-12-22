@@ -9,6 +9,7 @@ import {
   publicationState,
   publicationTones,
   publishedMoment,
+  refOf,
   shortSha,
   uploadedFor,
 } from "../resolution";
@@ -49,9 +50,10 @@ function rowReference(
   publication: Publication,
   { publicationRef: reader, agentStage }: RowContext,
 ): PublicationRef | undefined {
-  return reader && (!agentStage || uploadedFor(publication, reader))
-    ? reader
-    : publicationReference(publication);
+  if (!reader) return publicationReference(publication);
+  return agentStage && !uploadedFor(publication, reader)
+    ? refOf(publication)
+    : reader;
 }
 
 /**

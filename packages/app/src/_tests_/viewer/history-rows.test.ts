@@ -172,7 +172,11 @@ test("the current publication's row opens its commit on the reader's branch, unt
   assert.deepEqual(hrefs(pinned), []);
   // An agent branch can show its start branch's publication, whose commit is
   // on the start branch.
-  const start = publication({ id: "p-start", branch: "release/2" });
+  const start = publication({
+    id: "p-start",
+    branch: "release/2",
+    pullRequest: shown.pullRequest,
+  });
   const pinnedStart: { items: HistoryEntry[]; pinned: HistoryEntry } = {
     items: [],
     pinned: { kind: "publication", publication: start },
