@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { JSHandle, Page } from "@playwright/test";
 
 /** Page work that `window.holdViewerWork` holds for `awaitViewerWork`. */
 export interface HeldViewerWork<Value> {
@@ -41,7 +41,7 @@ declare global {
 export async function awaitViewerWork<Value, Arg = undefined>(
   page: Page,
   pageFunction: (arg: Arg) => HeldViewerWork<Value>,
-  arg?: Arg,
+  arg?: Arg | JSHandle<Arg>,
 ): Promise<Value> {
   await page.evaluate(() => {
     window.holdViewerWork ??= (work) => {
@@ -50,7 +50,8 @@ export async function awaitViewerWork<Value, Arg = undefined>(
     };
   });
   // Playwright passes `arg` through serialization, so its page-side type is
-  // `Unboxed<Arg>`. The callers pass plain values, for which the two agree.
+  // `Unboxed<Arg>`. The callers pass plain values, for which the two agree, or
+  // a handle, which arrives as the page object that it holds.
   const holder = await page.evaluateHandle(
     pageFunction as (arg: unknown) => HeldViewerWork<Value>,
     arg,
