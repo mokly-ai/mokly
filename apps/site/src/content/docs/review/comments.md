@@ -1,60 +1,62 @@
 ---
 title: "Comments"
-description: "Pin a comment to the screen it is about, reply to it, resolve it, and see when it went out of date."
+description: "Comment on a screen or on one part of it, reply, resolve the thread, and find it again in the next publication."
 section: "review"
 order: 1
 status: "ahead"
 ---
 
-<!-- Source: mokly-cloud protocol/cloud/screen-comments.md -->
+<!-- Source: mokly-cloud protocol/cloud/screen-comments.md, protocol/cloud/screen-comments-viewer.md -->
 
-## A comment belongs to a screen
+## Start a thread
 
-A comment is pinned to a publication and to the exact view you were reading:
-the screen, the viewport and the color scheme. Where the screen can identify
-the element under your cursor, the comment is pinned to that element as well,
-so it stays on the right part of the screen when the screen is rendered again.
+Open the **Comments** tab beside the screen, write in **Comment on**, and post.
+The thread is then about the whole screen.
 
-## Threads and replies
+To comment on one part, choose **Pick a part** and select it on the screen. When
+the part is inside a component, **Comment on** offers the screen, the component
+and the element. The component is selected first, because a comment follows a
+component best.
 
-The first comment opens a thread and every reply joins it, sharing its
-anchor. Replies read in order with their author and the time they were
-written. Comments are plain text of up to 5000 characters; line breaks are
-kept and only plain HTTP and HTTPS addresses become links.
+Comments are plain text of up to 5,000 characters. Line breaks stay, and HTTP
+and HTTPS addresses become links.
 
-## Open and resolved
+## Read and reply
 
-A thread is open or resolved. The person who started it and a project admin
-resolve and reopen it; anyone else with access replies without taking it over.
-The panel filters by All, Open, Resolved and Outdated, each with its count.
+The tab lists the threads of the screen that you see, newest first. **Open**,
+**Resolved** and **All** each show their count. Select a thread to read it and
+reply. New comments from other people appear on their own.
 
-## Outdated threads
+A comment on a part also has a pin on the screen, with the initials of the
+person who started the thread. Select the pin to open the thread. The pins show
+while the Comments tab is selected.
 
-Outdated is separate from open and resolved. A thread is outdated on a
-publication whose screen changed or was removed, that no longer has the
-viewport or color scheme the thread named, or where the element it was pinned
-to is no longer there. An outdated thread offers View original, and a comment
-on the current screen starts a new thread.
+## Resolve a thread
 
-A screen whose source file moved without changing what it renders has not
-changed. Where the two views cannot be compared at all, the thread is not
-treated as unchanged either; it says the comparison is still being worked out.
+The person who started a thread and the project admins resolve and reopen it.
+Everyone else with access can reply.
 
-## Writing one
+## When the screen changes
 
-The composer takes the comment and posts it. An empty comment cannot be
-posted, and a comment that is being saved cannot be posted twice. A write that
-fails keeps your text and offers Try again, and moving to another screen with a
-draft asks whether to discard it. A screen with no comments says
-**Start the conversation** and offers Add comment.
+A thread stays on its part in each new publication of the branch or pull
+request.
+
+- **May have moved:** Mokly found a part that is probably the same one.
+- **Not in this publication:** the part is gone. **View original** opens the
+  publication where the thread started, while it exists.
+- **This view is hidden:** the thread started on another view, such as Desktop.
+  **Show it** opens that view.
+
+## Edit and delete
+
+You edit and delete your own comments. A project admin can delete any comment,
+but edits only their own. A deleted first comment leaves **Comment deleted** in
+its place while the thread has replies.
 
 ## Who can comment
 
-Reviewers, members and admins of the project comment and reply. You edit and
-delete your own comments; a project admin can moderate any of them and records
-why. Approving a publication grants no extra editing rights, and read access to
-a public project never grants writing.
+Reviewers, members and admins of the project read and write comments. A public
+project shows its comments to nobody else.
 
-A thread on a closed or merged pull request is read-only. A thread on a
-publication that is not linked to a pull request has nothing to sync with and
-stays editable as long as you have access.
+When a pull request is merged or closed, its threads stay and take no new
+comments. You can still delete your own.
