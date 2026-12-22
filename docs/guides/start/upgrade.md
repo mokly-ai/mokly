@@ -277,7 +277,7 @@ one field.
 ## Update host slot maps and viewer handles
 
 `HostSlotName` of `@mokly/ui/embedded-layout` names two new host slots, and
-`MoklyViewerHandle` of `@mokly/viewer` has a new method. Code that covers
+`MoklyViewerHandle` of `@mokly/viewer` has new methods. Code that covers
 every slot name, or that implements the viewer handle itself, needs a change
 before it compiles.
 
@@ -290,6 +290,8 @@ before it compiles.
   through `ref` has it already. The method shows the right panel on its
   current tab. A proxy calls the method of the viewer's handle, and a test
   double can do nothing.
+- Add `hidePanel()` to the same objects, in the same way. The method closes
+  the right panel's sheet on a narrow screen.
 
 ## Update element references
 

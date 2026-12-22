@@ -549,7 +549,7 @@ starts to apply or changes, and each time that tab becomes current, also
 from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
-`canvas_layout.ts` reads, while an entry shows.
+`canvas_layout.ts` reads, while an entry shows, and `hidePanel` closes it.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's

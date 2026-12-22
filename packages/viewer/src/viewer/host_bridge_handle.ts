@@ -178,6 +178,10 @@ export function useViewerHostHandle({
         if (inCompactLayout() && current.state.route.view.kind === "target")
           current.setSheet("panel");
       },
+      hidePanel() {
+        const current = latestStore.current;
+        if (current.state.sheet === "panel") current.setSheet(undefined);
+      },
     }),
     [
       cancellation,

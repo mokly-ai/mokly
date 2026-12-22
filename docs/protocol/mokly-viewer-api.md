@@ -4,8 +4,7 @@ Status: A `panelTab` value that names a built-in tab that the entry does not off
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The sections below define
-[host tabs](#host-tab) and [showing the panel](#show-the-panel).
-The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
+[host tabs](#host-tab) and [showing the panel](#show-the-panel). The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
 The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
 
 ```ts
@@ -116,6 +115,7 @@ interface MoklyViewerHandle {
   cancelPick(): void;
   setStageView(view: StageView, options?: StageViewOptions): void;
   showPanel(): void;
+  hidePanel(): void;
 }
 type SourceProps = { detail: DetailSource } & (
   | { index: CatalogueReadModel; baseUrl: string | URL }
@@ -244,7 +244,9 @@ panel's sheet stays closed until the reader opens it.
 - In the full layout the panel shows already, and with no entry there is no
   panel, so the call does nothing.
 
-Decision: one required method that opens the sheet, not props that control
-whether the sheet is open and expanded, so that a host can show the panel
-after an action of its own, such as a start, and the viewer keeps the
-sheet's state for every tab. It is not optional, so no host guards the call.
+`hidePanel()` closes the panel's sheet, such as before a pick, so that the
+stage shows. It changes no other sheet, no tab and no full layout's panel.
+
+Decision: required methods, not props that control the sheet, so that a host
+shows or hides the panel around an action of its own, and the viewer keeps the
+sheet's state for every tab. No host guards a call.

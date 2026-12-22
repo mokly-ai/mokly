@@ -148,11 +148,14 @@ the viewer follows revisions and keeps the selection if Serve restarts.
 | `cancelPick()`                  | Idempotently cancel active or pending picking                                    |
 | `setStageView(view, options?)`  | Move the canvas to another reader's zoom and centre                              |
 | `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout            |
+| `hidePanel()`                   | Close the right panel's sheet in the compact layout                              |
 
 `showPanel()` opens the panel's sheet only in the compact layout while an entry
 shows, in place of an open catalogue sheet, and at the current host tab's
 `sheetHeight`. In the full layout the panel shows already, so
-the call does nothing.
+the call does nothing. `hidePanel()` closes that sheet, so that the stage
+shows, such as before a pick. It leaves the catalogue's sheet and the panel of
+the full layout as they are.
 
 The default when a frame is absent is to take the zoom about the stage's
 centre. With `{ exactFrame: true }`, the viewer applies the view only when

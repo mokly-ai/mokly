@@ -147,6 +147,11 @@ export interface MoklyViewerHandle {
    * sheet; the full layout shows the panel already.
    */
   showPanel(): void;
+  /**
+   * Close the right panel's sheet of the compact layout, so that the stage
+   * shows, such as for a pick. The full layout keeps its panel.
+   */
+  hidePanel(): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
