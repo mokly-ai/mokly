@@ -3,7 +3,6 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { ElementRef } from "../host/types.js";
 
-import { namedDescription } from "./element_description.js";
 import {
   requestListedElements,
   StaleElementList,
@@ -31,6 +30,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import { readElementRef } from "./host_targets.js";
 import { ObsoleteInspection } from "./inspection_work.js";
 
 export interface FrameElementHighlight {
@@ -211,7 +211,8 @@ export async function scrollToFrameElement(
   scope: readonly ShellFrameSession[],
   reference: ElementRef,
 ): Promise<void> {
-  const target = namedDescription(reference);
+  const target = readElementRef(reference);
+  if (!target) throw new FrameError("missing-instance");
   const session = exactElementFrame(scope, target);
   const capture = captureFrame(session);
   const { inspection } = registry;

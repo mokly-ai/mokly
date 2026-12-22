@@ -59,7 +59,6 @@ export function markerRect(
 }
 
 export interface MarkerStatusInput {
-  current: boolean;
   matched: boolean;
   usageReady: boolean;
   present: boolean;
@@ -72,7 +71,6 @@ export function markerStatus(
   input: MarkerStatusInput,
 ): MarkerStatus | "pending" {
   if (
-    !input.current ||
     !input.matched ||
     !input.usageReady ||
     !input.present ||

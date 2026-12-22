@@ -20,42 +20,6 @@ export type LayerDescription = Pick<
   "owner" | "path" | "tag" | "id" | "className" | "text"
 >;
 
-/**
- * A copy of a host's description with only the fields that the contract
- * names, the owner's included, so that a field that a host keeps in a
- * stored description changes no result. A value of another type stays as
- * it is, and the matcher finds no element for it. A description that is
- * not an object, such as null, gives a copy without values, which names no
- * frame.
- */
-export function namedDescription(reference: ElementRef): ElementRef {
-  // A stored description can hold any value, so each read accepts null.
-  // `satisfies` fails to compile when the type gains a field that this copy
-  // does not name.
-  const named = {
-    screenPath: reference?.screenPath,
-    stepIndex: reference?.stepIndex,
-    viewport: reference?.viewport,
-    colorScheme: reference?.colorScheme,
-    owner: namedOwner(reference?.owner),
-    path: reference?.path,
-    tag: reference?.tag,
-    id: reference?.id,
-    className: reference?.className,
-    text: reference?.text,
-  } satisfies Record<keyof ElementRef, unknown>;
-  const { stepIndex, ...always } = named;
-  return stepIndex === undefined ? always : { ...always, stepIndex };
-}
-
-function namedOwner(owner: ElementOwner | null): ElementOwner | null {
-  // A stored owner can hold any value.
-  if (typeof owner !== "object" || owner === null) return owner;
-  return owner.kind === "root"
-    ? { kind: "root" }
-    : { kind: owner.kind, key: owner.key, copy: owner.copy };
-}
-
 /** Where each layer stands among its siblings and in its owner region. */
 export interface ElementPlaces {
   /** Each layer's index among the layers with its parent, or with `body`. */
