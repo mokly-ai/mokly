@@ -11,8 +11,10 @@ import { act, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
 import { ApiError } from "../../../api/errors";
+import type { Configuration } from "../../../api/types";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { agentMessagesPaused } from "../../../data/operator-switches";
 import { defaultModelChoice } from "../../../viewer/agent/model";
 import { sendRefusal } from "../../../viewer/agent/refusals";
 import { agentFoot, agentView } from "../../../viewer/agent/state";
@@ -23,6 +25,7 @@ import {
   agentRequests,
   agentSession,
   configuration,
+  olderConfiguration,
 } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
@@ -100,11 +103,11 @@ function tabState(error: ApiError | undefined): AgentTabState {
 /** Draw the tab, and say what stands over the composer and what Send does. */
 async function drawn(
   t: TestContext,
-  input: { paused: boolean; error?: ApiError },
+  input: { answer: Configuration; error?: ApiError },
 ) {
   const requests = agentRequests(
     t,
-    Response.json(configuration({ agentMessages: !input.paused })),
+    Response.json(input.answer),
     Response.json(configuration({ agentMessages: false })),
   );
   const { AgentPanel } = await import("../../../viewer/agent-panel");
@@ -136,7 +139,10 @@ async function drawn(
               readerId: reader.id,
               choice: tab.choice,
               refusal: tab.refusal,
-              paused: input.paused,
+              paused: agentMessagesPaused({
+                status: "ready",
+                value: input.answer,
+              }),
             }),
             follow,
             apply: nothing,
@@ -178,22 +184,35 @@ async function drawn(
 }
 
 test("while the answer says that agent messages are paused, the quiet line stands over the composer with no action, Send is off and the draft stays", async (t) => {
-  assert.deepEqual(await drawn(t, { paused: true }), {
-    lines: [["warning", "Agent messages are paused for now", false]],
-    field: draft,
-    sendOff: true,
-    alerts: [],
-    reads: 1,
-  });
+  assert.deepEqual(
+    await drawn(t, { answer: configuration({ agentMessages: false }) }),
+    {
+      lines: [["warning", "Agent messages are paused for now", false]],
+      field: draft,
+      sendOff: true,
+      alerts: [],
+      reads: 1,
+    },
+  );
 });
 
 test("a send that the API refused as paused keeps the draft, shows the same line in place of a failure and reads the answer again", async (t) => {
-  assert.deepEqual(await drawn(t, { paused: false, error: paused }), {
+  assert.deepEqual(await drawn(t, { answer: configuration(), error: paused }), {
     lines: [["warning", "Agent messages are paused for now", false]],
     field: draft,
     sendOff: false,
     alerts: [],
     reads: 2,
+  });
+});
+
+test("an answer from an older API, without the switch, leaves the composer as it is: no line and Send on", async (t) => {
+  assert.deepEqual(await drawn(t, { answer: olderConfiguration() }), {
+    lines: [],
+    field: draft,
+    sendOff: false,
+    alerts: [],
+    reads: 1,
   });
 });
 

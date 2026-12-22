@@ -23,7 +23,11 @@ import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { configurationRefreshMs } from "../../../data/configuration-refresh";
 import type { EntryMode } from "../../../screens/account/entry-copy";
 import { apiFailure } from "../../api-responses";
-import { agentSchedule, configuration } from "../../data/agent-fixtures";
+import {
+  agentSchedule,
+  configuration,
+  olderConfiguration,
+} from "../../data/agent-fixtures";
 import { seen } from "../../press-doubles";
 
 /*
@@ -161,4 +165,15 @@ test("an open sign-up page follows the switch when the tab reads the answer agai
   await act(async () => tab.tick(configurationRefreshMs));
   const back = await screen.findByRole("textbox", { name: "Email" });
   assert.equal((back as HTMLInputElement).value, "new@example.com");
+});
+
+test("an answer from an older API, without the switch, keeps new accounts open", async (t) => {
+  answering(t, olderConfiguration());
+  await page("sign-up");
+  await screen.findByRole("textbox", { name: "Email" });
+  assert.equal(drawn().notice, null);
+  assert.deepEqual(drawn().buttons, [
+    "Continue with GitHub",
+    "Continue with email",
+  ]);
 });

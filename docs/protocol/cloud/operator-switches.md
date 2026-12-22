@@ -22,6 +22,11 @@ The schema of `notice` is `OperatorNotice`. Its `id` changes with each new
 notice. Its `text` is plain text of 1 to 280 characters. The app never
 renders it as HTML.
 
+Only an explicit `false` closes new accounts or pauses agent messages, and
+only a `notice` object shows a notice. An answer from an older API without
+these fields, as during a deploy or after a rollback, changes nothing in
+the app.
+
 ## Refusals
 
 | Reason                  | HTTP | Operations                                                                    |

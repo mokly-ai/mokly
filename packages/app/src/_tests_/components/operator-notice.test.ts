@@ -15,7 +15,7 @@ import { closedNoticeKey } from "../../data/closed-notice";
 import { ConfigurationProvider } from "../../data/configuration-provider";
 import { SessionProvider } from "../../session/context";
 import { apiFailure } from "../api-responses";
-import { configuration } from "../data/agent-fixtures";
+import { configuration, olderConfiguration } from "../data/agent-fixtures";
 import { signedIn } from "../session/signed-in-doubles";
 
 // Expo Router cannot load outside its runtime, so the router resolves to the
@@ -113,10 +113,14 @@ test("a signed-in person sees the notice in one bar, with its glyph, its text an
   });
 });
 
-test("no bar shows for a signed-out reader, for an answer without a notice, or after a failed read", async (t) => {
+test("no bar shows for a signed-out reader, for an answer without a notice, for an older answer, or after a failed read", async (t) => {
   const cases = {
     "a signed-out reader": ["signed-out", notice("slow")],
     "an answer without a notice": ["signed-in", configuration()],
+    "an answer from an older API without the field": [
+      "signed-in",
+      olderConfiguration(),
+    ],
     "a failed read": ["signed-in", "failed"],
   } as const;
   for (const [name, [session, answer]] of Object.entries(cases)) {
