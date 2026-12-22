@@ -12,6 +12,7 @@ import {
 import type { ViewerSelection } from "../../viewer/host";
 import { ViewerPanel } from "../../viewer/panel";
 import { CommandPalette } from "../../viewer/panels/command-palette";
+import { FeedbackDialog } from "../../viewer/panels/feedback";
 import { isPaletteTab } from "../../viewer/panels/palette-tabs";
 import { ProjectsPanel } from "../../viewer/panels/projects";
 import { SharePanel } from "../../viewer/panels/share";
@@ -125,6 +126,7 @@ export function ViewerPanelHost(input: PanelInput) {
         }}
       />
     );
+  if (panel === "feedback") return <FeedbackDialog onClose={input.onClose} />;
   return (
     <ViewerPanel id={panel} title={titles[panel]} onClose={input.onClose}>
       {panel === "projects" && (

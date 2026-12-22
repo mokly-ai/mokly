@@ -684,6 +684,99 @@
         ]
       }
     },
+    "/v1/feedback": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Email a message with its files to the Mokly team.",
+        "description": "Requires a user credential with `account:write`. A user can send 30 messages in 24 hours. Mokly keeps no copy of the message or its files.",
+        "operationId": "sendFeedback",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFeedback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The mail provider accepted the message."
+          },
+          "429": {
+            "description": "The daily limit of the user is reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until the user can send another message."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "payload-too-large",
+          "rate-limited",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/account/agent-logins": {
       "get": {
         "tags": [
@@ -13156,6 +13249,27 @@
           "webhook-signature-invalid"
         ]
       },
+      "FeedbackAttachment": {
+        "type": "object",
+        "required": [
+          "name",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "File name with one of the extensions png, jpg, jpeg, gif, webp, txt, md or zip.",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "format": "byte",
+            "description": "The bytes of the file in standard base64 with padding.",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
       "FrameViewport": {
         "type": "string",
         "description": "The viewport of one frame.",
@@ -15817,6 +15931,36 @@
         },
         "additionalProperties": false
       },
+      "SendFeedback": {
+        "type": "object",
+        "required": [
+          "message",
+          "page"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The message. The server trims it, and it cannot be blank.",
+            "maxLength": 10000,
+            "minLength": 1
+          },
+          "page": {
+            "type": "string",
+            "description": "Path and query of the page that the reader sent the message from.",
+            "maxLength": 2048,
+            "pattern": "^/"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackAttachment"
+            },
+            "description": "The files of the message, in order, up to 7,000,000 decoded bytes together.",
+            "maxItems": 20
+          }
+        },
+        "additionalProperties": false
+      },
       "ServerMessage": {
         "oneOf": [
           {
@@ -16902,7 +17046,7 @@
     },
     {
       "name": "Account",
-      "description": "Sessions, identity and installation selection."
+      "description": "Sessions, identity, installation selection and feedback."
     },
     {
       "name": "Connect",

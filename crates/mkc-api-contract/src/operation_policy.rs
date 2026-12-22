@@ -206,6 +206,7 @@ impl Operation {
                     | Self::RemoveProjectGrant
                     | Self::VerifyMagicLink
                     | Self::UpdateAccount
+                    | Self::SendFeedback
                     | Self::AcceptInvitation
             )
     }
@@ -213,6 +214,7 @@ impl Operation {
     pub fn body_limit(self) -> usize {
         match self {
             Self::UploadAgentAttachment => 64_000_000,
+            Self::SendFeedback => 10_000_000,
             Self::ReceiveGitHubWebhook | Self::ReceiveBillingWebhook => 2 * 1024 * 1024,
             _ => 16 * 1024,
         }

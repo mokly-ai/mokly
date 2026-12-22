@@ -21,7 +21,8 @@ export type PanelId =
   | "share"
   | "search"
   | "screens"
-  | "actions";
+  | "actions"
+  | "feedback";
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
 export interface ViewerUrlState {
@@ -51,6 +52,7 @@ const panels: readonly PanelId[] = [
   "search",
   "screens",
   "actions",
+  "feedback",
 ];
 
 /** The panels that can only act on a link the address has. */

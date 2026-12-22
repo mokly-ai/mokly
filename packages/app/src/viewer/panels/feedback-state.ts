@@ -1,0 +1,147 @@
+import { useToast } from "@firna/ui/toast";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { ApiError } from "../../api/errors";
+import { formError, nonRetryable } from "../../api/form-error";
+import { sendFeedback } from "../../data/feedback";
+import { removeQueryKeys } from "../../navigation/query";
+import { useWrite } from "../../settings/write";
+import type { Write } from "../../settings/write";
+
+import { feedbackCopy } from "./feedback-copy";
+import { base64Of, judged, readFile } from "./feedback-files";
+import type { FeedbackFile, JudgedFile } from "./feedback-files";
+
+/** The most characters of a message, as the API counts them. */
+const messageCharacters = 10_000;
+/** The most characters of a page address that the API takes. */
+const pageCharacters = 2_048;
+
+const panelKeys: ReadonlySet<string> = new Set(["panel"]);
+
+/** The page beneath the dialog: its path and its query without the dialog. */
+export function feedbackPage(location: {
+  pathname: string;
+  search: string;
+}): string {
+  const query = removeQueryKeys(location.search, panelKeys);
+  const page =
+    query === "" ? location.pathname : `${location.pathname}?${query}`;
+  return page.slice(0, pageCharacters);
+}
+
+/** A wait in the largest unit that fits, rounded up, such as `5 hours`. */
+export function waitWords(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return minutes < 60
+    ? feedbackCopy.minutes(minutes)
+    : feedbackCopy.hours(Math.ceil(minutes / 60));
+}
+
+/** The cause that stands over the field after a refused send. */
+export function feedbackCause(error: ApiError): string {
+  return error.reason === "rate-limited" &&
+    error.retryAfterSeconds !== undefined
+    ? feedbackCopy.limit(waitWords(error.retryAfterSeconds))
+    : formError(error, {}).message;
+}
+
+/** Whether the same message could go through on another try. */
+export function canRetry(error: ApiError): boolean {
+  return error.reason !== "unrecognized" && !nonRetryable.has(error.reason);
+}
+
+/** What the dialog holds, and what its controls do. */
+export interface FeedbackState {
+  message: string;
+  setMessage: (next: string) => void;
+  files: readonly JudgedFile[];
+  attach: (files: readonly File[]) => void;
+  remove: (key: string) => void;
+  /** Whether the message holds more characters than the API takes. */
+  tooLong: boolean;
+  /** Whether Send has nothing that it can send now. */
+  refused: boolean;
+  write: Write;
+  send: () => void;
+}
+
+/**
+ * The state of the Send feedback dialog. `onSent` closes the dialog. A reader
+ * can close it while the send runs, so its end is said in a toast, and it
+ * closes nothing then.
+ */
+export function useFeedback(onSent: () => void): FeedbackState {
+  const [message, setMessage] = useState("");
+  const [files, setFiles] = useState<readonly FeedbackFile[]>([]);
+  // The reads that run, during which Send waits for their files.
+  const [reading, setReading] = useState(0);
+  const nextKey = useRef(0);
+  const shown = useRef(false);
+  const { toast } = useToast();
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+
+  const attach = useCallback((added: readonly File[]) => {
+    if (added.length === 0) return;
+    const reads = added.map((file) => {
+      nextKey.current += 1;
+      return readFile(`file-${nextKey.current}`, file);
+    });
+    setReading((count) => count + 1);
+    void Promise.all(reads).then((read) => {
+      setFiles((held) => [...held, ...read]);
+      setReading((count) => count - 1);
+    });
+  }, []);
+  const remove = useCallback(
+    (key: string) =>
+      setFiles((held) => held.filter((file) => file.key !== key)),
+    [],
+  );
+
+  const judgedFiles = judged(files);
+  const text = message.trim();
+  const tooLong = [...text].length > messageCharacters;
+  const sendable =
+    text !== "" &&
+    !tooLong &&
+    reading === 0 &&
+    judgedFiles.every(({ cause }) => cause === undefined);
+  const write = useWrite(() => {
+    toast({ title: feedbackCopy.sent, tone: "success", variant: "solid" });
+    if (shown.current) onSent();
+  }, sendable);
+  const send = () =>
+    void write.run(async () => {
+      try {
+        await sendFeedback({
+          message: text,
+          page: feedbackPage(window.location),
+          attachments: files.map(({ name, data = "" }) => ({
+            name,
+            content: base64Of(data),
+          })),
+        });
+      } catch (caught) {
+        if (!shown.current)
+          toast({ title: feedbackCopy.notSent, tone: "error" });
+        throw caught;
+      }
+    });
+  return {
+    message,
+    setMessage,
+    files: judgedFiles,
+    attach,
+    remove,
+    tooLong,
+    refused: !sendable,
+    write,
+    send,
+  };
+}

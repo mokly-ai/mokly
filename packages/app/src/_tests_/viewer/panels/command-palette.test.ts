@@ -102,7 +102,16 @@ test("the actions show only the controls that the viewer offers", async () => {
   assert.deepEqual(titles(paletteActions(actionInput())), [
     ["This branch", ["New branch", "Share", "Copy link", "Show changes only"]],
     ["Project", ["Switch project", "Settings"]],
-    ["Account", ["Switch to dark theme", "Docs", "Changelog", "Sign out"]],
+    [
+      "Account",
+      [
+        "Switch to dark theme",
+        "Docs",
+        "Changelog",
+        "Send feedback",
+        "Sign out",
+      ],
+    ],
   ]);
   const offered = paletteActions(
     actionInput({

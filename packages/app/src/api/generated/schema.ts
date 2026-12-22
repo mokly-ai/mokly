@@ -148,6 +148,26 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a message with its files to the Mokly team.
+         * @description Requires a user credential with `account:write`. A user can send 30 messages in 24 hours. Mokly keeps no copy of the message or its files.
+         */
+        post: operations["sendFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/agent-logins": {
         parameters: {
             query?: never;
@@ -2784,6 +2804,15 @@ export interface components {
                 request_id: string;
             };
         };
+        FeedbackAttachment: {
+            /** @description File name with one of the extensions png, jpg, jpeg, gif, webp, txt, md or zip. */
+            name: string;
+            /**
+             * Format: byte
+             * @description The bytes of the file in standard base64 with padding.
+             */
+            content: string;
+        };
         /**
          * @description The viewport of one frame.
          * @enum {string}
@@ -3636,6 +3665,14 @@ export interface components {
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
         };
+        SendFeedback: {
+            /** @description The message. The server trims it, and it cannot be blank. */
+            message: string;
+            /** @description Path and query of the page that the reader sent the message from. */
+            page: string;
+            /** @description The files of the message, in order, up to 7,000,000 decoded bytes together. */
+            attachments?: components["schemas"]["FeedbackAttachment"][];
+        };
         /** @description A message sent to a project socket in one text frame. */
         ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["PresenceSignal"] | components["schemas"]["PeerEvent"];
         /** @description The live channel signals for stored records. */
@@ -4327,6 +4364,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    sendFeedback: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFeedback"];
+            };
+        };
+        responses: {
+            /** @description The mail provider accepted the message. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The daily limit of the user is reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until the user can send another message. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

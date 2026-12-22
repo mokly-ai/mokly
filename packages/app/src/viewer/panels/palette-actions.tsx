@@ -1,12 +1,14 @@
 import { Copy, GitCompare, Moon, Sun } from "lucide-react-native";
 import type { ReactNode } from "react";
 
+import { AgentIcon } from "../../components/agent-icons";
 import { Icon } from "../../components/icons";
 import { StateMessage } from "../../components/page-parts";
 import { site } from "../../config";
 import { Glyph, ShareGlyph } from "../glyphs";
 import type { ViewerScheme, ViewerView } from "../host";
 
+import { feedbackCopy } from "./feedback-copy";
 import { paletteNoMatch } from "./palette-tabs";
 import type { PanelRow } from "./panel-rows";
 import { matching } from "./ref-rows";
@@ -35,6 +37,7 @@ export interface PaletteActionInput {
   settings: () => void;
   scheme: ViewerScheme;
   onTheme: (scheme: ViewerScheme) => void;
+  feedback: () => void;
   signOut: () => void;
 }
 
@@ -104,7 +107,7 @@ function branchActions(
 /**
  * The viewer's actions, in groups: This branch, Project and Account. Each
  * does what the same control of the viewer does, and shows only where the
- * viewer offers that control. `copied` says whether Copy link copied.
+ * viewer offers that control. Send feedback has no other control. `copied` says whether Copy link copied.
  */
 export function paletteActions(
   input: PaletteActionInput,
@@ -141,6 +144,12 @@ export function paletteActions(
         ),
         siteRow("docs", "Docs", site.docs),
         siteRow("changelog", "Changelog", site.changelog),
+        actionRow(
+          "feedback",
+          feedbackCopy.title,
+          <AgentIcon name="message" />,
+          input.feedback,
+        ),
         actionRow(
           "sign-out",
           "Sign out",

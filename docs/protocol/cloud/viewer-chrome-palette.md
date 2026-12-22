@@ -74,9 +74,10 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   Reload after a version failure.
 - **Actions** lists the viewer's actions in three groups. This branch: New
   branch, Share, Copy link, and Show changes only or Show all screens. Project:
-  Switch project and Settings. Account: the theme switch, Docs, Changelog and
-  Sign out. An action shows only where the viewer offers the same control, and
-  it does what that control does: Copy link shows where Share shows, and it
+  Switch project and Settings. Account: the theme switch, Docs, Changelog,
+  [Send feedback](./feedback.md) and Sign out. Send feedback always shows and
+  has no other control. Every other action shows only where the viewer offers
+  the same control, and it does what that control does: Copy link shows where Share shows, and it
   copies the link that Share shows. Each action closes the palette, or opens
   its panel or dialog in the palette's place.
 - **All** lists a few rows of each other tab. With an empty search it lists

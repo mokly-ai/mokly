@@ -109,6 +109,7 @@ test("a change of the palette's tab keeps the control that opened the palette", 
     ["search", "switcher", undefined],
     ["switcher", "share", "share"],
     ["share", "switcher", "switcher"],
+    ["search", "feedback", undefined],
   ];
   for (const [open, next, opener] of cases)
     assert.equal(openingOpener(open, next), opener, `${open} to ${next}`);

@@ -124,6 +124,7 @@ export function usePaletteHost(
         closePanel();
         theme.choose(scheme);
       },
+      feedback: () => input.openPanel("feedback"),
       signOut: input.account.onSignOut,
     },
   };
