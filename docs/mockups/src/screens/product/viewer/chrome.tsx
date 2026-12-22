@@ -44,8 +44,10 @@ type ViewerChromeProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
-      /** The comments panel beside the stage, with its pins. */
+      /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
+      /** Whether the reader has the Comments tab, a reader with member access. */
+      commentsTab?: boolean;
       publication?: never;
       waiting?: never;
     }
@@ -56,6 +58,7 @@ type ViewerChromeProps = {
       access?: never;
       agent?: never;
       comments?: never;
+      commentsTab?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
@@ -94,6 +97,7 @@ export function ViewerChrome({
   access,
   agent,
   comments,
+  commentsTab,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -137,6 +141,7 @@ export function ViewerChrome({
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
           {...(comments === undefined ? {} : { comments })}
+          {...(commentsTab === undefined ? {} : { commentsTab })}
         />
       ) : (
         <ViewerStage

@@ -1,8 +1,8 @@
 /* The registered comment thread, `content/comment-thread`: a card that holds
-   its status pill and its action, then each comment with its author, its
-   age and its text. `components.css` imports this sheet. Inside the
-   comments panel the thread lies flat, as `viewer-canvas-comments-panel.css`
-   draws it. */
+   its status pill and its action, then each comment with its author's
+   avatar beside its name, its age and its text. `components.css` imports
+   this sheet. A flat thread is the conversation alone, which the Comments
+   tab lays out, as `viewer-canvas-comments-panel.css` draws it. */
 .comment-thread {
   width: 100%;
   min-width: 0;
@@ -11,6 +11,12 @@
   border-radius: var(--mk-radius-large);
   padding: var(--mk-space-5);
   font-size: var(--mk-type-small-size);
+}
+.comment-thread-flat {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 /* The thread's head: the one status pill, and the thread's own action at
    its end. */
@@ -27,41 +33,51 @@
   align-items: center;
   gap: var(--mk-space-2);
 }
-/* The comments in the order they were written, each its author, its age,
-   its text and, on the reader's own, Edit and Delete. */
+/* The comments in the order they were written: the avatar in its own
+   column, and the name, the age, the menu and the text beside it. */
 .comment-list {
   display: grid;
-  gap: var(--mk-space-5);
+  gap: var(--mk-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .comment {
-  display: grid;
-  gap: var(--mk-space-2);
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.comment-body {
+  flex: 1;
   min-width: 0;
 }
 .comment-heading {
   display: flex;
   gap: var(--mk-space-2);
-  flex-wrap: wrap;
   align-items: center;
+  min-height: 24px;
 }
 .comment-time {
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
 }
+/* The menu's quiet trigger stands at the heading's end, and its open menu
+   drops from it. */
+.comment-menu {
+  position: relative;
+  display: flex;
+  margin-inline-start: auto;
+  margin-block: -4px;
+  color: var(--mk-color-text-muted);
+}
+.comment-menu .fo-row-menu {
+  position: relative;
+}
 /* The text keeps the reader's line breaks and wraps a long link. */
 .comment-text {
-  padding-inline-start: 32px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.comment-actions {
-  display: flex;
-  gap: var(--mk-space-1);
-  margin-inline-start: 22px;
 }
 /* A deleted comment that replies answer: one muted line in its place. */
 .comment-deleted {

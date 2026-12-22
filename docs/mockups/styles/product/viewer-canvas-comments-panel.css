@@ -1,114 +1,122 @@
-/* The comments panel in the viewer's `sidePanel` slot.
-   `viewer-canvas-comments-pins.css` draws the pins and the pick's prompt.
-   `viewer.css` imports both sheets after `viewer-canvas-comments.css`, so
-   the application and every product drawing draw them from the same rules. Every rule is scoped to the element that
-   carries `data-color-scheme` and styles cloud elements only. */
+/* The Comments tab, a host tab of the viewer's right panel between Changes
+   and Agent, in the panel over the canvas's edge on desktop and in the
+   panel's sheet on a phone. `viewer-canvas-comments-pins.css` draws the
+   pins and the pick's prompt. `viewer.css` imports both sheets, so the
+   application and every product drawing draw them from the same rules.
+   Every rule is scoped to the element that carries `data-color-scheme` and
+   styles cloud elements only. */
 
-/* The panel: one column on the bar's surface, after a hairline at its
-   start. Its head and its foot keep their height, and its body scrolls. A
-   phone's slot takes no width, so the stage keeps the body, and its panel
-   lies over the body under the bar, above the stage's floating parts. */
-[data-color-scheme] .fo-comments-panel {
-  position: relative;
-  z-index: 30;
+/* The tab's column fills the host slot: its top keeps its height, its body
+   scrolls, and its foot stays under the body. */
+[data-color-scheme] .fo-comments-tab {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  box-sizing: border-box;
-  height: 100%;
+  min-width: 0;
   min-height: 0;
-  border-inline-start: 1px solid var(--mk-color-border);
-  background: var(--mk-color-surface);
   color: var(--mk-color-text);
   font-family: var(--mk-font-sans);
-}
-[data-color-scheme] .fo-comments-panel[data-phone] {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  border-inline-start: 0;
-}
-[data-color-scheme] .fo-comments-head {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-2) var(--mk-space-3);
-  border-bottom: 1px solid var(--mk-color-border);
-}
-[data-color-scheme] .fo-comments-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mk-space-2);
-  min-height: 2rem;
-}
-[data-color-scheme] .fo-comments-title,
-[data-color-scheme] .fo-comments-part {
-  margin: 0;
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
-  font-weight: var(--mk-font-semibold);
 }
-[data-color-scheme] .fo-comments-part {
-  display: flex;
-  align-items: center;
-  gap: var(--mk-space-2);
-  min-width: 0;
+[data-color-scheme] .fo-comments-top {
+  flex: none;
+  padding: var(--mk-space-3);
+  border-bottom: 1px solid var(--mk-color-border);
 }
-[data-color-scheme] .fo-comments-part-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+[data-color-scheme] .fo-comments-tab[data-kind="thread"] .fo-comments-top {
+  padding: var(--mk-space-2) var(--mk-space-3) var(--mk-space-2)
+    var(--mk-space-4);
 }
 [data-color-scheme] .fo-comments-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--mk-space-3);
   min-height: 0;
   overflow-y: auto;
-  padding: var(--mk-space-3);
+}
+[data-color-scheme] .fo-comments-tab[data-kind="thread"] .fo-comments-body {
+  gap: 14px;
+  padding: 14px var(--mk-space-4);
 }
 [data-color-scheme] .fo-comments-foot {
   flex: none;
   padding: var(--mk-space-3);
-  border-top: 1px solid var(--mk-color-border);
 }
 
-/* Where the shown publication has an open thread's part, under its
-   heading, and the read-only line of a merged pull request. */
-[data-color-scheme] .fo-comments-place,
-[data-color-scheme] .fo-comments-read-only {
+/* The filter: Open, Resolved and All in one segmented track, the shown
+   choice raised on the surface, each count in muted mono. */
+[data-color-scheme] .fo-comments-filter {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 0.8fr;
+  padding: 3px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-background);
+}
+[data-color-scheme] .fo-comments-choice {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--mk-space-1) var(--mk-space-2);
-  margin: 0;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 26px;
+  border-radius: 6px;
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  text-decoration: none;
+  white-space: nowrap;
 }
-[data-color-scheme] .fo-comment-guess {
-  color: var(--mk-color-text-secondary);
+[data-color-scheme] a.fo-comments-choice:hover {
+  color: var(--mk-color-text);
+}
+[data-color-scheme] .fo-comments-choice[aria-current] {
+  background: var(--mk-color-surface);
+  color: var(--mk-color-text);
+  font-weight: var(--mk-font-semibold);
+  box-shadow: var(--mk-shadow-small);
+}
+[data-color-scheme] .fo-comments-count {
+  color: var(--mk-color-text-muted);
+  font: var(--mk-font-regular) 11px/1 var(--mk-font-mono);
 }
 
-/* The list: one row a thread, each one link as a whole, with a hover and a
-   focus fill. */
-[data-color-scheme] .fo-comments-list {
+/* The open thread's line: the way back at its start, and the thread's
+   state and Resolve or Reopen at its end. */
+[data-color-scheme] .fo-comments-line,
+[data-color-scheme] .fo-comments-line-end {
   display: flex;
-  flex-direction: column;
-  gap: var(--mk-space-1);
+  align-items: center;
+  gap: var(--mk-space-2);
+}
+[data-color-scheme] .fo-comments-line {
+  justify-content: space-between;
+  min-height: 2rem;
+}
+/* The way back's arrow stands on the column's 16px edge, with the part's
+   heading and the avatars under it, and its Button's padding before it. */
+[data-color-scheme] .fo-comments-line > :first-child {
+  margin-inline-start: -13px;
+}
+
+/* The list: rows with hairlines between, each one link as a whole, with a
+   hover and a focus fill. */
+[data-color-scheme] .fo-comments-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+[data-color-scheme] .fo-comment-row-item + .fo-comment-row-item {
+  border-top: 1px solid var(--mk-color-border);
+}
+[data-color-scheme] .fo-comment-row-item:last-child {
+  border-bottom: 1px solid var(--mk-color-border);
+}
 [data-color-scheme] .fo-comment-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--mk-space-1);
-  padding: var(--mk-space-2);
-  border-radius: var(--mk-radius-medium);
+  gap: 10px;
+  padding: var(--mk-space-3) var(--mk-space-4);
   color: inherit;
   text-decoration: none;
 }
@@ -116,57 +124,197 @@
 [data-color-scheme] a.fo-comment-row:focus-visible {
   background: var(--mk-color-surface-muted);
 }
-[data-color-scheme] .fo-comment-row-head,
-[data-color-scheme] .fo-comment-row-part {
+[data-color-scheme] a.fo-comment-row:focus-visible {
+  outline: 2px solid var(--mk-color-focus);
+  outline-offset: -2px;
+}
+[data-color-scheme] .fo-comment-main {
   display: flex;
-  align-items: center;
-  gap: var(--mk-space-2);
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
-[data-color-scheme] .fo-comment-row-author {
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-  font-weight: var(--mk-font-medium);
-}
-[data-color-scheme] .fo-comment-row-part,
-[data-color-scheme] .fo-comment-row-time,
-[data-color-scheme] .fo-comment-row-replies {
-  color: var(--mk-color-text-muted);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-}
-[data-color-scheme] .fo-comment-place {
-  display: inline-flex;
+[data-color-scheme] .fo-comment-by {
+  display: flex;
   align-items: center;
-  gap: var(--mk-space-1);
+  gap: 6px;
+  min-height: 24px;
 }
-[data-color-scheme] .fo-comment-place::before {
-  content: "·";
-  margin-inline-end: var(--mk-space-1);
+[data-color-scheme] .fo-comment-author {
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-comment-time {
   color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
 }
 [data-color-scheme] .fo-comment-row-text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  text-wrap: pretty;
+}
+[data-color-scheme] .fo-comment-gone {
+  color: var(--mk-color-text-muted);
+  font-style: italic;
+}
+
+/* What a thread is on: the glyph of its kind, its name and its view or
+   place, on one line that ends in an ellipsis where it must. */
+[data-color-scheme] .fo-comment-part {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 6px 0 0;
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-regular);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-comment-part > svg {
+  flex: none;
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-comment-part-name {
+  flex: none;
+  font-weight: var(--mk-font-medium);
+}
+[data-color-scheme] .fo-comment-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-inline-start: 3px;
+  overflow: hidden;
+  color: var(--mk-color-text-muted);
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-comment-hidden {
+  display: inline-flex;
+}
+[data-color-scheme] .fo-comment-guess {
+  color: var(--mk-color-warning);
+}
+/* As the open thread's heading, the part's name takes the heading's ink. */
+[data-color-scheme] .fo-comment-part-heading {
+  margin: 0;
+}
+[data-color-scheme] .fo-comment-part-heading .fo-comment-part-name {
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  font-weight: var(--mk-font-semibold);
+}
+
+/* The faces of the people who replied, and the count of the replies, in
+   the accent. */
+[data-color-scheme] .fo-comment-replies {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--mk-space-2);
+  color: var(--mk-color-accent);
+  font-size: var(--mk-type-ui-small-size);
+  font-weight: var(--mk-font-medium);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-comment-faces {
+  display: inline-flex;
+  gap: 3px;
+  padding-inline-start: 2px;
+}
+
+/* A person's avatar in their people colour: 24px beside a comment, and
+   18px as a face of a reply, on a ring of the surface. */
+[data-color-scheme] .fo-comment-avatar {
+  background: var(--fo-person-fill);
+  color: var(--fo-person-ink);
+}
+[data-color-scheme] .fo-comment-comment {
+  width: 24px;
+  height: 24px;
+  font-size: 9.5px;
+}
+[data-color-scheme] .fo-comment-face {
+  width: 18px;
+  height: 18px;
+  font-size: 7.5px;
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px var(--mk-color-surface);
+}
+[data-color-scheme] .fo-comment-avatar-wait {
+  display: flex;
+  flex: none;
+}
+
+/* The open thread's head and the note under its heading. */
+[data-color-scheme] .fo-comments-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-color-scheme] .fo-comments-head .fo-comment-part {
+  margin: 0;
+}
+[data-color-scheme] .fo-comments-note,
+[data-color-scheme] .fo-comments-read-only {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--mk-space-2);
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-surface-muted);
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-comments-note .mbk-text-button {
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-comments-note > svg {
+  flex: none;
+  color: var(--mk-color-warning);
+}
+[data-color-scheme] .fo-comments-state {
+  padding: var(--mk-space-4);
+}
+
+/* The thread in the tab: the conversation alone, at the list's text size. */
+[data-color-scheme] .fo-comments-tab .comment-list {
+  gap: 14px;
+}
+[data-color-scheme] .fo-comments-tab :is(.comment-text, .comment-heading) {
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
 }
-[data-color-scheme] .fo-comments-state {
-  padding-block: var(--mk-space-4);
+
+/* The tab's bordered Buttons, Resolve, Reopen and the arrow that sends,
+   take the hairline of the tab's boxes, and 28px on a pointer viewport. A
+   phone keeps the Button's touch box. The arrow is muted while its field
+   holds no text. */
+[data-color-scheme] .fo-comments-tab [data-testid="firna-button-secondary"] {
+  border-color: var(--mk-color-border) !important;
+}
+[data-color-scheme][data-viewport="desktop"]
+  .fo-comments-tab
+  [data-testid="firna-button-secondary"] {
+  height: 28px !important;
+}
+[data-color-scheme][data-viewport="desktop"]
+  .fo-comments-box-foot
+  [data-testid="firna-button-secondary"]:has(> svg:only-of-type) {
+  width: 28px !important;
+}
+[data-color-scheme] .fo-comments-box[data-empty] .fo-comments-box-foot svg,
+[data-color-scheme] .fo-comments-box[data-empty] .fo-comments-box-foot path {
+  stroke: var(--mk-color-text-muted);
 }
 
-/* The open thread lies flat in the panel: the panel is its card. */
-[data-color-scheme] .fo-comments-panel .comment-thread {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-
-/* The composers: the field and its controls in one box, as the Agent
-   tab's composer draws them, and the edit of an own comment. */
+/* The composers: the field and its row of controls in one raised box, which
+   ends in the arrow that sends, and the edit of an own comment. */
 [data-color-scheme] .fo-comments-composer,
 [data-color-scheme] .fo-comments-edit,
 [data-color-scheme] .fo-comments-delete {
@@ -178,12 +326,46 @@
   display: flex;
   flex-direction: column;
   gap: var(--mk-space-1);
-  padding: var(--mk-space-2);
+  padding: 6px var(--mk-space-2) var(--mk-space-2) 11px;
   border: 1px solid var(--mk-color-border);
-  border-radius: var(--mk-radius-medium);
+  border-radius: 10px;
   background: var(--mk-color-surface);
+  box-shadow: var(--mk-shadow-small);
 }
-[data-color-scheme] .fo-comments-box-foot,
+[data-color-scheme] .fo-comments-box-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  min-height: 2rem;
+}
+/* Pick a part's glyph stands under the field's text, 12px in from the
+   box's edge, with its Button's padding before it. */
+[data-color-scheme] .fo-comments-box-start {
+  display: flex;
+  min-width: 0;
+  margin-inline-start: -13px;
+}
+
+/* A question asked in place, before a delete or before a draft goes: the
+   question, then its two answers at the end. */
+[data-color-scheme] .fo-comments-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  padding: 6px 6px 6px var(--mk-space-3);
+  border: 1px solid var(--mk-color-border);
+  border-radius: 10px;
+  background: var(--mk-color-surface-muted);
+}
+[data-color-scheme] .fo-comments-question {
+  margin: 0;
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+}
 [data-color-scheme] .fo-comments-edit-foot {
   display: flex;
   align-items: flex-start;
@@ -197,7 +379,9 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
 }
-[data-color-scheme] .fo-comments-edit-foot > :first-child {
+[data-color-scheme]
+  .fo-comments-edit-foot:has(.fo-write-failure)
+  > :first-child {
   grid-row: 2;
   grid-column: 2;
 }
@@ -218,6 +402,8 @@
   grid-column: 1 / -1;
   justify-self: end;
 }
+/* A refused send: its cause above Try again at the box's end, and Details
+   under it. */
 [data-color-scheme] .fo-comments-box-foot .fo-write-failure {
   display: flex;
   flex: 1 1 auto;
@@ -232,10 +418,4 @@
   margin: 0;
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
-}
-[data-color-scheme] .fo-comments-question {
-  margin: 0;
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-  font-weight: var(--mk-font-medium);
 }

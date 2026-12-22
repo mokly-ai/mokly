@@ -48,6 +48,7 @@ export function StandalonePage({
   presence,
   access,
   comments,
+  commentsTab,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -91,8 +92,10 @@ export function StandalonePage({
    * cloud's own bar draws New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
-  /** The comments panel beside the stage, with its pins and its view. */
+  /** The right panel on the Comments tab, with its pins and its view. */
   comments?: CommentsView;
+  /** Whether the reader has the Comments tab, a reader with member access. */
+  commentsTab?: boolean;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -116,6 +119,7 @@ export function StandalonePage({
         {...(presence === undefined ? {} : { presence })}
         {...(access === undefined ? {} : { access })}
         {...(comments === undefined ? {} : { comments })}
+        {...(commentsTab === undefined ? {} : { commentsTab })}
         publishedSubject={{
           label: name,
           meta: current,

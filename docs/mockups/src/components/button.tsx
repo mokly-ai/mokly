@@ -27,6 +27,7 @@ export const buttonIcons = [
   "attach",
   "comment",
   "pick",
+  "resolve",
   "back",
 ] as const;
 

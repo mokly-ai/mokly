@@ -12,16 +12,19 @@ import {
 import { threadPath } from "./comments-destinations";
 import { OpenThreadPage } from "./comments-thread-page";
 
+// status: "ahead" (comments)
+
 /**
- * The threads of Home open in the panel, one for each row of the list: on
- * a component instance, on an element and on the whole screen, a resolved
- * thread, and a thread whose first comment was deleted.
+ * The threads of Home open in the Comments tab, one for each row of the
+ * list: on a component instance, on an element and on the whole screen, a
+ * resolved thread, and a thread whose first comment was deleted.
  */
 
 /**
  * Maya's thread on the hero's button, an instance in the phone view: the
- * stage moves to that frame, and the pin draws selected. Cal's own reply
- * carries Edit and Delete; the others carry none.
+ * stage moves to that frame, and the pin draws selected. Cal is an owner,
+ * so each comment carries its menu: Edit and Delete on his own reply, and
+ * Delete alone on the others.
  */
 export function CommentsThreadScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -84,7 +87,8 @@ export function CommentsResolvedThreadScreen({
 
 /**
  * Maya deleted her first comment after Sam and Cal answered it, so its
- * place stays as one muted line, and the row names Sam as the starter.
+ * place stays as one muted line. The thread keeps Maya as its author, whom
+ * its row and its pin name.
  */
 const answeredThread: DrawnThread = {
   ...heroThread,

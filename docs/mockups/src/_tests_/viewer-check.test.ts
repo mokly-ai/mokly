@@ -21,7 +21,6 @@ import { viewerCatalogue } from "../fixtures/viewer-catalogue";
 
 import { screenFile } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
-import { toggleStates } from "./comments-toggle-states";
 import {
   attribute,
   byClass,
@@ -68,15 +67,7 @@ test("a pull request's drawing shows the cloud's Mokly check in the Changes tab"
     for (const scheme of ["light", "dark"] as const) {
       const at = viewport + " " + scheme;
       const drawn = page(pullRequestPath, viewport, scheme);
-      // The comments panel is closed, as each Comments control in the bar
-      // says, so the side panel holds nothing and takes no room beside the
-      // canvas.
-      const states = toggleStates(drawn);
-      assert.ok(states.length > 0, at);
-      assert.ok(
-        states.every((state) => state === "false"),
-        at,
-      );
+      // The side panel holds nothing and takes no room beside the canvas.
       for (const slot of elements(
         drawn,
         (element) => attribute(element, "data-mokly-slot") === "sidePanel",

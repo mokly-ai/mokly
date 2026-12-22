@@ -1,46 +1,51 @@
 /* The pins of screen comments in the viewer's `markers` slot, and the
-   prompt over the stage while a pick runs. `viewer.css` imports this sheet
+   pick's prompt in the bar's centre slot. `viewer.css` imports this sheet
    after `viewer-canvas-comments-panel.css`. Every rule is scoped to the
    element that carries `data-color-scheme` and styles cloud elements only. */
 
-/* The pick's prompt at the top of the stage, which leaves the stage
-   undimmed and takes the pointer on its own pill only. A phone's prompt
-   stands under the stage's tag row. */
+/* The pick's prompt where the publication pill stands at rest: the
+   pointer, what to do, and Cancel, in one pill of the soft accent. The
+   compact bar's More leaves its room to the pill. It keeps one line and
+   ends in an ellipsis where the bar is narrower still. */
 [data-color-scheme] .fo-comments-pick {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: var(--mk-space-3);
-  pointer-events: none;
-}
-[data-color-scheme] .fo-comments-pick[data-phone] {
-  padding-top: 3.25rem;
-}
-[data-color-scheme] .fo-comments-pick-note {
   display: inline-flex;
   align-items: center;
-  gap: var(--mk-space-2);
-  margin: 0;
-  padding: 2px 4px 2px 12px;
-  border: 1px solid var(--mk-color-border);
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 2px 0 10px;
   border-radius: var(--mk-radius-pill);
-  background: var(--mk-color-surface);
-  box-shadow: var(--mk-shadow-small);
+  background: var(--mk-color-accent-soft);
+  color: var(--mk-color-accent);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
   font-weight: var(--mk-font-medium);
-  pointer-events: auto;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-comments-pick > svg {
+  flex: none;
+}
+/* The compact bar gives the words and Cancel the room of the pointer. */
+[data-color-scheme] .fo-package-slot-compact .fo-comments-pick > svg {
+  display: none;
 }
 [data-color-scheme] .fo-comments-pick-text {
-  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text);
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-comments-pick > :last-child {
+  flex: none;
 }
 
-/* A pin: a bubble with the starter's initials over the top end corner of
-   its part, whose point marks the corner, laid over the quiet Button that
-   opens the thread, as a person's avatar lies over theirs. The open
-   thread's pin draws an outline round its part. A guessed place draws a
-   dashed bubble with the question mark at its corner. */
+/* A pin: a bubble with the author's initials in their people colour over
+   the top end corner of its part, whose point marks the corner, laid over
+   the quiet Button that opens the thread, as a person's avatar lies over
+   theirs. The open thread's pin draws an outline round its part and a ring
+   of the accent round its bubble. A guessed place draws a dashed outline
+   and the warning mark at the bubble's corner. */
 [data-color-scheme] .fo-comment-mark {
   position: absolute;
   inset: 0;
@@ -59,10 +64,15 @@
   bottom: 100%;
   left: 100%;
   display: flex;
-  width: 28px;
+  width: 26px;
   margin-bottom: -4px;
   margin-left: -4px;
   pointer-events: auto;
+}
+/* The Button's label names the pin to assistive technology, and the bubble
+   shows in its place, so the label's ellipsis never peeks past it. */
+[data-color-scheme] .fo-comment-pin .firna-text {
+  opacity: 0;
 }
 [data-color-scheme] .fo-comment-pin-face {
   position: absolute;
@@ -70,38 +80,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   margin: auto;
   border: 2px solid var(--mk-color-surface);
   border-radius: 50% 50% 50% 0;
   box-sizing: border-box;
-  background: var(--mk-color-accent-solid);
+  background: var(--fo-person-fill);
   box-shadow: var(--mk-shadow-small);
-  color: var(--mk-color-on-accent);
+  color: var(--fo-person-ink);
   font-family: var(--mk-font-sans);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: var(--mk-font-semibold);
   line-height: 1;
   pointer-events: none;
 }
 [data-color-scheme] .fo-comment-mark[data-selected] .fo-comment-pin-face {
   box-shadow:
-    0 0 0 2px var(--mk-color-surface),
-    0 0 0 4px var(--mk-color-accent);
-}
-[data-color-scheme] .fo-comment-mark[data-guess] .fo-comment-pin-face {
-  border: 2px dashed var(--mk-color-accent);
-  background: var(--mk-color-surface);
-  color: var(--mk-color-accent);
+    0 0 0 2px var(--mk-color-accent),
+    var(--mk-shadow-small);
 }
 [data-color-scheme] .fo-comment-pin-guess {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: -5px;
+  right: -5px;
   display: flex;
+  padding: 1px;
   border-radius: 50%;
   background: var(--mk-color-surface);
-  color: var(--mk-color-text);
+  color: var(--mk-color-warning);
   pointer-events: none;
 }

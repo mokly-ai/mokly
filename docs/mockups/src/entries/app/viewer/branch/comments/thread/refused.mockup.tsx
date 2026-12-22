@@ -22,7 +22,7 @@ const tags = ["product", "canvas", "viewer", "comments"];
 export default defineScreen({
   title: "Branch · Comments · Reply refused",
   description:
-    "Comments — Mokly refused Cal's reply. The field keeps his text, and the shared write failure stands in Reply's place: the cause as an alert, Try again, which sends the reply again, and Details with Mokly's reference.",
+    "Comments — Mokly refused Cal's reply. The field keeps his text, and the shared write failure stands in the arrow's place at the box's end: the cause as an alert, Try again, which sends the reply again, and Details with Mokly's reference.",
   relatedDocs,
   tags: [...tags, "refused"],
   propSchema: {
@@ -43,7 +43,7 @@ export default defineScreen({
       slug: "sending",
       title: "Branch · Comments · Reply posting",
       description:
-        "Comments — Cal's reply posts: the field keeps the text, disabled, and Reply shows its working word, Replying…, so the reply cannot post twice. A screen reader hears Posting the reply. The text leaves the field when Mokly confirms the reply.",
+        "Comments — Cal's reply posts: the field keeps the text, disabled, and the arrow widens to its working word, Replying…, with the busy spinner, so the reply cannot post twice. A screen reader hears Posting the reply. The text leaves the field when Mokly confirms the reply.",
       tags: [...tags, "pending"],
       props: { state: "sending" },
     },

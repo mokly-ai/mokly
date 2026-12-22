@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import type { Viewport } from "@mokly/mokly";
 
 import { commentCopy } from "../../../fixtures/comment-copy";
@@ -8,12 +6,14 @@ import { bannerThread, heroThread } from "../../../fixtures/comments";
 import { CommentGlyph } from "../comment-icons";
 import { Action } from "../page-parts";
 
-import { NewComposer } from "./comments-composer";
-import { newPath, placePath, viewerPath } from "./comments-destinations";
-import { ListBody, ThreadList } from "./comments-list";
-import { CommentsPage } from "./comments-page";
-import { ListHead } from "./comments-panel";
+import { placePath, viewerPath } from "./comments-destinations";
+import { ThreadList } from "./comments-list";
+import { ListPage } from "./comments-list-screens";
+import { commentsStage } from "./comments-places";
+import { PlaceNote } from "./comments-tab";
 import { OpenThreadPage } from "./comments-thread-page";
+
+// status: "ahead" (comments)
 
 /**
  * The threads of Home on a later publication of Cal's branch, where their
@@ -38,37 +38,18 @@ const placeLinks = {
  */
 const originalPath = viewerPath + "/latest";
 
-/** The line under an open thread's heading that says where its part is. */
-function PlaceLine({
-  guess = false,
-  children,
-}: {
-  guess?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className={"fo-comments-place" + (guess ? " fo-comment-guess" : "")}>
-      {guess && <CommentGlyph name="guess" size={14} />}
-      {children}
-    </div>
-  );
-}
-
 /** The list, whose rows say where this publication has each thread. */
 export function CommentsPlaceScreen({ viewport }: { viewport: Viewport }) {
+  const stage = commentsStage(viewport);
   return (
-    <CommentsPage
+    <ListPage
       viewport={viewport}
       screen={placePath}
-      head={<ListHead />}
-      body={
-        <ListBody filter="open">
-          <ThreadList threads={placeThreads} links={placeLinks} />
-        </ListBody>
-      }
-      foot={<NewComposer pickTo={newPath + "/pick"} />}
+      stage={stage}
       pins={placeThreads}
-    />
+    >
+      <ThreadList threads={placeThreads} stage={stage} links={placeLinks} />
+    </ListPage>
   );
 }
 
@@ -80,10 +61,11 @@ export function CommentsGuessScreen({ viewport }: { viewport: Viewport }) {
       screen={placePath + "/guess"}
       thread={guessedThread}
       pins={placeThreads}
-      place={
-        <PlaceLine guess>
+      note={
+        <PlaceNote>
+          <CommentGlyph name="guess" size={14} />
           <span>{commentCopy.guessLine}</span>
-        </PlaceLine>
+        </PlaceNote>
       }
     />
   );
@@ -97,8 +79,8 @@ export function CommentsNotHereScreen({ viewport }: { viewport: Viewport }) {
       screen={placePath + "/not-here"}
       thread={bannerThread}
       pins={placeThreads}
-      place={
-        <PlaceLine>
+      note={
+        <PlaceNote>
           <span>{commentCopy.away}</span>
           <Action
             instance="comments-view-original"
@@ -106,18 +88,19 @@ export function CommentsNotHereScreen({ viewport }: { viewport: Viewport }) {
             icon="history"
             tone="secondary"
             size="sm"
+            singleLine
             to={originalPath}
           />
-        </PlaceLine>
+        </PlaceNote>
       }
     />
   );
 }
 
 /**
- * The footer's thread: its first publication has expired, so the line says
- * so in View original's place. The thread keeps its replies and its
- * Resolve.
+ * The footer's thread: its first publication has expired, so the note says
+ * so in View original's place, with no control. The thread keeps its
+ * replies and its Resolve.
  */
 export function CommentsExpiredScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -126,11 +109,10 @@ export function CommentsExpiredScreen({ viewport }: { viewport: Viewport }) {
       screen={placePath + "/expired"}
       thread={footerThread}
       pins={placeThreads}
-      place={
-        <PlaceLine>
-          <span>{commentCopy.away}</span>
+      note={
+        <PlaceNote>
           <span>{commentCopy.expired}</span>
-        </PlaceLine>
+        </PlaceNote>
       }
     />
   );

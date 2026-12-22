@@ -66,9 +66,9 @@ export interface CloudBarSlots {
  * The cloud's controls in the package top bar, as a reader of a published
  * branch sees them: the workspace and project switcher in the start slot,
  * the publication pill with New branch's + joined to it in the centre slot,
- * and Comments, History, Share and the reader's avatar in the end slot. The
- * compact bar keeps the pill with its + and Comments, and holds the rest under
- * More. `people` adds the others who have the project open before Comments. Each
+ * and History, Share and the reader's avatar in the end slot. The compact
+ * bar keeps the pill with its + and holds the rest under More. `people`
+ * adds the others who have the project open before History or More. Each
  * control is the part that the cloud's own drawings render, from
  * `docs/mockups`, so both draw one bar.
  */
@@ -104,7 +104,6 @@ export function cloudBarSlots({
         viewport={viewport}
         account={defaultReader}
         layered={false}
-        comments={false}
         {...(presence === undefined ? {} : { presence })}
       />
     ),

@@ -28,7 +28,7 @@ const tags = ["product", "canvas", "viewer", "comments"];
 export default defineScreen({
   title: "Branch · Comments",
   description:
-    "Comments — Cal pressed Comments in the bar, so the comments panel shows beside the stage, and the control draws pressed. The panel lists the open threads of Home: Maya's on the hero's button, a component instance in the phone view; Alex's on the heading, an element of the desktop view; and Sam's on the whole screen. Each row opens its thread. Each thread on a part has a pin over its part, which names its starter and its part; a thread on the screen has none. The pins show while the panel shows. Show switches the list between the open and the resolved threads. The composer of a new thread waits at the panel's foot. On a phone the panel covers the stage under the bar, so it draws no pins.",
+    "Comments — the right panel shows its Comments tab, a host tab between Changes and Agent. The filter offers Open 4, Resolved 1 and All 5, with Open chosen. The list holds the open threads of Home, newest first: Maya Chen's on the hero's button, a component instance of Mobile · Light; Alex's on the heading, an element of Desktop · Light; Sam's on the whole screen; and Alex's on a promo banner that this publication does not have. Each row is one link that opens its thread, and shows its author, its age, its first comment, its part with its view, and the faces of the people who replied with the count of the replies. Each thread on a part has a pin in its author's colour over its part, which names the author and the part; a thread on the screen or on an absent part has none. The pins show while the tab is current. The composer of a new thread waits at the tab's foot: Comment on Home, Pick a part, and the arrow, Post comment. On a phone the tab shows in the panel's sheet, the stage shows Mobile · Light, and the heading's row marks Desktop · Light as hidden, so only the hero's pin shows above the sheet.",
   relatedDocs,
   tags,
   propSchema: {
@@ -49,7 +49,7 @@ export default defineScreen({
       slug: "empty",
       title: "Branch · Comments · Empty",
       description:
-        "Comments — Home has no open thread, so the list says so in one line, over the composer, and the stage draws no pin.",
+        "Comments — Home has no thread yet: every count of the filter reads 0, the list says No comments yet in one line, over the composer, and the stage draws no pin. A screen with threads but none in the chosen state says No open comments or No resolved comments.",
       tags: [...tags, "empty"],
       props: { state: "empty" },
     },
@@ -57,7 +57,7 @@ export default defineScreen({
       slug: "loading",
       title: "Branch · Comments · Loading",
       description:
-        "Comments — the read of Home's threads runs, as when the panel opens or the filter changes: three rows stand in their placeholder form, and a screen reader hears Reading comments. The pins show when the read answers.",
+        "Comments — the read of Home's threads runs, as when the tab opens: the filter's counts and one row stand in their placeholder form, and a screen reader hears Reading comments…. The pins show when the read answers.",
       tags: [...tags, "loading"],
       props: { state: "loading" },
     },
@@ -65,7 +65,7 @@ export default defineScreen({
       slug: "error",
       title: "Branch · Comments · Failed read",
       description:
-        "Comments — the read of Home's threads failed. The panel says Comments couldn’t load as an alert, with Try again, which reads the list again, and Details with Mokly's reference. The composer stays, so a new comment can still post.",
+        "Comments — the read of Home's threads failed. The filter draws no counts, and the tab says Comments couldn’t load as an alert, with Try again, which reads the list again, and Details with Mokly's reference. The composer stays, so a new comment can still post.",
       tags: [...tags, "error"],
       props: { state: "error" },
     },
@@ -73,7 +73,7 @@ export default defineScreen({
       slug: "resolved",
       title: "Branch · Comments · Resolved",
       description:
-        "Comments — Show is on Resolved: the list holds the thread on the first card, which Cal answered and resolved, and the stage draws its pin alone.",
+        "Comments — the filter is on Resolved: the list holds Maya Chen's thread on the first card, which Cal answered and resolved, and the stage draws its pin alone.",
       tags,
       props: { state: "resolved" },
     },

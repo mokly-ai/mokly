@@ -242,19 +242,26 @@ for (const viewport of ["desktop", "mobile"] as const)
     );
   }
 
-for (const [path, pins] of Object.entries(pinnedDrawings))
-  test(
-    "each comments pin marks its thread's part: " + path,
-    async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
-      await expect(page.locator(".fo-comment-pin")).toHaveCount(
-        Object.keys(pins).length,
-      );
-      for (const [name, offsets] of Object.entries(
-        await pinOffsets(page, pins),
-      ))
-        for (const offset of offsets)
-          expect(offset, name).toBeLessThanOrEqual(1);
-    },
-  );
+/** The window of each form for the pins' check. */
+const pinWindows = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+} as const;
+
+for (const viewport of ["desktop", "mobile"] as const)
+  for (const [path, pins] of Object.entries(pinnedDrawings[viewport]))
+    test(
+      "each comments pin marks its thread's part: " + path + " " + viewport,
+      async ({ page }) => {
+        await page.setViewportSize(pinWindows[viewport]);
+        await page.goto(pathToFileURL(screenFile(path, viewport)).href);
+        await expect(page.locator(".fo-comment-pin")).toHaveCount(
+          Object.keys(pins).length,
+        );
+        for (const [name, offsets] of Object.entries(
+          await pinOffsets(page, pins),
+        ))
+          for (const offset of offsets)
+            expect(offset, name).toBeLessThanOrEqual(1);
+      },
+    );

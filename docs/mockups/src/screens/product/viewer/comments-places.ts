@@ -1,10 +1,11 @@
+import type { Viewport } from "@mokly/mokly";
 import { sectionPadding } from "@mokly/ui/canvas-section";
 import type { CanvasView } from "@mokly/ui/canvas-stage";
 
-import type { SamplePart } from "../../../fixtures/comments";
+import type { SamplePart, ThreadPart } from "../../../fixtures/comments";
 
 import { barHeight, canvasStage, canvasView } from "./published-canvas";
-import { frameSizes, screenFrames } from "./published-frames";
+import { frameSizes, pickedFrame, screenFrames } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
 
 /**
@@ -15,14 +16,53 @@ import type { ScreenFrame } from "./published-frames";
  * the drawn part in Chromium.
  */
 
-/** The comments panel's width beside a desktop canvas, in pixels. */
-export const commentsWidth = 320;
+/**
+ * The frames that the stage of a comments drawing shows. A desktop shows
+ * every view, or, where the reader's Frames filter hides a viewport, the
+ * views of the other one in the first column. A phone shows one frame, and
+ * its reader's frame picker holds Mobile · Light in both schemes, the view
+ * where the threads on the phone's parts started.
+ */
+export interface CommentsStage {
+  viewport: Viewport;
+  frames: readonly ScreenFrame[];
+}
+
+/** The stage of a drawing, with the viewport that its Frames filter hides. */
+export function commentsStage(
+  viewport: Viewport,
+  hidden?: Viewport,
+): CommentsStage {
+  if (viewport === "mobile")
+    return { viewport, frames: [pickedFrame("light")] };
+  const frames =
+    hidden === undefined
+      ? screenFrames
+      : screenFrames
+          .filter((frame) => frame.viewport !== hidden)
+          .map((frame) => ({ ...frame, column: 0 }));
+  return { viewport, frames };
+}
+
+/** Whether the stage shows the view where a part's thread started. */
+export function viewShown(stage: CommentsStage, part: ThreadPart): boolean {
+  return (
+    part.kind === "screen" ||
+    stage.frames.some((frame) => frame.key === part.frame)
+  );
+}
 
 /**
  * The gaps between the columns and the rows of a screen's section on a wide
  * canvas, as `@mokly/ui` lays out a screen's frames.
  */
 const sectionGaps = { column: 44, row: 48 } as const;
+
+/**
+ * The compact layout's section, which draws no box and no head, keeps only
+ * the room of its frame's label above the frame.
+ */
+const compactPadding = { left: 0, top: 22 } as const;
 
 /** Room for a frame's label above it, as a section draws it. */
 const labelRoom = 22;
@@ -43,7 +83,7 @@ export interface Box {
  * viewport, as `viewer-depiction.css` lays the sample out: its padding, its
  * bar, the hero's heading, two lines and action, and the cards under it.
  */
-const partBoxes: Record<"desktop" | "mobile", Record<SamplePart, Box>> = {
+const partBoxes: Record<Viewport, Record<SamplePart, Box>> = {
   desktop: {
     title: { left: 32, top: 81, width: 512, height: 56 },
     action: { left: 32, top: 201, width: 128, height: 32 },
@@ -72,9 +112,10 @@ function tracks(frames: readonly ScreenFrame[]) {
  * Where a frame's nominal top left sits from the section's top left, at a
  * zoom: the padding, then each column or row before it and its gap.
  */
-function frameOffset(frame: ScreenFrame, zoom: number) {
-  const padding = sectionPadding("screen");
-  const { widths, heights } = tracks(screenFrames);
+function frameOffset(stage: CommentsStage, frame: ScreenFrame, zoom: number) {
+  const padding =
+    stage.viewport === "mobile" ? compactPadding : sectionPadding("screen");
+  const { widths, heights } = tracks(stage.frames);
   let left = padding.left;
   for (let column = 0; column < frame.column; column += 1)
     left += (widths[column] ?? 0) * zoom + sectionGaps.column;
@@ -84,41 +125,44 @@ function frameOffset(frame: ScreenFrame, zoom: number) {
   return { left, top };
 }
 
-/** The frame of the wide canvas that one key names, such as `mobile-light`. */
-export function frameByKey(key: string): ScreenFrame {
-  const frame = screenFrames.find((candidate) => candidate.key === key);
+/** The frame of the stage that one key names, such as `mobile-light`. */
+export function shownFrame(stage: CommentsStage, key: string): ScreenFrame {
+  const frame = stage.frames.find((candidate) => candidate.key === key);
   if (frame === undefined) throw new Error("No frame " + key + ".");
   return frame;
 }
 
-/** The view that Fit gives the wide canvas beside the comments panel. */
-export function commentsFitView(): CanvasView {
-  return canvasView("desktop", screenFrames, commentsWidth);
+/** The view that Fit gives the stage's frames under the right panel. */
+export function fitStageView(stage: CommentsStage): CanvasView {
+  return canvasView(stage.viewport, stage.frames);
 }
 
 /**
- * The view that opening a thread moves the stage to: the frame of the
- * thread's view, as large as the stage beside the comments panel holds it,
+ * The view that opening a thread moves a desktop stage to: the frame of the
+ * thread's view, as large as the stage beside the right panel holds it,
  * centred across the stage and below its label at the stage's top, or
- * below its section's head for a frame of the first row. The app
- * moves the stage with the viewer's `setStageView`, so the host placed it.
+ * below its section's head for a frame of the first row. A phone's stage
+ * shows the one frame at Fit already. The app moves the stage with the
+ * viewer's `setStageView`, so the host placed it.
  */
-export function focusView(frame: ScreenFrame): CanvasView {
-  const stage = canvasStage("desktop", commentsWidth);
+export function focusView(stage: CommentsStage, key: string): CanvasView {
+  if (stage.viewport === "mobile") return fitStageView(stage);
+  const frame = shownFrame(stage, key);
+  const room = canvasStage("desktop");
   const size = frameSizes[frame.viewport];
   // A frame in the first row keeps the section's head above its label, so
   // the head does not show cut under the bar.
-  const room = frame.row === 0 ? sectionPadding("screen").top : labelRoom;
+  const above = frame.row === 0 ? sectionPadding("screen").top : labelRoom;
   const zoom = Math.min(
     1,
-    (stage.width - 2 * fitMargin) / size.width,
-    (stage.height - 2 * fitMargin - room) / size.height,
+    (room.width - 2 * fitMargin) / size.width,
+    (room.height - 2 * fitMargin - above) / size.height,
   );
-  const offset = frameOffset(frame, zoom);
+  const offset = frameOffset(stage, frame, zoom);
   return {
     placedBy: "host",
-    x: stage.left + (stage.width - size.width * zoom) / 2 - offset.left,
-    y: stage.top + fitMargin + room - offset.top,
+    x: room.left + (room.width - size.width * zoom) / 2 - offset.left,
+    y: room.top + fitMargin + above - offset.top,
     zoom,
   };
 }
@@ -128,11 +172,13 @@ export function focusView(frame: ScreenFrame): CanvasView {
  * bar at the root's start, and draws the section at its rounded position.
  */
 export function partBox(
+  stage: CommentsStage,
   view: CanvasView,
-  frame: ScreenFrame,
+  key: string,
   part: SamplePart,
 ): Box {
-  const offset = frameOffset(frame, view.zoom);
+  const frame = shownFrame(stage, key);
+  const offset = frameOffset(stage, frame, view.zoom);
   const box = partBoxes[frame.viewport][part];
   const round = (value: number) => Math.round(value * 100) / 100;
   return {

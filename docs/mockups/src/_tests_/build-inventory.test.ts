@@ -105,7 +105,10 @@ test("the pull request folder holds the closed, fork, live and Team cards and th
     [pull + "/closed", [pull + "/closed/merged"]],
     [pull + "/fork", []],
     [pull + "/plan", [pull + "/plan/reader"]],
-    [pull + "/comments", [pull + "/comments/thread"]],
+    [
+      pull + "/comments",
+      [pull + "/comments/thread", pull + "/comments/closed"],
+    ],
   ]);
   for (const card of ["/fork", "/live", "/plan"])
     assert.equal(

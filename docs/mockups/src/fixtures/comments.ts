@@ -1,28 +1,30 @@
+import type { PersonColor } from "./presence";
 import { members } from "./product";
 
 /**
  * The screen comments of Home, the screen that the ready viewer drawings
  * show, on Cal's branch. Cal is the reader: an owner, so he can start
- * threads, reply, edit and delete his own comments, and resolve and reopen
- * every thread. The people are members of the workspace. Each comment shows
- * its author's display name; which name a comment shows is an open product
- * decision, so the drawings show the names that the members fixture holds.
+ * threads, reply, edit his own comments, delete any comment, and resolve and
+ * reopen every thread. The people are members of the workspace. Each comment
+ * shows its author's display name, and each person keeps the colour that the
+ * viewer's presence draws them in.
  */
 
-/** One author of a comment. */
+/** One author of a comment, in their people colour. */
 export interface CommentAuthor {
   name: string;
   initials: string;
+  color: PersonColor;
 }
 
 const [cal, alex, sam] = members;
 
 /** The people who write the drawn comments. */
 export const commentPeople = {
-  cal: { name: cal.name, initials: cal.initials },
-  alex: { name: alex.name, initials: alex.initials },
-  sam: { name: sam.name, initials: sam.initials },
-  maya: { name: "Maya Chen", initials: "MC" },
+  cal: { name: cal.name, initials: cal.initials, color: "pink" },
+  alex: { name: alex.name, initials: alex.initials, color: "violet" },
+  sam: { name: sam.name, initials: sam.initials, color: "orange" },
+  maya: { name: "Maya Chen", initials: "MC", color: "blue" },
 } as const satisfies Record<string, CommentAuthor>;
 
 /**
@@ -49,7 +51,8 @@ export type SamplePart = "title" | "action" | "card";
 /**
  * What a thread is on: the whole screen, or a part of one view of it, a
  * component instance or any other element, named as the viewer names it.
- * `frame` names the view by its frame on the canvas, such as `mobile-light`.
+ * `frame` names the view where the thread started by its frame on the
+ * canvas, such as `mobile-light`.
  */
 export type ThreadPart =
   | { kind: "screen" }
@@ -68,9 +71,13 @@ export type ThreadPart =
  */
 export type ThreadPlace = "exact" | "guess" | "away" | "expired";
 
-/** One thread of the shown screen. */
+/**
+ * One thread of the shown screen. `author` started it, and stays its
+ * author after the first comment is deleted.
+ */
 export interface DrawnThread {
   id: string;
+  author: CommentAuthor;
   part: ThreadPart;
   place: ThreadPlace;
   resolved: boolean;
@@ -96,6 +103,7 @@ export const commentTimes = {
 /** Maya's thread on the hero's button in the phone view, with replies. */
 export const heroThread: DrawnThread = {
   id: "hero",
+  author: commentPeople.maya,
   part: {
     kind: "instance",
     name: "Button · hero",
@@ -126,6 +134,7 @@ export const heroThread: DrawnThread = {
 /** Alex's thread on the heading in the desktop view, an element. */
 export const headingThread: DrawnThread = {
   id: "heading",
+  author: commentPeople.alex,
   part: {
     kind: "element",
     name: "Heading",
@@ -146,6 +155,7 @@ export const headingThread: DrawnThread = {
 /** Sam's thread on the whole screen. */
 export const screenThread: DrawnThread = {
   id: "screen",
+  author: commentPeople.sam,
   part: { kind: "screen" },
   place: "exact",
   resolved: false,
@@ -163,9 +173,31 @@ export const screenThread: DrawnThread = {
   ],
 };
 
+/** Alex's thread on a banner that this publication no longer has. */
+export const bannerThread: DrawnThread = {
+  id: "banner",
+  author: commentPeople.alex,
+  part: {
+    kind: "instance",
+    name: "Banner · promo",
+    frame: "desktop-light",
+    sample: "card",
+  },
+  place: "away",
+  resolved: false,
+  comments: [
+    {
+      author: commentPeople.alex,
+      time: commentTimes.threeDays,
+      text: "Is this banner staying for the launch?",
+    },
+  ],
+};
+
 /** A resolved thread on the first card, which Cal answered. */
 export const cardsThread: DrawnThread = {
   id: "cards",
+  author: commentPeople.maya,
   part: {
     kind: "instance",
     name: "Card · feature",
@@ -188,29 +220,13 @@ export const cardsThread: DrawnThread = {
   ],
 };
 
-/** Alex's thread on a banner that this publication no longer has. */
-export const bannerThread: DrawnThread = {
-  id: "banner",
-  part: {
-    kind: "instance",
-    name: "Banner · promo",
-    frame: "desktop-light",
-    sample: "card",
-  },
-  place: "away",
-  resolved: false,
-  comments: [
-    {
-      author: commentPeople.alex,
-      time: commentTimes.threeDays,
-      text: "Is this banner staying for the launch?",
-    },
-  ],
-};
-
-/** The open threads of Home, newest activity first. */
+/** The open threads of Home, newest first, as the list's read gives them. */
 export const openThreads: readonly DrawnThread[] = [
   heroThread,
   headingThread,
   screenThread,
+  bannerThread,
 ];
+
+/** The resolved threads of Home. */
+export const resolvedThreads: readonly DrawnThread[] = [cardsThread];

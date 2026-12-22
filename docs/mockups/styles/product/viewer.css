@@ -1,5 +1,5 @@
 /* The viewer: the stage placeholder beneath the top bar, and the panel a slot
-   opens over it. It imports seventeen sheets: `viewer-bar.css`, the bar's two
+   opens over it. It imports sixteen sheets: `viewer-bar.css`, the bar's two
    compositions; `viewer-controls.css`, the cloud's controls in the bar;
    `viewer-new-branch.css`, New branch's + joined to the pill;
    `agents-new-branch.css`, the New branch dialog that the + opens;
@@ -17,9 +17,8 @@
    `viewer-canvas-check.css`, of the Mokly check in the Changes tab;
    `viewer-canvas-presence.css`, of the people in the bar, whom the reader
    follows and the menus that the people open;
-   `viewer-canvas-comments.css`, of the Comments control's room in the bar;
-   `viewer-canvas-comments-panel.css`, of the comments panel beside the
-   stage; and `viewer-canvas-comments-pins.css`, of the pins over the parts
+   `viewer-canvas-comments-panel.css`, of the right panel's Comments tab;
+   and `viewer-canvas-comments-pins.css`, of the pins over the parts
    and the pick's prompt. The application links this
    sheet and every product drawing links it through `inventory.css`, so both
    draw these surfaces from the same rules. */
@@ -37,7 +36,6 @@
 @import "viewer-canvas-menu.css";
 @import "viewer-canvas-check.css";
 @import "viewer-canvas-presence.css";
-@import "viewer-canvas-comments.css";
 @import "viewer-canvas-comments-panel.css";
 @import "viewer-canvas-comments-pins.css";
 .fo-viewer-main {

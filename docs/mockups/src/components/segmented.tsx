@@ -38,6 +38,11 @@ export const segmentedInput = componentInput({
       field: { type: "boolean" },
       /** The line the package draws under the control, which describes it. */
       helper: { type: "string" },
+      /**
+       * The choice keeps one line in a narrow column, such as a panel's tab:
+       * the package's smaller density, one size down on each viewport.
+       */
+      compact: { type: "boolean" },
     },
   },
   props: {
@@ -53,9 +58,10 @@ export const segmentedInput = componentInput({
     disabled: { kind: "boolean" },
     field: { kind: "boolean" },
     helper: { kind: "text" },
+    compact: { kind: "boolean" },
   },
   render: (
-    { label, options, value, disabled, field, helper },
+    { label, options, value, disabled, field, helper, compact },
     { viewport },
   ) => (
     <SegmentedControl
@@ -66,8 +72,16 @@ export const segmentedInput = componentInput({
       disabled={disabled}
       onChange={staticNoop}
       animated={false}
-      size={viewport === "mobile" ? "lg" : "md"}
-      wrap
+      size={
+        compact === true
+          ? viewport === "mobile"
+            ? "md"
+            : "sm"
+          : viewport === "mobile"
+            ? "lg"
+            : "md"
+      }
+      wrap={compact !== true}
       testID="firna-segmented"
     />
   ),

@@ -1,30 +1,45 @@
 import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
+import { TextButton } from "@mokly/ui/text-button";
 
 import { commentCopy } from "../../../fixtures/comment-copy";
 import type { DrawnThread } from "../../../fixtures/comments";
 
-import { ReplyComposer } from "./comments-composer";
-import { mergedPath, pullRequestPath } from "./comments-destinations";
+import { ReadOnlyLine, ReplyComposer } from "./comments-composer";
+import { mergedPath } from "./comments-destinations";
 import { CommentsPage } from "./comments-page";
-import { ThreadHead } from "./comments-panel";
+import { commentsStage, viewShown } from "./comments-places";
+import type { CommentsStage } from "./comments-places";
+import { partAway } from "./comments-part";
+import { PlaceNote, ThreadHead, ThreadTop } from "./comments-tab";
 import { ThreadView } from "./comments-thread";
 import type { OwnChange } from "./comments-thread";
 
+// status: "ahead" (comments)
+
 /**
- * The line in the composer's place on a merged pull request: why there is
- * no Reply and no new thread.
+ * The note of a thread on a part whose view the stage hides: This view is
+ * hidden., with Show it, which shows the view and moves the stage to the
+ * part's frame. A thread on the screen or on an absent part has no view.
  */
-export function ReadOnlyLine() {
-  return <p className="fo-comments-read-only">{commentCopy.readOnly}</p>;
+function hiddenNote(thread: DrawnThread, stage: CommentsStage): ReactNode {
+  if (partAway(thread) || viewShown(stage, thread.part)) return undefined;
+  return (
+    <PlaceNote>
+      <span>{commentCopy.hiddenView}</span>
+      <TextButton>{commentCopy.showView}</TextButton>
+    </PlaceNote>
+  );
 }
 
 /**
- * One thread open in the panel: its head, the thread, and the reply
- * composer at the foot, or the read-only line on a merged pull request.
- * The stage moves to the frame of the thread's part, whose pin draws
- * selected among the pins of the list it came from.
+ * One thread open in the Comments tab, in the list's place: its line with
+ * the way back and Resolve, its head, its comments, and the reply composer
+ * at the foot, or the line of a pull request that takes no new comments in
+ * its place. The stage moves to the frame of the thread's part, where the
+ * stage shows it, and its pin draws selected among the pins of the list it
+ * came from. Where the stage hides the part's view, the note says so.
  */
 export function OpenThreadPage({
   viewport,
@@ -32,10 +47,11 @@ export function OpenThreadPage({
   thread,
   pins,
   change,
-  place,
+  note,
   reply,
-  pullRequest = false,
+  readOnly,
   lifecycleTo,
+  stage = commentsStage(viewport),
 }: {
   viewport: Viewport;
   screen: string;
@@ -43,40 +59,58 @@ export function OpenThreadPage({
   /** The threads of the list that the thread came from, with their pins. */
   pins: readonly DrawnThread[];
   change?: OwnChange;
-  /** The line under the thread's heading that says where its part is. */
-  place?: ReactNode;
+  /**
+   * The note under the thread's heading that says where its part is, which
+   * is the hidden view's by default.
+   */
+  note?: ReactNode;
   /** The reply composer, when it is not the one at rest. */
   reply?: ReactNode;
-  /** The merged pull request's thread, which is read-only. */
-  pullRequest?: boolean;
+  /** The pull request's thread, which takes no new comments. */
+  readOnly?: "merged" | "closed";
   /** The drawing that Resolve or Reopen leads to. */
   lifecycleTo?: string;
+  stage?: CommentsStage;
 }) {
+  const shownNote = note ?? hiddenNote(thread, stage);
   return (
     <CommentsPage
       viewport={viewport}
       screen={screen}
-      head={
-        <ThreadHead
-          part={thread.part}
-          {...(place === undefined ? {} : { place })}
-          {...(pullRequest
-            ? { backTo: mergedPath, closeTo: pullRequestPath }
-            : {})}
-        />
-      }
-      body={
-        <ThreadView
+      stage={stage}
+      kind="thread"
+      top={
+        <ThreadTop
           thread={thread}
-          readOnly={pullRequest}
-          {...(change === undefined ? {} : { change })}
+          readOnly={readOnly !== undefined}
+          {...(readOnly === undefined ? {} : { backTo: mergedPath })}
           {...(lifecycleTo === undefined ? {} : { lifecycleTo })}
         />
       }
-      foot={pullRequest ? <ReadOnlyLine /> : (reply ?? <ReplyComposer />)}
+      body={
+        <>
+          <ThreadHead
+            thread={thread}
+            stage={stage}
+            {...(shownNote === undefined ? {} : { note: shownNote })}
+          />
+          <ThreadView
+            thread={thread}
+            readOnly={readOnly !== undefined}
+            {...(change === undefined ? {} : { change })}
+          />
+        </>
+      }
+      foot={
+        readOnly !== undefined ? (
+          <ReadOnlyLine state={readOnly} />
+        ) : (
+          (reply ?? <ReplyComposer />)
+        )
+      }
       pins={pins}
       selected={thread}
-      pullRequest={pullRequest}
+      pullRequest={readOnly !== undefined}
     />
   );
 }

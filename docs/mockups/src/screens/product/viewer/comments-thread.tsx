@@ -11,32 +11,46 @@ import { Action } from "../page-parts";
 
 import { MessageField } from "./agent-composer";
 
+// status: "ahead" (comments)
+
 /**
- * An open thread in the comments panel: the registered `content/comment-thread`
- * with its status pill and Resolve or Reopen beside it, its comments, and
- * the reader's own comment with Edit and Delete. Cal is the reader, so his
- * comments are his own. An edit or a delete stands in place of the text of
- * the comment that it changes.
+ * An open thread in the Comments tab: the registered `content/comment-thread`
+ * laid flat, with its comments oldest first. Cal is the reader, an owner,
+ * so each comment that is not deleted carries the quiet three-dot menu: Edit
+ * and Delete on his own, Delete alone on another's, and Delete alone on each
+ * comment of a read-only thread. An edit or a delete stands in place of the
+ * text of the comment that it changes.
  */
 
-/** What the reader does to their own comment in the drawing. */
+/** What the reader does to his own comment in the drawing. */
 export type OwnChange =
-  { kind: "edit"; conflict?: boolean } | { kind: "delete" };
+  { kind: "edit"; conflict?: boolean } | { kind: "delete" } | { kind: "menu" };
+
+/** Whether Cal wrote a comment. */
+const byReader = (name: string) => name === commentPeople.cal.name;
 
 /** The registered thread's comments, from the drawn thread. */
-function threadComments(thread: DrawnThread, change?: OwnChange) {
+function threadComments(
+  thread: DrawnThread,
+  readOnly: boolean,
+  change?: OwnChange,
+) {
   return thread.comments.map((comment) => {
     if ("deleted" in comment) return {};
-    const own = comment.author.name === commentPeople.cal.name;
+    const own = byReader(comment.author.name);
+    const changing = own && change !== undefined && change.kind !== "menu";
     return {
       author: comment.author.name,
       initials: comment.author.initials,
+      color: comment.author.color,
       time: comment.time.label,
       whole: comment.time.whole,
       at: comment.time.at,
       text: comment.text,
-      ...(own ? { own: true } : {}),
-      ...(own && change !== undefined ? { editing: true } : {}),
+      actions:
+        own && !readOnly ? ("edit-delete" as const) : ("delete" as const),
+      ...(own && change?.kind === "menu" ? { menuOpen: true } : {}),
+      ...(changing ? { editing: true } : {}),
     };
   });
 }
@@ -44,10 +58,7 @@ function threadComments(thread: DrawnThread, change?: OwnChange) {
 /** The text of the reader's own comment, which an edit starts from. */
 function ownText(thread: DrawnThread): string {
   for (const comment of thread.comments)
-    if (
-      !("deleted" in comment) &&
-      comment.author.name === commentPeople.cal.name
-    )
+    if (!("deleted" in comment) && byReader(comment.author.name))
       return comment.text;
   return "";
 }
@@ -101,7 +112,7 @@ function EditField({ text, conflict }: { text: string; conflict: boolean }) {
 
 /**
  * The question before a delete: the comment's text stays, so the reader
- * sees what goes, with Cancel and Delete under the question.
+ * sees what goes, with the question and Cancel and Delete under it.
  */
 function DeleteQuestion({ text }: { text: string }) {
   return (
@@ -109,60 +120,40 @@ function DeleteQuestion({ text }: { text: string }) {
       <div className="comment-text">
         <Body>{text}</Body>
       </div>
-      <p className="fo-comments-question">{commentCopy.deleteQuestion}</p>
-      <div className="fo-comments-edit-foot">
-        <Action
-          instance="comments-delete-cancel"
-          label={commentCopy.cancel}
-          tone="quiet"
-          size="sm"
-        />
-        <Action
-          instance="comments-delete-confirm"
-          label={commentCopy.delete}
-          tone="danger"
-          size="sm"
-        />
+      <div className="fo-comments-ask">
+        <p className="fo-comments-question">{commentCopy.deleteQuestion}</p>
+        <div className="fo-comments-edit-foot">
+          <Action
+            instance="comments-delete-cancel"
+            label={commentCopy.cancel}
+            tone="quiet"
+            size="sm"
+          />
+          <Action
+            instance="comments-delete-confirm"
+            label={commentCopy.delete}
+            tone="danger"
+            size="sm"
+          />
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * Resolve on an open thread and Reopen on a resolved one, each leading to
- * the drawing of the thread in the other state.
- */
-function LifecycleAction({ resolved, to }: { resolved: boolean; to?: string }) {
-  return (
-    <Action
-      instance="comments-lifecycle"
-      label={resolved ? commentCopy.reopen : commentCopy.resolve}
-      tone="secondary"
-      size="sm"
-      {...(to === undefined ? {} : { to })}
-    />
-  );
-}
-
-/**
- * One open thread. `readOnly` draws it without Resolve and without the
- * reader's Edit and Delete, as on a merged pull request; `lifecycleTo` is
- * the drawing that Resolve or Reopen leads to.
+ * One open thread's comments. `readOnly` leaves Delete alone in each menu,
+ * as on a pull request that takes no new comments.
  */
 export function ThreadView({
   thread,
   change,
   readOnly = false,
-  lifecycleTo,
 }: {
   thread: DrawnThread;
   change?: OwnChange;
   readOnly?: boolean;
-  lifecycleTo?: string;
 }) {
-  const comments = threadComments(thread, change).map((comment) =>
-    readOnly ? { ...comment, own: false } : comment,
-  );
   let editor: ReactNode = undefined;
   if (change?.kind === "edit")
     editor = (
@@ -174,17 +165,8 @@ export function ThreadView({
     <CommentThread
       moklyInstance={"comments-thread-" + thread.id}
       resolved={thread.resolved}
-      comments={comments}
-      {...(readOnly
-        ? {}
-        : {
-            actions: (
-              <LifecycleAction
-                resolved={thread.resolved}
-                {...(lifecycleTo === undefined ? {} : { to: lifecycleTo })}
-              />
-            ),
-          })}
+      flat
+      comments={threadComments(thread, readOnly, change)}
       {...(editor === undefined ? {} : { editor })}
     />
   );

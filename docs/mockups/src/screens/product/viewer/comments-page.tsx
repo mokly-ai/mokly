@@ -1,16 +1,18 @@
 import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
+import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 
-import { commentCopy } from "../../../fixtures/comment-copy";
+import { staticNoop } from "../../../components/static-controls";
 import type { DrawnThread, ThreadPart } from "../../../fixtures/comments";
 import { commentPeople } from "../../../fixtures/comments";
-import { CommentGlyph } from "../comment-icons";
-import { Action } from "../page-parts";
+import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
-import { CommentsPanel } from "./comments-panel";
-import { draftMarker, threadMarkers } from "./comments-pins";
-import { commentsFitView, focusView, frameByKey } from "./comments-places";
+import { fitStageView, focusView } from "./comments-places";
+import type { CommentsStage } from "./comments-places";
+import { draftMarker, pinned, threadMarkers } from "./comments-pins";
+import { CommentsColumn } from "./comments-tab";
+import { closedSheet, RightPanel } from "./published-panel";
 import type { CommentsView } from "./published-viewer";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
@@ -18,112 +20,102 @@ import { StandalonePage } from "./standalone-page";
 // status: "ahead" (comments)
 
 /**
- * The comments drawings' viewer: the comments panel in the `sidePanel`
- * slot, the pins of the shown threads in the `markers` slot, and the view
- * the stage holds beside the panel. A phone's panel lies over the stage, so
- * a phone draws no pins; while a pick runs, its panel steps aside for the
- * stage, under the pick's prompt.
+ * The comments drawings' viewer: the right panel on the cloud's Comments
+ * tab, a host tab between Changes and Agent, over the canvas's edge on
+ * desktop and in the panel's sheet on a phone, with the pins of the shown
+ * threads in the `markers` slot and the view that the stage holds. The pins
+ * show while the tab is current, also while a phone's sheet is closed, as
+ * it is while a pick runs, so the stage shows for the pick.
  */
 export interface CommentsDrawing {
   viewport: Viewport;
   /** The drawing's own path, which the screen's marker names. */
   screen: string;
-  head: ReactNode;
+  /** The frames that the stage shows. */
+  stage: CommentsStage;
+  /** The list's filter, or the open thread's line. */
+  top: ReactNode;
   body: ReactNode;
   foot?: ReactNode;
+  kind: "list" | "thread";
   /** The threads whose pins show: the shown filter's threads. */
   pins?: readonly DrawnThread[];
+  /** The drawing that each pin opens, by its thread. */
+  pinLinks?: Readonly<Record<string, string>>;
   /** The open thread, whose pin draws selected. */
   selected?: DrawnThread;
   /** The picked part of a new thread, which the draft's pin marks. */
   draft?: ThreadPart;
-  /** The pick of a part runs, so its prompt covers the stage. */
-  picking?: { cancelTo: string };
-  /** The merged pull request's panel, in place of the branch's. */
+  /** The pick of a part runs: the drawing that its Cancel leads to. */
+  picking?: string;
+  /** Whether a phone's sheet shows the tab or is closed. */
+  sheet?: "open" | "closed";
+  /** The pull request's comments, in place of the branch's. */
   pullRequest?: boolean;
 }
 
-/**
- * The view that the stage holds beside the panel: the frame of the shown
- * part, when a thread is open or a part is picked, and Fit otherwise.
- */
-function stageView(part: ThreadPart | undefined) {
-  if (part === undefined || part.kind === "screen") return commentsFitView();
-  return focusView(frameByKey(part.frame));
-}
+/** A phone's sheet open on the Comments tab, at its compact height. */
+const openSheet: FloatingPanelSheet = {
+  expanded: false,
+  onClose: staticNoop,
+  onExpandedChange: staticNoop,
+  open: true,
+};
 
 /**
- * The pick's prompt at the top of the stage: what to do, and Cancel, which
- * ends the pick. It leaves the stage undimmed, so the reader sees each part.
- * A phone's prompt stands under the stage's tag row, which it would cover.
+ * The view that the stage holds: the frame of the shown part, when a thread
+ * on a part that the stage places is open or a part is picked, and Fit
+ * otherwise.
  */
-function PickPrompt({
-  viewport,
-  cancelTo,
-}: {
-  viewport: Viewport;
-  cancelTo: string;
-}) {
-  return (
-    <div
-      className="fo-comments-pick"
-      data-phone={viewport === "mobile" ? "" : undefined}
-    >
-      <div className="fo-comments-pick-note">
-        <CommentGlyph name="pick" size={14} />
-        <p className="fo-comments-pick-text" role="status">
-          {commentCopy.pickPrompt[viewport]}
-        </p>
-        <Action
-          instance="comments-pick-cancel"
-          label={commentCopy.cancel}
-          tone="quiet"
-          size="sm"
-          to={cancelTo}
-        />
-      </div>
-    </div>
-  );
+function stageView(drawing: CommentsDrawing) {
+  const { stage, draft, selected } = drawing;
+  const part =
+    draft ??
+    (selected !== undefined && pinned(stage, selected)
+      ? selected.part
+      : undefined);
+  if (part === undefined || part.kind === "screen") return fitStageView(stage);
+  return focusView(stage, part.frame);
 }
 
 /** What one comments drawing adds to the ready viewer. */
 export function commentsView(drawing: CommentsDrawing): CommentsView {
-  const { viewport, picking, draft, selected } = drawing;
-  const phone = viewport === "mobile";
-  const prompt =
-    picking === undefined ? undefined : (
-      <PickPrompt viewport={viewport} cancelTo={picking.cancelTo} />
-    );
-  const hidePanel = phone && picking !== undefined;
-  const panel = hidePanel ? undefined : (
-    <CommentsPanel head={drawing.head} foot={drawing.foot} phone={phone}>
-      {drawing.body}
-    </CommentsPanel>
+  const { viewport, stage, picking, draft, selected } = drawing;
+  const closed = drawing.sheet === "closed" || picking !== undefined;
+  const view = stageView(drawing);
+  const panel = (
+    <RightPanel
+      changes={currentScreen.changed}
+      shown="comments"
+      sheet={viewport === "mobile" && !closed ? openSheet : closedSheet}
+    >
+      <CommentsColumn top={drawing.top} kind={drawing.kind} foot={drawing.foot}>
+        {drawing.body}
+      </CommentsColumn>
+    </RightPanel>
   );
-  if (phone)
-    return {
-      ...(panel === undefined ? {} : { panel }),
-      ...(prompt === undefined ? {} : { prompt }),
-    };
-  const placed =
-    selected !== undefined &&
-    (selected.place === "exact" || selected.place === "guess");
-  const view = stageView(draft ?? (placed ? selected.part : undefined));
   const markers = [
-    ...threadMarkers(drawing.pins ?? [], view, selected?.id),
+    ...threadMarkers(
+      stage,
+      drawing.pins ?? [],
+      view,
+      selected?.id,
+      drawing.pinLinks,
+    ),
     ...(draft === undefined
       ? []
-      : draftMarker(draft, view, commentPeople.cal.initials)),
+      : draftMarker(stage, draft, view, commentPeople.cal)),
   ];
   return {
-    ...(panel === undefined ? {} : { panel }),
+    panel,
     markers,
     view,
-    ...(prompt === undefined ? {} : { prompt }),
+    frames: stage.frames,
+    ...(picking === undefined ? {} : { pickCancelTo: picking }),
   };
 }
 
-/** One comments drawing on Cal's branch, or on the merged pull request. */
+/** One comments drawing on Cal's branch, or on pull request #1. */
 export function CommentsPage(drawing: CommentsDrawing) {
   const comments = commentsView(drawing);
   if (drawing.pullRequest === true)

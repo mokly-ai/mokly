@@ -27,26 +27,42 @@ const firstCard: Part = {
   selector: ".fo-sample-card",
 };
 
-/** The pins of each drawing, by their names, and the part each marks. */
-export const pinnedDrawings: Record<string, Record<string, Part>> = {
-  "app/viewer/branch/comments": {
-    "Maya Chen, Button · hero": heroAction,
-    "Alex, Heading": heading,
+/** The hero's pin, which both forms draw, by its name. */
+const heroPin = { "Maya Chen, Button · hero": heroAction };
+
+/**
+ * The pins of each drawing on each form, by their names, and the part each
+ * marks. A phone's stage shows the light mobile view alone, so it draws the
+ * hero's pin only.
+ */
+export const pinnedDrawings: Record<
+  "desktop" | "mobile",
+  Record<string, Record<string, Part>>
+> = {
+  desktop: {
+    "app/viewer/branch/comments": { ...heroPin, "Alex, Heading": heading },
+    "app/viewer/branch/comments/thread": {
+      ...heroPin,
+      "Alex, Heading": heading,
+    },
+    "app/viewer/branch/comments/thread/element": {
+      ...heroPin,
+      "Alex, Heading": heading,
+    },
+    "app/viewer/branch/comments/hidden": heroPin,
+    "app/viewer/branch/comments/resolved": {
+      "Maya Chen, Card · feature": firstCard,
+    },
+    "app/viewer/branch/comments/place/guess": {
+      ...heroPin,
+      "Alex, Heading, may have moved": heading,
+    },
   },
-  "app/viewer/branch/comments/thread": {
-    "Maya Chen, Button · hero": heroAction,
-    "Alex, Heading": heading,
-  },
-  "app/viewer/branch/comments/thread/element": {
-    "Maya Chen, Button · hero": heroAction,
-    "Alex, Heading": heading,
-  },
-  "app/viewer/branch/comments/resolved": {
-    "Maya Chen, Card · feature": firstCard,
-  },
-  "app/viewer/branch/comments/place/guess": {
-    "Maya Chen, Button · hero": heroAction,
-    "Alex, Heading, may have moved": heading,
+  mobile: {
+    "app/viewer/branch/comments": heroPin,
+    "app/viewer/branch/comments/closed": heroPin,
+    "app/viewer/branch/comments/thread": heroPin,
+    "app/viewer/branch/comments/new/pick": heroPin,
   },
 };
 

@@ -19,6 +19,7 @@ import {
   screenFrames,
   shownStatus,
 } from "./published-frames";
+import type { ScreenFrame } from "./published-frames";
 import { PublishedChanges, PublishedPanel } from "./published-panel";
 import type { DrawnPanelTab } from "./published-panel";
 
@@ -50,16 +51,18 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * panel and the dock, such as the note over the start branch's dimmed
  * screens while an agent branch's sandbox starts.
  *
- * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
- * panel's place while the agents panel is open, at the panel's width, and
- * `agentTab` says whether the strip lists that tab for a reader on Browse.
- * `edited` draws the screens as an agent session changed them. The stage's
- * tag row adds nothing after the change status. The Agent tab floats over
- * the canvas as Inspect does, and the canvas keeps the view that clears it.
+ * `hostPanel` is the right panel on one of the cloud's host tabs, the
+ * Comments tab or the Agent tab, which takes the panel's place while that
+ * tab shows, at the panel's width, and `commentsTab` and `agentTab` say
+ * whether the strip lists those tabs for a reader on Browse. `edited` draws
+ * the screens as an agent session changed them. The stage's tag row adds
+ * nothing after the change status. A host tab floats over the canvas as
+ * Inspect does, and the canvas keeps the view that clears it.
  *
- * `view` is the canvas's view where the drawing gives one, such as Fit
- * beside the comments panel or the frame of an open thread, which the host
- * moved the stage to.
+ * `view` is the canvas's view where the drawing gives one, such as the frame
+ * of an open thread, which the host moved the stage to, and `frames` the
+ * frames that the reader's Frames filter or frame picker shows, where they
+ * are not the drawing's own.
  */
 export function PublishedWorkspace({
   viewport,
@@ -68,9 +71,11 @@ export function PublishedWorkspace({
   tab = "browse",
   changesStart,
   edited = false,
-  agentPanel,
+  hostPanel,
+  commentsTab,
   agentTab,
   view,
+  frames: shownFrames,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
@@ -80,13 +85,16 @@ export function PublishedWorkspace({
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   edited?: boolean;
-  agentPanel?: ReactNode;
+  hostPanel?: ReactNode;
+  commentsTab: boolean;
   agentTab: boolean;
   view?: CanvasView;
+  frames?: readonly ScreenFrame[];
 }) {
   const compact = viewport === "mobile";
-  const picked = pickedFrame(colorScheme);
-  const frames = compact ? [picked] : screenFrames;
+  const frames =
+    shownFrames ?? (compact ? [pickedFrame(colorScheme)] : screenFrames);
+  const picked = frames[0] ?? pickedFrame(colorScheme);
   const status = shownStatus(frames);
   return (
     <WorkspaceLayout
@@ -106,7 +114,7 @@ export function PublishedWorkspace({
         />
       }
       panel={
-        agentPanel ?? (
+        hostPanel ?? (
           <PublishedPanel
             changes={
               currentScreen.changed ? (
@@ -118,6 +126,7 @@ export function PublishedWorkspace({
             }
             browse={<PublishedBrowse status={status} />}
             tab={shownTab(tab)}
+            comments={commentsTab}
             agent={agentTab}
           />
         )

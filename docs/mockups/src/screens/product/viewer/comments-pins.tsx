@@ -10,41 +10,44 @@ import type {
 import { CommentGlyph } from "../comment-icons";
 import { Action } from "../page-parts";
 
-import { frameByKey, partBox } from "./comments-places";
+import { partBox, viewShown } from "./comments-places";
+import type { CommentsStage } from "./comments-places";
 
 // status: "ahead" (comments)
 
 /** What a thread is on, as its row, its head and its pin name it. */
 export function partName(part: ThreadPart): string {
-  return part.kind === "screen" ? commentCopy.screen : part.name;
-}
-
-/** Who started a thread: the author of its first comment that is kept. */
-export function starter(thread: DrawnThread): CommentAuthor | undefined {
-  for (const comment of thread.comments)
-    if (!("deleted" in comment)) return comment.author;
-  return undefined;
+  return part.kind === "screen" ? commentCopy.wholeScreen : part.name;
 }
 
 /**
- * A pin's name: who started the thread and what it is on, and, for a
- * guessed place, that the part may have moved.
+ * A pin's name: the thread's author and what it is on, and, for a guessed
+ * place, that the part may have moved.
  */
 export function pinName(thread: DrawnThread): string {
-  const words = [starter(thread)?.name ?? "", partName(thread.part)];
+  const words = [thread.author.name, partName(thread.part)];
   if (thread.place === "guess") words.push(commentCopy.guess.toLowerCase());
-  return words.filter((word) => word !== "").join(", ");
+  return words.join(", ");
 }
 
 /**
  * One pin over its part: the registered Button through `Action`, which
- * opens the thread, with the starter's initials laid over it in a bubble
- * whose point marks the part's top end corner. The open thread's pin is
- * pressed and draws an outline round its part. A guessed place adds the
- * question mark at the bubble's corner. The bubble, the outline and the
- * mark are pictures; the Button's name says what they show.
+ * opens the thread, with the author's initials laid over it in a bubble of
+ * the author's colour, whose point marks the part's top end corner. A pin
+ * with a drawing to open is a link; the others are toggles, and the open
+ * thread's pin is pressed and draws an outline round its part. A guessed
+ * place adds the warning mark at the bubble's corner. The bubble, the
+ * outline and the mark are pictures; the Button's name says what they show.
  */
-function Pin({ thread, selected }: { thread: DrawnThread; selected: boolean }) {
+function Pin({
+  thread,
+  selected,
+  to,
+}: {
+  thread: DrawnThread;
+  selected: boolean;
+  to?: string;
+}) {
   return (
     <span
       className="fo-comment-mark"
@@ -62,17 +65,28 @@ function Pin({ thread, selected }: { thread: DrawnThread; selected: boolean }) {
           size="sm"
           block
           singleLine
-          pressed={selected}
+          {...(to === undefined ? { pressed: selected } : { to })}
         />
-        <span className="fo-comment-pin-face" aria-hidden="true">
-          {starter(thread)?.initials}
-        </span>
+        <PinFace author={thread.author} />
         {thread.place === "guess" && (
           <span className="fo-comment-pin-guess" aria-hidden="true">
-            <CommentGlyph name="guess" size={12} />
+            <CommentGlyph name="guess" size={10} />
           </span>
         )}
       </span>
+    </span>
+  );
+}
+
+/** The bubble with a person's initials, in their colour. */
+function PinFace({ author }: { author: CommentAuthor }) {
+  return (
+    <span
+      className="fo-comment-pin-face"
+      data-person-color={author.color}
+      aria-hidden="true"
+    >
+      {author.initials}
     </span>
   );
 }
@@ -82,37 +96,59 @@ function Pin({ thread, selected }: { thread: DrawnThread; selected: boolean }) {
  * the reader's initials in the selected bubble, with the outline round the
  * part. It is a picture, because the composer names the part.
  */
-function DraftPin({ initials }: { initials: string }) {
+function DraftPin({ author }: { author: CommentAuthor }) {
   return (
     <span className="fo-comment-mark" data-selected="" aria-hidden="true">
       <span className="fo-comment-mark-outline" />
       <span className="fo-comment-pin">
-        <span className="fo-comment-pin-face">{initials}</span>
+        <PinFace author={author} />
       </span>
     </span>
   );
 }
 
 /**
- * The markers of the shown threads at a view: one pin for each thread on a
- * part that the shown publication places exactly or by a guess. A screen
- * thread has no pin, and a thread whose part is not in this publication
- * stays in the list alone. `selected` names the open thread.
+ * Whether a thread has a pin on the stage: a thread on a part that the shown
+ * publication places exactly or by a guess, in a view that the stage shows.
+ * A thread on the screen, a part that is not in this publication and a
+ * view that the stage hides have none.
+ */
+export function pinned(stage: CommentsStage, thread: DrawnThread): boolean {
+  const { part, place } = thread;
+  return (
+    part.kind !== "screen" &&
+    (place === "exact" || place === "guess") &&
+    viewShown(stage, part)
+  );
+}
+
+/**
+ * The markers of the shown threads at a view: one pin for each pinned
+ * thread. `selected` names the open thread, and `links` the drawing that
+ * each pin opens.
  */
 export function threadMarkers(
+  stage: CommentsStage,
   threads: readonly DrawnThread[],
   view: CanvasView,
   selected?: string,
+  links: Readonly<Record<string, string>> = {},
 ): MarkerRecord[] {
   return threads.flatMap((thread) => {
-    const { part, place } = thread;
-    if (part.kind === "screen" || (place !== "exact" && place !== "guess"))
-      return [];
+    const { part } = thread;
+    if (part.kind === "screen" || !pinned(stage, thread)) return [];
+    const to = thread.id === selected ? undefined : links[thread.id];
     return [
       {
         id: "comment-" + thread.id,
-        rect: partBox(view, frameByKey(part.frame), part.sample),
-        content: <Pin thread={thread} selected={thread.id === selected} />,
+        rect: partBox(stage, view, part.frame, part.sample),
+        content: (
+          <Pin
+            thread={thread}
+            selected={thread.id === selected}
+            {...(to === undefined ? {} : { to })}
+          />
+        ),
       },
     ];
   });
@@ -120,16 +156,17 @@ export function threadMarkers(
 
 /** The draft's marker over the picked part of a thread that starts. */
 export function draftMarker(
+  stage: CommentsStage,
   part: ThreadPart,
   view: CanvasView,
-  initials: string,
+  author: CommentAuthor,
 ): MarkerRecord[] {
   if (part.kind === "screen") return [];
   return [
     {
       id: "comment-draft",
-      rect: partBox(view, frameByKey(part.frame), part.sample),
-      content: <DraftPin initials={initials} />,
+      rect: partBox(stage, view, part.frame, part.sample),
+      content: <DraftPin author={author} />,
     },
   ];
 }

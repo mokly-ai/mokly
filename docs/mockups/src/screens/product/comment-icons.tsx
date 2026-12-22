@@ -1,10 +1,13 @@
 import {
   AppWindow,
-  CircleQuestionMark,
+  CircleCheck,
+  CircleDashed,
   Component,
+  EyeOff,
   MessageCircle,
-  SquareDashed,
-  SquareDashedMousePointer,
+  MousePointer2,
+  Scan,
+  TriangleAlert,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -19,25 +22,32 @@ import { iconSize, iconStroke } from "./icons";
  * one family, one stroke width, the inherited text colour.
  *
  * `commentIcons` holds the glyphs that a registered Button draws: the
- * Comments control's speech bubble and Pick a part's pointer in a dashed
- * box. The thread's way back to the list draws the product's `back`.
+ * Comments tab's speech bubble, which the compact dock draws, Pick a part's
+ * pointer and Resolve's circled check. The thread's way back to the list
+ * draws the product's `back`, and Post comment and Reply the agents panel's
+ * `send`.
  */
 export const commentIcons = {
   comment: MessageCircle,
-  pick: SquareDashedMousePointer,
+  pick: MousePointer2,
+  resolve: CircleCheck,
 } as const satisfies Record<string, LucideIcon>;
 
 /**
  * The glyph of each kind of part that a thread is on: a component
- * instance, any other element, or the whole screen, and the mark of a
- * guessed place, and the pick's pointer, which its prompt draws.
+ * instance, any other element, or the whole screen; the glyph of a part
+ * that the shown publication does not have; the warning mark of a guessed
+ * place; the mark of a view that the stage hides; and the pick's pointer.
  */
 const glyphs = {
   instance: Component,
-  element: SquareDashed,
+  element: Scan,
   screen: AppWindow,
-  guess: CircleQuestionMark,
-  pick: SquareDashedMousePointer,
+  away: CircleDashed,
+  guess: TriangleAlert,
+  hidden: EyeOff,
+  pick: MousePointer2,
+  comment: MessageCircle,
 } as const satisfies Record<string, LucideIcon>;
 
 /** A glyph name of the comments' own parts. */

@@ -20,6 +20,7 @@ export const guessedThread: DrawnThread = {
  */
 export const footerThread: DrawnThread = {
   id: "footer",
+  author: commentPeople.sam,
   part: {
     kind: "instance",
     name: "Footer · links",
@@ -38,25 +39,23 @@ export const footerThread: DrawnThread = {
 };
 
 /**
- * The part that Cal picked for a new thread: the heading of the first card
- * in the desktop view, which lies in the card's component instance. The
- * composer offers the screen, the instance and the element, with the
- * instance chosen.
+ * The part that Cal picked for a new thread, in the light view of a form:
+ * the heading of the first card, which lies in the card's component
+ * instance. The composer offers the screen, the instance and the element,
+ * with the instance chosen.
  */
-export const pickedPart = {
-  instance: {
-    kind: "instance",
-    name: "Card · feature",
-    frame: "desktop-light",
-    sample: "card",
-  },
-  element: {
-    kind: "element",
-    name: "Heading",
-    frame: "desktop-light",
-    sample: "card",
-  },
-} as const satisfies Record<string, ThreadPart>;
+export function pickedPart(viewport: "desktop" | "mobile") {
+  const frame = viewport + "-light";
+  return {
+    instance: {
+      kind: "instance",
+      name: "Card · feature",
+      frame,
+      sample: "card",
+    },
+    element: { kind: "element", name: "Heading", frame, sample: "card" },
+  } as const satisfies Record<string, ThreadPart>;
+}
 
 /** The text of Cal's new thread, which the composer keeps while it posts. */
 export const draftText = "Could the cards share one height?";

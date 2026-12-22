@@ -52,8 +52,10 @@ type ViewerScreenProps = {
       access?: AgentAccess;
       /** The agents panel open on its tab of the right panel. */
       agent?: AgentTab;
-      /** The comments panel beside the stage, with its pins. */
+      /** The right panel on the Comments tab, with its pins. */
       comments?: CommentsView;
+      /** Whether the reader has the Comments tab, a reader with member access. */
+      commentsTab?: boolean;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -67,6 +69,7 @@ type ViewerScreenProps = {
       access?: never;
       agent?: never;
       comments?: never;
+      commentsTab?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -99,6 +102,7 @@ export function ViewerScreen({
   access,
   agent,
   comments,
+  commentsTab,
   publication,
   waiting,
   children,
@@ -129,6 +133,7 @@ export function ViewerScreen({
           {...(access === undefined ? {} : { access })}
           {...(agent === undefined ? {} : { agent })}
           {...(comments === undefined ? {} : { comments })}
+          {...(commentsTab === undefined ? {} : { commentsTab })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">
