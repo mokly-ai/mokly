@@ -3666,7 +3666,7 @@ export interface components {
             effort?: components["schemas"]["AgentEffort"];
         };
         SendFeedback: {
-            /** @description The message. The server trims it, and it cannot be blank. */
+            /** @description The message, 1 to 10,000 characters after the server trims it. */
             message: string;
             /** @description Path and query of the page that the reader sent the message from. */
             page: string;

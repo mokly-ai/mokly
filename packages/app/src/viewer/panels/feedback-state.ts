@@ -9,7 +9,13 @@ import { useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
 import { feedbackCopy } from "./feedback-copy";
-import { base64Of, judged, readFile } from "./feedback-files";
+import {
+  addedFile,
+  base64Of,
+  judged,
+  nextToRead,
+  readFile,
+} from "./feedback-files";
 import type { FeedbackFile, JudgedFile } from "./feedback-files";
 
 /** The most characters of a message, as the API counts them. */
@@ -74,8 +80,6 @@ export interface FeedbackState {
 export function useFeedback(onSent: () => void): FeedbackState {
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<readonly FeedbackFile[]>([]);
-  // The reads that run, during which Send waits for their files.
-  const [reading, setReading] = useState(0);
   const nextKey = useRef(0);
   const shown = useRef(false);
   const { toast } = useToast();
@@ -88,15 +92,11 @@ export function useFeedback(onSent: () => void): FeedbackState {
 
   const attach = useCallback((added: readonly File[]) => {
     if (added.length === 0) return;
-    const reads = added.map((file) => {
+    const next = added.map((file) => {
       nextKey.current += 1;
-      return readFile(`file-${nextKey.current}`, file);
+      return addedFile(`file-${nextKey.current}`, file);
     });
-    setReading((count) => count + 1);
-    void Promise.all(reads).then((read) => {
-      setFiles((held) => [...held, ...read]);
-      setReading((count) => count - 1);
-    });
+    setFiles((held) => [...held, ...next]);
   }, []);
   const remove = useCallback(
     (key: string) =>
@@ -105,12 +105,26 @@ export function useFeedback(onSent: () => void): FeedbackState {
   );
 
   const judgedFiles = judged(files);
+  // One read runs at a time, and each file keeps the place it was given.
+  const next = nextToRead(judgedFiles);
+  useEffect(() => {
+    if (next === undefined) return;
+    let wanted = true;
+    void readFile(next).then((read) => {
+      if (wanted)
+        setFiles((held) => held.map((file) => (file === next ? read : file)));
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [next]);
+
   const text = message.trim();
   const tooLong = [...text].length > messageCharacters;
   const sendable =
     text !== "" &&
     !tooLong &&
-    reading === 0 &&
+    next === undefined &&
     judgedFiles.every(({ cause }) => cause === undefined);
   const write = useWrite(() => {
     toast({ title: feedbackCopy.sent, tone: "success", variant: "solid" });

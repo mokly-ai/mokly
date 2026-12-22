@@ -6,7 +6,7 @@ use mkc_domain::scopes::Scope;
 use serde_json::json;
 
 use crate::error::ApiError;
-use crate::feedback::{ATTACHMENTS, MESSAGE_CHARACTERS, PAGE_CHARACTERS, SendFeedback};
+use crate::feedback::{ATTACHMENTS, PAGE_CHARACTERS, SendFeedback};
 use crate::operation::Operation;
 use crate::test_support::response_validation::document;
 
@@ -34,6 +34,19 @@ fn feedback_reads_its_files_in_order_and_defaults_to_none() {
 }
 
 #[test]
+fn feedback_holds_no_more_files_than_its_limit() {
+    let read = |count: usize| {
+        serde_json::from_value::<SendFeedback>(json!({
+            "message": "Hello",
+            "page": "/",
+            "attachments": vec![json!({"name": "a.txt", "content": "AQ=="}); count]
+        }))
+    };
+    assert_eq!(read(ATTACHMENTS).unwrap().attachments.len(), ATTACHMENTS);
+    assert!(read(ATTACHMENTS + 1).is_err());
+}
+
+#[test]
 fn debug_output_holds_no_words_page_or_file_of_the_reader() {
     let sent: SendFeedback = serde_json::from_value(json!({
         "message": "secret-message",
@@ -51,7 +64,6 @@ fn debug_output_holds_no_words_page_or_file_of_the_reader() {
 #[test]
 fn the_document_states_the_limits_that_the_server_enforces() {
     let schema = &document()["components"]["schemas"]["SendFeedback"]["properties"];
-    assert_eq!(schema["message"]["maxLength"], json!(MESSAGE_CHARACTERS));
     assert_eq!(schema["page"]["maxLength"], json!(PAGE_CHARACTERS));
     assert_eq!(schema["attachments"]["maxItems"], json!(ATTACHMENTS));
 }

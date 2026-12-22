@@ -1,151 +1,33 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { ToastProvider } from "@firna/ui/toast";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import type { Middleware } from "openapi-fetch";
-import { createElement } from "react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
-import { api, setCsrfToken } from "../../../api/client";
-import { apiFailure } from "../../api-responses";
 import { reduceMotion } from "../agent/own-session";
 
+import {
+  accept,
+  answering,
+  drag,
+  drawDialog,
+  field,
+  limited,
+  pick,
+  png,
+  press,
+  ready,
+  said,
+  send,
+  shot,
+  write,
+} from "./feedback-fixtures";
+
 /*
- * The Send feedback dialog in a DOM, with its own state and its one write.
- * `@mokly/ui` exports only its ES modules, so it resolves through its
- * `import` condition, and Expo Router resolves to the press doubles.
+ * The Send feedback dialog: what holds Send, each way of attaching files, and
+ * how each send ends.
  */
-const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "expo-router")
-      return { url: pressDoubles, shortCircuit: true };
-    if (specifier.startsWith("@mokly/ui/"))
-      return next(specifier, {
-        ...context,
-        conditions: [...context.conditions, "import"],
-      });
-    return next(specifier, context);
-  },
-});
-
-const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const shot = () => new File([png], "shot.png", { type: "image/png" });
-
-/** Answer each send with the next of `answers`. Return the sent bodies. */
-function answering(
-  t: TestContext,
-  answers: (() => Response | Promise<Response>)[],
-): unknown[] {
-  const sent: unknown[] = [];
-  const middleware: Middleware = {
-    async onRequest({ request, schemaPath }) {
-      assert.equal(schemaPath, "/v1/feedback");
-      sent.push(await request.json());
-      const answer = answers[sent.length - 1];
-      assert.ok(answer, "one more send than the test answers");
-      return answer();
-    },
-  };
-  api.use(middleware);
-  setCsrfToken("test-token");
-  t.after(() => {
-    api.eject(middleware);
-    setCsrfToken("");
-  });
-  return sent;
-}
-
-const accept = () => new Response(null, { status: 204 });
-
-function limited(seconds: number): Response {
-  const { status, body } = apiFailure("rate-limited");
-  return new Response(body, {
-    status,
-    headers: {
-      "content-type": "application/json",
-      "retry-after": String(seconds),
-    },
-  });
-}
-
-/** Draw the dialog. Return how often it closed, and its unmount. */
-async function drawDialog(): Promise<{ closes: number[]; leave: () => void }> {
-  const { FeedbackDialog } = await import("../../../viewer/panels/feedback");
-  const closes: number[] = [];
-  const tree = (open: boolean) =>
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(
-        ToastProvider,
-        null,
-        open &&
-          createElement(FeedbackDialog, { onClose: () => closes.push(1) }),
-      ),
-    });
-  const { rerender } = render(tree(true));
-  return { closes, leave: () => rerender(tree(false)) };
-}
-
-const field = () =>
-  screen.getByRole("textbox", {
-    name: "What works, what doesn’t, what’s missing?",
-  });
-
-function write(words: string): void {
-  fireEvent.change(field(), { target: { value: words } });
-}
-
-/** Send's name, and whether it is disabled. */
-function send(): { label: string | null; disabled: boolean } {
-  const control = screen.getByTestId("feedback-send");
-  return {
-    label: control.getAttribute("aria-label"),
-    disabled: control.getAttribute("aria-disabled") === "true",
-  };
-}
-
-async function press(): Promise<void> {
-  await act(async () => {
-    fireEvent.click(screen.getByTestId("feedback-send"));
-  });
-}
-
-/** Wait for a toast, which draws its words and announces them. */
-async function said(words: string): Promise<void> {
-  assert.equal((await screen.findAllByText(words)).length, 2);
-}
-
-/** Pick files with the clip's file picker. */
-async function pick(...files: File[]): Promise<void> {
-  await act(async () => {
-    fireEvent.change(screen.getByTestId("feedback-files"), {
-      target: { files },
-    });
-  });
-}
-
-/** Send one drag event of files, or of `types`, to the window. */
-function drag(kind: string, files: File[] = [], types = ["Files"]): Event {
-  const event = new Event(kind, { bubbles: true, cancelable: true });
-  Object.assign(event, { dataTransfer: { types, files, dropEffect: "none" } });
-  act(() => {
-    window.dispatchEvent(event);
-  });
-  return event;
-}
 
 test("Send mails the trimmed message with its files in order, then the dialog closes and says so", async (t) => {
   reduceMotion(t);
@@ -163,6 +45,7 @@ test("Send mails the trimmed message with its files in order, then the dialog cl
     screen.getByRole("list", { name: "Attachments" }).children.length,
     2,
   );
+  await ready();
   await press();
   await waitFor(() => assert.equal(closes.length, 1));
   assert.deepEqual(sent, [
@@ -187,7 +70,7 @@ test("a refused file holds Send until the reader removes it", async (t) => {
   assert.equal(send().disabled, true);
   fireEvent.click(screen.getByRole("button", { name: "Remove screen.mov" }));
   assert.equal(screen.queryByText("screen.mov"), null);
-  assert.equal(send().disabled, false);
+  await ready();
 });
 
 test("a send above the daily limit keeps the message and its files, and says when it can go", async (t) => {
@@ -197,6 +80,7 @@ test("a send above the daily limit keeps the message and its files, and says whe
   write("One more thing");
   await pick(shot());
   await screen.findByText("shot.png");
+  await ready();
   await press();
   await screen.findByText(
     "You’ve sent 30 messages today. Try again in 5 hours.",
@@ -255,6 +139,42 @@ test("a pasted screenshot becomes a file, and pasted text stays in the field", a
   await screen.findByText("Pasted image.png");
 });
 
+test("files keep the order and the names that the reader gave them while the dialog reads", async (t) => {
+  reduceMotion(t);
+  const reads = t.mock.method(FileReader.prototype, "readAsDataURL");
+  await drawDialog();
+  write("Three at once");
+  const image = () => new File([png], "image.png", { type: "image/png" });
+  const paste = () =>
+    fireEvent.paste(field(), {
+      clipboardData: { types: ["Files"], files: [image()] },
+    });
+  const large = new File(["x"], "large.txt");
+  Object.defineProperty(large, "size", { value: 6_999_990 });
+  paste();
+  paste();
+  drag("drop", [large]);
+  const names = () =>
+    [...screen.getByRole("list", { name: "Attachments" }).children].map(
+      (item) => item.querySelector("button")?.getAttribute("aria-label"),
+    );
+  assert.deepEqual(names(), [
+    "Remove Pasted image.png",
+    "Remove Pasted image 2.png",
+    "Remove large.txt",
+  ]);
+  assert.equal(send().disabled, true, "the dialog still reads");
+  assert.ok(screen.getByText("Over 7 MB in total"));
+  await waitFor(() => assert.equal(reads.mock.callCount(), 2));
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove Pasted image.png" }),
+  );
+  await ready();
+  assert.equal(reads.mock.callCount(), 3, "the removal made room for it");
+  assert.deepEqual(names(), ["Remove Pasted image 2.png", "Remove large.txt"]);
+});
+
 test("a send that ends after the dialog closed says its end and closes nothing", async (t) => {
   reduceMotion(t);
   const gates: ((answer: Response) => void)[] = [];
@@ -266,8 +186,12 @@ test("a send that ends after the dialog closed says its end and closes nothing",
   ] as const) {
     const { closes, leave } = await drawDialog();
     write("A slow one");
+    await pick(shot());
+    await ready();
     await press();
     assert.ok(screen.getByText("Sending…"));
+    const remove = screen.getByRole("button", { name: "Remove shot.png" });
+    assert.equal((remove as HTMLButtonElement).disabled, true);
     await waitFor(() => assert.equal(gates.length, 1));
     leave();
     await act(async () => gates.pop()?.(answer));

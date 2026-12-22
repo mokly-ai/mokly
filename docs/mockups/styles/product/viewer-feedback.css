@@ -23,6 +23,13 @@
   object-fit: cover;
 }
 
+/* The chips of many files can be taller than the dialog, so the body scrolls
+   and the last chip, the field and Send stay in reach. The New branch dialog
+   shows its overflow for the list that hangs over it, which this one lacks. */
+[data-color-scheme] .fo-feedback .fo-viewer-panel-body {
+  overflow: auto;
+}
+
 /* The drop zone covers the dialog's frame, its bar included. It takes no
    pointer event, so a drag over it is still a drag over the dialog. */
 [data-color-scheme] .fo-feedback .fo-viewer-panel,

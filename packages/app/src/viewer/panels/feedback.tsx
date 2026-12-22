@@ -115,7 +115,8 @@ function Message({ state }: { state: FeedbackState }) {
                 label={feedbackCopy.list}
                 removeGlyph={<AgentIcon name="remove" size={14} />}
                 retryGlyph={null}
-                onRemove={write.working ? undefined : state.remove}
+                disabled={write.working}
+                onRemove={state.remove}
               />
             )
           }

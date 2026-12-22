@@ -5,8 +5,10 @@ import { test } from "node:test";
 
 import {
   accepted,
+  addedFile,
   base64Of,
   judged,
+  nextToRead,
   pastedFiles,
   readFile,
   sizeWords,
@@ -51,7 +53,8 @@ test("the dialog takes a file only when its bytes are what its name says", async
     ["log.txt", [], "Empty file"],
   ];
   for (const [name, bytes, cause] of cases) {
-    const read = await readFile("key", file(name, bytes));
+    const added = addedFile("key", file(name, bytes));
+    const read = added.cause === undefined ? await readFile(added) : added;
     assert.equal(read.cause, cause, `${name} ${bytes.join(" ")}`);
     assert.equal(read.data === undefined, cause !== undefined, name);
     if (read.data !== undefined)
@@ -60,11 +63,12 @@ test("the dialog takes a file only when its bytes are what its name says", async
   assert.equal(accepted, ".png,.jpg,.jpeg,.gif,.webp,.txt,.md,.zip");
 });
 
-test("a file above the whole total is refused with no read of it", async () => {
+test("a file above the whole total is refused with no read of it", () => {
   const large = file("large.txt", [0x68]);
   Object.defineProperty(large, "size", { value: 7_000_001 });
-  const read = await readFile("key", large);
-  assert.equal(read.cause, "Over 7 MB in total");
+  const added = addedFile("key", large);
+  assert.equal(added.cause, "Over 7 MB in total");
+  assert.equal(nextToRead(judged([added])), undefined);
 });
 
 test("the files share 7 MB and 20 places in their order, and a removal makes room", () => {
@@ -73,6 +77,7 @@ test("the files share 7 MB and 20 places in their order, and a removal makes roo
     name: key,
     bytes,
     kind: "text",
+    source: file(key, []),
     ...(cause === undefined ? { data: "data:," } : { cause }),
   });
   const causes = (files: FeedbackFile[]) =>
@@ -92,6 +97,19 @@ test("the files share 7 MB and 20 places in their order, and a removal makes roo
   ]);
   const many = Array.from({ length: 21 }, (_, at) => held(String(at), 1));
   assert.deepEqual(causes(many).slice(19), [undefined, "More than 20 files"]);
+
+  const unread = [first, second, third].map(
+    ({ data: _data, ...file }): FeedbackFile => file,
+  );
+  const next = (files: FeedbackFile[]) => nextToRead(judged(files))?.key;
+  assert.equal(next(unread), "first");
+  assert.equal(
+    next([first, ...unread.slice(1)]),
+    "third",
+    "no room for second",
+  );
+  assert.equal(next([first, unread[1] as FeedbackFile, third]), undefined);
+  assert.equal(next(unread.slice(1)), "second", "a removal made room");
 });
 
 /** What a paste carries, as the browser's clipboard event gives it. */

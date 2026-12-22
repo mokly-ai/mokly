@@ -2,7 +2,8 @@
 
 use std::fmt::{self, Debug, Formatter};
 
-use serde::Deserialize;
+use serde::de::{Error, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 use utoipa::ToSchema;
 
 /// The most characters that a message can hold.
@@ -19,14 +20,14 @@ pub const ATTACHMENT_BYTES: usize = 7_000_000;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = SendFeedback)]
 pub struct SendFeedback {
-    /// The message. The server trims it, and it cannot be blank.
-    #[schema(min_length = 1, max_length = 10_000)]
+    /// The message, 1 to 10,000 characters after the server trims it.
+    #[schema(min_length = 1)]
     pub message: String,
     /// Path and query of the page that the reader sent the message from.
     #[schema(pattern = "^/", max_length = 2_048)]
     pub page: String,
     /// The files of the message, in order, up to 7,000,000 decoded bytes together.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "bounded")]
     #[schema(max_items = 20)]
     pub attachments: Vec<FeedbackAttachment>,
 }
@@ -42,6 +43,34 @@ pub struct FeedbackAttachment {
     /// The bytes of the file in standard base64 with padding.
     #[schema(format = Byte, min_length = 1)]
     pub content: String,
+}
+
+/// Read at most [`ATTACHMENTS`] files, so a body of many tiny files cannot grow the list.
+fn bounded<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<FeedbackAttachment>, D::Error> {
+    struct Files;
+
+    impl<'de> Visitor<'de> for Files {
+        type Value = Vec<FeedbackAttachment>;
+
+        fn expecting(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+            write!(formatter, "at most {ATTACHMENTS} files")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut files: A) -> Result<Self::Value, A::Error> {
+            let mut read = Vec::new();
+            while let Some(file) = files.next_element()? {
+                if read.len() == ATTACHMENTS {
+                    return Err(A::Error::invalid_length(ATTACHMENTS + 1, &self));
+                }
+                read.push(file);
+            }
+            Ok(read)
+        }
+    }
+
+    deserializer.deserialize_seq(Files)
 }
 
 impl Debug for SendFeedback {

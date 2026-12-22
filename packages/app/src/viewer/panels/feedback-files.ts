@@ -23,15 +23,16 @@ export const accepted = extensions.map((extension) => `.${extension}`).join();
 /** The kind of a file, which decides its glyph where it has no thumbnail. */
 export type FileKind = "picture" | "text" | "file";
 
-/** One file that the reader attached, after the dialog read it. */
+/** One file that the reader attached. */
 export interface FeedbackFile {
   key: string;
   name: string;
   bytes: number;
   kind: FileKind;
+  source: File;
   /** The cause that refuses the file for what it is. */
   cause?: string;
-  /** The file as a `data:` address, which a refused file has not. */
+  /** The file as a `data:` address, once the dialog read and took it. */
   data?: string;
 }
 
@@ -118,28 +119,30 @@ function bytesOf(data: string): Uint8Array {
   return Uint8Array.from(atob(base64Of(data)), (byte) => byte.charCodeAt(0));
 }
 
-/**
- * Read one file. A file that is refused by its name or its size alone is not
- * read, so a long recording costs nothing.
- */
-export async function readFile(key: string, file: File): Promise<FeedbackFile> {
-  const extension = extensionOf(file.name);
-  const kind = kindOf(extension);
-  const read = { key, name: file.name, bytes: file.size, kind };
+/** The file as the reader attached it, judged by its name and its size alone. */
+export function addedFile(key: string, source: File): FeedbackFile {
+  const extension = extensionOf(source.name);
+  const { name, size: bytes } = source;
+  const added = { key, name, bytes, kind: kindOf(extension), source };
   if (extension === undefined)
-    return { ...read, cause: feedbackCopy.wrongType };
-  if (file.size === 0) return { ...read, cause: feedbackCopy.empty };
-  if (file.size > totalBytes) return { ...read, cause: feedbackCopy.tooLarge };
+    return { ...added, cause: feedbackCopy.wrongType };
+  if (bytes === 0) return { ...added, cause: feedbackCopy.empty };
+  if (bytes > totalBytes) return { ...added, cause: feedbackCopy.tooLarge };
+  return added;
+}
+
+/** The file with its bytes, or with the cause that they refuse it for. */
+export async function readFile(file: FeedbackFile): Promise<FeedbackFile> {
   let data: string;
   try {
-    data = await dataAddress(file);
+    data = await dataAddress(file.source);
   } catch {
     // A folder with a file's ending, or a file that went away.
-    return { ...read, cause: feedbackCopy.unreadable };
+    return { ...file, cause: feedbackCopy.unreadable };
   }
-  return holds(kind, bytesOf(data))
-    ? { ...read, data }
-    : { ...read, cause: feedbackCopy.wrongType };
+  return holds(file.kind, bytesOf(data))
+    ? { ...file, data }
+    : { ...file, cause: feedbackCopy.wrongType };
 }
 
 /**
@@ -189,4 +192,17 @@ export function sizeWords(bytes: number): string {
   if (bytes >= 999_500) return `${(bytes / 1_000_000).toFixed(1)} MB`;
   if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
   return bytes === 1 ? "1 byte" : `${bytes} bytes`;
+}
+
+/**
+ * The file that the dialog reads next: the first one that it can still send
+ * and has not read. A file that has no room is never read, so the dialog
+ * holds at most one message of bytes, however many files the reader picks.
+ */
+export function nextToRead(
+  files: readonly JudgedFile[],
+): FeedbackFile | undefined {
+  return files.find(
+    ({ file, cause }) => cause === undefined && file.data === undefined,
+  )?.file;
 }

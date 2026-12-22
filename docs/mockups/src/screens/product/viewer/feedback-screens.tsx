@@ -119,6 +119,7 @@ function Composer({ state }: { state: FeedbackState }) {
         chips.length > 0 && (
           <AgentComposerAttachments
             attachments={chips}
+            disabled={state === "sending"}
             label={attachmentCopy.list}
             removeGlyph={<AgentGlyph name="remove" size={14} />}
             retryGlyph={<AgentGlyph name="retry" size={14} />}
