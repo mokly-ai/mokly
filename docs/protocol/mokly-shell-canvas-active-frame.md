@@ -75,7 +75,7 @@ Inspect or while the frame loads, that page takes no press, click, hover, key,
 wheel, swipe, or focus, also while its frame is active. Over that frame, the
 wheel pans the canvas and a pinch zooms it, as over an inactive frame. Over a
 [fixed document](./mokly-shell-canvas-stage.md#fixed-document), the wheel
-scrolls the document and a pinch does nothing. A swipe
+scrolls the document once it has loaded, and a pinch does nothing. A swipe
 or a drag there moves nothing, because over a frame both act on its page. A
 press or a click there changes nothing: no frame becomes active, the active
 frame stays, and the selection stays.

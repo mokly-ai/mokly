@@ -5,6 +5,7 @@ import {
   type MessageBody,
   type WireLayer,
   type WirePlace,
+  type WireVersion,
 } from "./schema.js";
 import { BYTE_LIMIT, utf8Length } from "./values.js";
 
@@ -66,18 +67,19 @@ function* rangeChunks(
 function sendEntries<T>(
   nonce: string,
   body: ListReply,
+  version: WireVersion,
   post: (json: string) => void,
   { entries, reply }: List<T>,
 ): void {
   const head = (more?: true) =>
-    utf8Length(encodeMessage(nonce, reply([], more)));
+    utf8Length(encodeMessage(nonce, reply([], more), version));
   let size = head();
   let array: number | undefined;
   for (const [, bytes, next] of entries(Infinity)) {
     size += bytes + Number(array === next);
     array = next;
   }
-  if (size <= BYTE_LIMIT) return post(encodeMessage(nonce, body));
+  if (size <= BYTE_LIMIT) return post(encodeMessage(nonce, body, version));
   const empty = head(true);
   let part: T[] = [];
   size = empty;
@@ -85,7 +87,7 @@ function sendEntries<T>(
   for (const [entry, bytes, next] of entries(BYTE_LIMIT - empty)) {
     let cost = bytes + Number(array === next);
     if (part.length && size + cost > BYTE_LIMIT) {
-      post(encodeMessage(nonce, reply(part, true)));
+      post(encodeMessage(nonce, reply(part, true), version));
       part = [];
       size = empty;
       cost = bytes;
@@ -94,7 +96,7 @@ function sendEntries<T>(
     array = next;
     part.push(entry);
   }
-  post(encodeMessage(nonce, reply(part)));
+  post(encodeMessage(nonce, reply(part), version));
 }
 
 const isLayer = (entry: WireLayer | WirePlace): entry is WireLayer =>
@@ -111,19 +113,20 @@ const tail = (more?: true) => (more ? { more } : {});
 export function sendList(
   nonce: string,
   body: ListReply,
+  version: WireVersion,
   post: (json: string) => void,
 ): void {
   if (body.type === "boundaries") {
     const boundaries = body.boundaries.map(
       ({ key, ranges }) => [key, ranges.map((range) => sized(range))] as const,
     );
-    sendEntries(nonce, body, post, {
+    sendEntries(nonce, body, version, post, {
       entries: (room) => rangeChunks(boundaries, room),
       reply: (parts, more) => ({ ...body, boundaries: parts, ...tail(more) }),
     });
   } else if (body.type === "element-boundaries") {
     const entries = body.boundaries.map((boundary) => sized(boundary));
-    sendEntries(nonce, body, post, {
+    sendEntries(nonce, body, version, post, {
       entries: () => entries,
       reply: (boundaries, more) => ({ ...body, boundaries, ...tail(more) }),
     });
@@ -133,7 +136,7 @@ export function sendList(
       ...body.layers.map((layer) => sized(layer)),
       ...body.places.map((place) => sized(place, 1)),
     ];
-    sendEntries(nonce, body, post, {
+    sendEntries(nonce, body, version, post, {
       entries: () => entries,
       reply: (parts, more) => ({
         ...body,

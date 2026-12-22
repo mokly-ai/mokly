@@ -40,6 +40,13 @@ test("before a valid handshake only the bounded message listener exists", () => 
     encodeMessage(nonce, { type: "hello" }, 7),
     JSON.stringify({
       channel: "mokly-frame-probe",
+      version: 9,
+      nonce,
+      type: "hello",
+      extra: true,
+    }),
+    JSON.stringify({
+      channel: "mokly-frame-probe",
       version: 8,
       nonce,
       type: "hello",
@@ -61,6 +68,32 @@ test("before a valid handshake only the bounded message listener exists", () => 
   fixture.send(encodeMessage(nonce, { type: "dispose" }));
   assert.equal(fixture.listeners.size, 0);
   assert.equal(fixture.facts().trapped, 0);
+});
+
+test("the first hello sets the session to version 9, or to version 8 for an earlier viewer", () => {
+  const clear = (requestId: number) =>
+    ({ type: "highlight", keys: [], mode: "off", requestId }) as const;
+  for (const [version, other] of [
+    [9, 8],
+    [8, 9],
+  ] as const) {
+    const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
+    const versions = () =>
+      fixture.messages.map(({ data }) => {
+        const message = JSON.parse(data) as Record<string, unknown>;
+        return [message.type, message.version];
+      });
+    fixture.send(encodeMessage(nonce, { type: "hello" }, version));
+    fixture.send(encodeMessage(nonce, { type: "hello" }, other));
+    fixture.send(encodeMessage(nonce, clear(1), version));
+    fixture.send(encodeMessage(nonce, clear(2), other));
+    assert.deepEqual(versions(), [
+      ["ready", version],
+      ["ack", version],
+    ]);
+    fixture.send(encodeMessage(nonce, { type: "dispose" }, version));
+    assert.equal(fixture.listeners.size, 0);
+  }
 });
 
 test("the probe answers a host of any scheme with an authority at its exact origin", () => {
@@ -125,7 +158,7 @@ test("the built probe installs wheel and pinch listeners on subscription and for
   assert.equal(fixture.messages[2]!.origin, "https://app.test");
   assert.deepEqual(JSON.parse(fixture.messages[2]!.data), {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce,
     type: "canvas-wheel",
     deltaY: -120,
@@ -179,7 +212,7 @@ test("the probe answers measure-content after hello without a published map", ()
   assert.equal(fixture.messages[1]!.origin, "https://app.test");
   assert.deepEqual(JSON.parse(fixture.messages[1]!.data), {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce,
     type: "content-box",
     requestId: 1,
@@ -229,7 +262,7 @@ test("wire errors retain request ids and consume them before a later request", (
   );
   assert.deepEqual(replies[1], {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce,
     type: "error",
     requestId: 1,
@@ -238,7 +271,7 @@ test("wire errors retain request ids and consume them before a later request", (
   assert.equal(replies[2].requestId, 2);
   assert.deepEqual(replies[4], {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce,
     type: "error",
     requestId: 3,

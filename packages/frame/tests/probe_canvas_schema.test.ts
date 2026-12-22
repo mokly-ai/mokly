@@ -7,13 +7,13 @@ import {
 } from "../dist/probe/frame_messages.js";
 import { validHostMessage, type WireVersion } from "../dist/probe/schema.js";
 
-const wire = (fields: object, version: WireVersion = 8) => ({
+const wire = (fields: object, version: WireVersion = 9) => ({
   channel: "mokly-frame-probe",
   version,
   nonce: "1".repeat(32),
   ...fields,
 });
-const valid = (fields: object, version: WireVersion = 8) =>
+const valid = (fields: object, version: WireVersion = 9) =>
   validMessage(wire(fields, version), undefined, version);
 
 test("canvas pointer messages enforce signed coordinate and wheel delta bounds", () => {
@@ -166,6 +166,7 @@ test("probe subscribe accepts the full list of names for its version and rejects
     [6, version6],
     [7, version7],
     [8, version8],
+    [9, version8],
   ] as const) {
     const request = (names: readonly string[]) =>
       wire({ type: "subscribe", requestId: 1, events: names }, version);
@@ -185,7 +186,7 @@ test("probe subscribe accepts the full list of names for its version and rejects
   }
 });
 
-test("a scroll-by request takes one bounded distance, from version 8", () => {
+test("a scroll-by request takes one bounded distance, from version 9", () => {
   const scroll = (deltaY: unknown) =>
     validHostMessage(wire({ type: "scroll-by", deltaY }));
   for (const deltaY of [-1_000_000, 0, 1_000_000])
@@ -197,7 +198,7 @@ test("a scroll-by request takes one bounded distance, from version 8", () => {
     false,
   );
   assert.equal(
-    validHostMessage(wire({ type: "scroll-by", deltaY: 1 }, 7), undefined, 7),
+    validHostMessage(wire({ type: "scroll-by", deltaY: 1 }, 8), undefined, 8),
     false,
   );
 });

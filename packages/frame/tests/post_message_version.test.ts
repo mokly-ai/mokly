@@ -84,7 +84,7 @@ test("a page whose probe answers only the version 3 handshake rejects the mount 
   assert.deepEqual(
     fake.posts.map(({ data, origin }) => [JSON.parse(data), origin]),
     [
-      ...[8, 7, 6, 5, 4, 3].map((version) => [
+      ...[9, 8, 7, 6, 5, 4, 3].map((version) => [
         { channel: "mokly-frame-probe", version, nonce, type: "hello" },
         "https://frames.test",
       ]),
@@ -278,4 +278,17 @@ test("a page whose probe answers the version 5 handshake runs a version 5 sessio
   fake.raw(encodeMessage(nonce, link, 5));
   fake.raw(encodeMessage(nonce, { type: "canvas-press" }, 5));
   assert.deepEqual(events, [{ type: "canvas-press" }]);
+});
+
+test("a page whose probe answers the version 8 handshake keeps the pointer and has no scrollBy", async (t) => {
+  const { fake, promise, nonce } = mount(true);
+  fake.raw(encodeMessage(nonce, { type: "ready" }, 8));
+  const mounted = await promise;
+  t.after(mounted.dispose);
+  assert.equal(Object.hasOwn(mounted, "scrollBy"), false);
+  assert.equal(Object.hasOwn(mounted, "pickElements"), true);
+  const events: FrameEvent[] = [];
+  mounted.subscribe((event) => events.push(event));
+  fake.raw(encodeMessage(nonce, pointer, 8));
+  assert.deepEqual(events, [pointer]);
 });

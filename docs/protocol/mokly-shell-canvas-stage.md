@@ -213,18 +213,18 @@ The section of a Markdown document, current or removed, is fixed: it does not
 pan or zoom, in the wide and the compact layout. A page keeps the canvas's pan
 and zoom.
 
-- Fit places the section, and a change of the stage's size places it again.
-  There is no zoom pill, and the wide section takes the pill's room, so its box
-  stands in line with the top and bottom edges of the floating panels.
-- The wheel over the canvas or the frame always scrolls the document
-  vertically, without a press first. The frame is always
+- Fit places the section, also when the stage changes size. There is no zoom
+  pill, and the wide section takes the pill's room, so its box stands in line
+  with the top and bottom edges of the floating panels. The text wraps to the
+  frame's width and keeps its size, also on a narrow stage.
+- The wheel over the canvas or the frame scrolls the document vertically,
+  without a press first, once the frame has loaded. The frame is always
   [active](./mokly-shell-canvas-active-frame.md#which-frame-is-active).
-- A drag, a pinch, ⌘ or Ctrl with the wheel, and the canvas's zoom keys do
-  nothing over the document, the canvas or the shell's chrome. The browser does
-  not zoom the page for the pinch and the wheel. Its own zoom keys still do.
-- The wheel beside a cross-origin document needs the frame probe of
-  [`scroll-by`](./mokly-frame-probe-wire-v8.md#scroll-by). With an older probe,
-  only the wheel over the frame scrolls the document.
+- A drag, a pinch, ⌘ or Ctrl with the wheel, and the zoom keys move nothing.
+  The browser zooms the page only where it does on a canvas that zooms.
+- Beside a cross-origin document, the wheel needs a probe with
+  [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by). With an older probe,
+  only the wheel over the frame scrolls it.
 
 Decision by Cal on 2026-12-22: a Markdown document is fixed in its frame, and
 the wheel always scrolls it, because a reader reads one document and compares

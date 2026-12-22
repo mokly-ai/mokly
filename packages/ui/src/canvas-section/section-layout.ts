@@ -128,17 +128,23 @@ const READING_MIN = { height: 160, width: 240 } as const;
  * The nominal size of a reading frame on a stage: the stage's room less
  * Fit's margins and the section's padding, up to the widest reading frame,
  * so a fitted reading frame shows its document at 100%. In the compact
- * layout the frame takes the canvas's width.
+ * layout the frame takes the canvas's width. A `fixed` frame has no smallest
+ * size, so its text wraps on a narrow stage and never shrinks.
  */
-export function readingSize(stage: CanvasSize, compact = false): CanvasSize {
+export function readingSize(
+  stage: CanvasSize,
+  compact = false,
+  fixed = false,
+): CanvasSize {
+  const least = fixed ? { height: 1, width: 1 } : READING_MIN;
   const { padding } = sectionSpacing("document", compact);
   const width = stage.width - 2 * FIT_MARGIN - padding.left - padding.right;
   const height = stage.height - 2 * FIT_MARGIN - padding.top - padding.bottom;
   return {
-    height: Math.max(READING_MIN.height, Math.floor(height)),
+    height: Math.max(least.height, Math.floor(height)),
     width: Math.min(
       READING_MAX_WIDTH,
-      Math.max(READING_MIN.width, Math.floor(width)),
+      Math.max(least.width, Math.floor(width)),
     ),
   };
 }

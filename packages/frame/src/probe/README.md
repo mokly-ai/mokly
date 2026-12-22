@@ -71,7 +71,7 @@ the capture phase, serves both the zoom wheel and, while the subscription
 names `canvas-scroll`, the plain wheel. The gesture listeners are on the
 document. The press listener reports only while the subscription names
 `canvas-press`. A `scroll-by` message scrolls the document's viewport and gets
-no reply. The runtime batches pointer and focus reports on the same
+no reply. The first `hello` sets the session to wire version 9 or 8. The runtime batches pointer and focus reports on the same
 animation-frame tick as geometry. The pointer report includes the document's
 scroll position, also when there is no pointer over the document. The runtime
 sends canvas key events immediately through the same rule that the shell can

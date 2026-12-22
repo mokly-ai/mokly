@@ -124,7 +124,7 @@ test("the built probe sends a layer list that fits the cap only without `more` a
     Buffer.byteLength(
       JSON.stringify({
         channel: "mokly-frame-probe",
-        version: 8,
+        version: 9,
         nonce: "1".repeat(32),
         type: "element-layers",
         requestId: 1,

@@ -115,3 +115,21 @@ test("a fixed canvas keeps its place through a drag, its handle, and a kept view
     assert.equal(placed(container), FITTED);
   }
 });
+
+test("a canvas that turns fixed leaves the reader's view for Fit's", () => {
+  const handle = createRef<CanvasStageHandle>();
+  const stage = (fixed: boolean) => (
+    <CanvasStage
+      canvasRef={laidOut}
+      fixed={fixed}
+      fitKey="guide"
+      ref={handle}
+      section={DOCUMENT}
+    />
+  );
+  const { container, rerender } = render(stage(false));
+  act(() => handle.current?.zoomTo(2));
+  assert.notEqual(placed(container), FITTED);
+  rerender(stage(true));
+  assert.equal(placed(container), FITTED);
+});

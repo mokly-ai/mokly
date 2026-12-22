@@ -6,8 +6,12 @@ import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import {
   encodeMessage,
-  validCurrentHostMessage,
+  envelope,
+  PREVIOUS_WIRE_VERSION,
+  validProbeHostMessage,
+  WIRE_VERSION,
   type MessageBody,
+  type WireVersion,
 } from "./schema.js";
 import { boundedJson, BYTE_LIMIT, hostOrigin, utf8Length } from "./values.js";
 /** The sole pre-handshake effect is this bounded message listener. */
@@ -19,6 +23,7 @@ const host =
     ? hosts[0]
     : undefined;
 let nonce: string | undefined;
+let version: WireVersion = WIRE_VERSION;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
@@ -29,16 +34,20 @@ const send = (body: MessageBody): void => {
     body.type === "element-boundaries" ||
     body.type === "element-layers"
   )
-    return sendList(nonce!, body, post);
-  const json = encodeMessage(nonce!, body);
+    return sendList(nonce!, body, version, post);
+  const json = encodeMessage(nonce!, body, version);
   post(
     utf8Length(json) <= BYTE_LIMIT
       ? json
-      : encodeMessage(nonce!, {
-          type: "error",
-          requestId: "requestId" in body ? body.requestId : null,
-          code: "limit",
-        }),
+      : encodeMessage(
+          nonce!,
+          {
+            type: "error",
+            requestId: "requestId" in body ? body.requestId : null,
+            code: "limit",
+          },
+          version,
+        ),
   );
 };
 const receive = (event: MessageEvent<unknown>): void => {
@@ -50,11 +59,17 @@ const receive = (event: MessageEvent<unknown>): void => {
   )
     return;
   const message = boundedJson(event.data);
-  if (!validCurrentHostMessage(message, nonce)) return;
+  // The first accepted hello sets the version of the session.
+  const spoken =
+    !nonce && envelope(message, nonce, PREVIOUS_WIRE_VERSION)
+      ? PREVIOUS_WIRE_VERSION
+      : version;
+  if (!validProbeHostMessage(message, nonce, spoken)) return;
   const { type } = message;
   if (type === "hello") {
     if (!nonce) {
       nonce = message.nonce;
+      version = spoken;
       const doc = win.document;
       const maps = doc.querySelectorAll<HTMLTemplateElement>(
         "template[data-mokly-frame-probe]",
