@@ -31,6 +31,8 @@ export class ShellFrameMarkers {
   private lastStates: readonly MarkerState[] | undefined;
   /** The last placements of the current targets, in their order. */
   private placed: readonly MarkerPlacement[] | undefined;
+  /** The current evaluation. A new list and disposal end it too. */
+  private pass = 0;
   private invalid = false;
   private initialized = false;
   private disposed = false;
@@ -59,6 +61,7 @@ export class ShellFrameMarkers {
     this.targets = targets;
     this.lastStates = undefined;
     this.placed = undefined;
+    this.pass += 1;
     if (invalid) {
       this.invalid = true;
       this.store.set([]);
@@ -102,10 +105,12 @@ export class ShellFrameMarkers {
   /**
    * Place each marker. A marker whose measurement is pending keeps its last
    * placement and holds no other marker, but the first placements of a list of
-   * targets wait until every marker has one.
+   * targets wait until every marker has one. An error callback can start a new
+   * evaluation or dispose of the viewer, and this one then publishes nothing.
    */
   private evaluate(): void {
     if (!this.initialized || this.disposed || this.invalid) return;
+    const pass = ++this.pass;
     const layer = this.layer();
     const placements: MarkerPlacement[] = [];
     const sessions = this.sessions();
@@ -137,11 +142,13 @@ export class ShellFrameMarkers {
         placements.push(kept);
         continue;
       }
-      if (measurement?.failure)
+      if (measurement?.failure) {
         this.reportMeasurement(
           `${"element" in target ? "element" : "instance"}:${measurement.failure.cycle}`,
           measurement.failure.error,
         );
+        if (pass !== this.pass) return;
+      }
       placements.push({
         id: target.id,
         status,
@@ -250,6 +257,7 @@ export class ShellFrameMarkers {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.pass += 1;
     this.targets = [];
   }
 }

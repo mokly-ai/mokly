@@ -31,14 +31,18 @@ function markersFixture() {
   const compared = frame("compared");
   const sessions = [kept, compared];
   const pending = new Set<ShellFrameSession>();
+  const failed = new Set<ShellFrameSession>();
+  const host = { onFailure: () => {} };
   registry.refreshGeometry = () => undefined;
   registry.geometry.snapshot = (session) => ({
     cycle: 1,
     pending: pending.has(session),
-    result: {
-      kind: "ready",
-      boundaries: [{ key: reference(session).key, ranges: [] }],
-    },
+    result: failed.has(session)
+      ? { kind: "error", error: new Error("Measurement failed") }
+      : {
+          kind: "ready",
+          boundaries: [{ key: reference(session).key, ranges: [] }],
+        },
   });
   const states: (readonly MarkerState[])[] = [];
   let shown: readonly ShellFrameSession[] = sessions;
@@ -48,7 +52,10 @@ function markersFixture() {
     () => shown,
     new MarkerStore(),
     () => ({ onMarkerChange: (next) => states.push(next) }),
-    (error) => error as Error,
+    (error) => {
+      host.onFailure();
+      return error as Error;
+    },
     () => null,
   );
   const targets = {
@@ -59,6 +66,9 @@ function markersFixture() {
     uniqueIds: true,
   };
   return {
+    compared,
+    failed,
+    host,
     kept,
     markers,
     pending,
@@ -101,4 +111,22 @@ test("the first states of new markers wait until every marker has one", () => {
       { id: "compared", status: "unavailable" },
     ],
   ]);
+});
+
+test("a host that changes or removes the markers from an error callback gets no state of the old ones", () => {
+  for (const change of ["remove", "replace"] as const) {
+    const { compared, failed, host, kept, markers, pending, states, targets } =
+      markersFixture();
+    markers.update(targets);
+    states.length = 0;
+    pending.add(kept);
+    failed.add(compared);
+    host.onFailure = () => {
+      host.onFailure = () => {};
+      if (change === "remove") markers.dispose();
+      else markers.update({ list: [], uniqueIds: true });
+    };
+    markers.changed();
+    assert.deepEqual(states, change === "remove" ? [] : [[]], change);
+  }
 });
