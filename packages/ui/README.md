@@ -380,8 +380,9 @@ with no control, and whose open state the host holds in the same way;
 Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
 with strong, emphasised, struck and code runs and links, drawn as elements and
 never as host HTML, where only an `http`, `https` or `mailto` link opens;
-`AgentWorking`, the running turn's word as a status, which announces it
-once, and its time beside it, outside the status; `AgentTurnFoot`, a
+`AgentWorking`, the busy line of a running turn or of a message that waits
+for its turn, with its word as a status, which announces it once, and its
+time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, or no counts for a file with neither, pressed while
 its diff shows, which asks for its file or, pressed, for none through

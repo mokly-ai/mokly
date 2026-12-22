@@ -18,8 +18,7 @@ import { AgentGlyph } from "../agent-icons";
 /**
  * The parts of a session's log that the drawings fill from their fixtures,
  * in the order a turn adds them: the agent's reply, the work that the agent
- * reports as one fold of tool calls and messages, Working, the start of the
- * sandbox and a failed turn. Each is the package's part, with the panel's
+ * reports as one fold of tool calls and messages, Working and a failed turn. Each is the package's part, with the panel's
  * glyphs and words. `agent-files.tsx` draws the turn's foot, its time with a
  * chip for each changed file. The log reads top to bottom, as the runner's
  * events arrive.
