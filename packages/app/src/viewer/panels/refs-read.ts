@@ -12,12 +12,11 @@ import type { Refs } from "./ref-rows";
 export interface RefPlace {
   workspaceSlug: string;
   projectSlug: string;
-  /** The reference the reader is on, whose row says Current. */
+  /** The reference the reader is on, whose row the keys start on. */
   current?: PublicationRef;
   /**
-   * The reference that the address names, whose agent branch's row says
-   * Current: a saved publication or a build of an agent branch is not the
-   * branch's own address.
+   * The reference that the address names without a commit, whose row says
+   * Current: at one commit or a build, the row leads back to the reference.
    */
   address?: PublicationRef;
   onFollow: (href: string) => void;
@@ -49,18 +48,17 @@ export function refRows(
   refs: Refs | undefined,
   place: RefPlace,
 ): { branches: PanelRow[]; pullRequests: PanelRow[] } {
-  const { workspaceSlug, projectSlug, current, onFollow } = place;
+  const { workspaceSlug, projectSlug, address, onFollow } = place;
   return {
     branches: branchRows(refs?.branches ?? [], {
       workspaceSlug,
       projectSlug,
-      current,
-      address: place.address,
+      address,
       follow: onFollow,
       onFollowAgent: place.onFollowAgent,
     }),
     pullRequests: (refs?.pullRequests ?? []).map((row) =>
-      followed(rowFor(row, workspaceSlug, projectSlug, current), onFollow),
+      followed(rowFor(row, workspaceSlug, projectSlug, address), onFollow),
     ),
   };
 }

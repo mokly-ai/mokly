@@ -8,7 +8,7 @@ import {
 
 import { defaults } from "./fixtures";
 
-test("a branch alias keeps History open on its branch at the resolved commit", () => {
+test("a resolution keeps History open on the branch at the resolved commit", () => {
   const search = "?branch=main&panel=history";
   const ready = { ...defaults, publication: true };
   const initial = readViewerState(

@@ -31,8 +31,7 @@ repository the Team card a branch gets, under the workspace-role rule.
 `view-sandbox.ts` holds the view sandbox's stage, `use-view-sandbox.ts` starts,
 reads, resumes and reports it, and `view-sandbox-stage.tsx` draws its cards, as
 [View sandboxes](../../docs/protocol/cloud/view-sandboxes.md) defines. `entry.ts` reads an alias's reference row once. When the row has a
-`latestPublicationId`, it redirects to the reference at that publication's head
-SHA. Otherwise it gives the same row, or
+`latestPublicationId`, it shows that publication at the alias. Otherwise it gives the same row, or
 none, to the stage order above. A pull request alias takes its row from the list
 the route already read for the chrome, waiting for that read through
 `data/use-settled.ts`, also when that list holds no row for it. A branch alias
