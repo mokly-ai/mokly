@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { displayName } from "../../api/labels";
 import type { Project, Session, User } from "../../api/types";
-import { StatusBadge } from "../../components/controls";
 import { AccountMenu } from "../../viewer/account-menu";
 import type { AccountActions, AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement } from "../../viewer/bar";
@@ -15,7 +14,7 @@ import {
   ViewLatest,
 } from "../../viewer/chrome";
 import { PillMetaWait, ReferenceTriggerWait } from "../../viewer/chrome-wait";
-import type { ViewerSlots, ViewerView } from "../../viewer/host";
+import type { ViewerSlots } from "../../viewer/host";
 import { JoinedPill } from "../../viewer/new-branch-trigger";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import { PublicationPill, PublicationTrigger } from "../../viewer/pill";
@@ -66,8 +65,6 @@ export interface SlotInput {
   subject: ChromeSubject;
   /** What the bar draws of New branch's +, joined to the pill. */
   newBranch: NewBranchPlace;
-  /** Which of the package's two views the address selected. */
-  view: ViewerView;
   panel?: PanelId;
   /**
    * Whether an overlay is open over the viewer: a panel, the settings
@@ -124,8 +121,8 @@ function waitingPlace(place: NewBranchPlace): NewBranchPlace {
  * switcher. Until the address or a read names the reference, the pill holds
  * no control: the reference's placeholder in its own frame, beside the SHA's. New branch's + is joined to the pill's end
  * for a reader who can start a branch. Beside them, the full bar draws the
- * Changes badge, the pull request on GitHub and View latest, when each
- * applies, and then whom the reader follows.
+ * pull request on GitHub and View latest, when each applies, and then whom
+ * the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
   const current = pillMeta(input.subject);
@@ -150,11 +147,6 @@ function publicationSlot(input: SlotInput): ReactNode {
             onOpen={() => input.onPanel("switcher")}
           />
         </JoinedPill>
-      )}
-      {!compact && input.view === "changes" && (
-        <span className="fo-top-badge">
-          <StatusBadge label="Changes" />
-        </span>
       )}
       {!compact && input.subject.pullRequestUrl && (
         <span className="fo-canvas-pill-extra">

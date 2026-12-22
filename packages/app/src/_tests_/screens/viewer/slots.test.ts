@@ -99,7 +99,6 @@ async function slotInput(drawn: Drawn): Promise<SlotInput> {
     project,
     subject: subjectOf(drawn),
     newBranch: drawn.newBranch ?? { kind: "hidden" },
-    view: "all",
     overlayOpen: drawn.overlayOpen ?? false,
     agentCurrent: drawn.agentCurrent ?? false,
     placement: barPlacement(false),
