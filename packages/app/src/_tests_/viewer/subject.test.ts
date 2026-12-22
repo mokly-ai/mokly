@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ApiError } from "../../api/errors";
+import type { PullRequest } from "../../api/types";
+import type { PublicationRef } from "../../data/publications";
 import { chromeSubject } from "../../screens/viewer/subject";
 import { emptyLog } from "../../viewer/build-log";
 
@@ -35,15 +37,26 @@ test("a publication address names the pull request the publication carries", () 
   assert.deepEqual(subject.ref, { kind: "branch", name: "main" });
 });
 
-test("the publication's own pull request wins over the address's", () => {
-  const withPull = publication({ pullRequest: observed });
-  const subject = chromeSubject({
-    entry: { kind: "publication", publication: withPull },
-    publicationRef: { kind: "pull-request", number: 4 },
-    publication: withPull,
-    pullRequest: pullRequest(),
-  });
-  assert.equal(subject.label, "#42 Name the pull request");
+test("an address keeps its own name over the reference that uploaded its commit", () => {
+  const shared = publication({ branch: "feature", pullRequest: observed });
+  const label = (publicationRef: PublicationRef, addressed?: PullRequest) =>
+    chromeSubject({
+      entry: { kind: "publication", publication: shared },
+      publicationRef,
+      publication: shared,
+      pullRequest: addressed,
+    }).label;
+  assert.equal(label({ kind: "branch", name: "main" }), "main");
+  assert.equal(
+    label({ kind: "pull-request", number: 4 }, pullRequest()),
+    "#4 Host the viewer",
+  );
+  // The branch that uploaded it, and its own pull request, name the review.
+  for (const own of [
+    { kind: "branch", name: "feature" },
+    { kind: "pull-request", number: 42 },
+  ] as const)
+    assert.equal(label(own), "#42 Name the pull request");
 });
 
 test("an observation with no author leaves the author out", () => {

@@ -11,31 +11,33 @@ resolution, URL round trips, panels and browser history. See
 ## Entry And Resolution
 
 Every address and link of the app names a branch, a pull request, or one of
-them at one commit, never a publication (Cal, 2026-12-21).
+them at one commit, never a publication (Cal, 2026-12-21). An address without
+a commit follows its reference as it moves and never gains a commit. Decision:
+only a commit opened in History pins one, because a reader shares the branch
+(Cal, 2026-12-22). A build page and a GitHub check still lead to one commit.
 
-| Entry               | Resolution                                                                        |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Branch alias        | That branch's `latestPublicationId`                                               |
-| PR alias            | That PR's `latestPublicationId`, matched by admitted PR number                    |
-| Standalone          | Default branch's ready target, otherwise newest ready publication                 |
-| Reference at commit | The newest ready publication of the reference at that commit, else a view sandbox |
+| Entry               | Resolution                                                                 |
+| ------------------- | -------------------------------------------------------------------------- |
+| Branch alias        | That branch's `latestPublicationId`                                        |
+| PR alias            | That PR's `latestPublicationId`                                            |
+| Standalone          | Default branch's ready target, otherwise newest ready publication          |
+| Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
-contain slashes) and
-`/:workspaceSlug/:projectSlug/pull-requests/:number`. An alias at one commit
-adds `commit=<SHA>`, a full lowercase SHA of 40 or 64 hexadecimal characters,
-such as `?branch=main&commit=<SHA>`. Any other `commit` value is corrected
-away, and the alias remains. Resolution replaces an alias that has a ready
-target with the address of the target's reference at the target's head SHA,
-using both current slugs: the pull request when the target has `pullRequest`,
-and its branch otherwise. It carries the complete viewer selection, an open
-cloud `panel` and any settings pane, and drops the router-reserved `screen`.
-For example, `?branch=main&panel=history` becomes
-`?branch=main&commit=<SHA>&panel=history` and opens History.
+contain slashes) and `/:workspaceSlug/:projectSlug/pull-requests/:number`. An
+alias at one commit adds `commit=<SHA>`, a full lowercase SHA of 40 or 64
+hexadecimal characters, such as `?branch=main&commit=<SHA>`. Any other `commit`
+value is corrected away, and the alias remains. An alias that has a ready
+target stays and shows the target in place. Resolution replaces the standalone
+address with the alias of the branch whose target it shows. A replacement uses
+both current slugs, carries the complete viewer selection, an open cloud
+`panel` and any settings pane, and drops the router-reserved `screen`. For
+example, `?panel=history` on the project becomes
+`/branches?branch=main&panel=history`.
 
-An address at one commit reads the reference's publications with
-`listPublications` and its `branch` or `pullRequest` and `commit` filters,
-and shows the newest ready one whose head is that commit. The address stays.
+An address at one commit reads the project's publications with
+`listPublications` and its `commit` filter, and shows the newest ready one
+whose head is that commit, whichever reference uploaded it. The address stays.
 Without one, it follows the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
 with the commit, and a project reader gets the
@@ -45,22 +47,22 @@ reference's current stage (Cal, 2026-12-21).
 
 `/:workspaceSlug/:projectSlug/publications/:publicationId` remains only for
 publication links made before this rule, such as an older GitHub check. The
-address that `mokly publish` prints and the GitHub check name the reference
-at the publication's head SHA, with `view=changes`. The route reads the publication with `getPublication` and
-replaces the address with its reference at its head SHA, as resolution does.
-The app writes no such address. Without a ready target an alias remains and
-shows the reference's view sandbox, build, failed newest publication or
-Nothing to show yet, as
-[Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
-orders them. An alias that shows its view sandbox or its running build
-resolves again once a build has published, which replaces it with the new
-publication's commit address like any alias that gains a ready target. An agent branch alias
-stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
-when the session list names an agent branch for the reader. The list requires
-[member access](./agent-sessions.md#roles). Otherwise the ordinary branch alias
-rules apply. If the list names an agent branch and its branch read fails, the
-app shows the error at the branch address. Authorization uses the resolved
-project UUID for both current and retired slugs.
+address that `mokly publish` prints and the GitHub check name the reference at
+the publication's head SHA, with `view=changes`. The route reads the
+publication with `getPublication` and replaces the address with its reference
+at its head SHA: the pull request when the publication has `pullRequest`, and
+its branch otherwise. The app writes no such address. Without a ready target an
+alias remains and shows the reference's view sandbox, build, failed newest
+publication or Nothing to show yet, as [Viewer
+builds](./viewer-builds.md#references-without-a-ready-publication) orders them.
+An alias that shows its view sandbox or its running build resolves again once a
+build has published, and then shows the new publication. An agent branch alias
+follows [The live stage](./viewer-chrome-agent.md#the-live-stage) when the
+session list names an agent branch for the reader. The list requires [member
+access](./agent-sessions.md#roles). Otherwise the ordinary branch alias rules
+apply. If the list names an agent branch and its branch read fails, the app
+shows the error at the branch address. Authorization uses the resolved project
+UUID for both current and retired slugs.
 
 The app reads the session list of a branch alias only where the
 [configuration answer](./rest-api-surface.md#configuration-answer) says
@@ -68,7 +70,7 @@ The app reads the session list of a branch alias only where the
 the session read, and gives it to every surface that uses it, Sign in
 included. While the last read of the answer failed, a surface that uses it
 reads it again when it mounts. While the answer is pending, a branch alias
-waits, because the alias of an agent branch must not be replaced. Where the
+waits, because an agent branch has a stage of its own. Where the
 answer says false, has no such field, or its read failed, the branch alias
 makes only the reads of the ordinary rules. Reason: ordinary branch
 navigation then depends on no agent read in a deployment that runs no branch
@@ -113,9 +115,9 @@ encoding; repeated `tag` is the only repeatable viewer key. Empty,
 whitespace-containing or duplicate tags make an address invalid.
 The package remains authoritative for its documented normalization of `tag:`
 search terms. A removed entry selected by path alone resolves to its one
-published record; that record's snapshot travels in later proposals.
-Every complete `onSelectionChange` proposal is mapped back
-without dropping or recreating fields.
+published record; that record's snapshot travels in later proposals. Every
+complete `onSelectionChange` proposal is mapped back without dropping or
+recreating fields.
 
 Selected identities have a 2048 UTF-8 byte limit.
 `catalogueScreen` is a complete entry path with one or more `/`-joined
@@ -201,23 +203,21 @@ not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged.
 
 On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**, which opens the reference at the
-newer publication's commit. The visible tab polls its current
-reference every sixty seconds; a hidden tab does not. Never move a reader to a
-new head silently.
+selection mounted and offer **View latest**. At an alias it shows the newer
+publication in place and keeps the selection without its snapshot. At one
+commit it opens the reference's alias. The visible tab polls the address's
+reference every sixty seconds; a hidden tab does not. Never move a reader silently.
 
 ## Sharing
 
 URLs never contain email addresses, sessions, access cookies, API keys or OAuth
-tokens.
-Sharing changes no visibility and grants no access. Private sharing says
-“Project members can open this link.” Public sharing says “Anyone with the link
-can view.”
+tokens. Sharing changes no visibility and grants no access. Private sharing
+says “Project members can open this link.” Public sharing says “Anyone with the
+link can view.”
 
-Share copies the address of what the stage shows, which the app composes with
-the workspace and project slugs current at that moment: the reference at the
-shown publication's commit, the reference at a view sandbox's pinned commit,
-or the reference alone for a view sandbox that follows the head. Renaming
+Share copies the reference that the reader is on, which the app composes with
+the workspace and project slugs current at that moment. The link names a commit
+only when the address names a commit, a publication or a build. Renaming
 either subject retains its old claim, so an already-copied link still resolves
 and the app replaces it with both current slugs without changing the
 reference, the commit or the selection. Share does not call `getShareLink`,
@@ -244,7 +244,7 @@ differ only by transient panel state, working-state fields that Share does not
 carry and, for a light fallback, `scheme=light` in place of the sender's dark
 scheme.
 
-For a current-only publication, `listScreens` returns
-`operation-unavailable`. Share must therefore omit the package-selected screen
-and copy the link of the whole catalogue; it must not fail the whole panel,
-claim that the publication has no screens, or erase the package selection.
+For a current-only publication, `listScreens` returns `operation-unavailable`.
+Share must therefore omit the package-selected screen and copy the link of the
+whole catalogue; it must not fail the whole panel, claim that the publication
+has no screens, or erase the package selection.

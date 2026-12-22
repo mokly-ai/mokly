@@ -5,7 +5,7 @@ import { ViewerPublicationLoadingScreen } from "../../../../screens/product/view
 export default defineScreen({
   title: "Publication loading",
   description:
-    "Standalone — a publication's address while its publication is read, as every alias and the project's own address open it once they resolve. The address names no reference, so the reference trigger waits as a placeholder in its own frame beside Loading, and the heading names the project alone. The rest of the bar is the loaded bar, and the stage's waiting card names the read.",
+    "Standalone — a publication's address while its publication is read, which only a link made outside the app opens. The address names no reference, so the reference trigger waits as a placeholder in its own frame beside Loading, and the heading names the project alone. The rest of the bar is the loaded bar, and the stage's waiting card names the read.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups-viewer.md",

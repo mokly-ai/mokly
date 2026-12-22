@@ -43,8 +43,6 @@ jobs:
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-          sparse-checkout: scripts/verification/ci-shards.json
-          sparse-checkout-cone-mode: false
       # The viewer and browser matrices, the aggregate, and remote
       # verification all read the shard totals from this one file.
       - name: Read shard totals

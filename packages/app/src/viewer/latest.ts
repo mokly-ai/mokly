@@ -5,7 +5,8 @@ import { readReferenceRow } from "../data/publications";
 import type { PublicationRef } from "../data/publications";
 import { referencePath } from "../navigation/paths";
 
-import type { ViewerEntry } from "./entry";
+import type { ViewerAddress, ViewerEntry } from "./entry";
+import { refOf } from "./resolution";
 
 /**
  * How often the viewer asks whether this reference has published again. One
@@ -33,8 +34,8 @@ export async function readLatestPublication(
 }
 
 /**
- * The newest ready publication on the reference the reader is inside, when it
- * is not the one they are reading. The reader is never moved: this only decides
+ * The ready target of the reference the reader is inside, when it is not the
+ * publication they are reading. The reader is never moved: this only decides
  * whether the chrome offers the way there, because taking a reader off the
  * publication they are studying loses their place in it.
  *
@@ -88,37 +89,31 @@ export function useLatestPublication(input: {
 
 /**
  * What View latest does while a newer publication of the reader's reference
- * has arrived: `open` that publication's address. A pull request's address
- * polls its pull request, and any other address the branch that produced the
- * publication.
+ * has arrived. At the reference's own address it resolves that address again,
+ * which keeps the selection. An address at one commit leaves the commit: it
+ * opens the reference's own address. A pull request's address polls its pull
+ * request, a branch's address its branch, and any other address the branch
+ * that produced the publication.
  */
 export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
   entry: ViewerEntry,
-  publicationRef: PublicationRef | undefined,
-  open: (href: string) => void,
+  address: Pick<ViewerAddress, "ref" | "commit">,
+  actions: { follow: (href: string) => void; reload: () => void },
 ): (() => void) | undefined {
+  const { ref: publicationRef, commit } = address;
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  const pullRequest =
-    publicationRef?.kind === "pull-request" ? publicationRef.number : undefined;
+  const ref = publicationRef ?? (publication ? refOf(publication) : undefined);
   const latest = useLatestPublication({
     projectId: project.id,
     currentId: publication?.id,
-    branch:
-      pullRequest === undefined
-        ? (publication?.branch ?? undefined)
-        : undefined,
-    pullRequest,
+    branch: ref?.kind === "branch" ? ref.name : undefined,
+    pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
     enabled: entry.kind === "publication",
   });
-  // The reference resolves to its newest ready publication at its commit.
-  const ref: PublicationRef | undefined =
-    publicationRef ??
-    (publication?.branch
-      ? { kind: "branch", name: publication.branch }
-      : undefined);
-  return latest && ref
-    ? () => open(referencePath(project.workspaceSlug, project.slug, ref))
-    : undefined;
+  if (!latest || !ref) return undefined;
+  if (publicationRef && commit === undefined) return actions.reload;
+  return () =>
+    actions.follow(referencePath(project.workspaceSlug, project.slug, ref));
 }

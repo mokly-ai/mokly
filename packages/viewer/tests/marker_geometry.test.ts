@@ -42,7 +42,6 @@ test("marker geometry scales, clips and unions every visible box", () => {
 
 test("marker status distinguishes visible, hidden, pending and unavailable", () => {
   const ready = {
-    current: true,
     matched: true,
     usageReady: true,
     present: true,
@@ -60,7 +59,6 @@ test("marker status distinguishes visible, hidden, pending and unavailable", () 
     "pending",
   );
   for (const value of [
-    { ...ready, current: false },
     { ...ready, matched: false },
     { ...ready, usageReady: false },
     { ...ready, present: false },

@@ -10,7 +10,7 @@ import type {
   ViewerTheme,
 } from "@mokly/viewer";
 
-import type { MarkerTarget } from "../../packages/viewer/src/shell/frame_marker_elements.js";
+import type { MarkerTarget } from "../../packages/viewer/src/shell/host_targets.js";
 
 export interface ViewerHost {
   ref: { current: MoklyViewerHandle };

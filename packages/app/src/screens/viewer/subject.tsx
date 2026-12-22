@@ -5,7 +5,12 @@ import { buildReference, buildReferenceLabel } from "../../viewer/build-state";
 import type { BuildWatch } from "../../viewer/build-watch";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { PillStatus } from "../../viewer/pill";
-import { refLabel, refOf, shortSha } from "../../viewer/resolution";
+import {
+  refLabel,
+  refOf,
+  shortSha,
+  uploadedFor,
+} from "../../viewer/resolution";
 import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 
 /** What the chrome says about the reference and publication it is showing. */
@@ -48,19 +53,21 @@ interface NamedPullRequest {
 /**
  * Which pull request produced what the stage is showing.
  *
- * The publication carries its own: the address a check link opens, and the one
- * a reference alias is replaced by, name a publication and no reference at all,
- * so reading the pull request from the address would leave every immutable link
- * unable to say which review it belongs to. An alias that has not resolved to a
+ * The publication carries its own: a branch's address and a publication's
+ * address name no pull request, so reading it from the address would leave them
+ * unable to say which review they belong to. An alias that has not resolved to a
  * publication yet — and one whose pull request has never published — has only
  * the reference's own observation, which is what keeps that address named while
- * it waits.
+ * it waits. An address that shows the publication that another reference
+ * uploaded for the same commit keeps its own name.
  */
 function namedPullRequest(
   publication?: Publication,
   addressed?: PullRequest,
+  ref?: PublicationRef,
 ): NamedPullRequest | undefined {
-  const observed = publication?.pullRequest ?? addressed;
+  const own = publication && uploadedFor(publication, ref);
+  const observed = (own ? publication.pullRequest : null) ?? addressed;
   if (!observed) return undefined;
   return {
     number: observed.number,
@@ -121,7 +128,7 @@ export function chromeSubject(input: {
         ? entry.reference
         : undefined);
   const resolving = entry.kind === "loading" || entry.kind === "redirect";
-  const pull = namedPullRequest(publication, pullRequest);
+  const pull = namedPullRequest(publication, pullRequest, publicationRef);
   const named = pull
     ? "#" + pull.number + " " + pull.title
     : ref

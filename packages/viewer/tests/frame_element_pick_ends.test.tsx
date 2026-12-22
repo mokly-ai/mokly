@@ -181,6 +181,37 @@ test("a click inside the host's click listener selects nothing, and a listener t
   assert.deepEqual(host.errors, []);
 });
 
+test("a click inside the click listener of a click without an element selects its element", async (t) => {
+  const host = await elementHost(t);
+  host.update(undefined, true);
+  await act(flush);
+  await act(() => host.handle().startPick("element"));
+  const click = {
+    type: "click",
+    key: host.instance.key,
+    boxes: [visibleBox],
+  } as const;
+  // The host answers the first click, which names no element, with a click
+  // on the Action's `main`.
+  const record = host.clicked.push.bind(host.clicked);
+  host.clicked.push = (...events) => {
+    const length = record(...events);
+    if (length === 1) host.emit({ ...click, element: 1 });
+    return length;
+  };
+  host.emit(click);
+  await act(flush);
+  assert.deepEqual(
+    [...host.clicked].map(({ element }) => element),
+    [null, host.element],
+  );
+  assert.deepEqual(host.picks, [
+    "start",
+    { reason: "selected", element: host.element },
+  ]);
+  assert.deepEqual(host.errors, []);
+});
+
 test("a click that ends a host pick in Inspect keeps the reader's selection, and the next click selects", async (t) => {
   const host = await elementHost(t, { tab: "Inspect" });
   const handle = host.handle();

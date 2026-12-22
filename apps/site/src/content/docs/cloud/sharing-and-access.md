@@ -1,6 +1,6 @@
 ---
 title: "Sharing and access"
-description: "Share a publication, and what private and public mean for the people who open the link."
+description: "Share a branch or one commit, and what private and public mean for the people who open the link."
 section: "cloud"
 order: 5
 status: "ahead"
@@ -8,11 +8,14 @@ status: "ahead"
 
 <!-- Source: mokly-cloud protocol/cloud/viewer.md, protocol/cloud/product-navigation.md, protocol/cloud/product-accounts-and-roles.md -->
 
-## Share pins what you are reading
+## Share follows the branch
 
-Share copies the address of the publication you have open, with the screen, the
-viewport and the color scheme you selected. A share link always pins that
-publication; it never follows the branch to a later one.
+Share copies the address of the branch or pull request you have open, with the
+screen, the viewport and the color scheme you selected. The link follows the
+branch: it opens the latest ready publication.
+
+To share one commit, open that commit from History first. The address and the
+share link then stay on that commit.
 
 Sharing changes nothing about who may open the link. It gives no one access
 they did not already have.

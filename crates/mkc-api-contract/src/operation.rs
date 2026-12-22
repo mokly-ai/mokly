@@ -187,6 +187,8 @@ pub enum Operation {
     RequestBuild,
     #[serde(rename = "cancelBuild")]
     CancelBuild,
+    #[serde(rename = "uploadAgentAttachment")]
+    UploadAgentAttachment,
     #[serde(rename = "createAgentBranch")]
     CreateAgentBranch,
     #[serde(rename = "createAgentBranchSession")]
@@ -199,6 +201,8 @@ pub enum Operation {
     ListAgentSessions,
     #[serde(rename = "getAgentSession")]
     GetAgentSession,
+    #[serde(rename = "getAgentSessionAttachment")]
+    GetAgentSessionAttachment,
     /// Read the current diff of a file listed in a stored turn end.
     #[serde(rename = "getAgentTurnFileDiff")]
     GetAgentTurnFileDiff,
