@@ -46,6 +46,13 @@ socket cannot flush the close, the link ends with
 `LinkEnd::Lost(Lost::CloseTimeout { code })`. The code identifies the close
 this side attempted.
 
+After the host flushes its close, it reads the socket until the close frame of
+the machine, the end of the stream, or the same deadline. Only then does it
+drop the socket and end the link with `LinkEnd::Closed`. So a machine that does
+not answer can hold a closed link for up to 60 seconds. The host streams stay
+open in that time. The wait keeps a reset, which unread input causes, from
+dropping the close frame. The machine ends as soon as its close is flushed.
+
 Use `wire::CliVersion::new` to construct the CLI version of an exchange
 request or a ready status line. It checks the `moklyVersion` rule of
 `mokly-model`, which the upload manifest also uses. The version serializes as
@@ -156,4 +163,5 @@ platform certificate and hostname checks as a normal dial.
 ### Related Docs
 
 - [Mokly Connect Link](../../docs/protocol/mokly-connect-link.md)
+- [Mokly Connect Link Closes And Retries](../../docs/protocol/mokly-connect-link-closes.md)
 - [Mokly Connect](../../docs/protocol/mokly-connect.md)
