@@ -78,9 +78,9 @@ stand in `.cargo/config.toml`, because the
 [Rust build cache](./ci-verification-security.md#rust-build-cache) of CI hashes
 that file into its key. On a 4-CPU machine they cut the CPU time of a strict
 build of the root catalogue by about 40 percent and add about 25 seconds to a
-clean debug build of `mokly`. Optimising every dependency was rejected, because it triples the time
-of that clean build and renders no faster. Optimising the hot `mokly-*` crates
-was rejected, because CI compiles them in every job.
+clean debug build of `mokly`. Optimising every dependency was rejected, because
+it triples the time of that clean build and renders no faster. Optimising the
+hot `mokly-*` crates was rejected, because CI compiles them in every job.
 
 Full catalogue setup uses a 600,000 ms budget. Isolated catalogue setup uses a
 180,000 ms budget. Their test bodies keep the normal 60,000 ms timeout.
