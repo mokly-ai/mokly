@@ -26,6 +26,7 @@ import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ShellFrameInspectState } from "./frame_inspect_state.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
+import type { ShellInspectionKind } from "./frame_inspection_types.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { HostInstanceScrolls } from "./host_instance_scrolls.js";
 
@@ -72,11 +73,22 @@ export interface ShellFrameSession {
 
 export type FramePointerEvent = Extract<FrameEvent, { type: "canvas-pointer" }>;
 
+/** What the registry knew of the shell when a frame event arrived. */
+export interface FrameEventArrival {
+  /** The frame's previous pointer sample, for a `canvas-pointer` event. */
+  previousPointer: FramePointerEvent | undefined;
+  /**
+   * The kind of the inspection's claim. A listener can end the claim, so a
+   * later listener reads here who owned the event.
+   */
+  claim: ShellInspectionKind | undefined;
+}
+
 type RegistryListener = () => void;
 type FrameEventListener = (
   session: ShellFrameSession,
   event: FrameEvent,
-  previousPointer?: FramePointerEvent,
+  arrival: FrameEventArrival,
 ) => void;
 
 /** Per-shell registry; sessions never leak across independent viewer roots. */
@@ -125,7 +137,10 @@ export class ShellFrameRegistry {
     return () => this.listeners.delete(listener);
   }
 
-  /** Observe authenticated events and the previous sample for pointer reports. */
+  /**
+   * Observe authenticated events with what the shell knew at their arrival.
+   * A listener that subscribes during an event hears the next event.
+   */
   subscribeEvents(listener: FrameEventListener): () => void {
     this.eventListeners.add(listener);
     return () => this.eventListeners.delete(listener);
@@ -136,8 +151,11 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
-    const previousPointer =
-      event.type === "canvas-pointer" ? session.pointer : undefined;
+    const arrival: FrameEventArrival = {
+      previousPointer:
+        event.type === "canvas-pointer" ? session.pointer : undefined,
+      claim: this.inspection.getSnapshot().active?.kind,
+    };
     if (event.type === "canvas-pointer") session.pointer = event;
     else if (event.type === "geometry") this.refreshGeometry([session]);
     else if (event.type === "layers") this.elements.layersChanged(session);
@@ -146,8 +164,19 @@ export class ShellFrameRegistry {
       event.element !== undefined
     )
       this.elements.named(session, event.element);
-    for (const listener of this.eventListeners)
-      listener(session, event, previousPointer);
+    // Each listener of the event's arrival hears it once, unless an earlier
+    // listener removes it, and a listener that throws stops no other one.
+    // The first failure leaves `emit` after the last listener.
+    let failure: { error: unknown } | undefined;
+    for (const listener of [...this.eventListeners]) {
+      if (!this.eventListeners.has(listener)) continue;
+      try {
+        listener(session, event, arrival);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
   }
 
   refreshGeometry(sessions?: readonly ShellFrameSession[]): void {

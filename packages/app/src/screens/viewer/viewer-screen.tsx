@@ -11,6 +11,7 @@ import { writeLastProject } from "../../navigation/last-opened";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
+import { ownReference } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
@@ -19,7 +20,7 @@ import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
 
-import { sharedScreen, useViewerAddressState } from "./address-state";
+import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
 import { useSlotRefs } from "./carriers";
 import { MoreSheet } from "./more-menu";
@@ -77,13 +78,11 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const discovery = discoveryAnswer(useConfiguration());
+  const named = { publicationId, ref: publicationRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
+      ...named,
       projectId: project.id,
-      publicationId,
-      ref: publicationRef,
-      commit,
-      buildId,
       publishingAllowed: project.publishingAllowed,
       viewSandbox: discovery.kind === "on",
     },
@@ -96,13 +95,12 @@ export function ViewerScreen({
   const member =
     entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
-  const addressed = { addressRef: publicationRef, commit, build: build.read };
-  const share = shareTarget({ entry, project, ...addressed });
+  const shown = { entry, project, address: named, build: build.read };
+  const share = shareTarget(shown);
   const address = useViewerAddressState(entry, publication, share, build);
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const follow = useCallback((href: string) => router.push(href), [router]);
-  const latest = useViewLatest(project, entry, publicationRef, follow);
 
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
@@ -113,18 +111,19 @@ export function ViewerScreen({
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
-  const { go, openPanel, closePanel } = usePanelAddress({
-    pathname,
-    search,
-    defaults,
-    selection: state.selection,
-    panel,
-    closeMenus,
-  });
+  const written = usePanelAddress({ ...address, closeMenus });
+  const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
   useEffect(() => {
     if (corrected && !redirect) go(state, false);
   }, [corrected, go, redirect, state]);
+
+  const inPlace = (show: () => void) => () => {
+    leaveSnapshot();
+    show();
+  };
+  const actions = { follow, reload: inPlace(reload) };
+  const latest = useViewLatest(project, entry, named, actions);
 
   const presence = useViewerPresence({
     session,
@@ -196,7 +195,6 @@ export function ViewerScreen({
     workspace: workspaceValue?.name ?? project.workspaceSlug,
     subject,
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
-    view: state.selection.view,
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
@@ -206,7 +204,7 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: onLatest ?? latest,
+    onLatest: onLatest ? inPlace(onLatest) : latest,
     presence: presence.slot,
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
@@ -253,7 +251,8 @@ export function ViewerScreen({
           live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
-          addressRef={commit === undefined ? publicationRef : undefined}
+          commit={commit}
+          addressRef={ownReference(named, subject.ref)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
@@ -262,12 +261,7 @@ export function ViewerScreen({
           onFollow={follow}
           onFollowAgent={agent.onFollowAgent}
           palette={palette}
-          onSelectScreen={(screen?: string) =>
-            go(
-              { selection: sharedScreen(state.selection, screen), panel },
-              false,
-            )
-          }
+          onSelectScreen={selectScreen}
         />
       )}
       {overlaid.beneath &&

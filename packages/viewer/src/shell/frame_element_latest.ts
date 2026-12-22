@@ -3,7 +3,7 @@
  * element use, under the
  * [matching rules](../../../../docs/protocol/mokly-element-references.md#matching):
  * a match is stale when its frame's list changed or reset after it, or when
- * the frame answers a request for a matched or measured element with
+ * the frame answers a request for a matched element with
  * `missing-instance`, because the page removed it. A stale match waits for
  * the frame's next list, which the frame's `layers` event starts, and matches
  * again in it. Only a description that matches no element of the frame's

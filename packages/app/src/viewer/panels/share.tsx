@@ -106,8 +106,8 @@ function screensUnavailable(screens: Resource<PagedItems<Screen>>): boolean {
 
 /**
  * The link to what the reader is looking at, which the app composes: the
- * reference at the commit that the stage shows, or the reference alone for a
- * view sandbox that follows the head, never a publication. Sharing grants
+ * reference alone, or at one commit when the address names a commit, a
+ * publication or a build, never a publication itself. Sharing grants
  * nothing, so the panel says who can already open it rather than offering to
  * change that here.
  *

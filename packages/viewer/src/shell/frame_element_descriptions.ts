@@ -10,12 +10,8 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { ElementRef } from "../host/types.js";
 
-import {
-  describeLayer,
-  ownerTops,
-  placeInOwner,
-} from "./element_description.js";
-import { planElementMatch } from "./element_match.js";
+import { describeLayer } from "./element_description.js";
+import { matchElement } from "./element_match.js";
 import type { FrameElementState } from "./frame_element_session.js";
 import type {
   ShellFrameRegistry,
@@ -23,9 +19,6 @@ import type {
 } from "./frame_registry.js";
 
 type ListedState = Extract<FrameElementState, { kind: "ready" }>;
-
-/** The most session ids of one measurement request of the frame. */
-const MAX_REQUEST = 1024;
 
 /**
  * A frame's `missing-instance` answer to a request that names only session
@@ -56,65 +49,33 @@ export async function requestListedElements<T>(
 }
 
 /**
- * The description of the element with a session id in a frame's layers, or
- * null when the frame holds no layers with it. The layer fields come from
- * the layers that the frame holds at the call, the moment of the event, and
- * the position from a measurement of the element and its owner's top
- * elements. A measurement that fails gives no position.
+ * Describe an element by session id from the frame's layers at the event.
+ * Return null if the frame cannot name the element.
  */
 export function describeFrameElement(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
   element: number | undefined,
-): Promise<ElementRef> | null {
+): ElementRef | null {
   const state = registry.elements.getState(session);
   const { entryPath, stepIndex, viewport, colorScheme } = session.identity;
   if (element === undefined || state.kind !== "ready") return null;
   const layer = describeLayer(state.layers, state.usage.ranges, element);
   if (!layer || !viewport || !colorScheme) return null;
-  const reference = {
+  return {
     screenPath: entryPath,
     ...(stepIndex === undefined ? {} : { stepIndex }),
     viewport,
     colorScheme,
     ...layer,
   };
-  const tops = ownerTops(state.layers, element);
-  return measurePlace(registry, session, state, element, tops).then(
-    (position) => ({ ...reference, position }),
-  );
-}
-
-async function measurePlace(
-  registry: ShellFrameRegistry,
-  session: ShellFrameSession,
-  { mounted }: ListedState,
-  element: number,
-  tops: readonly number[],
-): Promise<ElementRef["position"]> {
-  const elements = [...new Set([element, ...tops])];
-  if (elements.length > MAX_REQUEST) return null;
-  try {
-    const boundaries = await registry.elements.inspect(session, () =>
-      mounted.listElementBoundaries(elements),
-    );
-    const boxes = new Map(boundaries.map((entry) => [entry.element, entry]));
-    return placeInOwner(
-      boxes.get(element)?.boxes ?? [],
-      tops.flatMap((top) => boxes.get(top)?.boxes ?? []),
-    );
-  } catch {
-    return null;
-  }
 }
 
 /**
- * The element of each description in a frame's listed layers, by its
- * session id. One request measures the candidates and the owner's top
- * elements of each guess that positions decide, and, with `measured`, every
- * matched element too. A description that matches no element rejects with
- * `missing-instance`, and a frame that answers the request with
- * `missing-instance` rejects with `StaleElementList`.
+ * Find the session id of each described element in the frame's listed
+ * layers. With `measured`, request the boxes of the matches in one call.
+ * A description without a match rejects with `missing-instance`. A frame
+ * that answers the request with `missing-instance` gives `StaleElementList`.
  */
 export async function matchFrameElements(
   registry: ShellFrameRegistry,
@@ -126,29 +87,16 @@ export async function matchFrameElements(
   elements: readonly number[];
   boundaries: readonly ElementBoundary[];
 }> {
-  const plans = descriptions.map((description) =>
-    planElementMatch(description, layers, usage.ranges),
-  );
-  const wanted = new Set<number>();
-  for (const plan of plans) {
-    if (plan.kind === "unavailable") throw new FrameError("missing-instance");
-    if (plan.kind === "measure")
-      for (const element of plan.elements) wanted.add(element);
-    else if (measured) wanted.add(plan.element);
-  }
-  const boundaries = wanted.size
-    ? await requestListedElements(registry, session, () =>
-        mounted.listElementBoundaries([...wanted]),
-      )
-    : [];
-  const boxes = new Map(boundaries.map((entry) => [entry.element, entry]));
-  const elements = plans.map((plan) => {
-    const result =
-      plan.kind === "measure"
-        ? plan.decide((element) => boxes.get(element)?.boxes)
-        : plan;
-    if (result.kind === "unavailable") throw new FrameError("missing-instance");
-    return result.element;
+  const elements = descriptions.map((description) => {
+    const match = matchElement(description, layers, usage.ranges);
+    if (match.kind === "unavailable") throw new FrameError("missing-instance");
+    return match.element;
   });
+  const boundaries =
+    measured && elements.length
+      ? await requestListedElements(registry, session, () =>
+          mounted.listElementBoundaries([...new Set(elements)]),
+        )
+      : [];
   return { elements, boundaries };
 }
