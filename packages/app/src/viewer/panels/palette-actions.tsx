@@ -107,7 +107,8 @@ function branchActions(
 /**
  * The viewer's actions, in groups: This branch, Project and Account. Each
  * does what the same control of the viewer does, and shows only where the
- * viewer offers that control. Send feedback has no other control. `copied` says whether Copy link copied.
+ * viewer offers that control. Send feedback has no other control. `copied`
+ * says whether Copy link copied.
  */
 export function paletteActions(
   input: PaletteActionInput,
