@@ -6,10 +6,10 @@
  */
 
 import type { ShellCatalogueComponent } from "../catalogue/scoped_types.js";
-import { isComponentVariant } from "../catalogue/variants.js";
 import type { InstanceRef, MarkerCause } from "../host/types.js";
 
 import type { Catalogue } from "./catalogue.js";
+import { branchPoints } from "./catalogue_branch_point.js";
 import type { DetailDelivery } from "./data_requests.js";
 import {
   frameIsShown,
@@ -81,13 +81,17 @@ function opens(
   return (
     entry.kind === "component" &&
     other?.kind === "component" &&
-    parentPath(entry) === parentPath(other)
+    parentPath(catalogue, entry) === parentPath(catalogue, other)
   );
 }
 
 /** The component whose variant set has an entry's row. */
-function parentPath(entry: ShellCatalogueComponent): string {
-  return isComponentVariant(entry) ? entry.variantOf : entry.path;
+function parentPath(
+  catalogue: Catalogue,
+  entry: ShellCatalogueComponent,
+): string {
+  const parent = branchPoints(catalogue).parentOf(entry);
+  return parent && "entry" in parent ? parent.entry.path : entry.path;
 }
 
 /**
