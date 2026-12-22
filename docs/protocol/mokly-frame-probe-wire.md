@@ -202,7 +202,7 @@ names.
 `deltaX` and `deltaY` are finite numbers in `[-1000000, 1000000]`. The probe
 reports both events under the
 [canvas input rules](./mokly-frame-canvas-input.md#scroll-and-press). It sends
-at most one scroll message per animation frame and at most 60 per second. It
+at most one scroll message per animation frame, with no cap per second. It
 sends a press message immediately.
 
 ## Wire Protocol v6
