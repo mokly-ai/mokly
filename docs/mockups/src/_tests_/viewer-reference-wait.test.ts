@@ -1,6 +1,6 @@
 /**
- * The viewer's bar while a publication's address is read, as every alias
- * opens it once it resolves. The address names no reference, so the
+ * The viewer's bar while a publication's address is read, which only a link
+ * made outside the app opens. The address names no reference, so the
  * reference trigger is a control whose label the answer decides, which the
  * Wait composition in `folio-chrome.md` draws as a placeholder over its own
  * frame. The project is known, so the rest of the bar is the loaded bar. The

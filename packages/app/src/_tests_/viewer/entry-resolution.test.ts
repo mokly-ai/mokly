@@ -10,6 +10,7 @@ import {
   noRouteList,
   paged,
   reads,
+  readTarget,
   routeList,
 } from "./entry-resolution-fixture";
 
@@ -48,13 +49,9 @@ for (const kind of ["branch", "pull-request"] as const) {
     };
     assert.deepEqual(
       await resolveEntry(address, double, route, discoveryLeave()),
-      // The newest attempt failed, so the ready target is read for its
-      // commit, and the address names the reference at that commit.
-      {
-        kind: "redirect",
-        ref: address.ref,
-        commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
-      },
+      // The address stays on the reference, so it follows the reference as
+      // it moves, and the stage shows the ready target in place.
+      { kind: "publication", publication: readTarget },
     );
     assert.deepEqual(
       calls,
@@ -190,6 +187,25 @@ test("a branch alias reads its row for every plan from its own branch list", asy
     assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
     assert.equal(asked, false);
   }
+});
+
+test("standalone entry leads to its default branch, at no commit", async () => {
+  const { double, calls } = reads({
+    branches: [
+      branchRow("main", { latestPublicationId: "ready" }),
+      branchRow("topic", { latestPublicationId: "other" }),
+    ],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    { kind: "redirect", ref: { kind: "branch", name: "main" } },
+  );
+  assert.deepEqual(calls, ["everyBranch"]);
 });
 
 test("standalone entry reads the branch list once and offers its default branch", async () => {

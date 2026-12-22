@@ -42,8 +42,8 @@ export function ViewerProjectLoadingScreen({
 }
 
 /**
- * A publication's address while its publication is read, as every alias
- * opens it once it resolves. The address names a publication and no
+ * A publication's address while its publication is read, which only a link
+ * made outside the app opens. The address names a publication and no
  * reference, so the reference trigger waits as its placeholder in its own
  * frame, and the heading names the project alone.
  * The project is known, so the rest of the bar is the loaded bar, and the

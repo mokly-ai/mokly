@@ -48,10 +48,9 @@ interface NamedPullRequest {
 /**
  * Which pull request produced what the stage is showing.
  *
- * The publication carries its own: the address a check link opens, and the one
- * a reference alias is replaced by, name a publication and no reference at all,
- * so reading the pull request from the address would leave every immutable link
- * unable to say which review it belongs to. An alias that has not resolved to a
+ * The publication carries its own: a branch's address and a publication's
+ * address name no pull request, so reading it from the address would leave them
+ * unable to say which review they belong to. An alias that has not resolved to a
  * publication yet — and one whose pull request has never published — has only
  * the reference's own observation, which is what keeps that address named while
  * it waits.
