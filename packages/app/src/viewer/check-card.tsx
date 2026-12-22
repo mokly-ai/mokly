@@ -11,9 +11,8 @@ import { SuccessGlyph } from "./glyphs";
  * card in its own section of the tab, which says the check succeeded, gives
  * the check's totals line, and links the pull request's checks on GitHub,
  * where the check lives. The reader is already in Changes, so the card has
- * no View Changes link, and the bar already links the pull request itself.
- * The link leaves the app in the same tab, as the bar's GitHub link does;
- * the desktop shell opens it in the system browser.
+ * no View Changes link. The link leaves the app in the same tab; the desktop
+ * shell opens it in the system browser.
  */
 function ChangesCheck({
   pull,

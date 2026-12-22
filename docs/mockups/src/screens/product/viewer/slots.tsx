@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { SiteLink } from "../page-parts";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
 import {
@@ -157,10 +156,8 @@ export function SlotPlaceholder() {
 }
 
 /**
- * The pull request in the pill, and the pull request on GitHub beside the
- * pill in the full bar. `newBranch` says
- * whether the reader can start a branch, which joins New branch's + to the
- * pill.
+ * The pull request in the pill. `newBranch` says whether the reader can start
+ * a branch, which joins New branch's + to the pill.
  */
 export function PullRequestSlot({
   viewport,
@@ -175,19 +172,12 @@ export function PullRequestSlot({
   newBranch: boolean;
 }) {
   return (
-    <>
-      <SlotPill
-        viewport={viewport}
-        kind="pullRequest"
-        reference={pull.number + " " + pull.title}
-        meta={meta}
-        newBranch={newBranch}
-      />
-      {viewport === "desktop" && (
-        <span className="fo-canvas-pill-extra fo-full-bar-only">
-          <SiteLink href={pull.github} label="GitHub" />
-        </span>
-      )}
-    </>
+    <SlotPill
+      viewport={viewport}
+      kind="pullRequest"
+      reference={pull.number + " " + pull.title}
+      meta={meta}
+      newBranch={newBranch}
+    />
   );
 }

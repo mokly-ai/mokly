@@ -127,11 +127,6 @@
   flex: none;
   align-items: center;
 }
-:where([data-color-scheme]) .fo-canvas-pill-extra {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
 [data-color-scheme] .fo-canvas-pill-glyph {
   color: var(--mk-color-text-secondary);
 }
@@ -146,10 +141,6 @@
   width: 1px;
   height: 0.875rem;
   background: var(--fo-canvas-line-strong);
-}
-/* A link beside the pill, such as the pull request on GitHub. */
-[data-color-scheme] .fo-canvas-pill-extra {
-  font-size: var(--mk-type-ui-small-size);
 }
 
 /* The reader's avatar: a circle in the signed-in person's colour with their

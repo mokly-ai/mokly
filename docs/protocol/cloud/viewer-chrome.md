@@ -22,8 +22,8 @@ the bar, or right after the mark while `topBarStart` is empty; then its search,
 its end control and `topBarEnd`. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
 fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
-joined to its right for a reader who can start one, and with its pull request
-on GitHub and View latest beside it when each applies, and history, share and
+joined to its right for a reader who can start one, and with View latest
+beside it when it applies, and history, share and
 account fill `topBarEnd`. The bar has no Settings action and no theme toggle:
 Settings and Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so

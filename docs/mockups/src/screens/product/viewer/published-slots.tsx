@@ -24,7 +24,6 @@ export interface PublishedSubject {
   meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
-  github?: boolean;
   latest?: boolean;
   /** The pull request whose Mokly check the Changes tab shows. */
   check?: CheckedPullRequest;
@@ -42,20 +41,12 @@ export interface PublishedSubject {
  * `reference-trigger.tsx`, `bar-actions.tsx` and `account-trigger.tsx`, which
  * the cloud's fallback bar draws too.
  */
-function SlotButton({
-  instance,
-  label,
-  tone = "quiet",
-}: {
-  instance: string;
-  label: string;
-  tone?: "quiet" | "secondary";
-}) {
+function SlotButton({ instance, label }: { instance: string; label: string }) {
   return (
     <Action
       instance={instance}
       label={label}
-      tone={tone}
+      tone="secondary"
       size="sm"
       singleLine
     />
@@ -97,8 +88,8 @@ export function PublishedSlotStart({
  * and right after the mark on the compact bar, with New branch's + joined to
  * its end where the reader can start a branch. The published viewer shows a
  * ready publication, or an agent branch's live screens. The full bar draws
- * the publication's GitHub and View latest beside the pill, and then whom the
- * reader follows.
+ * View latest beside the pill, when it applies, and then whom the reader
+ * follows.
  */
 export function PublishedSlotCenter({
   viewport,
@@ -127,15 +118,8 @@ export function PublishedSlotCenter({
             meta={subject.meta}
           />
         </JoinedPill>
-        {!bar.compact && subject.github && (
-          <SlotButton instance="viewer-github" label="GitHub" />
-        )}
         {!bar.compact && subject.latest && (
-          <SlotButton
-            instance="viewer-view-latest"
-            label="View latest"
-            tone="secondary"
-          />
+          <SlotButton instance="viewer-view-latest" label="View latest" />
         )}
         {!bar.compact && presence?.following !== undefined && (
           <FollowChip person={presence.following} />

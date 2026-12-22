@@ -3,7 +3,6 @@ import type { View } from "react-native";
 
 import { Action } from "../components/action";
 import type { ActionIcon } from "../components/action";
-import { SiteLink } from "../components/page-parts";
 
 import { useBarLabels, useCompactBar } from "./bar-width";
 import type { ViewerSlotName } from "./host";
@@ -90,11 +89,6 @@ export function ProjectTrigger({
       </span>
     </Slot>
   );
-}
-
-/** The pull request this publication came from, on GitHub. */
-export function PullRequestLink({ url }: { url: string }) {
-  return <SiteLink href={url} label="GitHub" />;
 }
 
 /**

@@ -9,7 +9,6 @@ import { changesCheck } from "../../viewer/check-card";
 import {
   BarAction,
   ProjectTrigger,
-  PullRequestLink,
   Slot,
   ViewLatest,
 } from "../../viewer/chrome";
@@ -120,9 +119,8 @@ function waitingPlace(place: NewBranchPlace): NewBranchPlace {
  * reference and the short SHA that the full bar shows, and opens the
  * switcher. Until the address or a read names the reference, the pill holds
  * no control: the reference's placeholder in its own frame, beside the SHA's. New branch's + is joined to the pill's end
- * for a reader who can start a branch. Beside them, the full bar draws the
- * pull request on GitHub and View latest, when each applies, and then whom
- * the reader follows.
+ * for a reader who can start a branch. Beside them, the full bar draws View
+ * latest, when it applies, and then whom the reader follows.
  */
 function publicationSlot(input: SlotInput): ReactNode {
   const current = pillMeta(input.subject);
@@ -147,11 +145,6 @@ function publicationSlot(input: SlotInput): ReactNode {
             onOpen={() => input.onPanel("switcher")}
           />
         </JoinedPill>
-      )}
-      {!compact && input.subject.pullRequestUrl && (
-        <span className="fo-canvas-pill-extra">
-          <PullRequestLink url={input.subject.pullRequestUrl} />
-        </span>
       )}
       {!compact && input.onLatest && <ViewLatest onOpen={input.onLatest} />}
       {!compact && input.presence?.following && (

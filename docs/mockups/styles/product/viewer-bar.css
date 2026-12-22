@@ -209,7 +209,7 @@
 /* The one switch width: a bar at least this wide keeps each control of the
    full composition whole beside the package's mark, search and end control,
    with the Mac window's buttons at one side. The widest centre is a pull
-   request's pill beside GitHub and View latest. It has 320px between the
+   request's pill beside View latest. It has 320px between the
    App's two glyph rooms on an Apple platform. The width is in rem, like the
    bar's type and spacing, so it grows with the reader's text size. A narrower bar keeps the compact composition that the rules
    before this one draw. The cloud's own bar has no search, so its last group,

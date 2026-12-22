@@ -45,16 +45,15 @@ inert and keeps the document's single `main` and `h1` above it.
 product has. When the bar's own width fits the five cloud targets beside the
 package controls, they fill the package's 48px row in three columns: the
 package's mark, then `topBarStart` with the workspace/project switcher;
-`topBarCenter` with the publication pill in the middle of the bar, and the
-pull request's GitHub link and View latest
-beside it when each applies; then the package's compact search, whose field
+`topBarCenter` with the publication pill in the middle of the bar, and View
+latest beside it when it applies; then the package's compact search, whose field
 draws the shortcut hint before its tag picker, as `⌘K`, or as `Ctrl K` off Apple
 platforms, its end control, and `topBarEnd` with History, Share and the
 account's avatar. The two outer columns are equal, so the pill stays in the
 middle. The project switcher gives up its width first; inside the centre's room the
 state's phrase gives way, then the reference, down to the pill's floor, and the
 controls keep their width. With the widest centre, a pull request's pill
-beside GitHub and View latest, the pill cuts a long reference near the switch
+beside View latest, the pill cuts a long reference near the switch
 width with the Mac window's buttons. As the
 full bar narrows, the pill drops its short SHA, then History becomes a square quiet
 Button that draws its clock alone and keeps its accessible name and tooltip, then

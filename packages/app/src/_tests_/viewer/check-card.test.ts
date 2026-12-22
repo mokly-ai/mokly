@@ -34,7 +34,7 @@ test("a pull request's publication with a comparison gets the Mokly check with i
   assert.equal(links.length, 1);
   const [link = "", attributes = "", label = ""] = links[0] ?? [];
   // The card's one way on is the pull request's checks on GitHub, which it
-  // opens in the same tab, as the bar's GitHub link does.
+  // opens in the same tab.
   assert.equal(
     /href="([^"]*)"/.exec(attributes)?.[1],
     "https://github.com/octocat/Hello-World/pull/42/checks",
