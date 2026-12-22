@@ -77,8 +77,13 @@ test("release audit and builds complete without publication credentials", async 
     commands,
     /\bcargo\b|\brustup\b|dependencies:check:rust|smoke\.mjs/,
   );
-  assert.ok(publication.some((step) => step.run === "npm ci --ignore-scripts"));
-  assert.doesNotMatch(commands, /npm ci(?:\s*$|\s*\n)/);
+  assert.ok(
+    publication.some(
+      (step) =>
+        step.run === "npm ci --ignore-scripts || npm ci --ignore-scripts",
+    ),
+  );
+  assert.doesNotMatch(commands, /npm ci(?! --ignore-scripts)/);
   assert.ok(
     publication.some(
       (step) =>

@@ -2,6 +2,7 @@ import { useCallback, type MutableRefObject } from "react";
 import { flushSync } from "react-dom";
 
 import type { MoklyViewerHandle } from "../host/types.js";
+import { namedDescription } from "../shell/element_description.js";
 import {
   measureElementHighlight,
   publishElementHighlight,
@@ -64,7 +65,7 @@ export function useHostBridgeElementHighlight({
         () => operation.current === request,
       );
       pendingOperation.current = request;
-      const references = elements.map((element) => ({ ...element }));
+      const references = elements.map((element) => namedDescription(element));
       const scope = visibleCurrentSessions();
       const pending = new Set(
         scope.filter((session) =>

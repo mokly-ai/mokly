@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import type { ElementLayers } from "@mokly/frame";
+import type { ElementLayer, ElementLayers } from "@mokly/frame";
 
 import type { ElementRef } from "../src/host/types.js";
 import { measureElementHighlight } from "../src/shell/frame_element_inspection.js";
@@ -39,7 +39,6 @@ const main = (viewport: "desktop" | "mobile"): ElementRef => ({
   id: null,
   className: null,
   text: 2166136261,
-  position: null,
 });
 
 /** A frame whose lists give `page.layers`, and whose measurements wait for `held`. */
@@ -96,4 +95,44 @@ test("a highlight matches again only the frame whose list changed while another 
     { desktop: desktop.page.reads, mobile: mobile.page.reads },
     { desktop: [[1], [5]], mobile: [[1]] },
   );
+});
+
+test("a highlight that finds its element by a guess measures only that element", async () => {
+  const { registry } = elementRegistry();
+  const frame = pageFrame(registry, "desktop");
+  // A `ul` with Apples, Pears, and Plums, session ids 2 to 4, after Pears
+  // moved before Apples.
+  const ul = { ...layers.layers[0]!, tag: "ul" };
+  const item = (element: number, text: number): ElementLayer => ({
+    ...ul,
+    element,
+    tag: "li",
+    parent: 1,
+    className: "item",
+    text,
+  });
+  frame.page.layers = {
+    layers: [ul, item(3, 102), item(2, 101), item(4, 103)],
+    places: [],
+  };
+  // Pears, described as the second item, scores 10. Apples, now at that
+  // path, scores 6.
+  const pears = {
+    ...main("desktop"),
+    path: [0, 1],
+    tag: "li",
+    className: "item",
+    text: 102,
+  };
+  const outcome = await measureElementHighlight(
+    registry,
+    [frame.session],
+    [pears],
+    () => true,
+  ).then(
+    (frames) => frames.map(({ elements }) => [...elements]),
+    (error: { code?: unknown }) => error.code,
+  );
+  assert.deepEqual(outcome, [[3]]);
+  assert.deepEqual(frame.page.reads, [[3]]);
 });

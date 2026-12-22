@@ -99,7 +99,6 @@ test("Changes reports element descriptions and an element pick keeps a frame lin
       id: null,
       className: null,
       text: 1495943489,
-      position: { x: 0, y: 0 },
     });
     expect(hovered.instance).toMatchObject({
       screenPath: "home",
@@ -112,8 +111,7 @@ test("Changes reports element descriptions and an element pick keeps a frame lin
         element: reference,
       } satisfies Partial<InstanceEvent>);
     // The link is the second child of the screen's `main`, outside every
-    // region, and 1764656137 is the own-text digest of "Open Action". Its
-    // place follows the layout of the button before it.
+    // region, and 1764656137 is the own-text digest of "Open Action".
     const linked = await hoveredElement(page, link, "a");
     expect(linked).toEqual({
       ...scope,
@@ -123,7 +121,6 @@ test("Changes reports element descriptions and an element pick keeps a frame lin
       id: null,
       className: null,
       text: 1764656137,
-      position: { x: expect.any(Number), y: expect.any(Number) },
     });
     await awaitViewerWork(page, () =>
       window.holdViewerWork(

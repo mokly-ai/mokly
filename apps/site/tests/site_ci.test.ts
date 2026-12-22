@@ -19,11 +19,14 @@ test("Lighthouse uses the workspace tools and retains a failing report", async (
     workflowStep(job, "Set up Node.js").with?.["node-version-file"],
     ".nvmrc",
   );
-  assert.equal(
-    workflowStep(job, "Set up npm").run,
-    "npm install --global npm@11.21.0",
+  assert.match(
+    workflowStep(job, "Set up npm").run!,
+    /^npm install --global npm@11\.21\.0 /mu,
   );
-  assert.equal(workflowStep(job, "Install dependencies").run, "npm ci");
+  assert.equal(
+    workflowStep(job, "Install dependencies").run,
+    "npm ci || npm ci",
+  );
   const selection = await runRepositoryWorkflowShell(
     workflowStep(job, "Select Chromium for Lighthouse"),
   );

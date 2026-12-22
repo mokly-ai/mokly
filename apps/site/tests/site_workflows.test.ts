@@ -166,11 +166,15 @@ test("deployments derive origins and build the site without mockups", () => {
       "credentialed deploy jobs restore no npm cache",
     );
     assert.ok(
-      job.steps.some((step) => step.run === "npm install --global npm@11.21.0"),
+      job.steps.some(({ run }) =>
+        run?.includes("npm install --global npm@11.21.0"),
+      ),
       "install the pinned npm",
     );
   }
-  const buildInstall = build.steps.findIndex(({ run }) => run === "npm ci");
+  const buildInstall = build.steps.findIndex(
+    ({ run }) => run === "npm ci || npm ci",
+  );
   const siteBuild = build.steps.findIndex(
     ({ run }) => run === "npm run site:build",
   );
@@ -178,7 +182,9 @@ test("deployments derive origins and build the site without mockups", () => {
     buildInstall >= 0 && siteBuild > buildInstall,
     "install before building",
   );
-  const deployInstall = deploy.steps.findIndex(({ run }) => run === "npm ci");
+  const deployInstall = deploy.steps.findIndex(
+    ({ run }) => run === "npm ci || npm ci",
+  );
   const deployStep = deploy.steps.findIndex(({ id }) => id === "deploy");
   assert.ok(
     deployInstall >= 0 && deployStep > deployInstall,

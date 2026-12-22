@@ -186,10 +186,11 @@ pub(super) fn validate(text: &str) -> Vec<Violation> {
             .steps
             .iter()
             .any(|step| step.run.as_deref() == Some("rustup toolchain install"))
-        || !check
-            .steps
-            .iter()
-            .any(|step| step.run.as_deref() == Some("npm install --global npm@11.21.0"))
+        || !check.steps.iter().any(|step| {
+            step.run
+                .as_deref()
+                .is_some_and(|run| run.contains("npm install --global npm@11.21.0"))
+        })
         || !check.steps.iter().any(|step| {
             step.condition.as_deref() == Some("matrix.rust_cache")
                 && step.uses.as_deref()
