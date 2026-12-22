@@ -3,9 +3,10 @@
 Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
 
 These declarations define the props, event payloads, and imperative handle of
-the [embeddable viewer contract](./mokly-viewer.md). The sections below define
-[host tabs](#host-tab) and [showing the panel](#show-the-panel). The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
-The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
+the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
+tabs](#host-tab) and of [the panel](#show-the-panel). The [live
+source](./mokly-viewer-live.md) and [presence](./mokly-viewer-presence.md)
+contracts define `live`, `serveLiveSource`, and the stage and reader props.
 
 ```ts
 import type { CSSProperties, JSX, ReactNode, Ref } from "react";
@@ -166,9 +167,7 @@ declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
 
 `onSearchKey` takes the [search keys](./mokly-shell-design-top-bar.md#search-keys)
-in place of the search field, so that a host opens its own search.
-
-`startPick()` without a target picks an instance. The
+in place of the search field, so that a host opens its own search. `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)
 defines `ElementRef`, the description of an element, and `ElementMatch`. The
 [element selection contract](./mokly-viewer-element-selection.md#host-features)
@@ -244,9 +243,7 @@ panel's sheet stays closed until the reader opens it.
 - In the full layout the panel shows already, and with no entry there is no
   panel, so the call does nothing.
 
-`hidePanel()` closes the panel's sheet, such as before a pick, so that the
-stage shows. It changes no other sheet, no tab and no full layout's panel.
+`hidePanel()` closes the panel's sheet, such as before a pick, and changes no
+other sheet, no tab and no panel of the full layout.
 
-Decision: required methods, not props that control the sheet, so that a host
-shows or hides the panel around an action of its own, and the viewer keeps the
-sheet's state for every tab. No host guards a call.
+Decision: required methods, not props, so the viewer keeps the sheet's state.
