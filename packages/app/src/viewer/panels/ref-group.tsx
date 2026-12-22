@@ -33,11 +33,12 @@ const listReset: CSSProperties = {
 /**
  * One option of a listbox, in a list item of its own: a row that leads
  * somewhere is its link, which takes the option's role, id and selection and
- * keeps its address and presses, a row that chooses is its frame, which a
- * press chooses, and the row the reader is on, which is no link, is its
- * frame. The active option draws the row focus on its item, around the
- * item's own padding, and the whole item scrolls into view, also when a read
- * that updates the rows moves it to another `place` in the listbox.
+ * keeps its address and presses, a row that chooses is its choice, which takes
+ * the whole frame's press and the pointer as the button of `RowContent` does,
+ * and the row the reader is on, which is neither, is its frame. The active
+ * option draws the row focus on its item, around the item's own padding, and
+ * the whole item scrolls into view, also when a read that updates the rows
+ * moves it to another `place` in the listbox.
  */
 function OptionRow({
   row,
@@ -62,13 +63,25 @@ function OptionRow({
   const content = <RowItem row={row} size={size} />;
   return (
     <li ref={item} role="none" style={{ ...listReset, ...padding }}>
-      {row.href === undefined ? (
+      {row.onChoose ? (
+        <div className={frameClass(row, active)}>
+          <div
+            className="row-choice"
+            role="option"
+            id={id}
+            aria-selected={active}
+            onClick={row.onChoose}
+          >
+            {content}
+          </div>
+          <RowEnd row={row} />
+        </div>
+      ) : row.href === undefined ? (
         <div
           className={frameClass(row, active)}
           role="option"
           id={id}
           aria-selected={active}
-          onClick={row.onChoose}
         >
           {content}
           <RowEnd row={row} />
