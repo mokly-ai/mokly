@@ -3,8 +3,9 @@
 Status: When a later load ends a `postMessageAdapter` mount before the React shell has applied a usage change that came while the frame mounted, the frame still shows an error with Try again, although its page stays usable. The follow-up item on mount ends (`plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`) keeps such a frame ready.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#mount-lifecycle).
-It defines how a mount loads its document, how a new session replaces an old
-one, which later loads end a mount, and how a host mounts the frame again.
+It defines how a mount loads its document, how a host opens a frame for its
+mount, how a new session replaces an old one, which later loads end a mount,
+and how a host mounts the frame again.
 
 ## Loading
 
@@ -16,8 +17,52 @@ A mount rejects with `version` when its document's frame probe speaks an
 earlier wire version that the adapter recognises but does not run, so no mount
 of it can succeed.
 Decision: Serve renders pages on demand, so no fixed load limit fits.
-Mount navigates with iframe history replacement semantics; the
-React shell retains its initial portable `src` after an adapter takes ownership.
+Mount navigates with iframe history replacement semantics.
+
+## Opening
+
+The `load` event of a frame on a separate origin does not say which document
+loaded. So such a frame loads nothing before its mount: its first navigation
+is the navigation of the mount.
+
+```ts
+interface FrameOpening {
+  sandbox: "allow-same-origin allow-scripts";
+  src: string;
+}
+```
+
+`postMessageAdapter` has `opening(url, hostOrigin)`, which gives the `sandbox`
+and the `src` of the mount of `url` on a page of `hostOrigin`. The `src` holds
+the `mokly-host` parameter of the
+[handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake). A
+host sets both attributes before the `<iframe>` enters the document. It then
+calls `mount` with the same `url` before the frame can load, such as in the
+same task. `opening` returns `undefined` for a `url` or a `hostOrigin` that the
+mount rejects.
+
+A `postMessageAdapter` mount starts no navigation while its frame still loads
+the mount's own address, from the opening or from an earlier mount. It
+navigates every other frame. The attributes of the opening stay on the
+`<iframe>` until a mount of another adapter changes them.
+
+The React shell opens each new `<iframe>` with the `opening` of its adapter.
+For an adapter without `opening`, such as `sameOriginAdapter`, the shell sets
+the portable `src`, and the `<iframe>` keeps it after the adapter takes
+ownership. A host that wraps an adapter passes its `opening` on.
+
+Decision by Cal on 2026-12-21: the host opens the frame at the address of its
+mount, because no earlier `load` then exists that the mount can take as its
+own. These options were rejected:
+
+- A frame probe that names its document, because a frame without scripts has
+  no probe that answers.
+- A new handshake at each load before the mount settles, because a frame can
+  load only the document without scripts.
+- A mount that waits for the first load, because each frame then loads its
+  page twice.
+- A second navigation after a timeout, because the frame is then ready five
+  seconds late.
 
 ## Sessions
 
