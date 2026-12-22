@@ -21,7 +21,7 @@ import {
  */
 
 /**
- * The link Share copies in each viewport, the branch at the shown commit: to
+ * The link Share copies in each viewport, the branch at no commit: to
  * Home, the screen the reader is on, and to the whole catalogue of a
  * current-only publication. The
  * address names the document's single viewport and leaves out the reader's
@@ -96,7 +96,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         await expect(rows).toHaveCount(referenceHistory.length);
         await expect(
           rows.filter({ hasText: "Current publication" }).getByRole("link"),
-        ).toHaveCount(0);
+        ).toHaveCount(1);
         // Builds sit among the publications and open their own details. A
         // failed publication opens the branch at its commit.
         const details = async (text: string) =>

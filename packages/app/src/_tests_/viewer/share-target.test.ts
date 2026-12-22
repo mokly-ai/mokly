@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ViewerEntry } from "../../viewer/entry";
+import { ownReference } from "../../viewer/entry-parts";
 import { builtCatalogue, shareTarget } from "../../viewer/share-target";
 import { agentBranch } from "../data/agent-fixtures";
 
@@ -13,20 +14,36 @@ const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
 const topic = { kind: "branch", name: "topic" } as const;
 const pull = { kind: "pull-request", number: 4 } as const;
 
-type Addressed = Omit<Parameters<typeof shareTarget>[0], "entry" | "project">;
+type Input = Parameters<typeof shareTarget>[0];
 
-function target(entry: ViewerEntry, more: Addressed = {}) {
-  return shareTarget({ entry, project, ...more });
+/** Share's address for `entry` at an address that names `address`. */
+function target(
+  entry: ViewerEntry,
+  address: Input["address"] = {},
+  build?: Input["build"],
+) {
+  return shareTarget({ entry, project, address, build });
 }
 
-test("Share names a publication's reference at its commit, never the publication", () => {
+test("Share names the reference alone, and its commit only at an address that names one", () => {
   const ready = publication({ branch: "topic", headSha: sha });
   const entry: ViewerEntry = { kind: "publication", publication: ready };
-  assert.equal(target(entry), `/acme/web/branches?branch=topic&commit=${sha}`);
-  // The address's own reference wins, so a pull request keeps its number.
   assert.equal(
-    target(entry, { addressRef: pull }),
-    `/acme/web/pull-requests/4?commit=${sha}`,
+    target(entry, { ref: topic }),
+    "/acme/web/branches?branch=topic",
+  );
+  assert.equal(
+    target(entry, { ref: topic, commit: sha }),
+    `/acme/web/branches?branch=topic&commit=${sha}`,
+  );
+  // The address's own reference wins, so a pull request keeps its number.
+  assert.equal(target(entry, { ref: pull }), "/acme/web/pull-requests/4");
+  // A standalone address stands for the branch, and a publication's own
+  // address for the commit of that publication.
+  assert.equal(target(entry), "/acme/web/branches?branch=topic");
+  assert.equal(
+    target(entry, { publicationId: ready.id }),
+    `/acme/web/branches?branch=topic&commit=${sha}`,
   );
 });
 
@@ -59,14 +76,14 @@ test("Share names an agent branch, a reference with nothing to show, and the pro
 test("a build address shares its reference at its commit once it has published", () => {
   const entry: ViewerEntry = { kind: "build", buildId: "b1", route: true };
   assert.equal(target(entry), undefined);
-  assert.equal(target(entry, { build: build() }), undefined);
+  assert.equal(target(entry, {}, build()), undefined);
   assert.equal(
-    target(entry, { build: build({ state: "published" }) }),
+    target(entry, {}, build({ state: "published" })),
     "/acme/web/branches?branch=topic&commit=" + build().headSha,
   );
   // A reference that shows its build shares the reference.
   assert.equal(
-    target({ ...entry, route: false }, { addressRef: topic }),
+    target({ ...entry, route: false }, { ref: topic }),
     "/acme/web/branches?branch=topic",
   );
 });
@@ -86,4 +103,16 @@ test("Open catalogue opens a build's reference at the build's commit", () => {
     builtCatalogue(project, pr),
     `/acme/web/pull-requests/${buildPullRequest.number}?commit=${pr.headSha}`,
   );
+});
+
+test("only a reference's own address and a standalone address stand for a reference", () => {
+  const cases: [string, Parameters<typeof ownReference>[0], unknown][] = [
+    ["a reference's address", { ref: pull }, pull],
+    ["a standalone address", {}, topic],
+    ["one commit", { ref: topic, commit: sha }, undefined],
+    ["a publication", { publicationId: "p1" }, undefined],
+    ["a build", { buildId: "b1" }, undefined],
+  ];
+  for (const [name, address, expected] of cases)
+    assert.deepEqual(ownReference(address, topic), expected, name);
 });

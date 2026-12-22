@@ -52,9 +52,9 @@ value every surface reads, however it came to be the address: a component
 never guesses which effect ran first.
 
 A router navigation is a move to another address, and it starts from the query
-the reader is on rather than from nothing: resolving a reference alias hands
-the alias's whole query to the publication it resolved to, minus the keys
-naming the reference the address has stopped describing. A reader who opens a
+the reader is on rather than from nothing: replacing a standalone or a
+publication address hands its whole query to the reference it leads to, minus
+the keys naming a reference. A reader who opens a
 shared link with the account dialog named gets the dialog.
 
 The catalogue screen key is `catalogueScreen` — the name the API mints, the
@@ -75,7 +75,7 @@ What each surface costs the history stack:
 | Switch pane, correct a value, change the selection, move between panels | replace                    |
 | Clear the Checkout return parameter from the billing pane's address     | replace                    |
 | Return a compact Checkout landing to the page the tab recorded          | replace                    |
-| Resolve a reference alias, open another publication or project          | router navigation          |
+| Replace a standalone or publication address, open another project       | router navigation          |
 
 Closing an overlay undoes the entry rather than writing another over it, so
 the stack stays exactly as deep as the reader's own steps made it and one press

@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Share",
   description:
-    "Share — the link of the branch at the shown publication's commit, never of the publication, the access it grants, and the screen it points at. Screen selection belongs to the package, which has not shipped, so the choice is this publication's own current screens, narrowed to the ones it draws at the selected viewport and scheme.",
+    "Share — the link of the branch, which follows the branch as it moves and never names the publication, the access it grants, and the screen it points at. Screen selection belongs to the package, which has not shipped, so the choice is this publication's own current screens, narrowed to the ones it draws at the selected viewport and scheme.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
@@ -47,7 +47,7 @@ export default defineScreen({
       slug: "empty",
       title: "Share · Empty",
       description:
-        "Share — the branch has nothing published, and the stage shows its view sandbox, which follows the head: the link names the branch alone, with the screen and the viewport that the address names, and no screen is offered.",
+        "Share — the branch has nothing published, and the stage shows its view sandbox, which follows the head: the link names the branch, with the screen and the viewport that the address names, and no screen is offered.",
       relatedDocs: [
         "docs/protocol/cloud/product-mockups.md",
         "docs/protocol/cloud/viewer.md",
@@ -71,7 +71,7 @@ export default defineScreen({
       slug: "error",
       title: "Share · Error",
       description:
-        "Share — the screen list could not load and offers one retry; the link of the whole catalogue at the shown commit stays.",
+        "Share — the screen list could not load and offers one retry; the link of the whole catalogue stays.",
       relatedDocs: [
         "docs/protocol/cloud/product-mockups.md",
         "docs/protocol/cloud/viewer.md",
