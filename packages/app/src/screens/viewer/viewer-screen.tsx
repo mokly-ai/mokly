@@ -261,7 +261,7 @@ export function ViewerScreen({
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
           agentStage={entry.kind === "agent-branch"}
-          addressRef={ownReference(named, publicationRef ?? subject.ref)}
+          addressRef={ownReference(named, publicationRef)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}

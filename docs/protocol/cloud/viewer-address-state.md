@@ -31,7 +31,7 @@ hexadecimal characters, such as `?branch=main&commit=<SHA>`. Any other `commit`
 value is corrected away, and the alias remains. An alias or a standalone
 address that has a ready target stays and shows the target in place. A
 standalone address acts as the branch that it shows, whose switcher row says
-Current. Rows of the switcher and of History open the reference's own address.
+Current. A switcher row opens a reference's own address.
 
 An address at one commit reads the project's publications with
 `listPublications` and its `commit` filter, and shows the newest ready one

@@ -201,6 +201,7 @@ test("a standalone entry with nothing ready names the branch it would publish", 
       closed: undefined,
       fork: false,
     },
+    publicationRef: { kind: "branch", name: "main" },
   });
   assert.equal(subject.label, "main");
   assert.equal(
