@@ -8,10 +8,15 @@ import type {
   PullRequest,
   Session,
 } from "../../api/types";
+import type { PublicationRef } from "../../data/publications";
 import { useCompact } from "../../layout/viewport";
 import { publicationPath } from "../../navigation/paths";
 import type { Person } from "../../presence/people";
-import { placeLabel, readerLocation } from "../../presence/place";
+import {
+  placeLabel,
+  readerLocation,
+  shownReference,
+} from "../../presence/place";
 import type { ProjectPresence, ReaderPlace } from "../../presence/store";
 import {
   usePresenceBar,
@@ -40,6 +45,8 @@ export interface ViewerPresenceInput {
   entry: ViewerEntry;
   /** The publication that the stage selected, including on an agent branch. */
   publication?: Publication;
+  /** The reference that the route's address names. */
+  publicationRef?: PublicationRef;
   /** The pull request that the route's address names, once it is read. */
   pullRequest?: PullRequest;
   address: ViewerAddressState;
@@ -75,10 +82,14 @@ function catalogueTitles(catalogue?: HostedCatalogue): Map<string, string> {
  * agent branch keeps its own name even when it shows another publication.
  */
 function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
-  const { entry, publication, pullRequest } = input;
+  const { entry, publication, publicationRef, pullRequest } = input;
   const { kind } = entry;
   const agentBranch = kind === "agent-branch" ? entry.branch.name : undefined;
   const { screen, viewport, scheme } = input.address.state.selection;
+  const { branch, pullRequest: number } =
+    publication && agentBranch === undefined
+      ? shownReference(publication, publicationRef, pullRequest)
+      : { branch: agentBranch ?? null, pullRequest: null };
   return useMemo(() => {
     if (kind === "loading" || kind === "redirect") return undefined;
     if (!publication) return { publication: undefined, location: null };
@@ -86,15 +97,12 @@ function useReaderPlace(input: ViewerPresenceInput): ReaderPlace | undefined {
       publication: publication.id,
       location: readerLocation({
         publication: publication.id,
-        branch: agentBranch ?? publication.branch,
-        pullRequest:
-          agentBranch === undefined
-            ? ((publication.pullRequest ?? pullRequest)?.number ?? null)
-            : null,
+        branch,
+        pullRequest: number,
         selection: { screen, viewport, scheme },
       }),
     };
-  }, [kind, publication, pullRequest, agentBranch, screen, viewport, scheme]);
+  }, [kind, publication, branch, number, screen, viewport, scheme]);
 }
 
 /**

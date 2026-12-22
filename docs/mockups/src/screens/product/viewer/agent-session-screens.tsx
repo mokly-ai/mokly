@@ -16,24 +16,19 @@ import { agentPath } from "./agent-tabs";
 
 /**
  * The drawings of the sessions of Cal's agent branch beside the canonical
- * one: a draft tab and its clip's popover, the session history, stopped
+ * one: a draft tab and its open model menu, the session history, stopped
  * turns, another member's session and a reviewer's tab. Each is one screen
  * component that renders in both viewports. `agent-pull-request-screens.tsx`
  * draws the answers of Open pull request.
  */
 
-/**
- * The drawing of a draft tab, and the drawings of its clip's popover and of
- * its open model menu.
- */
+/** The drawing of a draft tab, and the drawing of its open model menu. */
 const draftPath = agentPath + "/draft";
-const draftAttachPath = draftPath + "/attach";
 const draftModelPath = draftPath + "/model";
 
 /**
  * A draft tab from the row's +, Untitled, on the same branch and sandbox.
- * Its clip leads to the drawing of the clip's popover, and its model menu to
- * the drawing of the open menu.
+ * Its model menu leads to the drawing of the open menu.
  */
 export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -46,32 +41,8 @@ export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
           viewport={viewport}
           screen={draftPath}
           next={{
-            composer: {
-              clip: { open: false, to: draftAttachPath },
-              menu: { open: false, to: draftModelPath },
-            },
+            composer: { menu: { open: false, to: draftModelPath } },
           }}
-        />
-      }
-    />
-  );
-}
-
-/**
- * The same draft tab after a press on its clip: the popover over the clip
- * says "Coming soon", and the clip leads back to the draft tab at rest.
- */
-export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={draftAttachPath}
-      stage={{ kind: "live", edited: true }}
-      panel={
-        <DraftTabPanel
-          viewport={viewport}
-          screen={draftAttachPath}
-          next={{ composer: { clip: { open: true, to: draftPath } } }}
         />
       }
     />

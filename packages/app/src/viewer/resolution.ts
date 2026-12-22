@@ -87,8 +87,15 @@ export function byId(
     : publications.find((entry) => entry.id === id);
 }
 
+/** A branch row that has a ready publication to open. */
+type ReadyBranch = Branch & { latestPublicationId: string };
+
+function hasReady(branch: Branch): branch is ReadyBranch {
+  return branch.latestPublicationId !== null;
+}
+
 /**
- * The publication standalone entry opens. The project's default branch is
+ * The branch whose publication standalone entry opens. The project's default branch is
  * first, so its newest ready publication is the one the reader expects; when it
  * has none, the newest ready publication on any other reference is opened
  * rather than sending a reader with published work to Set up publishing.
@@ -97,19 +104,19 @@ export function byId(
  * name: a project whose default branch has never published should land the
  * reader on what was published this morning.
  */
-export function standalonePublication(
+export function standaloneBranch(
   branches: readonly Branch[],
-): string | undefined {
+): ReadyBranch | undefined {
   const [preferred, ...rest] = branches;
-  if (preferred?.latestPublicationId) return preferred.latestPublicationId;
-  let newest: Branch | undefined;
+  if (preferred && hasReady(preferred)) return preferred;
+  let newest: ReadyBranch | undefined;
   for (const branch of rest) {
-    if (!branch.latestPublicationId) continue;
+    if (!hasReady(branch)) continue;
     if (newest === undefined || branch.updatedAt > newest.updatedAt) {
       newest = branch;
     }
   }
-  return newest?.latestPublicationId ?? undefined;
+  return newest;
 }
 
 /**
@@ -154,6 +161,22 @@ export function compactName(label: string): string {
   const space = label.indexOf(" ");
   if (label.startsWith("#") && space > 0) return label.slice(0, space);
   return slash >= 0 ? label.slice(slash + 1) : label;
+}
+
+/**
+ * Whether the upload of a publication named the reference that the address
+ * names. A reference also shows the publication that another reference
+ * uploaded for the same commit. An address that names no reference takes the
+ * publication's own.
+ */
+export function uploadedFor(
+  publication: Publication,
+  ref: PublicationRef | undefined,
+): boolean {
+  if (ref === undefined) return true;
+  return ref.kind === "branch"
+    ? publication.branch === ref.name
+    : publication.pullRequest?.number === ref.number;
 }
 
 /** What the chrome calls the reference the reader is inside. */

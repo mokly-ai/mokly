@@ -231,7 +231,7 @@ its own frames while the other rows compare; Current remains available.
 Every failed comparison uses the details sentence "The comparison is
 unavailable.". The shell never shows server or browser error text there.
 `use_comparison.ts` owns the chosen comparison mode through
-`comparison_mode.tsx`, which gives host inspection and markers the mode that
+`comparison_mode.tsx`, which gives host inspection the mode that
 the canvas shows: the chosen mode while Changes is the selected tab, and
 Current while another tab is. Component sibling navigation keeps that owner
 mounted. The workspace reads the same shown mode, so Props and highlighting
@@ -1366,8 +1366,9 @@ comparison details list the outcome line of each compared frame, such as
 shows the chosen mode only while Changes is the selected tab: the workspace
 gates the compare with `shown`, and the inspection, the edit previews and
 the frames' selection read that a compare shows only then, so every other
-tab sees the current frames. `comparison_mode.tsx` gives host markers and the host's
-pick the same shown mode, Current while another tab is selected.
+tab sees the current frames. `comparison_mode.tsx` gives the host's pick the
+same shown mode, Current while another tab is selected. A host marker follows
+its own frame, so it shows in each mode that keeps the frame on the canvas.
 `comparison_canvas.tsx` draws the compare on the canvas, under the
 [pane layout](../../../../docs/protocol/mokly-comparison-panes.md#layout):
 `workspace_comparison.ts` gives it the frames that compare, from the canvas's
@@ -1560,8 +1561,10 @@ frame adapter.
 - [`element_match.ts`](./element_match.ts) matches a host's element
   description against one list of a frame's layers, and
   [`element_description.ts`](./element_description.ts) gives the parts of a
-  description that the layers give, and `namedDescription`, the copy of a
-  host's description with only the fields that the contract names.
+  description that the layers give.
+- [`host_targets.ts`](./host_targets.ts) reads each target that a host gives
+  back, a marker's or an element call's, into a checked target with only the
+  fields that the contracts name, or into none for a bad value.
 - [`frame_element_latest.ts`](./frame_element_latest.ts) matches a frame's
   descriptions in its latest list, and waits for the frame's next list when
   a match turns stale.

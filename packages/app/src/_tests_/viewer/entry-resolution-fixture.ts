@@ -48,7 +48,7 @@ export function reads(
       return paged(rows.branches ?? []);
     },
     newestReadyPublication: async () => undefined,
-    readyPublicationAt: async (_projectId, _ref, commit) => {
+    readyPublicationAt: async (_projectId, commit) => {
       calls.push("readyPublicationAt");
       return rows.commits?.[commit];
     },

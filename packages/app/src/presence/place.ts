@@ -11,9 +11,12 @@ import type {
   PresenceLocation,
   PresenceSelection,
   PresenceView,
+  Publication,
+  PullRequest,
 } from "../api/types";
+import type { PublicationRef } from "../data/publications";
 import type { ViewerSelection } from "../viewer/host";
-import { compactName } from "../viewer/resolution";
+import { compactName, uploadedFor } from "../viewer/resolution";
 
 import { frameRef } from "./people";
 
@@ -34,6 +37,28 @@ export interface ReaderPage {
   /** The pull request that the bar shows, or null when it shows the branch. */
   pullRequest: number | null;
   selection: Pick<ViewerSelection, "screen" | "viewport" | "scheme">;
+}
+
+/**
+ * The branch and the pull request that the bar shows: the publication's own,
+ * or the address's reference when another reference uploaded the publication
+ * for the same commit. `addressed` is the pull request that the address names.
+ */
+export function shownReference(
+  publication: Publication,
+  ref: PublicationRef | undefined,
+  addressed: PullRequest | undefined,
+): Pick<ReaderPage, "branch" | "pullRequest"> {
+  if (ref === undefined || uploadedFor(publication, ref)) {
+    const pull = publication.pullRequest ?? addressed;
+    return { branch: publication.branch, pullRequest: pull?.number ?? null };
+  }
+  return ref.kind === "branch"
+    ? { branch: ref.name, pullRequest: null }
+    : {
+        branch: addressed?.branch ?? publication.branch,
+        pullRequest: ref.number,
+      };
 }
 
 /** A branch of 1 to 255 UTF-8 bytes with no control character. */

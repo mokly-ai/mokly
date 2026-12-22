@@ -7,6 +7,7 @@ import { render, screen } from "@testing-library/react";
 
 import {
   AgentComposer,
+  AgentDropZone,
   AgentModelFace,
   AgentPopoverStatus,
   type AgentComposerFrame,
@@ -114,4 +115,34 @@ test("the model menu's face gives the model, then its effort, then the host's ch
       ["", "true"],
     ],
   );
+});
+
+test("the attachments stand over the field, and the drop zone covers the frame after its foot only while it shows", () => {
+  const frame = (drop: boolean) => (
+    <AgentComposer
+      attachments={<ul aria-label="Attachments" />}
+      drop={
+        drop ? (
+          <AgentDropZone glyph={<svg />} label="Drop files to attach" />
+        ) : undefined
+      }
+      field={<textarea aria-label="Message Claude" />}
+      frame="box"
+    />
+  );
+  const { rerender } = render(frame(true));
+  const field = screen.getByRole("textbox", { name: "Message Claude" });
+  const box = field.parentElement!;
+  assert.deepEqual(
+    [...box.children].map((part) => part.className || part.tagName),
+    [
+      "UL",
+      "TEXTAREA",
+      "mbk-agent-composer-foot mbk-reset",
+      "mbk-agent-composer-drop mbk-reset",
+    ],
+  );
+  assert.equal(box.lastElementChild?.textContent, "Drop files to attach");
+  rerender(frame(false));
+  assert.equal(box.querySelector(".mbk-agent-composer-drop"), null);
 });

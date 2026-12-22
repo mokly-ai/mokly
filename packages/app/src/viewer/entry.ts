@@ -21,7 +21,7 @@ import type {
 import { agentStageSource } from "./agent-stage";
 import { publicationReference, withoutReady } from "./entry-parts";
 import type { ReferenceRow } from "./reference-stage";
-import { standalonePublication } from "./resolution";
+import { standaloneBranch } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
 import type { ViewSandboxStage } from "./view-sandbox";
 
@@ -197,9 +197,9 @@ export async function resolveAgentEntry(
 
 /**
  * Turn one viewer address into what the stage shows, through the given reads.
- * A reference keeps its address and shows its newest ready publication, so
- * the address follows the reference as it moves. Only an address that names a
- * commit stays on that commit. A standalone address prefers the default branch.
+ * A reference keeps its address and shows its ready target, so the address
+ * follows the reference as it moves. Only an address that names a commit stays
+ * on that commit. A standalone address prefers the default branch.
  * Publication and build addresses open the record they name. A branch
  * address looks for an agent branch only with `discovery`, the leave of a
  * deployment that runs branch sandboxes; without it the address reads only
@@ -226,11 +226,7 @@ export async function resolveEntry(
     }
   }
   if (ref !== undefined && address.commit !== undefined) {
-    const ready = await reads.readyPublicationAt(
-      projectId,
-      ref,
-      address.commit,
-    );
+    const ready = await reads.readyPublicationAt(projectId, address.commit);
     if (ready) return { kind: "publication", publication: ready };
     const row = await referenceRow(projectId, ref, reads, routePulls);
     return withoutReady(address, ref, row, reads);
@@ -258,11 +254,8 @@ export async function resolveEntry(
     return withoutReady(address, ref, row, reads);
   }
   const branches = await reads.everyBranch(projectId);
-  const ready = standalonePublication(branches.items);
-  const readyRow = branches.items.find(
-    (branch) => branch.latestPublicationId === ready,
-  );
-  if (ready && readyRow) {
+  const readyRow = standaloneBranch(branches.items);
+  if (readyRow) {
     return { kind: "redirect", ref: { kind: "branch", name: readyRow.name } };
   }
   // The default branch is first: with nothing ready anywhere, it is the

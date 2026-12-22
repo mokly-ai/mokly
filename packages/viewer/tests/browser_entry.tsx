@@ -19,7 +19,7 @@ import type {
 } from "@mokly/viewer";
 
 import { CATALOGUE_INDEX_VERSION } from "../src/catalogue/index_reader.js";
-import type { MarkerTarget } from "../src/shell/frame_marker_elements.js";
+import type { MarkerTarget } from "../src/shell/host_targets.js";
 
 import { browserDetails } from "./browser_details.js";
 import { harnessHostTab, type HarnessHostTab } from "./browser_host_tab.js";

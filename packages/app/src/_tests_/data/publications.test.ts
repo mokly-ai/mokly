@@ -138,7 +138,7 @@ for (const total of [
   });
 }
 
-test("a commit address reads its reference's publications at that commit and takes only a ready one of that head", async () => {
+test("a commit address reads the project's publications at that commit and takes only a ready one of that head", async () => {
   const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
   let sent: Request | undefined;
   const rows = [
@@ -154,20 +154,13 @@ test("a commit address reads its reference's publications at that commit and tak
   };
   api.use(interceptor);
   try {
-    const ref = { kind: "pull-request", number: 14 } as const;
-    const found = await readyPublicationAt("project", ref, sha);
+    const found = await readyPublicationAt("project", sha);
     assert.equal(found?.id, "ready");
     assert.ok(sent);
-    assert.deepEqual(
-      [...new URL(sent.url).searchParams],
-      [
-        ["pullRequest", "14"],
-        ["commit", sha],
-      ],
-    );
+    assert.deepEqual([...new URL(sent.url).searchParams], [["commit", sha]]);
     // A server that ignores the filter shows no other head.
     rows.pop();
-    assert.equal(await readyPublicationAt("project", ref, sha), undefined);
+    assert.equal(await readyPublicationAt("project", sha), undefined);
   } finally {
     api.eject(interceptor);
   }

@@ -47,12 +47,14 @@ We collect and process these categories where relevant:
 - **Agent session data:** where Mokly offers agent sessions, the agent
   branches that members create, with their names, start branches and
   creators; each session, with its starter and title; the messages members
-  send, with the model and effort chosen for each; the session log: the
-  agent's replies, each step that it takes with its target, such as a file
-  path, each subagent that it starts, and each stop and end of a turn; each
-  turn's model, effort, login, times and reason for stopping; and usage
-  records of turns on Mokly credits, the model use that Mokly pays for with
-  its own Anthropic API keys.
+  send, with the model and effort chosen for each and the files attached to
+  them; the session log: the agent's replies, each step that it takes with its
+  target, such as a file path, each subagent that it starts, and each stop and
+  end of a turn; each turn's model, effort, login, times and reason for
+  stopping; and usage records of turns on Mokly credits, the model use that
+  Mokly pays for with its own Anthropic API keys.
+- **Attached files:** each file that a member uploads to attach to a message
+  to an agent, with its name, type and size.
 - **Agent logins and tokens:** each agent login that a member saves: a Claude
   subscription token, an Anthropic API key, or an own endpoint, stored as the
   address of a service that serves the Anthropic Messages API together with
@@ -86,8 +88,8 @@ personal data from anyone under 16.
 We receive personal data:
 
 - directly from you when you create an account, configure a project, publish
-  content, send a message to an agent, save an agent login, contact us or make
-  a request;
+  content, send a message to an agent, attach a file to such a message, save
+  an agent login, contact us or make a request;
 - from other users when they invite you, assign access or include information
   about you in customer content;
 - from the Mokly CLI or a publishing workflow you or your organization run;
@@ -110,6 +112,8 @@ We use personal data:
   interests;
 - to authenticate with GitHub, maintain repository metadata and publish pull
   request checks, relying on contract;
+- when you upload a file to attach to a message to an agent, to store it and
+  to attach it to the message that names it, relying on contract;
 - where Mokly offers agent sessions, to run them, including storing their
   messages, logs and turns, sending the model requests of each turn, running
   turns on Mokly credits and naming sessions, relying on contract;
@@ -140,8 +144,9 @@ product analytics on the public site or application.
 
 ## 5. Hosting and international transfers
 
-Production application records, PostgreSQL data and publication files are
-hosted in Google Cloud's `us-central1` region in Iowa, United States.
+Production application records, PostgreSQL data, publication files and the
+files attached to messages to agents are hosted in Google Cloud's
+`us-central1` region in Iowa, United States.
 Production and preview environments use separate databases, storage and
 service identities.
 
@@ -193,10 +198,12 @@ address saved with that login, as the person who saved that login directs.
 
 A turn's model requests carry the messages of the session and the repository
 files, command output and other content that the agent reads or writes in its
-sandbox. The commits of a turn name the member who started it as author and
-committer, with the display name of that member's GitHub account, or the
-GitHub login when the account has no usable display name, and the account's
-GitHub no-reply address.
+sandbox. When the agent reads a file that a member attached to a message, the
+content of that file is in the model requests of the turn. These requests go
+to Anthropic, or to the service of an own endpoint, as described above. The
+commits of a turn name the member who started it as author and committer, with
+the display name of that member's GitHub account, or the GitHub login when the
+account has no usable display name, and the account's GitHub no-reply address.
 
 Where Mokly names agent sessions with Anthropic's model, it sends Anthropic at
 most the first 4,000 characters of the first message of each session, to name
@@ -252,13 +259,15 @@ Current service records follow these specific boundaries:
   publication attempts become eligible for removal 30 days after the attempt
   starts. Daily cleanup removes eligible attempt records, closes abandoned
   uploads and removes expired access grants.
+- A file that is uploaded to attach to a message to an agent, but that no
+  message names 24 hours after the upload, expires, and Mokly then deletes it.
 
 Account, workspace, project, membership, repository and publication records
 remain while they are needed for an active account or project. Agent branches
-and sessions, with their messages, logs and turns, remain until their project
-or workspace is deleted. Deleting a project or workspace removes its dependent
-service records, subject to backups, versioned storage, security records and
-legal obligations.
+and sessions, with their messages, the files attached to those messages, logs
+and turns, remain until their project or workspace is deleted. Deleting a
+project or workspace removes its dependent service records, subject to backups,
+versioned storage, security records and legal obligations.
 
 When publication files no longer have a live reference, Mokly waits at least 24
 hours before deleting their current storage objects. Provider deletion failure
@@ -266,7 +275,8 @@ is retried by later maintenance. The storage provider then keeps deleted object
 versions through its seven-day soft-delete window.
 
 The production database keeps seven daily backups and seven days of
-point-in-time recovery logs. Publication storage keeps version history and a
+point-in-time recovery logs. File storage, which holds publication files and
+the files attached to messages to agents, keeps version history and a
 seven-day provider soft-delete window; non-current file versions are eligible
 for deletion after 30 days. Support, complaint, security and legal records are
 kept only as long as needed for their purpose.

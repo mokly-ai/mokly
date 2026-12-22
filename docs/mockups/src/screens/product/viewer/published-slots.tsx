@@ -1,5 +1,3 @@
-import { Badge } from "@firna/ui/badge";
-
 import { Action } from "../page-parts";
 
 import { AccountTrigger } from "./account-trigger";
@@ -26,7 +24,6 @@ export interface PublishedSubject {
   meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */
   kind: ReferenceKind;
-  changes?: boolean;
   github?: boolean;
   latest?: boolean;
   /** The pull request whose Mokly check the Changes tab shows. */
@@ -100,8 +97,8 @@ export function PublishedSlotStart({
  * and right after the mark on the compact bar, with New branch's + joined to
  * its end where the reader can start a branch. The published viewer shows a
  * ready publication, or an agent branch's live screens. The full bar draws
- * the publication's Changes badge, GitHub and View latest beside the pill,
- * and then whom the reader follows.
+ * the publication's GitHub and View latest beside the pill, and then whom the
+ * reader follows.
  */
 export function PublishedSlotCenter({
   viewport,
@@ -130,13 +127,6 @@ export function PublishedSlotCenter({
             meta={subject.meta}
           />
         </JoinedPill>
-        {!bar.compact && subject.changes && (
-          <span className="fo-top-badge">
-            <Badge tone="neutral" size="sm">
-              Changes
-            </Badge>
-          </span>
-        )}
         {!bar.compact && subject.github && (
           <SlotButton instance="viewer-github" label="GitHub" />
         )}

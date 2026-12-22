@@ -61,6 +61,7 @@
 @import "./key-sheet/key-sheet.css";
 @import "./key-tooltip/key-tooltip.css";
 @import "./agent-shared/agent-shared.css";
+@import "./agent-attachment/agent-attachment.css";
 @import "./agent-tab/agent-tab.css";
 @import "./agent-session-tabs/agent-session-tabs.css";
 @import "./agent-branch-line/agent-branch-line.css";
