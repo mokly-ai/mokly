@@ -1,6 +1,16 @@
 //! Source attribution shared by schema and props checks.
+//!
+//! The text of a diagnostic is [`Diagnostic::text`]: its code and Mokly's
+//! words as fixed parts, and the entry, the variant, the path, and the values
+//! of its message as input parts. `Display` writes the same text, so each
+//! word has one copy.
 
 use std::fmt;
+
+use crate::escaped_input::Escape;
+use crate::fixed;
+use crate::fixed::Fixed;
+use crate::message_text::MessageText;
 
 /// The authoring boundary that selects the protocol diagnostic.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -40,11 +50,16 @@ pub enum DiagnosticCode {
 impl DiagnosticCode {
     /// Return the exact protocol diagnostic name.
     pub fn as_str(self) -> &'static str {
+        self.as_fixed().as_str()
+    }
+
+    /// Return the exact protocol diagnostic name, as fixed text of a message.
+    pub fn as_fixed(self) -> Fixed {
         match self {
-            Self::HtmlFrontMatter => "html-front-matter",
-            Self::HtmlAttribute => "html-attribute",
-            Self::ComponentSchema => "component-schema",
-            Self::ComponentProps => "component-props",
+            Self::HtmlFrontMatter => fixed!("html-front-matter"),
+            Self::HtmlAttribute => fixed!("html-attribute"),
+            Self::ComponentSchema => fixed!("component-schema"),
+            Self::ComponentProps => fixed!("component-props"),
         }
     }
 }
@@ -66,13 +81,19 @@ pub struct Diagnostic {
     pub variant: Option<String>,
     /// JSON Pointer; the empty string names the root.
     pub path: String,
-    /// Safe validation detail.
-    pub message: String,
+    /// Safe validation detail: Mokly's words as fixed parts, and each value,
+    /// such as a limit or the text of the JSON Schema validator, as input.
+    pub message: MessageText,
 }
 
 impl Context {
     /// Attach source context and select the schema or props diagnostic.
-    pub fn diagnostic(&self, schema: bool, path: &str, message: impl Into<String>) -> Diagnostic {
+    pub fn diagnostic(
+        &self,
+        schema: bool,
+        path: &str,
+        message: impl Into<MessageText>,
+    ) -> Diagnostic {
         Diagnostic {
             code: match (self.kind, schema) {
                 (AuthoringKind::Html, true) => DiagnosticCode::HtmlFrontMatter,
@@ -88,12 +109,28 @@ impl Context {
     }
 }
 
+impl Diagnostic {
+    /// The text of the diagnostic, as `Display` writes it: the code and
+    /// Mokly's words are fixed, the entry, the variant, and the path are
+    /// input, the quotes around the path are fixed, and the message keeps its
+    /// own parts.
+    pub fn text(&self) -> MessageText {
+        let mut text = MessageText::from(self.code.as_fixed())
+            .fixed(fixed!(": "))
+            .input(&self.entry);
+        if let Some(variant) = &self.variant {
+            text = text.fixed(fixed!(" variant ")).input(variant);
+        }
+        text.fixed(fixed!(" at \""))
+            .escaped_input(&self.path, Escape::Debug)
+            .fixed(fixed!("\": "))
+            .append(self.message.clone())
+    }
+}
+
+/// Writes [`Diagnostic::text`].
 impl fmt::Display for Diagnostic {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}: {}", self.code, self.entry)?;
-        if let Some(variant) = &self.variant {
-            write!(formatter, " variant {variant}")?;
-        }
-        write!(formatter, " at {:?}: {}", self.path, self.message)
+        formatter.write_str(&self.text().joined())
     }
 }

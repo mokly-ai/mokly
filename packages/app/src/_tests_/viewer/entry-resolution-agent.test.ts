@@ -23,6 +23,7 @@ function agentAddress(branch: AgentBranch): ViewerAddress {
     projectId: branch.projectId,
     ref: { kind: "branch", name: branch.name },
     publishingAllowed: true,
+    viewSandbox: false,
   };
 }
 
@@ -93,10 +94,15 @@ test("a not-found session list keeps the branch publication redirect", async () 
     ),
     {
       kind: "redirect",
-      publicationId: "ready",
+      ref: { kind: "branch", name: branch.name },
+      commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
     },
   );
-  assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
+  assert.deepEqual(calls, [
+    "listAgentSessions",
+    "listBranches",
+    "getPublication",
+  ]);
 });
 
 const unavailable = new ApiError({
@@ -132,7 +138,11 @@ test("where agents run, a ready branch waits for the session list, and a failed 
   await setImmediate();
   order.push("released");
   held.resolve();
-  assert.deepEqual(await pending, { kind: "redirect", publicationId: "ready" });
+  assert.deepEqual(await pending, {
+    kind: "redirect",
+    ref: { kind: "branch", name: "main" },
+    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+  });
   assert.deepEqual(started, ["listAgentSessions", "listBranches"]);
   assert.deepEqual(order, ["released", "resolved"]);
 });
@@ -161,8 +171,12 @@ test("where branch sandboxes are off, a ready branch redirects while the agent r
     ),
     started.promise,
   ]);
-  assert.deepEqual(first, { kind: "redirect", publicationId: "ready" });
-  assert.deepEqual(calls, ["listBranches"]);
+  assert.deepEqual(first, {
+    kind: "redirect",
+    ref: { kind: "branch", name: "main" },
+    commit: "76d15b689ce73bad1e39aa6323368134c7785b1e",
+  });
+  assert.deepEqual(calls, ["listBranches", "getPublication"]);
 });
 
 test("a failed read of the agent branch named by the session list keeps that error", async () => {

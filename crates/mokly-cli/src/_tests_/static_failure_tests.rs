@@ -1,8 +1,10 @@
-//! New static failure arms and combined recovery have exact plain and rich output.
+//! New static failure arms and combined recovery have exact plain and rich
+//! output.
 
 use std::path::{Path, PathBuf};
 
 use mokly_model::detail_encoding::EncodeError;
+use mokly_model::fixed;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
@@ -47,7 +49,7 @@ fn static_errors_show_safe_paths_bounded_entries_and_each_cause_once() {
             source: Error::FrameProbe {
                 route: "home/index.html".into(),
                 reason: FrameProbeFailure::Reserved {
-                    attribute: "data-mokly-frame-probe-link",
+                    attribute: fixed!("data-mokly-frame-probe-link"),
                 },
             },
         },

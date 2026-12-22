@@ -251,7 +251,11 @@ goes: `Loading description…` as a status that `focusRef` receives, or after a
 failed load `Description couldn’t be loaded.` as an alert, with Try again,
 which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
 text shows, `contentRef` receives the description, or the title of an entry
-without one, so that the host can focus it after Try again.
+without one, so that the host can focus it after Try again. A description of
+more than three lines shows its first three, which fade out, with a down
+arrow, Show more, that unfolds the rest and then folds it again as Show less.
+The head measures the text in the browser at each change of its size, so a
+static render shows the whole text.
 `InspectVariants` draws the list of an entry's variants. Its rows are links,
 or buttons where the host handles the choice. `MetadataPath` draws a path in
 a code chip whose folder segments are breadcrumbs: a link to
@@ -314,10 +318,10 @@ moved the rows, and with the same rows and size it scrolls nothing.
 
 `InspectSplit` sets the tree above the details: Selection, Props, and Usage,
 which scroll apart from the tree in a region that `detailsRef` receives. The
-split fills the panel's body. The tree takes the height of its open rows, up
-to its share of the split. `separator` draws the separator on the tree's
-lower hairline, which a drag, Up and Down by 16px, Home and End, and a double
-click move. Its share is a fraction of the split's height, two fifths
+split fills the panel's body. The tree takes its share of the split,
+whatever the number of its open rows. `separator` draws the separator on the
+tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
+double click move. Its share is a fraction of the split's height, one half
 (`STARTING_SHARE`) by default, and each share that it reports to `onShare`
 and `onShareCommit` keeps the tree's head and three rows above it and the
 Selection head below it. The tree writes its share at each render, the
@@ -328,7 +332,8 @@ as its range in whole percent, rounded inward, with its value clamped into
 the range. Home, End, and a drag stop at the same bounds. The host keeps the
 share. Below the layout
 breakpoint, in the phone's Inspect sheet, the split draws no separator and
-the tree takes up to two fifths of the sheet's body. The resting grip and
+the tree takes the height of its open rows, up to two fifths of the sheet's
+body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,
 and the grip turns accent while hovered, focused, or dragged.
 
@@ -345,11 +350,15 @@ optional line and optional action that the body shows where it holds no log.
 tab on the surface with the host's `close` control, the other tabs that
 shorten first, and the host's `end` controls; a tab reports its key through
 `onSelect`. `AgentBranchLine` draws the branch line: its `from` word and the
-start branch in code type, which wraps and never shortens, then, on a row of
-its own at the line's end, the `commits` words and the host's `end` control.
-That row is 30px high, or 44px below the layout breakpoint, whatever the end
-control is: a taller control, such as a link with a 44px touch target, keeps
-its middle on the row's and reaches outside the row, so the log never moves.
+start branch in code type, which wraps and never shortens, then, at the
+line's end, the `commits` words and the host's `end` control. They share the
+name's row while the name leaves room for them, and take a row of their own
+under it otherwise. Their part is 30px high, or 44px below the layout
+breakpoint, and reserves 232px or the available width if less, whatever the
+end control is. This fits "No commits yet" beside Open pull request. A
+taller control, such as a link with a 44px touch target, stays centred and
+extends outside the row. Changing the control leaves the rows and log in
+place.
 A refusal of the end control's write stands around the whole line in the
 host's own failure frame.
 
@@ -367,7 +376,10 @@ disclosure whose line gives the host's glyph, its `title`, which wraps
 rather than shortens, and its `summary`, with `kind` heard first where the
 title does not say it, and whose list gives its steps and then its `reply`,
 with no control, and whose open state the host holds in the same way;
-`AgentReply`, the agent's paragraphs and points with names in code type;
+`AgentReply`, the agent's reply as the blocks that the host parses from its
+Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
+with strong, emphasised, struck and code runs and links, drawn as elements and
+never as host HTML, where only an `http`, `https` or `mailto` link opens;
 `AgentWorking`, the running turn's word as a status, which announces it
 once, and its time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
@@ -631,10 +643,9 @@ embedded root's rail host with its slots, floats over it in a
 follows. The main region is the containing block of a view's right panel and
 entry bar. The canvas's end inset follows the right panel's width. The
 standalone root's `panelWidth` and the embedded root's `resizedPanelWidth`
-give the panel the width from the resize control. An embedded root's
-`panelWidth`, such as the current host tab's, takes precedence. The panel
-uses that width at and above the panel step and 28px less below it. With
-neither width, the right panel starts at 312px, or 284px below the step.
+give the panel the width from the resize control, which every tab of the
+panel shares. Without it, the right panel starts at 312px, or 284px below
+the step.
 Without `catalogueSheet` the navigation stands in a column. `HomeState` and
 `MissingRouteState` with
 `canvas` stand in a card on the canvas. Its `topBar` function receives the
@@ -955,7 +966,9 @@ override the desktop layout rules.
   Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
   — `InspectHead`, the title, tag, status, and description. The component in
-  `inspect-head-description.tsx` shows the description or its load status.
+  `inspect-head-description.tsx` shows the description or its load status,
+  and the component in `inspect-description-text.tsx` folds a long
+  description to three lines.
 - [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
   — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)

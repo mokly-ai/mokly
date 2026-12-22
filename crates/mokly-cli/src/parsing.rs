@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use clap::Parser;
 use clap::error::{ContextKind, ErrorKind};
 
+use crate::command_suggestion::{closest_command, missing_command};
 use crate::errors::Failure;
 use crate::grammar::Cli;
 
@@ -24,6 +25,25 @@ const VALUE_OPTIONS: &[&str] = &[
     "--name",
     "--repository",
     "--upload-concurrency",
+    "--agent",
+    "--skill",
+];
+
+const BOOLEAN_OPTIONS: &[&str] = &[
+    "--watch",
+    "--no-watch",
+    "--open",
+    "--strict",
+    "--no-changes",
+    "--no-browser",
+    "--status",
+    "--debug-timings",
+    "--base-install-scripts",
+    "--no-base-install-scripts",
+    "--global",
+    "--force",
+    "--help",
+    "--version",
 ];
 
 /// A successful immediate response or typed invalid invocation.
@@ -37,11 +57,12 @@ pub enum ParseError {
     Invalid(Failure),
 }
 
-/// Parse the CLI with one command level and strict short-flag syntax.
+/// Parse the CLI with strict short-flag syntax.
 pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
-    if let Err(failure) = preflight(arguments) {
-        return Err(ParseError::Invalid(failure));
-    }
+    let words = match preflight(arguments) {
+        Ok(words) => words,
+        Err(failure) => return Err(ParseError::Invalid(failure)),
+    };
     match Cli::try_parse_from(arguments) {
         Ok(cli) => Ok(cli),
         Err(error) if error.kind() == ErrorKind::DisplayHelp => {
@@ -51,12 +72,14 @@ pub fn parse(arguments: &[String]) -> Result<Cli, ParseError> {
         Err(error) => Err(ParseError::Invalid(classify(
             error,
             arguments.get(1).map(String::as_str),
+            &words,
         ))),
     }
 }
 
-fn preflight(arguments: &[String]) -> Result<(), Failure> {
+fn preflight(arguments: &[String]) -> Result<Vec<&str>, Failure> {
     let mut seen = BTreeSet::new();
+    let mut words = Vec::new();
     let mut index = 1;
     while let Some(argument) = arguments.get(index) {
         if argument == "-V" {
@@ -80,43 +103,12 @@ fn preflight(arguments: &[String]) -> Result<(), Failure> {
             "-v" => "--version",
             option => option,
         };
-        if assigned
-            && [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical)
-        {
+        if assigned && BOOLEAN_OPTIONS.contains(&canonical) {
             return Err(Failure::BooleanAssignment {
                 option: canonical.to_owned(),
             });
         }
-        if (VALUE_OPTIONS.contains(&canonical)
-            || [
-                "--watch",
-                "--no-watch",
-                "--open",
-                "--strict",
-                "--no-changes",
-                "--no-browser",
-                "--status",
-                "--debug-timings",
-                "--base-install-scripts",
-                "--no-base-install-scripts",
-                "--help",
-                "--version",
-            ]
-            .contains(&canonical))
+        if (VALUE_OPTIONS.contains(&canonical) || BOOLEAN_OPTIONS.contains(&canonical))
             && !seen.insert(canonical)
         {
             return Err(Failure::RepeatedOption {
@@ -134,18 +126,30 @@ fn preflight(arguments: &[String]) -> Result<(), Failure> {
             }
             index += 1;
         }
+        if !argument.starts_with('-') {
+            words.push(argument.as_str());
+        }
         index += 1;
     }
-    Ok(())
+    Ok(words)
 }
 
-fn classify(error: clap::Error, command: Option<&str>) -> Failure {
+fn classify(error: clap::Error, command: Option<&str>, words: &[&str]) -> Failure {
     if error.kind() == ErrorKind::InvalidSubcommand
         && let Some(candidate) = error.get(ContextKind::InvalidSubcommand)
     {
+        let candidate = candidate.to_string();
         return Failure::UnknownCommand {
-            candidate: candidate.to_string(),
+            suggestion: closest_command(words, &candidate),
+            candidate,
         };
+    }
+    if matches!(
+        error.kind(),
+        ErrorKind::MissingSubcommand | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+    ) && let Some((detail, suggestion)) = missing_command(words)
+    {
+        return Failure::MissingCommand { detail, suggestion };
     }
     if error.kind() == ErrorKind::UnknownArgument
         && let Some(option) = error.get(ContextKind::InvalidArg)

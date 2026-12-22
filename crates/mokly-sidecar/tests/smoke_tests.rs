@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::bindings::{Bindings, EntryBinding, SlotInput};
 use mokly_sidecar::bundle_params::BundlePart;
@@ -27,8 +28,8 @@ mod package_version;
 #[derive(Default)]
 struct Reporter(Mutex<Vec<String>>);
 impl Diagnostics for Reporter {
-    fn emit(&self, message: &str) {
-        self.0.lock().unwrap().push(message.to_owned());
+    fn emit(&self, message: &MessageText) {
+        self.0.lock().unwrap().push(message.joined());
     }
 }
 

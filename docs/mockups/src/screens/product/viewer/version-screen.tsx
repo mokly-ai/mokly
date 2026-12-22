@@ -23,7 +23,7 @@ const versionFailure = {
 export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
   return (
     <ViewerScreen
-      id="product/viewer/standalone/version"
+      id="app/viewer/branch/version"
       state="default"
       viewport={viewport}
       heading={sample.project + " · " + publication.branch}
@@ -31,11 +31,7 @@ export function ViewerVersionScreen({ viewport }: { viewport: Viewport }) {
         <BranchSlot
           viewport={viewport}
           name={publication.branch}
-          meta={{
-            state: "ready",
-            detail: "Ready",
-            sha: publication.sha,
-          }}
+          meta={{ sha: publication.sha }}
           newBranch
         />
       }

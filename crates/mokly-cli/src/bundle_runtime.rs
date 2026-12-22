@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
@@ -15,6 +14,7 @@ use mokly_compare::cache_types::Reporter;
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_compare::storage::SystemStorage;
 use mokly_git::control::{self, SystemClock};
+use mokly_model::fixed;
 use mokly_platform::flush::SystemFlush;
 use mokly_platform::locks::SystemLocks;
 use mokly_sidecar::bundle_outcomes::{Effects, EntryFault};

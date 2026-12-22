@@ -185,15 +185,14 @@ fn formatting_only_css_and_screen_only_matches_do_not_invent_component_impact() 
 
 #[test]
 fn ignored_siblings_shape_selectors_and_ignored_links_stay_ignored() {
+    let styles =
+        ".notice:nth-child(2) { --tone: red } .notice { color: var(--tone) } .clock { color: red }";
     let fixture = Fixture::new(&[
         (
             "mokly.config.json",
             "{\"stylesheets\":[{\"match\":\"**\",\"stylesheets\":[\"styles.css\"]}]}",
         ),
-        (
-            "styles.css",
-            ".notice:nth-child(2) { --tone: red } .clock { color: red }",
-        ),
+        ("styles.css", styles),
         ("chrome.css", ".notice { color: red }"),
         (
             "specs/home.screen.html",
@@ -203,7 +202,7 @@ fn ignored_siblings_shape_selectors_and_ignored_links_stay_ignored() {
     fixture.edit("chrome.css", ".notice { color: blue }");
     fixture.edit(
         "styles.css",
-        ".notice:nth-child(2) { --tone: red } .clock { color: blue }",
+        &styles.replace(".clock { color: red }", ".clock { color: blue }"),
     );
     assert!(
         fixture
@@ -213,10 +212,7 @@ fn ignored_siblings_shape_selectors_and_ignored_links_stay_ignored() {
             .changed_entries
             .is_empty()
     );
-    fixture.edit(
-        "styles.css",
-        ".notice:nth-child(2) { --tone: blue } .clock { color: blue }",
-    );
+    fixture.edit("styles.css", &styles.replace("red", "blue"));
     assert_eq!(
         fixture.compare().unwrap().snapshot.changed_entries,
         ["home"]

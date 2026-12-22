@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::EntryContent;
 use mokly_model::diagnostic::AuthoringKind;
+use mokly_model::fixed;
 use mokly_model::material::{decode_keyed, instance_key, slot_key};
 use mokly_model::usage::ComponentInputOwner;
 
@@ -30,7 +31,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
             }) {
                 return Err(invalid(
                     Code::BuildInvalid,
-                    "collected style has an unknown component owner",
+                    fixed!("collected style has an unknown component owner"),
                 ));
             }
         }
@@ -43,7 +44,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
     {
         return Err(invalid(
             Code::BuildInvalid,
-            "duplicate authenticated fragment marker id",
+            fixed!("duplicate authenticated fragment marker id"),
         ));
     }
     let mut keys = BTreeSet::new();
@@ -68,7 +69,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         {
             return Err(invalid(
                 Code::BuildInvalid,
-                "forged fragment instance metadata",
+                fixed!("forged fragment instance metadata"),
             ));
         }
         if let (Some(false), Some((values, _))) = (story, decoded.as_ref()) {
@@ -89,7 +90,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         if !scopes.entry(scope).or_default().insert(instance.order) {
             return Err(invalid(
                 Code::BuildInvalid,
-                "duplicate fragment input order",
+                fixed!("duplicate fragment input order"),
             ));
         }
     }
@@ -99,7 +100,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
     {
         return Err(invalid(
             Code::BuildInvalid,
-            "fragment input order is not contiguous",
+            fixed!("fragment input order is not contiguous"),
         ));
     }
     let mut slots = BTreeSet::new();
@@ -108,7 +109,10 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         if !keys.contains(&slot.instance_key)
             || slot_key(&slot.instance_key, &slot.name) != slot.key
         {
-            return Err(invalid(Code::BuildInvalid, "forged fragment slot metadata"));
+            return Err(invalid(
+                Code::BuildInvalid,
+                fixed!("forged fragment slot metadata"),
+            ));
         }
     }
     for instance in &fragment.instances {
@@ -120,7 +124,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         {
             return Err(invalid(
                 Code::BuildInvalid,
-                "fragment input scope is incomplete",
+                fixed!("fragment input scope is incomplete"),
             ));
         }
     }
@@ -133,7 +137,7 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
         {
             return Err(invalid(
                 Code::BuildInvalid,
-                "fragment slot scope is incomplete",
+                fixed!("fragment slot scope is incomplete"),
             ));
         }
     }
@@ -174,7 +178,7 @@ pub(crate) fn placements(nodes: &[Node], fragment: &Fragment) -> Result<()> {
     {
         return Err(invalid(
             Code::BuildInvalid,
-            "fragment instance has no ownership region",
+            fixed!("fragment instance has no ownership region"),
         ));
     }
     Ok(())
@@ -192,7 +196,7 @@ fn collect(nodes: &[Node], seen: &mut BTreeSet<String>, ignored: bool) -> Result
                 {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "an ignore region cannot enclose an instance or slot boundary",
+                        fixed!("an ignore region cannot enclose an instance or slot boundary"),
                     ));
                 }
                 if let RegionKind::Instance { key, .. } = &region.kind {
@@ -231,7 +235,7 @@ fn acyclic(edges: BTreeMap<&str, Option<&str>>) -> Result<()> {
             if !path.insert(key) {
                 return Err(invalid(
                     Code::BuildInvalid,
-                    "fragment input scope contains a cycle",
+                    fixed!("fragment input scope contains a cycle"),
                 ));
             }
             current = edges.get(key).copied().flatten();

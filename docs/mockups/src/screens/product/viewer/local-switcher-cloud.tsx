@@ -28,25 +28,23 @@ export function CloudGroups() {
         kind="branch"
         label="Branches"
         refs={listBranches([...branches, ...agentBranches])}
-        destination="product/viewer/standalone/mac-app"
-        building="product/viewer/standalone/publish/publishing"
-        unpublished="product/viewer/standalone/publish"
-        agent="product/viewer/standalone/agent"
+        destination="app/viewer/branch/mac-app"
+        unpublished="app/viewer/branch/live/starting"
+        agent="app/viewer/branch/agent"
       />
       <RefGroup
         kind="pullRequest"
         label="Pull requests"
         refs={pullRequests}
-        destination="product/viewer/pull-request"
-        building="product/viewer/pull-request/publishing"
-        unpublished="product/viewer/standalone/publish/pull-request"
+        destination="app/viewer/pull-request"
+        unpublished="app/viewer/pull-request/live/starting"
       />
     </>
   );
 }
 
 /** The create-project step, which Create project opens. */
-const createProjectPath = "product/account/choose-repository";
+const createProjectPath = "app/account/choose-repository";
 
 /**
  * The cloud switcher's failure, as the cloud switcher draws it when its read
@@ -107,7 +105,7 @@ export function CloudMessage({ rows }: { rows: Exclude<CloudRows, "listed"> }) {
           <Action
             instance="local-switcher-sign-in"
             label={localCopy.signIn}
-            to="product/account/sign-in/mac-app"
+            to="app/account/sign-in/mac-app"
             tone="secondary"
             size="md"
             icon="external"

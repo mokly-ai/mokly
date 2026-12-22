@@ -69,7 +69,7 @@ export function SignInPasswordFailureScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-in" password="failure" />;
 }
 
-const macAppPath = "product/account/sign-in/mac-app";
+const macAppPath = "app/account/sign-in/mac-app";
 
 /**
  * Sign in in the Mac app: the desktop app's entry in a window without a title

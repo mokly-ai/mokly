@@ -193,3 +193,7 @@ The [crate README](./README.md) describes the public entry points and usage.
   digest-checked opaque asset stream.
 - [`src/error.rs`](./src/error.rs) defines `GraphError`, which keeps the
   failure of each subsystem.
+  [`src/error_text.rs`](./src/error_text.rs) gives `GraphError::text` and the
+  text of its internal error as a `MessageText` of `mokly-model`: the crate
+  tag and Mokly's words are fixed parts, and each value is an input part.
+  Their `Display` prints the joined text.

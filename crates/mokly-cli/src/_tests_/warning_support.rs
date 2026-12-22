@@ -17,6 +17,8 @@ use mokly_graph::types::{
     GraphFactoryMock, RenderGeneration, RenderGenerationMock, RenderGraph, RenderGraphMock,
 };
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
@@ -28,7 +30,7 @@ pub(crate) fn warning(message: &str) -> Warning {
     Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }
 
@@ -100,7 +102,10 @@ pub(crate) fn catalogue(warnings: Vec<Warning>) -> PreparedCatalogue {
 /// A preparation error retaining its warning records.
 pub(crate) fn invalid(warnings: Vec<Warning>) -> CatalogueError {
     CatalogueError::Invalid {
-        issues: vec![Issue::new(Code::HtmlElement, "unknown element ui-missing")],
+        issues: vec![Issue::new(
+            Code::HtmlElement,
+            MessageText::from(fixed!("unknown element ")).input("ui-missing"),
+        )],
         warnings,
     }
 }

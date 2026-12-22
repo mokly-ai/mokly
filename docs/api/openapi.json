@@ -6387,65 +6387,6 @@
         ]
       }
     },
-    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
-      "get": {
-        "tags": [
-          "Workspace"
-        ],
-        "summary": "Suggest a free agent branch name for the reader without reserving it.",
-        "operationId": "suggestAgentBranchName",
-        "parameters": [
-          {
-            "name": "projectId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A name for the reader's GitHub login that no agent branch of the project had when read.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentBranchNameSuggestion"
-                }
-              }
-            }
-          },
-          "4XX": {
-            "$ref": "#/components/responses/ErrorResponse"
-          },
-          "5XX": {
-            "$ref": "#/components/responses/ErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiKey": []
-          },
-          {
-            "oauthAccessToken": []
-          }
-        ],
-        "x-reasons": [
-          "internal-error",
-          "not-found",
-          "payload-too-large",
-          "permission-denied",
-          "scope-missing",
-          "session-expired",
-          "unauthenticated",
-          "validation-failed"
-        ]
-      }
-    },
     "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
       "put": {
         "tags": [
@@ -6692,6 +6633,341 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/view-sandboxes": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Start, resume or return the view sandbox of a branch or an open pull request from the project's repository, at its head or at one commit.",
+        "description": "Needs project read access. A reader with no credential may start the view sandbox of a public project.",
+        "operationId": "startViewSandbox",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartViewSandbox"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The view sandbox, as it starts or runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewSandbox"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "agent-minutes-spent",
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "permission-denied",
+          "plan-required",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed",
+          "view-sandbox-ineligible"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read a view sandbox of the project.",
+        "operationId": "getViewSandbox",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "viewSandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "View sandbox.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewSandbox"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/reader": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Record that a reader shows the view sandbox, while its sandbox starts or runs. The report never starts or resumes a sandbox.",
+        "operationId": "reportViewSandboxReader",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "viewSandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Report recorded, or the view sandbox's sandbox is paused or lost."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/view-sandboxes/{viewSandboxId}/screen-grants": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Issue one-use access to the live screens of a view sandbox.",
+        "operationId": "issueViewSandboxScreenGrant",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "viewSandboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "One-use screen grant. The response uses no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenGrant"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauthAccessToken": []
+          }
+        ],
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "operation-unavailable",
+          "payload-too-large",
+          "scope-missing",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/live/projects/{projectId}": {
       "get": {
         "tags": [
@@ -6930,7 +7206,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List publication history, optionally filtered by branch or PR.",
+        "summary": "List publication history, optionally filtered by branch or PR, and by the commit that a publication shows.",
         "operationId": "listPublications",
         "parameters": [
           {
@@ -6957,6 +7233,16 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "description": "Only the publications whose head is this full commit SHA.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
             }
           },
           {
@@ -9003,20 +9289,6 @@
         },
         "additionalProperties": false
       },
-      "AgentBranchNameSuggestion": {
-        "type": "object",
-        "description": "A free branch name for the reader, which nothing reserves.",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "A name of the form {login}/{city}-{suffix} that no agent branch of the project had\nwhen the API read it."
-          }
-        },
-        "additionalProperties": false
-      },
       "AgentBranchPullRequest": {
         "type": "object",
         "description": "The pull request of an agent branch.",
@@ -10942,7 +11214,6 @@
             "enum": [
               "exit",
               "upload-rejected",
-              "unsupported-lockfile",
               "unsupported-mokly-version",
               "uncommitted-changes",
               "output-limit",
@@ -10965,7 +11236,7 @@
       },
       "BuildIneligible": {
         "type": "object",
-        "description": "Safe eligibility refusal context.",
+        "description": "Safe eligibility refusal context of a cloud build or a view sandbox.",
         "required": [
           "cause"
         ],
@@ -11671,10 +11942,6 @@
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
             "description": "Effort of the composer. Defaults to high."
-          },
-          "name": {
-            "type": "string",
-            "description": "A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps\nit when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in\nlower case, a city of the API's list and four characters from a to z and 0 to 9, and\nno agent branch of the project has it. Else the start makes a new name instead of\nrefusing the request."
           }
         },
         "additionalProperties": false
@@ -12298,7 +12565,8 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
-                      "build-ineligible"
+                      "build-ineligible",
+                      "view-sandbox-ineligible"
                     ],
                     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
                   },
@@ -12584,6 +12852,7 @@
           "upload-unsupported-version",
           "validation-failed",
           "version-conflict",
+          "view-sandbox-ineligible",
           "webhook-signature-invalid"
         ]
       },
@@ -12639,7 +12908,7 @@
       },
       "IneligibleCause": {
         "type": "string",
-        "description": "Pull request condition that prevents a cloud build.",
+        "description": "Pull request condition that prevents a cloud build or a view sandbox.",
         "enum": [
           "closed-pull-request",
           "fork-pull-request"
@@ -15543,6 +15812,28 @@
         },
         "additionalProperties": false
       },
+      "StartViewSandbox": {
+        "type": "object",
+        "description": "The body of the view sandbox start.",
+        "required": [
+          "reference",
+          "commit"
+        ],
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ViewSandboxReference"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pinned commit that the sandbox checks out, or null for the head of the reference.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          }
+        },
+        "additionalProperties": false
+      },
       "Subscription": {
         "type": "object",
         "required": [
@@ -15998,6 +16289,102 @@
           }
         },
         "additionalProperties": false
+      },
+      "ViewSandbox": {
+        "type": "object",
+        "description": "The live sandbox that shows a project reader a reference, or one commit of it, with no ready\npublication.",
+        "required": [
+          "id",
+          "projectId",
+          "reference",
+          "commit",
+          "headSha",
+          "sandbox"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The view sandbox ID, the same while its sandbox pauses and resumes. A view sandbox that\nended gets a new ID at its next start."
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ViewSandboxReference"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pinned commit, or null for a view sandbox that follows the head of the reference.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The head that the sandbox checked out, or null before its first checkout.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/AgentBranchSandbox",
+            "description": "The state of the view sandbox's sandbox, its setup step and its link."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ViewSandboxReference": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A branch of the project.",
+            "required": [
+              "name",
+              "kind"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Nonempty branch name with no control characters and at most 255 UTF-8 bytes.",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "branch"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An open pull request from the project's repository.",
+            "required": [
+              "number",
+              "kind"
+            ],
+            "properties": {
+              "number": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pull-request"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The branch or pull request that a view sandbox shows."
       },
       "Visibility": {
         "type": "string",

@@ -5,7 +5,7 @@ import { branches, publication } from "./publications";
 
 /**
  * Mockup-only facts of the agents panel, which its drawings show. Cal made
- * the agent branch `calummoore/lisbon-7k2q` from the branch that he reads,
+ * the agent branch `calummoore/hero-primary-button-7k2q` from the branch that he reads,
  * and Claude edits the hero action of the sample screen in two files on it.
  * Alex added a session of his own to the same branch. Never import these
  * into the app.
@@ -25,7 +25,7 @@ export const defaultBranch = branches[0];
  * pull request that Open pull request opened from it into its start branch.
  */
 export const agentBranch = {
-  name: "calummoore/lisbon-7k2q",
+  name: "calummoore/hero-primary-button-7k2q",
   from: publication.branch,
   repository: sample.repository,
   publication: { sha: "3e1f9a4", edited: true },
@@ -36,27 +36,13 @@ export const agentBranch = {
 } as const;
 
 /**
- * What an agent branch's sandbox gives the stage, which the pill and the
- * branch selector's row say in place of a publication's state: its live
- * screens, its start, or nothing while it is paused or lost.
- */
-export type SandboxState = "live" | "starting" | "paused";
-
-/** The status tone of each sandbox state, in a pill's or a row's dot. */
-export const sandboxTones = {
-  live: "success",
-  starting: "neutral",
-  paused: "neutral",
-} as const satisfies Record<SandboxState, "neutral" | "success">;
-
-/**
- * An agent branch as the branch selector lists it, with its sandbox. Its row
- * shows no short SHA, because the list gives no publication of the stage.
+ * An agent branch as the branch selector lists it. Its row has no detail
+ * line, because the branch list gives no head.
  */
 export interface AgentBranchRef {
   id: string;
   name: string;
-  sandbox: SandboxState;
+  agent: true;
 }
 
 /**
@@ -64,7 +50,7 @@ export interface AgentBranchRef {
  * other branches: Cal's, whose sandbox serves its live screens.
  */
 export const agentBranches = [
-  { id: "lisbon", name: agentBranch.name, sandbox: "live" },
+  { id: "hero", name: agentBranch.name, agent: true },
 ] as const satisfies readonly AgentBranchRef[];
 
 /**

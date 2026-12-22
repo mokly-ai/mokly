@@ -3,8 +3,9 @@
 use std::fmt;
 use std::io;
 
-use mokly_cli::fixed;
-use mokly_cli::redaction::{Computed, Fixed, SafeText};
+use mokly_cli::redaction::{Computed, SafeText};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use rustix::io::{Errno, Result};
 

@@ -22,7 +22,7 @@ import type { AgentTab } from "./published-viewer";
 // status: "ahead" (local mode)
 
 /** The folder of local mode's drawings. */
-export const localPath = "product/viewer/standalone/local";
+export const localPath = "app/viewer/local";
 
 /**
  * The drawings of local mode, which each local drawing links below its
@@ -39,7 +39,7 @@ const localDrawings = [
   { path: localPath + "/agent", label: "Agent tab" },
   { path: localPath + "/start", label: "Start place" },
   { path: localPath + "/start/worktree", label: "New worktree" },
-  { path: "product/viewer/standalone/mac-app", label: "Viewer in the Mac app" },
+  { path: "app/viewer/branch/mac-app", label: "Viewer in the Mac app" },
 ] as const;
 
 /** Links below a local drawing to the other local drawings. */

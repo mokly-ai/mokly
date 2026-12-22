@@ -26,14 +26,6 @@ export const closedSheet: FloatingPanelSheet = {
 };
 
 /**
- * The right panel's width, in CSS pixels, while the cloud's Agent tab, its
- * host tab, is the current tab: 128px wider than the package's 312px, so the
- * agents panel's tab row, branch line and log keep their room. The package
- * narrows it by 28px below its 73.75rem panel step, as it narrows Inspect.
- */
-export const agentTabWidth = 440;
-
-/**
  * A tab of the right panel that the cloud's viewer has: the package's own
  * tabs, and `agent`, the id of the Agent tab, the one host tab that the app
  * adds.

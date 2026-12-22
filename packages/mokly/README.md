@@ -27,7 +27,7 @@ The binary comes from an optional dependency, so keep optional dependencies
 enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite is an optional
-peer dependency with no version range. Install Vite 8.1.6 or a later Vite 8
+peer dependency with no version range. Install Vite 8.1.7 or a later Vite 8
 release for the [Vite adapter](../../docs/guides/authoring/vite.md). Under the
 adapter, the Storybook folder of each part, named by the part's `storybook`
 field or the default `.storybook` folder in the part's base folder, gives the
@@ -108,13 +108,14 @@ types.
 Run the installed executable with `npx --no-install mokly`. Options follow the
 command, for example `npx --no-install mokly serve --port 0`.
 
-| Command           | What it does                                                     |
-| ----------------- | ---------------------------------------------------------------- |
-| `mokly serve`     | Serve the catalogue, render on demand, and watch for changes     |
-| `mokly build`     | Validate, render every view, and write the static site           |
-| `mokly publish`   | Build into a private directory and upload to a catalogue service |
-| `mokly --help`    | Show every command and option                                    |
-| `mokly --version` | Show the installed package version                               |
+| Command                | What it does                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| `mokly serve`          | Serve the catalogue, render on demand, and watch for changes     |
+| `mokly build`          | Validate, render every view, and write the static site           |
+| `mokly publish`        | Build into a private directory and upload to a catalogue service |
+| `mokly skills install` | Add the Mokly skills to Claude Code and Codex                    |
+| `mokly --help`         | Show every command and option                                    |
+| `mokly --version`      | Show the installed package version                               |
 
 `mokly` without a command runs `serve`. `serve --open` opens the catalogue in
 a browser, and `serve --no-watch` serves one snapshot without watching.
@@ -199,8 +200,10 @@ The package ships the guides and the protocol documents as Markdown.
   [Changes](../../docs/guides/catalogue/changes.md), and
   [build and host](../../docs/guides/catalogue/export-and-host.md)
 - Run the commands: [`serve`](../../docs/guides/cli/serve.md),
-  [`build`](../../docs/guides/cli/build.md), and
-  [`publish`](../../docs/guides/cli/publish.md)
+  [`build`](../../docs/guides/cli/build.md),
+  [`publish`](../../docs/guides/cli/publish.md), and
+  [`skills install`](../../docs/guides/cli/skills-install.md), which adds the
+  Mokly skills for Claude Code and Codex
 - Publish from CI: [the guide](../../docs/guides/ci/publish-from-ci.md) and
   the [GitHub Action](../../.github/actions/publish/README.md)
 - Read the specifications: the

@@ -3,9 +3,6 @@ import type {
   LocalCheckout,
 } from "../../../desktop/src/local-bridge";
 import type { StatusTone } from "../components/controls";
-import { sandboxTones } from "../viewer/agent/pill-state";
-import type { PillShows } from "../viewer/pill";
-import { publicationTones } from "../viewer/resolution";
 
 /**
  * What the checkout pill says of a checkout's host: `local` while its screens
@@ -46,26 +43,23 @@ export const checkoutWords = {
 } as const satisfies Record<CheckoutShows, string>;
 
 /**
- * The pill state whose mark and tone each host state takes: the Local mark
- * takes Live's tone, Starting waits as a sandbox's start does, a failed host
- * takes the failed mark, and a host that cannot start takes the none mark.
+ * The tone of each host state, in the pill's mark and a row's dot: success
+ * while the screens are live, danger after the host failed, and neutral while
+ * it starts or cannot start.
  */
-export const checkoutMarks = {
-  local: "live",
-  starting: "starting",
-  failed: "failed",
-  stopped: "none",
-} as const satisfies Record<CheckoutShows, PillShows>;
-
-/** The tone of each pill state's mark. */
-const markTones = { ...publicationTones, ...sandboxTones } as const;
+export const checkoutTones = {
+  local: "success",
+  starting: "neutral",
+  failed: "danger",
+  stopped: "neutral",
+} as const satisfies Record<CheckoutShows, StatusTone>;
 
 /**
  * What a Local group row says of its checkout's host, and its dot's tone:
  * the pill's word for that host, Live, Starting or Stopped, in the tone of
  * the pill's mark. The pill says Starting for a stopped host because the
  * window it is in starts that host; no window starts the stopped host of
- * another checkout, so its row says Stopped, with the none mark's tone.
+ * another checkout, so its row says Stopped, in the neutral tone.
  */
 export function checkoutRowState(
   host: HostState,
@@ -76,7 +70,7 @@ export function checkoutRowState(
 } {
   const shows =
     !shown && host.state === "stopped" ? "stopped" : checkoutShows(host);
-  return { word: checkoutWords[shows], tone: markTones[checkoutMarks[shows]] };
+  return { word: checkoutWords[shows], tone: checkoutTones[shows] };
 }
 
 /**

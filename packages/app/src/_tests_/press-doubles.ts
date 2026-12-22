@@ -20,13 +20,14 @@ export { buttonHeight } from "@firna/ui/button";
 type Glyph = ComponentProps<typeof PackageButton>["icon"];
 
 /**
- * One Button the render drew: its label, its glyph, its tone, its test ID and
- * the press it took.
+ * One Button the render drew: its label, its glyph, its tone, whether it
+ * refuses a press, its test ID and the press it took.
  */
 export interface DrawnButton {
   label: string;
   icon?: Glyph;
   tone?: string;
+  disabled?: boolean;
   testID?: string;
   onPress?: () => void;
 }
@@ -58,6 +59,7 @@ export function Button(props: {
   children?: ReactNode;
   icon?: Glyph;
   tone?: string;
+  disabled?: boolean;
   testID?: string;
   onPress?: () => void;
 }): null {
@@ -65,6 +67,7 @@ export function Button(props: {
     label: String(props.children),
     icon: props.icon,
     tone: props.tone,
+    disabled: props.disabled,
     testID: props.testID,
     onPress: props.onPress,
   });

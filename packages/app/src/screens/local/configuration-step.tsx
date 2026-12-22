@@ -2,7 +2,14 @@ import { Action } from "../../components/action";
 import { writeFailure } from "../../components/write-failure";
 import type { AddAttempt, AddStep } from "../../local/add-flow";
 import type { AddFlow } from "../../viewer/local/repositories-panel";
-import { defaultConfigPath, heldConfigPath } from "../account/config-path";
+import {
+  chooseConfigPath,
+  configPathChoice,
+  customConfigPathValue,
+  editConfigPath,
+  heldConfigPath,
+} from "../account/config-path";
+import type { ConfigPathState } from "../account/config-path";
 import { ConfigPathField } from "../account/config-path-field";
 
 /** The cause above Open when the app could not save the repository. */
@@ -36,19 +43,17 @@ export function AnotherFolder({
   );
 }
 
-/** Open while the read runs: the field's default, and nothing to send. */
+/** Open while the read runs: the select's wait, and nothing to send. */
 export function ReadingConfiguration({ flow }: { flow: AddFlow }) {
   return (
     <>
       <ConfigPathField
-        value={defaultConfigPath}
         found={[]}
-        selected={undefined}
+        choice={undefined}
+        custom=""
         reading
+        onChoose={() => undefined}
         onChange={() => undefined}
-        onFocus={() => undefined}
-        onBlur={() => undefined}
-        onPick={() => undefined}
         disabled={false}
       />
       <div className="fo-account-actions">
@@ -66,16 +71,16 @@ export function ReadingConfiguration({ flow }: { flow: AddFlow }) {
 }
 
 /**
- * The configuration to open, in the Config path field of the cloud's
- * create-project step: the chosen path, with every path the folder holds
- * offered beneath it. The field's value is the step's `chosen` text, so each
- * step keeps its own, and each edit goes to the step through `onChoose`.
- * Open adds the repository with the path that the field's text names, and
- * waits while the add runs. When the app could not save the repository, the
- * cause stands above Open, which adds it again. The app's own bridge
- * answered, not Mokly, so the fragment discloses no reference. While the
- * field names a path that the checkout does not track, the field says so,
- * and the found row shows also for one path.
+ * The configuration to open, in the Config path select of the cloud's
+ * create-project step: every path the folder holds, then Custom path with
+ * its field. The select's state is the step's `field`, so each step keeps
+ * its own, and each choice and edit goes to the step through `onChoose`.
+ * Open adds the repository with the path that the select or the Custom path
+ * field holds, and waits while the add runs. When the app could not save the
+ * repository, the cause stands above Open, which adds it again. The app's own
+ * bridge answered, not Mokly, so the fragment discloses no reference. While
+ * the select or the field holds a path that the checkout does not track, that
+ * control says so.
  */
 export function ConfigurationChoice({
   step,
@@ -83,17 +88,17 @@ export function ConfigurationChoice({
   flow,
 }: {
   step: Extract<AddStep, { kind: "configurations" }>;
-  onChoose: (chosen: string) => void;
+  onChoose: (field: ConfigPathState) => void;
   flow: AddFlow;
 }) {
-  const { chosen, configurations, refusal } = step;
-  const held = heldConfigPath(chosen, configurations);
+  const { field, configurations, refusal } = step;
+  const held = heldConfigPath(field);
   const notTracked = refusal?.kind === "untracked" && refusal.path === held;
   const attempt: AddAttempt = {
     folder: step.folder,
     repositoryFolder: step.repositoryFolder,
     configurations,
-    chosen,
+    field,
     configPath: held,
   };
   const open = (
@@ -110,14 +115,12 @@ export function ConfigurationChoice({
   return (
     <>
       <ConfigPathField
-        value={chosen}
-        found={configurations.length < 2 && !notTracked ? [] : configurations}
-        selected={configurations.find((path) => path === held)}
+        found={configurations}
+        choice={configPathChoice(field)}
+        custom={customConfigPathValue(field)}
         reading={false}
-        onChange={onChoose}
-        onFocus={() => undefined}
-        onBlur={() => undefined}
-        onPick={onChoose}
+        onChoose={(choice) => onChoose(chooseConfigPath(field, choice))}
+        onChange={(value) => onChoose(editConfigPath(field, value))}
         disabled={flow.working.add}
         error={notTracked ? untracked : undefined}
       />

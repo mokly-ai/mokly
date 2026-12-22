@@ -7,6 +7,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 
+use mokly_model::fixed;
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, GetFileInformationByHandle,
@@ -20,12 +21,12 @@ pub(crate) fn identity(path: &Path) -> Result<Identity> {
         .read(true)
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
         .open(path)
-        .at("open directory identity", path)?;
+        .at(fixed!("open directory identity"), path)?;
     let mut information = MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
     // SAFETY: The owned file handle remains live for the synchronous call.
     // The output pointer has the exact documented type and sufficient storage.
     if unsafe { GetFileInformationByHandle(file.as_raw_handle(), information.as_mut_ptr()) } == 0 {
-        return Err(io::Error::last_os_error()).at("read directory identity", path);
+        return Err(io::Error::last_os_error()).at(fixed!("read directory identity"), path);
     }
     // SAFETY: The successful API call initialized every field of the output structure.
     let information = unsafe { information.assume_init() };
@@ -40,7 +41,7 @@ pub(crate) fn identity(path: &Path) -> Result<Identity> {
         native: (u64::from(information.dwVolumeSerialNumber), index),
         created: file
             .metadata()
-            .at("read directory creation time", path)?
+            .at(fixed!("read directory creation time"), path)?
             .created()
             .ok(),
     })

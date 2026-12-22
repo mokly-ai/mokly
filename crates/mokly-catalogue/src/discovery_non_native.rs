@@ -4,12 +4,14 @@ use std::collections::BTreeMap;
 
 use globset::Glob;
 use mokly_model::canonical::compare_utf16;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_repository_path;
 use mokly_source_interface::tree::is_native_name;
 use regex_automata::meta::Regex;
 use regex_automata::util::syntax;
 
-use crate::config::relative;
+use crate::config::{relative, source_failure};
 use crate::config_validation::invalid;
 use crate::diagnostic::invalid_source_path;
 use crate::discovery_walk::Walk;
@@ -27,11 +29,10 @@ impl Walk<'_> {
             Ok(paths) => paths,
             Err(error) if error.is_vanished() => return Ok(()),
             Err(error) => {
-                return Err(invalid(format!(
-                    "{}: {}",
-                    relative(&self.root.directory, &self.config.repo_root),
-                    error.code()
-                )));
+                return Err(source_failure(
+                    &relative(&self.root.directory, &self.config.repo_root),
+                    &error,
+                ));
             }
         };
         paths.retain(|path| match path.rsplit_once('/') {
@@ -97,7 +98,9 @@ fn join_git_path(root: &str, path: &str) -> String {
 }
 
 /// Use globset's byte regex settings without its path separator conversion.
-fn git_matchers(globs: &[Glob], root: &str) -> Result<Vec<Regex>> {
+/// A failure names the setting of the root, and the text of the regex
+/// builder is input.
+fn git_matchers(globs: &[Glob], root: &MessageText) -> Result<Vec<Regex>> {
     let mut builder = Regex::builder();
     builder
         .syntax(syntax::Config::new().utf8(false).dot_matches_new_line(true))
@@ -111,7 +114,11 @@ fn git_matchers(globs: &[Glob], root: &str) -> Result<Vec<Regex>> {
         .iter()
         .map(|glob| match builder.build(glob.regex()) {
             Ok(matcher) => Ok(matcher),
-            Err(error) => Err(invalid(format!("{root}.files: invalid globs: {error}"))),
+            Err(error) => Err(invalid(
+                root.clone()
+                    .fixed(fixed!(".files: invalid globs: "))
+                    .input(error),
+            )),
         })
         .collect()
 }

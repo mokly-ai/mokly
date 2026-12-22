@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_server::changes::{ChangeCancellation, ChangeCommit, ChangeRun};
 use tokio::sync::watch;
 use tokio::time;

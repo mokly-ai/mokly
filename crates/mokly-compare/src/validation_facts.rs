@@ -110,7 +110,7 @@ pub(crate) fn warnings_bytes(warnings: &[Warning]) -> usize {
     mem::size_of_val(warnings)
         + warnings
             .iter()
-            .map(|warning| warning.message.len() + warning.printed_subject().len())
+            .map(|warning| warning.message.heap_bytes() + warning.printed_subject().len())
             .sum::<usize>()
 }
 

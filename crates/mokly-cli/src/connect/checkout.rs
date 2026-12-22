@@ -12,12 +12,11 @@ use mokly_git::command::{
 };
 use mokly_git::error::Error as GitError;
 use mokly_link::wire::Branch;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::validation::{hexadecimal, portable_path};
 use thiserror::Error;
-
-use crate::fixed;
-use crate::redaction::Fixed;
 
 /// Current symbolic branch, including names that cannot be sent on the link.
 #[derive(Clone, Debug, Eq, PartialEq)]

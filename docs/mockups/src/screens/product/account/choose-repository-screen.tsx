@@ -49,7 +49,7 @@ export function ChooseRepositoryPage({
   host?: Host;
 }) {
   const frame = {
-    id: screen ?? stateScreenPath("product/account/choose-repository", state),
+    id: screen ?? stateScreenPath("app/account/choose-repository", state),
     title: "Choose a repository",
     identity: { kind: "signed-in" },
     step: 3,
@@ -110,7 +110,7 @@ export function ChooseRepositorySlugTakenScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       slugRefused
-      screen="product/account/choose-repository/slug-taken"
+      screen="app/account/choose-repository/slug-taken"
     />
   );
 }
@@ -122,7 +122,7 @@ export function ChooseRepositorySuggestionErrorScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       activity="suggestion-error"
-      screen="product/account/choose-repository/slug-taken/empty"
+      screen="app/account/choose-repository/slug-taken/empty"
     />
   );
 }
@@ -134,7 +134,7 @@ export function ChooseRepositorySuggestionLoadingScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       activity="suggestion-loading"
-      screen="product/account/choose-repository/suggestion-loading"
+      screen="app/account/choose-repository/suggestion-loading"
     />
   );
 }
@@ -145,7 +145,7 @@ export function ChooseRepositoryCreatingScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       activity="creating"
-      screen="product/account/choose-repository/creating"
+      screen="app/account/choose-repository/creating"
     />
   );
 }
@@ -156,7 +156,7 @@ export function ChooseRepositoryOpenScreen(_props: { viewport: Viewport }) {
     <ChooseRepositoryPage
       state="default"
       open
-      screen="product/account/choose-repository/open"
+      screen="app/account/choose-repository/open"
     />
   );
 }
@@ -169,14 +169,14 @@ export function ChooseRepositoryOneAccountScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       accounts="one"
-      screen="product/account/choose-repository/one-account"
+      screen="app/account/choose-repository/one-account"
     />
   );
 }
 
 /**
- * A repository with several configurations: Config path holds the first, and
- * every path found is offered beneath it, the first pressed.
+ * A repository with several configurations: the Config path select holds the
+ * first, and lists every path found, then Custom path.
  */
 export function ChooseRepositoryConfigPathsScreen(_props: {
   viewport: Viewport;
@@ -185,15 +185,14 @@ export function ChooseRepositoryConfigPathsScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="several"
-      screen="product/account/choose-repository/config-paths"
+      screen="app/account/choose-repository/config-paths"
     />
   );
 }
 
 /**
- * The chosen repository's configurations being read: Config path holds the
- * default name, editable, with the spinner at its end, and Create project
- * waits disabled until the read answers.
+ * The chosen repository's configurations being read: the Config path select
+ * holds the read's name, and Create project waits disabled until it answers.
  */
 export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
   viewport: Viewport;
@@ -202,15 +201,12 @@ export function ChooseRepositoryConfigPathsLoadingScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="reading"
-      screen="product/account/choose-repository/config-paths/loading"
+      screen="app/account/choose-repository/config-paths/loading"
     />
   );
 }
 
-/**
- * The reader pressed another path found: it is in the field, it is the
- * pressed one, and the row keeps every path in its place.
- */
+/** The reader chose another path found: the select holds it. */
 export function ChooseRepositoryConfigPathsPickedScreen(_props: {
   viewport: Viewport;
 }) {
@@ -218,7 +214,39 @@ export function ChooseRepositoryConfigPathsPickedScreen(_props: {
     <ChooseRepositoryPage
       state="default"
       configPaths="picked"
-      screen="product/account/choose-repository/config-paths/picked"
+      screen="app/account/choose-repository/config-paths/picked"
+    />
+  );
+}
+
+/**
+ * The reader chose Custom path: the field beneath the select holds the path
+ * the select held, for the reader to change.
+ */
+export function ChooseRepositoryConfigPathsCustomScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="custom"
+      screen="app/account/choose-repository/config-paths/custom"
+    />
+  );
+}
+
+/**
+ * A repository with no configuration found: the select holds Custom path, and
+ * the field beneath it holds the default name.
+ */
+export function ChooseRepositoryConfigPathsNoneScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="none"
+      screen="app/account/choose-repository/config-paths/none"
     />
   );
 }

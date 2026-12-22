@@ -40,18 +40,22 @@ comes next:
   the app could not read each lead to their own step.
 - An added repository opens the checkout of the chosen folder, or else its
   main worktree, in place of the step.
-- **Open** sends the path that the field's text names, through
-  `heldConfigPath`: a found path exactly, other text without its outer spaces.
-  The pressed found path and the empty check of **Open** read the same path.
-- A refused add keeps the configuration step with the field's text, and the
-  step's `refusal` holds the cause. When the app could not save the repository,
+- The configuration step draws the Config path select of the create-project
+  step, with every found path and then Custom path, and keeps the select's
+  `ConfigPathState` of `src/screens/account/config-path.ts` in its `field`.
+  **Open** sends the path that it holds, through `heldConfigPath`: a found
+  path exactly, the Custom path field's text without its outer spaces. The
+  error check and the empty check of **Open** read the same path.
+- A refused add keeps the configuration step with the path that its select
+  held, and the step's `refusal` holds the cause. When the app could not save the repository,
   the write-failure fragment stands above **Open** with no reference.
 - When the checkout does not track the sent path, the step takes the
   configurations that the shell found, and none leads to the step of no
-  configuration. While the field names the sent path, Config path says
-  "Choose a mokly.config.json that Git tracks in this checkout.", and the found
-  row shows also for one path. An edit or a press on a found path removes the
-  error, because the field then names another path.
+  configuration. `refoundConfigPaths` keeps the sent path in the select when
+  the shell still finds it, and else moves it to the Custom path field. While
+  Config path holds the sent path, the control that holds it says "Choose a
+  mokly.config.json that Git tracks in this checkout." An edit or another
+  choice removes the error, because Config path then holds another path.
 
 Each step that a dialog leads to takes one history entry at `/local?add={key}`,
 so Back returns to the step before. The `add` key is in the query that the app
@@ -63,4 +67,5 @@ names, or push one when the address names none. The steps live in the local
 store for the life of the page, by key. Each key starts with a random part of
 the page load, so a reload ends the add: a key that names no stored step shows
 what `/local` shows with no step. The configuration step keeps the Config path
-value in its step, so each folder keeps its own value across Back and Forward.
+select's state in its step, so each folder keeps its own choice across Back and
+Forward.

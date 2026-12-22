@@ -6,7 +6,8 @@ use mokly_git::repository::Repository;
 use mokly_git::tree::Limits;
 
 use crate::error::{Error, GitResult, Result};
-use crate::inputs::{Inputs, manager_lock, selected};
+use crate::input_selection::Selection;
+use crate::inputs::Inputs;
 
 /// Working-side dependency inventory boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = WorkingInputsMock))]
@@ -29,11 +30,11 @@ pub struct SystemWorkingInputs;
 impl WorkingInputs for SystemWorkingInputs {
     fn read(&self, repository: &dyn Repository, base: &Inputs, limits: Limits) -> Result<Inputs> {
         let paths = repository.working_paths().base()?;
-        let manager_config = paths.iter().any(|path| manager_lock(path.as_str()));
+        let selection = Selection::new(paths.iter().map(RepoPath::as_str));
         let paths = paths
             .into_iter()
             .filter(|path| {
-                selected(path.as_str(), manager_config)
+                selection.selected(path.as_str())
                     && !path.as_str().split('/').any(|part| part == "node_modules")
             })
             .collect::<Vec<_>>();

@@ -10,6 +10,7 @@ import { checkoutId, localBridge } from "../../local/local-fixture";
 import {
   bareLocal,
   buttons,
+  chooseConfig,
   configPath,
   dialog,
   empty,
@@ -39,7 +40,7 @@ test("each step of an add takes a history entry, a refused add keeps the step, a
   assert.equal(window.history.length, entries + 1);
   assert.equal(window.location.pathname, "/local");
 
-  await press(view, "docs/mokly.config.json");
+  await chooseConfig(view, "docs/mokly.config.json");
   await press(view, "Open");
   assert.deepEqual(
     addRepository.mock.calls.map(({ arguments: args }) => args),
@@ -126,7 +127,7 @@ test("each folder's configuration step holds its own Config path, also after Bac
     addRepository,
   });
   await press(view, "Choose folder");
-  await press(view, "site/mokly.config.json");
+  await chooseConfig(view, "site/mokly.config.json");
   assert.equal(configPath(view), "site/mokly.config.json");
 
   await press(view, "Choose another folder");

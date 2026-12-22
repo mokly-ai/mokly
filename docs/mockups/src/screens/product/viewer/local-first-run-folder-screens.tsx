@@ -1,13 +1,16 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   localCopy,
   localRepository,
   outsideGitFolder,
   untrackedConfiguration,
 } from "../../../fixtures/local-mode";
-import { ConfigPathField } from "../account/config-path-field";
+import {
+  ConfigPathField,
+  customConfigPath,
+} from "../account/config-path-field";
 import { Action } from "../page-parts";
 
 import {
@@ -97,9 +100,9 @@ export function FirstRunAddRefusedScreen(_props: { viewport: Viewport }) {
 
 /**
  * The checkout does not track the path that Open sent: the configuration
- * step stays, Config path keeps the path and says the cause as its error,
- * and the found row offers the one path that the checkout tracks. A press on
- * that path, or an edit, removes the error. Open keeps its label and its
+ * step stays, Custom path keeps the path in its field and says the cause as
+ * its error, and the select offers the one path that the checkout tracks. A
+ * choice of that path, or an edit, removes the error. Open keeps its label and its
  * place, in the write-failure fragment with no cause, because the field says
  * it, and no reference, because Mokly did not answer.
  */
@@ -121,9 +124,9 @@ export function FirstRunUntrackedPathScreen(_props: { viewport: Viewport }) {
       detail={localRepository.folder}
     >
       <ConfigPathField
-        value={untrackedConfiguration.typed}
         found={untrackedConfiguration.found}
-        reading={false}
+        choice={customConfigPath}
+        custom={untrackedConfiguration.typed}
         disabled={false}
         error={copy.untracked}
       />

@@ -1,0 +1,43 @@
+name: Cloud Pin Trigger
+
+# Starts the pin workflow of the private repository mokly-ai/mokly-cloud on
+# each push to main. That workflow moves the pin, the public commit that the
+# private repository builds from, to this push, and opens a pull request that
+# merges itself when private CI passes. A run of the pin workflow takes the
+# head of main, so a newer push cancels an older start. The private schedule
+# catches a start that this workflow misses.
+#
+# The token is a fine-grained personal access token with Actions write on
+# mokly-ai/mokly-cloud only. It lives in the environment cloud-pin, which
+# admits only main, so no pull request workflow can read it.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: cloud-pin-trigger
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: Start Private Pin Workflow
+    if: github.repository == 'mokly-ai/mokly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: cloud-pin
+    steps:
+      # A missing token or a failed start warns and passes, because the private
+      # schedule moves the pin later.
+      - name: Start the pin workflow
+        env:
+          GH_TOKEN: ${{ secrets.MKC_PIN_TRIGGER_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning title=Pin not started::The secret MKC_PIN_TRIGGER_TOKEN is missing. The private schedule moves the pin later."
+            exit 0
+          fi
+          if ! gh workflow run public-pin.yml --repo mokly-ai/mokly-cloud --ref main; then
+            echo "::warning title=Pin not started::The start of public-pin.yml in mokly-ai/mokly-cloud failed. Check MKC_PIN_TRIGGER_TOKEN. The private schedule moves the pin later."
+          fi

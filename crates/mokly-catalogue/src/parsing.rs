@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde::Deserialize;
 
 use crate::control_order;
@@ -33,7 +35,8 @@ pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<Parsed
     let mut input = match EntryInput::deserialize(&value.0) {
         Ok(input) => input,
         Err(error) => {
-            return Err(Issue::new(Code::HtmlFrontMatter, error.to_string()).at(at(path, &text, 0)));
+            let message = MessageText::new().input(error);
+            return Err(Issue::new(Code::HtmlFrontMatter, message).at(at(path, &text, 0)));
         }
     };
     input.removed_rationale = removed_rationale;
@@ -60,7 +63,7 @@ pub(crate) fn validate_metadata(
             path,
             "title",
             Code::HtmlFrontMatter,
-            "title must be a nonempty string without leading or trailing whitespace",
+            fixed!("title must be a nonempty string without leading or trailing whitespace"),
         ));
     }
     let mut seen = BTreeSet::new();
@@ -74,7 +77,7 @@ pub(crate) fn validate_metadata(
             path,
             "tags",
             Code::HtmlFrontMatter,
-            "tags must be an array of unique lowercase kebab-case tags",
+            fixed!("tags must be an array of unique lowercase kebab-case tags"),
         ));
     }
     Ok(())
@@ -89,12 +92,15 @@ pub(crate) fn valid_tag(value: &str) -> bool {
     })
 }
 
+/// An issue at the source location of a field of a YAML document, or of its
+/// nearest parent that has one. The message is fixed words or a
+/// [`MessageText`] of fixed words and input values.
 pub(crate) fn issue(
     document: &Document,
     file: &str,
     field: &str,
     code: Code,
-    message: impl Into<String>,
+    message: impl Into<MessageText>,
 ) -> Issue {
     let mut pointer = format!("/{field}");
     let location = loop {

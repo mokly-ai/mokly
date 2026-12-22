@@ -25,20 +25,19 @@ import type { SlotBar } from "./published-bar";
  */
 
 /** The drawing of the local switcher, which the checkout pill opens. */
-export const localSwitcherPath = "product/viewer/standalone/local/switcher";
+export const localSwitcherPath = "app/viewer/local/switcher";
 
 /** The drawing of local mode's open More, which the compact bar's More opens. */
-export const localMorePath = "product/viewer/standalone/local/more";
+export const localMorePath = "app/viewer/local/more";
 
 /** The drawing of the Repositories panel, which the repository control opens. */
-export const localRepositoriesPath =
-  "product/viewer/standalone/local/repositories";
+export const localRepositoriesPath = "app/viewer/local/repositories";
 
 /** Whether the app is signed in to Mokly, which only the bar's end shows. */
 export type LocalSignIn = "signed-in" | "signed-out";
 
 /** The drawing of Sign in in the Mac app, which Sign in leads to. */
-const signInPath = "product/account/sign-in/mac-app";
+const signInPath = "app/account/sign-in/mac-app";
 
 /**
  * The repository on the full bar: the folder glyph, the folder's name and

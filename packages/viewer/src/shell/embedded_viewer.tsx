@@ -22,7 +22,7 @@ import {
   useLayoutSlots,
   type HostSlotLayout,
 } from "./host_content.js";
-import { HostTabsProvider, hostTabWidth } from "./host_tab.js";
+import { HostTabsProvider } from "./host_tab.js";
 import { useShellFragment, useShellIdentifier } from "./identifier_context.js";
 import { CatalogueNav } from "./nav.js";
 import { usePanelBounds } from "./nav_resize.js";
@@ -103,7 +103,6 @@ export function EmbeddedViewerShell({
         announcement={store.state.announcement}
         {...canvas}
         colorScheme={store.state.selection.colorScheme}
-        panelWidth={hostTabWidth(store.state.panelTab, hostTabs)}
         resizedPanelWidth={resizedPanelWidth}
         resizing={shellRoot?.resizing}
         slotRef={shellRoot?.elements.slots.ref}

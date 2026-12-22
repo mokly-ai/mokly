@@ -617,6 +617,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
 - [`src/workers.rs`](./src/workers.rs) defines the injected `WorkerFactory`,
   `Worker`, `Clock`, and `Diagnostics` traits. It also defines `SpawnFailure`,
   the factory error that says whether a child process started.
+  `Diagnostics::emit` takes a `MessageText`: the sentences of the sidecar
+  host are fixed parts, and the text of the child process is one input part.
   `Diagnostics::operation` receives each `Operation` of
   [`src/operations.rs`](./src/operations.rs): a catalogue esbuild call, a Vite
   compile, or a PostCSS worker start or stop.
@@ -764,7 +766,14 @@ spawn the built sidecar and render a component, screen, story, and page. The
   inventory that `describe` returns. It lists each included story, including
   the story that supplies the component parent.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the fail-closed error
-  categories.
+  categories. [`src/error_text.rs`](./src/error_text.rs) gives `Error::text`
+  as a `MessageText` of `mokly-model`: the crate tag and Mokly's words are
+  fixed parts, and each value and the text of the child process are input
+  parts. One Mokly phrase is an input part: `PostCSS context worker`, which
+  the pool puts into the `String` field `part` of `Error::Unavailable` when
+  a request waits for a retired context worker. `Display` prints the joined
+  text. `Error::sentence` holds each sentence that an error and its runtime
+  diagnostic share.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which
   returns the Node declaration modules of the wire types.
 

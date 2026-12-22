@@ -60,7 +60,12 @@ export function readConfiguration(
   };
 }
 
-/** Use the app server's policy with loopback sources for local serve. */
+/**
+ * Match the web app's policy, `appContentSecurityPolicy` in
+ * `packages/app/scripts/app-headers.mjs`, with the loopback source of local
+ * serve added to five directives; 'self' resolves to the desktop scheme
+ * origin.
+ */
 export function contentSecurityPolicy(
   config: BuildConfig,
   catalogueSource: string,

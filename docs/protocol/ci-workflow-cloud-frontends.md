@@ -38,11 +38,20 @@ block `Required CI`.
   and removes them when the pull request closes.
 - `.github/workflows/desktop-release.yml` packages and releases the desktop
   shell.
+- `.github/workflows/cloud-pin-trigger.yml` starts the pin workflow of the
+  private repository on each push to `main`, with no checkout. A newer push
+  cancels an older start. A missing token or a failed start warns and passes,
+  because the private schedule moves the pin later.
 
 The cloud protocol docs under `docs/protocol/cloud/` define each workflow.
 
 Desktop package and release jobs use GitHub-hosted `macos-26` for macOS
 and `ubuntu-24.04` for Linux. They follow the same runner rule.
+
+Decision: the public repository holds one fine-grained token with Actions write
+on the private repository only, so that the cloud follows `main` with no delay.
+Only the pin trigger reads it, in the environment `cloud-pin`, which admits only
+`main`.
 
 ## Forks And Protection
 

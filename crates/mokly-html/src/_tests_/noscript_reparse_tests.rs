@@ -3,6 +3,8 @@
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::noscript_tests::compose_document;
 use crate::tree::{Node, Region, RegionKind, element, walk};
@@ -251,6 +253,10 @@ fn foster_parented(parent: &str) -> Warning {
     Warning {
         code: "html-foster-parented",
         subject: WarningSubject::Entry("home".into()),
-        message: format!("component element ui-note is moved out of <{parent}> by HTML parsing"),
+        message: MessageText::from(fixed!("component element "))
+            .input("ui-note")
+            .fixed(fixed!(" is moved out of <"))
+            .input(parent)
+            .fixed(fixed!("> by HTML parsing")),
     }
 }

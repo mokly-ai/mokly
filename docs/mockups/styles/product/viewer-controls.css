@@ -109,8 +109,8 @@
 [data-color-scheme] .fo-canvas-pill-number {
   font-weight: var(--mk-font-semibold);
 }
-/* The state's phrase takes the pill's 13px interface size; the short SHA
-   keeps its own smaller mono size. */
+/* The pill's end takes its 13px interface size; the short SHA keeps its own
+   smaller mono size. */
 [data-color-scheme] .fo-canvas-pill .fo-top-state {
   flex: 0 1 auto;
   gap: var(--mk-space-2);
@@ -118,20 +118,15 @@
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
 }
-[data-color-scheme] .fo-canvas-pill .fo-top-state-detail {
-  flex: 0 1 auto;
-}
 [data-color-scheme] .fo-canvas-pill .mono-value {
   color: var(--mk-color-text-muted);
 }
 [data-color-scheme] .fo-canvas-pill-glyph,
-[data-color-scheme] .fo-canvas-pill-chevron,
-[data-color-scheme] .fo-state-mark {
+[data-color-scheme] .fo-canvas-pill-chevron {
   display: flex;
   flex: none;
   align-items: center;
 }
-:where([data-color-scheme]) .fo-canvas-pill-mark,
 :where([data-color-scheme]) .fo-canvas-pill-extra {
   display: flex;
   flex: none;
@@ -203,4 +198,34 @@
 }
 [data-color-scheme] .fo-canvas-account-off .fo-canvas-avatar {
   opacity: 0.55;
+}
+
+/* Local mode's checkout pill: a hairline, the mark of the checkout's host,
+   Local, Starting or Stopped, and its word, which the cloud's pill does not
+   draw. The compact pill holds the mark before the branch's glyph. The
+   checkout pill has no SHA, so its hairline stands before the word, and as
+   the full bar narrows, the hairline and the word give way together. The
+   mark stays. */
+[data-color-scheme] .fo-checkout-rule {
+  flex: none;
+  width: 1px;
+  height: 0.875rem;
+  background: var(--fo-canvas-line-strong);
+}
+[data-color-scheme] .fo-checkout-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+[data-color-scheme] .fo-canvas-pill .fo-checkout-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container fo-viewer-bar (width < 65.875rem) {
+  .fo-viewer-screen .fo-canvas-pill :is(.fo-checkout-rule, .fo-checkout-word) {
+    display: none;
+  }
 }

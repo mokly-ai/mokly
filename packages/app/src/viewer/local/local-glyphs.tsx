@@ -1,10 +1,12 @@
+import { resolveStatusDotColor } from "@firna/ui/status-dot";
 import { useSharedUiTheme } from "@firna/ui/theme";
-import { stateMarkColor } from "@mokly-cloud/tokens/shared-ui-theme";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
 import { Folder, Laptop } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
-import { stateMarkSize } from "../../components/controls";
-import { iconSize, iconStroke } from "../../components/icons";
+import { iconSize, iconStroke, icons } from "../../components/icons";
+import type { CheckoutShows } from "../../local/host-view";
+import { checkoutTones } from "../../local/host-view";
 
 /**
  * The glyphs of local mode that the product's icon set has no name for, as
@@ -37,19 +39,40 @@ export function LocalGlyph({
   );
 }
 
+/** The size of the checkout pill's mark, in px. */
+const markSize = 12;
+
 /**
- * The Local mark: the laptop in the tone of a ready mark, with the pill's
- * heavier stroke, so it reads at its small size. The pill's name says Local
- * in words, so the mark is decorative.
+ * The shape of each host state's mark: the laptop of the Local mark while the
+ * screens are live, a clock while the host starts, an alert after it failed
+ * and a dash while it cannot start. Each state takes its own shape, so the
+ * pill never says a state by its colour alone.
  */
-export function LocalMark() {
+const checkoutGlyphs = {
+  local: Laptop,
+  starting: icons.pending,
+  failed: icons.problem,
+  stopped: icons.absent,
+} as const satisfies Record<CheckoutShows, LucideIcon>;
+
+/**
+ * The checkout pill's mark of the host's state, in the colour of its tone's
+ * status dot, with a heavier stroke than a chrome glyph, so it reads at its
+ * small size. The pill's name says the state in words, so the mark is
+ * decorative.
+ */
+export function CheckoutMark({ shows }: { shows: CheckoutShows }) {
   const theme = useSharedUiTheme();
+  const Glyph = checkoutGlyphs[shows];
   return (
-    <span className="fo-state-mark" aria-hidden="true">
-      <Laptop
-        size={stateMarkSize}
+    <span className="fo-checkout-mark" aria-hidden="true">
+      <Glyph
+        size={markSize}
         strokeWidth={2}
-        color={stateMarkColor(theme, "success")}
+        color={resolveStatusDotColor(
+          theme.colors,
+          statusTones[checkoutTones[shows]],
+        )}
         aria-hidden
       />
     </span>

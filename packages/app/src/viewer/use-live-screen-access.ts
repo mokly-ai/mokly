@@ -13,19 +13,27 @@ interface AccessAttempt {
 
 const granting: LiveScreenAccess = { status: "granting" };
 
-/** Scope access to this visit to the live stage and this viewer mount. */
+/**
+ * Scope access to this visit to the live stage and this viewer mount: the
+ * live screens of an agent branch, or of a view sandbox.
+ */
 export function useLiveScreenAccess(
   projectId: string,
-  branchId: string | undefined,
+  sandbox: { branchId: string } | { viewSandboxId: string } | undefined,
   holdReady: boolean,
 ) {
   const [mountKey, setMountKey] = useState(0);
+  const branchId = sandbox && "branchId" in sandbox ? sandbox.branchId : "";
+  const viewSandboxId =
+    sandbox && "viewSandboxId" in sandbox ? sandbox.viewSandboxId : "";
   const attempt = useMemo<AccessAttempt | undefined>(
     () =>
-      branchId === undefined
-        ? undefined
-        : { request: { projectId, branchId }, mountKey },
-    [projectId, branchId, mountKey],
+      branchId !== ""
+        ? { request: { projectId, branchId }, mountKey }
+        : viewSandboxId !== ""
+          ? { request: { projectId, viewSandboxId }, mountKey }
+          : undefined,
+    [projectId, branchId, viewSandboxId, mountKey],
   );
   const [settled, setSettled] = useState<{
     attempt: AccessAttempt;

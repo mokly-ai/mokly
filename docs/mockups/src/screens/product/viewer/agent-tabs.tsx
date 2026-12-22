@@ -19,7 +19,7 @@ import { HistoryControl } from "./agent-history";
  */
 
 /** The folder of the agents panel's drawings. */
-export const agentPath = "product/viewer/standalone/agent";
+export const agentPath = "app/viewer/branch/agent";
 
 /** The drawing that shows each session, which its tab opens. */
 const sessionPaths = {
@@ -222,24 +222,28 @@ function OpenPullRequest({
 
 /**
  * The branch line under the tab row: the start branch, then the commits of
- * the agent branch and what it offers of its pull request, on their own
- * row under the name. The start branch's name is never shortened: where the
- * line is too narrow, as on a phone, the name wraps, so every reader, also
- * one who cannot hover, reads the whole name. The row of the commits keeps
- * its place whatever its words say.
+ * the agent branch and what it offers of its pull request, at the line's
+ * end, on the name's row while the name leaves room for them and on their
+ * own row under it otherwise. The start branch's name is never shortened:
+ * where the line is too narrow, as on a phone, the name wraps, so every
+ * reader, also one who cannot hover, reads the whole name. The commits keep
+ * their place whatever their words say. `from` is the start branch, Cal's
+ * `calummoore/sydney-v1` unless a drawing names another.
  */
 export function BranchLine({
   commits,
   pullRequest,
+  from = agentBranch.from,
 }: {
   commits: number;
   pullRequest: PullRequestOffer;
+  from?: string;
 }) {
   return (
     <AgentBranchLine
       glyph={<AgentGlyph name="branch" size={14} />}
       from={agentCopy.from}
-      branch={agentBranch.from}
+      branch={from}
       commits={agentCopy.commits(commits)}
       end={
         pullRequest === "none" ? undefined : pullRequest === "opened" ? (

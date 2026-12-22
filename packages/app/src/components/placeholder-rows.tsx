@@ -16,8 +16,8 @@ import { TextBar } from "./placeholders";
 
 /**
  * A person in the members list: the avatar at its own size, the name over the
- * address, and the role. `control` is the row's control in its own placeholder
- * form: a control whose label is known draws itself, disabled.
+ * address, and the role before the row's control. `control` is that control in
+ * its own placeholder form, such as the three-dot trigger's placeholder.
  */
 export function MemberRowPlaceholder({
   avatar,
@@ -36,7 +36,7 @@ export function MemberRowPlaceholder({
         <TextBar className="fo-person-name" width="7em" />
         <TextBar className="fo-person-detail" width="12em" />
       </div>
-      <span className="review-inline">
+      <span className="fo-member-end">
         <span className="fo-role" aria-hidden="true">
           <TextBar width="3.5em" />
         </span>
@@ -47,35 +47,26 @@ export function MemberRowPlaceholder({
 }
 
 /**
- * A note row, such as a token, an invitation or a GitHub account: the title
- * with what the head shows beside it, one bar for each line beneath it, and
- * the row's control at the end of the row or under its lines.
+ * A note row, such as a token or a GitHub account: the title, one bar for
+ * each line beneath it, and the row's control at the end of the row.
  */
 export function NoteRowPlaceholder({
   lines = ["fo-note-detail"],
-  head,
   end,
-  below,
 }: {
   /** The class of each line under the title, such as `fo-note-detail`. */
   lines?: readonly string[];
-  /** Known text beside the title, such as a badge whose label is known. */
-  head?: ReactNode;
   /** The row's control at the end of the row, in its placeholder form. */
   end?: ReactNode;
-  /** The row's control under its lines, in its placeholder form. */
-  below?: ReactNode;
 }) {
   const facts = (
     <div className="fo-note-facts fo-wait-lines">
       <div className="fo-note-head">
         <TextBar className="fo-note-title" width="10em" />
-        {head}
       </div>
       {lines.map((line, index) => (
         <TextBar key={line + index} className={line} width="14em" />
       ))}
-      {below && <div>{below}</div>}
     </div>
   );
   return (

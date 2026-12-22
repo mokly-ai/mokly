@@ -116,6 +116,8 @@ defines the Testbox gate, which runs the same suites on Blacksmith boxes:
 cargo xtask check --executor remote
 ```
 
+No Testbox workflow and no Blacksmith account exist now, so this command fails.
+
 It needs `blacksmith`, `rsync`, and `ssh`, and `BLACKSMITH_ORG_TOKEN` or the
 current CLI login. The
 [executor selection rules](../../docs/protocol/remote-verification.md) define
@@ -136,10 +138,6 @@ and [dependency security](../../docs/protocol/dependency-security.md) contracts.
 audits `Cargo.lock` against RustSec. The repository suite, daily audit, and
 release verification run it alongside the npm audit. Rust vulnerabilities and
 audit errors fail in both npm audit modes.
-
-Pull request titles use Conventional Commits and at most 72 Unicode code
-points; see the
-[title contract](../../docs/protocol/ci-verification.md#pull-request-title-contract).
 
 ### Key Code
 

@@ -6,7 +6,7 @@ import type { Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { ToneLabel } from "../../components/action-label";
 import { AgentIcon } from "../../components/agent-icons";
-import { MessageField } from "../../components/message-field";
+import { MessageField, sendOnEnter } from "../../components/message-field";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { writeLabel } from "../../settings/write";
@@ -29,12 +29,11 @@ import { NewBranchTop } from "./new-branch-top";
 
 /**
  * The New branch dialog, which New branch's + opens over the viewer: its top
- * row with the branch control, the new branch's proposed name and the
- * project, the field of the first message, and its foot with the attach
- * clip, the model menu and the filled Create, which starts the branch. It is
- * the viewer's panel frame, a card near the top on a pointer surface and a
- * bottom sheet with Close on a compact one, as the catalogue's
- * `agent-new-branch.tsx` draws it.
+ * row with the branch control, the new branch and the project, the field of
+ * the first message, and its foot with the attach clip, the model menu and
+ * the filled Create, which starts the branch. It is the viewer's panel frame,
+ * a card near the top on a pointer surface and a bottom sheet with Close on a
+ * compact one, as the catalogue's `agent-new-branch.tsx` draws it.
  */
 
 /**
@@ -86,6 +85,7 @@ function FirstMessage({
     newBranchCopy.creating,
     composerCopy.retry,
   );
+  const refused = state.start === undefined || state.message.trim() === "";
   return (
     <AgentRefusal
       frame="plain"
@@ -102,6 +102,7 @@ function FirstMessage({
                 name={composerCopy.field}
                 value={state.message}
                 onChange={state.setMessage}
+                onSubmit={sendOnEnter(refused, create, state.send)}
                 rows={4}
                 disabled={create.working}
                 testID="new-branch-message"
@@ -117,11 +118,7 @@ function FirstMessage({
                 size="sm"
                 write={create}
                 operation={newBranchCopy.creatingHeard}
-                disabled={
-                  state.start === undefined ||
-                  state.name.status === "loading" ||
-                  state.message.trim() === ""
-                }
+                disabled={refused}
                 onPress={state.send}
                 testID="new-branch-create"
                 content={
@@ -242,7 +239,6 @@ export function NewBranchDialog({
         <NewBranchTop
           project={project.name}
           start={state.start}
-          name={state.name}
           rows={state.rows}
           onPick={state.pick}
           query={state.query}

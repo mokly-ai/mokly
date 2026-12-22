@@ -97,17 +97,6 @@ export function reportAgentBranchReader(
   ).then(() => undefined);
 }
 
-export function suggestAgentBranchName(
-  projectId: string,
-): Promise<Schemas["AgentBranchNameSuggestion"]> {
-  return expectBody((id) =>
-    api.GET("/v1/projects/{projectId}/agent-branches/name-suggestion", {
-      params: { path: { projectId } },
-      headers: correlationHeader(id),
-    }),
-  );
-}
-
 export function listStartBranches(
   projectId: string,
   query?: StartBranchesQuery,

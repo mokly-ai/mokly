@@ -78,15 +78,18 @@
 }
 
 /* The shipped metadata rows read as Inspect's property rows: the label in
-   the panel's quiet text, then the value. */
+   the panel's quiet text, then the value. The label sits at the top, beside
+   the value's first line: the label and a text value pad to the height of a
+   one-line chip. */
 .cv-ins .mbk-meta-row {
-  align-items: center;
+  align-items: start;
   gap: 8px;
   grid-template-columns: 84px minmax(0, 1fr);
   min-height: 24px;
 }
 
 .cv-ins .mbk-meta-k {
+  padding-block: 3px;
   color: var(--cv-text-muted);
   font-size: 12px;
   font-weight: 400;
@@ -97,6 +100,10 @@
 .cv-ins .mbk-meta-v {
   color: var(--cv-text);
   font-size: 12px;
+}
+
+.cv-ins .mbk-meta-v:not(:has(> .mbk-code, > .mbk-chips)) {
+  padding-top: 3px;
 }
 
 .cv-hint {

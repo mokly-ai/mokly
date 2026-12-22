@@ -7,6 +7,7 @@ use mokly_model::catalogue::{
     EntryContent, EntryMetadata, ModelEntry, SourceLocation, VisualEntry,
 };
 use mokly_model::data::merge_props;
+use mokly_model::fixed;
 use mokly_model::validation::PropValidator;
 use serde_json::Value;
 
@@ -121,7 +122,7 @@ pub(crate) fn prepare(
             .get(&format!("/variants/{index}/slug"))
             .cloned()
             .unwrap_or(source.clone());
-        if let Err(issue) = segment(&variant.slug, "slug", &variant_source) {
+        if let Err(issue) = segment(&variant.slug, fixed!("slug"), &variant_source) {
             issues.push(issue);
             continue;
         }
@@ -209,7 +210,7 @@ pub(crate) fn prepare(
                 &file.path,
                 &format!("variants/{index}/slots"),
                 Code::HtmlSlot,
-                "content for an undeclared slot",
+                fixed!("content for an undeclared slot"),
             ));
             continue;
         }
@@ -244,7 +245,7 @@ fn removed_rationale_warning(kind: EntryKind, path: String) -> Warning {
     Warning {
         code: "removed-field",
         subject,
-        message: "rationale was removed. Move its text into the description.".into(),
+        message: fixed!("rationale was removed. Move its text into the description.").into(),
     }
 }
 

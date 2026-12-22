@@ -1,15 +1,14 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { sandboxTones } from "../../../fixtures/agent-session";
 import {
   checkouts,
   localCopy,
   shownCheckout,
 } from "../../../fixtures/local-mode";
 import type { LocalCheckout } from "../../../fixtures/local-mode";
-import { publicationTones } from "../../../fixtures/publications";
 
 import type { LocalSignIn } from "./local-bar";
+import { hostTones } from "./local-pill";
 import {
   CloudGroups,
   CloudMessage,
@@ -36,12 +35,12 @@ function checkoutDestination(checkout: LocalCheckout): string {
 /**
  * What each host state's row says, with the dot in the tone of the pill's
  * mark for that state: Live as the Local mark, Starting as the Starting mark,
- * and Stopped as the none mark.
+ * and Stopped as the Stopped mark.
  */
 const hostRows = {
-  running: { word: localCopy.states.live, tone: sandboxTones.live },
-  starting: { word: localCopy.states.starting, tone: sandboxTones.starting },
-  stopped: { word: localCopy.states.stopped, tone: publicationTones.none },
+  running: { word: localCopy.states.live, tone: hostTones.local },
+  starting: { word: localCopy.states.starting, tone: hostTones.starting },
+  stopped: { word: localCopy.states.stopped, tone: hostTones.stopped },
 } as const satisfies Record<
   LocalCheckout["host"],
   { word: string; tone: PanelRow["status"] }
@@ -91,7 +90,7 @@ function LocalSwitcherPage({
   return (
     <>
       <ViewerPanelScreen
-        id="product/viewer/switcher"
+        id="app/viewer/menus/switcher"
         state="default"
         viewport={viewport}
         title="Branches and checkouts"

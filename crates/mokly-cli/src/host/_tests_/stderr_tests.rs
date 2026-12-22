@@ -3,8 +3,8 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
-use crate::fixed;
 use crate::redaction::SafeText;
+use mokly_model::fixed;
 
 use super::super::writers::Drain;
 use super::Stderr;

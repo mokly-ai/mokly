@@ -29,10 +29,10 @@ import { closedSheet, RightPanel } from "./published-panel";
  */
 
 /** The drawings of the local Agent tab. */
-export const localAgentPath = "product/viewer/standalone/local/agent";
+export const localAgentPath = "app/viewer/local/agent";
 
 /** The start place picker's drawing, which the row's + opens. */
-export const localStartPath = "product/viewer/standalone/local/start";
+export const localStartPath = "app/viewer/local/start";
 
 /** One tab of the local row: its session's title or Untitled for a draft. */
 export interface LocalSessionTab {

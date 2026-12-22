@@ -2,6 +2,7 @@
    search field's tag picker is the registered tag picker, which links its own
    stylesheet. */
 @import "../../../../packages/ui/src/top-bar/top-bar.css";
+@import "../../../../packages/ui/src/embedded-layout/embedded-layout.css";
 
 /* The frame that carries the flags keeps the bar its shell's flex item. */
 .mbk-topbar-frame {
@@ -17,4 +18,16 @@
 
 .mbk-topbar-frame[data-compact] .mbk-search {
   position: static;
+}
+
+/* The cloud's bar stands in the embedded layout's viewer root and top host,
+   as the cloud's bar does, so the layout's rules place the cloud's slots and
+   switch the bar to its compact row with the search's toggle. The frame is
+   also the cloud's viewer root, the container whose width chooses the
+   cloud's full bar or its compact bar with More. It keeps the bar's own
+   height, not the layout's full height. */
+.mbk-topbar-frame.cv-cloud-bar {
+  display: block;
+  flex-shrink: 0;
+  height: auto;
 }

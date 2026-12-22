@@ -16,8 +16,8 @@ function host(
   const calls: unknown[] = [];
   let grant = 0;
   const reads: LiveScreenReads = {
-    async issue(projectId, branchId) {
-      calls.push({ projectId, branchId });
+    async issue(request) {
+      calls.push(request);
       grant += 1;
       return { grant: "grant-" + grant, exchangeUrl, screensUrl: origin + "/" };
     },
@@ -63,24 +63,6 @@ test("the app exchanges a screen grant and confirms it at the session index", as
   ]);
 });
 
-// Catches the app's own read of the session host, such as serve's build
-// state, sent without the screen cookie or past the access's own fetch.
-test("the app's own read of the session host sends the screen cookie", async () => {
-  const { reads, calls } = host();
-  const access = await confirmScreenAccess(request, reads);
-  if (access.status !== "granted") throw new Error("granted access");
-  const url = new URL("/state.json", origin);
-  const answer = await access.read(url, new AbortController().signal);
-  assert.equal(answer.status, 200);
-  assert.deepEqual(calls.at(-1), {
-    url: url.href,
-    method: undefined,
-    credentials: "include",
-    headers: undefined,
-    body: undefined,
-  });
-});
-
 test("a 401 from the session index blocks access", async () => {
   const { reads } = host(401);
   assert.deepEqual(await confirmScreenAccess(request, reads), {
@@ -107,4 +89,14 @@ test("a failed exchange leaves access retryable without reading the index", asyn
   assert.equal(access.status, "refused");
   assert.deepEqual(calls, [issueCall, exchangeCall("grant-1")]);
   assert.equal(canceled, true);
+});
+
+test("a view sandbox's live screens take the same grant exchange", async () => {
+  const { reads, calls } = host();
+  const viewSandbox = { projectId: "project", viewSandboxId: "view" };
+  assert.partialDeepStrictEqual(await confirmScreenAccess(viewSandbox, reads), {
+    status: "granted",
+    origin,
+  });
+  assert.deepEqual(calls.slice(0, 2), [viewSandbox, exchangeCall("grant-1")]);
 });

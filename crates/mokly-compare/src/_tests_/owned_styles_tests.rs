@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::thread;
 
 use mokly_css::attribution;
+use mokly_css::document_readers::DocumentReaders;
 use mokly_css::match_tree::{Containment, MatchElement, MatchTree};
 use mokly_css::rule_collection::collect as collect_css;
 use mokly_css::rule_matching::match_document;
@@ -88,6 +89,7 @@ fn move_admission_keeps_a_declared_owner_match_inside_a_nested_region() {
         ),
         Some(&tree),
         Some(&tree),
+        &DocumentReaders::default(),
     );
     let changes = super::Changes {
         rules: attribution::observe_owned(

@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::Arc;
 
 use mokly_model::axes::Viewport;
+use mokly_model::fixed;
 
 use crate::composition::Engine;
 use crate::context::Context;
@@ -34,7 +35,7 @@ impl Engine<'_> {
                 _ => {
                     return Err(invalid(
                         Code::HtmlElement,
-                        "mokly-ignore-scope enabled must be true or false",
+                        fixed!("mokly-ignore-scope enabled must be true or false"),
                     ));
                 }
             };

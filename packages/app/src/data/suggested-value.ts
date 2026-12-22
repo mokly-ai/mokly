@@ -1,6 +1,6 @@
 /**
  * A field whose value an answer suggests and the reader may take over: the
- * slug fields and the repository step's Config path. Three layers decide what
+ * slug fields and the repository step's Custom path. Three layers decide what
  * the field shows. `automatic` is the latest suggestion. `focused` is the text
  * the field showed when the reader focused it, so a suggestion that arrives
  * while the reader is in the field waits behind it. `manual` is what the

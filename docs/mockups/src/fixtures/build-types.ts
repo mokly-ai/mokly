@@ -18,7 +18,6 @@ export type BuildStep = (typeof buildSteps)[number]["id"];
 export type BuildCause =
   | "exit"
   | "upload-rejected"
-  | "unsupported-lockfile"
   | "unsupported-mokly-version"
   | "uncommitted-changes"
   | "output-limit"

@@ -1,113 +1,105 @@
-import { Input } from "../../../entries/design/input.mockup";
-import { Action } from "../action";
+import { Input } from "../../../entries/forms/input.mockup";
+import { Selector } from "../../../entries/forms/selector.mockup";
+import { Pending } from "../page-parts";
 
 /**
  * What the step knows of the chosen repository's configurations: its read
- * still running, one found, several found with the first in the field, or
- * several found after the reader picked another. With no repository chosen,
- * nothing is found and the field keeps the default name.
+ * still running, one found, several found with the first chosen, several
+ * found after the reader picked another, several found after the reader chose
+ * Custom path, or none found. With no repository chosen, nothing is found.
  */
-export type ConfigPaths = "reading" | "one" | "several" | "picked";
+export type ConfigPaths =
+  "reading" | "one" | "several" | "picked" | "custom" | "none";
 
-/** The name of the read, which describes the field while it runs. */
+/** The name of the read, which the select holds while it runs. */
 export const findingConfigPaths = "Finding config files";
 
 /**
- * What sits beneath the field when the repository holds more than one
- * configuration: a line that names them, then every path found as a control,
- * in the order of the read. The path the field holds is pressed, and a press
- * on another puts it in the field and moves the pressed state to it, so the
- * row keeps its shape and the pressed control keeps focus. The controls wrap
- * as one row of their own, so a wrapped path lines up with the first. The
- * line names the row as a group; its id comes from the field's name.
+ * The value of the select's last choice. Every found path ends in `.json`,
+ * so no found path can take this value.
  */
-function Found({
-  name,
-  paths,
-  value,
-  disabled,
-}: {
-  name: string;
-  paths: readonly string[];
-  value: string;
-  disabled: boolean;
-}) {
-  const labelId = name + "-found";
-  return (
-    <>
-      <p className="fo-copy fo-selector-note" id={labelId}>
-        Found:
-      </p>
-      <div className="review-inline" role="group" aria-labelledby={labelId}>
-        {paths.map((path) => (
-          <Action
-            key={path}
-            label={path}
-            instance={"config-path-" + path.replace(/[^a-z0-9]+/g, "-")}
-            tone="secondary"
-            size="sm"
-            pressed={path === value}
-            disabled={disabled}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
+export const customConfigPath = "custom";
+
+/** The words of the last choice, and the label of the field it opens. */
+const customLabel = "Custom path";
 
 /**
- * Config path. While the chosen repository's configurations are read, the
- * field holds the default name and stays editable, with the package's
- * spinner at its end. Then it holds the first path found, or the default name
- * when none was found. With several found, all of them are offered beneath
- * it. While the step reads its repositories, the field draws its waiting
- * form. While the project is created, the field and the offered paths are
- * disabled. An `error` says on the field why its path cannot open, and the
- * paths found are then offered also when there is one.
+ * Config path: one select over every path found in the chosen repository, in
+ * the order of the read, then Custom path. While the read runs, the select
+ * holds the read's name. Then it holds the first path found, or Custom path
+ * when none was found. With Custom path chosen, a field beneath it holds the
+ * path to send: the path the select held, or `mokly.config.json` when nothing
+ * was found. While the step reads its repositories, the select draws its
+ * waiting form. While the project is created, the select is read only and the
+ * field is disabled. An `error` says on the Custom path field why its path
+ * cannot open.
  */
 export function ConfigPathField(
   props:
     | { waiting: true }
     | {
-        value: string;
         found: readonly string[];
-        reading: boolean;
+        /** A found path or `customConfigPath`; none while the read runs. */
+        choice: string | undefined;
+        custom: string;
         disabled: boolean;
         error?: string;
       },
 ) {
-  const field = {
-    label: "Config path",
-    name: "config-path",
-    type: "text",
-  } as const;
+  // Every form keeps the one block, so the wait, the read and the loaded
+  // step draw the same parts in the same places.
   if ("waiting" in props)
     return (
-      <Input moklyInstance="choose-repository-config" {...field} waiting />
+      <div className="fo-account-selector">
+        <Selector
+          moklyInstance="choose-repository-config"
+          label="Config path"
+          waiting
+          options={[]}
+        />
+      </div>
     );
-  const input = (
-    <Input
-      moklyInstance="choose-repository-config"
-      {...field}
-      value={props.value}
-      disabled={props.disabled}
-      // A registered wrapper refuses an `undefined` prop, so a field whose
-      // read has answered leaves the spinner out.
-      {...(props.reading ? { reading: findingConfigPaths } : {})}
-      {...(props.error === undefined ? {} : { error: props.error })}
-    />
-  );
-  const offered = props.error === undefined ? 2 : 1;
-  if (props.found.length < offered) return input;
+  const { found, choice, custom, disabled } = props;
+  const select =
+    choice === undefined ? (
+      <Pending label={findingConfigPaths}>
+        {(name) => (
+          <Selector
+            moklyInstance="choose-repository-config"
+            label="Config path"
+            waiting
+            options={[]}
+            hold={name}
+          />
+        )}
+      </Pending>
+    ) : (
+      <Selector
+        moklyInstance="choose-repository-config"
+        label="Config path"
+        value={choice}
+        disabled={disabled}
+        options={[
+          ...found.map((path) => ({ value: path, label: path })),
+          { value: customConfigPath, label: customLabel },
+        ]}
+      />
+    );
   return (
     <div className="fo-account-selector">
-      {input}
-      <Found
-        name={field.name}
-        paths={props.found}
-        value={props.value}
-        disabled={props.disabled}
-      />
+      {select}
+      {choice === customConfigPath && (
+        <Input
+          moklyInstance="choose-repository-config-custom"
+          label={customLabel}
+          name="config-path"
+          type="text"
+          value={custom}
+          disabled={disabled}
+          // A registered wrapper refuses an `undefined` prop.
+          {...(props.error === undefined ? {} : { error: props.error })}
+        />
+      )}
     </div>
   );
 }

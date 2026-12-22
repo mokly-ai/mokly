@@ -42,9 +42,6 @@ import { useSkippedLogin } from "./use-skipped-login";
 /** The Agent tab's name in the right panel's strip. */
 export const agentTabId = "agent";
 
-/** The right panel's width in CSS pixels while the Agent tab is current. */
-export const agentTabWidth = 440;
-
 /**
  * The branch whose agent sessions the tab shows: the branch that the address
  * names, or the branch of the publication that it names. A pull request's
@@ -87,7 +84,7 @@ export interface ViewerAgent {
 
 /**
  * The agents panel of the viewer: the access rule, the one follow of the
- * shown branch, and the Agent tab in the right panel, 440px wide. After a
+ * shown branch, and the Agent tab in the right panel. After a
  * start from a draft or from the New branch dialog, the viewer of the new
  * branch shows the reader's screen, and once it shows an entry, it names the
  * Agent tab and opens the right panel's sheet on a phone.
@@ -232,7 +229,6 @@ export function useViewerAgent(input: {
           id: agentTabId,
           label: agentCopy.tab,
           icon: <AgentIcon name="agent" size={16} />,
-          width: agentTabWidth,
           sheetHeight:
             view.kind === "agent-branch" || view.kind === "branch-draft"
               ? sheetHeight(view.foot)

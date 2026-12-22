@@ -77,8 +77,8 @@ function RemoveDrawing({
 }
 
 /** The folders of the two panes' Remove drawings. */
-const personal = "product/settings/agents/remove";
-const workspace = "product/settings/workspace-agents/remove";
+const personal = "app/settings/agents/remove";
+const workspace = "app/settings/workspace-agents/remove";
 
 /** Cal removes his Claude subscription from his own pane. */
 // status: "ahead" (agent sessions, Claude)

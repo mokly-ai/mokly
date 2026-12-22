@@ -14,6 +14,8 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_html::composition::Composed;
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
 use unimock::{Clause, MockFn, Unimock, matching};
@@ -231,7 +233,7 @@ fn failed_source_validation_stops_capture_and_preserves_the_diagnostic() {
             .returns(Err(GraphError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Cancelled,
-                    message: "cancelled".into(),
+                    message: MessageText::from(fixed!("cancelled")),
                 },
             })),
     )));

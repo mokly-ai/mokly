@@ -24,7 +24,6 @@ fn check(replacement: Option<(&str, &str)>) -> Result<(), Error> {
         ("package.json", r#"{"packageManager":"npm@11.21.0","devDependencies":{"tar":"7.5.22"}}"#),
         (".config/nextest.toml", NEXTEST),
         (".github/workflows/ci.yml", WORKFLOW),
-        (".github/workflows/blacksmith-testbox.yml", WORKFLOW),
     ].into_iter().map(|(path, text)| (path.to_owned(), text.as_bytes().to_vec())).collect();
     if let Some((path, text)) = replacement {
         files.insert(path.to_owned(), text.as_bytes().to_vec());
@@ -68,12 +67,6 @@ fn toolchain_stage_rejects_disagreeing_pin_files() {
             ".config/nextest.toml",
             NEXTEST.replace("0.9.152", "0.9.150"),
             "nextest-version.required",
-            "0.9.152",
-        ),
-        (
-            ".github/workflows/blacksmith-testbox.yml",
-            WORKFLOW.replace("0.9.152", "0.9.150"),
-            "cargo-nextest install",
             "0.9.152",
         ),
         (

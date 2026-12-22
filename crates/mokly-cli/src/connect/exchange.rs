@@ -8,11 +8,11 @@ use mokly_link::machine::retry_after;
 use mokly_link::wire::exchange::{
     AcceptedExchange, ExchangeAnswer, ExchangeEndpoint, ExchangeRequest,
 };
+use mokly_model::fixed;
 use reqwest::{Certificate, Client, Response, redirect, retry};
 use thiserror::Error;
 
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::Style;
 use crate::redaction::{Message, Redactor, SafeText};
 

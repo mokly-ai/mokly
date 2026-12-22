@@ -7,7 +7,7 @@ use std::thread;
 use tokio::sync::mpsc;
 
 use crate::connect::lines::Reporter;
-use crate::fixed;
+use mokly_model::fixed;
 
 const REQUEST_BYTES: usize = 1024 * 1024;
 

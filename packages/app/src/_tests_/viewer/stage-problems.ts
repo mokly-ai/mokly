@@ -1,6 +1,6 @@
 import { ApiError, unexpectedError } from "../../api/errors";
 import { apiReasons } from "../../api/reasons";
-import type { Build, Project } from "../../api/types";
+import type { Build } from "../../api/types";
 import { formFailure } from "../../components/form-failure";
 import { awaitsOwnerAction, buildAction } from "../../viewer/build-action";
 import type { BuildAction } from "../../viewer/build-action";
@@ -51,32 +51,22 @@ export function without(
 }
 
 /**
- * One card the empty stage draws. Two cards draw a different body for the
- * reader they offer it to, and each body has its own drawing: the plan card
- * for an owner and for everyone else, and Set up publishing for an
- * administrator and for everyone else. The closed pull request card draws a
- * different title for each way a pull request closes, and each has its own
- * drawing too.
+ * One card the empty stage draws. The plan card draws a different body for an
+ * owner and for everyone else, and each body has its own drawing. The closed
+ * pull request card draws a different title for each way a pull request
+ * closes, and each has its own drawing too.
  */
 export type CardCase =
-  | Exclude<
-      UnpublishedStage["kind"],
-      "plan-required" | "set-up" | "closed-pull-request"
-    >
+  | Exclude<UnpublishedStage["kind"], "plan-required" | "closed-pull-request">
   | "plan-required owner"
   | "plan-required reader"
-  | "set-up administrator"
-  | "set-up reader"
   | "closed-pull-request closed"
   | "closed-pull-request merged";
 
 /** The card one decision draws, with the reader its body is for. */
-function cardCase(stage: UnpublishedStage, project: Project): CardCase {
+function cardCase(stage: UnpublishedStage): CardCase {
   if (stage.kind === "plan-required") {
     return stage.canUpgrade ? "plan-required owner" : "plan-required reader";
-  }
-  if (stage.kind === "set-up") {
-    return project.canAdmin ? "set-up administrator" : "set-up reader";
   }
   if (stage.kind === "closed-pull-request") {
     return stage.state === "merged"
@@ -98,27 +88,29 @@ export function cardProblems(
 ): string[] {
   const reached = new Set<string>();
   const problems: string[] = [];
-  for (const { kind, reference } of references)
+  for (const { kind } of references)
     for (const each of projects)
       for (const read of reads)
-        for (const member of flags)
-          for (const closed of closingsOf(kind))
-            for (const fork of forksOf(kind)) {
-              const stage = unpublishedStage(
-                each,
-                read,
-                kind === "pull-request",
-                { reference, member, closed, fork },
-              );
-              const card = cardCase(stage, each);
-              const drawing = mapping[card][kind];
-              if (drawing === undefined) {
-                problems.push(card + " for a " + kind + " has no drawing");
-                continue;
-              }
-              reached.add(card + "|" + kind);
-              problems.push(...undrawn(drawing, drawings));
+        for (const closed of closingsOf(kind))
+          for (const fork of forksOf(kind)) {
+            const stage = unpublishedStage(
+              each,
+              read,
+              kind === "pull-request",
+              {
+                closed,
+                fork,
+              },
+            );
+            const card = cardCase(stage);
+            const drawing = mapping[card][kind];
+            if (drawing === undefined) {
+              problems.push(card + " for a " + kind + " has no drawing");
+              continue;
             }
+            reached.add(card + "|" + kind);
+            problems.push(...undrawn(drawing, drawings));
+          }
   for (const [card, mapped] of Object.entries(mapping))
     for (const kind of Object.keys(mapped))
       if (!reached.has(card + "|" + kind))

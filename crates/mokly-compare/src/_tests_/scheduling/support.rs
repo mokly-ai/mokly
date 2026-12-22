@@ -9,6 +9,8 @@ use mokly_graph::error::GraphError;
 use mokly_graph::key::{NodeKind, key};
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -253,7 +255,7 @@ pub(super) fn cancelled(side: usize) -> GraphError {
     GraphError::Runtime {
         source: RuntimeDiagnostic {
             code: RuntimeCode::Cancelled,
-            message: format!("cancelled side {side}"),
+            message: MessageText::from(fixed!("cancelled side ")).input(side),
         },
     }
 }

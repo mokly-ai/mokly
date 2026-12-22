@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { projectKeys } from "../fixtures/api-keys";
 import { githubAccounts } from "../fixtures/product";
+import { membership } from "../fixtures/product-states";
 
 import { screenFile } from "./catalogue-paths";
 import { checkDiskOverlay } from "./disk-overlay-policy";
@@ -27,13 +28,14 @@ const settingsFrames = [
   settingsLayer,
 ] as const;
 
-/** The two panes that draw a row menu open, each with the row it names. */
+/** The panes that draw a row menu open, each with the row it names. */
 const openRowMenus = [
   {
-    path: "product/settings/project-keys/revoke/menu",
+    path: "app/settings/project-keys/revoke/menu",
     row: projectKeys[0].name,
   },
-  { path: "product/settings/github/menu", row: githubAccounts[0].name },
+  { path: "app/settings/github/menu", row: githubAccounts[0].name },
+  { path: "app/settings/members/menu", row: membership.managed.name },
 ] as const;
 
 for (const { viewport, role, width, height } of settingsFrames)
@@ -42,9 +44,8 @@ for (const { viewport, role, width, height } of settingsFrames)
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        pathToFileURL(
-          screenFile("product/settings/project-keys/revoke", viewport),
-        ).href,
+        pathToFileURL(screenFile("app/settings/project-keys/revoke", viewport))
+          .href,
       );
       // The frame beneath is hidden from assistive technology, so only a
       // locator that includes hidden elements still finds its controls.
@@ -104,7 +105,7 @@ test("viewer document policy rejects a backdrop without inert", async ({
   page,
 }) => {
   await page.goto(
-    pathToFileURL(screenFile("product/viewer/history", "desktop")).href,
+    pathToFileURL(screenFile("app/viewer/menus/history", "desktop")).href,
   );
   expect(await page.evaluate(viewerDocumentViolations)).toEqual([]);
   await page

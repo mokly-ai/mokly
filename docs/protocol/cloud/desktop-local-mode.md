@@ -49,7 +49,7 @@ open step.
 
 The app finds the configurations of a repository with `git ls-files`. With one
 configuration, the app uses it. With more than one, the reader picks one in the
-Config path field of the create-project step. With none, the app says "Add a
+Config path select of the create-project step. With none, the app says "Add a
 Mokly configuration", with **Try again** and **Choose another folder**. The
 configurations come with the shallowest path first. Each repository keeps one
 configuration path, and every checkout uses it. When the reader adds a
@@ -74,7 +74,7 @@ after it fails, **More** holds the repository row only.
 A checkout is one worktree of an added repository. Its identity is the first
 16 hex characters of the SHA-256 of the real path of its work tree root and
 the configuration path, each followed by LF. The app opens a checkout at
-[`/local/{checkoutId}`](./viewer-address-state.md#local-route).
+[`/local/{checkoutId}`](#local-route).
 
 Opening a checkout starts its host when the host is not running. Decision: no
 Start action, because a host starts in a few seconds, so the action adds a
@@ -83,6 +83,19 @@ host again after the stop.
 
 No program outside the app opens a checkout, as
 [Desktop application](./desktop-app.md#local-mode) says.
+
+## Local Route
+
+The address of a checkout is `/local/:checkoutId`, with the
+[checkout identity](#checkouts). The route does not wait for the session read
+and reads no publication, so it opens signed out and offline. `local` is an
+app first segment, so workspace slug validation reserves it, as
+[Routes and entry](./product-navigation.md#routes-and-entry) says. The address
+carries the viewer selection as a publication address does, as
+[Viewer address state](./viewer-address-state.md#selection-mapping) says. A
+`checkoutId` that names no checkout of an added repository shows the app's
+not-found screen. Its `panel` is `repositories` or `switcher`, and the route
+corrects any other value away.
 
 ## The Host
 

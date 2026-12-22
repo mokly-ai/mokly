@@ -1,20 +1,15 @@
+import { resolveStatusDotColor } from "@firna/ui/status-dot";
 import { useSharedUiTheme } from "@firna/ui/theme";
-import { stateMarkColor } from "@mokly-cloud/tokens/shared-ui-theme";
+import { statusTones } from "@mokly-cloud/tokens/shared-ui-theme";
+import type { StatusTone } from "@mokly-cloud/tokens/shared-ui-theme";
+import type { LucideIcon } from "lucide-react-native";
 
 import { localCopy, shownCheckout } from "../../../fixtures/local-mode";
+import { icons } from "../icons";
 import { LocalGlyph } from "../local-icons";
 import { Action } from "../page-parts";
 
-import {
-  Pill,
-  PillChevron,
-  PillGlyph,
-  PillMarkSlot,
-  PillReference,
-  PillState,
-  pillName,
-} from "./pill";
-import type { PillMeta } from "./pill";
+import { Pill, PillChevron, PillGlyph, PillReference } from "./pill";
 import { compactLabel } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 
@@ -28,67 +23,88 @@ import type { SlotBar } from "./published-bar";
  */
 export type CheckoutShows = "local" | "starting" | "failed" | "stopped";
 
-/** The publication state whose mark and words each host state takes. */
-const hostMeta = {
-  starting: { state: "starting", detail: localCopy.states.starting },
-  failed: { state: "failed", detail: localCopy.states.stopped },
-  stopped: { state: "none", detail: localCopy.states.stopped },
-} as const satisfies Record<Exclude<CheckoutShows, "local">, PillMeta>;
+/** What the pill says of each host state. */
+const hostWords = {
+  local: localCopy.local,
+  starting: localCopy.states.starting,
+  failed: localCopy.states.stopped,
+  stopped: localCopy.states.stopped,
+} as const satisfies Record<CheckoutShows, string>;
+
+/**
+ * The tone of each host state, in the pill's mark and a Local row's dot: success while the screens
+ * are live, danger after the host failed, and neutral while it starts or
+ * cannot start.
+ */
+export const hostTones = {
+  local: "success",
+  starting: "neutral",
+  failed: "danger",
+  stopped: "neutral",
+} as const satisfies Record<CheckoutShows, StatusTone>;
+
+/**
+ * The shape of each host state's mark, apart from the Local mark's laptop: a
+ * clock while the host starts, an alert after it failed and a dash while it
+ * cannot start. Each state takes its own shape, so the pill never says a
+ * state by its colour alone.
+ */
+const hostGlyphs = {
+  starting: icons.pending,
+  failed: icons.problem,
+  stopped: icons.absent,
+} as const satisfies Record<Exclude<CheckoutShows, "local">, LucideIcon>;
 
 /** The size of a state mark, in px, as the pill draws it. */
 const markSize = 12;
 
+/** The glyph of one host state's mark, at the mark's size and stroke. */
+function MarkGlyph({ shows, color }: { shows: CheckoutShows; color: string }) {
+  if (shows === "local")
+    return (
+      <LocalGlyph name="local" size={markSize} strokeWidth={2} color={color} />
+    );
+  const Glyph = hostGlyphs[shows];
+  return <Glyph size={markSize} strokeWidth={2} color={color} aria-hidden />;
+}
+
 /**
- * The Local mark: the laptop in the tone of a ready mark, with the pill's
- * heavier stroke, so it reads at its small size. It is decorative, because
- * the pill's name says Local in words.
+ * The mark of the host's state in the colour of its tone's status dot, with
+ * the pill's heavier stroke, so it reads at its small size: the laptop of the
+ * Local mark while the screens are live. It is decorative, because the pill's
+ * name says the state in words.
  */
-function LocalMark() {
+function CheckoutMark({ shows }: { shows: CheckoutShows }) {
   const theme = useSharedUiTheme();
+  const color = resolveStatusDotColor(
+    theme.colors,
+    statusTones[hostTones[shows]],
+  );
   return (
-    <span className="fo-state-mark" aria-hidden="true">
-      <LocalGlyph
-        name="local"
-        size={markSize}
-        strokeWidth={2}
-        color={stateMarkColor(theme, "success")}
-      />
+    <span className="fo-checkout-mark" aria-hidden="true">
+      <MarkGlyph shows={shows} color={color} />
     </span>
   );
 }
 
 /**
- * What the full pill says after the branch: the hairline, the Local mark
- * with its word and the chevron while the screens are live, or the host's
- * state in the pill's own form.
+ * What the full pill says after the branch: the hairline, the host state's
+ * mark with its word, and the chevron.
  */
 function CheckoutState({ shows }: { shows: CheckoutShows }) {
-  if (shows !== "local") return <PillState meta={hostMeta[shows]} />;
   return (
     <span className="fo-top-state">
-      <span className="fo-canvas-pill-rule" />
-      <LocalMark />
-      <span className="fo-top-state-detail">{localCopy.local}</span>
+      <span className="fo-checkout-rule" />
+      <CheckoutMark shows={shows} />
+      <span className="fo-checkout-word">{hostWords[shows]}</span>
       <PillChevron />
-    </span>
-  );
-}
-
-/** The compact pill's mark: the Local mark, or the host state's mark. */
-function CompactMark({ shows }: { shows: CheckoutShows }) {
-  if (shows !== "local") return <PillMarkSlot state={hostMeta[shows].state} />;
-  return (
-    <span className="fo-canvas-pill-mark">
-      <LocalMark />
     </span>
   );
 }
 
 /** The pill's name and tooltip: the branch and what the pill says of it. */
 function checkoutName(branch: string, shows: CheckoutShows): string {
-  return shows === "local"
-    ? branch + ", " + localCopy.local
-    : pillName(branch, hostMeta[shows]);
+  return branch + ", " + hostWords[shows];
 }
 
 /**
@@ -121,7 +137,7 @@ export function CheckoutPill({
         {...(to === undefined ? {} : { to })}
         content={
           <span className="fo-canvas-pill-content">
-            {bar.compact && <CompactMark shows={shows} />}
+            {bar.compact && <CheckoutMark shows={shows} />}
             <PillGlyph kind="branch" />
             <PillReference
               reference={bar.compact ? compactLabel(branch) : branch}

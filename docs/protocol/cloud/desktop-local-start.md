@@ -6,7 +6,7 @@ This page is part of [Desktop local mode](./desktop-local-mode.md). It owns
 the start of the desktop app, the first run and the steps of an add: the add of
 a repository after the folder dialog. The first run is the account panel that
 the app opens on when no repository has a checkout. The configuration step is
-the Config path field of the create-project step, where the reader picks a
+the Config path select of the create-project step, where the reader picks a
 configuration, as [Repositories](./desktop-local-mode.md#repositories) says.
 
 ## Opening The App
@@ -69,9 +69,9 @@ does not say why.
 
 When **Open** sends a Config path that Git does not track in the picked
 checkout, the configuration step stays, with the configurations that the
-checkout tracks, also when it tracks one. Config path keeps the path, and says
-"Choose a mokly.config.json that Git tracks in this checkout." until the reader
-changes the path. **Open** keeps its label and its place. When the checkout
+checkout tracks, also when it tracks one. Config path holds the path in Custom
+path, whose field says "Choose a mokly.config.json that Git tracks in this
+checkout." until the reader changes the path. **Open** keeps its label and its place. When the checkout
 tracks no configuration, the step of no configuration shows. Decision: the
 cause stands on the field, because the path caused it. A line above **Open**
 was rejected, because the same path is refused again. A found path in place of

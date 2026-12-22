@@ -1,7 +1,7 @@
-import { Input } from "../../../entries/design/input.mockup";
-import { MultiSelect } from "../../../entries/design/multi-select.mockup";
-import { Selector } from "../../../entries/design/selector.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { MultiSelect } from "../../../entries/forms/multi-select.mockup";
+import { Selector } from "../../../entries/forms/selector.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { copyRefused, exampleKey, keyEnds } from "../../../fixtures/api-keys";
 import { workspace } from "../../../fixtures/product";
 import { fieldRefusals } from "../../../fixtures/product-states";

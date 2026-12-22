@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { addresses } from "../../../fixtures/product";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
@@ -14,7 +14,7 @@ import { Action, AddressPreview, Pending, StateMessage } from "../page-parts";
 import { TextBar } from "../placeholders";
 import { projectCreated } from "../setup-destinations";
 
-import { ConfigPathField } from "./config-path-field";
+import { ConfigPathField, customConfigPath } from "./config-path-field";
 import type { ConfigPaths } from "./config-path-field";
 import { RepositoryField } from "./repository-field";
 import type { Accounts } from "./repository-field";
@@ -76,7 +76,7 @@ export function RepositoryForm({
         <div className="fo-account-actions">
           <Action
             label="Try again"
-            to="product/account/choose-repository"
+            to="app/account/choose-repository"
             tone="primary"
             icon="retry"
             block
@@ -88,19 +88,24 @@ export function RepositoryForm({
   const creating = activity === "creating";
   const suggestionError = activity === "suggestion-error";
   const empty = state === "empty";
-  // Config path: the default name while nothing is found or the read runs,
-  // then the first path found, or the one the reader picked.
-  const reading = !empty && configPaths === "reading";
+  // Config path: the read's name while it runs, then the path chosen, or
+  // Custom path with the default name when nothing is found.
   const found =
-    configPaths === "several" || configPaths === "picked"
-      ? onboarding.configPaths
-      : [];
-  const configValue =
-    empty || reading
-      ? onboarding.config
+    empty || configPaths === "none"
+      ? []
+      : configPaths === "one"
+        ? onboarding.configPaths.slice(0, 1)
+        : onboarding.configPaths;
+  const reading = !empty && configPaths === "reading";
+  const configChoice = reading
+    ? undefined
+    : found.length === 0 || configPaths === "custom"
+      ? customConfigPath
       : configPaths === "picked"
         ? onboarding.configPaths[2]
         : onboarding.configPaths[0];
+  // Custom path starts from the path the select held.
+  const custom = found.length === 0 ? onboarding.config : found[0];
   const slug = empty || suggestionError ? "" : onboarding.projectSlug;
   const gated = planGates(choice.plan, choice.visibility);
   const create = creating ? (
@@ -134,9 +139,9 @@ export function RepositoryForm({
         <ConfigPathField waiting />
       ) : (
         <ConfigPathField
-          value={configValue}
           found={found}
-          reading={reading}
+          choice={configChoice}
+          custom={custom}
           disabled={creating}
         />
       )}

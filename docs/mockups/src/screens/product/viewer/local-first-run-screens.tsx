@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import {
   configurations,
   defaultConfiguration,
@@ -22,7 +22,7 @@ import { ProjectsPage } from "./projects-screen";
  * The Mac app's first run with no repository, in the window's account
  * panel on the dotted canvas, as Sign in in the Mac app draws it: Choose
  * folder adds a repository, and Sign in opens Mokly's projects. After the
- * pick, the app reads the folder's configurations in the Config path field
+ * pick, the app reads the folder's configurations in the Config path select
  * of the cloud's create-project step, and the reader opens one, or adds one
  * where the folder has none. The window is signed
  * out, so the header names nobody.
@@ -102,7 +102,7 @@ export function FirstRunScreen(_props: { viewport: Viewport }) {
         <Action
           instance="local-first-run-sign-in"
           label={copy.signIn}
-          to="product/account/sign-in/mac-app"
+          to="app/account/sign-in/mac-app"
           tone="secondary"
           icon="external"
           block
@@ -113,10 +113,10 @@ export function FirstRunScreen(_props: { viewport: Viewport }) {
 }
 
 /**
- * The configuration to open, in the Config path field of the cloud's
- * create-project step: the default name with the field's spinner while the
- * app reads the folder, then the first path found, with every path offered
- * beneath it. Open opens the checkout once the read has answered. When the
+ * The configuration to open, in the Config path select of the cloud's
+ * create-project step: the read's name while the app reads the folder, then
+ * the first path found, with every path and Custom path offered in the
+ * select. Open opens the checkout once the read has answered. When the
  * app could not save the repository, the cause stands above Open, which adds
  * it again, in the write-failure fragment. The app's own bridge answered, not
  * Mokly, so the fragment discloses no reference.
@@ -141,9 +141,9 @@ export function ConfigurationChoice({
   return (
     <>
       <ConfigPathField
-        value={reading ? defaultConfiguration : configurations[0]}
         found={reading ? [] : configurations}
-        reading={reading}
+        choice={reading ? undefined : configurations[0]}
+        custom={defaultConfiguration}
         disabled={false}
       />
       <div className="fo-account-actions">

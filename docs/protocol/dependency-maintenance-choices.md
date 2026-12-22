@@ -16,11 +16,13 @@ needed and how to write it.
   checks pass. A `ws` 8.23.1 override scoped to `miniflare` fixes
   GHSA-37g9-w4hg-h9qr until Miniflare accepts `ws` 8.23.0 or newer.
 
-- `minimatch` 11.0.10 is an override scoped to `code-suggester`. Every
-  `minimatch` release from 10.0.0 to 11.0.7 has an advisory. The scope reaches
-  its `glob` 7, which cannot use `minimatch` 11, but `code-suggester` never
-  loads `glob`. Remove the scope when, without it, every `minimatch` under
-  `code-suggester` resolves to 11.0.8 or newer.
+- `semver` 7.8.6 is an override scoped to the `~7.7.3` edges of
+  `app-builder-lib` and `electron-updater`. Both declare `semver` `~7.7.3`, in
+  every release up to `app-builder-lib` 26.18.1 and `electron-updater`
+  6.8.12. No `semver` 7.7 release fixes GHSA-rfgr-cjwv-66j6, and 7.8.6 is the
+  first 7.x release that does. The version key keeps the `semver` 5 and 6
+  installs under `app-builder-lib` on their declared lines. Remove the
+  override when both parents accept `semver` 7.8.6 or newer.
 
 - `glob` 14.0.6 is an override scoped to
   `@joshwooding/vite-plugin-react-docgen-typescript`. `@storybook/react-vite`
@@ -32,11 +34,17 @@ needed and how to write it.
 
 - Hoisted `glob` 7.2.3 serves `rimraf`, `code-suggester`, and `@electron/asar`
   under `app-builder-lib`. All three use the `glob` 7 callback API, which
-  `glob` 14 removed. No `glob` 7 release fixes GHSA-qxr8-q827-836c or
-  GHSA-c6wh-w8c3-cv3g, so private-app exceptions through `packages/desktop`
-  cover both advisories at this location. An override to `glob` 14 was
-  rejected because it breaks these parents. Remove the records when every
-  parent accepts a fixed release or the install disappears.
+  `glob` 14 removed. No current advisory affects `glob` 7.2.3, so this
+  location needs no exception. An override to `glob` 14 was rejected because
+  it breaks these parents.
+
+- Hoisted `plist` 3.1.0 serves `app-builder-lib`, `@electron/osx-sign`,
+  `@electron/universal`, and Expo's `simple-plist`. GHSA-rwwr-mcmf-whxp names
+  the binary property-list parser, and `plist` 3.1.0 has no binary parser.
+  One private-app exception covers this location. An override to `plist` 5
+  was rejected because `plist` 5 is ESM only and every parent requires
+  `plist` 3. Remove the record when every parent accepts a fixed release or
+  the install disappears.
 
 - Hoisted `minimatch` 10.2.6 serves Expo fingerprinting, the Expo `glob` 13
   copies, `app-builder-lib`, and `eslint-plugin-import-x` 4.17.1. None of them
@@ -77,15 +85,16 @@ needed and how to write it.
   writer, workspace plugin, and version updaters. Update the pin with the workflow action and schema in a reviewed
   tooling change. It is not a runtime dependency of any published package.
 
-- `vite-floor` 8.1.6 is an exact development alias of `vite`. Its version is
+- `vite-floor` 8.1.7 is an exact development alias of `vite`. Its version is
   the floor of the [supported Vite range](./mokly-vite-adapter.md#loading-vite)
   that Mokly names in its messages. The Vite-dependent adapter tests run a
-  second time against the alias. Vite 8.1.6 is the earliest Vite 8 release with
-  no known advisory. Raise the alias pin and the floor together. When a later
-  advisory reaches the pinned floor, the daily and release audits fail, and
-  the pin and the floor must move to a patched release. Decision: a floor of
-  Vite 8.0.0 was rejected, because its advisories fail the audit and no
-  reviewed exception can cover an aliased package.
+  second time against the alias. Vite 8.1.7 is the earliest Vite 8 release with
+  no known advisory. It fixes GHSA-p4f5-76q4-ffq7, which affects 8.1.6. Raise
+  the alias pin and the floor together. When a later advisory reaches the pinned
+  floor, the daily and release audits fail, and the pin and the floor must move
+  to a patched release. Decision: a floor of Vite 8.0.0 was rejected, because
+  its advisories fail the audit and no reviewed exception can cover an aliased
+  package.
 
 - `@storybook/builder-vite`, `@storybook/nextjs-vite`, and
   `@storybook/react-vite` 10.6.2 are exact development pins, and the lockfile

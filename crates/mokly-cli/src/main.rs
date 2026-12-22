@@ -35,6 +35,7 @@ mod entry_login;
 mod entry_mcp;
 mod entry_publish;
 mod entry_serve;
+mod entry_skills;
 mod interrupts;
 mod login_interaction;
 mod one_shot;
@@ -108,6 +109,7 @@ mod serve_watch;
 mod serve_watch_events;
 mod serve_watch_files;
 mod serve_watch_plan;
+mod skills_install;
 #[cfg(unix)]
 mod standard_streams;
 mod static_runtime;

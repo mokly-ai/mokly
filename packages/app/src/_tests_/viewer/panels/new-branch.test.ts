@@ -24,7 +24,7 @@ import { building } from "../stage-view-fixtures";
 
 /*
  * The New branch dialog in a DOM, with its own state and its one write, and
- * the API's answers: the proposed name, one page of start branches, and a
+ * the API's answers: one page of start branches, and a
  * start that Mokly refuses because it is busy. Expo Router resolves to the
  * press doubles, and `@mokly/ui`, which exports only its ES modules, through
  * its `import` condition. The hook belongs to this file's own test process.
@@ -43,9 +43,6 @@ registerHooks({
   },
 });
 
-/** The name that the API proposes for the new branch. */
-const proposed = "octocat/lisbon-7k2q";
-
 /**
  * Answer the dialog's reads, and refuse each start because Mokly is busy.
  * Return the starts, in order.
@@ -55,8 +52,6 @@ function answering(t: TestContext): Request[] {
   const middleware: Middleware = {
     onRequest({ request, schemaPath }) {
       switch (schemaPath) {
-        case "/v1/projects/{projectId}/agent-branches/name-suggestion":
-          return Response.json({ name: proposed });
         case "/v1/projects/{projectId}/start-branches":
           return Response.json({
             items: [{ name: "main", default: true, committedAt: null }],
@@ -131,12 +126,11 @@ function create(): { label: string | null; disabled: boolean } {
   };
 }
 
-test("Create is disabled while the message field is blank, empty or only white space, also after the name and start-branch reads end and while it reads Try again", async (t) => {
+test("Create is disabled while the message field is blank, empty or only white space, also after the start-branch read ends and while it reads Try again", async (t) => {
   reduceMotion(t);
   const starts = answering(t);
   await drawDialog();
-  // Both reads have ended: the top row names the proposed name and `main`.
-  await screen.findByText(proposed, {}, { timeout: 10_000 });
+  // The read has ended: the top row names `main`.
   await screen.findByRole(
     "button",
     { name: "Start from main" },
@@ -159,8 +153,47 @@ test("Create is disabled while the message field is blank, empty or only white s
     timeout: 10_000,
   });
   assert.equal(starts.length, 1);
+  // The start names no branch: the API makes the name from the message.
+  assert.deepEqual(await starts[0]?.json(), {
+    startBranch: "main",
+    message: "Give the cards one height",
+    model: "opus",
+    effort: "high",
+  });
   write("   ");
   assert.deepEqual(create(), { label: "Try again", disabled: true });
   write("");
   assert.deepEqual(create(), { label: "Try again", disabled: true });
+});
+
+/** Press Enter in the message field. Return whether the press may start a line. */
+function enter(shiftKey = false): boolean {
+  return fireEvent.keyDown(
+    screen.getByRole("textbox", { name: "Message Claude" }),
+    { key: "Enter", shiftKey },
+  );
+}
+
+test("Enter in the message field presses Create, Shift+Enter starts a line, and Enter does nothing while Create is disabled", async (t) => {
+  reduceMotion(t);
+  const starts = answering(t);
+  await drawDialog();
+  await screen.findByRole(
+    "button",
+    { name: "Start from main" },
+    { timeout: 10_000 },
+  );
+
+  assert.equal(enter(), false, "Enter starts no line in a blank field");
+  write("Give the cards one height");
+  assert.equal(enter(true), true, "Shift+Enter starts a line");
+  assert.equal(starts.length, 0, "neither press sends");
+
+  await act(async () => {
+    assert.equal(enter(), false, "Enter starts no line");
+  });
+  await waitFor(() => assert.equal(create().label, "Try again"), {
+    timeout: 10_000,
+  });
+  assert.equal(starts.length, 1, "Enter sends the message once");
 });

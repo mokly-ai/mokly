@@ -57,8 +57,8 @@ export function projectConfig(builds: boolean): string {
 }
 
 /**
- * Someone who has not set a name is listed and managed by their address, which
- * is longer than the panel's column; short names hide what that costs.
+ * Someone who has not set a name is listed by their address alone, which is
+ * longer than a phone's row; short names hide what that costs.
  */
 export const unnamedMember = {
   name: "jordan.mccallister@example.com",
@@ -78,12 +78,16 @@ export const membership = {
   active: [...members.filter((person) => person.name !== "Sam"), unnamedMember],
   invited: members[2],
   selected: members[2],
+  /** Who reads the Members pane: Cal, the workspace's only owner. */
+  reader: members[0],
+  /** The person whose row menu the reader opens on the Members pane: Alex. */
+  managed: members[1],
   /**
-   * The address the reader typed into the invite form, which its write sends:
+   * The address the reader typed into the invite modal, which its write sends:
    * someone neither active nor pending in the workspace.
    */
   inviting: "riley@example.com",
-  /** The role the reader chose for Sam, which Save role's write sends. */
+  /** The role the reader chose for Alex, which Save role's write sends. */
   askedRole: roles[1],
 } as const;
 

@@ -6,10 +6,10 @@ use std::sync::Arc;
 use std::{env, path::Path, time::Duration};
 
 use mokly_cli::codes::Code;
-use mokly_cli::fixed;
 use mokly_cli::grammar::Connect;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_model::fixed;
 
 #[cfg(unix)]
 use {

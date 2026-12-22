@@ -26,12 +26,12 @@ interface Allowance {
  */
 export const allowed: readonly Allowance[] = [
   {
-    screen: "product/account/magic-link",
+    screen: "app/account/magic-link",
     label: "We couldn’t send your link",
     todo: "magic-link-mockups-miss-write-states.md redraws the refused resend beside Resend link",
   },
   {
-    screen: "product/account/magic-link",
+    screen: "app/account/magic-link",
     label: "Request another link",
     todo: "magic-link-mockups-miss-write-states.md redraws the refused resend beside Resend link",
   },
@@ -72,11 +72,6 @@ export const allowedStates: readonly StateAllowance[] = [
     file: "viewer/panels/projects.tsx",
     title: "No workspaces yet",
     todo: "viewer-projects-without-workspaces-lacks-mockup.md draws the projects panel with no workspace at all",
-  },
-  {
-    file: "viewer/panels/share.tsx",
-    title: "Screens couldn’t load",
-    todo: "share-screen-load-failure-lacks-mockup.md draws the share panel's screen list failing to load",
   },
   {
     file: "viewer/stage-view.tsx",

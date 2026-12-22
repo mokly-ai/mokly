@@ -2,6 +2,8 @@
 
 use std::path::{Component, Path};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::relative;
@@ -38,13 +40,19 @@ pub(crate) fn link_error(
     tree: &dyn SourceTree,
     path: &Path,
     repo_root: &Path,
-    setting: &str,
+    setting: &MessageText,
     value: &str,
 ) -> Option<CatalogueError> {
     let link = unresolved_link(tree, path, repo_root)?;
-    Some(invalid(format!(
-        "{setting}: {value} uses the symbolic link {link}; name the target path instead"
-    )))
+    Some(invalid(
+        setting
+            .clone()
+            .fixed(fixed!(": "))
+            .input(value)
+            .fixed(fixed!(" uses the symbolic link "))
+            .input(link)
+            .fixed(fixed!("; name the target path instead")),
+    ))
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ import type { ProductSituation } from "../product-situation";
 import { agentLimitSituations } from "./agent-limits";
 
 /** The folder of the agents panel's drawings. */
-const agentPath = "product/viewer/standalone/agent";
+const agentPath = "app/viewer/branch/agent";
 
 /**
  * One screen beside the agents panel's canonical drawing, in its folder,
@@ -14,7 +14,7 @@ function besideAgent<const Name extends string>(name: Name) {
   return {
     path: `${agentPath}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
     parent: agentPath,
     sibling: true,
@@ -30,7 +30,7 @@ function variantOf<const Screen extends string, const Name extends string>(
   return {
     path: `${agentPath}/${screen}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
     parent: `${agentPath}/${screen}` as const,
     states: ["default"],
@@ -56,6 +56,7 @@ function screenIn<const Screen extends string, const Name extends string>(
  * running turn as its fourth variant. Every other situation is a screen
  * beside it: the running turn while serve's newest rebuild failed, the tab's
  * read of the branch and its failed read, a turn that started a subagent, a
+ * reply in Markdown, a
  * changed file's open diff with each other answer of its read, a draft tab
  * with its clip's popover, on a spent pool and
  * as the only tab, the session history with a refused hide, the opened pull request with
@@ -70,21 +71,21 @@ const agentSessionSituations = [
   {
     path: agentPath,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name: "agent",
     states: productStates,
   },
   {
     path: `${agentPath}/working`,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name: "working",
     parent: agentPath,
     states: ["default"],
   },
-  // The running turn while serve's newest rebuild failed, which the stage's
-  // tag row says in place of Live.
-  besideAgent("build-failed"),
+  // The finished branch started from main, whose short name shares its row
+  // with the commits and Open pull request.
+  besideAgent("from-main"),
   // The tab's read of the shown branch while it runs, and after it failed,
   // beside the canonical drawing, which holds four variants.
   { ...besideAgent("reading"), pending: true },
@@ -95,6 +96,9 @@ const agentSessionSituations = [
   variantOf("subagent", "open"),
   variantOf("subagent", "untitled"),
   variantOf("subagent", "running"),
+  // A question that Claude answered in Markdown with no tool call, whose
+  // heading, points, steps, table and code block draw as marks.
+  besideAgent("reply"),
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants, with the
   // read's wait, a binary file, a diff of two hunks and a text file with no
@@ -199,7 +203,7 @@ export const agentBarSituations = [
   variantOf("new-branch", "attach"),
   variantOf("new-branch", "spent"),
   variantOf("new-branch", "sign-in"),
-  // The dialog's reads of the proposed name and the start branches, the
+  // The dialog's read of the start branches, the
   // read of a search in its Start from list, and that list's failed read,
   // after which Create waits disabled for a known start branch.
   { ...screenIn("new-branch", "reading"), pending: true },

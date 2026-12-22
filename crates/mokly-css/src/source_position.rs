@@ -5,6 +5,9 @@
 //! failures that `lightningcss` reports therefore agree on every line. Every
 //! diagnostic column counts characters.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 /// The byte offsets where the lines of `text` start.
 fn line_starts(text: &str) -> impl Iterator<Item = usize> + '_ {
     let bytes = text.as_bytes();
@@ -32,6 +35,17 @@ pub(crate) fn line_column(text: &str, offset: usize) -> (usize, usize) {
         .last()
         .unwrap_or_default();
     (line + 1, text[start..offset].chars().count() + 1)
+}
+
+/// The place of a diagnostic, as `{path}:{line}:{column}`: the path and the
+/// one-based numbers as input, and each colon as fixed text.
+pub(crate) fn located(path: &str, line: usize, column: usize) -> MessageText {
+    MessageText::new()
+        .input(path)
+        .fixed(fixed!(":"))
+        .input(line)
+        .fixed(fixed!(":"))
+        .input(column)
 }
 
 /// The byte offset of a zero-based line and a one-based column that counts

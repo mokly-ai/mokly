@@ -5,7 +5,6 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, renderHook } from "@testing-library/react";
 
 import { catalogueNavSections } from "../src/shell/nav_model.js";
-import { shellContext } from "../src/shell/projection.js";
 import { useShellBrowser } from "../src/shell/store_browser.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
@@ -48,7 +47,6 @@ test("history entries that an earlier viewer wrote load and navigate", async (t)
   const { unmount } = renderHook(() =>
     useShellBrowser({
       catalogue,
-      context: shellContext(catalogue.publicModel, state.selection),
       interactive: true,
       sections: catalogueNavSections(catalogue),
       setState(action) {

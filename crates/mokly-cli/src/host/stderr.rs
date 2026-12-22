@@ -5,8 +5,8 @@ use std::io;
 use std::mem;
 use std::sync::Arc;
 
-use crate::fixed;
 use crate::redaction::SafeText;
+use mokly_model::fixed;
 
 use super::writers::{Drain, Pending, Queue, spawn};
 

@@ -23,7 +23,7 @@ sections; the panes themselves are the same on both.
 | You       | `signed-in-apps` | The CLI and apps you allowed, revoke                                |
 | Workspace | `workspace`      | Name, GitHub accounts, projects overview                            |
 | Workspace | `github`         | GitHub accounts and connection actions                              |
-| Workspace | `members`        | Members and roles, pending invitations, invite form, member details |
+| Workspace | `members`        | People and pending invitations in one list, invite, each row's menu |
 | Workspace | `billing`        | Plan, seats in use, renewal and trial facts, upgrade and payment    |
 | Project   | `project`        | Name, repository and config path, visibility, Automatic builds      |
 | Project   | `project-keys`   | Project API keys, create, reveal once, revoke                       |
@@ -72,8 +72,11 @@ confirmation, and that sign-in stops working until you run `mokly login` again.
 
 ## Members
 
-The members pane invites people, sets their role, shows invitations that are
-still pending and revokes them. Removing a member is confirmed.
+The members pane lists everyone in the workspace and every invitation that is
+still pending. **Invite** sends an invitation with the role you choose. Each
+row's menu changes a person's role, removes them from the workspace, or
+revokes an invitation. Removing a member and revoking an invitation are
+confirmed.
 
 ## Deleting a project
 

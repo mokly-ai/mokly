@@ -1,6 +1,6 @@
 import { MockLink } from "@mokly/mokly";
 
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { causes, failureReference } from "../../../fixtures/product-states";
 
@@ -66,19 +66,23 @@ const keepsLabel = new Set<FragmentRefusal>([
 export function RefusedBranchLine({
   refusal,
   commits,
+  from,
 }: {
   refusal: PullRequestRefusal;
   commits: number;
+  /** The start branch, when it is not Cal's `calummoore/sydney-v1`. */
+  from?: string;
 }) {
+  const start = from === undefined ? {} : { from };
   if (refusal === "github-sign-in-required")
     return (
       <div className="fo-agent-head-failure">
         <div className="fo-write-failure">
           <p className="fo-copy" role="alert">
-            <MockLink to="product/account/sign-in">{copy.signIn.link}</MockLink>
+            <MockLink to="app/account/sign-in">{copy.signIn.link}</MockLink>
             {copy.signIn.after}
           </p>
-          <BranchLine commits={commits} pullRequest="offered" />
+          <BranchLine commits={commits} pullRequest="offered" {...start} />
         </div>
       </div>
     );
@@ -92,6 +96,7 @@ export function RefusedBranchLine({
           <BranchLine
             commits={commits}
             pullRequest={keepsLabel.has(refusal) ? "offered" : "retry"}
+            {...start}
           />
         }
       />

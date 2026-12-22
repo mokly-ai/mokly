@@ -19,8 +19,7 @@ and same-document links.
 
 Folder rows, folder pages, and breadcrumbs follow the
 [folder contract](./mokly-folders.md#rows-and-clicks), and every row uses its
-[search rule](./mokly-folders.md#titles). Changes activation uses the built
-tree under the [branch-point lookup](./mokly-branch-point-lookup.md#consumers).
+[search rule](./mokly-folders.md#titles).
 
 ## Component Navigation
 

@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use rustix::process::{Pid, Signal, kill_process};
 use serde_json::{Value, json};
-use tempfile::TempDir;
+use tempfile::{NamedTempFile, TempDir};
 use tokio::io::{AsyncBufReadExt, BufReader, Lines};
 use tokio::process::{Child, ChildStderr, Command};
 
@@ -38,10 +38,13 @@ struct Serve {
     _cache: Cache,
 }
 
+/// Put the complete file in place with one rename, so that the watcher sees one change.
 fn write(root: &Path, path: &str, text: &str) {
     let path = root.join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
+    let staged = NamedTempFile::new().unwrap();
+    fs::write(staged.path(), text).unwrap();
+    staged.persist(path).unwrap();
 }
 
 /// Start watched Serve with the JSON reporter, as `mokly connect` runs it.

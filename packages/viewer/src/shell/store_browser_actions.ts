@@ -3,10 +3,8 @@ import type { Dispatch, SetStateAction } from "react";
 import type { FrameNavigation } from "@mokly/frame";
 
 import type { Catalogue } from "./catalogue.js";
-import { changesActivation, changesRow } from "./changes_activation.js";
-import type { ShellContext } from "./context.js";
 import type { ShellElements } from "./root_context.js";
-import { routeFromUrl, routeHref } from "./routes.js";
+import { routeFromUrl } from "./routes.js";
 import {
   eligibleShellAnchor,
   type ShellClickEvent,
@@ -18,15 +16,9 @@ import type { ShellState } from "./store_state.js";
 interface ShellBrowserActionInput {
   elements?: ShellElements | undefined;
   catalogue: Catalogue;
-  context: ShellContext;
   navigate(href: string): Promise<void>;
   setState: Dispatch<SetStateAction<ShellState>>;
   state(): ShellState;
-  transition(
-    requested: URL,
-    push: boolean,
-    activated?: ReturnType<typeof routeFromUrl>,
-  ): Promise<void>;
 }
 
 /**
@@ -67,25 +59,11 @@ function handleShellClick(
 ): void {
   const target = event.target instanceof Element ? event.target : undefined;
   if (!target) return;
-  const state = input.state();
   if (input.elements?.inTagPicker(target)) return;
   const anchor = target.closest<HTMLAnchorElement>("a[href]");
   if (!anchor || !eligibleShellAnchor(event, anchor, window.location)) return;
   event.preventDefault();
   const requested = new URL(anchor.href, window.location.href);
-  const route = routeFromUrl(input.catalogue, requested);
-  const activated = changesRow(anchor, input.elements)
-    ? changesActivation(input.catalogue, input.context, state.selection, route)
-    : route;
-  input.elements?.pressRoute(anchor, activated);
-  if (activated === route || activated.view.kind !== "target") {
-    void input.navigate(requested.href);
-    return;
-  }
-  const href = routeHref(activated.view.target.entry.path, activated.fragment, {
-    ...(activated.comparison ? { comparison: activated.comparison } : {}),
-    ...(activated.instance ? { instance: activated.instance } : {}),
-    ...(activated.snapshot ? { snapshot: activated.snapshot } : {}),
-  });
-  void input.transition(new URL(href, requested), true, activated);
+  input.elements?.pressRoute(anchor, routeFromUrl(input.catalogue, requested));
+  void input.navigate(requested.href);
 }

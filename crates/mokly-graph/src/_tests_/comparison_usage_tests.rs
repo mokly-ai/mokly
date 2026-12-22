@@ -3,6 +3,8 @@
 use std::sync::Arc;
 
 use mokly_html::composition::Composed;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
@@ -44,7 +46,7 @@ fn comparison_usage_preserves_document_metadata_absence_and_source_errors() {
             .returns(Err(GraphError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Cancelled,
-                    message: "source cancelled".into(),
+                    message: MessageText::from(fixed!("source cancelled")),
                 },
             })),
     ));

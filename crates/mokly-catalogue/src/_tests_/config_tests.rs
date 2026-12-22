@@ -220,11 +220,10 @@ fn source_packages_reject_invalid_entries_with_the_setting_and_config_path() {
     ] {
         let value = json!({"moduleResolution":{"sourcePackages":packages}});
         assert!(!validator.is_valid(&value), "schema accepted {value}");
-        let issue = source_packages_issue(&value.to_string());
+        let message = source_packages_issue(&value.to_string()).message.joined();
         assert!(
-            issue.message.starts_with("moduleResolution.sourcePackages"),
-            "{value}: {}",
-            issue.message
+            message.starts_with("moduleResolution.sourcePackages"),
+            "{value}: {message}"
         );
     }
 }
@@ -233,12 +232,11 @@ fn source_packages_reject_invalid_entries_with_the_setting_and_config_path() {
 fn source_packages_reject_build_folders_with_two_spellings() {
     let text =
         r#"{"moduleResolution":{"sourcePackages":{"@acme/ui":{"esm":"source","./esm":"other"}}}}"#;
-    let issue = source_packages_issue(text);
+    let message = source_packages_issue(text).message.joined();
     assert!(
-        issue.message.starts_with("moduleResolution.sourcePackages")
-            && issue.message.contains("duplicate build folder \"esm\""),
-        "{text}: {}",
-        issue.message
+        message.starts_with("moduleResolution.sourcePackages")
+            && message.contains("duplicate build folder \"esm\""),
+        "{text}: {message}"
     );
 }
 

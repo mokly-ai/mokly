@@ -68,7 +68,7 @@ function ReadAgain({ flow, folder }: { flow: AddFlow; folder: string | null }) {
  * repository's folder, the step of no configuration the picked folder in its
  * sentence, and the step of a folder in no Git repository the picked folder.
  * The step of a folder that the app could not read names none. `edit`
- * changes the step in its own entry, as the Config path field does.
+ * changes the step in its own entry, as the Config path select does.
  */
 function stepPanel(
   { key, step }: ShownAddStep,
@@ -92,7 +92,7 @@ function stepPanel(
           <ConfigurationChoice
             key={key}
             step={step}
-            onChoose={(chosen) => edit({ ...step, chosen })}
+            onChoose={(field) => edit({ ...step, field })}
             flow={flow}
           />
         ),

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::evidence::EvidenceOwner;
 
+use crate::document_readers::DocumentReaders;
 use crate::match_tree::{MatchElement, MatchTree};
 use crate::rule_collection::collect;
 use crate::rule_matching::{DocumentMatching, match_document};
@@ -55,13 +56,19 @@ fn has_is_unresolved_only_above_the_matching_tree_limit_on_either_side() {
             (None, Some(&deep), true),
             (Some(&deep), None, true),
         ] {
-            let DocumentMatching::Resolved(rules) = match_document(&change, before, after) else {
+            let DocumentMatching::Resolved(rules) =
+                match_document(&change, before, after, &DocumentReaders::default())
+            else {
                 panic!("expected per-rule matching")
             };
             assert_eq!(rules.len(), 1);
-            assert_eq!(rules[0].selectors[0].unresolved, unresolved, "{selector}");
+            assert_eq!(
+                rules[0].selectors[0].is_unresolved(),
+                unresolved,
+                "{selector}"
+            );
             if unresolved {
-                assert!(rules[0].selectors[0].elements.is_empty());
+                assert!(rules[0].selectors[0].matches().is_empty());
             }
         }
     }
@@ -74,12 +81,16 @@ fn has_text_in_attribute_values_does_not_trigger_the_depth_fallback() {
         &collect(b"[title=':has(']{color:red}"),
         &collect(b"[title=':has(']{color:blue}"),
     );
-    let DocumentMatching::Resolved(rules) = match_document(&change, Some(&tree), Some(&tree))
-    else {
+    let DocumentMatching::Resolved(rules) = match_document(
+        &change,
+        Some(&tree),
+        Some(&tree),
+        &DocumentReaders::default(),
+    ) else {
         panic!()
     };
-    assert!(!rules[0].selectors[0].unresolved);
-    assert!(rules[0].selectors[0].elements.is_empty());
+    assert!(!rules[0].selectors[0].is_unresolved());
+    assert!(rules[0].selectors[0].matches().is_empty());
 }
 
 #[test]
@@ -90,14 +101,18 @@ fn very_deep_pages_keep_relational_evidence_and_match_other_selectors() {
             &collect(b".root:has(.absent),.root{color:red}"),
             &collect(b".root:has(.absent),.root{color:blue}"),
         );
-        let DocumentMatching::Resolved(rules) = match_document(&change, Some(&tree), Some(&tree))
-        else {
+        let DocumentMatching::Resolved(rules) = match_document(
+            &change,
+            Some(&tree),
+            Some(&tree),
+            &DocumentReaders::default(),
+        ) else {
             panic!()
         };
-        assert!(rules[0].selectors[0].unresolved);
-        assert!(rules[0].selectors[0].elements.is_empty());
-        assert!(!rules[0].selectors[1].unresolved);
-        assert_eq!(rules[0].selectors[1].elements.len(), 2);
+        assert!(rules[0].selectors[0].is_unresolved());
+        assert!(rules[0].selectors[0].matches().is_empty());
+        assert!(!rules[0].selectors[1].is_unresolved());
+        assert_eq!(rules[0].selectors[1].matches().len(), 2);
     })
     .join()
     .unwrap();

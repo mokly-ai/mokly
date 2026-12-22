@@ -75,7 +75,7 @@ function Workspaces({ state }: { state: ScreenState }) {
                     addresses.root + "/" + workspace.slug + "/" + project.slug,
                   ...(project.name === sample.project
                     ? { current: true, mark: "Current" }
-                    : { to: "product/viewer/standalone" }),
+                    : { to: "app/viewer/branch" }),
                 }))}
               />
             )
@@ -85,7 +85,7 @@ function Workspaces({ state }: { state: ScreenState }) {
               <Action
                 instance={"workspace-settings-" + workspace.id}
                 label="Workspace settings"
-                to="product/settings/workspace"
+                to="app/settings/workspace"
                 icon="settings"
                 iconOnly
                 tone="quiet"
@@ -149,7 +149,7 @@ function ProjectsFoot({
       <Action
         instance="projects-create"
         label="Create project"
-        to="product/account/choose-repository"
+        to="app/account/choose-repository"
         tone="primary"
         size="md"
         icon="start"
@@ -158,7 +158,7 @@ function ProjectsFoot({
       <Action
         instance="projects-create-workspace"
         label="Create workspace"
-        to="product/account/create-workspace/returning"
+        to="app/account/create-workspace/returning"
         size="md"
         icon="start"
         disabled={waiting}
@@ -188,15 +188,11 @@ export function ProjectsPage({
 }) {
   return (
     <ViewerPanelScreen
-      id="product/viewer/projects"
+      id="app/viewer/menus/projects"
       state={state}
       viewport={viewport}
       title={title}
-      close={
-        macApp
-          ? "product/viewer/standalone/mac-app"
-          : "product/viewer/standalone"
-      }
+      close={macApp ? "app/viewer/branch/mac-app" : "app/viewer/branch"}
       macApp={macApp}
       {...(screen === undefined ? {} : { screen })}
     >
@@ -218,7 +214,7 @@ export function ProjectsPage({
               <Action
                 instance="projects-retry"
                 label="Try again"
-                to="product/viewer/projects"
+                to="app/viewer/menus/projects"
                 tone="primary"
                 size="md"
                 icon="retry"

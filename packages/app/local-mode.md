@@ -8,7 +8,7 @@ local host for each opened checkout, and gives the page the
 [local mode guide](../desktop/local-mode.md) says. The app reads the bridge and
 mounts the viewer on the serve of the host.
 [Desktop local mode](../../docs/protocol/cloud/desktop-local-mode.md) holds the
-rules, [Local route](../../docs/protocol/cloud/viewer-address-state.md#local-route)
+rules, [Local route](../../docs/protocol/cloud/desktop-local-mode.md#local-route)
 holds the address, and
 [Local screens](../../docs/protocol/cloud/viewer-host.md#local-screens) holds the
 source of the screens.
@@ -235,7 +235,8 @@ create-workspace step with no workspace.
   and the steps of an add in the account panel.
 - `src/screens/local/configuration-step.tsx` — `ConfigurationChoice`,
   `ReadingConfiguration` and `AnotherFolder`, the configuration step and
-  **Choose another folder**. The step reads the path of its field with
+  **Choose another folder**. The step draws `ConfigPathField`, the
+  create-project step's select, and reads the path that it holds with
   `heldConfigPath` of `src/screens/account/config-path.ts`.
 - `src/screens/local/local-viewer-screen.tsx` — `LocalViewerScreen`: the bar,
   the stage, the panels, the settings dialog, the title and the last-checkout
@@ -259,8 +260,9 @@ create-workspace step with no workspace.
 - `src/viewer/local/local-more.tsx` — `LocalMoreMenu` and `LocalMoreSheet`.
 - `src/viewer/local/host-states.tsx` — `HostStateCard` and `useBridgeCall`,
   the stage's cards and their waiting actions.
-- `src/viewer/local/local-glyphs.tsx` — `LocalGlyph` and `LocalMark`, the
-  folder and laptop glyphs.
+- `src/viewer/local/local-glyphs.tsx` — `LocalGlyph`, the folder and laptop
+  glyphs, and `CheckoutMark`, the pill's mark of the host's state in the tone
+  of `checkoutTones`.
 - `src/viewer/more-frame.tsx` — `MoreMenuFrame` and `MoreSheetFrame`, the
   frames of More that the cloud and local mode share.
 - `src/viewer/selection.ts` — `localPanels`, the panels of the local route:

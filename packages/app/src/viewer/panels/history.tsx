@@ -5,8 +5,9 @@ import { PaneResource } from "../../components/resource-state";
 import { readHistory } from "../../data/builds";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
-import { buildPath, publicationPath } from "../../navigation/paths";
+import { buildPath, referencePath } from "../../navigation/paths";
 import { buildSlot } from "../build-state";
+import { publicationReference } from "../entry-parts";
 import {
   publicationState,
   publicationTones,
@@ -38,7 +39,7 @@ interface RowContext {
 
 /**
  * The publication the stage shows is where the reader already is, so it takes
- * the signal-soft fill and carries no destination, and its state line already
+ * the neutral fill and carries no destination, and its state line already
  * says Current publication, so it carries no mark either.
  */
 function publicationRow(
@@ -47,7 +48,9 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const openable = state === "ready" || state === "failed";
+  const ref = publicationReference(publication);
+  const openable =
+    (state === "ready" || state === "failed") && ref && publication.headSha;
   return {
     id: publication.id,
     title: publishedMoment(publication.publishedAt),
@@ -58,10 +61,14 @@ function publicationRow(
     ...(current || !openable
       ? {}
       : {
-          href: publicationPath(
+          // The reference at the publication's commit, never the publication:
+          // a ready one shows itself there, and a failed one leaves the commit
+          // to its view sandbox.
+          href: referencePath(
             context.workspaceSlug,
             context.projectSlug,
-            publication.id,
+            ref,
+            publication.headSha,
           ),
         }),
   };

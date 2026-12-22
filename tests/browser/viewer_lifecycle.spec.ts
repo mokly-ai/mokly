@@ -6,6 +6,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
 import type {} from "./viewer_harness.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
 
@@ -72,19 +73,26 @@ test("callback exceptions preserve identity and are not viewer failures", async 
       undefined,
       { timeout: 15_000 },
     );
-    const result = await callbackError.evaluate(async (error) => {
-      const host = window.viewerHarness.get("one");
-      try {
-        await host.ref.current.startPick();
-      } catch (caught) {
-        host.ref.current.cancelPick();
-        return {
-          same: caught === error,
-          errors: host.events.filter((event) => event.name === "error"),
-        };
-      }
-      return null;
-    });
+    const result = await awaitViewerWork(
+      page,
+      (error: Error) =>
+        window.holdViewerWork(
+          (async () => {
+            const host = window.viewerHarness.get("one");
+            try {
+              await host.ref.current.startPick();
+            } catch (caught) {
+              host.ref.current.cancelPick();
+              return {
+                same: caught === error,
+                errors: host.events.filter((event) => event.name === "error"),
+              };
+            }
+            return null;
+          })(),
+        ),
+      callbackError,
+    );
     expect(result).toEqual({ same: true, errors: [] });
   } finally {
     await callbackError.dispose();

@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.9.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.8.0...desktop-v0.9.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* the build failure cause list of the API no longer holds `unsupported-lockfile`.
+
+### Features
+
+* **agent:** draw the agent's reply as Markdown ([#71](https://github.com/mokly-ai/mokly/issues/71)) ([d392457](https://github.com/mokly-ai/mokly/commit/d392457767e78d0794b3ae7b2f09002cde007b6a))
+* **app:** add a static Pages build of the web app export ([#33](https://github.com/mokly-ai/mokly/issues/33)) ([7e912ea](https://github.com/mokly-ai/mokly/commit/7e912eabcfd5b087171d8e8e91d5383eda0b1346))
+* **cloud:** name agent branches from the first message ([#59](https://github.com/mokly-ai/mokly/issues/59)) ([1eddca1](https://github.com/mokly-ai/mokly/commit/1eddca157c64be4a8bcaadc472c4f41f057f9cb5))
+* **cloud:** show live view sandboxes in place of the empty stage, and link references, not publications ([#67](https://github.com/mokly-ai/mokly/issues/67)) ([bebd8b0](https://github.com/mokly-ai/mokly/commit/bebd8b06a856779033baf705b1d0e8b14401b842))
+* support Bun repositories in base installs and cloud builds ([#53](https://github.com/mokly-ai/mokly/issues/53)) ([5daaade](https://github.com/mokly-ai/mokly/commit/5daaadec318c4f8064402bab3b55448cfc755a49))
+* **viewer:** open only the sections when the catalogue first loads ([#52](https://github.com/mokly-ai/mokly/issues/52)) ([cc94eaf](https://github.com/mokly-ai/mokly/commit/cc94eaff53fb198f4379f4a77252f9d592078331))
+
+
+### Bug Fixes
+
+* **app:** turn the Agent tab's running glyph ([#56](https://github.com/mokly-ai/mokly/issues/56)) ([2206516](https://github.com/mokly-ai/mokly/commit/2206516a39b9d25eac89c7f43314436d2a2240a8))
+* **viewer:** give the current panel row a neutral fill ([#51](https://github.com/mokly-ai/mokly/issues/51)) ([519dbef](https://github.com/mokly-ai/mokly/commit/519dbefcac67453120b309adfa0979d93760b282))
+* **viewer:** keep the Browse selection on a click under Changes ([#63](https://github.com/mokly-ai/mokly/issues/63)) ([6d12f27](https://github.com/mokly-ai/mokly/commit/6d12f27b7362b4fa9da4b3dde3a628dc624a0c5b))
+* **viewer:** stop rendering the whole workspace on each canvas pan ([#60](https://github.com/mokly-ai/mokly/issues/60)) ([770f9bb](https://github.com/mokly-ai/mokly/commit/770f9bb0e03da5cb8f8bad1265c2e9833deda828))
+
+## [0.8.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.7.0...desktop-v0.8.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** `ViewerHostTab.width` is removed. A host tab keeps the right panel's shared width. `EmbeddedLayout` no longer takes `panelWidth`.
+
+### Features
+
+* **app:** choose the config path from a select with Custom path ([#15](https://github.com/mokly-ai/mokly/issues/15)) ([436b79a](https://github.com/mokly-ai/mokly/commit/436b79ab21e7e4d1099f3b7d546c7d6e832562d0))
+* **app:** send the composer's message on Enter ([#13](https://github.com/mokly-ai/mokly/issues/13)) ([0f09889](https://github.com/mokly-ai/mokly/commit/0f09889a22e91b5c992342552a226e67a3bdb181))
+* redesign the Members pane as one list with row menus ([#26](https://github.com/mokly-ai/mokly/issues/26)) ([ef168e6](https://github.com/mokly-ai/mokly/commit/ef168e68d051da44956755c02f805854971eee9c))
+* **ui:** fold a long entry description to three lines ([#21](https://github.com/mokly-ai/mokly/issues/21)) ([7bb0844](https://github.com/mokly-ai/mokly/commit/7bb0844ea7b3568360151873cdb013d98dce4ff6))
+* **ui:** let the Layers tree take its whole share, one half at first ([#30](https://github.com/mokly-ai/mokly/issues/30)) ([7602fb0](https://github.com/mokly-ai/mokly/commit/7602fb0cd9cc38ac65cd44013717525eb15ede96))
+* **ui:** put the branch line's commits on the start branch's row ([#16](https://github.com/mokly-ai/mokly/issues/16)) ([f5629d2](https://github.com/mokly-ai/mokly/commit/f5629d295904b655528ba33857c64acc26050f4f))
+* **viewer:** share one right panel width and separator across all tabs ([#14](https://github.com/mokly-ai/mokly/issues/14)) ([7b85bdd](https://github.com/mokly-ai/mokly/commit/7b85bddf49910de96972a420cb2c668789e73147))
+
+
+### Bug Fixes
+
+* **tokens:** draw the focus indicator in the accent ink ([#18](https://github.com/mokly-ai/mokly/issues/18)) ([223f9a9](https://github.com/mokly-ai/mokly/commit/223f9a9335901a46b1746f6792fad61317357436))
+* **ui:** align Inspect metadata labels to the top of their values ([#22](https://github.com/mokly-ai/mokly/issues/22)) ([bf107c7](https://github.com/mokly-ai/mokly/commit/bf107c7c4c243d462026b3a19dd281ac0616a612))
+
 ## [0.7.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.6.0...desktop-v0.7.0) (2026-12-15)
 
 

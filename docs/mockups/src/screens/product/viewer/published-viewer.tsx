@@ -27,7 +27,6 @@ import {
   catalogueStatus,
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
-import { agentTabWidth } from "./published-panel";
 import {
   PublishedSlotCenter,
   PublishedSlotEnd,
@@ -59,14 +58,13 @@ export type AgentAccess = "start" | "read" | "none";
 
 /**
  * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows under it: `edited` frames, `tag` in
- * the stage's tag row, such as Live, and `cover` over the preview pane, such
- * as the note over the start branch's screens while a sandbox starts.
+ * Agent tab, and what the stage shows under it: `edited` frames and `cover`
+ * over the preview pane, such as the note over the start branch's screens
+ * while a sandbox starts.
  */
 export interface AgentTab {
   panel: ReactNode;
   edited?: boolean;
-  tag?: ReactNode;
   cover?: ReactNode;
 }
 
@@ -83,7 +81,7 @@ export interface BarSlots {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  meta: { state: "ready", detail: "Ready", sha: publication.sha },
+  meta: { sha: publication.sha },
   kind: "branch",
 };
 
@@ -128,9 +126,9 @@ const ids = {
  * `access` says what the reader has of the agents panel: New branch's +
  * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
  * Changes in the right panel, the panel's host tab. `agent` opens the panel
- * on that tab: the right panel over the canvas's edge on desktop, which the
- * layout gives the tab's width of `agentTabWidth`, so the canvas keeps its
- * room, and its sheet on a phone, whose dock then names the Agent tab with
+ * on that tab: the right panel over the canvas's edge on desktop, at the
+ * width that every tab shares, and its sheet on a phone, whose dock then
+ * names the Agent tab with
  * its glyph. The stage then shows what the tab's branch gives it.
  *
  * `bar` replaces the publication's slot content, as local mode's bar does.
@@ -200,14 +198,12 @@ export function PublishedViewer({
                 : {
                     agentPanel: agent.panel,
                     edited: agent.edited ?? false,
-                    tag: agent.tag,
                   })}
             />
           </MainRegion>
         }
         mainHref={"#" + ids.main}
         markerLayer={<MarkerLayer markers={[]} />}
-        {...(agent === undefined ? {} : { panelWidth: agentTabWidth })}
         navigation={
           <CatalogueNavigation
             busy={false}

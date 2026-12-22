@@ -134,6 +134,12 @@ pub fn samples() -> Vec<Sample> {
         plain(ApiError::AgentSession(AgentSessionError::SandboxPaused)),
         plain(ApiError::AgentSession(AgentSessionError::SandboxLost)),
         plain(ApiError::AgentSession(AgentSessionError::RunnerUnavailable)),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::ViewSandboxIneligible(data)),
+            BuildIneligible {
+                cause: IneligibleCause::ClosedPullRequest,
+            },
+        ),
         plain(ApiError::CsrfRejected),
         plain(ApiError::ScopeMissing),
         plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),

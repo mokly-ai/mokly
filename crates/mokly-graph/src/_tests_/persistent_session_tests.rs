@@ -6,6 +6,7 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::composition::ComposerMock;
 use mokly_html::links::Reference;
 use mokly_html::{parse, tree};
+use mokly_model::fixed;
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
@@ -189,7 +190,7 @@ fn stored_logical_links_still_fail_against_the_current_destination() {
     );
     let error = probe.session.comparison_document("page-000/index.html");
     assert!(
-        matches!(error, Err(GraphError::Invalid { ref message, .. }) if message.contains("logical fragment \"missing\" is missing"))
+        matches!(error, Err(GraphError::Invalid { ref message, .. }) if message.joined().contains("logical fragment \"missing\" is missing"))
     );
     assert_eq!(*probe.renders.lock().unwrap(), Vec::<String>::new());
 }
@@ -207,7 +208,7 @@ fn fresh_documents_are_offered_once_after_complete_collection_validation() {
     let mut failed = Unimock::new(
         ComparisonCollectorMock::collect
             .each_call(matching!(_, _))
-            .answers(&|_, _, _| Err(invalid("collector", "failed"))),
+            .answers(&|_, _, _| Err(invalid("collector", fixed!("failed")))),
     );
     assert!(matches!(
         probe.session.collect_comparison(&mut failed),

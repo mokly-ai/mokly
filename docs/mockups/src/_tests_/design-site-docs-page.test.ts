@@ -25,12 +25,13 @@ import {
 /** The two guides that the documentation draws, and what the site says. */
 const pages = [
   {
-    entry: "design/site/docs",
+    entry: "marketing-site/docs",
     file: "start/install.md",
     ids: [
       "install-the-package",
       "run-the-command",
       "pin-a-version",
+      "set-up-your-coding-agent",
       "what-you-need",
       "next",
     ],
@@ -38,7 +39,7 @@ const pages = [
     title: "Install",
   },
   {
-    entry: "design/site/docs/first-screen",
+    entry: "marketing-site/docs/first-screen",
     file: "start/your-first-screen.md",
     ids: [
       "add-one-html-file",

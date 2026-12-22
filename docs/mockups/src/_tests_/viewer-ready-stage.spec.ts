@@ -59,7 +59,7 @@ const frameDocument = {
 for (const viewport of ["desktop", "mobile"] as const)
   for (const scheme of ["light", "dark"] as const) {
     const url = pathToFileURL(
-      screenFile("product/viewer/standalone", viewport, scheme),
+      screenFile("app/viewer/branch", viewport, scheme),
     ).href;
     const label = `${viewport} ${scheme}` as const;
     const size = {
@@ -205,9 +205,7 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
   page,
 }) => {
   const input = controlPolicyInput();
-  const url = pathToFileURL(
-    screenFile("product/viewer/standalone", "desktop"),
-  ).href;
+  const url = pathToFileURL(screenFile("app/viewer/branch", "desktop")).href;
   for (const [part, problem] of [
     ["aria-label", "action label required"],
     ["title", "icon-only action needs its name as its tooltip"],
@@ -229,52 +227,26 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
   }
 });
 
-/**
- * The right panel's width in a desktop document of Mokly's frame size: the
- * package's 312px on Inspect, and the 440px that the drawings give the
- * cloud's Agent tab.
- */
-const panelWidths = [
-  ["product/viewer/standalone", 312],
-  ["product/viewer/standalone/agent", 440],
-] as const;
-
-test("the right panel takes 440px while the Agent tab shows, and the frames stay clear of it", async ({
-  page,
-}) => {
-  await page.setViewportSize(frameDocument.desktop);
-  for (const [path, width] of panelWidths) {
-    await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
-    const panel = page.locator('[data-floating-panel="right"]');
-    await expect
-      .poll(() => panel.evaluate((node) => node.getBoundingClientRect().width))
-      .toBe(width);
-    await expect
-      .poll(() => page.evaluate(canvasFrameViolations), { message: path })
-      .toEqual([]);
-  }
-});
+/** The drawings of the right panel on Inspect and on the cloud's Agent tab. */
+const panelPaths = ["app/viewer/branch", "app/viewer/branch/agent"] as const;
 
 /**
  * The right panel's width on each side of the package's 73.75rem panel step,
- * where the package's panel narrows from 312px to 284px, as the window's
- * width, Inspect's width and the Agent tab's width.
+ * where the panel narrows from 312px to 284px, as the window's width and the
+ * width of every tab.
  */
 const panelSteps = [
-  [1000, 284, 412],
-  [1179, 284, 412],
-  [1180, 312, 440],
+  [1000, 284],
+  [1179, 284],
+  [1180, 312],
 ] as const;
 
-test("the Agent tab stays 128px wider than Inspect on each side of the panel step", async ({
+test("the right panel keeps one width on Inspect and the Agent tab on each side of the panel step", async ({
   page,
 }) => {
-  for (const [width, inspect, agent] of panelSteps) {
+  for (const [width, expected] of panelSteps) {
     await page.setViewportSize({ width, height: frameDocument.desktop.height });
-    for (const [path, expected] of [
-      [panelWidths[0][0], inspect],
-      [panelWidths[1][0], agent],
-    ] as const) {
+    for (const path of panelPaths) {
       await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
       const panel = page.locator('[data-floating-panel="right"]');
       await expect
@@ -285,4 +257,31 @@ test("the Agent tab stays 128px wider than Inspect on each side of the panel ste
         .toBe(expected);
     }
   }
+});
+
+test("the frames stay clear of the right panel on Inspect and the Agent tab", async ({
+  page,
+}) => {
+  await page.setViewportSize(frameDocument.desktop);
+  for (const path of panelPaths) {
+    await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
+    await expect
+      .poll(() => page.evaluate(canvasFrameViolations), { message: path })
+      .toEqual([]);
+  }
+});
+
+test("the narrowest Agent panel shows the full pull request action", async ({
+  page,
+}) => {
+  const path = "app/viewer/branch/agent/from-main";
+  await page.goto(pathToFileURL(screenFile(path, "desktop")).href);
+  const panel = page.locator('[data-floating-panel="right"]');
+  // The static drawing has no drag handler. Apply the viewer's minimum width.
+  await panel.evaluate((node) =>
+    node.style.setProperty("--mbk-resized-panel-width", "240px"),
+  );
+  await expect(panel).toHaveCSS("width", "240px");
+  const action = panel.getByRole("link", { name: "Open pull request" });
+  await expect(action).toBeInViewport({ ratio: 1 });
 });

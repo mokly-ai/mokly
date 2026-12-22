@@ -9,7 +9,7 @@ import {
 
 import { defaults } from "./fixtures";
 
-test("a branch alias keeps History open on its resolved publication", () => {
+test("a branch alias keeps History open on its branch at the resolved commit", () => {
   const search = "?branch=main&panel=history";
   const ready = { ...defaults, publication: true };
   const initial = readViewerState(
@@ -17,7 +17,8 @@ test("a branch alias keeps History open on its resolved publication", () => {
     ready,
     cloudPanels,
   );
-  const path = "/acme/website/publications/p1";
+  const path =
+    "/acme/website/branches?branch=main&commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
   const href = referenceResolutionHref(
     path,
     search,
@@ -25,7 +26,7 @@ test("a branch alias keeps History open on its resolved publication", () => {
     ready,
     initial.corrected,
   );
-  assert.equal(href, path + "?panel=history");
+  assert.equal(href, path + "&panel=history");
   const resolved = readViewerState(
     Object.fromEntries(new URLSearchParams(href.split("?")[1])),
     ready,

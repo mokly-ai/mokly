@@ -1,5 +1,7 @@
 # Remote Verification: Testbox Execution
 
+Status: The Testbox workflow `.github/workflows/blacksmith-testbox.yml` is removed, and the organization has no Blacksmith account. A remote run cannot start, so `auto` runs locally and `remote` fails. The follow-up item The remote gate has no Blacksmith account (`plans/follow-ups/remote-gate-has-no-blacksmith-account.md`) decides how a remote gate runs.
+
 Continuation of [Remote Verification](./remote-verification.md).
 
 ## Workflow
@@ -64,8 +66,6 @@ open after a command ends. Cleanup therefore closes it under the
 [close step](./remote-verification-cleanup.md#close-the-shared-ssh-connection).
 
 Workflow action revisions and their version comments require review.
-The [verification reference](../../scripts/verification/README.md#testbox-workflow-reference)
-lists the revisions.
 
 ## Remote Commands
 
@@ -246,5 +246,5 @@ checkout `HEAD`. Fingerprints cover source changes and reject edits during the r
 
 - [Protocol index](./README.md)
 - [Cleanup and interrupts](./remote-verification-cleanup.md)
-- [CI workflow graph](./ci-workflow.md#testbox-workflow-target)
+- [CI workflow graph](./ci-workflow.md)
 - [CI dependency cache and security](./ci-verification-security.md)

@@ -19,7 +19,7 @@ use crate::connect::serve::launch::ServeLauncher;
 use crate::connect::serve::select::{CliProbe, SelectedCli};
 use crate::connect::serve::supervisor::{ServeAddress, ServeStatus, Supervisor};
 use crate::connect::stop::Stop;
-use crate::fixed;
+use mokly_model::fixed;
 
 use super::lines::Lines;
 use super::requests::{Action, Request};

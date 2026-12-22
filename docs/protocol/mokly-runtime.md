@@ -225,9 +225,18 @@ that the search did not find would then survive.
 
 ## No Writes
 
-No command writes into the repository except `build` into its output directory. Serve,
+Two commands write into the repository:
+
+- `build` writes its output directory and the `.mokly-export-reservations/`
+  directory beside it.
+- `skills install` writes the `SKILL.md` of each agent skill under
+  `.claude/skills/` and `.agents/skills/` of the project root, or of the home
+  folder with `--global`. It follows symbolic links on the way.
+  [Skills install](./mokly-skills-install.md#targets) gives the targets.
+
+No other command writes into the repository. Serve,
 Changes, live prop editing, and comparison generations keep every result in process memory.
-The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
+The [caches](./mokly-base-cache.md) outside the repository are the only other files Mokly writes, apart from the skills of `skills install --global` and the unnamed temporary copies of asset responses. Serve writes such a copy of a generated or authored asset so that a response sends exactly the bytes of its `ETag`. The copy goes away when the last request or response that holds it ends.
 Deleting the caches changes time only, except for [unsupported inputs](./mokly-render-store.md#restarts-and-deletion).
 
 ## Related Docs

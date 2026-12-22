@@ -80,27 +80,50 @@
   gap: 1px;
   min-width: 0;
 }
+/* The name and its badges. The name and the address stay on one line each
+   and end in an ellipsis, so an address never breaks mid-word. */
+.fo-person-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+.fo-person-head > :not(.fo-person-name) {
+  flex-shrink: 0;
+}
 .fo-person-name {
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--mk-type-ui-size);
   line-height: var(--mk-type-ui-line);
   font-weight: var(--mk-font-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fo-person-detail {
+  overflow: hidden;
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
   color: var(--mk-color-text-muted);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.fo-role {
+/* A row's role as muted text, then its three-dot trigger or the trigger's
+   empty place, so the roles line up. */
+.fo-member-end {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--mk-space-2);
-  border: 1px solid var(--mk-color-border);
-  border-radius: var(--mk-radius-pill);
+  gap: var(--mk-space-3);
+}
+.fo-role {
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
   white-space: nowrap;
+}
+.fo-menu-space {
+  display: inline-block;
+  flex-shrink: 0;
 }
 .fo-two-columns {
   display: grid;
@@ -126,11 +149,31 @@
     grid-template-columns: minmax(0, auto) minmax(0, 1fr);
     gap: var(--mk-space-4);
   }
+  /* On a phone the role goes under the name, so the name keeps the row's
+     width, and the trigger stays at the row's end. The two flexible rows
+     around the text centre it beside the taller avatar and trigger. */
   .fo-member-row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    row-gap: 0;
   }
-  .fo-member-row > .fo-role {
+  .fo-member-row > .fo-member-end {
+    display: contents;
+  }
+  .fo-member-row > :first-child,
+  .fo-member-end > :last-child {
+    grid-row: 1 / -1;
+  }
+  .fo-member-row > .fo-person-copy {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .fo-member-end > :last-child {
+    grid-column: 3;
+  }
+  .fo-member-end > .fo-role {
+    grid-row: 3;
     grid-column: 2;
     justify-self: start;
+    margin-top: 1px;
   }
 }

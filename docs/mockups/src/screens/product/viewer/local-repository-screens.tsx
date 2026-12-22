@@ -40,7 +40,7 @@ export function LocalRepositoriesScreen({ viewport }: { viewport: Viewport }) {
   return (
     <>
       <ViewerPanelScreen
-        id="product/viewer/projects"
+        id="app/viewer/menus/projects"
         state="default"
         viewport={viewport}
         title={localCopy.repositories}

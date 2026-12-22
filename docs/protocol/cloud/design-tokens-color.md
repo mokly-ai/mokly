@@ -31,17 +31,17 @@ which lists them in both schemes. The token package keeps no copy of them.
 | `accentSolid`     | `signalFill`    | The one solid accent fill on a screen    |
 | `onAccent`        | `onSignalFill`  | Text and glyphs on accent fills          |
 | `accentSoft`      | `signalSoft`    | Selected rows and quiet accent areas     |
+| `focus`           | `signalDeep`    | Keyboard focus indicator                 |
 
 The other Canvas roles keep their Canvas names under `color`: `dot`,
 `signal`, `onSignal`, `signalSoft`, `signalDeep`, `signalFill` and
 `onSignalFill`, and under `people` the `fill` and `ink` of each person, such
 as `--mk-color-people-pink-fill`.
 
-The token package holds the focus and status roles itself:
+The token package holds the status roles itself:
 
 | Key under `color` | Light     | Dark      | Use                              |
 | ----------------- | --------- | --------- | -------------------------------- |
-| `focus`           | `#0b6bcb` | `#83baff` | Keyboard focus indicator         |
 | `success`         | `#2f5945` | `#a3cdb4` | Success text and icons           |
 | `successSoft`     | `#e3eee6` | `#223029` | Success backgrounds              |
 | `warning`         | `#80570c` | `#f4cd75` | Warning text and icons           |
@@ -58,8 +58,11 @@ Browse shell, so the cloud sits in the family of the product it hosts. Its
 members are not interchangeable. **`accent` is ink**: `signalDeep`, legible
 as text on every surface in its scheme, it marks links, the selected row's
 check and accent glyphs. Canvas has no separate hover or pressed ink, so
-`accentHover` and `accentActive` keep the same ink. **`accentSolid` is a
-fill**: `signalFill`, it paints the primary action and nothing else, is never
+`accentHover` and `accentActive` keep the same ink. **`focus` is the same
+ink**: the keyboard focus outline is `signalDeep`, as the Browse shell's focus
+ring is. Decision: the focus takes the accent ink, not a separate blue, so
+the focus of the cloud and of the viewer it hosts has one color that matches
+the theme. **`accentSolid` is a fill**: `signalFill`, it paints the primary action and nothing else, is never
 used as text, and carries only `onAccent`, the white `onSignalFill`, as its
 label color. **`signal` is a mark**: it draws the selections, handles, guides
 and size tags of the design-file look, with `onSignal` text on it, and never

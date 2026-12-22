@@ -1,19 +1,21 @@
 import type { ProductSituation } from "../product-situation";
 
 /** The folder of local mode's drawings. */
-const localPath = "product/viewer/standalone/local";
+const localPath = "app/viewer/local";
 
 /**
  * One screen of local mode, with its path as a literal, which the owner
  * table's keys read. A screen with situations of its own becomes a screen
- * beside local mode's canonical drawing.
+ * beside local mode's canonical drawing. Every situation of local mode is
+ * owned by the Local folder, a sibling of Branch under App › Viewer.
  */
 function localScreen<const Name extends string>(name: Name, pending = false) {
   return {
     path: `${localPath}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
+    folder: localPath,
     parent: localPath,
     states: ["default"],
     ...(pending ? { pending: true } : {}),
@@ -29,8 +31,9 @@ function localVariant<const Parent extends string, const Name extends string>(
   return {
     path: `${parent}/${name}` as const,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name,
+    folder: localPath,
     parent,
     states: ["default"],
     ...(pending ? { pending: true } : {}),
@@ -66,8 +69,9 @@ export const localModeSituations = [
   {
     path: localPath,
     family: "viewer",
-    screen: "standalone",
+    screen: "branch",
     name: "local",
+    folder: "app/viewer",
     states: ["default"],
   },
   localVariant(localPath, "signed-out"),

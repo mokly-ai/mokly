@@ -112,7 +112,7 @@ function Workspaces({
                   detail: appAddress(
                     projectPath(project.workspaceSlug, project.slug),
                   ),
-                  // The project the reader is in takes the signal-soft fill
+                  // The project the reader is in takes the neutral fill
                   // and says Current; every other project is a link.
                   ...(project.id === currentProjectId
                     ? { current: true, mark: "Current" }

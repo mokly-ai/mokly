@@ -12,13 +12,12 @@ onboarding, and mockup verification.
 the publication route, then reads the build. The viewer mounts no catalogue: its
 status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
-with number, title and author — without a publication SHA, beside the state that
-the pill says of a publication: Publishing now while it is queued or running,
-Ready once it is published, Unable to publish once it failed or timed out, and
-Not published once it was superseded or cancelled. History and the switcher open on that reference.
-Share offers the build's publication once it is published; before that the Share
-trigger is disabled and `panel=share` is corrected away, as for any address with
-nothing published. `panel` and `settings` behave as on every viewer route;
+with number and title — and the short SHA of the build's head, with no state.
+History lists a build's state, as the [history rule](#history-and-switcher)
+says. History and the switcher open on that reference.
+Share offers the build's reference at the build's head SHA once the build is
+published; before that the Share trigger is disabled and `panel=share` is
+corrected away. `panel` and `settings` behave as on every viewer route;
 viewer selection keys do not apply, and the route corrects away any it carries.
 While the first build read runs, the slot names This build and the stage says
 Loading build. A `not-found` answer — an unknown build, one on another project
@@ -31,27 +30,26 @@ build with Build couldn’t load. UUID permalinks keep the tail, so
 
 ## Request A Build
 
-Publish this branch requests a build for that reference and follows the new
-build's route, where the stage shows its card. The refusals use the [Build
-Card rule](./viewer-builds.md#build-card). The publishing card keeps its
-secondary guide beside the
-control inside the write-failure fragment and above Details through the shared
-[control-with-guide composition](./folio-chrome.md#compositions).
-`product/viewer/standalone/publish-refused`
-draws a branch's request refused while Mokly is busy, and its `pull-request`
-variant a pull request's request refused with `builds-unavailable`. The CI setup
-guide is `<site origin>/docs/ci/publish-from-ci/`; every control that offers
-it beside a build reads Publish from CI, and the Set up publishing control a
-project that cannot build keeps opens the same guide.
+A build card's Try again requests a build for its reference and follows the
+new build's route, where the stage shows its card. The refusals use the [Build
+Card rule](./viewer-builds.md#build-card). No stage card asks for a first
+build: a reference with nothing ready shows a project reader its
+[view sandbox](./view-sandboxes.md). The CI setup guide is
+`<site origin>/docs/ci/publish-from-ci/`; every control that offers it beside
+a build reads Publish from CI, and the Set up publishing control of the
+switcher opens the same guide.
 
 ## History And Switcher
 
 The history panel reads one page of `listHistory` for its reference, newest
 first. A publication entry reads Current publication when the stage shows it,
-else Ready, Unable to publish, Publishing now or No longer kept. A build entry
-reads what the pill says of that build on the
-[build route](#build-route), with its creation time and short SHA, and opens
-the build route. The build the stage shows is where the reader already is, so
+else Ready, Unable to publish, Publishing now or No longer kept, and opens its
+reference at its head SHA, which shows that publication when it is ready and
+a view sandbox of that commit otherwise. A build entry
+reads Publishing now while it is queued or running, Ready once it is
+published, Unable to publish once it failed or timed out, and Not published
+once it was superseded or cancelled, with its creation time and short SHA,
+and opens the [build route](#build-route). The build the stage shows is where the reader already is, so
 its entry is no link. History always lists the publication or build that the
 stage shows: when its page does not hold that entry, History reads it on its
 own and lists it first, then the page newest first, with a hairline between
@@ -61,23 +59,20 @@ the shown entry with its date, rather than the pill's name and tooltip giving
 the date, because the pill shows no date and every reader, on touch too, can
 then find when the open publication was made.
 
-A switcher row of a branch or pull request takes its state from the newer of
-`newestPublication` and `newestBuild`: an active build reads Publishing now; a
-failed or timed-out
-build newer than the newest publication reads Unable to publish; otherwise the
-row keeps its publication state. The row's short SHA is the head of whichever
-it took its state from. Opening a row resolves the reference as before, so a
-ready publication still wins over a newer build, and a reference with none
-opens the stage the
+A switcher row of a branch or pull request names no state and has no status
+dot. Its line holds the short SHA of the newer of `newestPublication` and
+`newestBuild`, after a pull request's author, or the author alone when the
+row has neither. The branch list has no head SHA, so this SHA can be older
+than the head that a view sandbox shows. Opening a row resolves the
+reference's alias, so a ready publication still wins over a newer build, and
+a reference with none opens the stage the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
-chooses. A row with no ready publication whose
-state is Unable to publish opens its failed attempt instead: a failed
-publication opens its own details. A row whose newest build failed opens that
-build's address, including on a closed pull request, a fork pull request or a
-plan-refused project, where the reference's own stage shows another card. In
-the switcher drawing, Alex's `alex/bun-migration` row opens its failed build's
-drawing, `product/viewer/standalone/build/lockfile`. An agent branch's row
-follows [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
+chooses. No row opens a failed attempt: History opens a failure's details.
+In the switcher drawing, Alex's `alex/bun-migration` row, with nothing ready,
+opens the view sandbox's start, `app/viewer/branch/live/starting`.
+Decision: rows name no state (Cal, 2026-12-21), because a project reader sees
+every reference live. An agent branch's row follows
+[Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
 instead.
 
 ## Project Setting And Onboarding
@@ -93,7 +88,7 @@ beside its label, and a screen reader hears Saving automatic builds, as
 reported beside the switch through the write-failure fragment, and the switch
 returns to the stored value. Other readers see its state on a disabled switch.
 A project that cannot build shows “This project publishes from CI.” in its
-place, which `product/settings/project/no-builds` draws.
+place, which `app/settings/project/no-builds` draws.
 
 The project-created screen reads the default branch row, the first row of
 `listBranches`, and keeps its loading state while it does. When the row's
@@ -108,19 +103,18 @@ no terminal commands.
 ## Mockups
 
 The [viewer inventory](./product-mockups-viewer.md#builds) owns the build,
-publishing, closed and fork drawings. The settings and account inventories
+view sandbox, closed and fork drawings. The settings and account inventories
 cover Automatic builds and project-created. `docs/mockups/src/fixtures/builds.ts` holds the drawn states,
 causes and refusals. The
 [application parity rule](./mockup-verification.md#application-parity) extends
 the card mapping to every reachable build-card body.
-Application regressions cover active, closed and fork stage order on both
-plans, reuse of route lists, a delayed read after Cancel, final-state fencing,
+Application regressions cover the view sandbox, active, closed and fork
+stage order on both plans, reuse of route lists, a delayed read after Cancel, final-state fencing,
 `running` to `queued` retries and a reviewer's queued build with no Cancel.
 
 A logic matrix, `packages/app/src/_tests_/viewer/stage-plan.test.ts`, covers every
-reference kind, both values of `publishingAllowed`, and both values of
-`buildsAvailable`. It proves that the waiting card appears only when the plan
-allows publishing, and that a plan-refused open pull request shows the card a
-branch shows. Switcher logic tests, `switcher-row.test.ts`, cover the failed
-row on closed, fork and plan-refused references and on an ordinary row under
-the [failed-row rule](#history-and-switcher).
+reference kind, both values of `publishingAllowed`, and view sandboxes on and off. It
+proves that a project reader gets a view sandbox only when the plan allows publishing,
+and that a plan-refused open pull request shows the card a branch shows.
+Switcher logic tests, `switcher-row.test.ts`, cover the row's line and its
+destination under the [row rule](#history-and-switcher).

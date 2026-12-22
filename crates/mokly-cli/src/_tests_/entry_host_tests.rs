@@ -6,8 +6,8 @@ use std::thread;
 use std::time::Duration;
 
 use mokly_cli::connect::lines::Output;
-use mokly_cli::fixed;
 use mokly_cli::redaction::SafeText;
+use mokly_model::fixed;
 
 use crate::terminal::Terminal;
 

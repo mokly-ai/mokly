@@ -19,11 +19,12 @@
 
 /* ---- Inspect's split ------------------------------------------------ */
 
-/* Inspect splits the panel's body: the Layers tree at the top takes the
-   height of its open rows, up to two fifths of the body, or up to the share
-   where the reader dragged the separator, and the details under it scroll
+/* Inspect splits the panel's body: the Layers tree at the top takes one
+   half of the body, or the share where the reader dragged the separator,
+   whatever the number of its open rows, and the details under it scroll
    apart from the tree, so the body itself scrolls nothing. A phone's
-   Inspect sheet splits its body in the same way, up to two fifths. */
+   Inspect sheet has no separator: its tree takes the height of its open
+   rows, up to two fifths of the sheet's body. */
 .cv-float-body:has(> .cv-ins[data-cv-tab="inspect"]) {
   display: flex;
   flex-direction: column;
@@ -39,7 +40,14 @@
 
 :is(.cv-ins[data-cv-tab="inspect"], .cv-ins-copy) > .cv-layers {
   flex: 0 1 auto;
-  max-height: var(--cv-layers-share, 40%);
+  height: var(--cv-layers-share, 50%);
+}
+
+@container cv (width < 56.25rem) {
+  :is(.cv-ins[data-cv-tab="inspect"], .cv-ins-copy) > .cv-layers {
+    height: auto;
+    max-height: 40%;
+  }
 }
 
 /* A screen's Inspect with a selection holds a copy of itself with the

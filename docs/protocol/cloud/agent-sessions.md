@@ -69,7 +69,7 @@ checkout in the desktop app's local mode.
   pushes with `git` and `gh`, and the change reaches its start branch only
   through a pull request.
 - [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
-  name of an agent branch and the proposed name.
+  name of an agent branch.
 - No agent branch and no session ends. A branch's sandbox pauses when it is
   idle, as [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume)
   says.

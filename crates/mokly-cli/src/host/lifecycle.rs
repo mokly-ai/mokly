@@ -14,8 +14,9 @@ use tokio::runtime::Builder;
 use crate::connect::lines::Reporter;
 use crate::connect::signals::SignalSource;
 use crate::connect::stop::Stop;
-use crate::fixed;
-use crate::redaction::{Fixed, Message};
+use crate::redaction::Message;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use super::input::InputSource;
 use super::run::{HostRun, Prepared};

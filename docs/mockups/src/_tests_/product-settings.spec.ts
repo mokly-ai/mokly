@@ -19,10 +19,10 @@ for (const viewport of productViewports)
       "settings opens over a blank stage and returns to its index: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/settings/project"));
+        await page.goto(url("app/settings/project"));
         await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
           "data-mkc-screen",
-          "product/settings/project",
+          "app/settings/project",
         );
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
         if (viewport === "desktop") {
@@ -37,7 +37,7 @@ for (const viewport of productViewports)
             .click();
           await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
             "data-mkc-screen",
-            "product/settings/project-keys",
+            "app/settings/project-keys",
           );
         } else {
           await expect(page.locator("[role=dialog]")).toHaveCount(0);
@@ -47,7 +47,7 @@ for (const viewport of productViewports)
             .click();
           await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
             "data-mkc-screen",
-            "product/settings/sections",
+            "app/settings/sections",
           );
           await page
             .locator(".content-list-row")
@@ -56,7 +56,7 @@ for (const viewport of productViewports)
             .click();
           await expect(page.locator("[data-mkc-screen]")).toHaveAttribute(
             "data-mkc-screen",
-            "product/settings/project-keys",
+            "app/settings/project-keys",
           );
         }
       },
@@ -82,7 +82,7 @@ for (const viewport of productViewports)
           ["access", "Access"],
           ["danger", "Delete project"],
         ] as const) {
-          await page.goto(url("product/settings/" + pane));
+          await page.goto(url("app/settings/" + pane));
           expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
           await expect(
             page.getByRole("heading", { level: 1, name: heading }),
@@ -98,11 +98,11 @@ for (const viewport of productViewports)
       async ({ page }) => {
         await page.setViewportSize(size);
         // The danger pane is itself the confirmation, so it opens no modal.
-        await page.goto(url("product/settings/danger/empty"));
+        await page.goto(url("app/settings/danger/empty"));
         await expect(
           page.getByRole("button", { name: "Delete project", exact: true }),
         ).toBeDisabled();
-        await page.goto(url("product/settings/danger"));
+        await page.goto(url("app/settings/danger"));
         await expect(
           page.getByRole("textbox", { name: "Type Mokly Cloud to confirm" }),
         ).toHaveValue("Mokly Cloud");
@@ -113,23 +113,23 @@ for (const viewport of productViewports)
           page.getByText(/All publications in this project become unavailable/),
         ).toBeVisible();
         const frames = viewport === "desktop" ? 1 : 0;
-        await page.goto(url("product/settings/project"));
+        await page.goto(url("app/settings/project"));
         await expect(page.locator("[role=dialog]")).toHaveCount(frames);
-        await page.goto(url("product/settings/project/visibility"));
+        await page.goto(url("app/settings/project/visibility"));
         await expect(
           page.getByText("Make Mokly Cloud public?", { exact: true }),
         ).toBeVisible();
         await expect(page.locator("[role=dialog]")).toHaveCount(frames + 1);
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
         // The list itself never holds the secret; only the modal that made it.
-        await page.goto(url("product/settings/project-keys"));
+        await page.goto(url("app/settings/project-keys"));
         await expect(
           page.getByText(projectKeys[0].prefix, { exact: true }),
         ).toBeVisible();
         for (const pane of ["project-keys", "personal-keys"])
           for (const state of ["", "empty", "loading", "error"]) {
             await page.goto(
-              url("product/settings/" + pane + (state ? "/" + state : "")),
+              url("app/settings/" + pane + (state ? "/" + state : "")),
             );
             await expect(
               page.getByText(exampleKey, { exact: true }),
@@ -140,7 +140,7 @@ for (const viewport of productViewports)
           "project-keys/create/copy",
           "personal-keys/create/reveal",
         ]) {
-          await page.goto(url("product/settings/" + path));
+          await page.goto(url("app/settings/" + path));
           await expect(page.getByText(exampleKey, { exact: true })).toHaveCount(
             1,
           );
@@ -150,30 +150,34 @@ for (const viewport of productViewports)
     );
 
     test(
-      "member management preserves the selected identity: " + label,
+      "member management keeps each person's actions on their row: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/settings/members"));
+        await page.goto(url("app/settings/members"));
         await expect(page.getByText("sam@example.com")).toBeVisible();
         await expect(
-          page.getByRole("heading", { name: "Manage Sam" }),
+          page.getByRole("heading", { name: "People", exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("link", { name: "Remove Sam", exact: true }),
-        ).toBeVisible();
-        await page.goto(url("product/settings/members/remove"));
-        await expect(
-          page.getByText("Remove Sam?", { exact: true }),
+          page.getByRole("link", { name: "Invite", exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Remove Sam", exact: true }),
+          page.getByRole("button", { name: "Actions for Alex", exact: true }),
+        ).toBeVisible();
+        await page.goto(url("app/settings/members/remove"));
+        await expect(
+          page.getByText("Remove Alex?", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Remove Alex", exact: true }),
         ).toBeEnabled();
         expect(await page.evaluate(settingsDocumentViolations)).toEqual([]);
-        await page.goto(url("product/settings/members/empty"));
-        await expect(page.getByText("No pending invitations.")).toBeVisible();
-        await page.goto(url("product/settings/members/loading"));
+        await page.goto(url("app/settings/members/empty"));
+        await expect(page.getByText("cal@example.com")).toBeVisible();
+        await expect(page.getByText("sam@example.com")).toHaveCount(0);
+        await page.goto(url("app/settings/members/loading"));
         await expect(page.locator("[aria-busy=true]").first()).toBeVisible();
-        await page.goto(url("product/settings/members/error"));
+        await page.goto(url("app/settings/members/error"));
         await expect(
           page.getByRole("heading", { name: "Members couldn’t load" }),
         ).toBeVisible();
@@ -191,10 +195,10 @@ test("the rail of a drawing that a member or a reviewer reads leaves out Billing
   // An owner's drawing of the same pane keeps Billing, so the rule is the
   // reader's and not the pane's.
   for (const [screen, billing] of [
-    ["product/settings/github", 1],
-    ["product/settings/github/member", 0],
-    ["product/settings/workspace-agents/member", 0],
-    ["product/settings/workspace/plan-member", 0],
+    ["app/settings/github", 1],
+    ["app/settings/github/member", 0],
+    ["app/settings/workspace-agents/member", 0],
+    ["app/settings/workspace/plan-member", 0],
   ] as const) {
     await page.goto(url(screen));
     await expect(link("Billing"), screen).toHaveCount(billing);

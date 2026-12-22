@@ -20,7 +20,7 @@ for (const viewport of productViewports)
       "onboarding keeps email entry unauthenticated: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/account/magic-link"));
+        await page.goto(url("app/account/magic-link"));
         await expect(
           page.getByRole("heading", { name: "Check your email" }),
         ).toBeVisible();
@@ -32,7 +32,7 @@ for (const viewport of productViewports)
         await expect(
           page.getByText("Open the sign-in link sent to cal@example.com."),
         ).toBeVisible();
-        await page.goto(url("product/account/create-workspace/empty"));
+        await page.goto(url("app/account/create-workspace/empty"));
         await expect(
           page.getByRole("textbox", { name: "Workspace name" }),
         ).toHaveValue("");
@@ -42,7 +42,7 @@ for (const viewport of productViewports)
             exact: true,
           }),
         ).toBeDisabled();
-        await page.goto(url("product/account/choose-repository/loading"));
+        await page.goto(url("app/account/choose-repository/loading"));
         await expect(
           page.getByText("mokly-ai/mokly-cloud", { exact: true }),
         ).toHaveCount(0);
@@ -58,7 +58,7 @@ for (const viewport of productViewports)
         for (const state of [undefined, "empty", "error"] as const) {
           const where = "install-app/" + (state ?? "default");
           await page.goto(
-            url("product/account/install-app" + (state ? "/" + state : "")),
+            url("app/account/install-app" + (state ? "/" + state : "")),
           );
           // A control that navigates is an anchor, so the way on is found by
           // its test id exactly as the refusal fragment's own read does.
@@ -100,10 +100,11 @@ for (const viewport of productViewports)
       "the repository step is one field over one link: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/account/choose-repository"));
-        const field = page.getByTestId("firna-selector");
+        await page.goto(url("app/account/choose-repository"));
+        const selectors = page.getByTestId("firna-selector");
+        await expect(selectors).toHaveCount(2);
+        const field = selectors.filter({ hasText: "Repository" });
         await expect(field).toHaveCount(1);
-        await expect(field).toContainText("Repository");
         await expect(field).toContainText(sample.repository);
         // The closed field is what the reader opens; nothing is drawn open.
         await expect(page.getByTestId("firna-options-list")).toHaveCount(0);
@@ -114,15 +115,17 @@ for (const viewport of productViewports)
         });
         await expect(manage).toHaveAttribute(
           "data-mokly-link",
-          "product/settings/github",
+          "app/settings/github",
         );
         await expect(manage).not.toHaveAttribute("target", "_blank");
-        // The config path is the one found in the chosen repository, and one
-        // path found offers nothing beside it.
+        // The config path select holds the one path found in the chosen
+        // repository, so no custom field is drawn.
         await expect(
-          page.getByRole("textbox", { name: "Config path" }),
-        ).toHaveValue(onboarding.configPaths[0]);
-        await expect(page.getByText("Found:")).toHaveCount(0);
+          selectors.filter({ hasText: "Config path" }),
+        ).toContainText(onboarding.configPaths[0]);
+        await expect(
+          page.getByRole("textbox", { name: "Custom path" }),
+        ).toHaveCount(0);
         // The project's address follows the repository: the slug suggested
         // for it and the address that slug gives. Who can open the project's
         // publications is chosen beneath, at the free plan's Public, and the
@@ -147,22 +150,23 @@ for (const viewport of productViewports)
         await expect(create).toHaveText("Create project");
         await expect(page.getByTestId("firna-button-secondary")).toHaveCount(0);
 
-        await page.goto(url("product/account/choose-repository/empty"));
-        await expect(page.getByTestId("firna-selector")).toContainText(
-          "No repositories yet",
-        );
-        await expect(
-          page.getByTestId("firna-selector").getByRole("button"),
-        ).toHaveCount(0);
+        await page.goto(url("app/account/choose-repository/empty"));
+        const empty = page
+          .getByTestId("firna-selector")
+          .filter({ hasText: "Repository" });
+        await expect(empty).toContainText("No repositories yet");
+        await expect(empty.getByRole("button")).toHaveCount(0);
         await expect(
           page.getByRole("link", { name: "Manage repository access" }),
-        ).toHaveAttribute("data-mokly-link", "product/settings/github");
-        // With nothing to choose nothing is found, so the field keeps the
-        // default name and says nothing about it.
+        ).toHaveAttribute("data-mokly-link", "app/settings/github");
+        // With nothing to choose nothing is found, so the select holds Custom
+        // path and its field holds the default name.
         await expect(
-          page.getByRole("textbox", { name: "Config path" }),
+          page.getByTestId("firna-selector").filter({ hasText: "Config path" }),
+        ).toContainText("Custom path");
+        await expect(
+          page.getByRole("textbox", { name: "Custom path" }),
         ).toHaveValue(onboarding.config);
-        await expect(page.getByText("Found:")).toHaveCount(0);
         // With nothing to choose there is nothing to suggest an address from.
         await expect(
           page.getByRole("textbox", { name: "Project slug" }),
@@ -171,7 +175,7 @@ for (const viewport of productViewports)
           page.getByRole("button", { name: "Create project", exact: true }),
         ).toBeDisabled();
 
-        await page.goto(url("product/account/choose-repository/error"));
+        await page.goto(url("app/account/choose-repository/error"));
         await expect(
           page.getByRole("heading", { name: "Repositories couldn’t load" }),
         ).toBeVisible();
@@ -184,39 +188,51 @@ for (const viewport of productViewports)
     );
 
     test(
-      "several config paths are all offered, the field's own pressed: " + label,
+      "the config path select holds the path chosen: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         const paths = onboarding.configPaths;
-        // The first path found fills the field; a press on another puts it
-        // there. Either way the row keeps every path in the order found, and
-        // only the path the field holds is pressed.
+        // The first path found is chosen, or the one the reader picked. A
+        // found path draws no custom field, and Create project leads on.
         for (const [slug, held] of [
           ["", paths[0]],
           ["/picked", paths[2]],
         ] as const) {
           await page.goto(
-            url("product/account/choose-repository/config-paths" + slug),
+            url("app/account/choose-repository/config-paths" + slug),
           );
           await expect(
-            page.getByRole("textbox", { name: "Config path" }),
-          ).toHaveValue(held);
-          const group = page.getByRole("group", { name: "Found:" });
-          await expect(group.getByRole("button")).toHaveText([...paths]);
-          for (const path of paths)
-            await expect(
-              group.getByRole("button", { name: path, exact: true }),
-            ).toHaveAttribute("aria-pressed", String(path === held));
-          await expect(page.getByRole("progressbar")).toHaveCount(0);
-          // The rest of the step is the canonical form.
+            page
+              .getByTestId("firna-selector")
+              .filter({ hasText: "Config path" }),
+          ).toContainText(held);
+          await expect(
+            page.getByRole("textbox", { name: "Custom path" }),
+          ).toHaveCount(0);
           await expect(
             page.getByRole("textbox", { name: "Project slug" }),
           ).toHaveValue(onboarding.projectSlug);
-          // Create project leads on, so it is drawn as a link to the
-          // finished project, not a disabled button.
-          await expect(page.getByTestId("firna-button-primary")).toHaveText(
-            "Create project",
+          await expect(
+            page.getByRole("link", { name: "Create project", exact: true }),
+          ).toHaveCount(1);
+        }
+        // Custom path draws its field beneath the select: the path the
+        // select held, or the default name when nothing was found.
+        for (const [slug, typed] of [
+          ["/custom", paths[0]],
+          ["/none", onboarding.config],
+        ] as const) {
+          await page.goto(
+            url("app/account/choose-repository/config-paths" + slug),
           );
+          await expect(
+            page
+              .getByTestId("firna-selector")
+              .filter({ hasText: "Config path" }),
+          ).toContainText("Custom path");
+          const custom = page.getByRole("textbox", { name: "Custom path" });
+          await expect(custom).toHaveValue(typed);
+          await expect(custom).toBeEditable();
           await expect(
             page.getByRole("link", { name: "Create project", exact: true }),
           ).toHaveCount(1);
@@ -225,22 +241,19 @@ for (const viewport of productViewports)
     );
 
     test(
-      "the config path read keeps the field editable and holds Create project: " +
-        label,
+      "the config path read holds the select and Create project: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(
-          url("product/account/choose-repository/config-paths/loading"),
+          url("app/account/choose-repository/config-paths/loading"),
         );
-        const field = page.getByRole("textbox", { name: "Config path" });
-        await expect(field).toHaveValue(onboarding.config);
-        await expect(field).toBeEditable();
-        // The spinner is heard through the field it sits in, and nothing is
-        // offered or written beside it while the read runs.
-        await expect(field).toHaveAccessibleDescription("Finding config files");
-        await expect(page.getByRole("group", { name: "Found:" })).toHaveCount(
-          0,
-        );
+        // The select's waiting form holds the read's name.
+        await expect(
+          page.locator(".fo-wait-field").filter({ hasText: "Config path" }),
+        ).toContainText("Finding config files");
+        await expect(
+          page.getByRole("textbox", { name: "Custom path" }),
+        ).toHaveCount(0);
         await expect(
           page.getByRole("button", { name: "Create project", exact: true }),
         ).toBeDisabled();
@@ -254,9 +267,7 @@ for (const viewport of productViewports)
       "address suggestion progress keeps each populated form: " + label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(
-          url("product/account/create-workspace/suggestion-loading"),
-        );
+        await page.goto(url("app/account/create-workspace/suggestion-loading"));
         await expect(
           page.getByRole("textbox", { name: "Workspace name" }),
         ).toHaveValue(onboarding.workspace);
@@ -268,7 +279,7 @@ for (const viewport of productViewports)
         ).toBeVisible();
 
         await page.goto(
-          url("product/account/choose-repository/suggestion-loading"),
+          url("app/account/choose-repository/suggestion-loading"),
         );
         await expect(
           page.getByText("mokly-ai/mokly-cloud", { exact: true }),

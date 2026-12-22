@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::ModelEntry;
-use mokly_model::paths::is_entry_path;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::routes;
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -59,7 +60,7 @@ pub fn rewrite(
     if active && first_base(nodes, "href").is_some() {
         return Err(invalid(
             Code::BuildInvalid,
-            "a document with an activatable catalogue link cannot contain <base href>",
+            fixed!("a document with an activatable catalogue link cannot contain <base href>"),
         ));
     }
     Ok(references)
@@ -110,7 +111,7 @@ fn walk(
                     if element.get("data-mokly-link").is_some() {
                         return Err(invalid(
                             Code::BuildInvalid,
-                            "data-mokly-link is reserved for Mokly",
+                            fixed!("data-mokly-link is reserved for Mokly"),
                         ));
                     }
                     element.take("data-mokly-target");
@@ -129,7 +130,9 @@ fn walk(
                             {
                                 return Err(invalid(
                                     Code::BuildInvalid,
-                                    format!("logical href is not allowed on <{}>", element.name),
+                                    MessageText::from(fixed!("logical href is not allowed on <"))
+                                        .input(&element.name)
+                                        .fixed(fixed!(">")),
                                 ));
                             }
                             let (path, fragment) = logical
@@ -140,11 +143,12 @@ fn walk(
                             if fragment.is_some_and(|fragment| !valid_fragment(fragment)) {
                                 return Err(invalid(
                                     Code::BuildInvalid,
-                                    format!("invalid logical fragment in mock:{logical}"),
+                                    MessageText::from(fixed!("invalid logical fragment in mock:"))
+                                        .input(&logical),
                                 ));
                             }
                             let entries = context.index();
-                            let path = resolve_path(path, source, entries)?;
+                            let path = link_destination::resolve_path(path, source, entries)?;
                             let complete = format!(
                                 "{path}{}",
                                 fragment.map_or(String::new(), |f| format!("#{f}"))
@@ -152,7 +156,7 @@ fn walk(
                             if destination.as_ref().is_some_and(|other| other != &complete) {
                                 return Err(invalid(
                                     Code::BuildInvalid,
-                                    "conflicting logical navigation destinations",
+                                    fixed!("conflicting logical navigation destinations"),
                                 ));
                             }
                             destination = Some(complete.clone());
@@ -160,7 +164,7 @@ fn walk(
                                 entries.get(&path.to_ascii_lowercase()).ok_or_else(|| {
                                     invalid(
                                         Code::UnknownLinkTarget,
-                                        format!("link target {path} does not exist"),
+                                        link_destination::missing_target(&path),
                                     )
                                 })?;
                             let target_route =
@@ -218,62 +222,6 @@ pub fn references(nodes: &[Node]) -> Vec<Reference> {
         }
     }
     output
-}
-
-fn resolve_path(
-    path: &str,
-    source: &ModelEntry,
-    entries: &BTreeMap<String, &ModelEntry>,
-) -> Result<String> {
-    let parent = source
-        .metadata
-        .variant_of
-        .as_ref()
-        .and_then(|parent| entries.get(&parent.to_ascii_lowercase()))
-        .copied()
-        .unwrap_or(source);
-    let base = if parent.metadata.is_index {
-        parent.metadata.path.as_str()
-    } else {
-        parent
-            .metadata
-            .path
-            .rsplit_once('/')
-            .map_or("", |(folder, _)| folder)
-    };
-    let path = if path.starts_with("./") || path.starts_with("../") {
-        routes::resolve(format!("{base}/index.html").trim_start_matches('/'), path)
-    } else {
-        Some(path.into())
-    };
-    let path = path.filter(|path| is_entry_path(path)).ok_or_else(|| {
-        invalid(
-            Code::BuildInvalid,
-            "logical destination is not a valid catalogue path",
-        )
-    })?;
-    if let Some(target) = entries.get(&path.to_ascii_lowercase()) {
-        return Ok(target.metadata.path.clone());
-    }
-    if let Some(target) = entries.values().find(|entry| {
-        entry
-            .metadata
-            .moved_from
-            .as_deref()
-            .is_some_and(|previous| previous.eq_ignore_ascii_case(&path))
-    }) {
-        return Err(invalid(
-            Code::MovedLinkTarget,
-            format!(
-                "link target {path} does not exist; it moved to {}",
-                target.metadata.path
-            ),
-        ));
-    }
-    Err(invalid(
-        Code::UnknownLinkTarget,
-        format!("link target {path} does not exist"),
-    ))
 }
 
 /// Logical fragment grammar, independent of CSS selector syntax.

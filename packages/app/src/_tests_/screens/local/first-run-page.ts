@@ -64,11 +64,44 @@ export function folder(view: View) {
   return view.getByText(/^~\//).textContent;
 }
 
-/** The path that the Config path field holds. */
+/**
+ * The path that Config path holds: the Custom path field's text while Custom
+ * path is chosen, else the path that the select holds.
+ */
 export function configPath(view: View) {
-  const field = view.getByLabelText("Config path");
-  assert.ok(field instanceof HTMLInputElement);
-  return field.value;
+  const custom = view.queryByLabelText("Custom path");
+  if (custom === null)
+    return view.getByRole("button", { name: "Config path" }).textContent;
+  assert.ok(custom instanceof HTMLInputElement);
+  return custom.value;
+}
+
+/**
+ * Choose `choice`, a found path or Custom path, in the Config path select,
+ * and give the choices that its open list showed, in its order.
+ */
+export async function chooseConfig(view: View, choice: string) {
+  await act(async () =>
+    fireEvent.click(view.getByRole("button", { name: "Config path" })),
+  );
+  // The list mounts after the close of an earlier opening ends.
+  const rows = await view.findAllByRole("option");
+  const row = rows.find((option) => option.textContent === choice);
+  assert.ok(row, choice);
+  const choices = rows.map((option) => option.textContent);
+  await act(async () => fireEvent.click(row));
+  return choices;
+}
+
+/** Type `text` in the Custom path field, choosing Custom path first. */
+export async function typeCustomPath(view: View, text: string) {
+  if (view.queryByLabelText("Custom path") === null)
+    await chooseConfig(view, "Custom path");
+  await act(async () =>
+    fireEvent.change(view.getByLabelText("Custom path"), {
+      target: { value: text },
+    }),
+  );
 }
 
 /** A folder dialog that answers each pick with the next of `reads`. */

@@ -11,6 +11,8 @@ use mokly_catalogue::html_tokens::ignore_warning_message;
 use mokly_catalogue::numeric_warnings;
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::wire_decode;
 
@@ -55,7 +57,10 @@ impl Engine<'_> {
             return Err(HtmlError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Render,
-                    message: format!("{}: {}", failure.story_id, failure.reason),
+                    message: MessageText::new()
+                        .input(&failure.story_id)
+                        .fixed(fixed!(": "))
+                        .input(&failure.reason),
                 },
             });
         }
@@ -69,7 +74,7 @@ impl Engine<'_> {
             .ok_or_else(|| {
                 invalid(
                     Code::HtmlElement,
-                    format!("unknown JavaScript definition {path}"),
+                    MessageText::from(fixed!("unknown JavaScript definition ")).input(path),
                 )
             })?;
         let tokens = request.slots;
@@ -130,7 +135,11 @@ impl Engine<'_> {
                                     }
                                 )
                         });
-                        let hint = if story { "key" } else { "moklyInstance" };
+                        let hint = if story {
+                            fixed!("key")
+                        } else {
+                            fixed!("moklyInstance")
+                        };
                         numbered_warning(instance, self.request.entry, hint)
                     }),
             );
@@ -158,7 +167,7 @@ impl Engine<'_> {
                 {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "duplicate fragment instance input",
+                        fixed!("duplicate fragment instance input"),
                     ));
                 }
             } else {

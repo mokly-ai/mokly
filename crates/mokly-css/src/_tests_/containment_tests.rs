@@ -7,6 +7,7 @@ use std::thread;
 use mokly_model::evidence::EvidenceOwner;
 
 use crate::attribution::{self, PageObservation};
+use crate::document_readers::DocumentReaders;
 use crate::inline_attribution;
 use crate::rule_collection::collect;
 use crate::rule_matching::match_document;
@@ -109,17 +110,18 @@ fn linked_and_inline_proof_share_storage_after_the_tree_is_released() {
             &diff(&collect(b".hit{color:red}"), &collect(b".hit{color:blue}")),
             Some(&tree),
             Some(&clone),
+            &DocumentReaders::default(),
         );
         let linked = attribution::observe("sheet.css", &matching, Some(&tree), Some(&clone));
         let inline = inline_attribution::observe("page.html", &matching, Some(&tree), Some(&clone));
         let original = tree.elements[0].regions.iter().next().unwrap();
-        assert_eq!(linked[0].selectors[0].matches.len(), 1);
-        for proof in &linked[0].selectors[0].matches {
+        assert_eq!(linked[0].selectors[0].matches().len(), 1);
+        for proof in linked[0].selectors[0].matches() {
             assert!(ptr::eq(original, proof.regions().next().unwrap()));
             assert_eq!(proof.regions().count(), 2);
         }
-        assert_eq!(inline[0].selectors[0].matches.len(), 1);
-        for proof in &inline[0].selectors[0].matches {
+        assert_eq!(inline[0].selectors[0].matches().len(), 1);
+        for proof in inline[0].selectors[0].matches() {
             assert!(ptr::eq(original, proof.regions().next().unwrap()));
             assert_eq!(proof.regions().count(), 2);
         }

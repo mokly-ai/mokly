@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { runInNewContext } from "node:vm";
 
+import { appContentSecurityPolicy } from "../../../app/scripts/app-headers.mjs";
 import { contentSecurityPolicy } from "../config.js";
 import { DESKTOP_ORIGIN } from "../origin.js";
 import { SITE_FIRST_SEGMENTS } from "../site-segments.js";
@@ -23,21 +23,18 @@ test("the shell uses the domain's generated site segments and domain-owned origi
   );
 });
 
-test("the shell adds loopback to exactly five app-server directives", () => {
-  const appServer = source("../../../app/scripts/app-server.mjs");
-  const policy = appServer.slice(
-    appServer.indexOf("const catalogueSource"),
-    appServer.indexOf("const types"),
-  );
+test("the shell adds loopback to exactly five directives of the web app's policy", () => {
   const config = {
     apiOrigin: "https://api.mokly.example",
     appOrigin: "https://mokly.example",
     catalogueBaseDomain: "catalogue.example",
     revision: "a".repeat(40),
   };
-  const appPolicy: string = runInNewContext(policy + "contentSecurityPolicy", {
-    config,
-  });
+  const appPolicy = appContentSecurityPolicy(
+    config.appOrigin,
+    config.apiOrigin,
+    config.catalogueBaseDomain,
+  );
   const loopbackDirectives = [
     "frame-src",
     "connect-src",

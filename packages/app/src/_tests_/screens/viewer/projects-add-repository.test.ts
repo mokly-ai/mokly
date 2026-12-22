@@ -55,6 +55,7 @@ async function projectsPanel(
       panel: "projects",
       project,
       workspaceId: workspace.id,
+      live: false,
       selection: state.selection,
       defaults,
       comparable: false,

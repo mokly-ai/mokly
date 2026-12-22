@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
 use mokly_css::attribution::{OwnPageMatches, RuleIdentity};
-use mokly_css::rule_matching::DocumentMatching;
+use mokly_css::rule_matching::{DocumentMatching, SelectorMatch};
 use mokly_css::rules::BorrowedRuleIdentity;
 use mokly_model::review_affected::ReviewSide;
 
@@ -55,22 +55,17 @@ pub(crate) fn compact(
             start_sets.push([BTreeSet::new(), BTreeSet::new()]);
             index
         });
-        for selector in &rule.selectors {
-            if selector.unresolved {
+        for element in rule.selectors.iter().flat_map(SelectorMatch::matches) {
+            let side = usize::from(element.side == ReviewSide::After);
+            let Some(&(parent, input)) = documents[side].elements.get(element.element) else {
+                continue;
+            };
+            if !parent.is_some_and(|index| ancestors[side][index]) {
                 continue;
             }
-            for element in &selector.elements {
-                let side = usize::from(element.side == ReviewSide::After);
-                let Some(&(parent, input)) = documents[side].elements.get(element.element) else {
-                    continue;
-                };
-                if !parent.is_some_and(|index| ancestors[side][index]) {
-                    continue;
-                }
-                let start = Start { parent, input };
-                if start_sets[rule_index][side].insert(start) {
-                    result.rules[rule_index].starts[side].push(start);
-                }
+            let start = Start { parent, input };
+            if start_sets[rule_index][side].insert(start) {
+                result.rules[rule_index].starts[side].push(start);
             }
         }
     }

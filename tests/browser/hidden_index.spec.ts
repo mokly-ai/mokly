@@ -32,6 +32,12 @@ for (const [kind, member, own, variant] of [
   }) => {
     await page.goto(`${server.url}/view/${member}/`);
     await expect(page.locator("#mb-main h2")).toBeVisible();
+    // The default closes the Specs folder off a component route.
+    const specs = page.locator(
+      '[data-nav-section="specs"] details[data-nav-folder="folder:fx"]',
+    );
+    if ((await specs.getAttribute("open")) === null)
+      await specs.locator(":scope > summary").click();
     await page.locator('a[data-entry-id="fx/open"][data-nav-row]').click();
     await expect(page).toHaveURL(/\/view\/fx\/open\/$/);
     await expect(page.locator(`a[data-entry-id="${own}"]`)).toBeHidden();

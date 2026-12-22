@@ -247,8 +247,8 @@
   }
 }
 
-/* Inspect's split fills the panel's body: the tree takes the height of its
-   open rows, up to its share of the split, two fifths by default, and the
+/* Inspect's split fills the panel's body: the tree takes its share of the
+   split, one half by default, whatever the number of its open rows, and the
    details under it scroll apart from the tree, so the body itself scrolls
    nothing. A parent of the split, such as the panel's tab body, gives it
    the body's height. */
@@ -265,8 +265,11 @@
   min-height: 0;
 }
 
+/* A kept share from a taller window never covers the Selection head: the
+   tree leaves the 32px that the separator keeps below itself. */
 .mbk-inspect-split > .mbk-layers {
-  max-height: var(--mbk-layers-share, none);
+  height: var(--mbk-layers-share, auto);
+  max-height: calc(100% - 32px);
 }
 
 .mbk-inspect-details {
@@ -279,10 +282,12 @@
 }
 
 /* Below the layout breakpoint the split stands in the phone's Inspect
-   sheet, whose grabber takes the drag: the tree takes up to two fifths of
-   the sheet's body at each sheet height, and draws no separator. */
+   sheet, whose grabber takes the drag: the tree takes the height of its
+   open rows, up to two fifths of the sheet's body at each sheet height, and
+   draws no separator. */
 @media (width < 56.25rem) {
   .mbk-inspect-split > .mbk-layers {
+    height: auto;
     max-height: 40%;
   }
 

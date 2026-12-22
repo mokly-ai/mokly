@@ -71,9 +71,9 @@ merge, so that feedback stays close to the originating change.
 The [package contract](./mokly-package.md#node-support) defines supported Node
 versions and exclusions. CI runtime representatives do not change that range.
 
-Local verification uses the supported floor at 22.15.0 and Node 24.21.0. These
+Local verification uses the supported floor at 22.15.0 and Node 24.24.0. These
 are tested representatives rather than the bounds of the supported range. The
-repository's `.nvmrc` and the catalogue preview jobs are pinned to 24.21.0. CI
+repository's `.nvmrc` and the catalogue preview jobs are pinned to 24.24.0. CI
 resolves the latest Node 24 patch once per run, while publishing resolves its
 own latest patch. The shim's supported range and its tested-version list must
 agree with the package engines, the lockfile, the README, `.nvmrc`, and the
@@ -128,10 +128,9 @@ glibc or musl build of a native package
 pin equals `packageManager`. CI and release jobs set up that npm before
 `npm ci`.
 
-Every job of every workflow runs on a GitHub-hosted standard runner, except
-the job of the [Testbox workflow](#testbox-workflow-target). GitHub-hosted
-standard runners are free for this public repository. Blacksmith runners were
-rejected for all other jobs, because Blacksmith bills each minute.
+Every job of every workflow runs on a GitHub-hosted standard runner.
+GitHub-hosted standard runners are free for this public repository. Blacksmith
+runners were rejected, because Blacksmith bills each minute.
 Linux x64 jobs use `ubuntu-24.04`. Linux ARM64 jobs use `ubuntu-24.04-arm`.
 macOS ARM64 jobs use `macos-26`. Windows jobs use `windows-2025`.
 Every job on a GitHub-hosted runner checks out with `actions/checkout`.
@@ -212,24 +211,6 @@ a 90-minute test-process hang guard with a 30-second termination grace period.
 Both guards must allow at least three times typical duration. Each run saves
 its source tree ID and timed test log as an artifact. `Required CI` does not
 depend on this optional workflow.
-
-## Testbox Workflow Target
-
-`.github/workflows/blacksmith-testbox.yml` prepares the Testboxes of the
-[remote verification contract](./remote-verification.md). The
-[Testbox workflow contract](./remote-verification-testbox.md#workflow) defines
-its triggers, job, runner, step order, and action revisions. Its job runs on a
-Blacksmith runner, because Testboxes exist only on Blacksmith. The job checks
-out with Blacksmith's checkout action, which keeps a Git mirror between runs.
-It installs the tools of the public suites only. Its default Node.js version
-equals the version of the CI native jobs. Cloud commands use their separate
-pinned Node installation. Its npm and Rust setup equals the setup of the CI
-repository job. Its workflow `env` equals the workflow `env` of the CI
-workflow. It restores the Rust build cache with the options of the CI viewer,
-browser, and static-delivery jobs and never saves it. CI saves its cache on
-GitHub-hosted runners, so no job refreshes that cache. `Required CI` does not
-depend on this workflow. The hosted CI graph and its release profile keep
-their required jobs.
 
 ## Related Docs
 

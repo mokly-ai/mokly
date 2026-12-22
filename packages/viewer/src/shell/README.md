@@ -87,8 +87,8 @@ Specs and Components keep independent section roots even when they reuse the
 same folder paths. `filterHierarchy` prunes each section to its own kinds and
 keeps the order of the rows it shows.
 `search_query.ts` implements the single [search rule](../../../../docs/protocol/mokly-folders.md#titles),
-using resolved titles from `registry/folder_titles.ts`. Row visibility,
-Changes activation and route reveals all use that shared query and row, and
+using resolved titles from `registry/folder_titles.ts`. Row visibility
+and route reveals use that shared query and row, and
 `nav_rows.ts` counts each folder's child rows with the same visibility.
 `home_summary.ts` uses each index entry array's length and a type-checked label
 for every entry kind. The [shell layout contract](../../../../docs/protocol/mokly-shell-design.md#layout)
@@ -116,11 +116,9 @@ owns the shared folder ordering and identity used by this shell.
 wording, so every rendered row uses the same presentation contract, and its
 stylesheet draws the mark from `data-changed` and `data-changed-variants`
 alone. `nav_model.ts` applies search and Changes
-visibility to parents and their variant children. `changes_activation.ts`
-owns Changes-filter activation for both standalone and embedded shells: a row
-opens its own entry, and a changed destination selects its first changed view
-only when the current selection is not already a changed entry. Later
-navigation within Changes keeps the sticky view axes.
+visibility to parents and their variant children. A row under Changes opens
+its own entry with the sticky view axes, as under All, so a click under
+Changes never changes the Browse tab's selection.
 `inspect_variants.ts` marks each changed variant in the Browse tab's Variants list
 and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
@@ -141,8 +139,8 @@ and the rule that marks a toggle while it hides a changed view. Its viewport
 toggles show the selection's viewport: `framesChoice` reads them from it, and
 the store's `toggleFrame` turns a toggle change into the next viewport through
 `toggledFilter`, as one selection change that a controlled host hears as a
-proposal. A link that names one viewport, such as an Affected link or the
-Changes landing, therefore turns the other viewport
+proposal. A link that names one viewport, such as an Affected link,
+therefore turns the other viewport
 toggle off, and the wide canvas shows that viewport's column alone; turning
 the other toggle on brings the second column back. Its scheme toggles are one
 choice of the shell, the state's `frames`, which in-shell navigation keeps
@@ -303,8 +301,7 @@ content to the head that names the entry through the provider of
 canvas, and the entry bar of `entry_bar.tsx` in the compact layout, so one
 head holds it at a time. It gives the host's tabs
 to the right panel and the dock through the provider of `host_tab.tsx`, and
-the right panel places each tab's content. While a host tab is current, it
-gives that tab's width to the layout's root; the standalone shell has
+the right panel places each tab's content; the standalone shell has
 no slots. `useHostProps` of `catalogue_boundary.tsx` keeps the first host tab
 of each `id` that no shell tab has, and `useLeftOutWarnings` of
 `host_tab.tsx` writes the console warning for each `id` that it leaves out. `right_panel.tsx` renders
@@ -377,7 +374,7 @@ renders under `ShellStoreProvider` and reads that state through
 `useShellStore`, also in tests. `store_browser.ts`
 owns standalone history, whose addresses name the selection's viewport while
 it is not Both. Each navigation's destination address names the kept
-viewport, the Changes landing's included, and a viewport that the reader
+viewport, and a viewport that the reader
 chooses on the shown entry replaces the `viewport` query of the current
 history entry. An address without `viewport` shows Both, so Back, Forward
 and a page load show the viewport that their address names.
@@ -538,11 +535,8 @@ tab. The panel's tab is a shell tab's name or a host tab's `id`, which the
 host hears as it is. Each host tab's body is a `hostTab`
 container of `PanelHostTabBody`, which the shell registers as a host slot by
 the tab's `id`, and the dock names the current host tab by its icon and
-label. While a host tab is current, `hostTabWidth` of `host_tab.tsx` gives
-the layout that tab's `width`, where it is a positive finite number. The
-right panel takes it, 28px less below the panel step, and the canvas's end
-inset follows the panel. The resize separator is absent while that width
-applies. A tab without a valid host width uses the reader's width. Each host
+label. Every tab, also a host tab, keeps the reader's width and the resize
+separator, so a change of tab never changes the panel's width. Each host
 tab follows Inspect's canvas rules where
 the entry has Inspect, through `tabCanvasMode` of `canvas_modes.ts`, so the
 panel asks the frames for their elements and their Inspect state while it
@@ -1286,8 +1280,7 @@ A light-only catalogue keeps Light previews under a Dark interface.
 Embedded roots receive `theme` from their host and keep independent preview
 controls. Their entry graph imports no standalone appearance code.
 Standalone route installation (`store_filters.ts`) sets the preview scheme
-from a route's `scheme`, including a Changes landing's first changed view. A
-route without a scheme keeps the current preview scheme. No route reaches the appearance owner, so the interface appearance depends only
+from a route's `scheme`. A route without a scheme keeps the current preview scheme. No route reaches the appearance owner, so the interface appearance depends only
 on the reader's choice and the system.
 Each preview wrapper records its actual
 file's scheme for iframe media queries, native controls, preview surfaces and

@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::read_evidence::ReadBaseline;
 
 use crate::compiler::Compiler;
@@ -85,7 +87,9 @@ pub fn bundle(
         if digest(&bytes) != source.source_digest {
             return Err(CssError::Transform {
                 kind: TransformFailure::Syntax,
-                message: format!("{path} changed during Vite compilation"),
+                message: MessageText::new()
+                    .input(path)
+                    .fixed(fixed!(" changed during Vite compilation")),
             });
         }
         if css_module(path) {
@@ -144,10 +148,13 @@ pub fn bundle(
             if reference.image_set_string {
                 return Err(CssError::Asset {
                     kind: AssetFailure::ImageSet,
-                    message: format!(
-                        "image-set() string URL is unsupported in {path}: {}; wrap the URL in url() so Mokly can validate and deliver the asset",
-                        reference.value
-                    ),
+                    message: MessageText::from(fixed!("image-set() string URL is unsupported in "))
+                        .input(path)
+                        .fixed(fixed!(": "))
+                        .input(&reference.value)
+                        .fixed(fixed!(
+                            "; wrap the URL in url() so Mokly can validate and deliver the asset"
+                        )),
                 });
             }
             let rewritten = prepared.asset(path, &reference.value)?;
@@ -167,10 +174,11 @@ fn import_error(path: &str, reference: &syntax::Reference) -> CssError {
     if reference.late {
         CssError::Transform {
             kind: TransformFailure::LateImport,
-            message: format!(
-                "CSS @import must come before style rules in {path}: {}; move the import before other rules",
-                reference.value
-            ),
+            message: MessageText::from(fixed!("CSS @import must come before style rules in "))
+                .input(path)
+                .fixed(fixed!(": "))
+                .input(&reference.value)
+                .fixed(fixed!("; move the import before other rules")),
         }
     } else {
         CssError::Import {

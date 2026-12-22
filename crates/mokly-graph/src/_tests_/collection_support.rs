@@ -12,6 +12,7 @@ use mokly_html::composition::{Composed, ComposerMock};
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
@@ -47,7 +48,7 @@ pub(super) fn warning(path: &str) -> Warning {
     Warning {
         code: "base-dependencies",
         subject: WarningSubject::Entry(path.into()),
-        message: format!("warning {path}"),
+        message: MessageText::new().input(format!("warning {path}")),
     }
 }
 

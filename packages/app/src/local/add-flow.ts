@@ -4,6 +4,11 @@ import type {
   LocalFailure,
   LocalRepository,
 } from "../../../desktop/src/local-bridge";
+import {
+  knownConfigPaths,
+  refoundConfigPaths,
+} from "../screens/account/config-path";
+import type { ConfigPathState } from "../screens/account/config-path";
 
 /**
  * Why an add that Open sent did not add the repository: the app could not
@@ -26,8 +31,8 @@ export type AddStep =
       folder: string;
       repositoryFolder: string;
       configurations: readonly string[];
-      /** The text that the Config path field holds. */
-      chosen: string;
+      /** What the Config path select and its Custom path field hold. */
+      field: ConfigPathState;
       refusal: AddRefusal | null;
     }
   | { kind: "no-configuration"; folder: string }
@@ -80,7 +85,7 @@ export function afterRead(
       folder: read.folder,
       repositoryFolder: read.repositoryFolder,
       configurations: [configPath],
-      chosen: configPath,
+      field: knownConfigPaths(read.repositoryFolder, [configPath]),
       configPath,
     },
   });
@@ -99,7 +104,7 @@ export function afterRead(
       folder: read.folder,
       repositoryFolder: read.repositoryFolder,
       configurations: read.configurations,
-      chosen: only,
+      field: knownConfigPaths(read.repositoryFolder, read.configurations),
       refusal: null,
     },
   };
@@ -111,16 +116,16 @@ export interface AddAttempt {
   repositoryFolder: string;
   /** The configurations that the step offered, or the one that was sent. */
   configurations: readonly string[];
-  /** The text of the Config path field, or the sent path with no step. */
-  chosen: string;
+  /** What the Config path select held, or the sent path with no step. */
+  field: ConfigPathState;
   /** The path that the add sends. */
   configPath: string;
 }
 
 /**
  * What an add leads to. `added` opens the chosen folder's checkout, else the
- * main worktree. A refused add keeps the configuration step with the text of
- * its field, and the cause. A path that the checkout does not track keeps
+ * main worktree. A refused add keeps the configuration step with the path
+ * that its select held, and the cause. A path that the checkout does not track keeps
  * the step with the configurations that the shell found, and with none, the
  * step that asks for a configuration shows.
  */
@@ -161,9 +166,9 @@ export function afterAdd(
 }
 
 /**
- * The configuration step of a refused attempt, with the text of its field
- * and the cause, or the step that asks for a configuration when none is
- * offered.
+ * The configuration step of a refused attempt, with the path that its select
+ * held over the configurations now offered, and the cause, or the step that
+ * asks for a configuration when none is offered.
  */
 function refusedStep(
   attempt: AddAttempt,
@@ -177,7 +182,7 @@ function refusedStep(
     folder: attempt.folder,
     repositoryFolder: attempt.repositoryFolder,
     configurations,
-    chosen: attempt.chosen,
+    field: refoundConfigPaths(attempt.field, configurations),
     refusal,
   };
 }

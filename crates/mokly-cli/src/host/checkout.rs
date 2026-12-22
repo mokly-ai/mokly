@@ -1,8 +1,8 @@
 //! Plain Host diagnostics for failures that the Git checkout reader reports.
 
 use crate::connect::checkout::CheckoutError;
-use crate::fixed;
-use crate::redaction::Fixed;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 /// Give the fixed detail for a local checkout failure.
 pub fn checkout_detail(error: &CheckoutError) -> Fixed {

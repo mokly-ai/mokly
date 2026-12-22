@@ -15,7 +15,7 @@ import {
   useDesignNavigation,
 } from "../../parts/design_navigation.js";
 import { DepictedTabScope } from "../../parts/sketch_links.js";
-import { TopBar } from "../../parts/top_bar.js";
+import { TopBar, type TopBarPeople } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
 import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
@@ -69,6 +69,8 @@ type CanvasShellProps = CanvasSelected & {
   compactZoom?: number | undefined;
   /** The top bar's search query and tag picker; an empty, closed field by default. */
   search?: CanvasSearch | undefined;
+  /** The others who have the project open, whom the cloud's bar shows. */
+  people?: TopBarPeople | undefined;
   /** The stage on the canvas. */
   children: ReactNode;
 };
@@ -129,13 +131,16 @@ export function CanvasShell(props: CanvasShellProps) {
 /**
  * The package top bar, which draws no menu, as the shell's bar does: the
  * dock's Catalogue opens the catalogue sheet, and the sheet's close control
- * closes it. Its brand opens the Canvas home.
+ * closes it. Its brand opens the Canvas home. It is the cloud's bar, with the
+ * cloud's controls in its host slots, unless the design stands in the npm
+ * package's Serve scope.
  */
-function CanvasTopBar({ search, viewport }: CanvasShellProps) {
+function CanvasTopBar({ people, search, viewport }: CanvasShellProps) {
   return (
     <TopBar
       activeTag={search?.activeTag}
       links={{ brand: CANVAS_PAGES.home }}
+      people={people}
       searchValue={search?.value}
       tagPickerOpen={search?.pickerOpen}
       viewport={viewport}
