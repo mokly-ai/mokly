@@ -3,7 +3,6 @@
 import { expect, type Page } from "@playwright/test";
 
 import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
-
 import { movedFixturePaths as moves } from "../helpers/moved_fixture_sources.js";
 
 import type { test as baseTest } from "./browser_test.js";

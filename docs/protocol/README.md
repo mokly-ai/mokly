@@ -3,9 +3,8 @@
 These documents are Mokly's specification. They define the intended behaviour
 of the product: the Rust core, the render sidecar, the Browse shell, and the
 release and verification tooling around them. A page that describes behaviour
-which is not implemented yet starts with a status line.
-Every other page describes implemented behaviour. The
-[repository rules](../../AGENTS.md#repository-rules) hold the rule.
+which is not implemented yet starts with a status line. Every other page
+describes implemented behaviour, by the [repository rules](../../AGENTS.md#repository-rules).
 
 The [path contract](./mokly-paths.md) defines the path-based model: every entry
 is identified by a path derived from its file, Markdown files are documents,

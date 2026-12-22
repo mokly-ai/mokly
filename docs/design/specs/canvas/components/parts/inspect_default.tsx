@@ -1,5 +1,5 @@
-import { InspectProps } from "../../parts/inspect.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
+import { InspectProps } from "../../parts/inspect.js";
 import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
 import { ACTION_LAYERS } from "../../parts/layer_components.js";
