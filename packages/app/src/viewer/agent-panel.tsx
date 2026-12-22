@@ -25,9 +25,7 @@ import type { FootExits } from "./agent/foot";
 import { SessionLog } from "./agent/log";
 import { draftKey } from "./agent/row-tabs";
 import type { RowTab } from "./agent/row-tabs";
-import { SandboxStart } from "./agent/sandbox-start";
 import type { SkippedLogin } from "./agent/skipped-login";
-import { startSteps } from "./agent/start-steps";
 import type { AgentView, FootPlace, TabAccess } from "./agent/state";
 import {
   DraftState,
@@ -180,7 +178,6 @@ export function AgentPanel(props: AgentPanelProps) {
   const sessions =
     follow?.sessions.status === "ready" ? follow.sessions.value : [];
   const events = follow?.events?.state;
-  const steps = startSteps(branch, project.repository);
   // Try again under a failed turn is the session starter's own.
   const own =
     current &&
@@ -215,9 +212,12 @@ export function AgentPanel(props: AgentPanelProps) {
                 )
             : undefined
         }
-      >
-        {steps && <SandboxStart steps={steps} />}
-      </SessionLog>
+        waits={
+          "session" in current &&
+          (current.session.activity === "waiting" ||
+            current.session.activity === "running")
+        }
+      />
     );
 
   return (

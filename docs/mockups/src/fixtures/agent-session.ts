@@ -27,7 +27,6 @@ export const defaultBranch = branches[0];
 export const agentBranch = {
   name: "calummoore/hero-primary-button-7k2q",
   from: publication.branch,
-  repository: sample.repository,
   publication: { sha: "3e1f9a4", edited: true },
   pullRequest: {
     number: "#5",
@@ -208,19 +207,8 @@ export const alexDone = {
   files: alexFiles,
 } as const satisfies FinishedTurnFacts;
 
-/**
- * The start of the branch's sandbox: its steps, of which the drawn one runs,
- * so the steps before it are done and the ones after it wait.
- */
-export const start = {
-  steps: [
-    "Created the branch " + agentBranch.name,
-    "Cloning " + agentBranch.repository,
-    "Installing dependencies",
-    "Starting live screens",
-  ],
-  running: 1,
-} as const;
+/** How long the first message of a new branch has waited while its sandbox starts. */
+export const startingTime = "4s";
 
 /**
  * The two branches that run turns when the workspace refuses Cal's message

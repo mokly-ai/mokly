@@ -27,7 +27,7 @@
   min-width: 0;
 }
 
-/* The running glyph of the Agent tab, as in "Starting the sandbox" and a
+/* The running glyph of the Agent tab, as in "Working" and a
    running step, turns while its work runs. The frame turns, so the glyph keeps
    its own size and colour. `base.css` stops the turn for a reader who asks for
    reduced motion. */
