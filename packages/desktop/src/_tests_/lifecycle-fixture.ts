@@ -1,8 +1,16 @@
 import { EventEmitter } from "node:events";
 
-import type { App, BrowserWindow } from "electron";
+import type { App } from "electron";
 
-import type { DesktopLifecycleDependencies } from "../lifecycle.js";
+import type {
+  DesktopLifecycleDependencies,
+  LifecycleWindow,
+} from "../lifecycle.js";
+import { createTabs } from "../tabs.js";
+import type { Tabs } from "../tabs.js";
+
+import { tabsFixture } from "./tab-fixture.js";
+import type { TestContents, TestView } from "./tab-fixture.js";
 
 export function deferred() {
   let resolve!: () => void;
@@ -15,21 +23,11 @@ export function deferred() {
 }
 
 export class TestWindow extends EventEmitter {
-  clears = 0;
-  webContents = Object.assign(new EventEmitter(), {
-    navigationHistory: {
-      clear: () => {
-        this.clears++;
-      },
-    },
-  });
   destroyed = false;
   minimized = false;
   restores = 0;
   focuses = 0;
   shows = 0;
-  urls: string[] = [];
-  loading?: (url: string) => Promise<void>;
   isDestroyed() {
     return this.destroyed;
   }
@@ -46,24 +44,31 @@ export class TestWindow extends EventEmitter {
   show() {
     this.shows++;
   }
-  loadURL(url: string) {
-    this.urls.push(url);
-    return this.loading?.(url) ?? Promise.resolve();
-  }
   close() {
     this.destroyed = true;
     this.emit("closed");
   }
 }
 
+/** A window with real tabs over test page views. */
+export interface FixtureWindow {
+  window: TestWindow;
+  tabs: Tabs;
+  views: TestView[];
+  restored: boolean;
+  /** The first page renderer, which an unrestored window opens empty. */
+  page: TestContents;
+}
+
 export function lifecycleFixture(platform = "darwin") {
   const app = new EventEmitter();
   const ready = deferred();
-  const windows: TestWindow[] = [];
+  const windows: FixtureWindow[] = [];
   const errors: unknown[] = [];
   let quits = 0;
   let prepare = () => {};
-  let decorate: (window: TestWindow) => void = () => {};
+  let saved: string[] = [];
+  let decorate: (contents: TestContents) => void = () => {};
   const dependencies: DesktopLifecycleDependencies = {
     app: Object.assign(app, {
       requestSingleInstanceLock: () => true,
@@ -76,12 +81,27 @@ export function lifecycleFixture(platform = "darwin") {
     arguments: [],
     prepare: () => prepare(),
     createWindow: () => {
+      const tabFixture = tabsFixture();
+      const create = tabFixture.dependencies.create;
+      tabFixture.dependencies.create = (open) => {
+        const view = create(open);
+        decorate(view.webContents as TestContents);
+        return view;
+      };
+      const tabs = createTabs(tabFixture.dependencies);
+      if (saved.length === 0) tabs.open();
+      for (const address of saved) tabs.open(address);
       const window = new TestWindow();
-      decorate(window);
-      windows.push(window);
-      return window as unknown as BrowserWindow;
+      const created: FixtureWindow = {
+        window,
+        tabs,
+        views: tabFixture.views,
+        restored: saved.length > 0,
+        page: tabFixture.views[0].webContents,
+      };
+      windows.push(created);
+      return created as unknown as LifecycleWindow;
     },
-    wireWindow: () => {},
     updates: () => ({ available: false, check: () => {}, stop: () => {} }),
     menu: () => {},
     warn: (error) => {
@@ -98,8 +118,12 @@ export function lifecycleFixture(platform = "darwin") {
     prepare: (callback: () => void) => {
       prepare = callback;
     },
-    decorate: (callback: (window: TestWindow) => void) => {
+    decorate: (callback: (contents: TestContents) => void) => {
       decorate = callback;
+    },
+    /** The addresses that the next window restores. */
+    restore: (addresses: string[]) => {
+      saved = addresses;
     },
   };
 }

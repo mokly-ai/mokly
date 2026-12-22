@@ -72,11 +72,12 @@ controls open menus. One overlay and one menu can open at a time. Opening a
 menu closes the previous menu and takes its focus. Opening an overlay closes
 the menu.
 
-In the Mac desktop app, the cloud gives the package bar its window insets, so
-the package's mark starts after the window buttons that [Desktop bundle and
-origin](./desktop-bundle.md#mac-window) places at the start of the bar, and the
+When a window reports its buttons over the bar, the cloud gives the package
+bar its window insets, so the package's mark starts after the buttons, and the
 cloud's slots follow it. The cloud fallback bar keeps its own padding clear of
-the buttons. The cloud's slot content is the part of the bar that moves the
+the buttons. The Mac desktop app reports none, because it places its buttons
+in its tab strip, as [Desktop bundle and origin](./desktop-bundle.md#mac-window)
+says. The cloud's slot content is the part of the bar that moves the
 window, and it reaches over the space between the project and the pill, and
 between the compact pill and the search. The package's own part does not.
 

@@ -1,8 +1,9 @@
-import type { App, BrowserWindow } from "electron";
+import type { App, BaseWindow } from "electron";
 
 import { createHandoff } from "./handoff.js";
 import type { HandoffExchange } from "./handoff.js";
 import { DESKTOP_ORIGIN } from "./origin.js";
+import type { Tab, Tabs } from "./tabs.js";
 
 /** Register delivery before readiness; the OS may send the handoff during startup. */
 export function singleInstance(
@@ -61,59 +62,81 @@ export function installQuitCleanup(
   });
 }
 
+/** The part of the window and its tabs that the lifecycle drives. */
+export interface LifecycleWindow {
+  window: Pick<
+    BaseWindow,
+    "isDestroyed" | "isMinimized" | "restore" | "show" | "focus"
+  > & { on(event: "closed", listener: () => void): unknown };
+  tabs: Pick<Tabs, "active" | "open" | "select" | "onNavigate">;
+  restored: boolean;
+}
+
 export interface DesktopLifecycleDependencies {
   app: Pick<App, "requestSingleInstanceLock" | "quit" | "on" | "whenReady">;
   platform: string;
   arguments: readonly string[];
   prepare(exchange: HandoffExchange): void | Promise<void>;
-  createWindow(): BrowserWindow;
-  wireWindow(window: BrowserWindow): void;
+  createWindow(): LifecycleWindow;
   updates(): { available: boolean; check(): unknown; stop(): void };
   menu(updates: { available: boolean; check(): unknown }): void;
   warn(error: unknown): void;
 }
 
+const dashboard = `${DESKTOP_ORIGIN}/dashboard`;
+
 /** Own one window and all OS entry paths. */
 export function startDesktop(dependencies: DesktopLifecycleDependencies): void {
   const { app, warn } = dependencies;
   let ready = false;
-  let window: BrowserWindow | undefined;
+  let current: LifecycleWindow | undefined;
+  /** The tab that the last sign-in return loaded in. */
+  let handoffTab: Tab | undefined;
   const queued: string[] = [];
-  const focus = (active: BrowserWindow) => {
-    if (active.isMinimized()) active.restore();
-    active.show();
-    active.focus();
+  const focus = ({ window }: LifecycleWindow) => {
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
   };
-  const ensureWindow = (): BrowserWindow => {
-    if (window && !window.isDestroyed()) return window;
+  const ensureWindow = (): LifecycleWindow => {
+    if (current && !current.window.isDestroyed()) return current;
     const active = dependencies.createWindow();
-    window = active;
-    dependencies.wireWindow(active);
-    active.webContents.on("did-navigate", (_event, url) =>
-      handoff.navigated(url),
-    );
-    active.webContents.on("did-navigate-in-page", (_event, url, main) => {
-      if (main) handoff.navigated(url);
+    current = active;
+    active.tabs.onNavigate((tab, url) => {
+      if (tab === handoffTab) handoff.navigated(url);
     });
-    active.on("closed", () => {
-      if (window === active) window = undefined;
+    active.window.on("closed", () => {
+      if (current === active) current = undefined;
     });
     return active;
   };
+  /** A new window shows the last launch's tabs, or the dashboard. */
+  const start = (active: LifecycleWindow) => {
+    if (active.restored) return;
+    const tab = active.tabs.active() ?? active.tabs.open();
+    void tab.view.webContents.loadURL(dashboard).catch(warn);
+  };
   const reopen = () => {
     if (!ready) return;
-    const missing = !window || window.isDestroyed();
+    const missing = !current || current.window.isDestroyed();
     const active = ensureWindow();
     focus(active);
-    if (missing) void active.loadURL(`${DESKTOP_ORIGIN}/dashboard`).catch(warn);
+    if (missing) start(active);
   };
   const handoff = createHandoff({
     window: () => {
       const active = ensureWindow();
+      // A sign-in return loads in the active tab.
+      const tab = active.tabs.active() ?? active.tabs.open();
+      handoffTab = tab;
+      const contents = tab.view.webContents;
       return {
-        load: (url) => active.loadURL(url),
-        focus: () => focus(active),
-        clearHistory: () => active.webContents.navigationHistory.clear(),
+        load: (url) => contents.loadURL(url),
+        focus: () => {
+          focus(active);
+          active.tabs.select(tab.id);
+        },
+        clearHistory: () => contents.navigationHistory.clear(),
       };
     },
     warn,
@@ -139,8 +162,7 @@ export function startDesktop(dependencies: DesktopLifecycleDependencies): void {
       const handled = [...queued.splice(0), ...dependencies.arguments].some(
         receive,
       );
-      if (!handled)
-        void active.loadURL(`${DESKTOP_ORIGIN}/dashboard`).catch(warn);
+      if (!handled) start(active);
     })
     .catch((error) => {
       warn(error);

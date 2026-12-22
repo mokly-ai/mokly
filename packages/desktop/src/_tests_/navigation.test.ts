@@ -65,7 +65,7 @@ test("public product targets preserve their complete path, query and fragment", 
   assert.equal(navigationTarget(app + "/%ZZ", app).action, "drop");
 });
 
-test("public app popups open externally and desktop popups load in the window", () => {
+test("public app popups open externally and desktop popups open a tab", () => {
   for (const path of [
     "/acme/project?view=changes#selection",
     "/connect/desktop?challenge=challenge&returnTo=%2Fdashboard",
@@ -83,13 +83,13 @@ test("public app popups open externally and desktop popups load in the window", 
       true,
     ),
     {
-      action: "load",
+      action: "tab",
       url: "mokly-app://desktop/acme/web?view=changes#selection",
     },
   );
 });
 
-test("every popup is denied and its target uses the browser or existing window", () => {
+test("every popup is denied and its target uses the browser or a tab", () => {
   const callbacks = new Map<
     string,
     (event: {
@@ -98,11 +98,14 @@ test("every popup is denied and its target uses the browser or existing window",
       preventDefault(): void;
     }) => void
   >();
-  let popup: (details: { url: string }) => { action: string } = () => ({
+  let popup: (details: { url: string; disposition?: string }) => {
+    action: string;
+  } = () => ({
     action: "allow",
   });
   const loaded: string[] = [];
   const external: string[] = [];
+  const tabs: [string, boolean][] = [];
   const contents = {
     on: (
       name: string,
@@ -124,6 +127,9 @@ test("every popup is denied and its target uses the browser or existing window",
     },
     openExternal: async (url) => {
       external.push(url);
+    },
+    openTab: (url, background) => {
+      tabs.push([url, background]);
     },
     warn: assert.fail,
   });
@@ -157,6 +163,11 @@ test("every popup is denied and its target uses the browser or existing window",
   ]) {
     assert.deepEqual(popup({ url: target }), { action: "deny" });
   }
+  // A modified click opens its tab behind the active tab.
+  assert.deepEqual(
+    popup({ url: "mokly-app://desktop/acme", disposition: "background-tab" }),
+    { action: "deny" },
+  );
   assert.deepEqual(external, [
     "https://billing.stripe.com/p/session",
     app + "/acme/web",
@@ -167,7 +178,10 @@ test("every popup is denied and its target uses the browser or existing window",
   assert.deepEqual(loaded, [
     "mokly-app://desktop/auth/github/callback?code=c&state=s",
     "mokly-app://desktop/auth/github/callback?code=c&state=s",
-    "mokly-app://desktop/sign-in",
+  ]);
+  assert.deepEqual(tabs, [
+    ["mokly-app://desktop/sign-in", false],
+    ["mokly-app://desktop/acme", true],
   ]);
   const count = loaded.length;
   callbacks.get("will-redirect")!({
@@ -196,6 +210,7 @@ test("a failed rewritten provider callback keeps credentials out of warnings", a
       throw navigationError(url);
     },
     openExternal: async () => {},
+    openTab: assert.fail,
     warn: (error) => {
       warnings.push(safeDiagnostic(error));
     },

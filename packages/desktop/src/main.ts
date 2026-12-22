@@ -5,7 +5,7 @@ import { extname, resolve, sep } from "node:path";
 import {
   app,
   autoUpdater as nativeUpdater,
-  BrowserWindow,
+  BaseWindow,
   dialog,
   ipcMain,
   Menu,
@@ -16,6 +16,7 @@ import {
   screen,
   session,
   shell,
+  WebContentsView,
 } from "electron";
 import electronUpdater from "electron-updater";
 
@@ -29,11 +30,13 @@ import { installQuitCleanup, startDesktop } from "./lifecycle.js";
 import { installMenu } from "./menu.js";
 import { installNavigation } from "./navigation.js";
 import { desktopOAuth } from "./oauth.js";
+import { DESKTOP_ORIGIN } from "./origin.js";
 import { installPermissions } from "./permissions.js";
 import { refreshStore } from "./refresh-store.js";
+import { installTabStripIpc } from "./tab-controls.js";
 import { startUpdates, updateMode } from "./updates.js";
-import { installWindowButtons } from "./window-buttons.js";
 import { createWindow } from "./window.js";
+import type { DesktopWindow } from "./window.js";
 
 const warn = (error: unknown) =>
   console.warn("[desktop]", safeDiagnostic(error));
@@ -41,6 +44,8 @@ registerScheme(protocol);
 const profile = app.commandLine.getSwitchValue("user-data-dir");
 if (profile) app.setPath("userData", profile);
 let configuration: ReturnType<typeof readConfiguration>;
+let current: DesktopWindow | undefined;
+const newTab = `${DESKTOP_ORIGIN}/dashboard`;
 
 startDesktop({
   app,
@@ -84,16 +89,23 @@ startDesktop({
       now: Date.now,
       warn,
     });
-    installAuthBridge(ipcMain, auth, handoff, warn);
+    installAuthBridge(ipcMain, auth, handoff, warn, (sender) =>
+      current?.tabs.reloadOthers(sender.id),
+    );
+    installTabStripIpc(ipcMain, () => current, newTab);
     installQuitCleanup(app, auth.revokeOnQuit, warn);
   },
   createWindow: () => {
     const statePath = resolve(app.getPath("userData"), "window.json");
-    return createWindow(
+    const tabsPath = resolve(app.getPath("userData"), "tabs.json");
+    const desktop = createWindow(
       {
-        create: (options) => new BrowserWindow(options),
+        create: (options) => new BaseWindow(options),
+        view: (options) => new WebContentsView(options),
         readState: () => readFileSync(statePath, "utf8"),
         saveState: (value) => writeFileSync(statePath, value),
+        readTabs: () => readFileSync(tabsPath, "utf8"),
+        saveTabs: (value) => writeFileSync(tabsPath, value),
         visible: (bounds) =>
           screen
             .getAllDisplays()
@@ -104,18 +116,22 @@ startDesktop({
                 bounds.y < workArea.y + workArea.height &&
                 bounds.y + bounds.height > workArea.y,
             ),
+        wirePage: (contents, open) =>
+          installNavigation(contents, configuration.config.appOrigin, {
+            openExternal: (url) => shell.openExternal(url),
+            load: (url) => contents.loadURL(url),
+            openTab: open,
+            warn,
+          }),
         warn,
       },
       process.platform,
     );
-  },
-  wireWindow: (active) => {
-    if (process.platform === "darwin") installWindowButtons(active);
-    installNavigation(active.webContents, configuration.config.appOrigin, {
-      openExternal: (url) => shell.openExternal(url),
-      load: (url) => active.loadURL(url),
-      warn,
+    current = desktop;
+    desktop.window.on("closed", () => {
+      if (current === desktop) current = undefined;
     });
+    return desktop;
   },
   updates: () => {
     const mode = updateMode(
@@ -162,10 +178,21 @@ startDesktop({
         item: (options) => new MenuItem(options),
         build: (items) => Menu.buildFromTemplate(items),
         set: (menu) => Menu.setApplicationMenu(menu),
-        focusedWindow: () => BrowserWindow.getFocusedWindow(),
-        focusedHistory: () =>
-          BrowserWindow.getFocusedWindow()?.webContents.navigationHistory ??
-          null,
+        activeHistory: () =>
+          current?.tabs.active()?.view.webContents.navigationHistory ?? null,
+        tabs: () => {
+          const desktop = current;
+          if (!desktop) return null;
+          return {
+            open: () => void desktop.tabs.open(newTab),
+            closeActive: () => {
+              const tab = desktop.tabs.active();
+              if (tab) desktop.tabs.close(tab.id);
+            },
+            cycle: (step) => desktop.tabs.cycle(step),
+            closeWindow: () => desktop.window.close(),
+          };
+        },
       },
       updates,
       process.platform,
