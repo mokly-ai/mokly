@@ -19,6 +19,7 @@ import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
+import { useFrameAway } from "./canvas_frame_shown.js";
 import {
   measuredFrameSize,
   type CanvasFrameSize,
@@ -91,8 +92,10 @@ export function CanvasLiveFrame({
 }) {
   const stage = useContext(FrameStageContext);
   const input = useCanvasFrameInput(plan.key, plan.selected);
+  const away = useFrameAway(plan);
   const { entry, scheme, viewport } = plan;
   const frame = useViewFrame({
+    away,
     entry,
     forwardScroll: input.forwardScroll,
     fragment,
