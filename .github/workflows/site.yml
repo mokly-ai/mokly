@@ -18,6 +18,11 @@ concurrency:
 
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "30"
 
 jobs:
   build-pr:
@@ -67,10 +72,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - name: Set up Rust
         run: rustup toolchain install
       - name: Build workspace packages

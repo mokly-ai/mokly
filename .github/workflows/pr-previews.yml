@@ -18,6 +18,11 @@ permissions:
 
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "30"
 
 jobs:
   # The record names a pull request and its head commit, and says whether the
@@ -200,8 +205,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: &install-npm |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       # Pages runs a _worker.js or its routes as server code. The deploy
       # publishes the static files of the pull request only.
       - name: Keep only the static files
@@ -226,7 +235,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
       # Wrangler comes from the lockfile of the default branch.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       # A deploy that waited behind a close or a newer deploy changes nothing.
       - &still-open
         name: Check that the pull request is still open at its head
@@ -414,10 +423,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: *install-npm
       # Wrangler comes from the lockfile of the default branch.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm ci
       - *still-open
       - name: Deploy Mokly preview
         if: steps.open.outputs.current == 'true'

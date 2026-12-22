@@ -60,6 +60,28 @@ therefore adds no cache to CI. Release preparation stays uncached.
 
 The [Rust build cache](#rust-build-cache) section gives the rules for Rust.
 
+### Download Retries
+
+A short failure of a download source does not fail a job. Only the download
+gets another attempt, never a build, a test, or a job.
+
+- **npm:** Each workflow step that installs npm or the workspace packages runs
+  its npm command once more when the command fails. The retry of npm itself
+  covers a request that fails, but not a response that stops halfway. npm ends
+  a connection that is silent for 60 seconds. A failure that is not a download
+  failure, such as a lockfile that does not match, fails both attempts within
+  seconds. npm itself is downloaded before it is installed, because an install
+  of npm that stops halfway removes the npm that runs it.
+- **Cargo:** Cargo retries each download up to five times. It fetches Git
+  dependencies with the `git` command. Rejected: the Git client that Cargo
+  contains, because it fails on the `103 Early Hints` responses that github.com
+  can send. In a workflow, Git ends a transfer that stays below 1,000 bytes a
+  second for 30 seconds.
+
+Decision: the steps repeat the command inline. Rejected: one shared script or
+local action, because the site build of a pull request and the release jobs
+check out commits that can be older than the workflow file and then lack it.
+
 The live lockfile-only workspace audit runs first in the CI repository checks shard and
 does not depend on cache state. Complete local and release commands keep
 audit-first ordering. The

@@ -9,6 +9,11 @@ permissions:
   contents: read
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  # A download that stalls ends after these limits, and its step or Cargo then
+  # tries it again.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "30"
 jobs:
   build-native:
     runs-on: ${{ matrix.runner }}
@@ -50,8 +55,12 @@ jobs:
         with:
           node-version: 24.24.0
           package-manager-cache: false
+      # An install of npm that stops halfway removes the npm that runs it, so the
+      # download comes first.
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: &install-npm |
+          npm cache add npm@11.21.0 || npm cache add npm@11.21.0
+          npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
         run: rustup toolchain install
       - name: Install target
@@ -60,7 +69,7 @@ jobs:
         if: startsWith(matrix.target, 'linux-')
         run: node scripts/release/setup-linux.mjs
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts || npm ci --ignore-scripts
       - name: Build and pack native archive
         run: node scripts/release/build-native.mjs "$RELEASE_TARGET"
       - name: Inspect native TLS
@@ -95,9 +104,9 @@ jobs:
           node-version: 24.24.0
           package-manager-cache: false
       - name: Set up npm
-        run: npm install --global npm@11.21.0
+        run: *install-npm
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --ignore-scripts || npm ci --ignore-scripts
       - name: Download five native archives
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

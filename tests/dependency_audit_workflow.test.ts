@@ -62,7 +62,7 @@ test("the daily Rust audit cannot access the update job's write credentials", as
   assert.match(commands(job), /rustup toolchain install/);
   const rustSteps = steps(job);
   const install = rustSteps.findIndex(
-    (step) => step.run === "npm ci --ignore-scripts",
+    (step) => step.run === "npm ci --ignore-scripts || npm ci --ignore-scripts",
   );
   const audit = rustSteps.findIndex(
     (step) => step.run === "npm run dependencies:check:rust",
