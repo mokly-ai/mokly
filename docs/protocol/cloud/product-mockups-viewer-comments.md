@@ -6,10 +6,9 @@ Discard and Keep writing, three placeholder rows in place of one, and the pick
 prompt over the stage, until Milestone 11
 (`plans/screen-comments.md#milestone-11-mockups-of-the-comments-place`) of the
 screen comments plan redraws them. The drawing of a deleted first comment,
-`app/viewer/branch/comments/thread/deleted`, names the author of the
-first reply on its row and its pin. Whom they name waits for decision 12 of
-that plan
-(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
+`app/viewer/branch/comments/thread/deleted`, names the author of the first reply
+on its row and its pin. They name the thread author there, once that milestone
+redraws them.
 
 This inventory is part of [Product mockups: viewer](./product-mockups-viewer.md).
 It lists the drawings of [screen comments](./screen-comments.md): the

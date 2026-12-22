@@ -16614,6 +16614,8 @@
           "readOnly",
           "originExpired",
           "version",
+          "authorId",
+          "authorName",
           "comments",
           "canReply",
           "canResolve"
@@ -16666,6 +16668,21 @@
             "description": "Version of the thread. Each write to it or a comment in it raises this value.",
             "maximum": 9007199254740991,
             "minimum": 1
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "ID of the member who started the thread. Null when the account is gone."
+          },
+          "authorName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the member who started the thread. Null when the account is gone."
           },
           "comments": {
             "type": "array",

@@ -3,9 +3,7 @@
 Status: The seven comment routes still answer 503 `operation-unavailable`, until
 Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan. Who the thread author is after its first comment is
-deleted, and so who resolves the thread then, waits for decision 12 of that plan
-(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
+the screen comments plan.
 
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
@@ -79,6 +77,8 @@ interface Thread {
   readOnly: "merged" | "closed" | null;
   originExpired: boolean;
   version: number;
+  authorId: string | null;
+  authorName: string | null;
   comments: Comment[];
   canReply: boolean;
   canResolve: boolean;
@@ -115,10 +115,12 @@ IDs are UUIDs, and times are RFC 3339 UTC.
   pull request is merged, or closed without a merge. It is null otherwise.
 - `originExpired` is true when the origin publication has expired.
 - `comments` holds one comment or more, oldest first, tombstones in place.
-  The [thread author](./screen-comments.md#thread-author) is the author of
-  the first comment, while that comment stays.
-- `authorId` and `authorName` are null on a deleted comment, and when the
-  account of the author is gone.
+- `authorId` and `authorName` of a thread name the
+  [thread author](./screen-comments.md#thread-author), also when the first
+  comment is a tombstone. They are null only when the account of the author is
+  gone.
+- `authorId` and `authorName` of a comment are null on a deleted comment, and
+  when the account of the author is gone.
 - `updatedAt` is the time of the last edit. It equals `createdAt` when the
   comment was never edited, and on a deleted comment.
 - A deleted comment has `deleted` true, `body` `""`, `canEdit` false and

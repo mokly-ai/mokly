@@ -9,9 +9,7 @@ thread until Milestone 7
 thread shows when the stage hides its view, and the words while the viewer
 cannot place a thread, wait for Milestone 12
 (`plans/screen-comments.md#milestone-12-documentation-of-the-comments-place`) of
-that plan. Who the thread author is after its first comment is deleted waits for
-decision 12 of that plan
-(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
+that plan.
 
 Members of a project comment on the screens of its publications. A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud
@@ -160,9 +158,11 @@ that tell the app what the reader can do.
 
 ## Thread Author
 
-The thread author is the author of the first comment of the thread, while that
-comment stays. The thread author and the members with project administration
-resolve and reopen the thread.
+The thread author is the member who started the thread. A thread keeps its
+author apart from its comments, so the author stays also after the delete of the
+first comment. The row and the pin of the thread then still name that member.
+The thread author and the members with project administration resolve and reopen
+the thread.
 
 ## Deletes
 

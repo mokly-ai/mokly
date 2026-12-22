@@ -31,6 +31,12 @@ pub struct Thread {
     /// Version of the thread. Each write to it or a comment in it raises this value.
     #[schema(minimum = 1, maximum = 9007199254740991.0)]
     pub version: i64,
+    /// ID of the member who started the thread. Null when the account is gone.
+    #[schema(required)]
+    pub author_id: Option<Uuid>,
+    /// Name of the member who started the thread. Null when the account is gone.
+    #[schema(required)]
+    pub author_name: Option<String>,
     /// Comments in creation order, oldest first, with tombstones in place.
     #[schema(min_items = 1)]
     pub comments: Vec<Comment>,

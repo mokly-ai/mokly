@@ -7,11 +7,8 @@ form, the place of the pick prompt, and whether the pins show while the panel is
 closed wait for Milestone 12 of that plan (`plans/screen-comments.md`). So do
 how a thread shows when the stage hides its view, such as on a phone, and the
 words of a row and of an open thread while the viewer cannot place a thread,
-such as while a frame loads. The person whom the row and the pin of a thread
-name after its first comment is deleted waits for decision 12 of that plan
-(`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
-The drawings show the earlier line of a read-only thread, and no Delete there,
-until Milestone 11 of that plan redraws them.
+such as while a frame loads. The drawings show the earlier line of a read-only
+thread, and no Delete there, until Milestone 11 of that plan redraws them.
 
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
@@ -84,7 +81,7 @@ Each row is one link, which opens its thread. A row shows the avatar, the name
 and the age of the thread author, the part name with its place words, the first
 comment on two lines at most, and the count of the replies: "1 reply" or "{n}
 replies". When the first comment of a thread is deleted, its row shows "Comment
-deleted" in place of that comment. Catalogue rows show no comment counts.
+deleted" in place of that comment, and still names the thread author. Catalogue rows show no comment counts.
 
 While the list read runs, the list draws one placeholder row, and names the read
 "Reading comments…" for screen readers, as the Wait rule of [Folio

@@ -3908,6 +3908,13 @@ export interface components {
              * @description Version of the thread. Each write to it or a comment in it raises this value.
              */
             version: number;
+            /**
+             * Format: uuid
+             * @description ID of the member who started the thread. Null when the account is gone.
+             */
+            authorId: string | null;
+            /** @description Name of the member who started the thread. Null when the account is gone. */
+            authorName: string | null;
             /** @description Comments in creation order, oldest first, with tombstones in place. */
             comments: components["schemas"]["Comment"][];
             /** @description True when the caller can write comments and the thread is writable. */
