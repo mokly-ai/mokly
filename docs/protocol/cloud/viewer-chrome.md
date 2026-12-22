@@ -22,11 +22,10 @@ the bar, or right after the mark while `topBarStart` is empty; then its search,
 its end control and `topBarEnd`. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
 fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
-joined to its right for a reader who can start one, and with its Changes badge,
-its pull request on GitHub and View latest beside it when each applies, and
-history, share and account fill `topBarEnd`. The bar has no Settings action
-and no theme toggle: Settings and
-Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
+joined to its right for a reader who can start one, and with its pull request
+on GitHub and View latest beside it when each applies, and history, share and
+account fill `topBarEnd`. The bar has no Settings action and no theme toggle:
+Settings and Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so
 that the bar holds only the navigation, the publication and the actions on it.
 Cloud-owned wrappers constrain variable workspace, project and reference labels
@@ -35,7 +34,7 @@ accessible names and tooltips. Fixed actions and the package's own controls
 remain readable and never overlap at supported widths. Workspace display names
 remain separate from route slugs; a reader without workspace metadata can use
 the project response's real workspace slug as its label. One switch width in rem
-chooses the layout: the narrowest bar that keeps every control of the full
+chooses the layout: a bar at least that wide keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut

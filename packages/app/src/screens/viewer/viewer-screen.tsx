@@ -195,7 +195,6 @@ export function ViewerScreen({
     workspace: workspaceValue?.name ?? project.workspaceSlug,
     subject,
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
-    view: state.selection.view,
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
