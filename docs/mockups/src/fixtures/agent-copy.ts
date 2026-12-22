@@ -112,8 +112,6 @@ export const agentCopy = {
     retry: "Try again",
     stop: "Stop",
     attach: "Attach files",
-    /** What the clip's popover says, because the clip attaches nothing. */
-    attachSoon: "Coming soon",
     /**
      * The composer's first choice, Opus at High, which the model menu's face
      * shows. A model is named by its tier alone, because the runner's pin

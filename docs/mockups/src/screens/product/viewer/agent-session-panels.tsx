@@ -150,8 +150,8 @@ export function DraftState() {
 
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
- * tabs, with its empty session and the composer, whose clip and model menu
- * lead to the drawings of their popovers, or show them. While the workspace
+ * tabs, with its empty session and the composer, whose model menu leads to
+ * the drawing of the open menu, or shows it. While the workspace
  * gets no new sandbox time, the spent notice takes the composer's place, and
  * while Mokly cannot use the reader's GitHub token, the sign-in notice does.
  */
@@ -163,7 +163,7 @@ export function DraftTabPanel({
 }: {
   viewport: Viewport;
   screen: string;
-  /** The composer's clip and model menu, or the notice in its place. */
+  /** The composer's model menu, or the notice in its place. */
   next: { composer: ComposerState } | { notice: StopNotice };
   /** What the branch line offers of the pull request. */
   pullRequest?: PullRequestOffer;

@@ -176,12 +176,14 @@ resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
 GitHub in the switcher and the Changes tab, read from the publication's own
 `pullRequest` rather than from the address: a branch's address names no pull
-request, so only the publication can say which review produced it. An alias with nothing published
+request, so only the publication can say which review produced it. An address
+that shows a publication which another reference uploaded for the same commit
+keeps the name of its own reference. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that
-produced it. Switching a branch or pull request resolves its newest ready
-publication, or the stage that the reference order chooses. The pill and the
+produced it. Switching a branch or pull request resolves its
+[ready target](./viewer-read-model.md#ready-target), or the stage that the reference order chooses. The pill and the
 switcher rows name no publication state, and the rows have no status dot:
 History alone lists each publication's and build's state; there is no list
 page. Decision: the pill and the rows show the reference and its short SHA

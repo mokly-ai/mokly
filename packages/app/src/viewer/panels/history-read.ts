@@ -9,7 +9,9 @@ import {
   publicationState,
   publicationTones,
   publishedMoment,
+  refOf,
   shortSha,
+  uploadedFor,
 } from "../resolution";
 import { publicationStatus } from "../state-words";
 
@@ -36,22 +38,23 @@ interface RowContext {
   currentBuildId?: string;
   /** The one commit that the address names. */
   commit?: string;
+  /** Whether the stage is an agent branch's, which can show its start branch. */
+  agentStage?: boolean;
 }
 
 /**
  * The reference that a publication's row opens at its commit: the reader's own
- * reference when the publication is one of its publications, else the
- * publication's own, such as the start branch's that an agent branch shows.
+ * reference, also when another reference uploaded the publication. An agent
+ * branch that shows its start branch's publication opens the start branch.
  */
 function rowReference(
   publication: Publication,
-  reader: PublicationRef | undefined,
+  { publicationRef: reader, agentStage }: RowContext,
 ): PublicationRef | undefined {
-  const own =
-    reader?.kind === "branch"
-      ? publication.branch === reader.name
-      : publication.pullRequest?.number === reader?.number;
-  return own && reader ? reader : publicationReference(publication);
+  if (!reader) return publicationReference(publication);
+  return agentStage && !uploadedFor(publication, reader)
+    ? refOf(publication)
+    : reader;
 }
 
 /**
@@ -66,7 +69,7 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const ref = rowReference(publication, context.publicationRef);
+  const ref = rowReference(publication, context);
   const openable =
     (state === "ready" || state === "failed") && ref && publication.headSha;
   return {
@@ -149,6 +152,8 @@ export interface HistoryPlace {
   publicationRef?: PublicationRef;
   /** The one commit that the address names. */
   commit?: string;
+  /** Whether the stage is an agent branch's. */
+  agentStage?: boolean;
   onFollow: (href: string) => void;
 }
 

@@ -39,6 +39,8 @@ export interface PanelInput {
   addressRef?: PublicationRef;
   /** The one commit that the address names, which History's row opens. */
   commit?: string;
+  /** Whether the stage is an agent branch's. */
+  agentStage: boolean;
   refLabel?: string;
   selection: ViewerSelection;
   defaults: SelectionDefaults;
@@ -101,6 +103,7 @@ export function ViewerPanelHost(input: PanelInput) {
             refLabel: input.refLabel,
             publicationRef: input.publicationRef,
             commit: input.commit,
+            agentStage: input.agentStage,
           },
           selected: input.selection.screen,
           // Copy link copies Share's link, where the viewer offers Share.

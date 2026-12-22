@@ -1,0 +1,172 @@
+/* An attachment chip of the Agent tab, in the composer and in the log: a
+   square tile, then the file's name over a quiet detail line, in a box with
+   the look of a small secondary button. Below the layout breakpoint a chip
+   and its controls take the 44px touch target. */
+.mbk-agent-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mbk-agent-attachment-item {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mbk-agent-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 240px;
+  height: 40px;
+  padding: 0 4px 0 4px;
+  border: 1px solid var(--cv-border-strong);
+  border-radius: 8px;
+  background: var(--cv-surface);
+  color: var(--cv-text);
+  font: 400 12px/16px var(--cv-sans);
+  text-align: start;
+  text-decoration: none;
+}
+
+/* A chip with no control at its end keeps the same inset on both sides. */
+.mbk-agent-attachment:not(:has(.mbk-agent-attachment-control)) {
+  padding-inline-end: 10px;
+}
+
+/* The tile: the thumbnail, cut to the square, or the kind glyph in muted ink
+   on the muted surface, with the upload's ring over it. */
+.mbk-agent-attachment-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--cv-surface-muted);
+  color: var(--cv-text-muted);
+}
+
+/* The host's thumbnail fills the tile, which cuts it to the square. */
+.mbk-agent-attachment-thumbnail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+}
+
+/* The ring of an upload sits over the dimmed tile. */
+.mbk-agent-attachment-ring {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--cv-surface) 72%, transparent);
+}
+
+.mbk-agent-attachment-ring > svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.mbk-agent-attachment-ring-track {
+  stroke: var(--cv-border-strong);
+}
+
+.mbk-agent-attachment-ring-arc {
+  stroke: var(--cv-text);
+  stroke-linecap: round;
+}
+
+.mbk-agent-attachment-text {
+  display: grid;
+  min-width: 0;
+}
+
+.mbk-agent-attachment-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbk-agent-attachment-detail {
+  overflow: hidden;
+  color: var(--cv-text-muted);
+  font-family: var(--cv-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A chip whose file did not upload, or that the composer refused: the
+   danger edge around the whole chip and the cause in the danger ink. */
+.mbk-agent-attachment[data-state="failed"] {
+  border-color: var(--mbk-danger-edge);
+}
+
+.mbk-agent-attachment[data-state="failed"] .mbk-agent-attachment-detail {
+  color: var(--mbk-danger-ink);
+  font-family: var(--cv-sans);
+}
+
+/* The chip's own controls, Try again and Remove: a quiet square glyph
+   control at the chip's end. */
+.mbk-agent-attachment-control {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cv-text-muted);
+  cursor: pointer;
+}
+
+.mbk-agent-attachment-control:hover {
+  background: var(--cv-surface-muted);
+  color: var(--cv-text);
+}
+
+/* A chip that opens its picture is a control as a whole. */
+:is(a, button).mbk-agent-attachment {
+  cursor: pointer;
+}
+
+:is(a, button).mbk-agent-attachment:hover {
+  background: var(--cv-surface-muted);
+}
+
+@media (width < 56.25rem) {
+  .mbk-agent-attachment {
+    height: 44px;
+  }
+
+  .mbk-agent-attachment-control {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  /* Try again and Remove touch on a phone, so that their two 44px targets
+     take 8px more of the chip than the glyph boxes do, not 16px. */
+  .mbk-agent-attachment-control + .mbk-agent-attachment-control {
+    margin-inline-start: -8px;
+  }
+}

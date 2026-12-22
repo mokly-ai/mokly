@@ -16,12 +16,12 @@ a commit follows its reference as it moves and never gains a commit. Decision:
 only a commit opened in History pins one, because a reader shares the branch
 (Cal, 2026-12-22). A build page and a GitHub check still lead to one commit.
 
-| Entry               | Resolution                                                                        |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Branch alias        | That branch's `latestPublicationId`                                               |
-| PR alias            | That PR's `latestPublicationId`, matched by admitted PR number                    |
-| Standalone          | Default branch's ready target, otherwise newest ready publication                 |
-| Reference at commit | The newest ready publication of the reference at that commit, else a view sandbox |
+| Entry               | Resolution                                                                 |
+| ------------------- | -------------------------------------------------------------------------- |
+| Branch alias        | That branch's `latestPublicationId`                                        |
+| PR alias            | That PR's `latestPublicationId`                                            |
+| Standalone          | Default branch's ready target, otherwise newest ready publication          |
+| Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
 contain slashes) and `/:workspaceSlug/:projectSlug/pull-requests/:number`. An
@@ -35,9 +35,9 @@ both current slugs, carries the complete viewer selection, an open cloud
 example, `?panel=history` on the project becomes
 `/branches?branch=main&panel=history`.
 
-An address at one commit reads the reference's publications with
-`listPublications` and its `branch` or `pullRequest` and `commit` filters,
-and shows the newest ready one whose head is that commit. The address stays.
+An address at one commit reads the project's publications with
+`listPublications` and its `commit` filter, and shows the newest ready one
+whose head is that commit, whichever reference uploaded it. The address stays.
 Without one, it follows the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
 with the commit, and a project reader gets the
@@ -205,8 +205,8 @@ selection key unchanged.
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. At an alias it shows the newer
 publication in place and keeps the selection without its snapshot. At one
-commit it opens the reference's alias. The visible tab polls its reference
-every sixty seconds; a hidden tab does not. Never move a reader silently.
+commit it opens the reference's alias. The visible tab polls the address's
+reference every sixty seconds; a hidden tab does not. Never move a reader silently.
 
 ## Sharing
 

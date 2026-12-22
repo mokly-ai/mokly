@@ -367,7 +367,13 @@ host's own failure frame.
 `AgentLog` draws the session's log, a region named by `label` that a keyboard
 reader can scroll, whose newest entries stay at its foot. Its entries, in the
 order that the host gives them, are `AgentPrompt`, the member's message in an
-ink bubble, whose sender assistive technology hears first; `AgentWork`, a
+ink bubble, whose sender assistive technology hears first;
+`AgentPromptAttachments`, the chips of that message's attachments under the
+bubble, a list named by `label`, each chip with the host's thumbnail, which
+fills its tile and which assistive technology skips, or the host's kind
+glyph, the file's name and its size, where only a chip with a thumbnail opens
+the larger view, through `onOpen` or the host's `href`;
+`AgentWork`, a
 turn's work as a native disclosure with the host's `summary`, one glyph for
 each tool in the order of first use, and its tool calls, messages and the
 host's child threads in order, whose open state the host holds and whose
@@ -396,7 +402,9 @@ one line, a quiet `note` in place of the lines, or a `failure` alert with the
 host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
 `AgentStartSteps`, the start of the sandbox with each step done, running or
-waiting. Under the log, `AgentNotice` draws a notice of what stops the next
+waiting. `AgentPictureView` draws the larger view of a picture inside the
+host's dialog: the host's picture, named by its own text, on the muted
+surface. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
 details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
 line over the composer with a glyph, its words, an optional control and the
@@ -405,10 +413,19 @@ line in the composer's place or above it; and `AgentRefusal` the frame of a
 refused send, at rest too, with the host's rows above the host's
 write-failure fragment and its control, in one column whose fragment the
 host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
-composer's frame around the host's field, attach clip with its popover above
-it, model menu and end controls: under the log in the `panel` frame, as the
-`box` alone inside a host's frame, or `plain` in a dialog's body. Its words
-are the host's, so a dialog that writes a first message reuses it.
+composer's frame around the host's attachments over the field, attach clip
+with its popover above it, model menu and end controls, and the host's drop
+zone over all of them while the reader drags files over the composer: under
+the log in the `panel` frame, as the `box` alone inside a host's frame, or
+`plain` in a dialog's body. Its words are the host's, so a dialog that writes
+a first message reuses it. `AgentComposerAttachments` draws the chips of the
+message's attachments, a list named by `label`: each chip gives the file's
+thumbnail or kind glyph, its name and its size, a ring that reads the share
+of an upload as a progress bar while the upload runs, and after a failure the
+cause in place of the size, with its own Try again where the host names one,
+and every chip ends with its own Remove; each press reports the chip's key
+through `onRetry` or `onRemove`. `AgentDropZone` draws the drop zone's glyph
+and words.
 `AgentModelFace` draws the model, its effort and a chevron inside the host's
 menu control, and `AgentPopoverStatus` the popover's one line as a status.
 
@@ -755,7 +772,10 @@ the tab as a link, the current tab as the current page, and sets
 `interactive={false}`, which draws a tab without an address as a picture of
 itself. The folds of `AgentWork` and `AgentThread` are native disclosures,
 which open without a script, and the chips of `AgentTurnFoot` stay toggle
-buttons that report their pressed state, because a link reports none. The
+buttons that report their pressed state, because a link reports none. A
+static mockup gives the picture chips of `AgentPromptAttachments` an `href`,
+which draws each one as a link to its larger view, and passes no callback to
+`AgentComposerAttachments`, whose Try again and Remove stay buttons. The
 other Agent tab parts act only through the host's slots.
 
 ## Development
@@ -942,7 +962,9 @@ override the desktop layout rules.
   end control, which keeps one height
 - [`src/agent-log/agent-log.tsx`](./src/agent-log/agent-log.tsx) — `AgentLog`,
   `AgentPrompt`, `AgentNote`, `AgentWorking`, and `AgentFailure`: the log and
-  its plain entries, with `AgentReply` of `agent-reply.tsx`
+  its plain entries, with `AgentReply` of `agent-reply.tsx`, and
+  `AgentPromptAttachments` and `AgentPictureView` of
+  `agent-log-attachments.tsx`
 - [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
   `AgentWork`: a turn's tool calls, messages and child threads in one fold,
   with `AgentThread` of `agent-thread.tsx`, a subagent's read-only thread,
@@ -961,7 +983,11 @@ override the desktop layout rules.
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
   — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
   composer's frame in its three frames, the model menu's face, and the
-  popover's status line
+  popover's status line, with `AgentComposerAttachments` and `AgentDropZone`
+  of `agent-composer-attachments.tsx`
+- [`src/agent-attachment/agent-attachment.tsx`](./src/agent-attachment/agent-attachment.tsx)
+  — the internal face of every attachment chip: its tile, its upload ring,
+  its name and its detail line
 - [`src/agent-shared/agent-shared.tsx`](./src/agent-shared/agent-shared.tsx)
   — the internal glyph frame and hidden words of the Agent tab parts
 - [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
