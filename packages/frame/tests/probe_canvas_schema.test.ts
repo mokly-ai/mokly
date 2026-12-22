@@ -184,3 +184,20 @@ test("probe subscribe accepts the full list of names for its version and rejects
     assert.equal(subscribe(["canvas-pointer"]), version >= 8);
   }
 });
+
+test("a scroll-by request takes one bounded distance, from version 8", () => {
+  const scroll = (deltaY: unknown) =>
+    validHostMessage(wire({ type: "scroll-by", deltaY }));
+  for (const deltaY of [-1_000_000, 0, 1_000_000])
+    assert.equal(scroll(deltaY), true, String(deltaY));
+  for (const deltaY of [-1_000_001, 1_000_001, NaN, Infinity, "1", null])
+    assert.equal(scroll(deltaY), false, String(deltaY));
+  assert.equal(
+    validHostMessage(wire({ type: "scroll-by", deltaY: 1, requestId: 1 })),
+    false,
+  );
+  assert.equal(
+    validHostMessage(wire({ type: "scroll-by", deltaY: 1 }, 7), undefined, 7),
+    false,
+  );
+});

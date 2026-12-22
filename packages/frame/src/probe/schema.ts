@@ -10,6 +10,7 @@ import type {
 import {
   ADDED_EVENTS,
   array,
+  coordinate,
   EVENTS,
   key,
   object,
@@ -66,6 +67,10 @@ export type MessageBody =
     }
   | {
       type: "dispose";
+    }
+  | {
+      type: "scroll-by";
+      deltaY: number;
     }
   | {
       type: "list" | "measure-content" | "ack";
@@ -138,6 +143,7 @@ export type HostMessage = Message & {
   type:
     | "hello"
     | "dispose"
+    | "scroll-by"
     | "list"
     | "highlight"
     | "scroll-to"
@@ -196,6 +202,8 @@ const validHostFields = (
 ): boolean => {
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
+  if (version >= 8 && type === "scroll-by")
+    return shape(value, 5) && coordinate(value.deltaY, -1000000);
   if (!requestId(value.requestId)) return false;
   if (
     type === "list" ||

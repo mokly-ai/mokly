@@ -87,6 +87,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   /** Whether the frame's page takes no input, as `useFrameHold` says. */
   held: boolean;
   retry(): void;
+  /** Scroll the mounted document by a distance in CSS pixels. */
+  scrollBy(deltaY: number): void;
   status: ShellFrameStatus;
 } {
   const registry = useOptionalShellFrameRegistry();
@@ -279,5 +281,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     setStatus("loading");
     replace();
   }, []);
-  return { frameRef, held, retry, status };
+  const scrollBy = useCallback((deltaY: number) => {
+    void active.current?.mounted?.scrollBy?.(deltaY).catch(() => {});
+  }, []);
+  return { frameRef, held, retry, scrollBy, status };
 }

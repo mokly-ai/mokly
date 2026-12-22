@@ -104,6 +104,16 @@ pointer reports, because the canvas moves with these reports. A cap of 60 per
 second skipped the reports of every other frame on a 120 Hz display and of
 some frames at 60 Hz, so the canvas stalled and then jumped.
 
+## Scroll By
+
+`MountedFrame.scrollBy(deltaY)` scrolls the document's own viewport down by
+`deltaY` CSS pixels, or up for a negative value, at once and without a smooth
+scroll. The browser clamps it at either end. It needs no `canvasInput` and no
+usage. In `postMessageAdapter`, it resolves when the message is sent, and a
+session before version 8 has no `scrollBy`. Decision: the wheel around a
+[fixed document](./mokly-shell-canvas-stage.md#fixed-document) needs it, because
+only the frame can scroll its document across origins.
+
 ## Scroll And Press
 
 While the subscription names `canvas-scroll`, the frame cancels each wheel

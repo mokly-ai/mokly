@@ -154,8 +154,8 @@ and each folder holds at most five screens.
   place of the whole viewer, in the reader's appearance.
 - A desktop render draws the floating catalogue and the right panel of a
   selected entry, and turns compact below the shell's breakpoint. It draws
-  the zoom pill only while the canvas holds a section, under the
-  [canvas stage](./mokly-shell-canvas-stage.md#canvas). A mobile render draws
+  the zoom pill only while the canvas holds a section that is not fixed, under
+  the [canvas stage](./mokly-shell-canvas-stage.md#canvas). A mobile render draws
   the compact layout at every width: the entry bar of a selected entry, with
   the frame picker that the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) gives it,

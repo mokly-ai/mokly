@@ -23,6 +23,22 @@ The probe reports the pointer and the scroll position under the
 It sends at most one pointer message per animation frame and at most
 60 per second.
 
+## Scroll By
+
+| Type        | Direction | Additional fields |
+| ----------- | --------- | ----------------- |
+| `scroll-by` | H → F     | `deltaY: number`  |
+
+`deltaY` is a finite number in `[-1000000, 1000000]`. The probe scrolls its
+document under the [scroll by rules](./mokly-frame-canvas-input.md#scroll-by).
+The message has no `requestId` and gets no reply. The probe ignores a message
+with an invalid value or an extra field. A version 8 probe of an earlier
+release does not know the message and ignores it.
+
+Decision: a message in version 8, not a new version, because a probe that
+ignores it only leaves the document where it is. A reply was rejected, because
+the host sends one message for each wheel event and acts on no result.
+
 ## Related Docs
 
 - [Frame probe wire protocol v7](./mokly-frame-probe-wire-v7.md)

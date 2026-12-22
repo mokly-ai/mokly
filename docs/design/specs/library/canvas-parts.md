@@ -63,7 +63,7 @@ sideways under a fade at the edge that hides them, and the strip opens
 scrolled to show the selected tab whole; `panels/phone-dock`, the phone's
 dock with Catalogue, the current tab, Browse with its eye, Inspect, Changes,
 or a host's tab with the host's icon and label, and Fit while the canvas
-holds a section; `panels/change-stepper`, the entry's
+holds a section that is not a fixed document; `panels/change-stepper`, the entry's
 place among the branch's changes with Previous change and Next change;
 `panels/compare-modes`, the compare modes as tiles with their keys, the
 compared frame's chips in Side by side, which name a screen's four frames or
@@ -187,7 +187,7 @@ such as the hover fill, the frame ring, and the shadows, mixes Canvas roles in
 
 The Canvas scaffolds live in `../canvas/parts/`: `CanvasShell` draws the top
 bar, the floating panels over the dot-grid canvas, the zoom pill while the
-canvas holds a section, and the dock, and turns compact below the shell's
+canvas holds a section that is not a fixed document, and the dock, and turns compact below the shell's
 breakpoint and in every mobile
 render, where only the sheet that a state opens is drawn, at its expanded
 height where the state asks, and where the pill above the dock names a

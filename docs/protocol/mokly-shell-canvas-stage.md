@@ -40,7 +40,8 @@ frame that scrolls its document with the wheel.
 - The stage is the part of the canvas between the floating panels and above
   the zoom pill. Fit and centring use the stage. Panning can move a frame under
   a panel.
-- While the canvas holds a section, the zoom pill floats at the bottom centre
+- While the canvas holds a section that is not
+  [fixed](#fixed-document), the zoom pill floats at the bottom centre
   of the stage, 12px above the canvas's bottom edge. It is a group named
   `Zoom` that holds Zoom out, the zoom as a whole percentage, Zoom in, and
   Fit. While the canvas holds no section, such as with nothing selected or
@@ -94,7 +95,8 @@ The selected entry stands on the canvas as one section.
   row for each saved variant follows, in the variants' order. Each row has its
   Light frame beside its Dark frame. A component without saved variants has
   its own example's row alone.
-- A page or a Markdown document opens as one reading frame.
+- A page or a Markdown document opens as one reading frame. A Markdown
+  document is [fixed](#fixed-document).
 - A use case opens as one row of step frames, as [Use Case](#use-case) gives.
 - A removed screen, page or document opens as the section of its previous
   version, under the
@@ -204,6 +206,30 @@ Decision: an entry of the same layout keeps the view, not Fit, because a
 reader who follows a link between screens of a mockup expects each frame to
 stay in its place. An entry of another layout fits, because the old view
 would not place its frames.
+
+## Fixed Document
+
+The section of a Markdown document, current or removed, is fixed: it does not
+pan or zoom, in the wide and the compact layout. A page keeps the canvas's pan
+and zoom.
+
+- Fit places the section, and a change of the stage's size places it again.
+  There is no zoom pill, and the wide section takes the pill's room, so its box
+  stands in line with the top and bottom edges of the floating panels.
+- The wheel over the canvas or the frame always scrolls the document
+  vertically, without a press first. The frame is always
+  [active](./mokly-shell-canvas-active-frame.md#which-frame-is-active).
+- A drag, a pinch, ⌘ or Ctrl with the wheel, and the canvas's zoom keys do
+  nothing over the document, the canvas or the shell's chrome. The browser does
+  not zoom the page for the pinch and the wheel. Its own zoom keys still do.
+- The wheel beside a cross-origin document needs the frame probe of
+  [`scroll-by`](./mokly-frame-probe-wire-v8.md#scroll-by). With an older probe,
+  only the wheel over the frame scrolls the document.
+
+Decision by Cal on 2026-12-22: a Markdown document is fixed in its frame, and
+the wheel always scrolls it, because a reader reads one document and compares
+no frames. A document panel without the frame and an edge-to-edge document were
+rejected.
 
 ## Use Case
 

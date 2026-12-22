@@ -151,6 +151,7 @@ function commands(
  * The view of a canvas whose stage `box` covers, for the shown section. A
  * section that opens, by its first measurement or a new `fitKey`, takes the
  * view that `kept` gives when its tracks are the same, and fits otherwise.
+ * A `fixed` view is always Fit's, and no change moves it.
  */
 export function useCanvasView<Frame extends CanvasCell>(
   box: RefObject<HTMLDivElement | null>,
@@ -164,6 +165,7 @@ export function useCanvasView<Frame extends CanvasCell>(
   fitKey: string,
   kept: (() => CanvasKeptView | undefined) | undefined,
   fitFilter: CanvasFitFilter | undefined,
+  fixed = false,
 ): {
   change(next: CanvasViewChange): void;
   extent: CanvasExtent | undefined;
@@ -215,7 +217,9 @@ export function useCanvasView<Frame extends CanvasCell>(
   alignment.current = align;
 
   const keep = useRef(kept);
-  keep.current = kept;
+  keep.current = fixed ? undefined : kept;
+  const held = useRef(fixed);
+  held.current = fixed;
   const fitted = useRef<
     | {
         align: FitAlign;
@@ -261,7 +265,7 @@ export function useCanvasView<Frame extends CanvasCell>(
 
   const change = useCallback(
     (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
-      dispatch({ source, move });
+      if (!held.current) dispatch({ source, move });
     },
     [],
   );
@@ -269,12 +273,14 @@ export function useCanvasView<Frame extends CanvasCell>(
     () => ({
       ...commands(change, () => alignment.current),
       ...pointZoom(change, box),
-      applyHostView: (move, reportedReaderRevision) =>
+      applyHostView: (move, reportedReaderRevision) => {
+        if (held.current) return;
         dispatch({
           source: "host",
           afterCommit: committedHost.current,
           request: { move, reportedReaderRevision },
-        }),
+        });
+      },
     }),
     [box, change],
   );

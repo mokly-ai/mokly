@@ -82,6 +82,7 @@ const receive = (event: MessageEvent<unknown>): void => {
   }
   if (!runtime) return;
   if (type === "dispose") return runtime.__dispose();
+  if (type === "scroll-by") return runtime.__scrollBy(message.deltaY);
   const { requestId } = message;
   if (requestId <= lastRequest) return;
   lastRequest = requestId;

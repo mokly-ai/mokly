@@ -46,3 +46,16 @@ test("a canvas mount keeps the page's scroll until canvasScroll asks for it", as
   fake.mounted.subscribe(() => {});
   assert.equal(subscribed(fake.posts).includes("canvas-scroll"), false);
 });
+
+test("scrollBy sends its distance without a request, so it waits for no reply", async (t) => {
+  const fake = await mounted({ status: "unavailable" }, true);
+  t.after(fake.mounted.dispose);
+  await fake.mounted.scrollBy!(-40);
+  assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+    channel: "mokly-frame-probe",
+    version: 8,
+    nonce: fake.sessionNonce,
+    type: "scroll-by",
+    deltaY: -40,
+  });
+});

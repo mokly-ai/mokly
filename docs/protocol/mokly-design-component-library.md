@@ -178,6 +178,6 @@ semantic parents (such as a `dl` for prop rows), bounded panel dimensions, and
 enough overflow space for popovers and frames. The host supplies no hidden
 scenario data and no other full-screen component.
 
-| Design family | Required components                                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canvas viewer | Top bar, floating panel and phone dock, except on the startup states; frame and panel tabs with an entry; the zoom pill while the canvas holds a section; the other parts a state shows |
+| Design family | Required components                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canvas viewer | Top bar, floating panel and phone dock, except on the startup states; frame and panel tabs with an entry; the zoom pill while the canvas holds a section that is not fixed; the other parts a state shows |

@@ -23,6 +23,7 @@ function assertNoNewerMethods(mounted: object) {
     "scrollToElement",
     "pickElements",
     "inspect",
+    "scrollBy",
   ])
     assert.equal(Object.hasOwn(mounted, method), false, method);
 }
