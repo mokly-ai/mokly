@@ -4,7 +4,9 @@
  * reveal of a control that the panel holds.
  */
 
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
 
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
@@ -60,19 +62,38 @@ export async function openPanelTab(
 }
 
 /**
- * Open one of Inspect's folded sections, Props or Usage, and return its
- * content; a press on an open section's head would fold it.
+ * Open Inspect's folded Props section, and return its content; a press on an
+ * open section's head would fold it. While Inspect shows no Props section, a
+ * spec that opens it is skipped.
  */
-export async function openInspectFold(
-  scope: Page | Locator,
-  name: "props" | "usage",
-): Promise<Locator> {
-  const section = scope.locator(`[data-inspect-section="${name}"]`);
+export async function openPropsFold(scope: Page | Locator): Promise<Locator> {
+  if (!PROPS_SECTION_SHOWN) test.skip(true, "Inspect shows no Props section");
+  const section = scope.locator('[data-inspect-section="props"]');
   const head = section.locator(":scope > summary");
   await revealInPanel(scope, head);
   if ((await section.getAttribute("open")) === null) await head.click();
   await expect(section).toHaveAttribute("open", "");
   return section.locator(":scope > .mbk-inspect-fold-body");
+}
+
+/** Show the Used by section at the end of the Browse tab, and return it. */
+export async function openUsage(scope: Page | Locator): Promise<Locator> {
+  const usage = scope.locator('[data-inspect-section="usage"]');
+  await revealInPanel(scope, usage);
+  await expect(usage).toBeVisible();
+  return usage;
+}
+
+/** The titles of the rows that link their consumers, in one list or in both. */
+export function usageTitles(list: Locator): Locator {
+  return list.locator("a .mbk-usage-title");
+}
+
+/** The row that links the consumer of this title, whatever its use says. */
+export function usageRow(list: Locator, title: string): Locator {
+  return list.getByRole("link", {
+    name: new RegExp(`^${title}(?: (?:Nested use, )?\\d+ instances?)?$`, "u"),
+  });
 }
 
 /**

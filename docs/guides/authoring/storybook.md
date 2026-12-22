@@ -662,8 +662,7 @@ throws:
 Use code that can render on the server without browser APIs such as `window`
 or `document`.
 
-In `mokly serve`, the story's frames show the error document. If rendering
-edited props fails, the Props tab shows a failure alert.
+In `mokly serve`, the story's frames show the error document.
 
 In Changes, a failed view counts as a change if it rendered on the other
 side. If the two error documents are equal, for example because the story

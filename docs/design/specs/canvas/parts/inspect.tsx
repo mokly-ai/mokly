@@ -83,10 +83,10 @@ export function InspectSection({
 }
 
 /**
- * A folded section of Inspect: a native disclosure whose head names the
+ * A folded section of a panel tab: a native disclosure whose head names the
  * section and its count where one is known. An unfolded section starts open.
  */
-export function InspectFold({
+function InspectFold({
   children,
   count,
   initial,
@@ -125,6 +125,48 @@ export function InspectFold({
         <div className="cv-fold-body">{children}</div>
       )}
     </details>
+  );
+}
+
+/**
+ * Whether Inspect draws its Props section, as `packages/viewer/src/shell/props_section.ts` says for the product. Cal
+ * took the section out on 2026-12-22 and plans to bring it back, so each
+ * artboard keeps the section's content, and this switch draws it again.
+ */
+const PROPS_SECTION_SHOWN: boolean = false;
+
+/**
+ * Inspect's folded Props section, under Selection. The artboards that own
+ * the section's design draw it with `designed` while the product leaves it
+ * out; the other artboards then draw nothing.
+ */
+export function InspectProps({
+  children,
+  count,
+  designed = false,
+  initial,
+  open,
+}: {
+  children: ReactNode;
+  count?: number | undefined;
+  /** The artboard owns the design of the section. */
+  designed?: boolean | undefined;
+  /** The details open scrolled to the section. */
+  initial?: boolean | undefined;
+  /** The section starts unfolded. */
+  open?: boolean | undefined;
+}) {
+  if (!designed && !PROPS_SECTION_SHOWN) return null;
+  return (
+    <InspectFold
+      count={count}
+      initial={initial}
+      name="props"
+      open={open}
+      title="Props"
+    >
+      {children}
+    </InspectFold>
   );
 }
 

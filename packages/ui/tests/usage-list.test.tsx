@@ -16,80 +16,180 @@ import { assertSameElement } from "./dom-assertions.js";
 
 function row(title: string, overrides: Partial<UsageRow> = {}): UsageRow {
   return {
-    direct: true,
     href: `/view/${title.toLowerCase()}/?viewport=desktop&scheme=light&instance=a`,
     id: JSON.stringify([title.toLowerCase(), false]),
-    instances: 1,
     key: title,
+    kind: "screen",
     removed: false,
     title,
-    views: 2,
+    use: { direct: true, instances: 1 },
     ...overrides,
   };
 }
 
-test("a section keeps the shell's markup: its heading, then a row for each consumer", () => {
-  assert.equal(
-    renderToStaticMarkup(
-      <UsageList
-        affected={[]}
-        usedBy={[
-          row("Home"),
-          row("Farewell", {
-            direct: false,
-            id: '["farewell",true]',
-            instances: 3,
-            removed: true,
-            views: 1,
-          }),
-        ]}
-      />,
-    ),
-    '<section class="mbk-reset" data-usage-section="used-by"><h3 class="mbk-reset">Used by</h3><ul class="mbk-usage-list mbk-reset">' +
-      '<li class="mbk-reset" data-usage-link="[&quot;home&quot;,false]"><a class="mbk-reset" href="/view/home/?viewport=desktop&amp;scheme=light&amp;instance=a">Home</a><small class="mbk-reset">Direct use · 1 instance · 2 views</small></li>' +
-      '<li class="mbk-reset" data-usage-link="[&quot;farewell&quot;,true]"><a class="mbk-reset" href="/view/farewell/?viewport=desktop&amp;scheme=light&amp;instance=a">Farewell · Removed</a><small class="mbk-reset">Nested use · 3 instances · 1 view</small></li>' +
-      "</ul></section>",
-  );
-});
+const rows = (length: number) =>
+  Array.from({ length }, (_, index) => row(`Row ${index + 1}`));
 
-test("a row counts one instance and one view in the singular", () => {
+const titles = (scope: ParentNode = document) =>
+  Array.from(
+    scope.querySelectorAll(".mbk-usage-title"),
+    (title) => title.textContent,
+  );
+
+/** The heading of each list, with its count. */
+const headings = () =>
+  screen.getAllByRole("heading").map((heading) => heading.textContent);
+
+test("each consumer is one link over its glyph, its title and its instances", () => {
   render(
     <UsageList
       affected={[]}
-      usedBy={[row("Home", { instances: 1, views: 1 })]}
+      usedBy={[
+        row("Home"),
+        row("Farewell", {
+          id: '["farewell",true]',
+          kind: "component",
+          removed: true,
+          use: { direct: false, instances: 3 },
+        }),
+        row("Invite someone", { kind: "use-case", use: undefined }),
+      ]}
     />,
   );
-  assert.equal(
-    screen.getByRole("listitem").querySelector("small")?.textContent,
-    "Direct use · 1 instance · 1 view",
+  const items = screen.getAllByRole("listitem");
+  assert.deepEqual(
+    items.map((item) => ({
+      id: item.getAttribute("data-usage-link"),
+      children: Array.from(item.children, (child) => child.tagName),
+      href: item.querySelector("a")?.getAttribute("href"),
+      glyphs: item.querySelectorAll("a > svg").length,
+      title: item.querySelector(".mbk-usage-title")?.textContent,
+      shown: item.querySelector(".mbk-usage-use")?.textContent,
+      read: item.querySelector(".mbk-usage-use-text")?.textContent,
+    })),
+    [
+      {
+        id: '["home",false]',
+        children: ["A"],
+        href: "/view/home/?viewport=desktop&scheme=light&instance=a",
+        glyphs: 1,
+        title: "Home",
+        shown: "1×",
+        read: "1 instance",
+      },
+      {
+        id: '["farewell",true]',
+        children: ["A"],
+        href: "/view/farewell/?viewport=desktop&scheme=light&instance=a",
+        glyphs: 1,
+        title: "Farewell · Removed",
+        shown: "nested · 3×",
+        read: "Nested use, 3 instances",
+      },
+      {
+        id: '["invite someone",false]',
+        children: ["A"],
+        href: "/view/invite someone/?viewport=desktop&scheme=light&instance=a",
+        glyphs: 1,
+        title: "Invite someone",
+        shown: undefined,
+        read: undefined,
+      },
+    ],
   );
+  const glyphs = items.map((item) => item.querySelector("svg")?.outerHTML);
+  assert.equal(new Set(glyphs).size, 3);
+  assert.equal(
+    items[0]?.querySelector(".mbk-usage-use")?.getAttribute("aria-hidden"),
+    "true",
+  );
+});
+
+test("a row without an address is a picture, which adds no link", () => {
+  render(
+    <UsageList affected={[]} usedBy={[row("Home", { href: undefined })]} />,
+  );
+  assert.equal(screen.queryByRole("link"), null);
+  assert.deepEqual(titles(), ["Home"]);
 });
 
 test("Used by always shows, and the affected consumers show only when there are some", () => {
   const { rerender } = render(<UsageList affected={[]} usedBy={[]} />);
-  assert.deepEqual(
-    screen.getAllByRole("heading").map((heading) => heading.textContent),
-    ["Used by"],
-  );
+  assert.deepEqual(headings(), ["Used by 0"]);
   assert.ok(screen.getByText("No recorded consumers."));
-  rerender(<UsageList affected={[row("Welcome")]} usedBy={[]} />);
-  assert.deepEqual(
-    screen.getAllByRole("heading").map((heading) => heading.textContent),
-    ["Used by", "Affected screens and components"],
+  rerender(
+    <UsageList affected={[row("Welcome")]} usedBy={[row("A"), row("B")]} />,
   );
-  const affected = screen
-    .getByRole("heading", { name: "Affected screens and components" })
-    .closest("section");
+  assert.deepEqual(headings(), [
+    "Used by 2",
+    "Affected screens and components 1",
+  ]);
+  const affected = document.querySelector('[data-inspect-section="affected"]');
   assert.ok(affected);
-  assert.equal(affected.getAttribute("data-usage-section"), "affected");
-  assert.ok(within(affected).getByRole("link", { name: "Welcome" }));
+  assert.deepEqual(titles(affected), ["Welcome"]);
+});
+
+test("a list of five rows shows them all, without Show all", () => {
+  render(<UsageList affected={[]} usedBy={rows(5)} />);
+  assert.equal(titles().length, 5);
+  assert.equal(screen.queryByRole("button"), null);
+});
+
+test("a longer list shows its first five rows, and Show all shows the rest", () => {
+  render(<UsageList affected={rows(7)} usedBy={rows(6)} />);
+  const list = (name: string) => {
+    const section = document.querySelector<HTMLElement>(
+      `[data-inspect-section="${name}"]`,
+    );
+    assert.ok(section);
+    return section;
+  };
+  const usedBy = list("used-by");
+  const affected = list("affected");
+  assert.deepEqual(titles(usedBy), [
+    "Row 1",
+    "Row 2",
+    "Row 3",
+    "Row 4",
+    "Row 5",
+  ]);
+  fireEvent.click(within(usedBy).getByRole("button", { name: "Show all 6" }));
+  assert.equal(titles(usedBy).length, 6);
+  assert.equal(titles(affected).length, 5);
+  assert.ok(within(affected).getByRole("button", { name: "Show all 7" }));
+  fireEvent.click(within(usedBy).getByRole("button", { name: "Show fewer" }));
+  assert.equal(titles(usedBy).length, 5);
+});
+
+test("a static depiction links Show all to the document that shows every row", () => {
+  const { rerender } = render(
+    <UsageList affected={[]} toggleHref="../all/" usedBy={rows(6)} />,
+  );
+  assert.equal(
+    screen.getByRole("link", { name: "Show all 6" }).getAttribute("href"),
+    "../all/",
+  );
+  rerender(
+    <UsageList
+      affected={[]}
+      initiallyExpanded
+      key="all"
+      toggleHref="../long/"
+      usedBy={rows(6)}
+    />,
+  );
+  assert.equal(titles().length, 6);
+  assert.equal(
+    screen.getByRole("link", { name: "Show fewer" }).getAttribute("href"),
+    "../long/",
+  );
 });
 
 test("a row keeps its link element, and the focus on it, while its key stays", () => {
   const { rerender } = render(
     <UsageList affected={[]} usedBy={[row("Home")]} />,
   );
-  const link = screen.getByRole("link", { name: "Home" });
+  const link = screen.getByRole("link", { name: /^Home/ });
   link.focus();
   rerender(
     <UsageList
@@ -97,43 +197,42 @@ test("a row keeps its link element, and the focus on it, while its key stays", (
       usedBy={[row("Home", { href: "/view/home/?comparison=side" })]}
     />,
   );
-  assertSameElement(screen.getByRole("link", { name: "Home" }), link);
+  assertSameElement(screen.getByRole("link", { name: /^Home/ }), link);
   assert.equal(link.getAttribute("href"), "/view/home/?comparison=side");
   assertSameElement(document.activeElement, link);
 });
 
-test("the tab's data loads in a status, and a failed load offers Try again", () => {
-  assert.equal(
-    renderToStaticMarkup(<UsageStatus status="loading" />),
-    '<section aria-label="Usage status" class="mbk-reset" data-usage-section="status"><p class="mbk-reset" role="status">Loading usage…</p></section>',
-  );
-  assert.equal(
-    renderToStaticMarkup(<UsageStatus status="failed" />),
-    '<section aria-label="Usage status" class="mbk-reset" data-usage-section="status"><p class="mbk-reset" role="alert">Usage couldn’t be loaded.</p><button class="mbk-text-button mbk-reset" type="button">Try again</button></section>',
-  );
+test("the section loads in a status, and a failed load offers Try again", () => {
+  const { rerender } = render(<UsageStatus status="loading" />);
+  assert.deepEqual(headings(), ["Used by"]);
+  assert.equal(screen.getByRole("status").textContent, "Loading usage…");
+  assert.equal(screen.queryByRole("button"), null);
   let retries = 0;
-  render(<UsageStatus onRetry={() => (retries += 1)} status="failed" />);
-  const section = screen.getByRole("region", { name: "Usage status" });
+  rerender(<UsageStatus onRetry={() => (retries += 1)} status="failed" />);
+  assert.deepEqual(headings(), ["Used by"]);
   assert.equal(
-    within(section).getByRole("alert").textContent,
+    screen.getByRole("alert").textContent,
     "Usage couldn’t be loaded.",
   );
-  fireEvent.click(within(section).getByRole("button", { name: "Try again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.equal(retries, 1);
 });
 
 test("a static depiction's failed load links Try again to its address, with the text button's look", () => {
-  assert.equal(
+  assert.match(
     renderToStaticMarkup(
       <UsageStatus retryHref="../loading/" status="failed" />,
     ),
-    '<section aria-label="Usage status" class="mbk-reset" data-usage-section="status"><p class="mbk-reset" role="alert">Usage couldn’t be loaded.</p><a class="mbk-text-button mbk-reset" href="../loading/">Try again</a></section>',
+    /<a class="mbk-text-button mbk-reset" href="\.\.\/loading\/">Try again<\/a>/,
   );
 });
 
 test("an unchecked catalogue says that usage is unavailable until it is checked", () => {
-  assert.equal(
-    renderToStaticMarkup(<UsageStatus status="unchecked" />),
-    '<p class="mbk-reset" data-usage-section="status">Usage is unavailable until the catalogue has been checked.</p>',
+  render(<UsageStatus status="unchecked" />);
+  assert.deepEqual(headings(), ["Used by"]);
+  assert.ok(
+    screen.getByText(
+      "Usage is unavailable until the catalogue has been checked.",
+    ),
   );
 });

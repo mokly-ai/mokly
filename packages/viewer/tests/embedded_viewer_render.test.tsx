@@ -15,6 +15,7 @@ import {
   embeddedMarkup,
   heldEmbeddedMarkup,
 } from "./presentation_v7_helpers.js";
+import { propsHidden } from "./props_hidden.js";
 import { htmlIds, htmlReferences } from "./shell_markup.js";
 
 const fixture = rawIndexFixture();
@@ -205,7 +206,8 @@ test("independent embedded viewers keep IDs and references root-local", () => {
   assert.ok(htmlReferences(second).every((id) => secondIds.has(id)));
 });
 
-test("distinct identifier prefixes keep roots apart; published props have no fields", () => {
+/** A component whose control names collide with the viewer's own ids. */
+function collidingComponent() {
   const index = rawIndexFixture();
   const details = rawDetailFixtures();
   const component = index.components[0]!;
@@ -222,48 +224,56 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
   parent.controlOrder = [...parent.controlOrder!, "mb-main"];
   for (const detail of parent.entries)
     detail.props = { ...detail.props, "mb-main": detail.props!.label! };
-  // Props edit the variant of the selected frame, and a routed saved
-  // variant's frame is selected from the first render.
+  // A routed saved variant's frame is selected from the first render.
   const variant = index.components.find(
     (entry) => "variantOf" in entry && entry.variantOf === component.path,
   )!;
-  const markup = (identifierPrefix: string) =>
-    embeddedMarkup({
-      index,
-      defaultSelection: { screenPath: variant.path },
-      identifierPrefix,
-    });
-  const propsOf = (html: string) =>
-    html.slice(
-      html.indexOf('data-inspect-section="props"'),
-      html.indexOf('data-inspect-section="usage"'),
-    );
-  const first = markup("x");
-  const firstIds = htmlIds(first);
+  return {
+    ...{ details, index, variant },
+    markup: (identifierPrefix: string) =>
+      embeddedMarkup({
+        index,
+        defaultSelection: { screenPath: variant.path },
+        identifierPrefix,
+      }),
+  };
+}
+
+test("distinct identifier prefixes keep roots apart", () => {
+  const { markup } = collidingComponent();
+  const firstIds = htmlIds(markup("x"));
   const secondIds = htmlIds(markup("x-mb-prop-action"));
-  // Until the routed detail arrives, the viewer's Props show no fields.
+  assert.deepEqual(
+    [...firstIds].filter((id) => secondIds.has(id)),
+    [],
+  );
+});
+
+test("published props have no fields", (t) => {
+  if (propsHidden(t)) return;
+  const { details, index, markup, variant } = collidingComponent();
+  const propsOf = (html: string) => {
+    const props = html.slice(html.indexOf('data-inspect-section="props"'));
+    return props.slice(0, props.indexOf("</details>"));
+  };
   assert.match(
-    propsOf(first),
+    propsOf(markup("x")),
     /<p class="mbk-reset" role="status" tabindex="-1">Loading props…<\/p>/,
   );
-
-  // Props wait for the routed detail, so a render that holds it shows them.
-  const held = heldEmbeddedMarkup({
-    index,
-    details: detailPairs(undefined, details),
-    selection: { screenPath: variant.path },
-  });
-  const props = propsOf(held);
+  // Props show no fields until the routed detail arrives.
+  const props = propsOf(
+    heldEmbeddedMarkup({
+      index,
+      details: detailPairs(undefined, details),
+      selection: { screenPath: variant.path },
+    }),
+  );
   assert.match(
     props,
     /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Default<\/p><\/div><\/div><p class="mbk-controls-notice mbk-reset">Open this catalogue locally to edit props\.<\/p>/,
   );
   assert.match(props, /<dt class="mbk-reset">mb-main<\/dt>/);
   assert.doesNotMatch(props, /<input|<select|mb-prop-/);
-  assert.deepEqual(
-    [...firstIds].filter((id) => secondIds.has(id)),
-    [],
-  );
 });
 
 test("an index of another version shows the version headline without an action", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
 import { browse } from "../../scripts/large/browse.js";
 import { start, stop, waitFor } from "../../scripts/large/process.js";
 import { prepareFixture } from "../../scripts/large/setup.js";
@@ -61,7 +62,10 @@ test("startup completes with real previews while full Serve requires available C
             const result = await measured;
             assert.equal(typeof result.usableMs, "number");
             assert.ok(result.bytes > 0);
-            assert.equal(typeof result.propsMs, "number");
+            assert.equal(
+              typeof result.propsMs,
+              PROPS_SECTION_SHOWN ? "number" : "undefined",
+            );
             assert.equal("changesReadyMs" in result, false);
             assert.equal("summary" in result, false);
             assert.ok(

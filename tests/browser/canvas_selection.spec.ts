@@ -11,6 +11,8 @@
 
 import { expect } from "@playwright/test";
 
+import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
+
 import { test } from "./browser_test.js";
 import {
   anyDrawnSelection,
@@ -24,7 +26,7 @@ import {
 import {
   canvasFrame,
   closeOpenSheet,
-  openInspectFold,
+  openPropsFold,
   openPanelTab,
   setFrames,
   viewportFrame,
@@ -156,8 +158,11 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/view/example/components/action/");
-  const props = await openInspectFold(page, "props");
-  await expect(props).toContainText("Choose a variant to edit its props.");
+  if (PROPS_SECTION_SHOWN)
+    await expect(await openPropsFold(page)).toContainText(
+      "Choose a variant to edit its props.",
+    );
+  else await openPanelTab(page, "Inspect");
   await page
     .getByRole("button", { name: "Disabled · Light", exact: true })
     .click();
@@ -167,7 +172,10 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   await expect(frame).toBeVisible();
   await expect(frame.locator(".mbk-canvas-selection-handle")).toHaveCount(4);
   await expect(selection(page)).toContainText("Frame");
-  await expect(props).not.toContainText("Choose a variant to edit its props.");
+  if (PROPS_SECTION_SHOWN)
+    await expect(await openPropsFold(page)).not.toContainText(
+      "Choose a variant to edit its props.",
+    );
   // The Browse tab's Variants checks the selected frame's row.
   await openPanelTab(page, "Browse");
   const checked = page.locator(

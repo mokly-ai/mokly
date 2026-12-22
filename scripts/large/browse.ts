@@ -1,9 +1,10 @@
 import { expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
 import {
-  openInspectFold,
   openPanelTab,
+  openPropsFold,
 } from "../../tests/browser/panel_actions.js";
 import { chooseOwnExample } from "../../tests/browser/workspace_actions.js";
 
@@ -68,25 +69,9 @@ export async function browse(
   const cached = performance.now();
   const bytes = await previewBytes(new URL(src, url));
   const cachedPreviewMs = performance.now() - cached;
-  await page.goto(`${url}/view/area-1/components/action/`);
-  // Props is a section of Inspect. On a variant set, Props edits the row of
-  // the selected frame, so this first chooses the component's own example in
-  // the Browse tab's Variants.
-  await chooseOwnExample(page, "Action");
-  await openPanelTab(page, "Inspect");
-  const props = await openInspectFold(page, "props");
-  const edited = performance.now();
-  await props
-    .getByRole("textbox", { name: "label", exact: true })
-    .fill("Benchmark action");
-  // The component's own example comes first in its variant set.
-  await expect(
-    page
-      .frameLocator(viewFrame("desktop"))
-      .first()
-      .getByRole("button", { name: "Benchmark action" }),
-  ).toBeVisible({ timeout: 60_000 });
-  const propsMs = performance.now() - edited;
+  const propsMs = PROPS_SECTION_SHOWN
+    ? await livePropsReadiness(page, url)
+    : undefined;
   await page.goto(`${url}/view/area-1/guide/`);
   await expect(
     page
@@ -101,6 +86,29 @@ export async function browse(
     bytes,
     ...comparison,
   };
+}
+
+/** The time from an edit of a prop to its live render in the preview. */
+async function livePropsReadiness(page: Page, url: string): Promise<number> {
+  await page.goto(`${url}/view/area-1/components/action/`);
+  // Props is a section of Inspect. On a variant set, Props edits the row of
+  // the selected frame, so this first chooses the component's own example in
+  // the Browse tab's Variants.
+  await chooseOwnExample(page, "Action");
+  await openPanelTab(page, "Inspect");
+  const props = await openPropsFold(page);
+  const edited = performance.now();
+  await props
+    .getByRole("textbox", { name: "label", exact: true })
+    .fill("Benchmark action");
+  // The component's own example comes first in its variant set.
+  await expect(
+    page
+      .frameLocator(viewFrame("desktop"))
+      .first()
+      .getByRole("button", { name: "Benchmark action" }),
+  ).toBeVisible({ timeout: 60_000 });
+  return performance.now() - edited;
 }
 
 async function changesReadiness(

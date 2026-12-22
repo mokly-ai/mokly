@@ -4,7 +4,7 @@ import { expect, type Page, type Request } from "@playwright/test";
 
 import { isRender } from "./live_shell_fixture.js";
 import { openPanelTab, revealInPanel } from "./panel_actions.js";
-import { openInspectFold } from "./workspace_actions.js";
+import { openPropsFold } from "./workspace_actions.js";
 
 /** The text that every stage frame shows, read through the parent page. */
 export function frameTexts(page: Page): Promise<string[]> {
@@ -49,7 +49,7 @@ export async function frameText(
  * entry's own row in Variants.
  */
 export async function showProps(page: Page) {
-  const props = await openInspectFold(page, "props");
+  const props = await openPropsFold(page);
   const choose = props.getByText("Choose a variant to edit its props.");
   if (await choose.isVisible()) {
     await chooseRow(page, new URL(page.url()).pathname);

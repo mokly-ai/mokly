@@ -119,7 +119,7 @@ export const canvasStoryFailedScreen = defineScreen({
       explorerState(
         "inspect",
         "Failed story on Inspect",
-        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component, and Props edits the story's args, so a reader can try args that render.",
+        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component.",
         (viewport) => <FailedStory tab="inspect" viewport={viewport} />,
       ),
       explorerState(

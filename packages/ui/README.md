@@ -206,7 +206,7 @@ kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
 and `EditStatus` draws the status of a render
 of edited props over the preview. `PropsPanel` and `UsageList` draw the
-content of Props and Usage from plain records,
+supplied props and the Used by lists from plain records,
 and `ComparisonEvidence` draws the comparison facts of an entry's Details in
 the designs' order, with the outcome line of each compared frame in a list
 named Compared frames directly after the heading. It draws each changed file
@@ -318,8 +318,7 @@ in a closed sheet that opens. The tree leaves the region where the reader
 scrolled it away from the row, and where a disclosure that the reader made
 moved the rows, and with the same rows and size it scrolls nothing.
 
-`InspectSplit` sets the tree above the details: Selection, Props, and Usage,
-which scroll apart from the tree in a region that `detailsRef` receives. The
+`InspectSplit` sets the tree above the details, such as Selection, which scroll apart from the tree in a region that `detailsRef` receives. The
 split fills the panel's body. The tree takes its share of the split,
 whatever the number of its open rows. `separator` draws the separator on the
 tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
@@ -1061,8 +1060,9 @@ override the desktop layout rules.
   the supplied props and slots, the line of an empty tab, and its loading and
   failed states
 - [`src/usage-list/usage-list.tsx`](./src/usage-list/usage-list.tsx) —
-  `UsageList` and `UsageStatus`: the Used by and affected consumers, and the
-  tab's loading, failed, and unchecked states
+  `UsageList` and `UsageStatus`: the Used by and affected consumers, each list
+  with its count, its first five rows and Show all, and the section's loading,
+  failed, and unchecked states
 - [`src/count/count.ts`](./src/count/count.ts) — `count`, the internal count
   wording of the usage list and the Layers head, such as "1 instance" and
   "3 instances"

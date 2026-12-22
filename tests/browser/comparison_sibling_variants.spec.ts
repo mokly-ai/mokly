@@ -13,6 +13,8 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { PROPS_SECTION_SHOWN } from "../../packages/viewer/src/shell/props_section.js";
+
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -25,7 +27,7 @@ import {
 } from "./comparison_ui.js";
 import {
   canvasFrame,
-  openInspectFold,
+  openPropsFold,
   openPanelTab,
   revealInPanel,
 } from "./workspace_actions.js";
@@ -135,22 +137,25 @@ test("Side by side stays authoritative while switching sibling variants", async 
     /card\/featured\/index\.desktop\.html$/,
   );
   // Inspect shows the current frames, so Props shows their controls, which a
-  // static build keeps read-only, without a comparison line, and the
-  // comparison leaves highlighting alone: Featured renders no registered
+  // static build keeps read-only, without a comparison line.
+  await openPanelTab(page, "Inspect");
+  if (PROPS_SECTION_SHOWN) {
+    const props = await openPropsFold(page);
+    await expect(
+      props.getByText("Open this catalogue locally to edit props.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      props.getByText("Comparisons show the saved props.", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      props.getByRole("button", { name: "Switch to Current", exact: true }),
+    ).toHaveCount(0);
+    await expect(props.getByRole("textbox")).toHaveCount(0);
+  }
+  // The comparison leaves highlighting alone: Featured renders no registered
   // component.
-  const props = await openInspectFold(page, "props");
-  await expect(
-    props.getByText("Open this catalogue locally to edit props.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    props.getByText("Comparisons show the saved props.", { exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    props.getByRole("button", { name: "Switch to Current", exact: true }),
-  ).toHaveCount(0);
-  await expect(props.getByRole("textbox")).toHaveCount(0);
   await expect(highlightSwitch(page)).toBeDisabled();
   await expect(highlightSwitch(page)).toHaveAccessibleDescription(
     "No registered components are used in this view.",

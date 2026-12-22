@@ -5,10 +5,13 @@ import { revealInPanel } from "./panel_actions.js";
 export {
   closeOpenSheet,
   openCatalogueSheet,
-  openInspectFold,
+  openPropsFold,
+  openUsage,
   openPanelSheet,
   openPanelTab,
   revealInPanel,
+  usageRow,
+  usageTitles,
 } from "./panel_actions.js";
 
 /** A toggle of the Frames filter in the Browse tab. */

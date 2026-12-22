@@ -7,19 +7,32 @@ import { InspectVariants } from "../../parts/inspect_variants.js";
 import { CHANGED_DEFAULT, REMOVED_COMPACT } from "./branch.js";
 import { EXPLORER_PAGES as E } from "./destinations.js";
 import type { InspectionState } from "./inspect_states.js";
+import {
+  DefaultUsedBy,
+  PENDING_DETAILS,
+  RemovedUsedBy,
+  type DefaultUsedByState,
+} from "./used_by.js";
 
 /**
  * Browse for the Action's saved variant Default on the Action branch, with
  * its Light frame selected: the Action's head with Default's path and its
  * Changed status, the Action itself and its saved variants, each with its
- * changed mark, Default checked, and the eight frames. The Action renders no
- * registered component, so Highlight components is unavailable.
+ * changed mark, Default checked, the eight frames, and the Action's
+ * consumers. The Action renders no registered component, so Highlight
+ * components is unavailable. While the family file loads, or after its load
+ * failed, the head and Used by say so.
  */
-export function DefaultBrowse() {
+export function DefaultBrowse({ state }: { state: DefaultUsedByState }) {
+  const details =
+    state === "failed" || state === "loading"
+      ? PENDING_DETAILS[state]
+      : undefined;
   return (
     <>
       <ComponentHead
         component={COMPONENT_IDENTITIES.action}
+        details={details}
         entry={CHANGED_DEFAULT}
       />
       <InspectVariants
@@ -29,7 +42,7 @@ export function DefaultBrowse() {
             label: "Default",
             changed: true,
             current: true,
-            to: E.explorerUsageBrowse,
+            to: E.explorerUsage,
           },
           { label: "Disabled", changed: true },
           { label: "Secondary", changed: true },
@@ -37,8 +50,14 @@ export function DefaultBrowse() {
       />
       <InspectFrames
         count={8}
-        filter={{ ...SET_FILTER, unavailable: "empty" }}
+        filter={{
+          ...SET_FILTER,
+          unavailable: details === undefined ? "empty" : "loading",
+        }}
       />
+      <div className="cv-initial">
+        <DefaultUsedBy state={state} />
+      </div>
     </>
   );
 }
@@ -47,7 +66,7 @@ export function DefaultBrowse() {
  * Browse for the removed Compact on its parent's variant set, with its frame
  * selected: the Action's head with Compact's path and its Removed status,
  * the Action itself and its current variants with Compact checked after
- * them, and the ten frames.
+ * them, the ten frames, and the consumers that Compact keeps.
  */
 export function RemovedBrowse() {
   return (
@@ -73,6 +92,7 @@ export function RemovedBrowse() {
         count={10}
         filter={{ ...SET_FILTER, unavailable: "empty" }}
       />
+      <RemovedUsedBy />
     </>
   );
 }

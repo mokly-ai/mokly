@@ -13,7 +13,12 @@ import { openChangesEvidence } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { inspectTitle } from "./inspect_head.js";
 import { openNavRow } from "./nav_reveal.js";
-import { openInspectFold, openPanelTab } from "./workspace_actions.js";
+import {
+  openPanelTab,
+  openUsage,
+  usageRow,
+  usageTitles,
+} from "./workspace_actions.js";
 
 const CARD = `/view/${comparisonPaths.component}/`;
 
@@ -32,12 +37,12 @@ async function expectKeptDocument(page: Page): Promise<void> {
 
 /** Card's Usage lists the component and the three screens that its change affects. */
 async function expectAffectedConsumers(page: Page): Promise<void> {
-  const usage = await openInspectFold(page, "usage");
-  const affected = usage.locator('[data-usage-section="affected"]');
+  const usage = await openUsage(page);
+  const affected = usage.locator('[data-inspect-section="affected"]');
   await expect(affected.getByRole("heading")).toHaveText(
-    "Affected screens and components",
+    "Affected screens and components 4",
   );
-  await expect(affected.getByRole("link")).toHaveText([
+  await expect(usageTitles(affected)).toHaveText([
     "Toolbar",
     "Changed screen",
     "Consumer screen",
@@ -88,10 +93,10 @@ for (const suffix of ["", "/", "/index.html"])
     await expect(page).toHaveURL(new RegExp(`${CARD}$`, "u"));
     await expectAffectedConsumers(page);
     await markDocument(page);
-    await page
-      .locator('[data-usage-section="affected"]')
-      .getByRole("link", { name: "Changed screen", exact: true })
-      .click();
+    await usageRow(
+      page.locator('[data-inspect-section="affected"]'),
+      "Changed screen",
+    ).click();
     // The link names the screen's comparison, which opens on the Changes tab.
     await expect(
       page.getByRole("tab", { name: "Changes", exact: true }),

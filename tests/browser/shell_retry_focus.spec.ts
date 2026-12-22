@@ -14,7 +14,7 @@ import { test } from "./browser_test.js";
 import { showProps } from "./live_props.js";
 import { failThenHold, retry } from "./retry_focus.js";
 import { networkFailure } from "./shell_error_allowances.js";
-import { openInspectFold } from "./workspace_actions.js";
+import { openUsage } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
 const DETAIL = `/mokly-viewer/entries/${ENTRY}.json`;
@@ -35,15 +35,6 @@ async function openFailed(page: Page): Promise<Route[]> {
       .getByRole("heading", { level: 2, name: "Action", exact: true }),
   ).toBeVisible();
   return held;
-}
-
-/**
- * Open Props or Usage, Inspect's folded sections, and return its content.
- * Props edits the row of the selected frame, so it chooses the component's
- * own row first.
- */
-function panel(page: Page, name: "Props" | "Usage"): Promise<Locator> {
-  return name === "Props" ? showProps(page) : openInspectFold(page, "usage");
 }
 
 test.beforeEach(({ allowBrowserError, baseURL }) => {
@@ -71,7 +62,9 @@ test("Try again in Props focuses Loading props, then the panel heading", async (
   page,
 }) => {
   const held = await openFailed(page);
-  const props = await panel(page, "Props");
+  // Props edits the row of the selected frame, so this chooses the
+  // component's own row first.
+  const props = await showProps(page);
   await expect(props.getByRole("alert")).toHaveText(
     "Props couldn’t be loaded.",
   );
@@ -81,17 +74,17 @@ test("Try again in Props focuses Loading props, then the panel heading", async (
   ).toBeFocused();
 });
 
-test("Try again in Usage focuses Loading usage, then the first section heading", async ({
+test("Try again in Used by focuses Loading usage, then the first section heading", async ({
   page,
 }) => {
   const held = await openFailed(page);
-  const usage = await panel(page, "Usage");
+  const usage = await openUsage(page);
   await expect(usage.getByRole("alert")).toHaveText(
     "Usage couldn’t be loaded.",
   );
   await retry(held, usage, usage.getByRole("status"));
   await expect(
-    usage.getByRole("heading", { name: "Used by", exact: true }),
+    usage.getByRole("heading", { name: /^Used by \d+$/u }),
   ).toBeFocused();
 });
 

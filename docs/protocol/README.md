@@ -226,6 +226,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Component Explorer Design](./mokly-component-design.md)
 - [Component Inspector Design](./mokly-component-inspector-design.md)
 - [Component Inspector Mockups](./mokly-component-inspector-mockups.md)
+- [Component Inspector Sections](./mokly-component-inspector-sections.md)
 - [Component Workspace Design](./mokly-component-workspace-design.md)
 - [Depicted Design Catalogue](./mokly-shell-design-catalogue.md)
 - [Design Mockup Navigation Links](./mokly-design-links-navigation.md)
