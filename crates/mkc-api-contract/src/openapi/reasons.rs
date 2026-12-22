@@ -61,4 +61,5 @@ pub(super) const UPLOAD_UNKNOWN_BLOB: &str = "upload-unknown-blob";
 pub(super) const UPLOAD_UNSUPPORTED_VERSION: &str = "upload-unsupported-version";
 pub(super) const VALIDATION_FAILED: &str = "validation-failed";
 pub(super) const VERSION_CONFLICT: &str = "version-conflict";
+pub(super) const VIEW_SANDBOX_INELIGIBLE: &str = "view-sandbox-ineligible";
 pub(super) const WEBHOOK_SIGNATURE_INVALID: &str = "webhook-signature-invalid";

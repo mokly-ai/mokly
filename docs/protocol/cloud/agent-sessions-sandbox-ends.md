@@ -11,7 +11,7 @@ waiting messages at the end, and the line of each end in the log. Its
   provider reports no paused sandbox, or when the provider no longer has it.
   A sandbox that the provider paused on its own becomes `paused`. Reason: a
   reconnect after a deploy or a resume takes at most about 90 seconds, as the
-  [delays of the link](../mokly-connect-link.md#the-socket) say.
+  [delays of the link](../mokly-connect-link-closes.md#retries) say.
 - When a branch's sandbox is lost, its place in the limit frees at once, its
   session minutes stop, and each session of the branch gets the line of
   `lost`.

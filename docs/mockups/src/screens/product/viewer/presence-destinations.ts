@@ -10,7 +10,7 @@ import type { PresencePerson } from "../../../fixtures/presence";
  */
 
 /** The drawing of two people, beside which the other presence states stand. */
-export const presencePath = "product/viewer/standalone/presence";
+export const presencePath = "app/viewer/presence/readers";
 
 /** The drawing of many people, over which the menus open. */
 export const manyPath = presencePath + "/many";
@@ -22,7 +22,7 @@ export const manyPath = presencePath + "/many";
 export const followingPath = presencePath + "/following";
 
 /** The drawing of Alex's open menu, under Alex's avatar. */
-export const personMenuPath = "product/viewer/standalone/person-menu";
+export const personMenuPath = "app/viewer/menus/person-menu";
 
 /** The drawing of the list of people, a state of the person's menu. */
 export const peoplePath = personMenuPath + "/people";
@@ -54,7 +54,7 @@ const drawn = new Map<string, PersonDestinations>([
     menuPerson.key,
     {
       menu: personMenuPath,
-      goTo: "product/viewer/pull-request",
+      goTo: "app/viewer/pull-request",
       follow: followingPath,
     },
   ],

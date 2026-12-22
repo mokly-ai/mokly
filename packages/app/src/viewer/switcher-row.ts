@@ -1,14 +1,6 @@
 import type { BuildSummary, PublicationSummary } from "../api/types";
 import type { PublicationRef } from "../data/publications";
-import {
-  branchPath,
-  buildPath,
-  publicationPath,
-  pullRequestPath,
-} from "../navigation/paths";
-
-import { referenceRowState } from "./build-state";
-import type { ReferenceRowState } from "./build-state";
+import { branchPath, pullRequestPath } from "../navigation/paths";
 
 /** One reference and the newest attempts its own switcher row carries. */
 export interface RefRow {
@@ -20,13 +12,6 @@ export interface RefRow {
   newest: PublicationSummary | null;
   /** The newest build, for readers with member access; null otherwise. */
   newestBuild: BuildSummary | null;
-}
-
-/** What one switcher row says, and where it leads. */
-export interface RowTarget {
-  state: ReferenceRowState;
-  /** The address the row opens. */
-  href: string;
 }
 
 /**
@@ -56,36 +41,16 @@ function alias(
 }
 
 /**
- * Where one reference's row leads. Its state comes from the newer of its
- * newest publication and newest build. A row with no ready publication whose
- * newest attempt failed opens that attempt's details: a failed build opens its
- * own address and a failed publication its own details. The reference's stage
- * may show another card there — a closed or fork pull request's, or the plan's
- * — so the row never goes through it. Every other row opens the reference,
- * which resolves as before, so a ready publication still wins over a newer
- * build.
+ * Where one reference's row leads: the reference's own address, which
+ * resolves to whatever it shows now, so a ready publication still wins over a
+ * newer build, and a reference with none opens the stage that the reference
+ * order chooses. No row opens a failed attempt: History opens a failure's
+ * details.
  */
 export function rowTarget(
   row: RefRow,
   workspaceSlug: string,
   projectSlug: string,
-): RowTarget {
-  const state = referenceRowState(row.newest, row.newestBuild);
-  const failed = row.ready === null && state.state === "failed";
-  if (failed && state.fromBuild && row.newestBuild) {
-    return {
-      state,
-      href: buildPath(workspaceSlug, projectSlug, row.newestBuild.id),
-    };
-  }
-  if (failed && !state.fromBuild && row.newest) {
-    return {
-      state,
-      href: publicationPath(workspaceSlug, projectSlug, row.newest.id),
-    };
-  }
-  return {
-    state,
-    href: alias(row, workspaceSlug, projectSlug),
-  };
+): string {
+  return alias(row, workspaceSlug, projectSlug);
 }

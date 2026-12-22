@@ -2,7 +2,6 @@
 
 mod account;
 mod agent_branch_list;
-mod agent_branch_names;
 mod agent_branch_readers;
 mod agent_file_diffs;
 mod agent_logins;
@@ -46,6 +45,7 @@ mod screen_grants;
 mod session_cookie;
 mod start_branches;
 mod uploads;
+mod view_sandboxes;
 mod workspaces;
 pub mod writer;
 

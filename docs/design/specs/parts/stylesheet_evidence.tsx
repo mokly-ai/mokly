@@ -13,12 +13,12 @@ export const SCREEN_STYLE_COPY = {
   noChanges: "No changes to this screen.",
   /**
    * The outcome label of a changed view that only its stylesheets prove, as
-   * each compared frame of `design/canvas/evidence/styles` reads it.
+   * each compared frame of `app/viewer/evidence/styles` reads it.
    */
   stylesChanged: "Styles this screen uses changed",
   /**
    * The outcome label of an unchanged view that changed components affect,
-   * as each compared frame of `design/canvas/components/affected` reads it.
+   * as each compared frame of `app/viewer/components/affected` reads it.
    */
   componentsChanged: "Components this screen uses changed",
   /** Details of a screen that only changed components affect end with it. */

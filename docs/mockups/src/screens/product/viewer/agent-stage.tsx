@@ -2,32 +2,10 @@ import { agentCopy } from "../../../fixtures/agent-copy";
 import { AgentGlyph } from "../agent-icons";
 
 /**
- * What the agents panel adds to the stage: Live in the stage's tag row while
- * the stage shows an agent branch's live screens, Build failed in its place
- * while serve's newest rebuild failed, and the cover over the start branch's
- * screens while the branch's first sandbox starts.
+ * What the agents panel adds to the stage: the cover over the start branch's
+ * screens while the branch's first sandbox starts. The stage's tag row says
+ * neither Live nor Build failed (Cal, 2026-12-21, B).
  */
-
-/** Live after the change status, with its dot in the signal colour. */
-export function LiveTag() {
-  return (
-    <span className="fo-agent-live">
-      <span className="fo-agent-live-dot" aria-hidden="true" />
-      {agentCopy.states.live}
-    </span>
-  );
-}
-
-/**
- * Build failed after the change status, in place of Live, while serve's
- * newest rebuild failed and none waits or runs: the frame of Live in the
- * danger tone, with no glyph, as the change status has none. The tag is
- * words alone, with no control, no tooltip and none of serve's errors,
- * because the reader asks Claude, who reads them.
- */
-export function BuildFailedTag() {
-  return <span className="fo-agent-build-failed">{agentCopy.buildFailed}</span>;
-}
 
 /**
  * The start branch's screens dimmed under the note that names them, until

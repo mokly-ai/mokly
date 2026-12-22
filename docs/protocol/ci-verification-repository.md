@@ -178,8 +178,7 @@ does not run doc tests. A test shard runs its test units under the
 [shard rule](#suite-shards). Native passes `--no-fail-fast` to both commands.
 Cloud Rust sets `CI=1` for both and rejects their reported skips.
 
-The repository, native, and Testbox jobs, and the Workspace checks
-partitions that run Rust tests or the public `toolchain-pins` suite, install the
+The repository and native jobs, and the Workspace checks partitions that run Rust tests or the public `toolchain-pins` suite, install the
 pinned nextest version as a prebuilt binary with `taiki-e/install-action`,
 right after the Rust build cache restore.
 `.config/nextest.toml` requires at least that version. The Repository, Native,

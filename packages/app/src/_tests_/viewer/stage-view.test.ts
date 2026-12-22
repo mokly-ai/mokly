@@ -4,14 +4,7 @@ import { test } from "node:test";
 import { ApiError } from "../../api/errors";
 import { unpublishedStage } from "../../viewer/stage-view-decision";
 
-import {
-  project,
-  building,
-  owner,
-  branch,
-  pull,
-  reviewer,
-} from "./stage-view-fixtures";
+import { project, building, owner, reviewer } from "./stage-view-fixtures";
 
 test("a private unpublished project waits for its workspace ownership", () => {
   assert.equal(
@@ -37,7 +30,7 @@ test("a private unpublished project reports an unreadable workspace", () => {
   );
 });
 
-test("a project-only administrator uses the project publishing capability", () => {
+test("a project-only administrator with the capability has nothing to show", () => {
   const error = new ApiError({
     code: "not-found",
     reason: "not-found",
@@ -51,7 +44,7 @@ test("a project-only administrator uses the project publishing capability", () =
       { status: "error", error },
       false,
     ),
-    { kind: "set-up" },
+    { kind: "nothing" },
   );
 });
 
@@ -69,112 +62,32 @@ test("a project-only administrator without the capability asks an owner", () => 
   );
 });
 
-test("a reader who can request a build is offered to publish the reference", () => {
-  assert.deepEqual(
-    unpublishedStage(building, owner, false, {
-      reference: branch,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "publish", reference: branch },
-  );
-  assert.deepEqual(
-    unpublishedStage(building, owner, true, {
-      reference: pull,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "publish", reference: pull },
-  );
-});
-
-test("a reviewer of a project that can build waits for someone who can", () => {
-  assert.deepEqual(
-    unpublishedStage(reviewer, owner, false, {
-      reference: branch,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "publish-reader", pullRequest: false },
-  );
-  assert.deepEqual(
-    unpublishedStage(reviewer, owner, true, {
-      reference: pull,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "publish-reader", pullRequest: true },
-  );
-  // Builds are shown to members only; everyone else reads the viewer as before.
-  assert.deepEqual(
-    unpublishedStage(reviewer, owner, false, {
-      reference: branch,
-      member: false,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "set-up" },
-  );
-});
-
-test("the Team card comes first whenever the plan refuses", () => {
-  const refused = { ...building, publishingAllowed: false };
-  assert.deepEqual(
-    unpublishedStage(refused, owner, false, {
-      reference: branch,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "plan-required", canUpgrade: true },
-  );
-  assert.deepEqual(
-    unpublishedStage(refused, owner, true, {
-      reference: pull,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "plan-required", canUpgrade: true },
-  );
-});
-
-test("a project that cannot build, or names no branch, keeps Set up publishing", () => {
+test("an open reference the plan allows has nothing to show, for every reader", () => {
+  // A member's view sandbox answers before this card, so the card offers no
+  // way to publish, no wait for someone who can, and no setup.
   const unable = {
     ...building,
     buildsAvailable: false,
     canRequestBuilds: false,
   };
-  assert.deepEqual(
-    unpublishedStage(unable, owner, false, {
-      reference: branch,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "set-up" },
-  );
-  assert.deepEqual(
-    unpublishedStage(unable, owner, true, {
-      reference: pull,
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    { kind: "pull-request" },
-  );
-  assert.deepEqual(
-    unpublishedStage(building, owner, false, {
-      member: true,
-      closed: undefined,
-      fork: false,
-    }),
-    {
-      kind: "set-up",
-    },
-  );
+  const reader = { closed: undefined, fork: false };
+  for (const each of [building, reviewer, unable])
+    for (const pullRequest of [false, true])
+      assert.deepEqual(unpublishedStage(each, owner, pullRequest, reader), {
+        kind: "nothing",
+      });
+  // The standalone entry of a project with no branch reads the same.
+  assert.deepEqual(unpublishedStage(building, owner, false), {
+    kind: "nothing",
+  });
+});
+
+test("the Team card comes first whenever the plan refuses", () => {
+  const refused = { ...building, publishingAllowed: false };
+  const reader = { closed: undefined, fork: false };
+  for (const pullRequest of [false, true])
+    assert.deepEqual(unpublishedStage(refused, owner, pullRequest, reader), {
+      kind: "plan-required",
+      canUpgrade: true,
+    });
 });

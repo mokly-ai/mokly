@@ -195,7 +195,11 @@ test("a same-origin usage update keeps canvas input and reports the current focu
     { type: "canvas-focus", visible: false },
   ]);
   await page.keyboard.press("=");
+  // The restarted runtime also reports the pointer, one frame later when the
+  // click's own report is recent, so that report can follow the key.
   await expect
-    .poll(async () => (await canvasEvents(page)).at(-1))
-    .toEqual({ type: "canvas-key", key: "zoom-in" });
+    .poll(async () =>
+      (await canvasEvents(page)).filter(({ type }) => type === "canvas-key"),
+    )
+    .toEqual([{ type: "canvas-key", key: "zoom-in" }]);
 });

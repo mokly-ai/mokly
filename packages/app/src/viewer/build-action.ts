@@ -16,17 +16,13 @@ export type BuildAction =
   | { kind: "open-newer"; buildId: string }
   /** An owner's way past a plan refusal: Upgrade, which starts Checkout. */
   | { kind: "upgrade" }
-  /** The CI setup guide, for a lockfile builds cannot install. */
-  | { kind: "publish-from-ci" }
   | { kind: "try-again" };
 
 /**
  * Choose the card's one action, or none for a reader who has no way on, as the
  * viewer builds contract's state table and its cause rules choose it. A plan
- * refusal offers Upgrade only to an owner, by the workspace-role rule; a
- * lockfile builds cannot install offers the CI guide, because the same request
- * would fail again; every other ending offers Try again to a reader who can
- * request builds.
+ * refusal offers Upgrade only to an owner, by the workspace-role rule; every
+ * other ending offers Try again to a reader who can request builds.
  */
 export function buildAction(
   build: Build,
@@ -50,11 +46,9 @@ export function buildAction(
       ? { kind: "open-newer", buildId: build.supersededBy }
       : undefined;
   }
-  const cause = build.failure?.cause;
-  if (cause === "plan-required") {
+  if (build.failure?.cause === "plan-required") {
     return role.kind === "owner" ? { kind: "upgrade" } : undefined;
   }
-  if (cause === "unsupported-lockfile") return { kind: "publish-from-ci" };
   return project.canRequestBuilds ? { kind: "try-again" } : undefined;
 }
 

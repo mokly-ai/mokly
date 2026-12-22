@@ -79,7 +79,8 @@ export type AgentGlyphName = keyof typeof glyphs;
 
 /**
  * A glyph beside the words that name it. The `@mokly/ui` parts put it in a
- * frame that assistive technology skips.
+ * frame that assistive technology skips. The running glyph turns in the frame
+ * that `agents-waits.css` draws.
  */
 export function AgentIcon({
   name,
@@ -89,12 +90,17 @@ export function AgentIcon({
   size?: number;
 }) {
   const Shape = glyphs[name];
-  return (
+  const shape = (
     <Shape
       size={size}
       strokeWidth={iconStroke}
       color="currentColor"
       aria-hidden
     />
+  );
+  return name === "running" ? (
+    <span className="fo-agent-spinner">{shape}</span>
+  ) : (
+    shape
   );
 }

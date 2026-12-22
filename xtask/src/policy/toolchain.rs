@@ -12,10 +12,7 @@ use super::pins;
 /// The public page whose table pins the public tools.
 const PIN_TABLE: &str = "docs/protocol/repository-toolchains.md";
 /// Public workflows that install cargo-nextest for the Rust test suites.
-const NEXTEST_WORKFLOWS: [&str; 2] = [
-    ".github/workflows/ci.yml",
-    ".github/workflows/blacksmith-testbox.yml",
-];
+const NEXTEST_WORKFLOWS: [&str; 1] = [".github/workflows/ci.yml"];
 
 pub(super) struct ToolchainCheck {
     pub(super) environment: Arc<dyn Environment>,

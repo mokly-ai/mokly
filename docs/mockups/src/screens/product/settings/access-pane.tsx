@@ -1,6 +1,6 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { ContentList } from "../../../entries/design/content-list.mockup";
+import { ContentList } from "../../../entries/content/content-list.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference, membership } from "../../../fixtures/product-states";
 import { Action, Pending, Section, StateMessage } from "../page-parts";
@@ -65,7 +65,7 @@ function Access({ state }: { state: ScreenState }) {
         action={
           <Action
             label="Manage members"
-            to="product/settings/members"
+            to="app/settings/members"
             size="sm"
             disabled={waits}
           />
@@ -124,7 +124,7 @@ function AccessPane({
           action={
             <Action
               label="Try again"
-              to="product/settings/access"
+              to="app/settings/access"
               tone="primary"
               size="md"
               icon="retry"

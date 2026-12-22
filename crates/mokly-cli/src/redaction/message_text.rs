@@ -4,7 +4,7 @@
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
-use super::message::{LineFeeds, Message};
+use super::message::{LineFeeds, Message, Part};
 
 impl Message {
     /// Add the text of a diagnostic or an error that another Mokly crate
@@ -19,12 +19,14 @@ impl Message {
     /// [`Message::line_feed`] for each of its line feeds. Each input part
     /// becomes input with the line feeds of the layout, as
     /// [`Message::input_with`] adds it. Each escaped value becomes input that
-    /// prints in its escaped form in each layout.
+    /// prints in its escaped form in each layout. Each part that does not
+    /// print stays text that does not print, as the kind of its part.
     pub fn text_with(self, text: &MessageText, feeds: LineFeeds) -> Self {
         text.parts().iter().fold(self, |message, part| match part {
             MessagePart::Fixed(words) => message.fixed_with(*words, feeds),
             MessagePart::Input(value) => message.input_with(value, feeds),
             MessagePart::Escaped(input) => message.escaped_input(input.value(), input.escape()),
+            MessagePart::LeftOut(part) => message.left_out(left_out(part)),
         })
     }
 
@@ -40,6 +42,16 @@ impl Message {
         pieces.fold(message, |message, piece| {
             message.line_feed(feeds).fixed(piece)
         })
+    }
+}
+
+/// The part of a message for a part that does not print: fixed text stays
+/// fixed, and each other part is input.
+fn left_out(part: &MessagePart) -> Part {
+    match part {
+        MessagePart::Fixed(words) => Part::Fixed(*words),
+        MessagePart::LeftOut(part) => left_out(part),
+        part => Part::Input(part.text().to_owned()),
     }
 }
 

@@ -5,11 +5,11 @@ use std::path::Path;
 
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::{EntryContent, ModelEntry, SourceLocation};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::paths::{is_entry_path, is_path_segment};
-use serde_json::Value;
 
 use crate::config_types::ResolvedRoot;
 use crate::diagnostic::{Code, Issue};
@@ -127,8 +127,9 @@ fn field_value(source: &SourceLocation, field: Fixed, value: &str) -> MessageTex
     location(source)
         .fixed(fixed!(": "))
         .fixed(field)
-        .fixed(fixed!(" "))
-        .input(Value::String(value.into()))
+        .fixed(fixed!(" \""))
+        .escaped_input(value, Escape::JsonValue)
+        .fixed(fixed!("\""))
 }
 
 /// The source of an entry in messages: its path, and the name of its export

@@ -1,30 +1,13 @@
 //! Stable source-attributed catalogue diagnostics.
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
-use serde_json::Value;
 
 /// A saved Storybook view displays its render failure.
 pub const STORY_RENDER_FAILED: &str = "story-render-failed";
-
-/// Quote a string with the JSON escapes used by build warning messages.
-pub fn json_quoted(value: &str) -> String {
-    let mut output = String::from("\"");
-    for character in value.chars() {
-        match character {
-            '"' => output.push_str("\\\""),
-            '\\' => output.push_str("\\\\"),
-            character if character.is_control() => {
-                output.push_str(&format!("\\u{:04x}", character as u32));
-            }
-            character => output.push(character),
-        }
-    }
-    output.push('"');
-    output
-}
 
 /// Stable catalogue diagnostic code. Automation can branch on this enum.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -227,18 +210,21 @@ pub enum WarningSubject {
 
 impl WarningSubject {
     /// The printed subject: the kind word, with the space that separates it
-    /// from the path, such as `entry `, as fixed text, then the path as
-    /// input, as a JSON string. A route has no kind word: its printed subject
-    /// is its path alone, as it is.
+    /// from the path and the opening quote, such as `entry "`, as fixed text,
+    /// then the path as input that prints as the body of a JSON string, then
+    /// the closing quote. A route has no kind word: its printed subject is its
+    /// path alone, as it is.
     pub fn text(&self) -> MessageText {
         let (kind, path) = match self {
             Self::Route(path) => return MessageText::new().input(path),
-            Self::Entry(path) => (fixed!("entry "), path),
-            Self::Component(path) => (fixed!("component "), path),
-            Self::Folder(path) => (fixed!("folder "), path),
-            Self::Configuration(path) => (fixed!("configuration "), path),
+            Self::Entry(path) => (fixed!("entry \""), path),
+            Self::Component(path) => (fixed!("component \""), path),
+            Self::Folder(path) => (fixed!("folder \""), path),
+            Self::Configuration(path) => (fixed!("configuration \""), path),
         };
-        MessageText::from(kind).input(Value::String(path.clone()))
+        MessageText::from(kind)
+            .escaped_input(path, Escape::JsonValue)
+            .fixed(fixed!("\""))
     }
 }
 

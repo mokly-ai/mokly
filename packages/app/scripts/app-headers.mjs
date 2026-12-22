@@ -13,8 +13,8 @@ export function hasAppAssetHash(filename) {
 }
 
 /**
- * The Content Security Policy of every app response. The app server and the
- * static build both send it.
+ * The Content Security Policy of every app response. The static build writes
+ * it into its `_headers` file.
  *
  * JavaScript, packaged images and CSS load from the app origin. Expo embeds
  * some image assets as data URLs, React Native Web emits required inline

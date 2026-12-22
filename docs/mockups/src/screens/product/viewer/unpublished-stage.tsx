@@ -1,8 +1,8 @@
 /**
- * The cards of a branch with nothing published: Set up publishing, and the
- * Team card of a private project on the free plan, which a pull request with
- * nothing published shows too. Each has a second form for a reader who
- * cannot take its action, with the switcher as that reader's one control.
+ * The Team card of a private project on the free plan, which a branch and a
+ * pull request with no ready publication show. It has a second form for a
+ * reader who cannot take its action, with the switcher as that reader's one
+ * control.
  */
 
 import { billing } from "../../../fixtures/product-states";
@@ -12,68 +12,6 @@ import { Action, StateMessage } from "../page-parts";
 import { viewerBilling } from "./billing-destinations";
 import type { UpgradePage } from "./billing-destinations";
 import { StageCard } from "./stage-card";
-
-/**
- * A branch with nothing published. Administrators set publishing up; everyone
- * else is told an administrator publishes this project and offered the
- * switcher, which the second action already is.
- */
-export function StageUnpublished() {
-  return (
-    <StageCard>
-      <StateMessage
-        title="No publications yet"
-        icon="branch"
-        action={
-          <div className="review-inline fo-state-pair">
-            <Action
-              instance="stage-set-up-publishing"
-              label="Set up publishing"
-              to="product/account/project-created/empty"
-              tone="primary"
-              size="md"
-              icon="external"
-            />
-            <Action
-              instance="stage-choose-publication"
-              label="Choose another branch"
-              to="product/viewer/switcher"
-              tone="secondary"
-              size="md"
-            />
-          </div>
-        }
-      />
-    </StageCard>
-  );
-}
-
-/**
- * The same branch read by someone who cannot publish it. Setting publishing up
- * is not their action, so the card names who does it and offers the switcher
- * instead of a control they would not be allowed to press.
- */
-export function StageUnpublishedReader() {
-  return (
-    <StageCard>
-      <StateMessage
-        title="No publications yet"
-        icon="branch"
-        action={
-          <Action
-            instance="stage-reader-choose-publication"
-            label="Choose another branch"
-            to="product/viewer/switcher"
-            tone="primary"
-            size="md"
-          />
-        }
-      >
-        An administrator publishes this project.
-      </StateMessage>
-    </StageCard>
-  );
-}
 
 /**
  * A private project on the free plan, which takes no new publication. An owner
@@ -104,7 +42,7 @@ export function StagePlanRequired({
             <Action
               instance="stage-plan-choose-publication"
               label="Choose another branch"
-              to="product/viewer/switcher"
+              to="app/viewer/menus/switcher"
               tone="secondary"
               size="md"
             />
@@ -118,7 +56,7 @@ export function StagePlanRequired({
 /**
  * The same project read by someone who cannot start Checkout. Upgrading is
  * not their action, so the card says what they can do instead and offers the
- * switcher, exactly as the unpublished branch does for a reader.
+ * switcher.
  */
 export function StagePlanRequiredReader() {
   return (
@@ -130,7 +68,7 @@ export function StagePlanRequiredReader() {
           <Action
             instance="stage-plan-reader-choose-publication"
             label="Choose another branch"
-            to="product/viewer/switcher"
+            to="app/viewer/menus/switcher"
             tone="primary"
             size="md"
           />

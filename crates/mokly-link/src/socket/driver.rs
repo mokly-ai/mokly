@@ -7,7 +7,7 @@ use futures_util::{FutureExt, SinkExt, StreamExt, future::BoxFuture};
 use tokio::io::{AsyncWriteExt, DuplexStream};
 use tokio::sync::{Notify, mpsc};
 use tokio::task::consume_budget;
-use tokio::time::{Instant, MissedTickBehavior, interval_at, sleep_until};
+use tokio::time::{Instant, MissedTickBehavior, interval_at, sleep_until, timeout_at};
 
 use tokio_util::sync::CancellationToken;
 
@@ -89,7 +89,14 @@ async fn drive(
     };
 
     match stop {
-        Stop::Close(request) => finish(&mut sink, &mut stream, &mut output, request).await,
+        Stop::Close(request) => {
+            let deadline = request.deadline;
+            let end = finish(&mut sink, &mut stream, &mut output, request).await;
+            if matches!((role, &end), (Role::Host, LinkEnd::Closed(_))) {
+                let _ = timeout_at(deadline, receive_during_close(&mut stream)).await;
+            }
+            end
+        }
         Stop::End(end) => {
             if !matches!(end, LinkEnd::Lost(Lost::CloseTimeout { .. })) {
                 let _ = sink.flush().now_or_never();

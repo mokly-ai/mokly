@@ -1,3 +1,6 @@
+import { useRouter } from "expo-router";
+import { useEffect } from "react";
+
 import type { Project, PullRequest, Session } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 import { everyPullRequest } from "../../data/publications";
@@ -7,6 +10,12 @@ import {
 } from "../../data/resource-invalidation";
 import { useResource } from "../../data/use-resource";
 import { getWorkspace } from "../../data/workspaces";
+import {
+  replaceAddress,
+  useAddressPathname,
+  useAddressSearch,
+} from "../../navigation/address";
+import { removeQueryKeys } from "../../navigation/query";
 import { ViewerFrameWait } from "../viewer/frame-wait";
 import { ViewerScreen } from "../viewer/viewer-screen";
 
@@ -20,10 +29,37 @@ export interface ViewerEntryAddress {
   publicationId?: string;
   /** A branch alias; branch names can contain slashes, so they are query values. */
   branch?: string;
+  /**
+   * The one commit of the branch or pull request that the address names: a
+   * full lowercase SHA, or anything else, which is corrected away.
+   */
+  commit?: string;
   /** A pull request alias, which also supplies its title, author and link. */
   pullRequestNumber?: number;
   /** One build's details, which name no publication. */
   buildId?: string;
+}
+
+/** A full lowercase SHA of 40 or 64 hexadecimal characters. */
+const fullSha = /^([a-f0-9]{40}|[a-f0-9]{64})$/;
+
+/**
+ * The commit that the address names when it is a full SHA. Any other value is
+ * corrected away: the same address without the key replaces it, and the alias
+ * shows its reference at the head.
+ */
+function useAddressCommit(commit: string | undefined): string | undefined {
+  const router = useRouter();
+  const pathname = useAddressPathname();
+  const search = useAddressSearch();
+  const valid = commit !== undefined && fullSha.test(commit);
+  const invalid = commit !== undefined && !valid;
+  useEffect(() => {
+    if (!invalid) return;
+    const kept = removeQueryKeys(search, new Set(["commit"]));
+    replaceAddress(router, kept ? `${pathname}?${kept}` : pathname);
+  }, [invalid, pathname, router, search]);
+  return valid ? commit : undefined;
 }
 
 function refFor(address: ViewerEntryAddress): PublicationRef | undefined {
@@ -61,6 +97,7 @@ function Viewer({
     true,
     [workspaceResourceScope(project.workspaceId)],
   );
+  const commit = useAddressCommit(address.commit);
   const number = address.pullRequestNumber;
   const pulls = useResource(
     () => everyPullRequest(project.id),
@@ -81,6 +118,7 @@ function Viewer({
       onRetryWorkspace={workspace.reload}
       publicationId={address.publicationId}
       publicationRef={refFor(address)}
+      commit={commit}
       pullRequest={pullRequest}
       pullRequests={number !== undefined ? pulls.state : undefined}
       buildId={address.buildId}

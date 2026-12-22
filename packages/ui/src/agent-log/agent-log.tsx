@@ -16,7 +16,9 @@ import {
 
 export {
   AgentReply,
+  type AgentCellAlign,
   type AgentInline,
+  type AgentListItem,
   type AgentReplyBlock,
 } from "./agent-reply.js";
 

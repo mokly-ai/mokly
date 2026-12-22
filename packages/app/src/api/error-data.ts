@@ -87,6 +87,8 @@ const parsers: {
   "slug-reserved": slugConflict,
   "build-ineligible": ({ cause }) =>
     isOneOf(ineligibleCauses, cause) ? { cause } : undefined,
+  "view-sandbox-ineligible": ({ cause }) =>
+    isOneOf(ineligibleCauses, cause) ? { cause } : undefined,
   "build-already-active": ({ buildId }) =>
     isText(buildId) ? { buildId } : undefined,
   "build-already-published": ({ publicationId }) =>

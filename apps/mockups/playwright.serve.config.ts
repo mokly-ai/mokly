@@ -15,6 +15,9 @@ export default defineConfig({
   outputDir: "../../.context/mockups-playwright-serve",
   globalTeardown: "./src/_tests_/serve-teardown.ts",
   workers: 1,
+  // Serve can render a document on its first request, so a wait can include
+  // that render.
+  expect: { timeout: 10_000 },
   webServer: {
     command: "npm run mockups:serve:test",
     url: mockupsOrigin,

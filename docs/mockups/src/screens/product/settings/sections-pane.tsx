@@ -1,6 +1,6 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { ContentList } from "../../../entries/design/content-list.mockup";
+import { ContentList } from "../../../entries/content/content-list.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { failureReference } from "../../../fixtures/product-states";
 import { MacWindowLinks } from "../mac-window";
@@ -83,7 +83,7 @@ function SectionsPane({
           action={
             <Action
               label="Try again"
-              to="product/settings/sections"
+              to="app/settings/sections"
               tone="primary"
               size="md"
               icon="retry"
@@ -99,7 +99,7 @@ function SectionsPane({
             action={
               <Action
                 label="Create workspace"
-                to="product/account/create-workspace"
+                to="app/account/create-workspace"
                 tone="primary"
                 size="md"
               />
@@ -143,7 +143,7 @@ export function SettingsSectionsErrorScreen({
   return <SectionsPane viewport={viewport} state="error" />;
 }
 
-const macAppPath = "product/settings/sections/mac-app";
+const macAppPath = "app/settings/sections/mac-app";
 
 /**
  * Settings in the Mac app. A wide window opens the dialog over the stage, and

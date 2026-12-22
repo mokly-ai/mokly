@@ -16,7 +16,7 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { navRow } from "./comparison_ui.js";
+import { openNavRow } from "./nav_reveal.js";
 
 /** Only the destination's detail names the changed component. */
 const LOADED = "Changed component: Card";
@@ -73,7 +73,7 @@ test.describe("desktop copied navigation", () => {
     await openChangesEvidence(page);
     await recordRailBases(page);
 
-    await navRow(page, comparisonPaths.changed).click();
+    await openNavRow(page, comparisonPaths.changed);
     await expect(page).toHaveURL(new RegExp(`${DESTINATION}$`, "u"));
     await expect.poll(() => held.length).toBe(1);
     // They show again at once while the destination's detail is held.

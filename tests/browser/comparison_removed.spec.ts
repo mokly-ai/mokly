@@ -113,11 +113,9 @@ for (const changed of [false, true])
     );
     await revealInPanel(page, removed);
     await removed.click();
-    // From an unchanged parent, the Changes landing opens the first changed
-    // view, whose Mobile viewport the address names.
-    const landing = changed ? "" : "viewport=mobile&";
+    // A click under Changes keeps the viewport, so the address names none.
     await expect(page).toHaveURL(
-      new RegExp(`/view/${variant}/\\?${landing}snapshot=[a-f0-9]{64}$`),
+      new RegExp(`/view/${variant}/\\?snapshot=[a-f0-9]{64}$`),
     );
     // The shell names the removed variant and its parent, and its status.
     await awaitRoutedDetail(page, variant);

@@ -26,12 +26,12 @@ import {
   openEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { navRow } from "./comparison_ui.js";
 import {
   comparisonViewerHost,
   type ComparisonViewerHost,
 } from "./comparison_viewer_host.js";
 import { inspectTitle } from "./inspect_head.js";
+import { openNavRow } from "./nav_reveal.js";
 
 let host: ComparisonViewerHost;
 test.beforeAll(async () => {
@@ -75,7 +75,7 @@ test.describe("desktop embedded Details", () => {
       [VARIANT_EXCLUDED_LEAD, EXAMINED_LEAD, VARIANT_TERMINAL],
       [sheets.theme],
     );
-    await navRow(page, comparisonPaths.unchanged).click();
+    await openNavRow(page, comparisonPaths.unchanged);
     await expect(inspectTitle(page.locator("#viewer"))).toHaveText(
       "Stable screen",
     );

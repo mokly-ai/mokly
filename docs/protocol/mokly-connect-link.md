@@ -113,24 +113,8 @@ answers a ping also answers each older ping. The host closes a socket with code
 4408 when no answer to its pings came for 60 seconds. The machine closes a
 socket and opens a new one when no frame came from the host for 60 seconds.
 
-| Close code | Sent when                                   | The machine |
-| ---------- | ------------------------------------------- | ----------- |
-| 1000       | The machine ends the link after its goodbye | Has ended   |
-| 1001       | The host shuts down                         | Reconnects  |
-| 1003       | A side got a text message                   | Reconnects  |
-| 1009       | A side got a message above the limit        | Reconnects  |
-| 4403       | The host ended the link                     | Ends        |
-| 4408       | No answer to a ping came for 60 seconds     | Reconnects  |
-| 4409       | A newer exchange replaced the link          | Ends        |
-
-The machine reconnects after any other close and after a lost connection.
-The host can give a close reason of at most 123 bytes with codes 4403 and 4409. The machine prints it with control characters escaped.
-
-The first delay before a retry is 1 second. Each failed attempt doubles the
-delay, up to 30 seconds. The machine waits a random time between half the
-delay and the whole delay, so that many machines do not retry together. An
-open socket sets the delay back to 1 second. After a 429 or 503 answer with
-`Retry-After`, the machine waits at least that number of seconds.
+[Closes and retries](./mokly-connect-link-closes.md) gives the close codes, the
+end of a closed socket and the delay before the machine opens a new one.
 
 ## HTTP/2
 

@@ -3,23 +3,16 @@ import { test } from "node:test";
 
 import type { Branch, PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
-import {
-  branchPath,
-  buildPath,
-  publicationPath,
-  pullRequestPath,
-} from "../../navigation/paths";
-import { referenceStage } from "../../viewer/reference-stage";
+import { branchPath, pullRequestPath } from "../../navigation/paths";
 import { rowTarget, sameReference } from "../../viewer/switcher-row";
 import type { RefRow } from "../../viewer/switcher-row";
 
 import { attempt, branchRow, pullRow, summary } from "./build-fixtures";
 
 /**
- * Where a switcher row leads, as the failed-row rule of
- * `viewer-build-navigation.md` gives it: a row with nothing ready whose newest
- * build failed opens that build's address, including where the reference's own
- * stage shows a closed pull request's, a fork's or the plan's card instead.
+ * Where a switcher row leads, as the row rule of `viewer-build-navigation.md`
+ * gives it: every row opens its reference's address, which resolves to what
+ * the reference shows now. History opens a failure's details.
  */
 
 const workspace = "acme";
@@ -54,128 +47,37 @@ function pullRefRow(pull: PullRequest): RefRow {
   };
 }
 
-const failedBuildAddress = buildPath(workspace, project, failedBuild.id);
-
-test("a failed build's row opens its address where the stage shows another card", () => {
-  const older = attempt({
-    state: "failed",
-    publishedAt: "2026-09-15T15:00:00Z",
-  });
-  const rows = [
-    { name: "a closed pull request", row: pullRow({ state: "closed" }) },
-    { name: "a merged pull request", row: pullRow({ state: "merged" }) },
-    { name: "a fork's pull request", row: pullRow({ fork: true }) },
-  ];
-  for (const { name, row } of rows)
-    for (const newest of [null, older]) {
-      const pull = {
-        ...row,
-        newestBuild: failedBuild,
-        newestPublication: newest,
-      };
-      // Its own stage names how it closed or that it is a fork's, for every
-      // plan, so following the reference would not reach the build.
-      for (const publishingAllowed of [true, false])
-        assert.equal(
-          referenceStage(pull, publishingAllowed).kind,
-          "card",
-          name,
-        );
-      const target = rowTarget(pullRefRow(pull), workspace, project);
-      assert.equal(target.href, failedBuildAddress, name);
-      assert.equal(target.state.state, "failed", name);
-      assert.equal(target.state.headSha, failedBuild.headSha, name);
-    }
-});
-
-test("a failed build's row opens its address while the plan refuses", () => {
-  const branch = branchRow("topic", { newestBuild: failedBuild });
-  const pull = pullRow({ newestBuild: failedBuild });
-  for (const [row, shown] of [
-    [branch, branchRefRow(branch)],
-    [pull, pullRefRow(pull)],
-  ] as const) {
-    // While the plan refuses publishing the stage shows the Team card, not
-    // the failed build.
-    assert.deepEqual(referenceStage(row, false), {
-      kind: "card",
-      closed: undefined,
-      fork: false,
-    });
-    const target = rowTarget(shown, workspace, project);
-    assert.equal(target.href, failedBuildAddress, shown.title);
-  }
-});
-
-test("an ordinary failed or timed-out build's row opens its address too", () => {
-  for (const state of ["failed", "timed-out"] as const) {
-    const build = { ...failedBuild, state };
-    const row = branchRow("topic", { newestBuild: build });
-    assert.deepEqual(referenceStage(row, true), {
-      kind: "build",
-      buildId: build.id,
-    });
-    const target = rowTarget(branchRefRow(row), workspace, project);
-    assert.equal(target.href, buildPath(workspace, project, build.id));
-  }
-});
-
-test("a failed publication's row opens its own details", () => {
-  const failed = attempt({ state: "failed" });
-  const target = rowTarget(
-    branchRefRow(branchRow("topic", { newestPublication: failed })),
-    workspace,
-    project,
-  );
-  assert.deepEqual(target, {
-    state: {
-      state: "failed",
-      headSha: failed.headSha,
-      publishedAt: failed.publishedAt,
-      fromBuild: false,
-    },
-    href: publicationPath(workspace, project, failed.id),
-  });
-  // A failed publication newer than a failed build is what the row says.
-  const newer = attempt({
-    state: "failed",
-    publishedAt: "2026-09-15T17:00:00Z",
-  });
-  assert.equal(
-    rowTarget(
-      pullRefRow(
-        pullRow({ newestBuild: failedBuild, newestPublication: newer }),
-      ),
-      workspace,
-      project,
-    ).href,
-    publicationPath(workspace, project, newer.id),
-  );
-});
-
-test("a row with a ready publication or nothing failed opens its reference", () => {
+test("every row opens its reference's address, whatever it last did", () => {
   const ready = attempt();
-  const opened = [
-    // A ready publication still wins over a newer failed build.
+  const failed = attempt({ state: "failed" });
+  const branches = [
+    // A ready publication still wins over a newer failed build, and a failed
+    // attempt opens the reference's stage, not the failure's details.
     branchRow("topic", {
       latestPublicationId: ready.id,
       newestPublication: ready,
       newestBuild: failedBuild,
     }),
+    branchRow("topic", { newestBuild: failedBuild }),
+    branchRow("topic", { newestPublication: failed }),
     branchRow("topic", { newestBuild: summary({ state: "running" }) }),
     branchRow("topic", { newestBuild: summary({ state: "cancelled" }) }),
     branchRow("topic"),
   ];
-  for (const row of opened) {
-    const target = rowTarget(branchRefRow(row), workspace, project);
-    assert.equal(target.href, branchPath(workspace, project, "topic"));
-  }
-  const pull = rowTarget(
-    pullRefRow(pullRow({ newestBuild: summary({ state: "queued" }) })),
-    workspace,
-    project,
-  );
-  assert.equal(pull.href, pullRequestPath(workspace, project, 14));
+  for (const row of branches)
+    assert.equal(
+      rowTarget(branchRefRow(row), workspace, project),
+      branchPath(workspace, project, "topic"),
+    );
+  for (const pull of [
+    pullRow({ newestBuild: summary({ state: "queued" }) }),
+    pullRow({ state: "closed", newestBuild: failedBuild }),
+    pullRow({ fork: true, newestBuild: failedBuild }),
+  ])
+    assert.equal(
+      rowTarget(pullRefRow(pull), workspace, project),
+      pullRequestPath(workspace, project, 14),
+    );
 });
 
 /**

@@ -19,7 +19,11 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameIdentity,
 } from "./frame_registry.js";
-import { useFrameGeneration, useFrameSource } from "./frame_source_hook.js";
+import {
+  useFrameGeneration,
+  useFrameOpening,
+  useFrameSource,
+} from "./frame_source_hook.js";
 import { useRetryContent } from "./retry_focus.js";
 import { schemeValue } from "./scheme_fallback.js";
 import { framePath, unavailableUsage } from "./stage_sources.js";
@@ -73,6 +77,12 @@ export function useDocumentFrame(
     [entry.path, scheme],
   );
   const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
+  const opening = useFrameOpening(
+    store.interactive ? registry?.adapter : undefined,
+    source,
+    registry?.baseUrl,
+    generation,
+  );
   const mounted = useMountedShellFrame({
     enabled: store.interactive,
     forwardScroll,
@@ -100,7 +110,13 @@ export function useDocumentFrame(
     generation,
   );
   useRetryContent(mounted.frameRef, mounted.held);
-  return { ...mounted, generation, initialSource, source };
+  return {
+    ...mounted,
+    generation,
+    initialSource: opening?.src ?? initialSource,
+    sandbox: opening?.sandbox,
+    source,
+  };
 }
 
 /** The document key of a page, or of one scheme's render of a document. */

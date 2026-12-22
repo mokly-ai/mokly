@@ -116,6 +116,8 @@ defines the Testbox gate, which runs the same suites on Blacksmith boxes:
 cargo xtask check --executor remote
 ```
 
+No Testbox workflow and no Blacksmith account exist now, so this command fails.
+
 It needs `blacksmith`, `rsync`, and `ssh`, and `BLACKSMITH_ORG_TOKEN` or the
 current CLI login. The
 [executor selection rules](../../docs/protocol/remote-verification.md) define

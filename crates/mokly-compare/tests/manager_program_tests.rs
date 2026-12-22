@@ -1,4 +1,4 @@
-//! pnpm and Yarn inherit npm's parent-side executable and interpreter rules.
+//! pnpm, Yarn, and Bun inherit npm's parent-side executable and interpreter rules.
 
 #![cfg(unix)]
 
@@ -61,8 +61,8 @@ fn manager_path_probe() {
 }
 
 #[test]
-fn pnpm_and_yarn_exclude_relative_executable_and_interpreter_paths() {
-    for manager in ["pnpm", "yarn"] {
+fn pnpm_yarn_and_bun_exclude_relative_executable_and_interpreter_paths() {
+    for manager in ["pnpm", "yarn", "bun"] {
         let tools = tempfile::tempdir().unwrap();
         for (name, script) in [
             (manager, b"#!/usr/bin/env node\n".as_slice()),

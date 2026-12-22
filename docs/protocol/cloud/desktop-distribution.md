@@ -206,7 +206,7 @@ Repository suite lints and formats it.
 
 - Logic tests (`src/_tests_/*.test.ts`, `node:test` through `tsx`) cover the
   scheme-address validator, the navigation policy with its rewrite and site
-  segments, the export resolver against a table of the app server's rules,
+  segments, the export resolver against a table of the desktop lookup rule,
   the build configuration reader, the update flag, the update dialogs and
   manual check answers and the read-only install check, with the
   Electron APIs injected as doubles. Permission cases cover the main-frame

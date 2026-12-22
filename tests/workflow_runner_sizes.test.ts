@@ -37,7 +37,7 @@ const INTEL_MACOS_WORKFLOWS = [
   "native-bootstrap.yml",
 ];
 
-test("workflows use free GitHub-hosted standard runners except the Blacksmith Testbox", async () => {
+test("workflows use free GitHub-hosted standard runners", async () => {
   const workflowsDirectory = path.join(repositoryRoot, ".github", "workflows");
   const workflowNames = (await publicWorkflowFiles()).map((file) =>
     path.basename(file),
@@ -68,14 +68,6 @@ test("workflows use free GitHub-hosted standard runners except the Blacksmith Te
       }
       const runsOn = job["runs-on"];
       assert.ok(typeof runsOn === "string", `${context} runner`);
-      if (context === "blacksmith-testbox.yml:testbox") {
-        assert.equal(
-          runsOn,
-          "blacksmith-4vcpu-ubuntu-2404",
-          `${context} runner`,
-        );
-        continue;
-      }
       if (publishesWithProvenance(job)) {
         provenancePublishers.push(context);
         assert.equal(

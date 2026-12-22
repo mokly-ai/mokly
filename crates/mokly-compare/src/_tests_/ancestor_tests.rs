@@ -10,30 +10,11 @@ use mokly_git::identity::RepoPath;
 use mokly_sidecar::methods::ModuleResolution;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::ancestor_roots;
 use crate::cache_types::{CacheMock, Lease, StorageMock};
 use crate::commands::CommandsMock;
 use crate::dependencies::{Dependencies, DependencyTiers};
 use crate::dependency_types::{Fallback, Request, Tier};
 use crate::inputs::Inputs;
-
-#[test]
-fn ancestors_are_nearest_first_and_end_at_the_repository() {
-    assert_eq!(
-        ancestor_roots::directories("app/nested"),
-        ["app/nested", "app", ""]
-    );
-    assert_eq!(ancestor_roots::directories(""), [""]);
-    assert_eq!(ancestor_roots::directories("."), [""]);
-}
-
-#[test]
-fn package_roots_keep_ancestor_order_and_add_only_new_configured_roots() {
-    assert_eq!(
-        ancestor_roots::package_roots("app", ["".to_owned(), "tools".to_owned()]),
-        ["app", "", "tools"]
-    );
-}
 
 #[test]
 fn installed_tier_requires_only_directories_that_the_head_used() {

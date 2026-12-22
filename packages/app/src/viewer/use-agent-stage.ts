@@ -87,7 +87,7 @@ export function useAgentStage(
         const branch = await reads.getAgentBranch(projectId, shown.branch.id);
         if (stopped) return;
         const answer = await resolveAgentEntry(
-          { projectId, publishingAllowed },
+          { projectId, publishingAllowed, viewSandbox: false },
           branch,
           reads,
           shown.stage,

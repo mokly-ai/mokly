@@ -102,7 +102,7 @@ export function defaultDisclosures(
   const result: Record<string, boolean> = {};
   for (const section of sections) {
     result[section.key] = true;
-    collectDefaults(section.children, section.id, activeId, 0, result);
+    collectDefaults(section.children, section.id, activeId, result);
   }
   return result;
 }
@@ -213,14 +213,12 @@ function collectDefaults(
   nodes: readonly NavNode[],
   section: NavSectionNode["id"],
   id: string | undefined,
-  depth: number,
   result: Record<string, boolean>,
 ): void {
   for (const node of nodes) {
     if (node.kind === "leaf") continue;
-    result[folderDisclosureKey(section, node.key)] =
-      depth === 0 || navNodeContains(node, id);
-    collectDefaults(node.children, section, id, depth + 1, result);
+    result[folderDisclosureKey(section, node.key)] = navNodeContains(node, id);
+    collectDefaults(node.children, section, id, result);
   }
 }
 

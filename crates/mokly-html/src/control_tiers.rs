@@ -1,8 +1,9 @@
 //! Accessible placement tiers for catalogue controls.
 
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
-use mokly_model::message_text::MessageText;
+use mokly_model::message_text::{MessagePart, MessageText};
 
 use crate::tree::Element;
 
@@ -208,35 +209,54 @@ fn tier(element: &Element, error: bool, shown: Shown<'_>, reason: Fixed) -> Tier
         Shown::Element => feature.fixed(fixed!(">")),
         Shown::Handler(name) => feature.fixed(fixed!(" ")).input(name).fixed(fixed!(">")),
         Shown::Attribute(name) => {
-            let value = element
-                .get(name.as_str())
-                .unwrap_or("")
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ");
-            let value: String = value
-                .chars()
-                .map(|c| {
-                    if c.is_control() {
-                        format!("\\u{:04x}", u32::from(c))
-                    } else if c == '"' {
-                        "&quot;".into()
-                    } else {
-                        c.to_string()
-                    }
-                })
-                .collect();
-            feature
-                .fixed(fixed!(" "))
-                .fixed(name)
-                .fixed(fixed!("=\""))
-                .input(value)
-                .fixed(fixed!("\">"))
+            let feature = feature.fixed(fixed!(" ")).fixed(name).fixed(fixed!("=\""));
+            attribute_value(feature, element.get(name.as_str()).unwrap_or("")).fixed(fixed!("\">"))
         }
     };
     Tier {
         error,
         feature,
         reason,
+    }
+}
+
+/// Add an attribute value as it prints on one line: its words, split at white
+/// space, joined by one space. The attribute form writes a white space
+/// character as a space, so the first character of each run of white space
+/// between two words prints as that space. Each other white space character
+/// does not print, so a reader that hides secrets still matches the whole raw
+/// value. A value with no other white space stays one part.
+fn attribute_value(mut text: MessageText, value: &str) -> MessageText {
+    let words = value.trim_start();
+    left_out(&mut text, &value[..value.len() - words.len()]);
+    let line = words.trim_end();
+    let mut start = 0;
+    let mut characters = line.char_indices().peekable();
+    while let Some((index, character)) = characters.next() {
+        if !character.is_whitespace() {
+            continue;
+        }
+        let space = index + character.len_utf8();
+        let mut end = space;
+        while let Some((index, character)) = characters.next_if(|(_, next)| next.is_whitespace()) {
+            end = index + character.len_utf8();
+        }
+        if end > space {
+            text.push_escaped_input(&line[start..space], Escape::Attribute);
+            left_out(&mut text, &line[space..end]);
+            start = end;
+        }
+    }
+    if start < line.len() {
+        text.push_escaped_input(&line[start..], Escape::Attribute);
+    }
+    left_out(&mut text, &words[line.len()..]);
+    text
+}
+
+/// Add white space of an attribute value that does not print, if any.
+fn left_out(text: &mut MessageText, space: &str) {
+    if !space.is_empty() {
+        text.push_left_out(MessagePart::Input(space.to_owned()));
     }
 }

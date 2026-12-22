@@ -2,23 +2,23 @@ import type { ProductSituation } from "../product-situation";
 
 export const viewerPanelSituations = [
   {
-    path: "product/viewer/switcher/no-branches",
+    path: "app/viewer/menus/switcher/no-branches",
     family: "viewer",
-    screen: "switcher",
+    screen: "menus/switcher",
     name: "no-branches",
     states: ["default"],
   },
   {
-    path: "product/viewer/history/older",
+    path: "app/viewer/menus/history/older",
     family: "viewer",
-    screen: "history",
+    screen: "menus/history",
     name: "older",
     states: ["default"],
   },
   {
-    path: "product/viewer/share/catalogue",
+    path: "app/viewer/menus/share/catalogue",
     family: "viewer",
-    screen: "share",
+    screen: "menus/share",
     name: "catalogue",
     states: ["default"],
   },

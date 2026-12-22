@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { Branch, PullRequest } from "../../api/types";
+import type { Branch, Publication, PullRequest } from "../../api/types";
 import type { PagedItems } from "../../data/publications";
 import type { EntryReads, RoutePullRequests } from "../../viewer/entry";
 
@@ -16,7 +16,12 @@ export function paged<T>(items: T[]): PagedItems<T> {
  * recorded in order so a test sees exactly which lists the entry read.
  */
 export function reads(
-  rows: { branches?: Branch[]; pulls?: PullRequest[] } = {},
+  rows: {
+    branches?: Branch[];
+    pulls?: PullRequest[];
+    /** The ready publications of each commit, by full SHA. */
+    commits?: Record<string, Publication>;
+  } = {},
 ): {
   double: EntryReads;
   calls: string[];
@@ -39,6 +44,10 @@ export function reads(
       return paged(rows.branches ?? []);
     },
     newestReadyPublication: async () => undefined,
+    readyPublicationAt: async (_projectId, _ref, commit) => {
+      calls.push("readyPublicationAt");
+      return rows.commits?.[commit];
+    },
     listBranches: async () => {
       calls.push("listBranches");
       return { items: rows.branches ?? [], nextCursor: null };
