@@ -1,12 +1,7 @@
 import type { Publication } from "../api/types";
 import type { PublicationRef } from "../data/publications";
 
-import type {
-  EntryReads,
-  ReferenceEntry,
-  ViewerAddress,
-  ViewerEntry,
-} from "./entry";
+import type { EntryReads, ReferenceEntry, ViewerAddress } from "./entry";
 import { referenceStage } from "./reference-stage";
 import type { ReferenceRow } from "./reference-stage";
 import type { ViewSandboxStage } from "./view-sandbox";
