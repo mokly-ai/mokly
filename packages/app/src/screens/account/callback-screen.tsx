@@ -70,18 +70,23 @@ function CallbackRecovery({
   error?: ApiError;
 }) {
   const closed = state === "closed";
-  const details = error ? (
-    <ErrorDetails reference={error.requestId} />
-  ) : undefined;
   return (
     <>
       {closed ? (
-        <StateMessage announcement={headings.closed} error details={details} />
+        <StateMessage
+          announcement={headings.closed}
+          error
+          details={
+            error ? <ErrorDetails reference={error.requestId} /> : undefined
+          }
+        />
       ) : (
         <StateMessage
           title="Request another sign-in link"
           error
-          details={details}
+          details={
+            error ? <ErrorDetails reference={error.requestId} /> : undefined
+          }
         />
       )}
       <div className="fo-account-actions">
