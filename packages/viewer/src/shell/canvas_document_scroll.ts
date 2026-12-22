@@ -17,15 +17,23 @@ export const DocumentScrollContext = createContext<
 
 /**
  * Give the canvas that holds this frame the scroll of its document. `scroll`
- * keeps its identity while the frame shows.
+ * keeps its identity while the frame shows. The browser rounds each scroll to
+ * whole pixels, so a slow wheel's parts of a pixel add up here first.
  */
 export function useDocumentScroll(scroll: DocumentScroll): void {
   const target = useContext(DocumentScrollContext);
   useEffect(() => {
     if (!target) return;
-    target.current = scroll;
+    let rest = 0;
+    const scrollWhole = (deltaY: number) => {
+      rest += deltaY;
+      const whole = Math.trunc(rest);
+      rest -= whole;
+      if (whole !== 0) scroll(whole);
+    };
+    target.current = scrollWhole;
     return () => {
-      if (target.current === scroll) target.current = null;
+      if (target.current === scrollWhole) target.current = null;
     };
   }, [scroll, target]);
 }

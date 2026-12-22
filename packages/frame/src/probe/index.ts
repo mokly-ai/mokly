@@ -27,6 +27,7 @@ let version: WireVersion = WIRE_VERSION;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
 const post = (json: string) => parent.postMessage(json, host!);
+const encode = (body: MessageBody) => encodeMessage(nonce!, body, version);
 const send = (body: MessageBody): void => {
   // A list reply never reaches one encoding of the whole list.
   if (
@@ -34,20 +35,16 @@ const send = (body: MessageBody): void => {
     body.type === "element-boundaries" ||
     body.type === "element-layers"
   )
-    return sendList(nonce!, body, version, post);
-  const json = encodeMessage(nonce!, body, version);
+    return sendList(encode, body, post);
+  const json = encode(body);
   post(
     utf8Length(json) <= BYTE_LIMIT
       ? json
-      : encodeMessage(
-          nonce!,
-          {
-            type: "error",
-            requestId: "requestId" in body ? body.requestId : null,
-            code: "limit",
-          },
-          version,
-        ),
+      : encode({
+          type: "error",
+          requestId: "requestId" in body ? body.requestId : null,
+          code: "limit",
+        }),
   );
 };
 const receive = (event: MessageEvent<unknown>): void => {
