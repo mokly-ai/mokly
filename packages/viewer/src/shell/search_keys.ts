@@ -18,6 +18,7 @@ import type { SearchShortcut, TopBarHandle } from "@mokly/ui/top-bar";
 
 import { listenForShellKeys } from "./canvas_input.js";
 import { useShellRoot } from "./root_context.js";
+import { useSearchKeyHost } from "./search_key_host.js";
 import { useShellStore } from "./store_context.js";
 
 /** The parts of a key event that decide whether it asks for the search. */
@@ -113,12 +114,14 @@ export function useSearchShortcut(): SearchShortcut {
 /**
  * Bind the search keys of the shell while its top bar shows: on the whole
  * document of a standalone shell, and only on an embedded root. A key that
- * asks for the search moves focus through the bar's handle. So does a search
- * key that a canvas frame's document forwards, which cancelled the key in
- * its own document.
+ * asks for the search moves focus through the bar's handle, or goes to the
+ * host while a host takes the search keys. So does a search key that a
+ * canvas frame's document forwards, which cancelled the key in its own
+ * document.
  */
 export function useSearchKeys(bar: RefObject<TopBarHandle | null>): void {
   const store = useShellStore();
+  const host = useSearchKeyHost();
   const root = useShellRoot()?.elements.root;
   const embedded = store.context.embedded ?? false;
   const { interactive } = store;
@@ -129,7 +132,8 @@ export function useSearchKeys(bar: RefObject<TopBarHandle | null>): void {
       const handle = bar.current;
       if (!handle || !isSearchKey(event)) return;
       event.preventDefault();
-      handle.focusSearch();
+      if (host) host();
+      else handle.focusSearch();
     };
     if (embedded) {
       element.addEventListener("keydown", keydown);
@@ -138,15 +142,17 @@ export function useSearchKeys(bar: RefObject<TopBarHandle | null>): void {
     const doc = element.ownerDocument;
     doc.addEventListener("keydown", keydown);
     return () => doc.removeEventListener("keydown", keydown);
-  }, [bar, embedded, interactive, root]);
+  }, [bar, embedded, host, interactive, root]);
   useEffect(() => {
     const element = root?.current;
     if (!interactive || !element) return;
     return listenForShellKeys(
       embedded ? element : element.ownerDocument,
       (key) => {
-        if (key === "search") bar.current?.focusSearch();
+        if (key !== "search") return;
+        if (host) host();
+        else bar.current?.focusSearch();
       },
     );
-  }, [bar, embedded, interactive, root]);
+  }, [bar, embedded, host, interactive, root]);
 }

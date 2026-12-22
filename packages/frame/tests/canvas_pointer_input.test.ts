@@ -27,7 +27,7 @@ test("canvas wheel sums Ctrl and Command deltas at the last point and leaves pla
   ]);
 });
 
-test("canvas wheel drains delta modes in order through the 60-per-second limit", (t) => {
+test("canvas wheel drains one delta mode per animation frame, in order, at any frame rate", (t) => {
   const { runtime, wheel, flush, events } = canvasInputFixture(t);
   runtime.__subscribe(["canvas-wheel"]);
   wheel({ ctrlKey: true, deltaMode: 0, deltaY: 29 });
@@ -37,8 +37,6 @@ test("canvas wheel drains delta modes in order through the 60-per-second limit",
   assert.deepEqual(events, []);
   for (const [index, deltaY] of [29, 7, -1].entries()) {
     flush(8);
-    assert.equal(events.length, index);
-    flush(9);
     assert.equal(events.length, index + 1);
     assert.deepEqual(events[index], {
       type: "canvas-wheel",
@@ -65,17 +63,15 @@ test("canvas pinch multiplies relative changes, restarts each baseline and keeps
   assert.equal(gesture("gesturestart", 2), true);
   assert.equal(gesture("gesturechange", 4), true);
   assert.equal(gesture("gesturechange", 8, 26, 42), true);
-  flush(8);
   assert.deepEqual(events, []);
-  flush(9);
+  flush(8);
   assert.deepEqual(events, [{ type: "canvas-pinch", scale: 4, x: 26, y: 42 }]);
 
   assert.equal(gesture("gestureend", 16), true);
   assert.equal(gesture("gesturestart", 4), true);
   assert.equal(gesture("gesturechange", 8, 37, 51), true);
-  flush(8);
   assert.equal(events.length, 1);
-  flush(9);
+  flush(8);
   assert.deepEqual(events[1], { type: "canvas-pinch", scale: 4, x: 37, y: 51 });
 });
 

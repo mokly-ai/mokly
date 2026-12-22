@@ -69,6 +69,9 @@ export function fakeFrame(hostOrigin = "https://app.test") {
     hasAttribute(name: string) {
       return attributes.has(name);
     },
+    getAttribute(name: string) {
+      return attributes.get(name) ?? null;
+    },
     setAttribute(name: string, value: string) {
       attributes.set(name, value);
     },
