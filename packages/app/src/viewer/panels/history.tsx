@@ -33,14 +33,19 @@ function detailFor(publication: Publication, current: boolean): string {
 interface RowContext {
   workspaceSlug: string;
   projectSlug: string;
+  /** The reference whose history this is, which its commits stay on. */
+  reference?: PublicationRef;
   currentId?: string;
   currentBuildId?: string;
+  /** The one commit that the address names. */
+  commit?: string;
 }
 
 /**
- * The publication the stage shows is where the reader already is, so it takes
- * the neutral fill and carries no destination, and its state line already
- * says Current publication, so it carries no mark either.
+ * The publication the stage shows takes the neutral fill, and its state line
+ * already says Current publication, so it carries no mark. At its commit's
+ * address the reader is already there, so it carries no destination. At its
+ * reference's address it opens the commit, as every other row does.
  */
 function publicationRow(
   publication: Publication,
@@ -48,7 +53,7 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const ref = publicationReference(publication);
+  const ref = context.reference ?? publicationReference(publication);
   const openable =
     (state === "ready" || state === "failed") && ref && publication.headSha;
   return {
@@ -58,7 +63,7 @@ function publicationRow(
     status: publicationTones[state],
     sha: shortSha(publication.headSha),
     current,
-    ...(current || !openable
+    ...((current && context.commit === publication.headSha) || !openable
       ? {}
       : {
           // The reference at the publication's commit, never the publication:
@@ -145,6 +150,7 @@ export function HistoryPanel({
   currentBuildId,
   refLabel,
   publicationRef,
+  commit,
   onFollow,
   onChoose,
 }: {
@@ -155,6 +161,8 @@ export function HistoryPanel({
   currentBuildId?: string;
   refLabel?: string;
   publicationRef?: PublicationRef;
+  /** The one commit that the address names. */
+  commit?: string;
   onFollow: (href: string) => void;
   onChoose: () => void;
 }) {
@@ -175,7 +183,14 @@ export function HistoryPanel({
       currentBuildId ?? "",
     ].join(":"),
   );
-  const context = { workspaceSlug, projectSlug, currentId, currentBuildId };
+  const context = {
+    workspaceSlug,
+    projectSlug,
+    reference: publicationRef,
+    currentId,
+    currentBuildId,
+    commit,
+  };
   const label = refLabel ? "Publications of " + refLabel : "Every publication";
   return (
     <div className="fo-panel-stack">

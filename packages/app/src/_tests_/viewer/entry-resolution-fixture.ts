@@ -11,6 +11,9 @@ export function paged<T>(items: T[]): PagedItems<T> {
   return { items, truncated: false };
 }
 
+/** The publication that a reference's ready target, `ready`, is read as. */
+export const readTarget = publication({ id: "ready" });
+
 /**
  * The entry's reads, answered from the rows a test gives, with every read
  * recorded in order so a test sees exactly which lists the entry read.
@@ -37,6 +40,7 @@ export function reads(
     },
     getPublication: async (_projectId, id) => {
       calls.push("getPublication");
+      if (id === readTarget.id) return readTarget;
       return publication({ id, state: "failed", catalogueUrl: null });
     },
     everyBranch: async () => {

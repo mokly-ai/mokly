@@ -117,12 +117,11 @@ export function SwitcherPanel({
   projectId: string;
   workspaceSlug: string;
   projectSlug: string;
-  /** The reference the reader is on, whose row says Current. */
+  /** The reference the reader is on, whose row the keys start on. */
   current?: PublicationRef;
   /**
-   * The reference that the address names, whose agent branch's row says
-   * Current: a saved publication or a build of an agent branch is not the
-   * branch's own address.
+   * The reference that the address names without a commit, whose row says
+   * Current: at one commit or a build, the row leads back to the reference.
    */
   address?: PublicationRef;
   onFollow: (href: string) => void;
@@ -150,13 +149,12 @@ export function SwitcherPanel({
   const branches = branchRows(loaded?.branches ?? [], {
     workspaceSlug,
     projectSlug,
-    current,
     address,
     follow: onFollow,
     onFollowAgent,
   });
   const pullRequests = (loaded?.pullRequests ?? []).map((row) =>
-    followed(rowFor(row, workspaceSlug, projectSlug, current), onFollow),
+    followed(rowFor(row, workspaceSlug, projectSlug, address), onFollow),
   );
   // The shown groups, in their order, are also the order that the keys move
   // through, so a group cannot show without its keys or keys without a group.

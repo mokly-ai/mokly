@@ -56,9 +56,8 @@ The workspace's `manageUrl` is the organization's.
   that list. `compareBytewise` in `api-order.ts` is the one bytewise comparison
   that `listedBranches` and `listedScreens` share.
 - `publicationLink` builds the canonical link Share copies beneath
-  `/mokly-team/mokly-cloud` on the shared site origin, with an opaque
-  publication ID and only the screen, viewport and scheme that a selection
-  carries. Each Share document passes its own view, so the link names the
+  `/mokly-team/mokly-cloud` on the shared site origin, with the branch and only
+  the screen, viewport and scheme that a selection carries. Each Share document passes its own view, so the link names the
   document's viewport, leaves out the reader's own scheme, and names
   `scheme=light` only for a screen that the light fallback shows. It is a mockup value, not a live
   destination.

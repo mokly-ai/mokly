@@ -20,7 +20,7 @@ with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 | `app/viewer/menus/projects` | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create          | Projects couldn't load; retry                  |
 | `app/viewer/menus/switcher` | Branches then pull requests, each with the short SHA the stage shows             | No ref matches the search; clear it            | Branches couldn't load; retry                  |
 | `app/viewer/menus/history`  | This branch's publications and builds, newest first, with each one's state       | No earlier publications; Choose another branch | History couldn't load; retry                   |
-| `app/viewer/menus/share`    | The branch at the shown commit, its access sentence, the screen and Copy link    | A view sandbox: the branch's own link          | Screens couldn't load; retry                   |
+| `app/viewer/menus/share`    | The branch's own link, its access sentence, the screen and Copy link             | A view sandbox: no screens to choose           | Screens couldn't load; retry                   |
 
 `app/viewer/branch` and `app/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already

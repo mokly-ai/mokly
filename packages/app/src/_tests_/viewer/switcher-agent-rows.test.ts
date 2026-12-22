@@ -52,7 +52,6 @@ function place(over: Partial<BranchRowPlace> = {}): BranchRowPlace {
   return {
     workspaceSlug: workspace,
     projectSlug: project,
-    current: undefined,
     address: undefined,
     follow: () => undefined,
     ...over,
@@ -119,21 +118,25 @@ test("an agent branch's row names no state of its sandbox and opens the branch's
   }
 });
 
-test("an agent branch's row says Current only at the branch's own address, and leads there from a saved publication or a build of the branch", () => {
-  const lisbon = agent("jo/lisbon-1234");
-  const ref = { kind: "branch", name: lisbon.name } as const;
-  // A saved publication or a build of the branch names it as the reference
-  // that the reader is on, while the address names no reference.
-  const [elsewhere] = agentRows(lisbon, place({ current: ref }));
-  assert.deepEqual(
-    [elsewhere.current, elsewhere.mark, elsewhere.href],
-    [undefined, undefined, branchPath(workspace, project, lisbon.name)],
-  );
-  const [there] = agentRows(lisbon, place({ current: ref, address: ref }));
-  assert.deepEqual(
-    [there.current, there.mark, there.href],
-    [true, "Current", undefined],
-  );
+test("a branch's row says Current only at the branch's own address, and leads there from one commit or a build of the branch", () => {
+  const name = "jo/lisbon-1234";
+  const ref = { kind: "branch", name } as const;
+  for (const entries of [
+    branchEntries([], [agent(name)]),
+    branchEntries([refRow(branchRow(name))], []),
+  ]) {
+    // One commit or a build of the branch is not the branch's own address.
+    const [elsewhere] = branchRows(entries, place());
+    assert.deepEqual(
+      [elsewhere.current, elsewhere.mark, elsewhere.href],
+      [undefined, undefined, branchPath(workspace, project, name)],
+    );
+    const [there] = branchRows(entries, place({ address: ref }));
+    assert.deepEqual(
+      [there.current, there.mark, there.href],
+      [true, "Current", undefined],
+    );
+  }
 });
 
 test("following an agent branch's row names the branch before the move, and a branch's row only moves", () => {

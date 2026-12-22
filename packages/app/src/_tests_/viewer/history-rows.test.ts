@@ -25,19 +25,25 @@ const page: HistoryEntry[] = [
  * static markup: the rows' state lines, in order, and the markup.
  */
 async function history(shown: Build, items = page) {
+  const pinned: HistoryEntry = { kind: "build", build: shown };
+  return drawHistory({ items, pinned }, { currentBuildId: shown.id });
+}
+
+/** History of `main` over `read`, as static markup. */
+async function drawHistory(
+  read: { items: HistoryEntry[]; pinned?: HistoryEntry },
+  shown: { currentId?: string; currentBuildId?: string; commit?: string },
+) {
   const { HistoryPanel } = await import("../../viewer/panels/history");
   answers.clear();
-  answers.set("viewer-history:", {
-    items,
-    pinned: { kind: "build", build: shown },
-  });
+  answers.set("viewer-history:", read);
   const { html } = draw(
     {},
     createElement(HistoryPanel, {
       projectId: "proj",
       workspaceSlug: "w",
       projectSlug: "p",
-      currentBuildId: shown.id,
+      ...shown,
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
       onFollow: () => undefined,
@@ -45,6 +51,13 @@ async function history(shown: Build, items = page) {
     }),
   );
   return html;
+}
+
+/** The address of each row that leads somewhere, in order. */
+function hrefs(html: string): string[] {
+  return [...html.matchAll(/href="([^"]*)"/g)].map((match) =>
+    match[1].replaceAll("&amp;", "&"),
+  );
 }
 
 /** The state line of each row, in order. */
@@ -100,13 +113,34 @@ test("a ready or failed publication's row opens its reference at its commit, and
       }),
     },
   ]);
-  const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) =>
-    match[1].replaceAll("&amp;", "&"),
-  );
-  assert.deepEqual(hrefs, [
+  assert.deepEqual(hrefs(html), [
     "/w/p/branches?branch=main&commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
     "/w/p/builds/b-failed",
     `/w/p/branches?branch=main&commit=${sha}`,
   ]);
   assert.doesNotMatch(html, /publications\//);
+});
+
+test("the current publication's row opens its commit on the reader's branch, until the address names that commit", async () => {
+  const shown = publication({
+    id: "p-shown",
+    pullRequest: {
+      number: 4,
+      title: "Topic",
+      author: "sam",
+      url: "https://github.com/acme/web/pull/4",
+    },
+  });
+  const read: { items: HistoryEntry[] } = {
+    items: [{ kind: "publication", publication: shown }],
+  };
+  const atBranch = await drawHistory(read, { currentId: shown.id });
+  assert.deepEqual(lines(atBranch), ["Current publication"]);
+  assert.deepEqual(hrefs(atBranch), [
+    "/w/p/branches?branch=main&commit=" + shown.headSha,
+  ]);
+  const commit = shown.headSha ?? undefined;
+  const pinned = await drawHistory(read, { currentId: shown.id, commit });
+  assert.deepEqual(lines(pinned), ["Current publication"]);
+  assert.deepEqual(hrefs(pinned), []);
 });

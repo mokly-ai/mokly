@@ -14,6 +14,7 @@ import type { SettingsSection } from "../../settings/routes";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
+import { ownReference } from "../../viewer/entry-parts";
 import { overlayOpening } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
@@ -81,13 +82,11 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const discovery = discoveryAnswer(useConfiguration());
+  const named = { publicationId, ref: publicationRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
+      ...named,
       projectId: project.id,
-      publicationId,
-      ref: publicationRef,
-      commit,
-      buildId,
       publishingAllowed: project.publishingAllowed,
       viewSandbox: discovery.kind === "on",
     },
@@ -100,13 +99,13 @@ export function ViewerScreen({
   const member =
     entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
-  const addressed = { addressRef: publicationRef, commit, build: build.read };
-  const share = shareTarget({ entry, project, ...addressed });
+  const linked = { entry, project, address: named, build: build.read };
+  const share = shareTarget(linked);
   const address = useViewerAddressState(entry, publication, share, build);
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const follow = useCallback((href: string) => router.push(href), [router]);
-  const latest = useViewLatest(project, entry, publicationRef, follow);
+  const latest = useViewLatest(project, entry, named, { follow, reload });
 
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
@@ -263,7 +262,8 @@ export function ViewerScreen({
           live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
-          addressRef={commit === undefined ? publicationRef : undefined}
+          commit={commit}
+          addressRef={ownReference(named, subject.ref)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}

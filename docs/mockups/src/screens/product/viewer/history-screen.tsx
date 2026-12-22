@@ -19,10 +19,10 @@ const title = "Publication history";
 /**
  * Where a row leads: a build opens its own details, and a publication opens
  * the branch at its commit, never the publication. A ready one shows itself
- * there, and a failed one leaves the commit to its view sandbox.
+ * there, also the current one, and a failed one leaves the commit to its view
+ * sandbox.
  */
 function destination(entry: HistoryEntry) {
-  if (entry.kind === "publication" && entry.current) return {};
   if (entry.kind === "build")
     return {
       to:
@@ -45,9 +45,10 @@ function detail(entry: HistoryEntry): string {
 }
 
 /**
- * Newest first. The head of the publications is where the reader already is,
- * so it carries no destination and takes the neutral fill, and its state
- * line already says Current publication. A row says when Mokly admitted the
+ * Newest first. The head of the publications is what the branch shows, so it
+ * takes the neutral fill, and its state line already says Current
+ * publication. Its row still opens its commit, which the branch's address does
+ * not name. A row says when Mokly admitted the
  * publication or created the build, what became of it and which commit it
  * came from: everything `listHistory` returns about one, and it returns no
  * author. A build reads Publishing now or Unable to publish, exactly as a
@@ -67,13 +68,13 @@ const rows = referenceHistory.map((entry): PanelRow => ({
  * History for an open publication older than every entry of its page: the
  * page holds only newer entries, so the open publication's row stands first,
  * pinned above a rule, and History always names the publication the stage
- * shows.
+ * shows. The address names that publication's commit, so its row is no link.
  */
 const olderRows: readonly PanelRow[] = [
   ...rows.flatMap((row) =>
     row.waiting || !row.current
       ? []
-      : [{ ...row, title: olderCurrentTime, pinned: true }],
+      : [{ ...row, to: undefined, title: olderCurrentTime, pinned: true }],
   ),
   ...rows.filter((row) => !row.current),
 ];

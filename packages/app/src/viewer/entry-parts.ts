@@ -14,32 +14,10 @@ import type { ViewSandboxStage } from "./view-sandbox";
 const starting: ViewSandboxStage = { kind: "starting" };
 
 /*
- * The parts of an address's resolution: the stage of a reference with no
- * ready publication, and where a ready publication leads, its reference's
- * address at its head SHA, never a publication address, as
- * `viewer-address-state.md` gives it.
+ * The parts of an address's resolution, as `viewer-address-state.md` gives
+ * it: the reference a publication belongs to, and the stage of a reference
+ * with no ready publication.
  */
-
-/**
- * The redirect to a ready publication's reference at its head SHA, reading
- * the publication only when the row's newest attempt is not that one.
- */
-export async function redirectTo(
-  projectId: string,
-  ref: PublicationRef,
-  row: ReferenceRow,
-  publicationId: string,
-  reads: EntryReads,
-): Promise<ViewerEntry> {
-  const newest = row.newestPublication;
-  if (newest?.id === publicationId && newest.headSha)
-    return { kind: "redirect", ref, commit: newest.headSha };
-  const publication = await reads.getPublication(projectId, publicationId);
-  // A publication with no head SHA has no commit address; it shows in place.
-  return publication.headSha
-    ? { kind: "redirect", ref, commit: publication.headSha }
-    : { kind: "publication", publication };
-}
 
 /** The reference a publication belongs to: its pull request, else its branch. */
 export function publicationReference(
@@ -50,6 +28,20 @@ export function publicationReference(
   return publication.branch
     ? { kind: "branch", name: publication.branch }
     : undefined;
+}
+
+/**
+ * The reference whose own address this is, given the reference that the stage
+ * shows: a standalone address stands for the shown reference, and the address
+ * of one commit, publication or build is no reference's own.
+ */
+export function ownReference(
+  address: Pick<ViewerAddress, "ref" | "commit" | "publicationId" | "buildId">,
+  shown: PublicationRef | undefined,
+): PublicationRef | undefined {
+  const { commit, publicationId, buildId } = address;
+  if (commit ?? publicationId ?? buildId) return undefined;
+  return address.ref ?? shown;
 }
 
 /**

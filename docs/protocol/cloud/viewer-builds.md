@@ -129,7 +129,7 @@ Mokly is busy.
 
 Open catalogue opens the build's reference at the build's head SHA, with
 `view=changes` when the build had a comparison base. A terminal transition never navigates on its own at the
-build address; a reference alias still resolves to the new publication as
+build address; a reference alias still shows the new publication as
 [Viewer address state](./viewer-address-state.md#entry-and-resolution) defines.
 
 ## Output And Read Ordering

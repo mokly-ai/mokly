@@ -42,7 +42,8 @@ details instead of opening a catalogue that is not there.
 
 ## What a viewer link carries
 
-The address of what you are reading holds the publication and your place in it:
+The address of what you are reading holds the branch or pull request and your
+place in it. It holds a commit only after you open one from History.
 
 | Key        | Values                                              |
 | ---------- | --------------------------------------------------- |
