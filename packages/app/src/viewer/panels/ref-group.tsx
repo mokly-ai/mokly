@@ -33,9 +33,10 @@ const listReset: CSSProperties = {
 /**
  * One option of a listbox, in a list item of its own: a row that leads
  * somewhere is its link, which takes the option's role, id and selection and
- * keeps its address and presses, and the row the reader is on, which is no
- * link, is its frame. The active option draws the row focus on its item,
- * around the item's own padding, and the whole item scrolls into view.
+ * keeps its address and presses, a row that chooses is its frame, which a
+ * press chooses, and the row the reader is on, which is no link, is its
+ * frame. The active option draws the row focus on its item, around the
+ * item's own padding, and the whole item scrolls into view.
  */
 function OptionRow({
   row,
@@ -63,6 +64,7 @@ function OptionRow({
           role="option"
           id={id}
           aria-selected={active}
+          onClick={row.onChoose}
         >
           {content}
           <RowEnd row={row} />
@@ -144,10 +146,11 @@ function RefOptions({
  * label is a bar, and one placeholder row stands for the references. A loaded
  * group is a group of the switcher's listbox, `listId`, named by its label,
  * and `active` is the key of the row that the search's keys are on, when it
- * is in the group.
+ * is in the group. A `name` label is a name that a person wrote, such as a
+ * branch, so it keeps its own case.
  */
 export function RefGroup(
-  props: { label: string } & (
+  props: { label: string; name?: boolean } & (
     { rows: PanelRow[]; listId: string; active?: string } | { waiting: string }
   ),
 ) {
@@ -164,7 +167,12 @@ export function RefGroup(
   if (props.rows.length === 0) return null;
   return (
     <section className="fo-ref-group" role="group" aria-labelledby={labelId}>
-      <span className="fo-group-label" id={labelId}>
+      <span
+        className={
+          props.name ? "fo-group-label fo-palette-name" : "fo-group-label"
+        }
+        id={labelId}
+      >
         {props.label}
       </span>
       <RefOptions

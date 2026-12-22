@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { undoAddress, writeAddress } from "../../navigation/address";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
+import { openingOpener } from "../../viewer/panels/palette-tabs";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId, SelectionDefaults } from "../../viewer/selection";
 
@@ -33,11 +34,13 @@ export function usePanelAddress(input: {
 
   // One overlay is one entry: reaching another panel from the one that is open
   // replaces it, so closing either lands on the publication rather than on the
-  // panel the reader came through.
+  // panel the reader came through. A change of the palette's tab keeps the
+  // control that opened the palette, which takes the focus back.
   const openPanel = useCallback(
     (next: PanelId) => {
       closeMenus();
-      overlayOpening(next);
+      const opener = openingOpener(panel, next);
+      if (opener !== undefined) overlayOpening(opener);
       go({ selection, panel: next }, panel === undefined);
     },
     [closeMenus, go, selection, panel],

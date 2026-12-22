@@ -24,16 +24,19 @@ const page: HistoryEntry[] = [
  * History over the build route of `shown`, which the page does not hold, as
  * static markup: the rows' state lines, in order, and the markup.
  */
-async function history(shown: Build, items = page) {
+async function history(shown: Build, items: HistoryEntry[] | null = page) {
   const { HistoryPanel } = await import("../../viewer/panels/history");
+  const { useHistoryRead } = await import("../../viewer/panels/history-read");
   answers.clear();
-  answers.set("viewer-history:", {
-    items,
-    pinned: { kind: "build", build: shown },
-  });
-  const { html } = draw(
-    {},
-    createElement(HistoryPanel, {
+  // With no items, the read has no answer yet and History waits.
+  if (items)
+    answers.set("viewer-history:", {
+      items,
+      pinned: { kind: "build", build: shown },
+    });
+  // The palette reads the history and hands its read to the tab.
+  function Palette() {
+    const read = useHistoryRead({
       projectId: "proj",
       workspaceSlug: "w",
       projectSlug: "p",
@@ -41,9 +44,17 @@ async function history(shown: Build, items = page) {
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
       onFollow: () => undefined,
+    });
+    return createElement(HistoryPanel, {
+      refLabel: "main",
+      query: "",
+      onQuery: () => undefined,
+      field: { label: "Search" },
+      history: read,
       onChoose: () => undefined,
-    }),
-  );
+    });
+  }
+  const { html } = draw({}, createElement(Palette));
   return html;
 }
 
@@ -85,6 +96,16 @@ test("a pinned build that is History's only entry is its one row", async () => {
   const html = await history(build({ id: "b-alone", state: "cancelled" }), []);
   assert.deepEqual(lines(html), ["Not published"]);
   assert.doesNotMatch(html, /No earlier publications/);
+});
+
+test("History's placeholder list takes the loaded list's name", async () => {
+  // A screen reader hears one name for the list, while it waits and after.
+  const waiting = await history(build({ id: "b-wait" }), null);
+  assert.match(waiting, /Loading history/);
+  assert.match(waiting, /aria-label="Publications of main"/);
+  assert.doesNotMatch(waiting, /aria-label="main"/);
+  const loaded = await history(build({ id: "b-loaded" }));
+  assert.match(loaded, /aria-label="Publications of main"/);
 });
 
 test("a ready or failed publication's row opens its reference at its commit, and a build's row opens the build", async () => {

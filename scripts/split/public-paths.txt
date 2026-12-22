@@ -244,6 +244,7 @@ docs/protocol/cloud/viewer-chrome-check.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
 docs/protocol/cloud/viewer-chrome.md
 docs/protocol/cloud/viewer-chrome-new-branch.md
+docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md

@@ -186,7 +186,7 @@ included. Neither is a value the host silently resets.
 
 ## Panels, Settings And History
 
-`panel` is `projects`, `switcher`, `history` or `share`; absent means closed.
+`panel` is `projects`, `share` or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `switcher`, `history`, `screens` or `actions`. Absent means closed.
 `settings` is owned by the settings dialog. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,

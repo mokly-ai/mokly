@@ -69,6 +69,16 @@ interface StateAllowance {
  */
 export const allowedStates: readonly StateAllowance[] = [
   {
+    file: "viewer/panels/palette-screens.tsx",
+    title: "No screens to search",
+    todo: "viewer-palette-screens-without-index-lacks-mockup.md draws the palette's Screens tab on a branch whose catalogue the app does not read",
+  },
+  {
+    file: "viewer/panels/palette-screens.tsx",
+    title: "Open the catalogue in its own tab",
+    todo: "viewer-palette-screens-catalogue-states-lack-mockup.md draws the palette's Screens tab while the browser blocks the catalogue's cookie",
+  },
+  {
     file: "viewer/panels/projects.tsx",
     title: "No workspaces yet",
     todo: "viewer-projects-without-workspaces-lacks-mockup.md draws the projects panel with no workspace at all",

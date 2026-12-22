@@ -263,6 +263,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
                     hostListens={Boolean(
                       props.onInstanceHover || props.onInstanceClick,
                     )}
+                    hostSearches={props.onSearchKey !== undefined}
                   />
                 </HostContentProvider>
               </RetryContent>

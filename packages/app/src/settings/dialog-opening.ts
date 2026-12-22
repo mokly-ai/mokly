@@ -25,15 +25,18 @@ import type { SettingsScope } from "./scope";
  * Open the settings dialog on `pane` over the page the reader is on, as a
  * step the reader can take back, and name the page by `title`. Below the
  * breakpoint the dialog hands over to the pane's full-screen route, and the
- * Billing route names the page it goes back to by this title.
+ * Billing route names the page it goes back to by this title. With
+ * `replace`, the dialog takes the place of the entry the reader is on, as an
+ * overlay that opens from another overlay does.
  */
 export function openSettingsOver(
   pane: SurfaceId,
   page: { pathname: string; search: string; title: string },
   section?: SettingsSection,
+  replace = false,
 ): void {
   namePage(page.pathname, page.title);
-  writeAddress(paneQuery(page.pathname, pane, page.search, section), false);
+  writeAddress(paneQuery(page.pathname, pane, page.search, section), replace);
 }
 
 /**
