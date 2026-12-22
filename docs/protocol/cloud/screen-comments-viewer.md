@@ -2,41 +2,56 @@
 
 Status: The app shows no comments until Milestone 7
 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen
-comments plan. The place of the comments panel, its Comments control, its phone
-form, the place of the pick prompt, and whether the pins show while the panel is
-closed wait for Milestone 12 of that plan (`plans/screen-comments.md`). So do
-how a thread shows when the stage hides its view, such as on a phone, and the
-words of a row and of an open thread while the viewer cannot place a thread,
-such as while a frame loads. The drawings show the earlier line of a read-only
-thread, and no Delete there, until Milestone 11 of that plan redraws them.
+comments plan. The place of the pick prompt waits for Milestone 12 of that plan
+(`plans/screen-comments.md`).
 
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
 [routes](./screen-comments-routes.md) give the reads and the writes. The
 [comment drawings](./product-mockups-viewer-comments.md) draw each state. The
-comments panel uses the [shared controls](./shared-controls.md) and the
+Comments tab uses the [shared controls](./shared-controls.md) and the
 registered `content/comment-thread` composition.
 
 ## Who Sees Comments
 
-Readers without member access see no comments: no pins, no comments panel
-and no control for them. The app proves member access as it does for the
+Readers without member access see no comments: no pins and no Comments tab. The app proves member access as it does for the
 Agent tab. The project and the session reads prove it, as
 [Viewer builds](./viewer-builds.md) says, and so does a readable private
 project. On a public project, for a reader whose access neither proves, the
 first list read is the probe. Its `not-found` or `scope-missing` hides the
 comments. Until the probe answers, the app shows no comments.
 
+## The Comments Tab
+
+The comments are a [host tab](../mokly-viewer-api.md#host-tab) of the viewer's
+right panel, named Comments. It stands after Changes and before the [Agent
+tab](./viewer-chrome-agent.md#the-agent-tab). The bars hold no control for
+comments, and `sidePanel` stays empty. The tab shows on each ready publication,
+because a thread needs an origin publication.
+
+The tab holds [the list](#the-list) or, in its place, one [open
+thread](#the-open-thread). In the compact layout, the viewer's panel sheet
+holds the tab, as it holds each tab.
+
+The pins show while the tab is current. In the compact layout, they show also
+while the sheet is closed. Another tab hides them. A change of the tab keeps the
+open thread, its drafts and the `thread` key of the address.
+
+Decision by Cal on 2026-12-22: a tab of the right panel, not a panel of its own
+beside the stage, and no control in the bar. Decision by Cal on 2026-12-22: the
+list, then the thread in its place, rather than a thread that opens inside the
+list, or threads in groups by view.
+
 ## Pins
 
-Each thread on a part whose place is exact or a guess has a pin. A pin is a
-button over the top end corner of its part, with the initials of the thread
-author. Its accessible name gives that person and the part, such as "Maya Chen,
-Button · hero". A thread that names no author gets a pin without initials, and
-its name gives only the part. A guessed place adds a warning mark to the pin and
-"may have moved" to its name. A press on a pin opens its thread. The pin of the
-open thread shows as selected, with an outline around its part. A thread on the
-screen has no pin.
+Each thread on a part whose place is exact or a guess has a pin on the view
+where the thread started. A pin is a button over the top end corner of its part,
+in the people colour of the thread author, with their initials. Its accessible
+name gives that person and the part, such as "Maya Chen, Button · hero". A
+thread that names no author gets a pin without initials, and its name gives only
+the part. A guessed place adds a warning mark to the pin and "may have moved" to
+its name. A press on a pin opens its thread. The pin of the open thread shows as
+selected, with an outline around its part. A thread on the screen has no pin.
 
 While the reader writes a new thread on a picked part, a draft pin with the
 reader's initials shows as selected over that part, with its outline. The
@@ -45,7 +60,7 @@ draft pin is a picture, because the composer names the part.
 ## Places
 
 The [place](./screen-comments.md#places-in-other-publications) of a thread
-gives these words:
+gives these words, each beside the view of the thread, such as "Mobile · Light":
 
 - A guess: the row says "May have moved", and the open thread says "This part
   may have moved."
@@ -54,6 +69,17 @@ gives these words:
 - Not in this publication, after the origin publication expired
   (`originExpired`): the open thread says "The original publication has
   expired." and offers no control.
+- A hidden view: the row has an eye-off mark beside the view name, named "hidden
+  view" for screen readers, and no other word. The open thread says "This view is
+  hidden." with Show it, which shows that view with `setStageView`. In the
+  compact layout, the stage shows one view, so each other view is hidden.
+- A place that the viewer does not know: no words. The row and the open thread
+  show the part and its view alone, also while a frame loads and while a
+  comparison takes the place of the view.
+
+Decision by Cal on 2026-12-22: the app says that a part is not in the
+publication only when the viewer reports it as absent. A hidden view never
+moves its pin to another view.
 
 View original opens the origin publication of the thread at its screen and
 view.
@@ -68,20 +94,20 @@ screen shows Screen. Each part name has the glyph of its kind.
 
 ## The List
 
-The head of the comments panel holds the title Comments and Close, whose name is
-"Close comments". Under the head, the filter offers All, Open and Resolved, each
-with its count. All starts selected. Each count is the number of threads of the
-shown screen in that state. Then come the rows, and at the foot one composer for
-new threads and replies.
+The head of the list is the filter: Open, Resolved and All, each with its count.
+Open starts selected. Each count is the number of threads of the shown screen in
+that state. Then come the rows, and at the foot the composer of a [new
+thread](#a-new-thread).
 
 The list holds the threads of the screen that the stage shows, in the chosen
 state. The list keeps the order of the read: newest first.
 
 Each row is one link, which opens its thread. A row shows the avatar, the name
-and the age of the thread author, the part name with its place words, the first
-comment on two lines at most, and the count of the replies: "1 reply" or "{n}
-replies". When the first comment of a thread is deleted, its row shows "Comment
-deleted" in place of that comment, and still names the thread author. Catalogue rows show no comment counts.
+and the age of the thread author, the first comment on two lines at most, the
+part name with its view and its place words, and the replies: the avatars of
+their authors and "1 reply" or "{n} replies". When the first comment of a thread
+is deleted, its row shows "Comment deleted" in place of that comment, and still
+names the thread author. Catalogue rows show no comment counts.
 
 While the list read runs, the list draws one placeholder row, and names the read
 "Reading comments…" for screen readers, as the Wait rule of [Folio
@@ -94,19 +120,21 @@ can still post.
 
 ## The Open Thread
 
-A row or a pin opens its thread. When the shown publication places the part,
-opening the thread moves the stage to the frame of the part, with
-`setStageView`. Otherwise the stage keeps its view.
+A row or a pin opens its thread in place of the list. When the stage shows the
+view of the thread and the shown publication places the part, opening the thread
+moves the stage to the frame of the part, with `setStageView`. Otherwise the
+stage keeps its view.
 
 The head of an open thread holds a way back to the list, named Comments, and
-Close. Then come the part name as the heading of the thread, and the place
-words. The thread shows its state, Open or Resolved, with Resolve or Reopen
-beside it when `canResolve` is true. Then come its comments, oldest first.
+Resolve or Reopen when `canResolve` is true. Then come the part name with its
+view, as the heading of the thread, and the place words. A resolved thread says
+Resolved. Then come its comments, oldest first.
 Each comment shows the avatar, the name and the age of its author, and its
-text. The tooltip of the age gives the whole time. A comment with `canEdit`
-carries Edit, and a comment with `canDelete` carries Delete. A deleted comment shows as one muted line, "Comment
-deleted", with no author and no time. The reply composer waits at the foot,
-with the field "Reply" and the button Reply.
+text. The tooltip of the age gives the whole time. A comment that the reader can
+change carries a menu: Edit when `canEdit` is true, and Delete when `canDelete`
+is true. A deleted comment shows as one muted line, "Comment deleted", with no
+author and no time. The reply composer waits at the foot, with the field "Reply"
+and the button Reply.
 
 A read-only thread offers no Resolve, Reopen, Reply or Edit. Delete stays on
 each comment with `canDelete`. On a
@@ -126,8 +154,9 @@ show there.
 ## A New Thread
 
 The composer of a new thread holds the field, Pick a part and Post comment.
-It shows when `canComment` is true. Without a pick, the field says "Comment on
-this screen", and Post comment starts a thread on the screen.
+It shows when `canComment` is true. Without a pick, the field says "Comment on"
+with the title of the screen, such as "Comment on Home", and Post comment starts
+a thread on the screen. Post comment and Reply show as an arrow.
 
 Pick a part starts `startPick("element")`. A frame without element details
 offers no part to pick, as [Element
@@ -184,8 +213,9 @@ The `thread` key of the
 [address](./viewer-address-state.md#panels-settings-and-history) names the
 open thread by its UUID. Opening a thread pushes one entry, as opening a panel
 does. Moving to another thread replaces that entry. The way back of the thread
-and Close remove it. When the address names a thread on a screen that the
-stage does not show, the app first selects that screen. When the address names
+removes it. An address that names a thread opens the viewer on the Comments tab.
+When the address names a thread on a screen that the stage does not show, the app
+first selects that screen. When the address names
 a thread that the reader cannot read, or that is outside the scope of the
 publication, the app removes `thread` with a correction that keeps every other
 key. While a thread is open, Share adds its `thread` to the
@@ -198,6 +228,6 @@ notices](./screen-comments-notices.md#live-notices) and makes the
 ## Keyboard And Names
 
 Pins are buttons with an accessible name. The list reaches each thread by
-keyboard, because each row is a link. Each control of the panel takes the
+keyboard, because each row is a link. Each control of the tab takes the
 name of the words that it shows, as
 [Accessible name](./folio-chrome.md#compositions) says.

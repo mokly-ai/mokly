@@ -1,0 +1,159 @@
+import { asApiError, unexpectedError } from "../api/errors";
+import type { LiveNotice } from "../api/types";
+
+import type { AgentWatchSchedule } from "./agent-reader";
+import type { Comment, getThread, listScreenThreads, Thread } from "./comments";
+import { heldThreads } from "./held-threads";
+import type { LiveClient, LiveState } from "./live-client";
+import type { Resource } from "./use-resource";
+
+export interface ThreadWatchInput {
+  projectId: string;
+  /** The shown publication, and the branch of its scope. */
+  publicationId: string;
+  branch: string;
+  screenPath: string;
+  reads: {
+    listScreenThreads: typeof listScreenThreads;
+    getThread: typeof getThread;
+  };
+  schedule: AgentWatchSchedule;
+  live: LiveClient;
+  show: (threads: Resource<readonly Thread[]>) => void;
+}
+
+export interface ThreadWatch {
+  /** Read the list again, such as after a failed read. */
+  refresh: () => void;
+  /** Read one thread again, such as after a delete or a version conflict. */
+  refreshThread: (threadId: string) => Promise<void>;
+  /** Show the thread that a write answered. */
+  put: (thread: Thread) => void;
+  /** Show the comment that a write answered, and read its thread again. */
+  putComment: (threadId: string, comment: Comment) => Promise<void>;
+  stop: () => void;
+}
+
+/** How often a visible tab without an open socket reads the list. */
+const pollIntervalMs = 15_000;
+
+/** A list read that says that this reader has no comments here any more. */
+const refusals: readonly string[] = ["not-found", "scope-missing"];
+
+/**
+ * Follow the threads of one screen of a publication: the list, the notices of
+ * its project, and the poll while no socket is open. The
+ * [reads](../../../../docs/protocol/cloud/screen-comments-notices.md#reads)
+ * give the rules.
+ */
+export function watchThreads(input: ThreadWatchInput): ThreadWatch {
+  const { projectId, publicationId, branch, screenPath } = input;
+  const { reads, schedule, live, show } = input;
+  const held = heldThreads();
+  /** The threads outside the scope or on another screen. */
+  const ignored = new Set<string>();
+  /** The threads whose notice asked for the list that reads next. */
+  let sought = new Set<string>();
+  let stopped = false;
+  let ready = false;
+  let reading = false;
+  let queued = false;
+  let socket: LiveState = "down";
+
+  function showHeld() {
+    if (!stopped && ready) show({ status: "ready", value: held.threads() });
+  }
+
+  async function readList(): Promise<void> {
+    if (stopped) return;
+    if (reading) {
+      queued = true;
+      return;
+    }
+    reading = true;
+    const wanted = sought;
+    sought = new Set();
+    const take = held.startList();
+    try {
+      const threads = await reads.listScreenThreads(
+        projectId,
+        publicationId,
+        screenPath,
+      );
+      take(threads);
+      ready = true;
+      for (const id of wanted) if (!held.has(id)) ignored.add(id);
+      showHeld();
+    } catch (caught) {
+      const error = asApiError(caught) ?? unexpectedError();
+      if (!ready || refusals.includes(error.reason)) {
+        ready = false;
+        if (!stopped) show({ status: "error", error });
+      }
+    }
+    reading = false;
+    if (!queued) return;
+    queued = false;
+    void readList();
+  }
+
+  async function refreshThread(threadId: string): Promise<void> {
+    try {
+      const thread = await reads.getThread(threadId);
+      if (thread.branch !== branch) {
+        ignored.add(threadId);
+      } else if (held.has(threadId)) {
+        held.put(thread);
+        showHeld();
+      } else if (!ignored.has(threadId)) {
+        sought.add(threadId);
+        void readList();
+      }
+    } catch (caught) {
+      if (asApiError(caught)?.reason !== "not-found") return;
+      held.remove(threadId);
+      showHeld();
+    }
+  }
+
+  function notice({ id }: LiveNotice) {
+    if (!stopped && !ignored.has(id)) void refreshThread(id);
+  }
+
+  function readWithoutSocket() {
+    if (socket === "down" && schedule.visible()) void readList();
+  }
+
+  const cancelTimer = schedule.every(readWithoutSocket, pollIntervalMs);
+  const cancelVisibility = schedule.onVisibilityChange(readWithoutSocket);
+  const leaveLive = live.subscribe(projectId, {
+    kinds: ["thread"],
+    onNotice: notice,
+    onResync: () => void readList(),
+    onState: (next) => {
+      socket = next;
+    },
+  });
+  void readList();
+
+  return {
+    refresh: () => void readList(),
+    refreshThread,
+    put(thread) {
+      held.put(thread);
+      if (ready) showHeld();
+      else void readList();
+    },
+    putComment(threadId, comment) {
+      held.putComment(threadId, comment);
+      showHeld();
+      return refreshThread(threadId);
+    },
+    stop() {
+      stopped = true;
+      leaveLive();
+      cancelTimer();
+      cancelVisibility();
+    },
+  };
+}
