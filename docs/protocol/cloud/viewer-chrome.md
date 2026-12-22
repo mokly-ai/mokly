@@ -22,11 +22,10 @@ the bar, or right after the mark while `topBarStart` is empty; then its search,
 its end control and `topBarEnd`. When the bar's own width fits all five beside the
 package's own controls, the project fills `topBarStart`, the publication pill
 fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
-joined to its right for a reader who can start one, and with its Changes badge,
-its pull request on GitHub and View latest beside it when each applies, and
-history, share and account fill `topBarEnd`. The bar has no Settings action
-and no theme toggle: Settings and
-Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
+joined to its right for a reader who can start one, and with its pull request
+on GitHub and View latest beside it when each applies, and history, share and
+account fill `topBarEnd`. The bar has no Settings action and no theme toggle:
+Settings and Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so
 that the bar holds only the navigation, the publication and the actions on it.
 Cloud-owned wrappers constrain variable workspace, project and reference labels
@@ -35,7 +34,7 @@ accessible names and tooltips. Fixed actions and the package's own controls
 remain readable and never overlap at supported widths. Workspace display names
 remain separate from route slugs; a reader without workspace metadata can use
 the project response's real workspace slug as its label. One switch width in rem
-chooses the layout: the narrowest bar that keeps every control of the full
+chooses the layout: a bar at least that wide keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
@@ -95,7 +94,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
-| `share`       | Share                                                              | The link of the reference or the commit on the stage, its screen/view projection and Copy link                                  |
+| `share`       | Share                                                              | The link of the reference, or of the one commit that the address names, its screen/view projection and Copy link                |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
@@ -173,9 +172,8 @@ Standalone entry chooses the project's default branch; pull request entry
 resolves the exact publication in the check URL and preselects Changes. A pull
 request shows its number and title in the pill, and its author and a link to
 GitHub in the switcher and the Changes tab, read from the publication's own
-`pullRequest` rather than from the address: the check link and
-every resolved alias name a publication and no reference, so only the
-publication can say which review produced it. An alias with nothing published
+`pullRequest` rather than from the address: a branch's address names no pull
+request, so only the publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that

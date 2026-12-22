@@ -79,7 +79,6 @@ export function PullRequestPage({
           label: title,
           meta: status,
           kind: "pullRequest",
-          changes: true,
           github: true,
           check: pull,
         }}
