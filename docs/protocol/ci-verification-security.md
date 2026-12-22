@@ -76,7 +76,7 @@ gets another attempt, never a build, a test, or a job.
   dependencies with the `git` command. Rejected: the Git client that Cargo
   contains, because it fails on the `103 Early Hints` responses that github.com
   can send. In a workflow, Git ends a transfer that stays below 1,000 bytes a
-  second for 30 seconds.
+  second for 60 seconds.
 
 Decision: the steps repeat the command inline. Rejected: one shared script or
 local action, because the site build of a pull request and the release jobs
