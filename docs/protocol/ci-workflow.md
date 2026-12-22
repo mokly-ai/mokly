@@ -128,6 +128,27 @@ glibc or musl build of a native package
 pin equals `packageManager`. CI and release jobs set up that npm before
 `npm ci`.
 
+### Overlapped Setup
+
+The CI jobs of the viewer, browser, native, static-delivery, and cloud
+partitions run two setup chains at the same time:
+
+- The Rust chain installs the toolchain, restores the Rust build cache, and
+  builds the native binary.
+- The npm chain installs npm, restores the npm download cache, and runs
+  `npm ci`.
+
+GitHub Actions background steps (`background: true`) run the toolchain install,
+`npm ci`, the native build, and the Chromium install of the Mokly jobs. A
+`wait` step stands before the first step that needs the result. It fails the
+job when the background step failed. The native binary is complete before a
+later step builds or runs it again, because each build copies it to the same
+package path. A job that needs no native binary before its suite, such as the
+native checks shard, skips that build.
+
+Decision: overlap these steps, because each chain waits mostly on the network,
+the disk, or one compiler process.
+
 Every job of every workflow runs on a GitHub-hosted standard runner.
 GitHub-hosted standard runners are free for this public repository. Blacksmith
 runners were rejected, because Blacksmith bills each minute.
