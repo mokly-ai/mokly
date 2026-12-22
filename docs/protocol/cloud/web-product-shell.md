@@ -172,11 +172,11 @@ Each panel trigger opens exactly one overlay, and the account trigger and
 **More** open a [menu](./viewer-chrome-account.md#menus) instead. The settings
 dialog and the four panels are the same overlay position: the address decides
 which, and the viewer gives up its landmark and heading the moment the address
-says so rather than a frame later. Focus returns to the current trigger of the
-logical action that the press came from. Opening an overlay keeps that chrome
-mounted; a fallback/package handoff, a route reconstruction or a change between
-the full and compact bar can replace its controls. Opening a panel pushes one
-history entry; closing undoes it.
+says so rather than a frame later. Once an overlay ends, focus follows the
+[slot rules](./viewer-chrome.md#slot-inventory). Opening an overlay keeps that
+chrome mounted; a fallback/package handoff, a route reconstruction or a change
+between the full and compact bar can replace its controls. Opening a panel
+pushes one history entry; closing undoes it.
 
 The viewer also draws its own `main` and skip link. Its public React
 API provides no host control for those elements. The ready state therefore has
