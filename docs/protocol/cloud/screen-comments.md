@@ -5,11 +5,7 @@ Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
 the screen comments plan builds them. The app shows no comments and places no
 thread until Milestone 7
-(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan. How a
-thread shows when the stage hides its view, and the words while the viewer
-cannot place a thread, wait for Milestone 12
-(`plans/screen-comments.md#milestone-12-documentation-of-the-comments-place`) of
-that plan.
+(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan.
 
 Members of a project comment on the screens of its publications. A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud
@@ -88,14 +84,17 @@ A thread follows its part across the publications in its [scope](#scope).
 Each publication can show the part in another place, or not at all. The app
 gives the viewer one [marker](../mokly-viewer-markers.md) for each thread on
 an instance or an element in the scope of the shown publication. The viewer
-places the markers on its mounted frames. Each such thread then has one place
-in the shown publication:
+places the markers on its mounted frames, and it gives the
+[cause](../mokly-viewer-markers.md#causes) of each marker that it cannot place.
+Each such thread then has one place in the shown publication:
 
 | Place                   | Viewer marker                                           | What the app shows                                       |
 | ----------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
 | Exact                   | `visible` or `hidden`: an instance marker, or `exact`   | The pin                                                  |
 | Guess                   | `visible` or `hidden`, with an element marker's `guess` | The pin, with a mark that the part may have moved        |
-| Not in this publication | `unavailable`                                           | No pin. The thread stays in the list, with View original |
+| Not in this publication | `unavailable`, with the cause `absent`                  | No pin. The thread stays in the list, with View original |
+| On a hidden view        | `unavailable`, with the cause `other-view`              | No pin. The thread stays in the list, with Show it       |
+| Not known               | `unavailable`, with another cause                       | No pin. The thread stays in the list                     |
 
 A thread on the screen has no marker and no pin. It shows on its screen.
 

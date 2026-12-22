@@ -218,7 +218,7 @@ menus that the people open are in
 
 ## Comments
 
-The drawings of the comments panel, its pins and its writes are in
+The drawings of the Comments tab, its pins and its writes are in
 [Product mockups: viewer comments](./product-mockups-viewer-comments.md).
 
 ## Agents Panel
