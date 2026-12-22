@@ -6,8 +6,6 @@ Milestone 6
 the screen comments plan. Who the thread author is after its first comment is
 deleted, and so who resolves the thread then, waits for decision 12 of that plan
 (`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
-Whether an author can delete their own comment on a read-only thread waits for a
-decision of that plan.
 
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
@@ -95,6 +93,7 @@ interface Comment {
   deleted: boolean;
   version: number;
   canEdit: boolean;
+  canDelete: boolean;
 }
 ```
 
@@ -122,8 +121,8 @@ IDs are UUIDs, and times are RFC 3339 UTC.
   account of the author is gone.
 - `updatedAt` is the time of the last edit. It equals `createdAt` when the
   comment was never edited, and on a deleted comment.
-- A deleted comment has `deleted` true, `body` `""` and `canEdit` false, and
-  keeps its last `version`.
+- A deleted comment has `deleted` true, `body` `""`, `canEdit` false and
+  `canDelete` false, and keeps its last `version`.
 
 ## Anchors
 
@@ -171,6 +170,9 @@ gets `payload-too-large`.
   administration.
 - `canEdit` is true for the author of a comment that is not deleted, on a
   thread that is not read-only. A bearer also needs `reviews:write`.
+- `canDelete` is true for a comment that is not deleted, when the caller is
+  its author or has project administration, also on a read-only thread. A
+  bearer also needs `reviews:write`.
 
 ## Versions And Retries
 
@@ -202,22 +204,25 @@ the build reads. A bearer without the scope of the route gets `scope-missing`,
 at the [check point](./scopes.md#the-check-point). The domain reasons of each
 operation:
 
-| Operation                      | Reasons                                                                                                          |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `listThreads`                  | `validation-failed`; `not-found`, also when the publication is not a ready, unexpired publication of the project |
-| `createThread`                 | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`                                              |
-| `getThread`                    | `not-found`                                                                                                      |
-| `resolveThread`                | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
-| `replyToThread`                | `validation-failed`, `not-found`, `review-closed`                                                                |
-| `editComment`, `deleteComment` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
+| Operation       | Reasons                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `listThreads`   | `validation-failed`; `not-found`, also when the publication is not a ready, unexpired publication of the project |
+| `createThread`  | `validation-failed`, `invalid-anchor`, `review-closed`, `not-found`                                              |
+| `getThread`     | `not-found`                                                                                                      |
+| `resolveThread` | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
+| `replyToThread` | `validation-failed`, `not-found`, `review-closed`                                                                |
+| `editComment`   | `validation-failed`, `not-found`, `review-closed`, `permission-denied`, `version-conflict`                       |
+| `deleteComment` | `validation-failed`, `not-found`, `permission-denied`, `version-conflict`                                        |
 
 `resolveThread` returns `permission-denied` when the caller is neither the
-thread author nor has project administration. `editComment` and
-`deleteComment` return `permission-denied` when the caller is not the author.
+thread author nor has project administration. `editComment` returns it when
+the caller is not the author. `deleteComment` returns it when the caller is
+neither the author nor has project administration.
 An edit or a delete of a deleted comment returns `not-found`.
 
 After the check point, the server checks in this order: the body, access, the
-anchor, the read-only rule, the author rule, then the version. A request with
+anchor, the read-only rule, the author rule, then the version. The read-only
+rule does not apply to `deleteComment`. A request with
 a used `Idempotency-Key` gets its stored record after the access check. The
 [REST API](./rest-api.md#reason-catalogue) gives the status of each reason and
 the shared reasons of every route.

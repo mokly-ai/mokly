@@ -11,9 +11,8 @@ viewer cannot place a thread, such as while a frame loads. The person whom the
 row and the pin of a thread name after its first comment is deleted waits for
 decision 12 of that plan
 (`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
-What the name of a comment author holds waits for the follow-up item Default
-display names hold the account email
-(`plans/follow-ups/display-name-defaults-to-email.md`).
+The drawings show the earlier line of a read-only thread, and no Delete there,
+until Milestone 11 of that plan redraws them.
 
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
@@ -109,16 +108,17 @@ words. The thread shows its state, Open or Resolved, with Resolve or Reopen
 beside it when `canResolve` is true. Then come its comments, oldest first.
 Each comment shows the avatar, the name and the age of its author, and its
 text. The tooltip of the age gives the whole time. A comment with `canEdit`
-carries Edit and Delete. A deleted comment shows as one muted line, "Comment
+carries Edit, and a comment with `canDelete` carries Delete. A deleted comment shows as one muted line, "Comment
 deleted", with no author and no time. The reply composer waits at the foot,
 with the field "Reply" and the button Reply.
 
-A read-only thread offers no Resolve, Reopen, Reply, Edit or Delete. On a
+A read-only thread offers no Resolve, Reopen, Reply or Edit. Delete stays on
+each comment with `canDelete`. On a
 read-only thread, and on the list of a publication whose pull request is
 closed or merged, one line replaces the composer:
 
-- "This pull request was merged. Its comments are read-only."
-- "This pull request is closed. Its comments are read-only.", when the pull
+- "This pull request was merged. It takes no new comments."
+- "This pull request is closed. It takes no new comments.", when the pull
   request closed without a merge.
 
 A thread takes the line from its `readOnly`. The list takes it from the

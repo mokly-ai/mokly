@@ -249,7 +249,7 @@ fn edit_comment() {}
     operation_id = "deleteComment",
     tag = "Review",
     summary = "Delete a comment.",
-    description = "Requires project member access. The author can delete their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.",
+    description = "Requires project member access. The author or a project administrator can delete a comment, also on a read-only thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.",
     params(
         ("commentId" = String, Path, format = "uuid"),
         Csrf, Origin,
@@ -266,7 +266,6 @@ fn edit_comment() {}
         reasons::NOT_FOUND,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
-        reasons::REVIEW_CLOSED,
         reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,

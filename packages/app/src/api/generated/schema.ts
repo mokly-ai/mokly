@@ -1605,7 +1605,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a comment.
-         * @description Requires project member access. The author can delete their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.
+         * @description Requires project member access. The author or a project administrator can delete a comment, also on a read-only thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.
          */
         delete: operations["deleteComment"];
         options?: never;
@@ -2508,6 +2508,8 @@ export interface components {
             version: number;
             /** @description True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`. */
             canEdit: boolean;
+            /** @description True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`. */
+            canDelete: boolean;
         };
         /** @description The Mokly configurations on the head commit of a repository's default branch. */
         ConfigPaths: {

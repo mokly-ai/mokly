@@ -5,16 +5,12 @@ Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
 the screen comments plan builds them. The app shows no comments and places no
 thread until Milestone 7
-(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan. What
-the name of a comment author holds waits for the follow-up item Default display
-names hold the account email
-(`plans/follow-ups/display-name-defaults-to-email.md`). How a thread shows when
-the stage hides its view, such as on a phone, waits for a decision of the screen
-comments plan. So do the words while the viewer cannot place a thread, such as
-while a frame loads, the delete of an author's own comment on a read-only
-thread, and the removal of a comment that its author can no longer delete. Who
-the thread author is after its first comment is deleted waits for decision 12 of
-the screen comments plan
+(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan. How a
+thread shows when the stage hides its view, and the words while the viewer
+cannot place a thread, wait for Milestone 12
+(`plans/screen-comments.md#milestone-12-documentation-of-the-comments-place`) of
+that plan. Who the thread author is after its first comment is deleted waits for
+decision 12 of that plan
 (`plans/screen-comments.md#12-the-thread-author-after-its-first-comment-goes`).
 
 Members of a project comment on the screens of its publications. A thread is
@@ -40,6 +36,7 @@ The first release gives these actions:
 - reply to a thread;
 - resolve and reopen a thread;
 - edit and delete your own comments;
+- delete any comment as a project admin;
 - see each change live, as the
   [live notices](./screen-comments-notices.md) say.
 
@@ -131,11 +128,12 @@ thread never changes its scope. So:
 ## Read-Only Threads
 
 A thread is read-only when the stored state of its pull request is closed or
-merged. A read-only thread takes no reply, no resolve, no reopen, no edit and
-no delete. A new thread on a publication of such a pull request is refused
-too. A thread without a pull request, or whose pull request has no stored
-state, takes writes. The server refuses each write to a read-only thread with
-the reason `review-closed`.
+merged. A read-only thread takes no reply, no resolve, no reopen and no edit.
+A new thread on a publication of such a pull request is refused too. The
+server refuses each of these writes with the reason `review-closed`. A
+[delete](#deletes) still works, so a person can remove their words from a
+closed discussion. A thread without a pull request, or whose pull request has
+no stored state, takes every write.
 
 ## Access And Writes
 
@@ -151,10 +149,12 @@ A writer can:
 - start a thread on a publication that is ready, has not expired, and whose
   pull request is not read-only;
 - reply to a thread that is not read-only;
-- edit and delete their own comments on a thread that is not read-only.
+- edit their own comments on a thread that is not read-only;
+- delete their own comments, also on a read-only thread.
 
 The [thread author](#thread-author) and the members with project
-administration resolve and reopen a thread. A removed member loses access on
+administration resolve and reopen a thread. The members with project
+administration also delete any comment, and they edit only their own. A removed member loses access on
 the next request. [Flags](./screen-comments-routes.md#flags) gives the flags
 that tell the app what the reader can do.
 
@@ -166,7 +166,10 @@ resolve and reopen the thread.
 
 ## Deletes
 
-An author deletes their own comment. Deleting a reply removes it. Deleting the
+An author deletes their own comment, and a member with project administration
+deletes any comment. So a comment goes also when its author left the project
+or has no account any more. The product records no reason for such a delete.
+Deleting a reply removes it. Deleting the
 first comment of a thread that has replies keeps a tombstone in its place, so
 the replies keep their sense. The tombstone keeps only its ID, its thread, its
 place in the thread, its creation time, its version and that it is deleted. It
@@ -183,18 +186,20 @@ removes the record, a later retry makes it again, as
 
 A body is plain text of 1 to 5,000 characters after trimming. The app keeps
 its line breaks, escapes its HTML, and makes links only of HTTP and HTTPS
-URLs. A comment shows the `authorName` that the API gives. The comments of a
+URLs. A comment shows the `authorName` that the API gives, which is the
+display name of the account. It is the account email until the person edits it.
+The comments of a
 removed member stay, with their author. When a user account goes, its
 comments stay without an author name.
 
 ## Retention
 
-Threads and comments stay until their author deletes them, or until their
-project or workspace is deleted. They stay when their origin publication
+Threads and comments stay until their author or a project admin deletes them,
+or until their project or workspace is deleted. They stay when their origin publication
 expires. View original is then unavailable.
 
 ## Later Work
 
-The first release does not give moderation by admins, mentions,
+The first release does not give other moderation by admins, mentions,
 notifications, two-way sync with GitHub, approvals, or writes by agents.
 Each is later work.

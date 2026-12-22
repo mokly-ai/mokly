@@ -8813,7 +8813,7 @@
           "Review"
         ],
         "summary": "Delete a comment.",
-        "description": "Requires project member access. The author can delete their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.",
+        "description": "Requires project member access. The author or a project administrator can delete a comment, also on a read-only thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.",
         "operationId": "deleteComment",
         "parameters": [
           {
@@ -8883,7 +8883,6 @@
           "not-found",
           "payload-too-large",
           "permission-denied",
-          "review-closed",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -11875,7 +11874,8 @@
           "updatedAt",
           "deleted",
           "version",
-          "canEdit"
+          "canEdit",
+          "canDelete"
         ],
         "properties": {
           "id": {
@@ -11927,6 +11927,10 @@
           "canEdit": {
             "type": "boolean",
             "description": "True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`."
           }
         },
         "additionalProperties": false

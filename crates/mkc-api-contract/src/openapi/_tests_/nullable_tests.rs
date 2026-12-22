@@ -103,6 +103,7 @@ fn deleted_comments_and_comments_of_gone_accounts_serialize_null_authors() {
             deleted,
             version: 1,
             can_edit: false,
+            can_delete: false,
         };
         let value = to_value(comment).unwrap();
         assert_eq!(value.get("authorId"), Some(&json!(null)), "{value}");

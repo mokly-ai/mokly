@@ -86,4 +86,6 @@ pub struct Comment {
     pub version: i64,
     /// True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`.
     pub can_edit: bool,
+    /// True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`.
+    pub can_delete: bool,
 }
