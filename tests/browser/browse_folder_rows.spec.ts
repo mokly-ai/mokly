@@ -9,9 +9,8 @@ test.beforeAll(async () => {
   server = await serveCatalogue({
     "specs/index.mockup.tsx": `import React from "react";
 import {defineFolder, definePage, defineScreen} from "@mokly/mokly";
-const meta = {};
-const shot = (id) => ({...meta, props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
-export const guide = definePage({...meta, path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
+const shot = (id) => ({props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
+export const guide = definePage({path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
 export const intro = defineScreen({...shot("intro"), slug: "intro", path: "fixture/guide/intro", title: "Intro", description: "Intro"});
 export const invoice = defineScreen({...shot("invoice"), path: "fixture/billing/invoice", slug: "index", title: "Invoice", description: "Invoice", variants: [{slug: "overdue", title: "Overdue", description: "Overdue", props: {id: "overdue"}}]});
 export const history = defineScreen({...shot("history"), slug: "history", path: "fixture/billing/invoice/history", title: "History", description: "History"});

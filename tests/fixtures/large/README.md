@@ -23,8 +23,7 @@ more), and `--stylesheet-share` (0.5, from 0 to 1). Shared stylesheets apply to
 the leading `ceil(screens * share)` screens in each area, so a zero count or a
 zero share links none. Setup commits the source, then adds one non-matching CSS
 rule to the first shared stylesheet. With `--stylesheets 0`, setup adds no rule.
-The fixture's root `notes.md` stays outside the `specs` root, so it is not an
-entry. Generated output stays ignored.
+Generated output stays ignored.
 
 `--toolchain workspace` is the default. It links the workspace dependencies
 and records their lockfile. It measures no install time. `--toolchain install`

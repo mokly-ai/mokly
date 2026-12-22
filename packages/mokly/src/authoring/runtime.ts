@@ -14,19 +14,21 @@ import type { SourcePaths } from "./usage.js";
 export const brand = Symbol.for("mokly.definition");
 export const wrapperBrand = Symbol.for("mokly.component");
 /** Input fields that an entry can still declare, and whose values Mokly ignores. */
-export const removedFields: readonly RemovedField[] = [
-  "rationale",
-  "relatedDocs",
-];
+const removedFieldNames: Readonly<Record<RemovedField, true>> = {
+  rationale: true,
+  relatedDocs: true,
+};
 
 /** The removed fields that an input declares, without reading their values. */
 export function declaredRemovedFields(input: object): RemovedField[] {
-  return removedFields.filter((field) => Object.hasOwn(input, field));
+  return Object.keys(removedFieldNames).filter((field): field is RemovedField =>
+    Object.hasOwn(input, field),
+  );
 }
 
 /** Whether a key names a removed field. */
 export function isRemovedField(key: PropertyKey): boolean {
-  return removedFields.some((field) => field === key);
+  return Object.hasOwn(removedFieldNames, key);
 }
 
 export interface DefinitionData {

@@ -232,6 +232,8 @@ catalogue of HTML files without a `postcss` module starts none.
 
 ## Related docs
 
+- [Example notes](./notes.md), the intentional differences between the design
+  mockups and the served example
 - [Entry props and variants](../../docs/protocol/mokly-entry-props.md)
 - [Pages](../../docs/protocol/mokly-pages.md),
   [Markdown documents](../../docs/protocol/mokly-documents.md), and

@@ -166,6 +166,9 @@ as unavailable with the diagnostics.
   `ComponentResourceOwnership`, `ComponentSourceLocation`,
   `ComponentStyleOwnership`, `InsertedComponentStylesheet`, `PropPrimitive`,
   and `PropValue` from `@mokly/viewer`.
+- Remove `relatedDocs` from each `ManifestComponent` and
+  `ManifestComponentVariant` value, and each read of it. The types no longer
+  have the field.
 - `@mokly/viewer/data` exports only the path functions, the directory names,
   the path and link grammar, and the prop schema validators. Its other
   removed exports have no public replacement.

@@ -2,7 +2,8 @@
  * The entry's head: the routed entry's title, its `Component` tag, its
  * change status and its description, then its Details rows from
  * `inspect_head_rows.tsx`. The index gives the title, the status and its
- * Details rows at once. The description waits for every route detail. This container reads the catalogue and the route's delivery.
+ * Details rows at once. The description waits for every route detail. This
+ * container reads the catalogue and the route's delivery.
  * `@mokly/ui/inspect-panel` draws the head.
  */
 

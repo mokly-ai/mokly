@@ -16,7 +16,6 @@ import { WorkspaceNote } from "../src/components/workspace-note/workspace-note.j
 
 import { renderExampleDocument } from "./document.js";
 
-const metadata = {};
 
 /**
  * Firna needs handlers to render enabled controls without warnings. The
@@ -126,8 +125,6 @@ function Details({ compact }: { compact: boolean }) {
 }
 
 export const welcome = defineScreen({
-  ...metadata,
-
   address: "example.test/welcome",
   description: "A linked landing screen for the neutral fixture.",
   slug: "welcome",
@@ -157,8 +154,6 @@ export const welcome = defineScreen({
   ],
 });
 export const details = defineScreen({
-  ...metadata,
-
   address: "example.test/details",
   description: "A second synthetic screen proving cross-screen links.",
   slug: "details",
@@ -168,8 +163,6 @@ export const details = defineScreen({
   render: (_props, { viewport }) => <Details compact={viewport === "mobile"} />,
 });
 export const handbook = definePage({
-  ...metadata,
-
   slug: "getting-started",
   title: "Getting started",
   description: "A handbook to accompany the example screens.",
@@ -177,8 +170,6 @@ export const handbook = definePage({
   render: renderExampleDocument,
 });
 export const tour = defineUseCase({
-  ...metadata,
-
   description: "An ordered journey that reuses both canonical screens.",
   slug: "tour",
   steps: [
