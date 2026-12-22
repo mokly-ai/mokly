@@ -106,8 +106,8 @@ The query, chips, filtered rows, and picker visibility must agree. Selection
 closes the picker; opening it must not invent a query. Use the same mapping for
 the Tags chips of the Browse tab in Welcome's search states. A filtered state
 keeps its query, and an open search stays open: its Changes filter, its Inspect
-and Changes tabs, and Zoom in are depictions, because no artboard shows the
-search with them. Other subjects,
+and Changes tabs, Zoom in, and the close of its phone catalogue sheet are
+depictions, because no artboard shows the search with them. Other subjects,
 other branches, and comparison states keep non-link tag depictions. Search
 typing stays a depicted input, not a form that submits or a link that pretends
 to implement search.

@@ -26,15 +26,16 @@ function open(
   return {
     search: S.searchClosed,
     ...(tagState === undefined ? {} : { tags: tagState }),
-    canvas: { fit, close: C.overview },
+    canvas: { fit },
   };
 }
 
 /**
  * The authored transitions of the Search artboards.
  * `../../parts/navigation_states.ts` spreads them into the family's states.
- * The Changes filter, the Inspect and Changes tabs, and Zoom in keep the
- * search open, which no artboard shows, so they are pictures. The tag
+ * The Changes filter, the Inspect and Changes tabs, Zoom in, and the close of
+ * the phone's catalogue sheet keep the search open, which no artboard shows, so
+ * they are pictures. The tag
  * controls of the query `welcome` keep that query, which no artboard shows
  * with a tag or the picker, so they are pictures too. Each catalogue row
  * opens its entry's artboard. The closed search moves as the overview does,

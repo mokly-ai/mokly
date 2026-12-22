@@ -12,13 +12,12 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import { formsChip, tourRow, welcomeRow } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
 import {
-  openSearch,
   searchCatalogue,
   searchField,
   searchToggle,
 } from "./catalogue_search.js";
 import type {} from "./viewer_harness.js";
-import { openCatalogueSheet } from "./workspace_actions.js";
+import { closeOpenSheet, openCatalogueSheet } from "./workspace_actions.js";
 
 const WELCOME = "/view/example/screens/welcome/";
 
@@ -97,21 +96,48 @@ test("a tag of the right panel shows the search with its term and keeps the focu
   await expect(page.locator(tourRow)).toBeHidden();
 });
 
-test("an uncontrolled embedded root keeps its search open while the reader types and empties it", async ({
+test("a closed catalogue sheet keeps the search and its query", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(WELCOME);
+  await searchCatalogue(page, "tour");
+  await closeOpenSheet(page);
+  await expect(searchField(page)).toBeHidden();
+  await openCatalogueSheet(page);
+  await expect(searchField(page)).toBeVisible();
+  await expect(searchField(page)).toHaveValue("tour");
+  await expect(page.locator(welcomeRow)).toBeHidden();
+});
+
+test("an uncontrolled embedded root keeps a search that the reader empties, and Escape closes one with a query", async ({
   page,
 }) => {
   const fixture = await viewerFixture();
   try {
     await page.goto(fixture.host.url);
     await page.waitForFunction(() => Boolean(window.viewerHarness));
-    await page.evaluate(() => window.viewerHarness.start("one"));
-    const field = await openSearch(page.locator("#one"));
-    await field.pressSequentially("ho");
-    await expect(field).toHaveValue("ho");
+    // The query of the host shows the field, which the reader did not open.
+    await page.evaluate(() =>
+      window.viewerHarness.start("one", {
+        defaultSelection: { search: "no such entry" },
+      }),
+    );
+    const root = page.locator("#one");
+    const field = searchField(root);
+    const rows = root.locator("a[data-nav-row]:visible");
+    await expect(field).toHaveValue("no such entry");
+    await expect(rows).toHaveCount(0);
     await field.fill("");
+    await expect(rows).not.toHaveCount(0);
     await expect(field).toBeVisible();
+    await field.pressSequentially("no");
+    await field.fill("no such entry");
+    await expect(rows).toHaveCount(0);
     await field.press("Escape");
     await expect(field).toBeHidden();
+    await expect(field).toHaveValue("");
+    await expect(rows).not.toHaveCount(0);
   } finally {
     await fixture.close();
   }

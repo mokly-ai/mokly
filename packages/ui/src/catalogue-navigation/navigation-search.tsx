@@ -1,7 +1,7 @@
 /**
  * The catalogue's search: the toggle in the column's head, and the row below
  * the head that holds the field. The toggle opens the row and moves focus to
- * its field. The toggle, Close search, and Escape in the field close the row
+ * its field. The toggle, Close search, and Escape in the row close the row
  * and return focus to the toggle. The host holds the open state and the
  * query, and it clears the query of a row that closes. A row that the host
  * opens by itself, such as for a query that the reader did not type, leaves
@@ -140,14 +140,20 @@ export function SearchRow({
       <path d="m6 6 12 12M18 6 6 18" />
     </IconSvg>
   );
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-    if (search.tagPickerOpen) return;
+    // An open picker, and a handler that already took the key, come first.
+    if (search.tagPickerOpen || event.defaultPrevented) return;
     event.preventDefault();
     onClose();
   };
   return (
-    <div className="mbk-search-row mbk-reset" hidden={!search.open}>
+    <div
+      className="mbk-search-row mbk-reset"
+      data-mokly-search-row=""
+      hidden={!search.open}
+      onKeyDown={onKeyDown}
+    >
       <div className="mbk-search mbk-reset">
         <SearchIcon />
         <input
@@ -159,7 +165,6 @@ export function SearchRow({
           data-mokly-search=""
           id={search.id}
           onChange={(event) => search.onSearch?.(event.currentTarget.value)}
-          onKeyDown={onKeyDown}
           placeholder="Search"
           ref={inputElement}
           type="search"

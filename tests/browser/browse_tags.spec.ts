@@ -81,7 +81,7 @@ test("Escape closes the open picker, keeps the query, and returns focus to its t
   await expect(page.locator(search)).toHaveValue("welcome");
 });
 
-test("Escape in the field closes the open picker first and keeps the query", async ({
+test("each Escape closes one layer of the search, first the open picker and then the search", async ({
   page,
 }) => {
   await page.goto("/view/example/tour/");
@@ -95,6 +95,10 @@ test("Escape in the field closes the open picker first and keeps the query", asy
   await expect(page.locator(search)).toBeVisible();
   await expect(page.locator(search)).toHaveValue("welcome");
   await expect(page.locator(toggle)).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(search)).toBeHidden();
+  await expect(page.locator(search)).toHaveValue("");
 });
 
 test("a click outside closes the picker without taking focus", async ({

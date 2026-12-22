@@ -101,6 +101,14 @@ test("the toggle opens the search on its field, and each way to close it returns
   const closes: [string, () => void][] = [
     ["Escape", () => fireEvent.keyDown(field(), { key: "Escape" })],
     [
+      "Escape on Close search",
+      () =>
+        fireEvent.keyDown(
+          screen.getByRole("button", { name: "Close search" }),
+          { key: "Escape" },
+        ),
+    ],
+    [
       "Close search",
       () =>
         fireEvent.click(screen.getByRole("button", { name: "Close search" })),
@@ -119,7 +127,10 @@ test("the toggle opens the search on its field, and each way to close it returns
     assert.equal(row().hasAttribute("hidden"), true, name);
     assertSameElement(document.activeElement, toggle());
   }
-  assert.deepEqual(asked, [true, false, true, false, true, false]);
+  assert.deepEqual(
+    asked,
+    closes.flatMap(() => [true, false]),
+  );
 });
 
 test("a search that the host opens leaves focus where it is", () => {
@@ -154,6 +165,15 @@ test("Escape in the field leaves an open tag picker to the host", () => {
     />,
   );
   assert.equal(fireEvent.keyDown(field(), { key: "Escape" }), true);
+  assert.deepEqual(asked, []);
+});
+
+test("an Escape that another handler took keeps the search open", () => {
+  const asked: boolean[] = [];
+  const { container } = render(<Host asked={asked} open />);
+  const take = (event: Event) => event.preventDefault();
+  container.addEventListener("keydown", take, { capture: true });
+  fireEvent.keyDown(field(), { key: "Escape" });
   assert.deepEqual(asked, []);
 });
 

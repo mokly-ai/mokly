@@ -35,15 +35,18 @@ covering screens, pages, and flows. Matching uses the single
 [search rule](./mokly-folders.md#titles). Filtering hides empty groups and
 opens retained groups, and composes with the All/Changes filter.
 
-Close search and Escape in the field clear the query, close the search and
-return focus to the toggle. Escape first closes an open tag picker. Decision:
+Close search, and Escape in the field or on a control beside it, clear the
+query, close the search and return focus to the toggle. Escape first closes an
+open tag picker. Decision:
 a search that closes clears its query, because a hidden query would hide rows
 without a visible reason.
 
 The field shows whenever a query filters the catalogue, also when the reader
 did not type it: an address or a host can bring the query, and a tag of the
 Browse tab enters its term. Such a query opens the search and leaves focus
-where it is. A field that the reader empties stays open.
+where it is. A field that the reader empties stays open. In the compact
+layout a closed catalogue sheet keeps the search and its query, and opens again
+with them.
 
 ## Search Keys
 
