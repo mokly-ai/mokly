@@ -1,5 +1,6 @@
 import { createListStyles, List, ListItem } from "@firna/ui/list";
 import { useSharedUiTheme } from "@firna/ui/theme";
+import type { ReactNode } from "react";
 
 import { RowContent, StateDot } from "../../components/controls";
 import type { RowPress, StatusTone } from "../../components/controls";
@@ -26,6 +27,11 @@ export type PanelRow = {
   form?: TitleForm;
   detail?: string;
   status?: StatusTone;
+  /**
+   * The glyph that leads a row with no status, such as an action's or a
+   * screen's, in the status dot's column.
+   */
+  glyph?: ReactNode;
   /** The short SHA, in mono before the row's end. */
   sha?: string;
   /** Whether this is the row the reader is on. */
@@ -109,6 +115,13 @@ export function frameClass(row: PanelRow, active: boolean): string {
   return name;
 }
 
+/** What leads a loaded row: its status dot, else its glyph, else nothing. */
+function leading(row: PanelRow): ReactNode {
+  if (row.status) return <StateDot tone={row.status} />;
+  if (row.glyph === undefined) return undefined;
+  return <span className="fo-canvas-row-glyph">{row.glyph}</span>;
+}
+
 /** A loaded row's content: the package's list row with its title in form. */
 export function RowItem({ row, size }: { row: PanelRow; size: RowSize }) {
   return (
@@ -116,7 +129,7 @@ export function RowItem({ row, size }: { row: PanelRow; size: RowSize }) {
       size={size}
       title={<Title title={row.title} form={row.form} />}
       description={row.detail}
-      leading={row.status ? <StateDot tone={row.status} /> : undefined}
+      leading={leading(row)}
       trailing={
         row.sha === undefined ? undefined : (
           <span className="row-meta mono-value">{row.sha}</span>

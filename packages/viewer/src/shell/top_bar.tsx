@@ -8,7 +8,8 @@
  * as a document's Dark preview control. An embedded root passes the
  * containers of its host's top-bar slots, which the bar places in its
  * columns. The search keys move focus to the search field through the bar's
- * handle. The bar has no menu: the dock of the compact layout opens the
+ * handle, unless a host takes them: the field then shows no key hint. The bar
+ * has no menu: the dock of the compact layout opens the
  * catalogue's sheet.
  */
 
@@ -23,6 +24,7 @@ import {
 import { AppearanceSelect, type AppearanceState } from "./appearance.js";
 import type { Catalogue } from "./catalogue.js";
 import { useShellIdentifier } from "./identifier_context.js";
+import { useSearchKeyHost } from "./search_key_host.js";
 import { useSearchKeys, useSearchShortcut } from "./search_keys.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 import { SearchTagPicker } from "./tags.js";
@@ -39,6 +41,7 @@ export function TopBar(props: {
   const bar = useRef<TopBarHandle>(null);
   useSearchKeys(bar);
   const searchShortcut = useSearchShortcut();
+  const searchKeys = useSearchKeyHost() === undefined;
   const { embedded } = store.context;
   const { query } = store.state;
   const { host } = props;
@@ -63,10 +66,21 @@ export function TopBar(props: {
         query={query}
         ref={bar}
         searchId={searchId}
+        searchKeys={searchKeys}
         searchShortcut={searchShortcut}
         tagPicker={tagPicker}
       />
     ),
-    [bar, end, host, latest, query, searchId, searchShortcut, tagPicker],
+    [
+      bar,
+      end,
+      host,
+      latest,
+      query,
+      searchId,
+      searchKeys,
+      searchShortcut,
+      tagPicker,
+    ],
   );
 }

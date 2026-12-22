@@ -79,7 +79,7 @@ const panelWaits = [
   },
   {
     wait: "app/viewer/menus/history/loading",
-    heard: [["Loading publication history…", "screen-reader-only"]],
+    heard: [["Loading history…", "screen-reader-only"]],
     regions: 1,
     rows: 1,
     groups: [],
