@@ -24,7 +24,7 @@ test("same-origin markers follow retained evidence in both directions", async ({
   await expect
     .poll(() => page.evaluate(() => window.evidence.markerStates))
     .toEqual([
-      { id: "marker-0", status: "unavailable" },
+      { id: "marker-0", status: "unavailable", cause: "absent" },
       { id: "marker-1", status: "visible" },
     ]);
   await page.evaluate(() => window.evidence.update("mobile"));

@@ -56,7 +56,7 @@ test("a later list that adds a marked element measures it without a geometry eve
   ]);
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "added", status: "unavailable" },
+    { id: "added", status: "unavailable", cause: "absent" },
   ]);
   assert.deepEqual(measured, []);
 
