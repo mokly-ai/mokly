@@ -60,6 +60,27 @@ therefore adds no cache to CI. Release preparation stays uncached.
 
 The [Rust build cache](#rust-build-cache) section gives the rules for Rust.
 
+The live lockfile-only workspace audit runs first in the CI repository checks shard and
+does not depend on cache state. Complete local and release commands keep
+audit-first ordering. The
+[baseline audit contract](./dependency-audit-baseline.md#xtask-and-ci-selection)
+selects baseline or strict mode for each command and event. Only active
+reviewed workspace exceptions cover strict findings, under the exact-path, UTC
+expiry, and 31-day rules in
+[Dependency Security](./dependency-security.md#reviewed-workspace-exceptions).
+The [update pull request workflow](./dependency-audit-update-pr.md) handles
+scheduled findings and exception issues. Operational failures still fail the
+run. Updates disable lifecycle scripts and omit API tokens from child processes.
+The release workflow's clean-consumer smoke keeps the separate strict
+production audit of the freshly resolved packed CLI consumer, which is outside
+the workspace lockfile, overrides, and audit exceptions.
+Intentionally isolated clean-cache consumer tests keep private empty
+npm caches. Release publishing retains its uncached, OIDC-scoped boundary and
+exact-artifact checks.
+
+Fixture ownership, test concurrency, failure cleanup, and browser shard
+balance follow the separate [suite evidence contract](./ci-suite-evidence.md).
+
 ### Download Retries
 
 A short failure of a download source does not fail a job. Only the download
@@ -81,27 +102,6 @@ gets another attempt, never a build, a test, or a job.
 Decision: the steps repeat the command inline. Rejected: one shared script or
 local action, because the site build of a pull request and the release jobs
 check out commits that can be older than the workflow file and then lack it.
-
-The live lockfile-only workspace audit runs first in the CI repository checks shard and
-does not depend on cache state. Complete local and release commands keep
-audit-first ordering. The
-[baseline audit contract](./dependency-audit-baseline.md#xtask-and-ci-selection)
-selects baseline or strict mode for each command and event. Only active
-reviewed workspace exceptions cover strict findings, under the exact-path, UTC
-expiry, and 31-day rules in
-[Dependency Security](./dependency-security.md#reviewed-workspace-exceptions).
-The [update pull request workflow](./dependency-audit-update-pr.md) handles
-scheduled findings and exception issues. Operational failures still fail the
-run. Updates disable lifecycle scripts and omit API tokens from child processes.
-The release workflow's clean-consumer smoke keeps the separate strict
-production audit of the freshly resolved packed CLI consumer, which is outside
-the workspace lockfile, overrides, and audit exceptions.
-Intentionally isolated clean-cache consumer tests keep private empty
-npm caches. Release publishing retains its uncached, OIDC-scoped boundary and
-exact-artifact checks.
-
-Fixture ownership, test concurrency, failure cleanup, and browser shard
-balance follow the separate [suite evidence contract](./ci-suite-evidence.md).
 
 ### Rust Build Cache
 
