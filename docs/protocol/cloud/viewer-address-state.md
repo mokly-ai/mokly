@@ -14,7 +14,7 @@ Every address and link of the app names a branch, a pull request, or one of
 them at one commit, never a publication (Cal, 2026-12-21). An address without
 a commit follows its reference as it moves and never gains a commit. Decision:
 only a commit opened in History pins one, because a reader shares the branch
-(Cal, 2026-12-22). The GitHub check of one commit still names that commit.
+(Cal, 2026-12-22). A build page and a GitHub check still lead to one commit.
 
 | Entry               | Resolution                                                                        |
 | ------------------- | --------------------------------------------------------------------------------- |
@@ -204,9 +204,9 @@ selection key unchanged.
 
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. At an alias it shows the newer
-publication at the same address and keeps the selection. At one commit it opens
-the reference's alias. The visible tab polls its current reference every sixty
-seconds; a hidden tab does not. Never move a reader to a new head silently.
+publication in place and keeps the selection without its snapshot. At one
+commit it opens the reference's alias. The visible tab polls its reference
+every sixty seconds; a hidden tab does not. Never move a reader silently.
 
 ## Sharing
 

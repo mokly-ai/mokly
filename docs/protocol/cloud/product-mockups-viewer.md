@@ -128,8 +128,8 @@ already names the read. `app/viewer/loading/project` is the
 route's project read: its heading names the read for screen readers, its
 card's title is a bar, and its bar draws its controls in their waiting forms.
 `app/viewer/loading/publication` is the read of a
-publication's address, which every alias and the project's own address open
-once they resolve: the address names no reference, so the reference trigger
+publication's address, which only a link made outside the app opens: the
+address names no reference, so the reference trigger
 is a placeholder in its own frame beside Loading, and the heading names the
 project alone. The `loading` variant of `app/viewer/branch` is a
 branch alias's own read, which names its branch.

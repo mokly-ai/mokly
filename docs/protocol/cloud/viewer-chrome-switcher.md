@@ -9,8 +9,8 @@ of the publication switcher, its rows and its keys.
 The Current row is the reference whose own address the reader is at. At one
 commit of a reference, or at a build of it, no row says Current, and the
 reference's row is a link to its own address. Decision: the row leads back to
-the branch (Cal, 2026-12-22), because a row that only closed the panel would
-leave the reader on the commit.
+the branch, because a row that only closed the panel would leave the reader on
+the commit.
 
 ## Search And Keys
 

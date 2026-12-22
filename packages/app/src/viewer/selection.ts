@@ -221,7 +221,7 @@ export function viewerHref(
 const droppedKeys = new Set(["branch", "commit", "screen"]);
 
 /**
- * The query an address hands on to the reference at the commit it resolved to.
+ * The query an address hands on to the reference that it leads to.
  *
  * The resolution is a router navigation rather than a write, so the query it
  * arrives with is the one built here. Everything the reader's link named
@@ -257,9 +257,9 @@ export function startedQuery(search: string): string {
 }
 
 /**
- * Replace an address with its reference at the commit it resolved to, while
- * preserving every query byte the resolution does not own. Invalid viewer state is the one exception:
- * its normal correction deliberately writes canonical values.
+ * Replace an address with the reference that it leads to, while preserving
+ * every query byte the resolution does not own. Invalid viewer state is the
+ * one exception: its normal correction deliberately writes canonical values.
  */
 export function referenceResolutionHref(
   pathname: string,

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ViewerEntry } from "../../viewer/entry";
+import { ownReference } from "../../viewer/entry-parts";
 import { builtCatalogue, shareTarget } from "../../viewer/share-target";
 import { agentBranch } from "../data/agent-fixtures";
 
@@ -102,4 +103,16 @@ test("Open catalogue opens a build's reference at the build's commit", () => {
     builtCatalogue(project, pr),
     `/acme/web/pull-requests/${buildPullRequest.number}?commit=${pr.headSha}`,
   );
+});
+
+test("only a reference's own address and a standalone address stand for a reference", () => {
+  const cases: [string, Parameters<typeof ownReference>[0], unknown][] = [
+    ["a reference's address", { ref: pull }, pull],
+    ["a standalone address", {}, topic],
+    ["one commit", { ref: topic, commit: sha }, undefined],
+    ["a publication", { publicationId: "p1" }, undefined],
+    ["a build", { buildId: "b1" }, undefined],
+  ];
+  for (const [name, address, expected] of cases)
+    assert.deepEqual(ownReference(address, topic), expected, name);
 });
