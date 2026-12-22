@@ -23,7 +23,7 @@ export default defineUseCase({
       screenPath: "app/viewer/branch/agent/loading",
       title: "Start the sandbox",
       description:
-        "The Agent tab shows the start's steps, and the stage keeps the start branch's screens until the live screens start.",
+        "The Agent tab shows the message and Working, and the stage keeps the start branch's screens until the live screens start.",
     },
     {
       screenPath: "app/viewer/branch/agent/working",

@@ -14,6 +14,7 @@ import { markerFixture } from "./viewer_marker_fixture.js";
 import {
   expectMarkerAligned,
   expectMarkerState,
+  expectMarkerUnavailable,
   openMarkerViewer,
   setViewerMarkers,
   variantInstance,
@@ -89,7 +90,7 @@ test("markers of a row that does not compare stay in Overlay, Difference and Swi
   for (const mode of ["Overlay", "Difference", "Swipe"] as const) {
     await showMode(page, mode, 4);
     await awaitPaneDocuments(page);
-    await expectMarkerState(page, "compared", "unavailable");
+    await expectMarkerUnavailable(page, "compared", "comparison");
     await expectMarkerState(page, "kept", "visible");
     await expect(page.locator("[data-mokly-marker]")).toHaveCount(1);
     await expectMarkerAligned(page, "kept", kept, "Inside");
@@ -97,7 +98,7 @@ test("markers of a row that does not compare stay in Overlay, Difference and Swi
 
   // Side by side hides every current frame.
   await chooseMode(page, "Side by side");
-  await expectMarkerState(page, "kept", "unavailable");
+  await expectMarkerUnavailable(page, "kept", "comparison");
   await chooseMode(page, "Current");
   await expectMarkerState(page, "compared", "visible");
   await expectMarkerState(page, "kept", "visible");
