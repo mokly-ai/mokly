@@ -79,6 +79,15 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A flat thread's names and texts take the type of the surface that holds
+   it, at its text size. */
+.comment-thread-flat .comment-text {
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.comment-thread-flat .comment-author {
+  font-weight: var(--mk-font-semibold);
+}
 /* A deleted comment that replies answer: one muted line in its place. */
 .comment-deleted {
   color: var(--mk-color-text-muted);

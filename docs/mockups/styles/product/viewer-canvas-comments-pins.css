@@ -43,9 +43,11 @@
 /* A pin: a bubble with the author's initials in their people colour over
    the top end corner of its part, whose point marks the corner, laid over
    the quiet Button that opens the thread, as a person's avatar lies over
-   theirs. The open thread's pin draws an outline round its part and a ring
-   of the accent round its bubble. A guessed place draws a dashed outline
-   and the warning mark at the bubble's corner. */
+   theirs. The Button's box is 32px wide, a 3px edge on each side of the
+   bubble, so its label stays under the bubble. The open thread's pin draws
+   an outline round its part and a ring of the accent round its bubble. A
+   guessed place draws a dashed outline and the warning mark at the
+   bubble's corner. */
 [data-color-scheme] .fo-comment-mark {
   position: absolute;
   inset: 0;
@@ -64,15 +66,16 @@
   bottom: 100%;
   left: 100%;
   display: flex;
-  width: 26px;
+  width: 32px;
   margin-bottom: -4px;
-  margin-left: -4px;
+  margin-left: -7px;
   pointer-events: auto;
 }
-/* The Button's label names the pin to assistive technology, and the bubble
-   shows in its place, so the label's ellipsis never peeks past it. */
-[data-color-scheme] .fo-comment-pin .firna-text {
-  opacity: 0;
+/* A phone's Button keeps its 44px touch box, so the pin widens to it, with
+   the bubble in the same place. */
+[data-color-scheme][data-viewport="mobile"] .fo-comment-pin {
+  width: 44px;
+  margin-left: -13px;
 }
 [data-color-scheme] .fo-comment-pin-face {
   position: absolute;

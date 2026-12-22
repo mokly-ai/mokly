@@ -96,6 +96,17 @@ const partBoxes: Record<Viewport, Record<SamplePart, Box>> = {
   },
 };
 
+/**
+ * The parts of the mobile frame in a phone's document, whose narrow window
+ * gives the hero's heading a smaller size, so the parts under it stand
+ * 12px higher.
+ */
+const phoneParts: Record<SamplePart, Box> = {
+  title: { left: 20, top: 73, width: 350, height: 44 },
+  action: { left: 20, top: 181, width: 128, height: 32 },
+  card: { left: 20, top: 233, width: 350, height: 120 },
+};
+
 /** The section's column widths and row heights, as its grid lays them out. */
 function tracks(frames: readonly ScreenFrame[]) {
   const widths: number[] = [];
@@ -179,7 +190,10 @@ export function partBox(
 ): Box {
   const frame = shownFrame(stage, key);
   const offset = frameOffset(stage, frame, view.zoom);
-  const box = partBoxes[frame.viewport][part];
+  const box =
+    stage.viewport === "mobile"
+      ? phoneParts[part]
+      : partBoxes[frame.viewport][part];
   const round = (value: number) => Math.round(value * 100) / 100;
   return {
     left: round(Math.round(view.x) + offset.left + box.left * view.zoom),

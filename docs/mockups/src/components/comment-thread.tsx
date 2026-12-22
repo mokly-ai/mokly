@@ -57,7 +57,7 @@ function CommentFace({
  * starts with its status pill, and its own action, such as Resolve, stands
  * beside the pill in the `actions` slot. `flat` draws the conversation alone,
  * where the surface that holds it, such as the Comments tab, draws the
- * state and the action. The `editor` slot takes the place of the text of
+ * state and the action, and its names and texts take that surface's type. The `editor` slot takes the place of the text of
  * the comment that the reader edits or deletes. The reply composer stays
  * outside the thread, where its screen puts it.
  */
@@ -151,7 +151,11 @@ export const commentThreadInput = componentInput({
               />
               <div className="comment-body">
                 <div className="comment-heading">
-                  <Label>{comment.author}</Label>
+                  {flat === true ? (
+                    <span className="comment-author">{comment.author}</span>
+                  ) : (
+                    <Label>{comment.author}</Label>
+                  )}
                   {comment.time !== undefined && (
                     <time
                       className="comment-time"
@@ -184,7 +188,7 @@ export const commentThreadInput = componentInput({
                   editor
                 ) : (
                   <div className="comment-text">
-                    <Body>{comment.text}</Body>
+                    {flat === true ? comment.text : <Body>{comment.text}</Body>}
                   </div>
                 )}
               </div>

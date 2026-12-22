@@ -282,35 +282,10 @@
   padding: var(--mk-space-4);
 }
 
-/* The thread in the tab: the conversation alone, at the list's text size. */
+/* The thread in the tab: the conversation alone, at the list's text size,
+   which the flat thread takes. */
 [data-color-scheme] .fo-comments-tab .comment-list {
   gap: 14px;
-}
-[data-color-scheme] .fo-comments-tab :is(.comment-text, .comment-heading) {
-  font-size: var(--mk-type-ui-size);
-  line-height: var(--mk-type-ui-line);
-}
-
-/* The tab's bordered Buttons, Resolve, Reopen and the arrow that sends,
-   take the hairline of the tab's boxes, and 28px on a pointer viewport. A
-   phone keeps the Button's touch box. The arrow is muted while its field
-   holds no text. */
-[data-color-scheme] .fo-comments-tab [data-testid="firna-button-secondary"] {
-  border-color: var(--mk-color-border) !important;
-}
-[data-color-scheme][data-viewport="desktop"]
-  .fo-comments-tab
-  [data-testid="firna-button-secondary"] {
-  height: 28px !important;
-}
-[data-color-scheme][data-viewport="desktop"]
-  .fo-comments-box-foot
-  [data-testid="firna-button-secondary"]:has(> svg:only-of-type) {
-  width: 28px !important;
-}
-[data-color-scheme] .fo-comments-box[data-empty] .fo-comments-box-foot svg,
-[data-color-scheme] .fo-comments-box[data-empty] .fo-comments-box-foot path {
-  stroke: var(--mk-color-text-muted);
 }
 
 /* The composers: the field and its row of controls in one raised box, which

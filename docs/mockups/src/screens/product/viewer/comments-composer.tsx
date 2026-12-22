@@ -29,23 +29,18 @@ import { partName } from "./comments-pins";
  */
 export type ComposerWrite = "rest" | "sending" | "refused";
 
-/**
- * The box round a composer's field and its row of controls. `empty` mutes
- * the arrow while the field holds no text.
- */
+/** The box round a composer's field and its row of controls. */
 function ComposerBox({
   field,
   start,
   end,
-  empty,
 }: {
   field: ReactNode;
   start?: ReactNode;
   end: ReactNode;
-  empty: boolean;
 }) {
   return (
-    <div className="fo-comments-box" data-empty={empty ? "" : undefined}>
+    <div className="fo-comments-box">
       {field}
       <div className="fo-comments-box-foot">
         <span className="fo-comments-box-start">{start}</span>
@@ -182,7 +177,6 @@ export function NewComposer({
       {above}
       {target !== undefined && <TargetChoice target={target} />}
       <ComposerBox
-        empty={text === ""}
         field={
           <MessageField
             instance="comments-field"
@@ -239,7 +233,6 @@ export function ReplyComposer({
     <div className="fo-comments-composer">
       {above}
       <ComposerBox
-        empty={text === ""}
         field={
           <MessageField
             instance="comments-reply-field"
