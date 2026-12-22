@@ -51,23 +51,26 @@ targets across the product. Choosing the project, history or share closes the
 menu and opens the same cloud overlay as its desktop control. Dismissing an
 overlay returns focus to the current trigger of the cloud action that opened
 it: **More** while the compact bar groups that action, or the action's own
-trigger while the bar shows it, in whichever slot holds it. That focus
-obligation belongs to the logical action across the cloud fallback, the
+trigger while the bar shows it, in whichever slot holds it. The trigger draws
+its focus ring only when the reader opened the overlay from the keyboard. A
+choice in it that leads to another reference, commit, view or screen moves
+focus to the viewer, with no ring, so that the viewer hears its keys. That
+focus obligation belongs to the logical action across the cloud fallback, the
 package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
-its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md), `hostTabs` with the
-[Agent tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with
-the [live stage](./viewer-chrome-live-stage.md): the note over the start
-branch's dimmed screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and
-`emptyState` stay empty, because the stage's
-[tag row](./viewer-chrome-live-stage.md#tag-row) adds nothing. Failed private
-comparisons show the package's [failure state](./viewer.md#private-artifact-limit).
-Each panel trigger opens a cloud overlay. The + opens the New branch dialog.
-The account, **More** and people controls open menus. One overlay and one menu
-can open at a time. Opening a menu closes the previous menu and takes its
-focus. Opening an overlay closes the menu.
+its own top bar and catalogue. Cloud also fills the Changes tab's [check
+slot](./viewer-chrome-check.md), `hostTabs` with the [Agent
+tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with the [live
+stage](./viewer-chrome-live-stage.md): the note over the start branch's dimmed
+screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
+empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row)
+adds nothing. Failed private comparisons show the package's [failure
+state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
+overlay. The + opens the New branch dialog. The account, **More** and people
+controls open menus. One overlay and one menu can open at a time. Opening a
+menu closes the previous menu and takes its focus. Opening an overlay closes
+the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -193,8 +196,9 @@ carries for readers with member access, are in History And Switcher.
 The package's catalogue is not cloud navigation. Its stage takes the full
 remaining width below the bar. Back or Close dismisses an overlay without
 changing the publication. The live app makes the screen behind an overlay inert,
-traps focus and returns it to the trigger. The exact geometry is the viewer top
-bar and panel compositions in [Viewer compositions](./folio-viewer.md).
+traps focus and returns it to the trigger on a dismissal. The exact geometry is
+the viewer top bar and panel compositions in [Viewer
+compositions](./folio-viewer.md).
 
 The search, the rows and the keys of the switcher are in [Viewer chrome:
 switcher](./viewer-chrome-switcher.md). The pill and History open tabs of the
