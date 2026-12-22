@@ -13,6 +13,7 @@ import {
 } from "../resolution";
 import { publicationStatus } from "../state-words";
 
+import { useKeptPaletteReads } from "./kept-reads";
 import type { PanelRow } from "./panel-rows";
 
 /**
@@ -154,11 +155,13 @@ export interface HistoryPlace {
 /**
  * The read of this reference's history, which the palette's History tab and
  * All's search share, and its rows, each row that leads somewhere with the
- * press that follows it. No row is listed until the read answers. Nothing is
- * read until `enabled`.
+ * press that follows it. No row is listed until the read answers, or while a
+ * palette that opens again has the project's kept answer. Nothing is read
+ * until `enabled`.
  */
 export function useHistoryRead(place: HistoryPlace, enabled = true) {
   const { projectId, publicationRef, currentId, currentBuildId } = place;
+  const kept = useKeptPaletteReads()?.history;
   const key = publicationRef
     ? publicationRef.kind + ":" + place.refLabel
     : "everything";
@@ -176,6 +179,8 @@ export function useHistoryRead(place: HistoryPlace, enabled = true) {
       currentBuildId ?? "",
     ].join(":"),
     enabled,
+    [],
+    { kept },
   );
   const read =
     history.state.status === "ready" ? history.state.value : undefined;

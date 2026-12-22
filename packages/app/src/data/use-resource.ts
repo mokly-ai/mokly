@@ -27,10 +27,19 @@ export interface KeyedResource<T> {
   state: Resource<T>;
 }
 
-/** Explicit reuse for immutable reads temporarily disabled by another read. */
-export interface ResourceOptions {
-  /** Default true. False reuses the held settled state only on re-enable. */
+/** How a read reuses an earlier answer. */
+export interface ResourceOptions<T> {
+  /**
+   * Default true. False reuses the held settled state only on re-enable, for
+   * an immutable read that another read temporarily disables.
+   */
   reloadOnEnable?: boolean;
+  /**
+   * The last answer of each key, held by an owner that outlives the screen. A
+   * screen that opens again shows the kept answer, marked refreshing, while
+   * its read runs. A failed read forgets the kept answer of its key.
+   */
+  kept?: Map<string, T>;
 }
 
 /** Static keys or keys derived from the loaded value. */
@@ -52,6 +61,16 @@ export function startRead<T>(
     : { status: "loading" };
 }
 
+/** What a loading read shows: the kept answer of its key, when it has one. */
+export function keptWhileLoading<T>(
+  state: Resource<T>,
+  kept: T | undefined,
+): Resource<T> {
+  return state.status === "loading" && kept !== undefined
+    ? { status: "ready", value: kept, refreshing: true }
+    : state;
+}
+
 /** Whether a newer read of a value that is on screen runs. */
 export function isRefreshing<T>(resource: Resource<T> | undefined): boolean {
   return resource?.status === "ready" && resource.refreshing === true;
@@ -70,7 +89,7 @@ export function useResource<T>(
   key: string,
   enabled = true,
   scopes: ResourceScopes<T> = [],
-  options: ResourceOptions = {},
+  options: ResourceOptions<T> = {},
 ): KeyedResource<T> & { reload: () => void; set: (value: T) => void } {
   const [held, setHeld] = useState<KeyedResource<T>>({
     key,
@@ -81,6 +100,7 @@ export function useResource<T>(
     { key: string; attempt: number; invalidation: number } | undefined
   >(undefined);
   const reloadOnEnable = options.reloadOnEnable ?? true;
+  const { kept } = options;
   const versions = useResourceInvalidationVersions();
   // The loader closes over whatever the screen is showing now, and is rebuilt
   // every render; the key is what says which thing is being loaded, so it is
@@ -135,11 +155,13 @@ export function useResource<T>(
           typeof configured === "function" ? configured(value) : configured;
         readFor.current = key;
         completed.current = { key, attempt, invalidation };
+        kept?.set(key, value);
         setHeld({ key, state: { status: "ready", value } });
       })
       .catch((caught: unknown) => {
         if (!mayAnswer()) return;
         completed.current = { key, attempt, invalidation };
+        kept?.delete(key);
         setHeld({
           key,
           state: {
@@ -149,7 +171,7 @@ export function useResource<T>(
         });
       });
     return () => reads.invalidate();
-  }, [attempt, key, enabled, invalidation, reloadOnEnable, reads]);
+  }, [attempt, key, enabled, invalidation, reloadOnEnable, reads, kept]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const set = useCallback(
@@ -163,9 +185,11 @@ export function useResource<T>(
         completed.current = undefined;
       }
       readFor.current = latestKey.current;
+      kept?.set(latestKey.current, value);
       setHeld({ key: latestKey.current, state: { status: "ready", value } });
     },
-    [reads],
+    [reads, kept],
   );
-  return { key: held.key, state: resourceForKey(key, held), reload, set };
+  const state = keptWhileLoading(resourceForKey(key, held), kept?.get(key));
+  return { key: held.key, state, reload, set };
 }
