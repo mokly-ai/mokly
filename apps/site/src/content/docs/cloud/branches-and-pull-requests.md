@@ -43,8 +43,9 @@ details instead of opening a catalogue that is not there.
 ## What a viewer link carries
 
 The address of what you are reading holds the branch or pull request and your
-place in it. It holds a commit only after you open one from History, a build
-or a GitHub check.
+place in it. Without a commit, it follows the branch as it moves. It
+holds one commit after you open that commit in History, or when you come from
+a build, a GitHub check or the link that `mokly publish` prints.
 
 | Key               | Values                                              |
 | ----------------- | --------------------------------------------------- |
