@@ -205,7 +205,7 @@ selection key unchanged.
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. At an alias or a project it shows the newer
 publication in place and keeps the selection without its snapshot. At one
-commit it opens the reference's alias. The visible tab polls the address's
+commit it opens the reference's alias. The visible tab polls the shown
 reference every sixty seconds; a hidden tab does not. Never move a reader silently.
 
 ## Sharing
