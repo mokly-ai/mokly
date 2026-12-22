@@ -4,6 +4,7 @@ import {
   AgentEmptyScreen,
   AgentErrorScreen,
   AgentLoadingScreen,
+  AgentOnBranchScreen,
   AgentScreen,
   AgentWorkingScreen,
 } from "../../../../../screens/product/viewer/agent-screens";
@@ -12,6 +13,7 @@ import {
 const screens = {
   default: AgentScreen,
   empty: AgentEmptyScreen,
+  "on-branch": AgentOnBranchScreen,
   loading: AgentLoadingScreen,
   error: AgentErrorScreen,
   working: AgentWorkingScreen,
@@ -35,7 +37,9 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "empty", "loading", "error", "working"] },
+      state: {
+        enum: ["default", "empty", "on-branch", "loading", "error", "working"],
+      },
     },
   } as const,
   props: { state: "default" },
@@ -48,9 +52,17 @@ export default defineScreen({
       slug: "empty",
       title: "Agent · Draft on main",
       description:
-        "Agent — main is a branch that Mokly did not make, so the Agent tab has no sessions: a draft, with the line that the first message starts a new branch from main.",
+        "Agent — main, the default branch, has no sessions: a draft, with the line that the first message starts a new branch from main.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
       props: { state: "empty" },
+    },
+    {
+      slug: "on-branch",
+      title: "Agent · Draft on a branch",
+      description:
+        "Agent — calummoore/sydney-v1, the branch that Cal reads, has no sessions and is not the default branch: a draft, with the line that Claude works on that branch.",
+      tags: ["product", "canvas", "viewer", "agent", "empty"],
+      props: { state: "on-branch" },
     },
     {
       slug: "loading",

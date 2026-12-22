@@ -40,6 +40,10 @@ owns the GitHub token of a turn.
 
 - The first message of an agent branch starts its sandbox. The sandbox clones
   the start branch at its newest commit, and it makes the agent branch there.
+- The sandbox of an adopted branch clones the start branch, and then takes
+  the adopted branch at its newest commit on GitHub, as a new sandbox after a
+  loss takes a pushed agent branch. When GitHub no longer has the adopted
+  branch, the sandbox makes it from the start branch.
 - The start applies the
   [repository access rule](./github-app.md#repository-access) again at the
   clone, and it takes the installation of its clone from the rule. When the

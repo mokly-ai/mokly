@@ -12,27 +12,33 @@ import type { StopNotice } from "./agent-stop-notices";
 import { viewerBilling } from "./billing-destinations";
 
 /**
- * The Agent tab on a branch that Mokly did not make, such as the default
- * branch: it has no sessions, so the tab has no tab row and no branch line.
- * A member writes the first message of a new branch from it, a reviewer
- * reads that it has none, and a private project on Free shows the Team
- * card.
+ * The Agent tab on a branch with no sessions, such as the default branch:
+ * the tab has no tab row and no branch line. On the default branch, a
+ * member writes the first message of a new branch from it. On another
+ * branch, the first message starts Claude on that branch. A reviewer reads
+ * that it has none, and a private project on Free shows the Team card.
  */
 
 /**
- * The draft on a branch that Mokly did not make: an empty session, and the
- * composer, whose Send waits disabled for a message, with the line that its
- * first message starts a new branch from the shown branch. A notice, such as the sign-in notice, takes the place
- * of both, because the line says what the composer's message does.
+ * The draft on a branch with no sessions: an empty session, and the
+ * composer, whose Send waits disabled for a message. On the default branch,
+ * the line over it says that its first message starts a new branch from
+ * that branch. On another branch, with `onBranch`, the line says that
+ * Claude works on that branch. A notice, such as the sign-in notice, takes
+ * the place of both, because the line says what the composer's message
+ * does.
  */
 export function BranchDraftPanel({
   viewport,
   branch,
+  onBranch = false,
   notice,
 }: {
   viewport: Viewport;
-  /** The shown branch, which the new branch starts from. */
+  /** The shown branch, which the new branch starts from or Claude works on. */
   branch: string;
+  /** Whether Claude works on the shown branch, rather than a new branch. */
+  onBranch?: boolean;
   /** A notice in the place of the line and the composer. */
   notice?: StopNotice;
 }) {
@@ -43,7 +49,7 @@ export function BranchDraftPanel({
         notice === undefined
           ? {
               kind: "composer",
-              startsFrom: branch,
+              ...(onBranch ? { worksOn: branch } : { startsFrom: branch }),
               composer: { sendFollowsText: true },
             }
           : { kind: "notice", notice }
