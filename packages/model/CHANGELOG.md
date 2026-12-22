@@ -1,5 +1,5 @@
 # Changelog
 
 <!-- x-release-please-start-version -->
-Shared release version: 0.31.0
+Shared release version: 0.32.0
 <!-- x-release-please-end -->

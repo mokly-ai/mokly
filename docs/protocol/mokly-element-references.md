@@ -1,6 +1,6 @@
 # Element References
 
-Status: An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives them the code. A description's `position` still comes from the visible boxes of the element and of its owner's top elements, after clipping and covers, so a scroll changes it, until the scroll position item (`plans/follow-ups/element-position-changes-with-scroll.md`) decides what a description keeps.
+Status: An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until the instance rejections item (`plans/follow-ups/instance-call-rejections-lack-missing-instance.md`) gives them the code.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. The reference describes the element. The viewer finds
@@ -28,8 +28,6 @@ interface ElementRef {
   className: string | null;
   /** The own-text digest. */
   text: number;
-  /** The element's place in the owner box, or null without a box. */
-  position: { x: number; y: number } | null;
 }
 type ElementMatch = "exact" | "guess";
 ```
@@ -53,23 +51,31 @@ describe the element in its owner region.
   from 0.
 - `tag`, `id`, `className`, and `text` are the values of the element's
   [layer](./mokly-frame-elements.md#element-layers).
-- The **owner box** is the smallest rectangle that holds the border boxes of
-  the owner's top elements. `position` is the top-left corner of the
-  element's first box minus the top-left corner of the owner box, in CSS
-  pixels. It is null when the element or the owner renders no box.
 
 A description holds no document key and no build identity. The viewer matches
 it against the frame that shows its scope, in whatever build that frame
-shows.
+shows. The viewer ignores each field of a stored description that this page
+does not name.
 
 ## Making A Description
 
-The viewer makes a description from the layers and the measurement of the
-element's frame. A host gets one in the `element` of `onInstanceHover` and
-`onInstanceClick`, and from an element pick, under the
+The viewer makes a description from the layers of the element's frame, as
+the frame last listed them. A host gets one in the `element` of
+`onInstanceHover` and `onInstanceClick`, and from an element pick, under the
 [element host features](./mokly-viewer-element-host-features.md). The viewer
 makes the description at the event, so that it describes the page as the
-reader saw it.
+reader saw it. A hover or click event reaches the host at once, with its
+description, in the order of its frame event.
+
+The viewer measures nothing to make a description. A scroll, a clip, or
+content that covers the element does not change a description.
+
+Decision: a description holds no position, so no part of it depends on
+layout. A position that the frame measures without clips, or with the scroll
+offsets of its containers, was rejected, because it needs a measurement for
+every description, and a later layout change of the owner still moves it.
+The cost is that among equal siblings, a change of an element's own text can
+leave its match `unavailable`.
 
 ## Matching
 
@@ -85,25 +91,38 @@ again after each list. It matches in these steps:
 2. It follows `path` from the owner's top elements. When the path ends on an
    element whose tag, `id`, `class`, and text digest equal the description's,
    the result is that element, an `exact` match.
-3. Otherwise it scores each layer of the owner region with the description's
-   tag. Equal `id`, `class`, and text digest, a path that differs in fewer
-   indexes, and a position near the description's give points. The best
-   candidate is the result, a `guess` match, when its score reaches the
-   minimum and leads the next score by at least the lead.
+3. Otherwise each layer of the owner region with the description's tag is a
+   candidate, and the viewer scores it. An equal `id` gives 2 points, an
+   equal `class` 2 points, and an equal text digest 5 points. Two null values
+   are equal. The path gives 2 points, less 1 for each place where both paths
+   hold an index and the indexes differ, and less 1 for each index that one
+   path holds beyond the end of the other, and never fewer than 0 points. The
+   best candidate is the result, a `guess` match, when its score is at least
+   6, the minimum, and leads the next score by at least 2, the lead. A lone
+   candidate needs only the minimum.
 4. Otherwise the result is `unavailable`.
 
-The viewer fixes the weights, the minimum, and the lead. They are integers,
-so every platform gives the same answer, and the tests hold them.
+The weights, the minimum, and the lead are integers, so every platform gives
+the same answer.
+
+Decision: the minimum is 6, so that an element whose tag, `id`, `class`, and
+path stay equal is still a guess after a change of its own text. A minimum of
+7 was rejected, because such an element could then never be a guess.
+
+Decision: the lead is 2, so that one path index alone, the only difference
+between equal siblings, never decides a guess.
+
+The viewer measures no element to match a description. A marker and a
+highlight measure only the matched element, to draw it.
 
 A match is stale when the frame lists its layers again or resets them before
 the viewer uses the match, or when the frame answers a request for a matched
-or measured element with `missing-instance`, because the page removed the
-element. The viewer then waits for the frame's next list, which the frame's
-`layers` event starts, and matches again in that list. A highlight of several
-frames matches again only the frames whose match is stale, and it changes
-only when the match of each frame comes from the frame's latest list. A stale
-match is never `unavailable`: only the latest list can make a result
-`unavailable`.
+element with `missing-instance`, because the page removed the element. The
+viewer then waits for the frame's next list, which the frame's `layers` event
+starts, and matches again in that list. A highlight of several frames matches
+again only the frames whose match is stale, and it changes only when the match
+of each frame comes from the frame's latest list. A stale match is never
+`unavailable`: only the latest list can make a result `unavailable`.
 
 Decision: the viewer matches again, and does not clear a highlight or fail a
 call, because a page that replaces an element, such as on a render, often

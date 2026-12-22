@@ -32,7 +32,6 @@ function mobileElement(): ElementRef {
     id: null,
     className: null,
     text: 2166136261,
-    position: { x: 0, y: 0 },
   };
 }
 

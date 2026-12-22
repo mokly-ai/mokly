@@ -1,17 +1,15 @@
 /** Authenticated frame events routed through current public inspection ownership. */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { MutableRefObject, RefObject } from "react";
 
 import type { Box, FrameEvent } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
-import type { ElementRef, PickEnd, ViewerEvents } from "../host/types.js";
+import type { PickEnd, ViewerEvents } from "../host/types.js";
 import { describeFrameElement } from "../shell/frame_element_descriptions.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import {
-  captureFrame,
-  currentFrameCapture,
   frameHasInstance,
   frameInstanceRef,
   validFrameUsage,
@@ -22,7 +20,6 @@ import type {
 } from "../shell/frame_registry.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
-import { OrderedDelivery } from "./host_event_delivery.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { Picking } from "./picking.js";
 
@@ -41,10 +38,8 @@ interface HostBridgeEventInput {
 }
 
 /**
- * Route only events owned by the current public inspection generation. A
- * hover or a click that names an element waits for the element's
- * description, and the events reach the host in the order of their frame
- * events.
+ * Route events owned by the current public inspection generation. Describe
+ * an element from the current layers and call the host in the same event.
  */
 export function useHostBridgeEvents({
   active,
@@ -59,7 +54,6 @@ export function useHostBridgeEvents({
   report,
   selectedEntryPath,
 }: HostBridgeEventInput) {
-  const [delivery] = useState(() => new OrderedDelivery());
   const receiveInstance = useCallback(
     (
       session: ShellFrameSession,
@@ -107,29 +101,37 @@ export function useHostBridgeEvents({
       const element = named
         ? describeFrameElement(registry, session, number)
         : null;
-      const capture = captureFrame(session);
-      const deliver = (described: ElementRef | null) => {
-        if (!active.current || !currentFrameCapture(registry, capture)) return;
-        const detail = { instance, element: described, boxes, frame };
-        if (type === "hover") {
-          callbacks.current.onInstanceHover?.(detail);
-          return;
-        }
+      if (
+        !active.current ||
+        session.controller.signal.aborted ||
+        !registry.values().includes(session)
+      )
+        return;
+      const detail = { instance, element, boxes, frame };
+      if (type === "hover") {
+        callbacks.current.onInstanceHover?.(detail);
+        return;
+      }
+      // The first click of a pick keeps its selection while the host handles
+      // it, also against a click that the host causes in its listener.
+      const reservation = picks ? picking.reserveSelection() : undefined;
+      try {
         if (instance) callbacks.current.onInstanceClick?.(detail);
-        // Another owner, or another pick, can end the pick before the click.
-        if (!picks || !picking.active || owned !== pickSessions.current) return;
-        if (target === "element" && described)
-          clearInspection({ reason: "selected", element: described });
-        if (target === "instance" && instance)
-          clearInspection({ reason: "selected", instance });
-      };
-      delivery.run(element, deliver);
+      } finally {
+        reservation?.release();
+      }
+      // The click listener can end or replace the pick.
+      if (!reservation || !picking.active || owned !== pickSessions.current)
+        return;
+      if (target === "element" && element)
+        clearInspection({ reason: "selected", element });
+      if (target === "instance" && instance)
+        clearInspection({ reason: "selected", instance });
     },
     [
       active,
       callbacks,
       clearInspection,
-      delivery,
       elementPick,
       picking,
       pickSessions,
@@ -171,7 +173,6 @@ export function useHostBridgeEvents({
       clearInspection,
       geometry,
       inspection,
-      picking,
       pickSessions,
       receiveInstance,
       report,
