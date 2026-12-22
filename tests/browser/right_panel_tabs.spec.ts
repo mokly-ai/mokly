@@ -74,6 +74,13 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   // An unchanged screen has no Changes, and the shell then selects Browse.
   await openRow(page, changes.paths.unchanged);
   await expectTabs(page, ["Browse", "Inspect"], "Browse");
+  // The strip shows Browse before the entry's details arrive, but the shell
+  // keeps Changes until they show that the entry lacks it. The frames render
+  // from the same details.
+  await expect(page.locator(canvasFrame("mobile"))).toHaveAttribute(
+    "data-mokly-frame-state",
+    "ready",
+  );
   await openRow(page, changes.paths.changed);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
 
