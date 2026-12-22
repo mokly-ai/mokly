@@ -118,9 +118,14 @@ async fn both_roles_enforce_message_size_on_adapted_sockets() {
             let (socket, send, mut receive) = socket_fixture();
             let end = tokio::spawn(receiver.run(socket).await);
             send.send(message).unwrap();
-            // The host reads the close reply of its peer before it ends.
-            send.send(Message::Close(None)).unwrap();
 
+            idle_barrier().await;
+            assert_eq!(
+                end.is_finished(),
+                matches!(receiver, Receiver::Machine),
+                "{receiver:?}, {case}: only the host waits for the close reply"
+            );
+            let _ = send.send(Message::Close(None));
             idle_barrier().await;
             assert!(
                 end.is_finished(),
