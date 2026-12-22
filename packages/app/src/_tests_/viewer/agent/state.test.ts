@@ -67,6 +67,7 @@ function view(over: Partial<Parameters<typeof agentView>[0]> = {}) {
     readerId: reader,
     choice: { selected: undefined, draft: false },
     refusal: undefined,
+    paused: false,
     ...over,
   });
 }

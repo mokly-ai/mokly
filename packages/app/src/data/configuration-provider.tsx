@@ -65,6 +65,12 @@ function sameAnswer(
   );
 }
 
+/** The browser tab's visibility, timers and clock. */
+const browserConfigurationSchedule: ConfigurationSchedule = {
+  ...browserSchedule,
+  now: () => Date.now(),
+};
+
 /**
  * Reads the configuration answer once per page load, beside the session read,
  * so sign in, the viewer, its routes and their waits share one answer that
@@ -81,12 +87,6 @@ function sameAnswer(
  * failed state stays while that read runs, so a settled answer never turns
  * back into a pending one, and `retrying` says that the read runs.
  */
-/** The browser tab's visibility, timers and clock. */
-const browserConfigurationSchedule: ConfigurationSchedule = {
-  ...browserSchedule,
-  now: () => Date.now(),
-};
-
 export function ConfigurationProvider({
   children,
   schedule = browserConfigurationSchedule,

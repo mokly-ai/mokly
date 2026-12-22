@@ -55,43 +55,45 @@ function failedState(error: ApiError | undefined): FailedState {
 }
 
 /**
- * The body of a landing that could not sign the reader in: the request for
- * another link with an API failure's request details, and Back to sign in as
- * the one way on.
+ * The body of a landing that could not sign the reader in, in every failed
+ * state: one alert with an API failure's request details, and Back to sign in
+ * as the one way on. A state that another link can help asks for one. A link
+ * that would make a new account while new accounts are closed asks for
+ * nothing visible, because another link changes nothing; its alert announces
+ * the heading, for a reader who has an account under another address.
  */
-function CallbackRecovery({ error }: { error?: ApiError }) {
+function CallbackRecovery({
+  state,
+  error,
+}: {
+  state: FailedState;
+  error?: ApiError;
+}) {
+  const closed = state === "closed";
+  const details = error ? (
+    <ErrorDetails reference={error.requestId} />
+  ) : undefined;
   return (
     <>
-      <StateMessage
-        title="Request another sign-in link"
-        error
-        details={
-          error ? <ErrorDetails reference={error.requestId} /> : undefined
-        }
-      />
+      {closed ? (
+        <StateMessage announcement={headings.closed} error details={details} />
+      ) : (
+        <StateMessage
+          title="Request another sign-in link"
+          error
+          details={details}
+        />
+      )}
       <div className="fo-account-actions">
         <Action
           label="Back to sign in"
           tone="primary"
-          icon="retry"
+          icon={closed ? undefined : "retry"}
           block
           href={signInPath}
         />
       </div>
     </>
-  );
-}
-
-/**
- * The body of a landing whose link would make a new account while new
- * accounts are closed: another link changes nothing, so the one way on is
- * Back to sign in, for a reader who has an account under another address.
- */
-function ClosedRecovery() {
-  return (
-    <div className="fo-account-actions">
-      <Action label="Back to sign in" tone="primary" block href={signInPath} />
-    </div>
   );
 }
 
@@ -111,10 +113,11 @@ export function EmailLanding({ failure }: { failure?: CallbackFailure }) {
       title={failure ? headings[failedState(failure.error)] : "Signing you in"}
       identity={{ kind: "none" }}
     >
-      {failure && failedState(failure.error) === "closed" ? (
-        <ClosedRecovery />
-      ) : failure ? (
-        <CallbackRecovery error={failure.error} />
+      {failure ? (
+        <CallbackRecovery
+          state={failedState(failure.error)}
+          error={failure.error}
+        />
       ) : (
         // Success replaces the route, so the landing waits as one state card
         // in its placeholder form. The heading already says Signing you in,

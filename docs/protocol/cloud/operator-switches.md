@@ -66,8 +66,10 @@ refusal of the API is the only word on a switch that the page could not read.
   everything, as `app/viewer/branch/notice` draws it: the warning glyph, the
   text and Close. Its ink is inverted: the text color of the scheme is its
   surface. On a desktop it is 36px high with its text centred. On a phone its
-  text starts at the left and wraps, and the bar is at least 40px high. The
-  bar takes its own room and pushes the page down. The viewer takes the
+  text starts at the left and wraps, and the bar is at least 44px high, the
+  touch target of Close. In the Mac window the bar keeps clear of the native
+  window buttons at either edge. The bar takes its own room and pushes the
+  page down. The viewer takes the
   bar's height off its own. Close keeps the notice's `id` in the browser's
   local storage, so the notice stays closed in that browser until a notice
   with another `id` comes.

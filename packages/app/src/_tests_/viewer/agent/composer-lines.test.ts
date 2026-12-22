@@ -122,6 +122,7 @@ async function drawn(
           readerId: reader.id,
           choice: tab.choice,
           refusal: undefined,
+          paused: false,
         }),
         follow,
         apply: nothing,

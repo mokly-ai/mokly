@@ -199,7 +199,7 @@ export function agentView(input: {
   choice: TabChoice;
   refusal: PlacedRefusal | undefined;
   /** Whether the configuration answer says that agent messages are paused. */
-  paused?: boolean;
+  paused: boolean;
 }): AgentView {
   const { access, follow } = input;
   if (access.kind === "loading" || !follow) return { kind: "wait" };

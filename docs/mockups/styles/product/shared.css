@@ -15,14 +15,12 @@
   inherits: true;
   initial-value: 0px;
 }
-/* The height of the operator's notice at the top of the page, which the app
-   reports while the notice shows. The viewer takes it off its full height. */
-@property --fo-notice-height {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
 :root {
+  /* The height of the operator's notice at the top of the page, which the
+     app reports while the notice shows. The viewer takes it off its full
+     height. A plain default rather than a registered length, so that an
+     engine without `@property` still reads zero. */
+  --fo-notice-height: 0px;
   --fo-window-inset: env(titlebar-area-x, 0px);
   --fo-window-inset-end: calc(
     100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)

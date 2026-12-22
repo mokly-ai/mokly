@@ -214,7 +214,7 @@ export function NewBranchDialog({
   onStarted,
   onSpent,
   exits,
-  paused = false,
+  paused,
 }: {
   project: Project;
   access: Extract<TabAccess, { kind: "can-start" }>;
@@ -226,7 +226,7 @@ export function NewBranchDialog({
   onSpent: (spent: Spent) => void;
   exits: NewBranchExits;
   /** Whether the configuration answer says that agent messages are paused. */
-  paused?: boolean;
+  paused: boolean;
 }) {
   const state = useNewBranch({
     projectId: project.id,
