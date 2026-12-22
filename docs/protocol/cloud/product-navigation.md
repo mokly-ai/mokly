@@ -37,7 +37,7 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/-/new`                                        | Choose an installed repository from a select, and the config path                     |
 | `/:workspace/-/new/cli`                                    | Create a project that publishes with the CLI                                          |
 | `/:workspace/:project/setup`                               | Project created; configure publishing                                                 |
-| `/:workspace/:project`                                     | Default branch's latest ready publication viewer                                      |
+| `/:workspace/:project`                                     | Default branch's latest ready publication, shown at this address                      |
 | `/:workspace/:project/branches?branch=...`                 | A branch: its latest ready publication, which follows the branch as it moves          |
 | `/:workspace/:project/pull-requests/:number`               | A PR: its latest ready publication, which follows the PR as it moves                  |
 | `…/branches?branch=...&commit=...`, `…/:number?commit=...` | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |

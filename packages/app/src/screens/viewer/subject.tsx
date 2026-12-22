@@ -153,8 +153,7 @@ export function chromeSubject(input: {
  * The chrome for a build in the stage. Once read, the build names its own
  * branch or pull request — with number, title and author — and the short SHA
  * of its head. Until then a build address names This build,
- * a reference showing its build keeps the reference's own name, and the
- * standalone entry, whose address names no reference, names none.
+ * and a reference showing its build keeps the reference's own name.
  */
 function buildSubject(
   route: boolean,

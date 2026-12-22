@@ -11,7 +11,7 @@ import { writeLastProject } from "../../navigation/last-opened";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
-import { ownReference } from "../../viewer/entry-parts";
+import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
@@ -47,7 +47,7 @@ export function ViewerScreen({
   workspace,
   onRetryWorkspace,
   publicationId,
-  publicationRef,
+  publicationRef: addressRef,
   commit,
   pullRequest,
   pullRequests,
@@ -61,6 +61,7 @@ export function ViewerScreen({
   workspace: Resource<Workspace>;
   onRetryWorkspace: () => void;
   publicationId?: string;
+  /** The reference that the address names; a project address names none. */
   publicationRef?: PublicationRef;
   /** The one commit of `publicationRef` that the address names. */
   commit?: string;
@@ -78,7 +79,7 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const discovery = discoveryAnswer(useConfiguration());
-  const named = { publicationId, ref: publicationRef, commit, buildId };
+  const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
@@ -90,6 +91,7 @@ export function ViewerScreen({
     pullRequests,
     project.repositoryConnected,
   );
+  const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
   const member =
@@ -123,7 +125,12 @@ export function ViewerScreen({
     show();
   };
   const actions = { follow, reload: inPlace(reload) };
-  const latest = useViewLatest(project, entry, named, actions);
+  const latest = useViewLatest(
+    project,
+    entry,
+    { ref: publicationRef, commit },
+    actions,
+  );
 
   const presence = useViewerPresence({
     session,
@@ -254,7 +261,7 @@ export function ViewerScreen({
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
           agentStage={entry.kind === "agent-branch"}
-          addressRef={ownReference(named, subject.ref)}
+          addressRef={ownReference(named, publicationRef ?? subject.ref)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
