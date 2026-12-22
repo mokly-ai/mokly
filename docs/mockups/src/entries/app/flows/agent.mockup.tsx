@@ -3,7 +3,7 @@ import { defineUseCase } from "@mokly/mokly";
 export default defineUseCase({
   title: "Change a screen with the agent",
   description:
-    "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them.",
+    "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot.",
 
   relatedDocs: [
     "docs/protocol/cloud/agent-sessions.md",
@@ -41,6 +41,18 @@ export default defineUseCase({
       title: "Read the result",
       description:
         "The log shows the reply and a chip for each changed file, the stage shows the changed screen, and Open pull request is ready.",
+    },
+    {
+      screenPath: "app/viewer/branch/agent/attachments",
+      title: "Attach a screenshot",
+      description:
+        "The clip gives a screenshot of the hero in dark and the console log. Each file uploads at once and shows as a chip over the next message.",
+    },
+    {
+      screenPath: "app/viewer/branch/agent/attached",
+      title: "Read the next result",
+      description:
+        "The chips stay under the sent message, and the screenshot opens larger. Claude read both files and pushed a second commit.",
     },
   ],
 });

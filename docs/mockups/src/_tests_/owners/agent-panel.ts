@@ -35,6 +35,26 @@ const dialogRead = {
   files: [...dialog.files, "viewer/panels/start-from-list.tsx"],
 } as const;
 /**
+ * The drawings of attachments, which the app does not draw yet, as the plan
+ * `plans/message-attachments.md` of `mokly-ai/mokly-cloud` says: the chips
+ * of the composer and of the log will come in `viewer/agent/attachments.tsx`,
+ * and the larger view of a picture in `viewer/agent/attachment-view.tsx`.
+ * Until then the app parity check waits for them.
+ */
+const attachments = {
+  region: "agent",
+  pending: "viewer/agent/attachments.tsx",
+} as const;
+const dialogAttachments = {
+  region: "dialog",
+  pending: "viewer/agent/attachments.tsx",
+} as const;
+const pictureView = {
+  region: "dialog",
+  pending: "viewer/agent/attachment-view.tsx",
+} as const;
+
+/**
  * The wait of a changed file's diff: `viewer/agent/file-diff.tsx`, which
  * draws the diff of a pressed chip, writes the name of its wait, and the
  * tab's copy answers for every other word of the tab's region.
@@ -67,8 +87,19 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/diff/paused/lost": panel,
   "app/viewer/branch/agent/diff/paused/failed": panel,
   "app/viewer/branch/agent/draft": panel,
-  "app/viewer/branch/agent/draft/attach": panel,
   "app/viewer/branch/agent/draft/model": panel,
+  "app/viewer/branch/agent/attachments": attachments,
+  "app/viewer/branch/agent/attachments/uploading": attachments,
+  "app/viewer/branch/agent/attachments/failed": attachments,
+  "app/viewer/branch/agent/attachments/too-large": attachments,
+  "app/viewer/branch/agent/attachments/no-text": attachments,
+  "app/viewer/branch/agent/attachments/paste": attachments,
+  "app/viewer/branch/agent/attachments/drop": attachments,
+  "app/viewer/branch/agent/attached": attachments,
+  "app/viewer/branch/agent/attached/reader": attachments,
+  "app/viewer/branch/agent/attached/preview": pictureView,
+  "app/viewer/branch/agent/attached/unloaded": attachments,
+  "app/viewer/branch/agent/attached/dropped": attachments,
   "app/viewer/branch/agent/draft/spent": panel,
   "app/viewer/branch/agent/draft/sign-in": panel,
   "app/viewer/branch/agent/draft/hidden": panel,
@@ -121,7 +152,6 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/credits/trial": panel,
   "app/viewer/branch/agent/new-branch": dialog,
   "app/viewer/branch/agent/new-branch/start-from": dialog,
-  "app/viewer/branch/agent/new-branch/attach": dialog,
   "app/viewer/branch/agent/new-branch/spent": dialogNotice,
   "app/viewer/branch/agent/new-branch/sign-in": dialogNotice,
   "app/viewer/branch/agent/new-branch/reading": dialogRead,
@@ -129,6 +159,13 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/new-branch/reading/failed": dialog,
   "app/viewer/branch/agent/new-branch/creating": dialog,
   "app/viewer/branch/agent/new-branch/limit": dialog,
+  "app/viewer/branch/agent/new-branch/attachments": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/uploading": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/failed": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/too-large": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/no-text": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/paste": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/attachments/drop": dialogAttachments,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "app/viewer/branch/agent/live-refused": {

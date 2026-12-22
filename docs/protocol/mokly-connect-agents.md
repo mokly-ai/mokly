@@ -29,10 +29,10 @@ The command keeps each child process of the runner waitable, as the
 [host rule](https://github.com/Firna-AI/agent-runner/blob/c853e2ff31a5f3b3f6eef832f907520a4fa49809/docs/turns-and-agents.md#agent-programs-and-processes)
 of the runner says.
 
-Self-update, ports, skills and the context folder stay off. Decision: these
-features stay off, because the command already knows the port of serve, and a
-source edit needs none of the rest. The host decides on secret runs and
-backend tools, because the runner always offers its `run_with_secrets` tool.
+Self-update, ports and skills stay off. Decision: these features stay off,
+because the command already knows the port of serve, and a source edit needs
+none of them. The host decides on secret runs and backend tools, because the
+runner always offers its `run_with_secrets` tool.
 
 When the runner stops before the command ends, the command starts it again
 after a delay. The first delay is 1 second. Each stop doubles it, up to 30
@@ -48,6 +48,20 @@ that only waits.
 
 When the command cannot prepare the files or the output filter of the runner,
 it starts no runner. The link and serve keep working.
+
+## Attachments
+
+Connect disables the runner's context folder. The runner writes each file
+that the host attaches to a message into the private `attachments` folder of
+the Connect run, outside the checkout. The folder has mode `0700`. The agent
+gets the absolute path of each file. Connect removes the attachments folder
+with the run folder when it exits.
+
+Storing attachments in the checkout would let Git ignore rules expose them
+to commits. The private run folder keeps them out of the work tree.
+
+[Agent sessions: attachments](./cloud/agent-sessions-attachments.md#delivery-to-the-agent)
+gives what Mokly Cloud sends.
 
 ## Agent Programs
 

@@ -106,3 +106,35 @@ export function SampleScreen({
     </div>
   );
 }
+
+/**
+ * A screenshot of the sample screen's hero, as a member attaches one to a
+ * message: the bar, the title, two lines and the hero's action in the accent
+ * fill, painted in the Canvas palette of `scheme`. `fit="cover"` fills a
+ * chip's square tile, and `fit="contain"` keeps the screenshot's shape in
+ * the larger view, where `label`, the file's name, names it.
+ */
+export function SamplePicture({
+  scheme,
+  fit,
+  label,
+}: {
+  scheme: ColorScheme;
+  fit: "cover" | "contain";
+  label?: string;
+}) {
+  return (
+    <span
+      className={"fo-sample-picture fo-sample-picture-" + fit}
+      style={samplePalette(scheme, true)}
+      {...(label === undefined ? {} : { role: "img", "aria-label": label })}
+    >
+      <span className="fo-sample-picture-bar" />
+      <span className="fo-sample-picture-brand" />
+      <span className="fo-sample-picture-title" />
+      <span className="fo-sample-picture-line" />
+      <span className="fo-sample-picture-line fo-sample-picture-line-short" />
+      <span className="fo-sample-picture-action" />
+    </span>
+  );
+}

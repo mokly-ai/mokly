@@ -1,15 +1,20 @@
 # REST Requests And Responses
 
+Status: The attachment upload does not exist yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`).
+
 This is the transport sub-contract of [REST API](./rest-api.md).
 
 JSON objects reject unknown fields. Invalid JSON, path IDs, cursors, body
 limits and validation failures return the typed envelope, never Axum's plain
 text rejection. JSON command bodies are limited to 16 KiB, except signed GitHub
 deliveries (2 MiB); streaming publication uploads use the separate limits in
-[Publication upload exchange](./publication-upload-exchange.md). Publication
+[Publication upload exchange](./publication-upload-exchange.md). The
+[attachment upload](./agent-sessions-attachments.md#the-upload-route) takes
+the raw bytes of one file as `application/octet-stream`, up to 64,000,000
+bytes. Publication
 ingest (`docs/protocol/cloud/publication-ingest.md#request-admission`) gives the
 server's admission limits. `Content-Type` must be
-`application/json` for body-bearing commands. The OAuth token and revoke
+`application/json` for body-bearing commands other than the publication and attachment uploads. The OAuth token and revoke
 routes take `application/x-www-form-urlencoded` instead, and answer their
 request errors with the error shape of RFC 6749, as
 [OAuth server](./oauth-server.md#tokens) defines. UUID path inputs are parsed
