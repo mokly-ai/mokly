@@ -33,12 +33,28 @@ function detailFor(publication: Publication, current: boolean): string {
 interface RowContext {
   workspaceSlug: string;
   projectSlug: string;
-  /** The reference whose history this is, which its commits stay on. */
+  /** The reference whose history this is. */
   reference?: PublicationRef;
   currentId?: string;
   currentBuildId?: string;
   /** The one commit that the address names. */
   commit?: string;
+}
+
+/**
+ * The reference that a publication's row opens at its commit: the reader's own
+ * reference when the publication is one of its publications, else the
+ * publication's own, such as the start branch's that an agent branch shows.
+ */
+function rowReference(
+  publication: Publication,
+  reader: PublicationRef | undefined,
+): PublicationRef | undefined {
+  const own =
+    reader?.kind === "branch"
+      ? publication.branch === reader.name
+      : publication.pullRequest?.number === reader?.number;
+  return own && reader ? reader : publicationReference(publication);
 }
 
 /**
@@ -53,7 +69,7 @@ function publicationRow(
 ): PanelRow {
   const current = publication.id === context.currentId;
   const state = publicationState(publication);
-  const ref = context.reference ?? publicationReference(publication);
+  const ref = rowReference(publication, context.reference);
   const openable =
     (state === "ready" || state === "failed") && ref && publication.headSha;
   return {

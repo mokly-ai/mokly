@@ -143,4 +143,14 @@ test("the current publication's row opens its commit on the reader's branch, unt
   const pinned = await drawHistory(read, { currentId: shown.id, commit });
   assert.deepEqual(lines(pinned), ["Current publication"]);
   assert.deepEqual(hrefs(pinned), []);
+  // An agent branch can show its start branch's publication, whose commit is
+  // on the start branch.
+  const start = publication({ id: "p-start", branch: "release/2" });
+  const ofStart = await drawHistory(
+    { items: [], pinned: { kind: "publication", publication: start } },
+    { currentId: start.id },
+  );
+  assert.deepEqual(hrefs(ofStart), [
+    "/w/p/branches?branch=release%2F2&commit=" + start.headSha,
+  ]);
 });
