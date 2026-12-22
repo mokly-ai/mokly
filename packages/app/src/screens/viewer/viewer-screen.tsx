@@ -20,6 +20,7 @@ import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
 import { useAccountActions } from "../../viewer/menus";
+import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
@@ -41,10 +42,7 @@ import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
 
-/**
- * The hosted viewer route connects catalogue navigation, cloud actions and presence.
- * The URL holds the current selection.
- */
+/** The hosted viewer route: catalogue navigation, cloud actions and presence, selected by the URL. */
 export function ViewerScreen({
   session,
   project,
@@ -53,6 +51,7 @@ export function ViewerScreen({
   onRetryWorkspace,
   publicationId,
   publicationRef,
+  commit,
   pullRequest,
   pullRequests,
   buildId,
@@ -66,6 +65,8 @@ export function ViewerScreen({
   onRetryWorkspace: () => void;
   publicationId?: string;
   publicationRef?: PublicationRef;
+  /** The one commit of `publicationRef` that the address names. */
+  commit?: string;
   pullRequest?: PullRequest;
   /** The route's pull request list, which the entry reads its row from. */
   pullRequests?: Resource<PagedItems<PullRequest>>;
@@ -77,41 +78,42 @@ export function ViewerScreen({
     workspace.status === "ready" ? workspace.value : undefined;
   const root = useRef<HTMLDivElement>(null);
   const bar = useViewerBarWidth(root);
-  // Where this width's composition puts each action. The bar draws its
-  // triggers from it, More its rows, and a dismissed overlay its focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const configuration = useConfiguration();
+  const discovery = discoveryAnswer(useConfiguration());
   const { entry, reload, onLatest } = useViewerEntry(
     {
       projectId: project.id,
       publicationId,
       ref: publicationRef,
+      commit,
       buildId,
       publishingAllowed: project.publishingAllowed,
+      viewSandbox: discovery.kind === "on",
     },
-    discoveryAnswer(configuration),
+    discovery,
     pullRequests,
+    project.repositoryConnected,
   );
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
   const member =
     entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
-  const address = useViewerAddressState(entry, publication, build.published);
+  const addressed = { addressRef: publicationRef, commit, build: build.read };
+  const share = shareTarget({ entry, project, ...addressed });
+  const address = useViewerAddressState(entry, publication, share, build);
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const follow = useCallback((href: string) => router.push(href), [router]);
   const latest = useViewLatest(project, entry, publicationRef, follow);
 
-  const redirect = entry.kind === "redirect" ? entry.publicationId : undefined;
+  const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
 
   useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
-  // The cloud body's stable stage ancestor keeps the viewer and slot controls
-  // mounted beneath an overlay.
   const overlaid = useViewerOverlay(address, refs, placement);
   const { dialog, overlay, menus } = overlaid;
   const { closeMenus, sheet } = menus;
@@ -143,9 +145,8 @@ export function ViewerScreen({
     open: follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
-  // Settings is one entry over the viewer, and it changes only this page's
-  // query, so it is written rather than routed like every other panel. The
-  // project's name names this page in the way back from the Billing route.
+  // Settings is written into this page's query, not routed; the project's
+  // name names this page in the way back from the Billing route.
   const openSettings = useCallback(
     (pane: SurfaceId, opener: OverlayOpener, section?: SettingsSection) => {
       closeMenus();
@@ -188,6 +189,7 @@ export function ViewerScreen({
       onRetryBuild: build.retry,
       onCancelled: build.apply,
       onReload: () => window.location.reload(),
+      onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
   const agent = useViewerAgent({
@@ -200,12 +202,8 @@ export function ViewerScreen({
     onRetryWorkspace,
     openSettings,
   });
-  // A build address shares its build's publication once there is one.
   const shared = publication?.id ?? build.publicationId;
-  const heading =
-    subject.label === undefined
-      ? project.name
-      : project.name + " · " + subject.label;
+  const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
 
   const slots: SlotInput = {
@@ -220,7 +218,7 @@ export function ViewerScreen({
     agentCurrent: agent.current,
     placement,
     ...menus.slots,
-    shareable: publication?.state === "ready" || build.published === true,
+    shareable: share !== undefined,
     refs,
     onPanel: openPanel,
     account,
@@ -261,9 +259,11 @@ export function ViewerScreen({
           project={project}
           workspaceId={project.workspaceId}
           publicationId={shared}
+          shareTarget={share}
+          live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
-          addressRef={publicationRef}
+          addressRef={commit === undefined ? publicationRef : undefined}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}

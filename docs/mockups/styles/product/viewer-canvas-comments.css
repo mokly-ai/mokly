@@ -22,12 +22,12 @@
     16.4375rem + var(--fo-presence-room, 0rem) + var(--fo-comments-room)
   );
 }
-/* The pill's SHA, then its phrase and rule, give way 4.25rem sooner. */
+/* The pill's SHA and its divider give way 4.25rem sooner. */
 @container fo-viewer-bar (width < 77.6875rem) {
   [data-color-scheme]
     .fo-viewer-screen:has(.fo-comments-toggle)
     .fo-canvas-pill
-    .mono-value {
+    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }
@@ -35,7 +35,7 @@
   [data-color-scheme]
     .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
     .fo-canvas-pill
-    .mono-value {
+    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }
@@ -43,23 +43,7 @@
   [data-color-scheme]
     .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-presence)
     .fo-canvas-pill
-    .mono-value {
-    display: none;
-  }
-}
-@container fo-viewer-bar (width < 70.125rem) {
-  [data-color-scheme]
-    .fo-viewer-screen:has(.fo-comments-toggle)
-    .fo-canvas-pill
-    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
-    display: none;
-  }
-}
-@container fo-viewer-bar (width < 72.0625rem) {
-  [data-color-scheme]
-    .fo-viewer-screen:has(.fo-comments-toggle):has(.fo-pill-join)
-    .fo-canvas-pill
-    :is(.fo-canvas-pill-rule, .fo-top-state-detail) {
+    :is(.mono-value, .fo-canvas-pill-rule) {
     display: none;
   }
 }

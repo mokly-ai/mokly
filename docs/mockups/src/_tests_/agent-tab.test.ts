@@ -54,7 +54,7 @@ const closedSheet = agentPanelSituations.find(
 )?.path;
 
 /** The ready viewer that the agents panel's drawings open over. */
-const readyViewer = "product/viewer/standalone";
+const readyViewer = "app/viewer/branch";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
 
@@ -150,9 +150,9 @@ function stopsReader(panel: Element): boolean {
 
 /** Drawings whose phone sheet keeps its compact height under a line. */
 const compactUnderLine = [
-  "product/viewer/standalone/agent/reader",
-  "product/viewer/standalone/agent/reviewer",
-  "product/viewer/standalone/agent/sign-in/reader",
+  "app/viewer/branch/agent/reader",
+  "app/viewer/branch/agent/reviewer",
+  "app/viewer/branch/agent/sign-in/reader",
 ];
 
 test("a phone opens the Agent tab's sheet expanded only while a notice or a refusal takes the place of the reader's composer or stands around it", () => {
@@ -168,8 +168,8 @@ test("a phone opens the Agent tab's sheet expanded only while a notice or a refu
     );
     (stops ? expanded : compact).push(path);
   }
-  assert.ok(expanded.includes("product/viewer/standalone/agent/sign-in"));
-  assert.ok(expanded.includes("product/viewer/standalone/agent/paused/limit"));
+  assert.ok(expanded.includes("app/viewer/branch/agent/sign-in"));
+  assert.ok(expanded.includes("app/viewer/branch/agent/paused/limit"));
   for (const path of compactUnderLine) assert.ok(compact.includes(path), path);
 });
 
@@ -197,26 +197,26 @@ test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () 
  * member with no connected GitHub account has neither the + nor the tab.
  */
 const readers = [
-  ["product/viewer/standalone", true, true, false],
-  ["product/viewer/standalone/agent", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/sign-in", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/no-commits", true, true, true],
+  ["app/viewer/branch", true, true, false],
+  ["app/viewer/branch/agent", true, true, true],
+  ["app/viewer/branch/agent/pull-request/sign-in", true, true, true],
+  ["app/viewer/branch/agent/pull-request/no-commits", true, true, true],
   [
-    "product/viewer/standalone/agent/pull-request/start-branch-missing",
+    "app/viewer/branch/agent/pull-request/start-branch-missing",
     true,
     true,
     true,
   ],
-  ["product/viewer/standalone/agent/pull-request/no-access", true, true, true],
-  ["product/viewer/standalone/agent/pull-request/failed", true, true, true],
-  ["product/viewer/standalone/agent/reader", true, true, false],
-  ["product/viewer/standalone/agent/sign-in/reader", true, true, false],
-  ["product/viewer/standalone/agent/reviewer", false, true, false],
-  ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],
-  ["product/viewer/standalone/agent/reviewer/hidden", false, true, false],
-  ["product/viewer/standalone/agent/draft/hidden", true, true, true],
-  ["product/viewer/standalone/agent/plan", false, true, false],
-  ["product/viewer/standalone/agent/no-github", false, false, false],
+  ["app/viewer/branch/agent/pull-request/no-access", true, true, true],
+  ["app/viewer/branch/agent/pull-request/failed", true, true, true],
+  ["app/viewer/branch/agent/reader", true, true, false],
+  ["app/viewer/branch/agent/sign-in/reader", true, true, false],
+  ["app/viewer/branch/agent/reviewer", false, true, false],
+  ["app/viewer/branch/agent/reviewer/no-sessions", false, true, false],
+  ["app/viewer/branch/agent/reviewer/hidden", false, true, false],
+  ["app/viewer/branch/agent/draft/hidden", true, true, true],
+  ["app/viewer/branch/agent/plan", false, true, false],
+  ["app/viewer/branch/agent/no-github", false, false, false],
 ] as const;
 
 test("New branch, the Agent tab and the composer show only to a reader who has them", () => {
@@ -250,13 +250,13 @@ test("New branch, the Agent tab and the composer show only to a reader who has t
  */
 const hiddenRows = [
   [
-    "product/viewer/standalone/agent/reviewer/hidden",
+    "app/viewer/branch/agent/reviewer/hidden",
     members[2].name,
     [],
     [agentCopy.history],
   ],
   [
-    "product/viewer/standalone/agent/draft/hidden",
+    "app/viewer/branch/agent/draft/hidden",
     members[0].name,
     [[agentCopy.untitled, true]],
     [agentCopy.newSession, agentCopy.history],

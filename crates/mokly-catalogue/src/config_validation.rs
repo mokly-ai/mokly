@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use jsonschema::error::ValidationErrorKind;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use serde_json::Value;
@@ -178,14 +179,15 @@ fn normalize_source_packages(packages: &mut SourcePackages, path: &str, text: &s
                 let pointer =
                     format!("/moduleResolution/sourcePackages/{package_key}/{folder_key}");
                 let position = json_positions(text).get(&pointer).copied().unwrap_or(0);
-                let message = MessageText::from(fixed!("moduleResolution.sourcePackages["))
-                    .input(format!("{package:?}"))
-                    .fixed(fixed!("]: duplicate build folder "))
-                    .input(format!("{directory:?}"))
-                    .fixed(fixed!(" from "))
-                    .input(format!("{previous:?}"))
-                    .fixed(fixed!(" and "))
-                    .input(format!("{build:?}"));
+                let message = MessageText::from(fixed!("moduleResolution.sourcePackages[\""))
+                    .escaped_input(package, Escape::Debug)
+                    .fixed(fixed!("\"]: duplicate build folder \""))
+                    .escaped_input(&directory, Escape::Debug)
+                    .fixed(fixed!("\" from \""))
+                    .escaped_input(previous, Escape::Debug)
+                    .fixed(fixed!("\" and \""))
+                    .escaped_input(build, Escape::Debug)
+                    .fixed(fixed!("\""));
                 return Err(CatalogueError::Config(
                     Issue::new(Code::ConfigInvalid, message).at(at(path, text, position)),
                 ));

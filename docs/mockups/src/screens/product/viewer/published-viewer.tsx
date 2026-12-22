@@ -61,14 +61,13 @@ export type AgentAccess = "start" | "read" | "none";
 
 /**
  * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows under it: `edited` frames, `tag` in
- * the stage's tag row, such as Live, and `cover` over the preview pane, such
- * as the note over the start branch's screens while a sandbox starts.
+ * Agent tab, and what the stage shows under it: `edited` frames and `cover`
+ * over the preview pane, such as the note over the start branch's screens
+ * while a sandbox starts.
  */
 export interface AgentTab {
   panel: ReactNode;
   edited?: boolean;
-  tag?: ReactNode;
   cover?: ReactNode;
 }
 
@@ -90,7 +89,7 @@ export interface CommentsView {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  meta: { state: "ready", detail: "Ready", sha: publication.sha },
+  meta: { sha: publication.sha },
   kind: "branch",
 };
 
@@ -212,7 +211,6 @@ export function PublishedViewer({
                 : {
                     agentPanel: agent.panel,
                     edited: agent.edited ?? false,
-                    tag: agent.tag,
                   })}
             />
           </MainRegion>

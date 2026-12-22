@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::public_records::CatalogueStory;
@@ -96,9 +97,10 @@ pub(crate) fn validate(storybook: Option<&StorybookConfig>, setting: &MessageTex
             setting
                 .clone()
                 .fixed(fixed!(
-                    ".url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got "
+                    ".url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got \""
                 ))
-                .input(format!("{url:?}")),
+                .escaped_input(url, Escape::Debug)
+                .fixed(fixed!("\"")),
         ));
     }
     Ok(())

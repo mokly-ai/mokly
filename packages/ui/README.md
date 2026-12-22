@@ -376,7 +376,10 @@ disclosure whose line gives the host's glyph, its `title`, which wraps
 rather than shortens, and its `summary`, with `kind` heard first where the
 title does not say it, and whose list gives its steps and then its `reply`,
 with no control, and whose open state the host holds in the same way;
-`AgentReply`, the agent's paragraphs and points with names in code type;
+`AgentReply`, the agent's reply as the blocks that the host parses from its
+Markdown: headings, paragraphs, lists, quotes, code blocks, tables and rules,
+with strong, emphasised, struck and code runs and links, drawn as elements and
+never as host HTML, where only an `http`, `https` or `mailto` link opens;
 `AgentWorking`, the running turn's word as a status, which announces it
 once, and its time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
@@ -604,7 +607,8 @@ colour scheme that the shell root states for its appearance.
 unavailable or that failed to load, which `CanvasFrame` holds in its note.
 The failed line shows Try again when the host passes `retry`: a callback, or
 an address in a static depiction. `PreviewIframe` is the `<iframe>` element
-itself, always sandboxed without scripts. The host passes the frame's `ref`,
+itself, sandboxed without scripts unless the host passes the `sandbox` of a
+frame on a separate origin. The host passes the frame's `ref`,
 its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
 it loads and reads the frame's document; no component reads it. With
 `inert`, no press, click, hover, key, wheel, swipe, or move of focus by the

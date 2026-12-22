@@ -63,7 +63,7 @@ function Close({ to }: { to: string }) {
 
 /**
  * The list's head: the panel's title and Close, which leads to the viewer
- * with the panel closed, the standalone one unless `closeTo` names another.
+ * with the panel closed, the branch's unless `closeTo` names another.
  */
 export function ListHead({ closeTo = viewerPath }: { closeTo?: string }) {
   return (

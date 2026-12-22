@@ -18,7 +18,7 @@ function variantUrl(
   scheme: "light" | "dark" = "light",
 ): string {
   return pathToFileURL(
-    componentFile("design/" + component + "/" + variant, viewport, scheme),
+    componentFile(component + "/" + variant, viewport, scheme),
   ).href;
 }
 
@@ -28,7 +28,7 @@ const transparent = "rgba(0, 0, 0, 0)";
 test("disabled input is inert and skipped by keyboard navigation", async ({
   page,
 }) => {
-  await page.goto(variantUrl("input", "disabled"));
+  await page.goto(variantUrl("forms/input", "disabled"));
   const input = page.getByRole("textbox", { name: "Email" });
   await expect(input).toBeDisabled();
   await page.keyboard.press("Tab");
@@ -49,7 +49,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
           height: 900,
         });
         for (const tone of ["primary", "secondary", "quiet"]) {
-          await page.goto(url("button", tone));
+          await page.goto(url("forms/button", tone));
           const button = page.getByRole("button");
           await expect(button).toBeEnabled();
           await page.keyboard.press("Tab");
@@ -76,12 +76,12 @@ for (const viewport of ["mobile", "desktop"] as const) {
               : rgb(tone === "primary" ? c.accentSolid : c.paperLineStrong),
           );
         }
-        await page.goto(url("button", "disabled"));
+        await page.goto(url("forms/button", "disabled"));
         await expect(page.getByRole("button")).toBeDisabled();
         await page.keyboard.press("Tab");
         await expect(page.getByRole("button")).not.toBeFocused();
         for (const state of ["empty", "filled", "invalid", "disabled"]) {
-          await page.goto(url("input", state));
+          await page.goto(url("forms/input", state));
           const input = page.getByRole("textbox", { name: "Email" });
           await expect(input).toHaveAttribute("type", "email");
           await expect(input).toHaveAttribute("autocomplete", "email");
@@ -127,7 +127,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
           ["warning", c.warning, c.warningSoft, "Needs review"],
           ["danger", c.danger, c.dangerSoft, "Unable to publish"],
         ]) {
-          await page.goto(url("badge", tone));
+          await page.goto(url("status/badge", tone));
           const badge = page.getByTestId("firna-badge-" + tone);
           await expect(badge).toHaveText(label);
           await expect(badge).toHaveCSS("background-color", rgb(fill));
@@ -135,18 +135,18 @@ for (const viewport of ["mobile", "desktop"] as const) {
             "color",
             rgb(ink),
           );
-          await page.goto(url("status-dot", tone));
+          await page.goto(url("status/status-dot", tone));
           await expect(page.getByRole("img", { name: label })).toBeVisible();
         }
         for (const variant of ["soft", "solid"]) {
-          await page.goto(url("avatar", variant));
+          await page.goto(url("status/avatar", variant));
           await expect(page.getByRole("img")).toHaveAccessibleName(
             variant === "soft" ? "AL" : "JD",
           );
         }
         // Each comment of the resolved thread draws its author's avatar,
         // which is a picture beside the name.
-        await page.goto(url("comment-thread", "resolved"));
+        await page.goto(url("content/comment-thread", "resolved"));
         const avatars = page.getByTestId("firna-avatar");
         await expect(avatars).toHaveCount(2);
         for (const avatar of await avatars.all())
@@ -205,7 +205,7 @@ test("rendered controls reject absent styles, disabled actions and broken field 
   page,
 }) => {
   const input = controlPolicyInput();
-  const inputUrl = variantUrl("input", "invalid");
+  const inputUrl = variantUrl("forms/input", "invalid");
   for (const [damage, problem] of headDamage) {
     await page.goto(inputUrl);
     expect(await page.evaluate(controlDocumentViolations, input)).toEqual([]);
@@ -221,14 +221,14 @@ test("rendered controls reject absent styles, disabled actions and broken field 
       (await page.evaluate(controlDocumentViolations, input)).length,
     ).toBeGreaterThan(0);
   }
-  await page.goto(variantUrl("button", "primary"));
+  await page.goto(variantUrl("forms/button", "primary"));
   await page
     .getByRole("button")
     .evaluate((node) => node.setAttribute("aria-disabled", "true"));
   expect(await page.evaluate(controlDocumentViolations, input)).toContain(
     "enabled action rendered disabled",
   );
-  const menuUrl = variantUrl("responsive-menu", "closed");
+  const menuUrl = variantUrl("layout/responsive-menu", "closed");
   for (const [attribute, problem] of [
     ["aria-label", "icon-only trigger needs a name"],
     ["aria-haspopup", "menu trigger must announce its popup"],
@@ -249,8 +249,7 @@ test("adapted Firna calls to action support keyboard navigation from disk", asyn
   page,
 }) => {
   await page.goto(
-    pathToFileURL(screenFile("product/settings/sections/empty", "desktop"))
-      .href,
+    pathToFileURL(screenFile("app/settings/sections/empty", "desktop")).href,
   );
   const action = page
     .locator("main")
@@ -260,8 +259,7 @@ test("adapted Firna calls to action support keyboard navigation from disk", asyn
   await expect(action).not.toHaveCSS("outline-style", "none");
   await action.press("Enter");
   await expect(page).toHaveURL(
-    pathToFileURL(screenFile("product/account/create-workspace", "desktop"))
-      .href,
+    pathToFileURL(screenFile("app/account/create-workspace", "desktop")).href,
   );
 });
 
@@ -269,7 +267,9 @@ test("mobile threads fill their container", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const state of ["open", "resolved"])
     for (const scheme of ["light", "dark"] as const) {
-      await page.goto(variantUrl("comment-thread", state, "mobile", scheme));
+      await page.goto(
+        variantUrl("content/comment-thread", state, "mobile", scheme),
+      );
       const card = await page.locator(".comment-thread").boundingBox();
       const container = await page.locator(".component-example").boundingBox();
       expect(card?.width).toBeGreaterThanOrEqual((container?.width ?? 0) - 1);
@@ -277,7 +277,7 @@ test("mobile threads fill their container", async ({ page }) => {
 });
 
 test("thread status is one dotted pill", async ({ page }) => {
-  await page.goto(variantUrl("comment-thread", "open", "mobile"));
+  await page.goto(variantUrl("content/comment-thread", "open", "mobile"));
   const thread = page.locator(".comment-thread");
   await expect(thread.getByTestId("firna-status-dot")).toHaveCount(0);
   const pill = thread.getByTestId("firna-badge-neutral");

@@ -90,11 +90,12 @@ fn list_pull_requests() {}
     path = "/v1/projects/{projectId}/publications",
     operation_id = "listPublications",
     tag = "Workspace",
-    summary = "List publication history, optionally filtered by branch or PR.",
+    summary = "List publication history, optionally filtered by branch or PR, and by the commit that a publication shows.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("branch" = Option<String>, Query, nullable = false),
         ("pullRequest" = inline(Option<PositiveInteger>), Query, nullable = false, minimum = 1),
+        ("commit" = Option<String>, Query, nullable = false, pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$", description = "Only the publications whose head is this full commit SHA."),
         Cursor,
         Limit,
     ),

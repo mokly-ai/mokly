@@ -25,13 +25,14 @@ The workspace's `manageUrl` is the organization's.
   the newer of its newest publication and its newest build, and `ready` says
   whether opening it reaches a ready publication: the branch Cal reads says
   Publishing now while a build publishes a newer push, and Cal's own pull
-  request is publishing for the first time. A row that takes its state from a
-  build names it in `build`. Two branches with nothing ready read Unable to
-  publish: one whose newest attempt is a failed publication, which opens that
-  publication's details, and Alex's `alex/bun-migration`, whose newest build
-  failed, which opens that build. Alex's `alex/onboarding-copy` reads Unable
-  to publish too, because its newest publication failed, but it is `ready`, so
-  it opens its earlier ready publication.
+  request is publishing for the first time. Alex's `alex/bun-migration` has
+  nothing ready and says Publishing now while its build installs with Bun, so
+  it opens that running build. A row that takes its state from a build names
+  it in `build`. One branch with nothing ready reads Unable to publish,
+  because its newest attempt is a failed publication, so it opens that
+  publication's details. Alex's `alex/onboarding-copy` reads Unable to publish
+  too, because its newest publication failed, but it is `ready`, so it opens
+  its earlier ready publication.
 - The pull request is Alex's, because Cal is the reader and Sam is the pending
   invitee; a fixture never makes one person both the actor and the subject.
   Sam contributes from a fork.
@@ -67,8 +68,8 @@ The workspace's `manageUrl` is the organization's.
 - One build per card state — queued, running, published, failed, timed out,
   superseded and cancelled — plus a failure for each drawn cause, on the
   members' own branches and the fixture's pull requests. Alex's
-  `alex/bun-migration` tracks only `bun.lock`, so its build stops at the
-  lockfile search. Alex's closed pull request's failed build carries the
+  `alex/bun-migration` tracks `bun.lock`, so its running build installs with
+  Bun. Alex's closed pull request's failed build carries the
   refused Try again, and the build running on the branch Cal reads draws a
   refused Cancel. A pull request from a fork never builds, so no build
   names one.
@@ -84,10 +85,13 @@ The workspace's `manageUrl` is the organization's.
 
 `build-output.ts` writes each build's output window as the build card shows it
 once redrawn lines fold: the runner's own command and result lines around every
-process, with the runner contract's exact argv, and what git and npm print in
-CI mode. A line that a process redraws in place, such as a step of git's fetch
-progress, shows once, with its newest text. A build whose only lockfile is
-Bun's ends after `git ls-files` prints it, with no install command.
+process, with the runner contract's exact argv, and what git, npm and Bun print
+in CI mode. A line that a process redraws in place, such as a step of git's
+fetch progress, shows once, with its newest text. A build whose lockfile is
+Bun's installs with `bun install --frozen-lockfile` after `git ls-files` prints
+it. Each line of an external tool comes from a run of the named release that
+keeps standard output and standard error apart, so the line keeps its text and
+its stream.
 `build-publish-output.ts` writes the publish step: the probe that finds the
 repository's CLI, and what `mokly publish` prints under the runner's redraw
 setting. Each publish names its build directory first. Then each phase is one
@@ -107,7 +111,7 @@ disk cannot resolve a root-relative app path. Account entry, onboarding and the
 registered Design header link to the public routes with real `href`s. See
 [Marketing site](../../../protocol/cloud/marketing-site.md).
 
-`emails.ts` supplies the two email screens under Design: Sam as the
+`emails.ts` supplies the two email screens in the Email folder: Sam as the
 recipient of both messages, Alex as the inviter, Mokly Team as the
 workspace, the formatted lifetimes the contract fixes (15 minutes, 7 days)
 and links on the application origin whose token is visibly not a credential.

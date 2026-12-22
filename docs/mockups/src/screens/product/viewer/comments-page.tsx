@@ -39,7 +39,7 @@ export interface CommentsDrawing {
   draft?: ThreadPart;
   /** The pick of a part runs, so its prompt covers the stage. */
   picking?: { cancelTo: string };
-  /** The merged pull request's panel, in place of the standalone one. */
+  /** The merged pull request's panel, in place of the branch's. */
   pullRequest?: boolean;
 }
 

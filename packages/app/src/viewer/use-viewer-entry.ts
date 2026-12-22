@@ -11,6 +11,7 @@ import {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import {
@@ -24,6 +25,7 @@ import { useSettled } from "../data/use-settled";
 import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
 import { useAgentStage } from "./use-agent-stage";
+import { useViewSandbox } from "./use-view-sandbox";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -33,6 +35,7 @@ const apiReads: EntryReads = {
   listBranches,
   listPullRequests,
   newestReadyPublication,
+  readyPublicationAt,
 };
 
 /**
@@ -43,6 +46,7 @@ function namesBranch(address: ViewerAddress): boolean {
   return (
     address.buildId === undefined &&
     address.publicationId === undefined &&
+    address.commit === undefined &&
     address.ref?.kind === "branch"
   );
 }
@@ -51,15 +55,18 @@ function addressKey(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
 ): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
+  const plan =
+    (address.publishingAllowed ? "allowed" : "refused") +
+    (address.viewSandbox ? "|live" : "");
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
+  const at = address.commit ? "@" + address.commit : "";
   if (address.ref?.kind === "branch") {
-    const agents = discovery.kind === "on" ? "|agents" : "";
-    return plan + "|branch:" + address.ref.name + agents;
+    const agents = discovery.kind === "on" && !at ? "|agents" : "";
+    return plan + "|branch:" + address.ref.name + at + agents;
   }
   if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number;
+    return plan + "|pull:" + address.ref.number + at;
   }
   return plan + "|standalone";
 }
@@ -71,12 +78,14 @@ function addressKey(
  * ordinary branch leaves it for its publication, and every other address
  * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
- * listing the same rows again.
+ * listing the same rows again. A reference that shows its view sandbox starts
+ * and follows it here, and `repositoryConnected` says whether it can start.
  */
 export function useViewerEntry(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
-  pullRequests?: Resource<PagedItems<PullRequest>>,
+  pullRequests: Resource<PagedItems<PullRequest>> | undefined,
+  repositoryConnected: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
@@ -103,6 +112,16 @@ export function useViewerEntry(
     projectId,
     address.publishingAllowed,
     apiReads,
+  );
+  const view = useViewSandbox(
+    first.kind === "view-sandbox"
+      ? {
+          projectId,
+          reference: first.reference,
+          commit: first.commit,
+          repositoryConnected,
+        }
+      : undefined,
   );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
@@ -145,5 +164,9 @@ export function useViewerEntry(
       reloadEntry();
     }
   }, [invalidate, refresh, reloadEntry]);
-  return { entry: entry ?? first, reload, onLatest };
+  const shown: ViewerEntry =
+    first.kind === "view-sandbox"
+      ? { ...first, sandbox: view.stage, onRetry: view.retry }
+      : (entry ?? first);
+  return { entry: shown, reload, onLatest };
 }

@@ -24,7 +24,7 @@ npm install --save-dev react react-dom
 <!-- x-release-please-start-version -->
 
 The package is `@mokly/mokly` and its executable is `mokly`. This
-documentation describes version 0.30.0.
+documentation describes version 0.31.0.
 <!-- x-release-please-end -->
 
 ## Run the command
@@ -51,10 +51,20 @@ version rather than the range:
 <!-- x-release-please-start-version -->
 
 ```shell
-npm install --save-dev @mokly/mokly@0.30.0
+npm install --save-dev @mokly/mokly@0.31.0
 ```
 
 <!-- x-release-please-end -->
+
+## Set up your coding agent
+
+```shell
+npx mokly skills install
+```
+
+The command adds the Mokly skills to your repository for Claude Code and Codex.
+The skills tell the agent how to write and check your mockups. See
+[skills install](/docs/cli/skills-install/).
 
 ## What you need
 

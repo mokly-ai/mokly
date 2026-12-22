@@ -94,14 +94,6 @@ test("every failure a new request can fix offers Try again", () => {
   });
 });
 
-test("a lockfile builds cannot install offers the CI guide to everyone", () => {
-  for (const project of [member, reviewer])
-    assert.deepEqual(
-      buildAction(failed("unsupported-lockfile"), project, notOwner),
-      { kind: "publish-from-ci" },
-    );
-});
-
 test("a plan refusal offers Upgrade to an owner and nothing to anyone else", () => {
   assert.deepEqual(buildAction(failed("plan-required"), member, owner), {
     kind: "upgrade",

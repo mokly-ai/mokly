@@ -34,10 +34,10 @@ outside the screens.
 
 ## Canvas Family
 
-The Canvas viewer designs under `design/canvas` follow the same render rules:
+The Canvas viewer designs under `app/viewer` follow the same render rules:
 every screen and variant renders once per scheme, its interface takes the
 rendered scheme, and each artboard with a top bar draws the same Appearance
-selector. The startup states of `design/canvas/loading/catalogue` draw no top
+selector. The startup states of `app/viewer/loading/catalogue` draw no top
 bar, so their one status line takes the reader's appearance alone. The frames
 do not follow the artboard. Each frame draws its own scheme, so a screen's
 Light and Dark frames and a variant set's Light and Dark variants show in both
@@ -49,14 +49,14 @@ draws the filter's Dark toggle disabled with Light only.
 
 A use case's step frames show the scheme that its Frames filter chooses, not
 the rendered scheme. Both steps of the Example tour have a dark view, so
-`design/canvas/flows/tour/dark` shows each step's Dark frame. A current
+`app/viewer/flows/tour/dark` shows each step's Dark frame. A current
 document without a dark render keeps its light reading frame in the Dark
 render, and the frame's label adds `Light only` after the file name, as
-`design/canvas/stage/document/light-only` shows. A removed document's
+`app/viewer/stage/document/light-only` shows. A removed document's
 previous version without a dark render keeps its light reading frame in the
 Dark render, and its section head reads
 `Showing previous version — Light only`, as
-`design/canvas/outcomes/removed-document/light-only` shows under the
+`app/viewer/outcomes/removed-document/light-only` shows under the
 [removed previews](./mokly-removed-previews.md#behavior) rules.
 
 ## Related Docs

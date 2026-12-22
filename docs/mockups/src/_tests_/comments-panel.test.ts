@@ -40,7 +40,7 @@ const commentsPages = [
 ].flatMap((situation) => situationStatePaths(situation));
 
 /** The phone's drawing of the pick, where the panel steps aside. */
-const phonePick = "product/viewer/standalone/comments/new/pick";
+const phonePick = "app/viewer/branch/comments/new/pick";
 
 /** The one host slot of a name in a drawn document. */
 function slot(page: Node, name: string, at: string): Element {
@@ -101,28 +101,28 @@ test("each comments drawing fills the side panel with the open panel", () => {
 
 test("a desktop draws the shown threads' pins as named buttons, a phone none", () => {
   const expected: Record<string, [string, string | undefined][]> = {
-    "product/viewer/standalone/comments": [
+    "app/viewer/branch/comments": [
       ["Maya Chen, Button · hero", "false"],
       ["Alex, Heading", "false"],
     ],
-    "product/viewer/standalone/comments/resolved": [
+    "app/viewer/branch/comments/resolved": [
       ["Maya Chen, Card · feature", "false"],
     ],
-    "product/viewer/standalone/comments/thread": [
+    "app/viewer/branch/comments/thread": [
       ["Maya Chen, Button · hero", "true"],
       ["Alex, Heading", "false"],
     ],
-    "product/viewer/standalone/comments/thread/screen": [
+    "app/viewer/branch/comments/thread/screen": [
       ["Maya Chen, Button · hero", "false"],
       ["Alex, Heading", "false"],
     ],
-    "product/viewer/standalone/comments/place/guess": [
+    "app/viewer/branch/comments/place/guess": [
       ["Maya Chen, Button · hero", "false"],
       ["Alex, Heading, may have moved", "true"],
     ],
-    "product/viewer/standalone/comments/empty": [],
-    "product/viewer/standalone/comments/loading": [],
-    "product/viewer/standalone/comments/error": [],
+    "app/viewer/branch/comments/empty": [],
+    "app/viewer/branch/comments/loading": [],
+    "app/viewer/branch/comments/error": [],
   };
   for (const [path, named] of Object.entries(expected))
     assert.deepEqual(pins(drawn(path, "desktop"), path), named, path);
@@ -134,8 +134,7 @@ test("a ready viewer with the comments panel closed draws the control and no pan
   const closed = inventoryPages()
     .map(({ path }) => path)
     .filter(
-      (path) =>
-        path.startsWith("product/viewer/") && !commentsPages.includes(path),
+      (path) => path.startsWith("app/viewer/") && !commentsPages.includes(path),
     );
   let ready = 0;
   for (const path of closed)

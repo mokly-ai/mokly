@@ -7,7 +7,7 @@ page, the Workspace settings are panes of the
 [settings dialog](./settings-dialog.md), and the Viewer family draws its ready
 canvas from workspace `@mokly/ui` parts as static depictions while
 keeping cloud-owned non-ready states and overlays. The public
-site sits under Design rather than Product. Read [Navigation](./product-navigation.md),
+site sits in Marketing site rather than App. Read [Navigation](./product-navigation.md),
 [Viewer](./viewer.md) and [Catalogue rules](./mockups.md). The inventory
 adopts screen path identities. It is not a second runtime router.
 
@@ -16,9 +16,9 @@ adopts screen path identities. It is not a second runtime router.
 File-derived paths below match the current mockup source. Screen coverage
 and flow intent stay aligned with the owning specs.
 
-Product sits beside Design and Flows as a top-level folder. It holds the
-Account, Recovery, Settings and Viewer screens. Design holds tokens, controls
-and Site and Email screens. Flows holds the product journeys. Each standard owning screen is a parent entry drawing its
+App is a top-level folder beside Marketing site, Email and Design tokens. It
+holds the Flows of product journeys, the Account, Settings and Viewer screens,
+the Not found screen of Recovery, and the registered controls. Each standard owning screen is a parent entry drawing its
 canonical state, with Empty, Loading and Error as its variants in that order.
 The callback landings instead use the protocol-named states that
 [Callback landings](./product-mockups-account.md#callback-landings) lists, the
@@ -39,11 +39,11 @@ stage, section, record row, form, dialog, layer, state and account entry —
 through the shared screen helpers that the
 [authoring guide](../../mockups/README.md#key-code) names. A screen never
 introduces its own layout rule. One
-entry module, `src/entries/product/<family>/<screen>.mockup.tsx` or a directory-owning
+entry module, `src/entries/app/<family>/<screen>.mockup.tsx` or a directory-owning
 `<screen>/index.mockup.tsx`, defines a screen and its variants.
 A screen with sibling screens takes a folder named
 after it, and its module and theirs move into the matching directory, such as
-`src/entries/product/settings/project-keys/index.mockup.tsx`. State variants use
+`src/entries/app/settings/project-keys/index.mockup.tsx`. State variants use
 slugs `empty`, `loading`, `error`, giving `<parent-path>/<slug>`.
 
 A state variant draws a situation the running route can reach. A situation the
@@ -69,8 +69,10 @@ running build are. The situations declaration lists every one of them and the
 inventory tests derive where each belongs, so the inventory stays exact and no
 entry appears without saying what it draws.
 
-Every situation path starts with `product/<family>/<screen>/`. Its final
-segment matches its `name`, beneath its screen or declared logical parent.
+Every situation path starts with the path of its screen, such as
+`app/viewer/branch/`, or with its declared `folder`, such as
+`app/viewer/menus/` for the account menu. Its final segment matches its
+`name`, beneath its screen, its folder or its declared logical parent.
 A parent must exist under the same family and screen. The address recovery
 situation is the explicit sibling exception: `workspace/slug-recovery`
 keeps logical parent `workspace/slug` and name `recovery`. It is a sibling
@@ -97,8 +99,8 @@ change, including a declared sentence its owner does not write yet, live in an
 allowlist that names the item closing each one, and a line that stops
 diverging fails the suite until it is removed.
 
-Sign-in and sign-up are product screens under `product/account/`, paths
-`product/account/sign-in` and `product/account/sign-up`, each with the three state children.
+Sign-in and sign-up are product screens under `app/account/`, paths
+`app/account/sign-in` and `app/account/sign-up`, each with the three state children.
 They draw the [account entry](./folio-chrome-account.md), and the wordmark,
 Terms and Privacy are external `href`s derived from the one site-origin
 fixture (see [Marketing site](./marketing-site.md)), not `MockLink` catalogue
@@ -180,8 +182,8 @@ Workspace and project fixtures carry `slug: "mokly-team"` and
 
 Workspace creation and repository selection each draw a pending and a failed
 address suggestion. The pending drawings are the
-`product/account/create-workspace/suggestion-loading` and
-`product/account/choose-repository/suggestion-loading` variants of their form screens; each keeps the populated owning
+`app/account/create-workspace/suggestion-loading` and
+`app/account/choose-repository/suggestion-loading` variants of their form screens; each keeps the populated owning
 form and shows “Finding an available address” in the address preview under the
 slug field, in place of the address, rather than replacing the form with the
 screen's wait or inserting a line. The supplied name or repository remains

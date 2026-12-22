@@ -4,7 +4,7 @@ import type { View } from "react-native";
 
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
-import { ControlPlaceholder, TextBar } from "../../components/placeholders";
+import { ControlPlaceholder } from "../../components/placeholders";
 import type { Resource } from "../../data/use-resource";
 
 import { newBranchCopy } from "./new-branch-copy";
@@ -13,7 +13,7 @@ import { BranchesWait, StartFromList } from "./start-from-list";
 
 /**
  * The New branch dialog's top row: the branch control, which names the start
- * branch and opens the Start from list, then "→ new branch {name}", then the
+ * branch and opens the Start from list, then "→ new branch", then the
  * project, as the catalogue's `agent-new-branch-top.tsx` draws it.
  */
 
@@ -63,10 +63,9 @@ function StartControl({
 
 /**
  * The dialog's top row: the branch control with its Start from list, the new
- * branch with its proposed name, and the project at the row's end. While the
- * branch control or the proposed name waits for its read, the row is the
- * waiting region: the control is a placeholder of its own box until a read
- * names the start branch, and the name a bar. After a failed read, the
+ * branch, and the project at the row's end. While the branch control waits
+ * for its read, the row is the waiting region: the control is a placeholder
+ * of its own box until a read names the start branch. After a failed read, the
  * control says Start from alone until a read names the start branch, also
  * while the list's Try again reads, so the open list keeps its anchor,
  * Escape the control that it gives the focus back to, and the list alone
@@ -76,7 +75,6 @@ function StartControl({
 export function NewBranchTop({
   project,
   start,
-  name,
   rows,
   onPick,
   query,
@@ -85,7 +83,6 @@ export function NewBranchTop({
 }: {
   project: string;
   start: string | undefined;
-  name: Resource<string>;
   rows: Resource<readonly StartRow[]>;
   onPick: (name: string) => void;
   query: string;
@@ -134,25 +131,14 @@ export function NewBranchTop({
       </span>
       <span className="fo-new-branch-name">
         <AgentIcon name="arrow" size={14} />
-        <span>
-          {newBranchCopy.to}{" "}
-          {name.status === "ready" ? (
-            <code>{name.value}</code>
-          ) : name.status === "loading" ? (
-            <TextBar width="9em" />
-          ) : null}
-        </span>
+        <span>{newBranchCopy.to}</span>
       </span>
       <span className="fo-new-branch-project">{project}</span>
     </div>
   );
   return (
     <>
-      {startWaits || name.status === "loading" ? (
-        <BranchesWait>{row}</BranchesWait>
-      ) : (
-        row
-      )}
+      {startWaits ? <BranchesWait>{row}</BranchesWait> : row}
       <StartFromList
         anchor={anchor}
         open={open}

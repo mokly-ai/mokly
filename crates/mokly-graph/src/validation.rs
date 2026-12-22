@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_html::links::Reference;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
@@ -63,15 +64,15 @@ fn destination(
 }
 
 /// A logical fragment that no view of the destination holds: the routes and
-/// the Debug-quoted fragment are input.
+/// the fragment are input, and the quotes around the fragment are fixed.
 fn missing(source: &str, target: &str, fragment: &str) -> GraphError {
     invalid(
         source,
         MessageText::new()
             .input(source)
-            .fixed(fixed!(": logical fragment "))
-            .input(format!("{fragment:?}"))
-            .fixed(fixed!(" is missing from "))
+            .fixed(fixed!(": logical fragment \""))
+            .escaped_input(fragment, Escape::Debug)
+            .fixed(fixed!("\" is missing from "))
             .input(target),
     )
 }

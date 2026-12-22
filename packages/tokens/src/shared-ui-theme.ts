@@ -1,4 +1,3 @@
-import { resolveStatusDotColor } from "@firna/ui/status-dot";
 import type { StatusDotTone } from "@firna/ui/status-dot";
 import {
   createSharedUiTheme,
@@ -202,11 +201,3 @@ export const statusTones = {
 
 /** The status tones a row, dot, badge or state mark may report. */
 export type StatusTone = keyof typeof statusTones;
-
-/**
- * The colour of a state mark: the colour of its tone's status dot, so a mark
- * and a dot of one state read alike.
- */
-export function stateMarkColor(theme: SharedUiTheme, tone: StatusTone): string {
-  return resolveStatusDotColor(theme.colors, statusTones[tone]);
-}

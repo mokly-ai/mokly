@@ -6,6 +6,7 @@
 use std::fmt;
 
 use crate::detail_encoding::EncodeError;
+use crate::escaped_input::Escape;
 use crate::fixed;
 use crate::fixed::Fixed;
 use crate::message_text::MessageText;
@@ -17,14 +18,14 @@ impl EncodeError {
     /// keeps its own parts.
     pub fn text(&self) -> MessageText {
         match self {
-            Self::TooLarge { path } => MessageText::from(fixed!("Family "))
-                .input(format!("{path:?}"))
+            Self::TooLarge { path } => MessageText::from(fixed!("Family \""))
+                .escaped_input(path, Escape::Debug)
                 .fixed(fixed!(
-                    " exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data."
+                    "\" exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data."
                 )),
-            Self::Placement { path, reason } => internal(fixed!("Cannot encode detail "))
-                .input(format!("{path:?}"))
-                .fixed(fixed!(": "))
+            Self::Placement { path, reason } => internal(fixed!("Cannot encode detail \""))
+                .escaped_input(path, Escape::Debug)
+                .fixed(fixed!("\": "))
                 .fixed(*reason)
                 .fixed(fixed!(".")),
             Self::Model(source) => {

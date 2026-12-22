@@ -9,21 +9,17 @@ import { pullRequest } from "../../../fixtures/publications";
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
 import type { AgentAccess, CommentsView } from "./published-viewer";
-import { StageUnpublishedPullRequest } from "./pull-request-stage";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";
 import { stageBody } from "./stage";
+import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
-  default: {
-    state: "ready",
-    detail: "Ready",
-    sha: pullRequest.sha,
-  },
-  empty: { state: "none", detail: "Not published" },
-  loading: { detail: "Loading" },
-  error: { state: "failed", detail: "Publication unavailable" },
+  default: { sha: pullRequest.sha },
+  empty: {},
+  loading: {},
+  error: {},
 } as const satisfies Record<ScreenState, SlotMeta>;
 
 /**
@@ -63,11 +59,11 @@ export function PullRequestPage({
   comments?: CommentsView;
 }) {
   const title = pull.number + " " + pull.title;
-  // A pull request's publication is also somebody's, so its author leads.
-  const status = { ...current, author: pull.author };
-  const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
+  const status = current;
+  const body =
+    stage ?? stageBody(state, <StageNothingToShow reference="pullRequest" />);
   const shared = {
-    id: "product/viewer/pull-request",
+    id: "app/viewer/pull-request",
     state,
     screen,
     viewport,

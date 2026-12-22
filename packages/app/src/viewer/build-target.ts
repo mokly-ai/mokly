@@ -1,11 +1,11 @@
 import { asApiError } from "../api/errors";
 import type { Build, Project } from "../api/types";
 import type { PublicationRef } from "../data/publications";
-import { buildPath, publicationPath } from "../navigation/paths";
+import { buildPath, referencePath } from "../navigation/paths";
 
 /**
  * Where one build request leads: the new build's details, or the build or
- * publication that already answers for the head, because a head that is
+ * the reference whose publication already answers for the head, because a head that is
  * already publishing or published is somewhere the reader can go rather than
  * a refusal to read. Every other refusal is the caller's to report, and none
  * of them adds a guide beside the control that sent the request.
@@ -24,9 +24,8 @@ export async function requestTarget(
     const active = error?.dataFor("build-already-active");
     if (active) return buildPath(workspaceSlug, slug, active.buildId);
     const published = error?.dataFor("build-already-published");
-    if (published) {
-      return publicationPath(workspaceSlug, slug, published.publicationId);
-    }
+    // The reference resolves to the publication that answers for its head.
+    if (published) return referencePath(workspaceSlug, slug, ref);
     throw caught;
   }
 }

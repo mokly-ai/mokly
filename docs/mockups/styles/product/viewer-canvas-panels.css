@@ -175,8 +175,10 @@
 [data-color-scheme] .fo-canvas-rows li {
   border-radius: var(--mk-radius-chrome);
 }
+/* The row the reader is on: a neutral tint of the ink, with no hue of its
+   own, as the keys at the panel's foot are. */
 [data-color-scheme] .fo-canvas-rows li:has(> .fo-canvas-row-current) {
-  background: var(--mk-color-signal-soft);
+  background: color-mix(in srgb, var(--mk-color-text) 8%, transparent);
 }
 /* The entry the stage shows, pinned first when History's page does not hold
    it: a rule below it sets it apart from the newest-first rows that follow.

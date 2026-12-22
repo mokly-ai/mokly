@@ -18,13 +18,11 @@ beside the branch selector and the New branch dialog.
 - Each agent branch is one row of the Branches group, in the group's order by
   name after the default branch. Its row takes the place of the row that the
   branch list gives for its name.
-- An agent branch's row says what the pill says of the branch's sandbox at
-  the branch's address, Live, Starting or Paused, with a status dot in the
-  tone of the pill's mark, as every row of the list has. It
-  shows no short SHA, because the list gives no publication of the stage.
-- The row says Current only at the branch's own address. On a saved
-  publication or a build of the branch, the row is a link to the branch's
-  address. Reason: only that address shows the branch's live screens.
+- An agent branch's row has no status dot and no line: no sandbox state and
+  no short SHA, because the list gives no publication of the stage.
+- The row says Current only at the branch's own address with no commit. At
+  the branch at one commit, as a saved publication redirects there, or on a
+  build of the branch, the row is a link to the branch's address. Reason: only that address shows the branch's live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps
@@ -149,8 +147,9 @@ beside the branch selector and the New branch dialog.
   message starts an agent branch from the shown branch. A reviewer's tab
   there says "No sessions on this branch", with no composer.
 - The log shows the member's message, then the turn's steps as one group,
-  "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
-  A finished turn ends with its time, such as "1m 48s", and a chip for each
+  "{n} tool calls, {m} messages", with the icons of its tools, then the reply,
+  as [Viewer chrome: replies](./viewer-chrome-agent-replies.md) draws it. A
+  finished turn ends with its time, such as "1m 48s", and a chip for each
   changed file with "+{added} −{removed}".
 - A turn that stopped or failed ends with its stop line or its failure. When
   it changed files, the same time and chips follow, and a press on a chip

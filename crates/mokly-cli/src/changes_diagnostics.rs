@@ -7,6 +7,7 @@ use mokly_git::error;
 use mokly_graph::error::GraphError;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
+use mokly_model::message_text::{MessagePart, MessageText};
 use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
 use crate::build::BuildChanges;
@@ -125,7 +126,7 @@ fn limit_detail(error: &Error) -> Option<Message> {
             Message::new()
                 .input(path)
                 .fixed(fixed!(": "))
-                .input(plain(&source.to_string())),
+                .text(&plain(&source.to_string())),
         ),
         Error::Base { source, .. } => limit_detail(source),
         Error::SourceFailure { source } => limit_detail(source),
@@ -133,11 +134,21 @@ fn limit_detail(error: &Error) -> Option<Message> {
     }
 }
 
-fn plain(message: &str) -> &str {
-    message
+/// The text of a `mokly-git` error without its leading tag, such as
+/// `[mokly-git/read] `, as input. The tag stays in place as input that does
+/// not print, so the redactor still matches a secret that starts in it.
+fn plain(message: &str) -> MessageText {
+    let body = message
         .strip_prefix('[')
-        .and_then(|message| message.split_once("] ").map(|(_, body)| body))
-        .unwrap_or(message)
+        .and_then(|message| message.split_once("] ").map(|(_, body)| body));
+    match body {
+        Some(body) => MessageText::new()
+            .left_out(MessagePart::Input(
+                message[..message.len() - body.len()].into(),
+            ))
+            .input(body),
+        None => MessageText::new().input(message),
+    }
 }
 
 /// Render a comparison failure with its recovery separate from rich detail.
@@ -180,7 +191,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
                     .input(String::from_utf8_lossy(stderr).trim())
             }
         }
-        Error::Git { source } => Message::new().input(plain(&source.to_string())),
+        Error::Git { source } => Message::new().text(&plain(&source.to_string())),
         Error::Base { commit, source, .. } => Message::new()
             .fixed(fixed!("base "))
             .input(commit)

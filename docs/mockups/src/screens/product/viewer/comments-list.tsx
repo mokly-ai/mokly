@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { Avatar } from "../../../entries/design/avatar.mockup";
-import { Segmented } from "../../../entries/design/segmented.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
+import { Avatar } from "../../../entries/status/avatar.mockup";
 import { commentCopy, replyCount } from "../../../fixtures/comment-copy";
 import type { DrawnThread } from "../../../fixtures/comments";
 import { failureReference } from "../../../fixtures/product-states";

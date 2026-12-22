@@ -37,16 +37,15 @@ describes.
 
 ## How a build runs
 
-| Step      | What happens                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------- |
-| Check out | The commit, plus the base branch when the build compares against one                              |
-| Install   | pnpm, Yarn or npm from the lockfile nearest your config; a repository without one skips this step |
-| Publish   | Your installed `mokly`, or the version Mokly Cloud pins when the repository installs none         |
+| Step      | What happens                                                                                                                                         |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check out | The commit, plus the base branch when the build compares against one                                                                                 |
+| Install   | pnpm, Yarn, npm or Bun in each folder with a lockfile that contains your config or a `packageRoots` folder; a repository without one skips this step |
+| Publish   | Your installed `mokly`, or the version Mokly Cloud pins when the repository installs none                                                            |
 
-Projects that install with Bun publish from CI, and a repository's own Mokly
-must be 0.25.0 or later. Each run of a build, automatic retries included, has
-thirty minutes. Checking out stops after two minutes without output and
-installing after five. A workspace runs two builds at a time; more wait their
+A repository's own Mokly must be 0.25.0 or later. Each run of a build,
+automatic retries included, has thirty minutes. Checking out stops after two
+minutes without output and installing after five. A workspace runs two builds at a time; more wait their
 turn.
 
 ## Following a build

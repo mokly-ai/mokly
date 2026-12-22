@@ -42,8 +42,6 @@ export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
-  /** The Variants list, whose links open variants as rows do. */
-  readonly variants = createRef<HTMLElement>();
   /**
    * The right panel's selected tab, which takes focus when an Escape removes
    * the highlight label that had it.

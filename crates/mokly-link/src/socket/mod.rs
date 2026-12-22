@@ -102,7 +102,8 @@ impl<T> Socket for T where
 pub enum LinkEnd {
     /// The peer sent a close with a code.
     PeerClosed(Close),
-    /// This side sent and flushed a close.
+    /// This side sent and flushed a close. The host also waited for the reply,
+    /// the end of the stream, or the heartbeat deadline.
     Closed(Close),
     /// The link ended without a close code.
     Lost(Lost),

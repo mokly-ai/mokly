@@ -1,5 +1,7 @@
 # Cloud Builds
 
+Status: Milestone 8 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes the `unsupported-lockfile` cause from the runner and the stored builds.
+
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a
 build that checks out the head SHA in a one-shot sandbox, runs the consumer's
@@ -96,7 +98,7 @@ schedules or supersedes with a head older than the newest recorded one.
 | `superseded` | A newer head on the same reference replaced it         | None                                                                    |
 | `cancelled`  | An authorized caller cancelled it                      | None                                                                    |
 
-Failure causes are typed. `exit`, `upload-rejected`, `unsupported-lockfile`,
+Failure causes are typed. `exit`, `upload-rejected`,
 `unsupported-mokly-version` and `output-limit` end `failed` and are the
 consumer's to fix; `deadline` and `idle` end `timed-out`; `plan-required` ends
 `failed` and is the workspace's plan; `infrastructure` and

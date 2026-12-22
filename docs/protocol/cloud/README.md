@@ -168,7 +168,7 @@ The private repository holds the other cloud protocol pages and their index
   [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
   of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
-  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md) and the [live stage](./viewer-chrome-live-stage.md).
+  the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,

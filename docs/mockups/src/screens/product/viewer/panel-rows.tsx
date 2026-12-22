@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
-import { StatusDot } from "../../../entries/design/status-dot.mockup";
+import { StatusDot } from "../../../entries/status/status-dot.mockup";
 import { useMockupRenderContext } from "../../../render-context";
 import { WaitingDot } from "../placeholder-rows";
 import { TextBar } from "../placeholders";
@@ -20,7 +20,7 @@ type TitleForm = "plain" | "reference" | "pullRequest";
  * publications and builds, Share's screens and the projects panel's
  * projects. A row that leads somewhere is the link as a whole, and a row
  * that chooses is the button as a whole. The row the reader is on takes the
- * signal-soft fill, and its `mark` says so at the row's end.
+ * neutral fill, and its `mark` says so at the row's end.
  */
 export type PanelRow = LoadedPanelRow | WaitingPanelRow;
 

@@ -178,7 +178,7 @@ test("Upgrade refused for a deployment with no billing says so in a notice, with
 });
 
 test("in the desktop app's window the step's Upgrade opens Checkout in the browser and leads to the step once the plan reads Team", () => {
-  const id = "product/account/choose-repository/private/desktop";
+  const id = "app/account/choose-repository/private/desktop";
   const upgraded = id + "/team";
   /** The page's links other than Upgrade's. */
   const others = (page: DrawnPage) =>
@@ -211,7 +211,7 @@ test("in the desktop app's window the step's Upgrade opens Checkout in the brows
     const there = upgraded + " " + viewport;
     const team = drawnPage(upgraded, viewport);
     const onTeam = drawnPage(
-      "product/account/choose-repository/private/team",
+      "app/account/choose-repository/private/team",
       viewport,
     );
     assert.deepEqual(
@@ -284,11 +284,11 @@ test("Upgrade lands on Billing confirming the plan over the form that offered it
   }
   // The Billing route that the settings index opens goes back to the index.
   const index = only(
-    drawnPage("product/settings/billing", "mobile").main,
+    drawnPage("app/settings/billing", "mobile").main,
     "fo-layer-back",
   );
   assert.deepEqual(
     [label(index), destination(index)],
-    ["Settings", "product/settings/sections"],
+    ["Settings", "app/settings/sections"],
   );
 });

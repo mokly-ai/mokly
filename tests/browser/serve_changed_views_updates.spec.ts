@@ -1,8 +1,8 @@
 /**
  * Changed-view marks in Serve follow real background classifications: the
  * theme and viewport marks, the `Changed views` Details row, and the shown
- * status move without reloading frames, follow the selected saved variant,
- * and decide the first view that a Changes arrival opens.
+ * status move without reloading frames and follow the selected saved
+ * variant, and a click under Changes keeps the shown view.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -138,7 +138,7 @@ test("component view evidence follows the selected saved variant", async ({
   await expectShownStatus(page, viewerStatePaths.nightChip, "Changed", true);
 });
 
-test("Changes lands on the first changed view and every other arrival stays sticky", async ({
+test("a click under Changes keeps the Browse selection, as a click under All does", async ({
   page,
   changes,
 }) => {
@@ -150,16 +150,21 @@ test("Changes lands on the first changed view and every other arrival stays stic
   const scheme = page.locator(shellRoot);
   const picker = page.getByRole("combobox", { name: "Frame", exact: true });
   const mobileFrame = page.locator(canvasFrame("mobile"));
-  const darkMobileFrame = page.locator(canvasFrame("mobile", "dark"));
+  const arrived = new RegExp(`/view/${dusk}/$`, "u");
+  // Dusk changed only in its Dark views, so an arrival that kept the Light
+  // selection shows its unmodified Mobile · Light frame.
+  const expectKept = async () => {
+    await expect(page).toHaveURL(arrived);
+    await expect(scheme).toHaveAttribute("data-mokly-color-scheme", "light");
+    await expect(picker).toHaveValue("mobile-light");
+    await expectFrameSource(mobileFrame, /dusk\/index\.mobile\.html/u);
+    await expectShownStatus(page, dusk, "Unmodified", false);
+  };
   await page.goto(`/view/${stable}/`);
 
   await openCatalogueSheet(page);
   await navRow(page, dusk).click();
-  await expect(page).toHaveURL(new RegExp(`/view/${dusk}/$`, "u"));
-  await expect(scheme).toHaveAttribute("data-mokly-color-scheme", "light");
-  await expect(picker).toHaveValue("mobile-light");
-  await expectFrameSource(mobileFrame, /dusk\/index\.mobile\.html/u);
-  await expectShownStatus(page, dusk, "Unmodified", false);
+  await expectKept();
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/view/${stable}/$`, "u"));
@@ -169,48 +174,13 @@ test("Changes lands on the first changed view and every other arrival stays stic
   await chooseFilter(page, "changed");
   await expect(navRow(page, dusk)).toBeVisible();
   await navRow(page, dusk).click();
-
-  // The landing's address names its Mobile viewport.
-  const landed = new RegExp(`/view/${dusk}/\\?viewport=mobile$`, "u");
-  await expect(page).toHaveURL(landed);
-  await expect(scheme).toHaveAttribute("data-mokly-color-scheme", "dark");
-  await expect(picker).toHaveValue("mobile-dark");
-  // The landing picks the changed view's frame, and the interface keeps the
-  // reader's appearance.
+  await expectKept();
+  // The interface keeps the reader's appearance.
   await expect(page.locator("html")).toHaveAttribute(
     "data-mokly-theme",
     "auto",
   );
-  await expect(page.locator(".mbk[data-mokly-shell]")).toHaveCSS(
-    "color-scheme",
-    "light",
-  );
-  // The canvas shows the changed view's frame, Mobile · Dark, alone.
-  await expect(darkMobileFrame).toBeVisible();
-  await expect(page.locator(canvasFrame("desktop", "dark"))).toBeHidden();
-  await expectFrameSource(darkMobileFrame, /dusk\/index\.mobile\.dark\.html/u);
-  // The scheme toggles stay on, so no scheme toggle is marked. The viewport
-  // toggles show the landing's Mobile viewport, so the Desktop toggle hides
-  // Desktop · Dark and is marked; the entry's head names the changed views.
-  await expect(await shownMarks(page, "scheme")).toHaveCount(0);
-  await expect(await shownMarks(page, "viewport")).toHaveCount(1);
-  await expect(
-    page.locator('[data-frames-toggle="desktop"]'),
-  ).toHaveAccessibleDescription("Other viewport changed");
   await expect(page.locator("[data-workspace-changed-views]")).toHaveText(
     DARK_VIEWS,
   );
-  await expectShownStatus(page, dusk, "Changed", true);
-
-  await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`/view/${stable}/$`, "u"));
-  await expectShownStatus(page, stable, "Unmodified", false);
-
-  await page.goForward();
-  await expect(page).toHaveURL(landed);
-  await page.reload();
-  await expect(scheme).toHaveAttribute("data-mokly-color-scheme", "light");
-  await expect(picker).toHaveValue("mobile-light");
-  await expect(await shownMarks(page, "scheme")).toHaveCount(0);
-  await expectShownStatus(page, dusk, "Unmodified", false);
 });

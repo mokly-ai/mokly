@@ -13,13 +13,16 @@ import { selection } from "./selection-fixture";
 test("a resolution carries every key but the ones it must drop", () => {
   const carried = new URLSearchParams(
     carriedQuery(
-      "?branch=main&screen=corrupt&catalogueScreen=start" +
+      "?branch=main&commit=0000000000000000000000000000000000000000" +
+        "&screen=corrupt&catalogueScreen=start" +
         `&catalogueSnapshot=${removed.snapshotId}&settings=account` +
         "&viewport=both&search=checkout&tag=forms&tag=critical",
     ),
   );
-  // The reference the alias named has been replaced by a publication.
+  // The target names its own reference and commit, which replace the ones
+  // that the address named.
   assert.equal(carried.has("branch"), false);
+  assert.equal(carried.has("commit"), false);
   // React Navigation reserves `screen`, and a resolution is the one place a
   // query the reader supplied crosses into a router navigation. Asserted here
   // rather than through the browser because the router consumes the key
@@ -59,13 +62,13 @@ test("a reference resolution preserves untouched query bytes and order", () => {
   assert.equal(carriedQuery(search), carried);
   assert.equal(
     referenceResolutionHref(
-      "/acme/site/publications/p1",
+      "/acme/site/pull-requests/4?commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
       search,
       state,
       defaults,
       false,
     ),
-    `/acme/site/publications/p1?${carried}`,
+    `/acme/site/pull-requests/4?commit=76d15b689ce73bad1e39aa6323368134c7785b1e&${carried}`,
   );
 });
 

@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { ViewerEntry } from "../../viewer/entry";
+import { builtCatalogue, shareTarget } from "../../viewer/share-target";
+import { agentBranch } from "../data/agent-fixtures";
+
+import { build, buildPullRequest } from "./build-fixtures";
+import { publication } from "./fixtures";
+
+const project = { workspaceSlug: "acme", slug: "web" };
+const sha = "72d6047e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
+const topic = { kind: "branch", name: "topic" } as const;
+const pull = { kind: "pull-request", number: 4 } as const;
+
+type Addressed = Omit<Parameters<typeof shareTarget>[0], "entry" | "project">;
+
+function target(entry: ViewerEntry, more: Addressed = {}) {
+  return shareTarget({ entry, project, ...more });
+}
+
+test("Share names a publication's reference at its commit, never the publication", () => {
+  const ready = publication({ branch: "topic", headSha: sha });
+  const entry: ViewerEntry = { kind: "publication", publication: ready };
+  assert.equal(target(entry), `/acme/web/branches?branch=topic&commit=${sha}`);
+  // The address's own reference wins, so a pull request keeps its number.
+  assert.equal(
+    target(entry, { addressRef: pull }),
+    `/acme/web/pull-requests/4?commit=${sha}`,
+  );
+});
+
+test("Share names a view sandbox's reference, at its pinned commit when it has one", () => {
+  const sandbox = { kind: "starting" } as const;
+  assert.equal(
+    target({ kind: "view-sandbox", reference: topic, commit: null, sandbox }),
+    "/acme/web/branches?branch=topic",
+  );
+  assert.equal(
+    target({ kind: "view-sandbox", reference: pull, commit: sha, sandbox }),
+    `/acme/web/pull-requests/4?commit=${sha}`,
+  );
+});
+
+test("Share names an agent branch, a reference with nothing to show, and the project of a standalone address", () => {
+  const branch = agentBranch({ name: "sydney" });
+  assert.equal(
+    target({ kind: "agent-branch", branch, stage: { kind: "live" } }),
+    "/acme/web/branches?branch=sydney",
+  );
+  const card = { kind: "unpublished", closed: undefined, fork: false } as const;
+  assert.equal(
+    target({ ...card, reference: topic }, { commit: sha }),
+    `/acme/web/branches?branch=topic&commit=${sha}`,
+  );
+  assert.equal(target(card), "/acme/web");
+});
+
+test("a build address shares its reference at its commit once it has published", () => {
+  const entry: ViewerEntry = { kind: "build", buildId: "b1", route: true };
+  assert.equal(target(entry), undefined);
+  assert.equal(target(entry, { build: build() }), undefined);
+  assert.equal(
+    target(entry, { build: build({ state: "published" }) }),
+    "/acme/web/branches?branch=topic&commit=" + build().headSha,
+  );
+  // A reference that shows its build shares the reference.
+  assert.equal(
+    target({ ...entry, route: false }, { addressRef: topic }),
+    "/acme/web/branches?branch=topic",
+  );
+});
+
+test("an address that is still resolving or failed has nothing to share", () => {
+  for (const entry of [
+    { kind: "loading" },
+    { kind: "missing" },
+    { kind: "redirect", ref: topic, commit: sha },
+  ] as const)
+    assert.equal(target(entry), undefined, entry.kind);
+});
+
+test("Open catalogue opens a build's reference at the build's commit", () => {
+  const pr = build({ state: "published", pullRequest: buildPullRequest });
+  assert.equal(
+    builtCatalogue(project, pr),
+    `/acme/web/pull-requests/${buildPullRequest.number}?commit=${pr.headSha}`,
+  );
+});

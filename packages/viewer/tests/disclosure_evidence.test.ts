@@ -80,7 +80,7 @@ test("a publication adding a folder reconciles Collapse all and v4 saves", (cont
   assert.equal(Object.hasOwn(state.disclosures, folderKey), false);
   const added = withAddedFolder(base, base.revision + 1);
   const adopted = publish(initialSnapshot(base), state, added);
-  assert.equal(adopted.state.disclosures[folderKey], true);
+  assert.equal(adopted.state.disclosures[folderKey], false);
   assert.deepEqual(
     Object.keys(adopted.state.disclosures).sort(),
     Object.keys(
@@ -167,5 +167,5 @@ test("a publication preserves a collapsed active folder with and without new nav
   const added = withAddedFolder(base, unchangedModel.revision + 1);
   const changed = publish(unchanged.snapshot, unchanged.state, added);
   assert.equal(changed.state.disclosures[activeFolder], false);
-  assert.equal(changed.state.disclosures[folderKey], true);
+  assert.equal(changed.state.disclosures[folderKey], false);
 });

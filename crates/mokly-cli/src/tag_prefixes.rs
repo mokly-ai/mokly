@@ -4,8 +4,10 @@
 //!
 //! The rule finds each `[mokly-` and removes it through the first `] ` after
 //! it. When no `] ` follows, it keeps the rest of the text. A line that printed
-//! a producer's sentence without the rule drops only the crate tag at the
-//! start of the producer's text, so each value keeps its bytes.
+//! a producer's sentence without the rule leaves out only the crate tag at the
+//! start of the producer's text, so each value keeps its bytes. The text that
+//! a line leaves out stays in place as text that does not print, so the
+//! redactor still matches a secret that spans it.
 
 use std::ops::Range;
 
@@ -28,59 +30,122 @@ pub(crate) fn kept(text: &str) -> Vec<Range<usize>> {
     kept
 }
 
-/// The text without implementation tags. Its joined text is the rule applied
-/// to the joined text of `text`. A fixed part that the rule keeps whole stays
-/// fixed, so a whole crate tag goes and Mokly's words beside it stay fixed.
-/// What the rule keeps of an input part is input. The rule can also cut a
-/// fixed part. Then the piece that it keeps is input, because only a whole
-/// literal is fixed text. The rule reads the raw value of an escaped value,
-/// and the piece that it keeps keeps its escape. An escape never writes `[`,
-/// `]`, or a space, so the rule cuts the raw value and its escaped form in
-/// the same places.
+/// The text without implementation tags. The rule reads the printed text of
+/// `text` and cuts whole characters of its parts. Each piece that it cuts
+/// stays as a part that does not print. A fixed part that the rule keeps whole
+/// stays fixed, and a fixed part that it cuts whole does not print, so a whole
+/// crate tag goes and Mokly's words beside it stay fixed. The rule can also
+/// cut a fixed part. Then each piece of it is input, because only a whole
+/// literal is fixed text. Each piece of an escaped value keeps its escape.
 pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
-    let raw: String = text.parts().iter().map(MessagePart::text).collect();
-    let kept = kept(&raw);
+    let kept = kept(&text.joined());
     let mut result = MessageText::new();
-    let mut start = 0;
+    let mut position = 0;
     for part in text.parts() {
-        let end = start + part.text().len();
-        let piece: String = kept
-            .iter()
-            .map(|range| range.start.max(start)..range.end.min(end))
-            .filter(|range| range.start < range.end)
-            .map(|range| &raw[range])
-            .collect();
+        let pieces = pieces(part, &kept, &mut position);
         match part {
-            MessagePart::Fixed(words) if piece.len() == words.as_str().len() => {
+            MessagePart::LeftOut(_) => result.push_left_out(part.clone()),
+            MessagePart::Fixed(words) if pieces.iter().all(|(_, keep)| *keep) => {
                 result.push_fixed(*words);
             }
-            MessagePart::Escaped(input) if !piece.is_empty() => {
-                result.push_escaped_input(piece, input.escape());
+            MessagePart::Fixed(_) if pieces.iter().all(|(_, keep)| !keep) => {
+                result.push_left_out(part.clone());
             }
-            _ if !piece.is_empty() => result.push_input(piece),
-            _ => {}
+            _ => {
+                for (piece, keep) in pieces {
+                    match (part, keep) {
+                        (MessagePart::Escaped(input), true) => {
+                            result.push_escaped_input(piece, input.escape());
+                        }
+                        (_, true) => result.push_input(piece),
+                        (_, false) => result.push_left_out(MessagePart::Input(piece.into())),
+                    }
+                }
+            }
         }
-        start = end;
     }
     result
 }
 
-/// The text without its first part when that part is one whole crate tag,
-/// such as `[mokly-catalogue/config-missing] `. Each other part keeps its kind
-/// and its bytes, so a value that holds a tag prints unchanged.
+/// The `Display` text of another error without implementation tags, as input:
+/// what the rule keeps prints, and what it cuts is input that does not print.
+pub(crate) fn untagged(text: &str) -> MessageText {
+    without_prefixes(&MessageText::new().input(text))
+}
+
+/// Split the text of a part into the pieces that the rule keeps or cuts, in
+/// order. `position` is the place of the part in the printed text, and it
+/// moves past the part. Each character counts with the length of its printed
+/// form. No escape writes `[` or `]` for another character, and the only space
+/// that an escape writes is the whole form of one character, so each place
+/// where the rule cuts falls between two characters.
+fn pieces<'a>(
+    part: &'a MessagePart,
+    kept: &[Range<usize>],
+    position: &mut usize,
+) -> Vec<(&'a str, bool)> {
+    let text = part.text();
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let mut current = None;
+    let mut form = String::new();
+    for (offset, character) in text.char_indices() {
+        let keep = is_kept(kept, *position);
+        if let Some(last) = current
+            && last != keep
+        {
+            pieces.push((&text[start..offset], last));
+            start = offset;
+        }
+        current = Some(keep);
+        *position += printed_length(part, character, &mut form);
+    }
+    if let Some(last) = current {
+        pieces.push((&text[start..], last));
+    }
+    pieces
+}
+
+/// Return the length in bytes of the printed form of one character of the
+/// part: its escaped form for an escaped value, nothing for a part that does
+/// not print, and the character itself for each other part.
+fn printed_length(part: &MessagePart, character: char, form: &mut String) -> usize {
+    match part {
+        MessagePart::Escaped(input) => {
+            form.clear();
+            input.escape().write(character, form);
+            form.len()
+        }
+        MessagePart::LeftOut(_) => 0,
+        _ => character.len_utf8(),
+    }
+}
+
+/// Return true when the rule keeps the printed byte at `position`. The kept
+/// ranges are in order and apart.
+fn is_kept(kept: &[Range<usize>], position: usize) -> bool {
+    let index = kept.partition_point(|range| range.end <= position);
+    kept.get(index).is_some_and(|range| range.start <= position)
+}
+
+/// The text with its first part left out when that part is one whole crate
+/// tag, such as `[mokly-catalogue/config-missing] `. The tag stays in place as
+/// a fixed part that does not print, so the redactor still matches a secret
+/// that starts in it. Each other part keeps its kind and its bytes, so a value
+/// that holds a tag prints unchanged.
 pub(crate) fn without_leading_tag(text: &MessageText) -> MessageText {
-    let parts = match text.parts() {
-        [MessagePart::Fixed(tag), rest @ ..] if whole_tag(tag.as_str()) => rest,
-        parts => parts,
-    };
     let mut result = MessageText::new();
-    for part in parts {
+    for (index, part) in text.parts().iter().enumerate() {
         match part {
+            MessagePart::Fixed(tag) if index == 0 && whole_tag(tag.as_str()) => {
+                result.push_left_out(part.clone());
+            }
             MessagePart::Fixed(words) => result.push_fixed(*words),
             MessagePart::Input(value) => result.push_input(value),
             MessagePart::Escaped(input) => {
                 result.push_escaped_input(input.value(), input.escape());
             }
+            MessagePart::LeftOut(_) => result.push_left_out(part.clone()),
         }
     }
     result

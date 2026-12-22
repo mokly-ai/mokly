@@ -13,7 +13,7 @@ import { ViewerPanelScreen } from "./panel-screen";
 import { viewerSettingsPath } from "./settings-screen";
 
 /** The ready viewer that the menus open over, and that Close returns to. */
-const viewerPath = "product/viewer/standalone";
+const viewerPath = "app/viewer/branch";
 
 /**
  * Where the menus' items lead in the catalogue, in their order. Settings
@@ -25,10 +25,10 @@ const viewerPath = "product/viewer/standalone";
 function MenuDestinations() {
   return (
     <CatalogueLinks>
-      <MockLink to="product/settings/sections">Settings</MockLink>
-      <MockLink to="design/site/docs">Docs</MockLink>
-      <MockLink to="design/site/changelog">Changelog</MockLink>
-      <MockLink to="product/account/sign-in">Sign in</MockLink>
+      <MockLink to="app/settings/sections">Settings</MockLink>
+      <MockLink to="marketing-site/docs">Docs</MockLink>
+      <MockLink to="marketing-site/changelog">Changelog</MockLink>
+      <MockLink to="app/account/sign-in">Sign in</MockLink>
       <MockLink to={viewerSettingsPath}>Settings dialog, Members pane</MockLink>
     </CatalogueLinks>
   );

@@ -1,7 +1,7 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { Input } from "../../../entries/design/input.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Input } from "../../../entries/forms/input.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import {
   causes,
@@ -114,8 +114,8 @@ function AccountPane({
             label="Sign out"
             to={
               host === "window"
-                ? "product/account/sign-in/desktop"
-                : "product/account/sign-in"
+                ? "app/account/sign-in/desktop"
+                : "app/account/sign-in"
             }
             tone="quiet"
             size="md"
@@ -191,7 +191,7 @@ export function SettingsAccountScopeLoadingScreen({
       viewport={viewport}
       state="default"
       wait="scope"
-      screen="product/settings/account/scope-loading"
+      screen="app/settings/account/scope-loading"
     />
   );
 }
@@ -214,7 +214,7 @@ export function SettingsAccountSessionLoadingScreen({
       viewport={viewport}
       state="default"
       wait="session"
-      screen="product/settings/account/session-loading"
+      screen="app/settings/account/session-loading"
     />
   );
 }
@@ -234,7 +234,7 @@ export function SettingsAccountGitHubConnectingScreen({
       viewport={viewport}
       state="empty"
       connecting
-      screen="product/settings/account/github-connecting"
+      screen="app/settings/account/github-connecting"
     />
   );
 }
@@ -253,7 +253,7 @@ export function SettingsAccountDesktopScreen({
       viewport={viewport}
       state="default"
       host="window"
-      screen="product/settings/account/desktop"
+      screen="app/settings/account/desktop"
     />
   );
 }

@@ -1,4 +1,4 @@
-/* The registered comment thread, `design/comment-thread`: a card that holds
+/* The registered comment thread, `content/comment-thread`: a card that holds
    its status pill and its action, then each comment with its author, its
    age and its text. `components.css` imports this sheet. Inside the
    comments panel the thread lies flat, as `viewer-canvas-comments-panel.css`

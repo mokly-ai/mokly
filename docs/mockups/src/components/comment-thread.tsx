@@ -1,8 +1,8 @@
 import { Body, Label } from "@firna/ui/typography";
 
-import { Avatar } from "../entries/design/avatar.mockup";
-import { Badge } from "../entries/design/badge.mockup";
-import { Button } from "../entries/design/button.mockup";
+import { Button } from "../entries/forms/button.mockup";
+import { Avatar } from "../entries/status/avatar.mockup";
+import { Badge } from "../entries/status/badge.mockup";
 import { commentCopy } from "../fixtures/comment-copy";
 
 import { componentInput, componentMetadata } from "./metadata";

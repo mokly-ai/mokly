@@ -1,8 +1,8 @@
 import { Body } from "@firna/ui/typography";
 import type { ReactNode } from "react";
 
-import { CommentThread } from "../../../entries/design/comment-thread.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { CommentThread } from "../../../entries/content/comment-thread.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { commentCopy } from "../../../fixtures/comment-copy";
 import type { DrawnThread } from "../../../fixtures/comments";
 import { commentPeople } from "../../../fixtures/comments";
@@ -12,7 +12,7 @@ import { Action } from "../page-parts";
 import { MessageField } from "./agent-composer";
 
 /**
- * An open thread in the comments panel: the registered `design/comment-thread`
+ * An open thread in the comments panel: the registered `content/comment-thread`
  * with its status pill and Resolve or Reopen beside it, its comments, and
  * the reader's own comment with Edit and Delete. Cal is the reader, so his
  * comments are his own. An edit or a delete stands in place of the text of

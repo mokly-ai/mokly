@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -13,7 +12,6 @@ import { TESTED_NODE_VERSIONS } from "../packages/mokly/src/version.mjs";
 import { RELEASE_VERIFICATION_RUNTIMES } from "../scripts/release/evidence_contract.mjs";
 
 import { repositoryRoot } from "./helpers/fixture.js";
-import { readTestboxWorkflow } from "./helpers/testbox_workflow.js";
 
 const execute = promisify(execFile);
 const PROFILE_SELECTOR = "Select Node verification profile";
@@ -67,69 +65,6 @@ test("the Node profile selector adds the Node 24 viewer runtime only for the rel
       assert.equal(output["verification-runtimes"], profile.runtimes.join(","));
     });
   }
-});
-
-test("the Testbox lockfile stamp holds only the lockfile digest and a newline", async (context) => {
-  const script = await testboxScript("Stamp installed lockfile");
-  if (process.platform !== "linux") return;
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-testbox-stamp-"));
-  context.after(() => fs.rm(root, { recursive: true, force: true }));
-  const lockfile = Buffer.from('{"lockfileVersion":3,"packages":{}}\n');
-  await fs.writeFile(path.join(root, "package-lock.json"), lockfile);
-  const output = await runBash(script, root, {
-    PATH: process.env.PATH,
-    HOME: root,
-  });
-  assert.equal(output.stdout, "");
-  assert.equal(output.stderr, "");
-  assert.equal(
-    await fs.readFile(
-      path.join(root, ".mokly-testbox/package-lock.sha256"),
-      "utf8",
-    ),
-    `${createHash("sha256").update(lockfile).digest("hex")}\n`,
-  );
-});
-
-test("Testbox sessions receive only the job PATH, Chromium, and the workflow env", async (context) => {
-  const original = await testboxScript(
-    "Expose job environment to Testbox sessions",
-  );
-  const workflowEnv = Object.entries(
-    (await readTestboxWorkflow()).workflow.env ?? {},
-  ).map(([name, value]) => [name, String(value)] as const);
-  assert.ok(workflowEnv.length > 0, "the Testbox workflow must set its env");
-  assert.ok(
-    original.includes("/etc/environment"),
-    "the step must write /etc/environment, which this test redirects",
-  );
-  if (process.platform !== "linux") return;
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-testbox-env-"));
-  context.after(() => fs.rm(root, { recursive: true, force: true }));
-  const file = path.join(root, "environment");
-  await fs.writeFile(
-    file,
-    "LANG=en_US.UTF-8\nPATH=old\nKEEP=value\nPATH=duplicate\n" +
-      workflowEnv.map(([name]) => `${name}=stale\n`).join(""),
-  );
-  const script = original.replaceAll(
-    "/etc/environment",
-    '"$MOKLY_TESTBOX_ENVIRONMENT"',
-  );
-  const output = await runBash(`sudo() { "$@"; }\n${script}`, root, {
-    ...Object.fromEntries(workflowEnv),
-    PATH: process.env.PATH,
-    UNEXPORTED_SECRET: "must-not-leak",
-    MOKLY_TESTBOX_ENVIRONMENT: file,
-    MOKLY_CLOUD_NODE_BIN: "/fixture/cloud-node/bin",
-  });
-  assert.equal(output.stdout, "");
-  assert.equal(output.stderr, "");
-  assert.equal(
-    await fs.readFile(file, "utf8"),
-    `LANG=en_US.UTF-8\nKEEP=value\nPATH=${process.env.PATH}\nPLAYWRIGHT_CHANNEL=chromium\nMOKLY_CLOUD_NODE_BIN=/fixture/cloud-node/bin\n` +
-      workflowEnv.map(([name, value]) => `${name}=${value}\n`).join(""),
-  );
 });
 
 test("release preparation rejects absent evidence returned by older tag scripts", async (context) => {
@@ -188,21 +123,6 @@ async function workflowStep(
   assert.ok(match, `${file} must have a "${name}" step`);
   assert.equal(others.length, 0, `${file} must have one "${name}" step`);
   return match;
-}
-
-async function testboxScript(name: string): Promise<string> {
-  const { workflow } = await readTestboxWorkflow();
-  const [step, ...others] = Object.values(workflow.jobs).flatMap((job) =>
-    job.steps.filter((candidate) => candidate.name === name),
-  );
-  assert.ok(step, `blacksmith-testbox.yml must have a "${name}" step`);
-  assert.equal(
-    others.length,
-    0,
-    `blacksmith-testbox.yml must have one "${name}" step`,
-  );
-  assert.ok(step.run, `"${name}" must run a shell script`);
-  return step.run;
 }
 
 function nodeLabel(runtime: string): string {

@@ -2666,11 +2666,13 @@ dependencies = [
  "dunce",
  "flate2",
  "getrandom 0.4.3",
+ "jsonc-parser",
  "mokly-catalogue",
  "mokly-css",
  "mokly-git",
  "mokly-graph",
  "mokly-html",
+ "mokly-install-roots",
  "mokly-model",
  "mokly-platform",
  "mokly-sidecar",
@@ -2682,6 +2684,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
+ "toml",
  "tracing",
  "unimock",
  "windows-sys 0.61.2",
@@ -2778,6 +2781,14 @@ dependencies = [
  "tracing",
  "unicode-general-category",
  "unimock",
+]
+
+[[package]]
+name = "mokly-install-roots"
+version = "0.14.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -107,8 +107,9 @@ The list's `fork` fact and the fork eligibility of builds never disagree.
 
 ## History And Publication Context
 
-`listPublications` accepts optional `branch` (nonempty, no controls) and
-`pullRequest` (positive integer); both together mean intersection. Branch and
+`listPublications` accepts optional `branch` (nonempty, no controls),
+`pullRequest` (positive integer) and `commit` (a full lowercase SHA, the head
+of the publication); filters together mean intersection. Branch and
 share screen query values are limited to 2048 UTF-8 bytes. Order newest
 admission first, UUID breaking ties, and include all states, including failed
 and expired rows. Metadata-free admission failures appear only in unfiltered

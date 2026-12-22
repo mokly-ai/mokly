@@ -11,7 +11,7 @@ export function EmailInvitationScreen() {
     <EmailFrame
       content={invitationContent}
       email={invitationEmail}
-      id="design/email/invitation"
+      id="email/invitation"
     />
   );
 }

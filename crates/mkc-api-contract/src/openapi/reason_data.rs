@@ -56,7 +56,10 @@ pub(super) const REASON_DATA: [ReasonData; 10] = [
     ReasonData::of::<AgentMinutesSpent>(&[reasons::AGENT_MINUTES_SPENT]),
     ReasonData::of::<AgentSandboxLimit>(&[reasons::AGENT_SANDBOX_LIMIT]),
     ReasonData::of::<SlugConflict>(&[reasons::SLUG_TAKEN, reasons::SLUG_RESERVED]),
-    ReasonData::of::<BuildIneligible>(&[reasons::BUILD_INELIGIBLE]),
+    ReasonData::of::<BuildIneligible>(&[
+        reasons::BUILD_INELIGIBLE,
+        reasons::VIEW_SANDBOX_INELIGIBLE,
+    ]),
     ReasonData::of::<ActiveBuild>(&[reasons::BUILD_ALREADY_ACTIVE]),
     ReasonData::of::<PublishedBuild>(&[reasons::BUILD_ALREADY_PUBLISHED]),
 ];

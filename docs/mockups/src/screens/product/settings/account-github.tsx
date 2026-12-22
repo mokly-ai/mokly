@@ -1,4 +1,4 @@
-import { Badge } from "../../../entries/design/badge.mockup";
+import { Badge } from "../../../entries/status/badge.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { profile } from "../../../fixtures/product-states";
 import type { Host } from "../host";
@@ -73,9 +73,7 @@ export function GithubSection({
               tone="primary"
               size="md"
               icon={setupGlyph(host, "github")}
-              to={
-                host === "window" ? "product/settings/account/empty" : undefined
-              }
+              to={host === "window" ? "app/settings/account/empty" : undefined}
               disabled={wait !== undefined}
               busy={connecting ? "Connecting to GitHub" : undefined}
             />

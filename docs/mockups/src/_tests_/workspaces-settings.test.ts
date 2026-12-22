@@ -26,8 +26,7 @@ import {
 import type { DrawnPage } from "./drawn-page";
 
 const viewports = ["desktop", "mobile"] as const;
-const pane = (slug = "") =>
-  "product/settings/github" + (slug ? "/" + slug : "");
+const pane = (slug = "") => "app/settings/github" + (slug ? "/" + slug : "");
 
 /** Each account row's name, its kind and whether it says it is suspended. */
 function rows(page: DrawnPage): [string, string, boolean][] {
@@ -152,19 +151,19 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
   const named = githubAccounts.map((account) => account.name).join(", ");
   for (const viewport of viewports)
     for (const [slug, value, manages, next] of [
-      ["", named, true, "product/account/choose-repository"],
-      ["empty", named, true, "product/account/choose-repository"],
+      ["", named, true, "app/account/choose-repository"],
+      ["empty", named, true, "app/account/choose-repository"],
       [
         "suspended",
         githubAccounts[0].name + " · Suspended",
         true,
-        "product/account/install-app",
+        "app/account/install-app",
       ],
-      ["absent", "None", true, "product/account/install-app"],
-      ["plan", named, true, "product/account/choose-repository"],
-      ["plan-member", named, false, "product/account/choose-repository"],
+      ["absent", "None", true, "app/account/install-app"],
+      ["plan", named, true, "app/account/choose-repository"],
+      ["plan-member", named, false, "app/account/choose-repository"],
     ] as const) {
-      const id = "product/settings/workspace" + (slug ? "/" + slug : "");
+      const id = "app/settings/workspace" + (slug ? "/" + slug : "");
       const page = drawnPage(id, viewport);
       assert.deepEqual(
         facts(page).map(([term]) => term),
@@ -175,7 +174,7 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
       assert.equal(fact?.[1], value + (manages ? "Manage" : ""), id);
       assert.deepEqual(
         links(page, "Manage").map(destination),
-        manages ? ["product/settings/github"] : [],
+        manages ? ["app/settings/github"] : [],
         id,
       );
       assert.ok(!page.html.includes("Manage installation"), id);
@@ -189,7 +188,7 @@ test("the Workspace pane names its GitHub accounts in one fact, and only adminis
 });
 
 test("the settings index lists the panes available in each scope", () => {
-  const rail = drawnPage("product/settings/workspace", "desktop");
+  const rail = drawnPage("app/settings/workspace", "desktop");
   const entries = elements(
     rail.main,
     (element) => attribute(element, "class") === "fo-nav-item",
@@ -201,32 +200,32 @@ test("the settings index lists the panes available in each scope", () => {
     "Agents",
     "Billing",
   ]);
-  const index = drawnPage("product/settings/sections", "mobile");
+  const index = drawnPage("app/settings/sections", "mobile");
   assert.deepEqual(
     rowLinks(index)
       .map(destination)
-      .filter((path) => path?.startsWith("product/settings/")),
+      .filter((path) => path?.startsWith("app/settings/")),
     [
-      "product/settings/account",
-      "product/settings/personal-keys",
-      "product/settings/signed-in-apps",
-      "product/settings/agents",
-      "product/settings/workspace",
-      "product/settings/github",
-      "product/settings/members",
-      "product/settings/workspace-agents",
-      "product/settings/billing",
-      "product/settings/project",
-      "product/settings/project-keys",
-      "product/settings/access",
-      "product/settings/danger",
+      "app/settings/account",
+      "app/settings/personal-keys",
+      "app/settings/signed-in-apps",
+      "app/settings/agents",
+      "app/settings/workspace",
+      "app/settings/github",
+      "app/settings/members",
+      "app/settings/workspace-agents",
+      "app/settings/billing",
+      "app/settings/project",
+      "app/settings/project-keys",
+      "app/settings/access",
+      "app/settings/danger",
     ],
   );
-  const accountIndex = drawnPage("product/settings/sections/empty", "mobile");
+  const accountIndex = drawnPage("app/settings/sections/empty", "mobile");
   assert.deepEqual(rowLinks(accountIndex).map(destination), [
-    "product/settings/account",
-    "product/settings/personal-keys",
-    "product/settings/signed-in-apps",
-    "product/settings/agents",
+    "app/settings/account",
+    "app/settings/personal-keys",
+    "app/settings/signed-in-apps",
+    "app/settings/agents",
   ]);
 });

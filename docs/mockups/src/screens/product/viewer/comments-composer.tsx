@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Segmented } from "../../../entries/design/segmented.mockup";
-import { WriteFailure } from "../../../entries/design/write-failure.mockup";
+import { Segmented } from "../../../entries/forms/segmented.mockup";
+import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { commentCopy } from "../../../fixtures/comment-copy";
 import type { ThreadPart } from "../../../fixtures/comments";
 import { causes, failureReference } from "../../../fixtures/product-states";

@@ -20,6 +20,7 @@ import {
 import { firstCopy } from "./instance_copies.js";
 import { useLabelMeasures } from "./use_label_measures.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import { useGeometryCycle } from "./workspace_inspection_geometry.js";
 import {
   workspaceHighlightLabels,
   WorkspaceInspectionOverlay,
@@ -62,9 +63,11 @@ function useLabelPressFocus(
  * instances at each frame's depth, from the frames' ready boundary lists,
  * while `drawn`. In Inspect, on the frame that holds the selection, the
  * label of the selected copy gives way to the name tag, and on every frame a
- * label that the name tag covers gives way.
+ * label that the name tag covers gives way. It hears each new measurement
+ * of the geometry itself, so a pan or a zoom renders the overlay again, not
+ * the workspace.
  */
-export function useWorkspaceHighlightOverlay({
+export function WorkspaceHighlightOverlay({
   canvas,
   data,
   drawn,
@@ -90,6 +93,7 @@ export function useWorkspaceHighlightOverlay({
   /** The right panel's selected tab, which takes the focus of a pressed label. */
   tab: RefObject<HTMLElement | null> | undefined;
 }): ReactNode {
+  useGeometryCycle(geometry, drawn);
   const measures = useLabelMeasures({ layer, selection });
   const measured = drawn
     ? sessions.flatMap((session) => {

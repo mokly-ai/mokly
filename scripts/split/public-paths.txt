@@ -58,6 +58,9 @@ tests/**
 # The shared fixtures that public tests read
 fixtures/**
 
+# The Mokly agent skill, which skills.sh lists and the mokly binary embeds
+skills/**
+
 # The ast-grep rules with their cases, and the ESLint rules of the cloud
 # projects. sgconfig.yml, which configures ast-grep, is under Root files.
 rules/**
@@ -228,12 +231,14 @@ docs/protocol/cloud/site-legal.md
 docs/protocol/cloud/site.md
 docs/protocol/cloud/site-mockups.md
 docs/protocol/cloud/site-pricing.md
+docs/protocol/cloud/view-sandboxes.md
 docs/protocol/cloud/viewer-address-state.md
 docs/protocol/cloud/viewer-build-navigation.md
 docs/protocol/cloud/viewer-builds.md
 docs/protocol/cloud/viewer-catalogue.md
 docs/protocol/cloud/viewer-chrome-account.md
 docs/protocol/cloud/viewer-chrome-agent-diffs.md
+docs/protocol/cloud/viewer-chrome-agent-replies.md
 docs/protocol/cloud/viewer-chrome-agent.md
 docs/protocol/cloud/viewer-chrome-check.md
 docs/protocol/cloud/viewer-chrome-live-stage.md
@@ -262,12 +267,10 @@ scripts/verification/**
 
 # Workflows and actions
 # Each public workflow has its own line. The private workflows are
-# cloud-ci.yml, cloud-blacksmith-testbox.yml, deploy.yml, foundation.yml,
-# preview.yml with the cloud previews, and site-deploy.yml with the production
-# site deploy. .github/cloud-ci-budgets.json is private too.
+# cloud-ci.yml, deploy.yml, foundation.yml, preview.yml with the cloud
+# previews, and site-deploy.yml with the production site deploy. .github/cloud-ci-budgets.json is private too.
 .github/actionlint.yaml
 .github/actions/**
-.github/workflows/blacksmith-testbox.yml
 .github/workflows/catalogue-preview.yml
 .github/workflows/cloud-pin-trigger.yml
 .github/workflows/ci.yml

@@ -83,7 +83,7 @@ function NoReferences() {
         <Action
           instance="switcher-set-up-publishing"
           label="Set up publishing"
-          to="product/account/project-created/empty"
+          to="app/account/project-created/empty"
           tone="primary"
           size="md"
           icon="external"
@@ -115,11 +115,11 @@ function SwitcherPage({
     listed && viewport === "desktop" ? publication.branch : undefined;
   return (
     <ViewerPanelScreen
-      id="product/viewer/switcher"
+      id="app/viewer/menus/switcher"
       state={state}
       viewport={viewport}
       title={title}
-      close="product/viewer/standalone"
+      close="app/viewer/branch"
       screen={screen}
       search={
         <SwitcherSearch
@@ -148,7 +148,7 @@ function SwitcherPage({
               <Action
                 instance="switcher-retry"
                 label="Try again"
-                to="product/viewer/switcher"
+                to="app/viewer/menus/switcher"
                 tone="primary"
                 size="md"
                 icon="retry"
@@ -167,10 +167,9 @@ function SwitcherPage({
               kind="branch"
               label="Branches"
               refs={listedBranches}
-              destination="product/viewer/standalone"
-              building="product/viewer/standalone/publish/publishing"
-              unpublished="product/viewer/standalone/publish"
-              agent="product/viewer/standalone/agent"
+              destination="app/viewer/branch"
+              unpublished="app/viewer/branch/live/starting"
+              agent="app/viewer/branch/agent"
               current={publication.branch}
               active={active}
             />
@@ -178,9 +177,8 @@ function SwitcherPage({
               kind="pullRequest"
               label="Pull requests"
               refs={pullRequests}
-              destination="product/viewer/pull-request"
-              building="product/viewer/pull-request/publishing"
-              unpublished="product/viewer/standalone/publish/pull-request"
+              destination="app/viewer/pull-request"
+              unpublished="app/viewer/pull-request/live/starting"
             />
           </>
         )}
@@ -227,7 +225,7 @@ export function ViewerSwitcherNoBranchesScreen({
     <SwitcherPage
       viewport={viewport}
       state="default"
-      screen="product/viewer/switcher/no-branches"
+      screen="app/viewer/menus/switcher/no-branches"
       references={false}
     />
   );

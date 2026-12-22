@@ -13,25 +13,17 @@ import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
 import { stageBody } from "./stage";
-import { StageUnpublished } from "./unpublished-stage";
+import { StageNothingToShow } from "./view-sandbox-stage";
 
 const meta = {
-  default: {
-    state: "ready",
-    detail: "Ready",
-    sha: publication.sha,
-  },
-  empty: { state: "none", detail: "Not published" },
-  loading: { detail: "Loading" },
-  error: { state: "failed", detail: "Publication unavailable" },
+  default: { sha: publication.sha },
+  empty: {},
+  loading: {},
+  error: {},
 } as const satisfies Record<ScreenState, SlotMeta>;
 
-/** A failed attempt is named for what it tried; it still has its commit. */
-export const failedMeta = {
-  state: "failed",
-  detail: "Unable to publish",
-  sha: publication.sha,
-} as const satisfies SlotMeta;
+/** A failed attempt still has its commit, which the pill names. */
+export const failedMeta = { sha: publication.sha } as const satisfies SlotMeta;
 
 /**
  * The standalone entry: the chrome names the branch, or waits for a read to
@@ -42,7 +34,7 @@ export function StandalonePage({
   state,
   viewport,
   screen,
-  unpublished = <StageUnpublished />,
+  unpublished = <StageNothingToShow reference="branch" />,
   stage,
   latest = false,
   publicationMeta,
@@ -106,7 +98,7 @@ export function StandalonePage({
   const name = reference ?? subject;
   const body = stage ?? stageBody(state, unpublished);
   const shared = {
-    id: "product/viewer/standalone",
+    id: "app/viewer/branch",
     state,
     screen,
     viewport,

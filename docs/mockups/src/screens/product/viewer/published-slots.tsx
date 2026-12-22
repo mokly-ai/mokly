@@ -21,9 +21,8 @@ import { ReferenceTrigger } from "./reference-trigger";
 export interface PublishedSubject {
   label: string;
   /**
-   * What the pill says the stage shows: the ready publication, with its SHA
-   * and author, or the live screens, the start or the pause of an agent
-   * branch's sandbox.
+   * What the pill says after the reference: the short SHA of the commit
+   * that the stage shows, or none over live screens.
    */
   meta: PillMeta;
   /** The kind of reference the label names, which the pill's glyph shows. */

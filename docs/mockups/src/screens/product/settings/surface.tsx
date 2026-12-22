@@ -4,8 +4,8 @@ import type { Viewport } from "@mokly/mokly";
 import { MockLink } from "@mokly/mokly";
 
 import { LayerBeneath } from "../../../components/layer-beneath";
-import { SettingsDialog } from "../../../entries/design/settings-dialog.mockup";
-import { SettingsLayer } from "../../../entries/design/settings-layer.mockup";
+import { SettingsDialog } from "../../../entries/settings/settings-dialog.mockup";
+import { SettingsLayer } from "../../../entries/settings/settings-layer.mockup";
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { Icon } from "../icons";
@@ -99,7 +99,7 @@ interface WayBack {
 /** The compact bar's way back from a pane that the settings index opened. */
 const settingsIndex: WayBack = {
   label: "Settings",
-  to: "product/settings/sections",
+  to: "app/settings/sections",
 };
 
 /**
@@ -116,7 +116,7 @@ function LayerBar({ current, back }: { current: SurfaceId; back: WayBack }) {
           instance="settings-layer-close"
           tone="quiet"
           size="sm"
-          to="product/viewer/standalone"
+          to="app/viewer/branch"
         />
       ) : (
         <MockLink className="fo-layer-back" to={back.to}>
@@ -150,7 +150,7 @@ export function SettingsSurface({
   modal,
   macApp = false,
   beneath,
-  close = "product/viewer/standalone",
+  close = "app/viewer/branch",
   back = settingsIndex,
   children,
 }: {

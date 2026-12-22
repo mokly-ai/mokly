@@ -53,11 +53,9 @@ export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
  * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
  * panel's place while the agents panel is open, at the panel's width, and
  * `agentTab` says whether the strip lists that tab for a reader on Browse.
- * `edited` draws the screens as an agent session changed them, and `tag`
- * follows the change status in the stage's tag row, in the head's
- * `statusEnd` slot as the viewer places it, such as Live while the stage
- * shows an agent branch's live screens. The Agent tab floats over the
- * canvas as Inspect does, and the canvas keeps the view that clears it.
+ * `edited` draws the screens as an agent session changed them. The stage's
+ * tag row adds nothing after the change status. The Agent tab floats over
+ * the canvas as Inspect does, and the canvas keeps the view that clears it.
  *
  * `view` is the canvas's view where the drawing gives one, such as Fit
  * beside the comments panel or the frame of an open thread, which the host
@@ -70,7 +68,6 @@ export function PublishedWorkspace({
   tab = "browse",
   changesStart,
   edited = false,
-  tag,
   agentPanel,
   agentTab,
   view,
@@ -83,7 +80,6 @@ export function PublishedWorkspace({
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   edited?: boolean;
-  tag?: ReactNode;
   agentPanel?: ReactNode;
   agentTab: boolean;
   view?: CanvasView;
@@ -92,8 +88,6 @@ export function PublishedWorkspace({
   const picked = pickedFrame(colorScheme);
   const frames = compact ? [picked] : screenFrames;
   const status = shownStatus(frames);
-  // The tag follows the change status in the `statusEnd` slot of the head
-  // that names the entry: the section's on a wide canvas, else the bar's.
   return (
     <WorkspaceLayout
       entryBar={
@@ -107,7 +101,6 @@ export function PublishedWorkspace({
                 }
               : undefined
           }
-          {...(compact ? { slot: tag } : {})}
           status={<ChangeStatus status={status} />}
           title={currentScreen.title}
         />
@@ -139,7 +132,6 @@ export function PublishedWorkspace({
             interactive: false,
             kind: "screen",
             path: currentScreen.path,
-            slot: tag,
             status: <ChangeStatus status={status} />,
             title: currentScreen.title,
           }}

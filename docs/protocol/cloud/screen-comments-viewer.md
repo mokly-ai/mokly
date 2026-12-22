@@ -20,7 +20,7 @@ the [viewer](./viewer.md) of the app shows of comments. The
 [routes](./screen-comments-routes.md) give the reads and the writes. The
 [comment drawings](./product-mockups-viewer-comments.md) draw each state. The
 comments panel uses the [shared controls](./shared-controls.md) and the
-registered `design/comment-thread` composition.
+registered `content/comment-thread` composition.
 
 ## Who Sees Comments
 
@@ -185,9 +185,15 @@ publication.
 ## Address, Share And Reads
 
 The `thread` key of the
-[address](./viewer-address-state.md#panels-settings-and-history) opens that
-thread. While a thread is open, Share adds its `thread` to the link, as
-[Share](./viewer-read-model.md#share--getsharelink) says.
+[address](./viewer-address-state.md#panels-settings-and-history) names the
+open thread by its UUID. Opening a thread pushes one entry, as opening a panel
+does. Moving to another thread replaces that entry. The way back of the thread
+and Close remove it. When the address names a thread on a screen that the
+stage does not show, the app first selects that screen. When the address names
+a thread that the reader cannot read, or that is outside the scope of the
+publication, the app removes `thread` with a correction that keeps every other
+key. While a thread is open, Share adds its `thread` to the
+[link](./viewer-address-state.md#sharing) that the app copies.
 
 While the app shows comments, it follows the [live
 notices](./screen-comments-notices.md#live-notices) and makes the

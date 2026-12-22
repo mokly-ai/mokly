@@ -20,13 +20,11 @@ import { AccountShell } from "./account-shell";
 const defaultBranch = builds.setup.reference.name;
 
 /**
- * Where Open project leads: to the viewer with the first build, or to the
- * project's empty viewer.
+ * Where Open project leads: to the viewer, where the default branch has no
+ * ready publication yet, so the stage starts its view sandbox, whether or not
+ * a first build runs.
  */
-const openProject = {
-  default: "product/viewer/standalone/publish/publishing",
-  empty: "product/viewer/standalone/empty",
-} as const;
+const openProject = "app/viewer/branch/live/starting";
 
 /**
  * The facts established in setup, or their waiting form. The source form
@@ -108,7 +106,7 @@ function ProjectCreatedBody({
         <div className="fo-account-actions">
           <Action
             label="Try again"
-            to="product/account/project-created"
+            to="app/account/project-created"
             tone="primary"
             icon="retry"
             block
@@ -127,12 +125,7 @@ function ProjectCreatedBody({
         {state === "loading" ? (
           <Action label="Open project" tone="primary" disabled block />
         ) : (
-          <Action
-            label="Open project"
-            to={openProject[state]}
-            tone="primary"
-            block
-          />
+          <Action label="Open project" to={openProject} tone="primary" block />
         )}
       </div>
     </>
@@ -158,7 +151,7 @@ function ProjectCreatedPage({
 }) {
   return (
     <AccountShell
-      id={screen ?? stateScreenPath("product/account/project-created", state)}
+      id={screen ?? stateScreenPath("app/account/project-created", state)}
       title={
         state === "loading"
           ? { bar: "min(10em, 100%)" }
@@ -207,7 +200,7 @@ export function ProjectCreatedPrivateScreen(_props: { viewport: Viewport }) {
     <ProjectCreatedPage
       state="default"
       visibility="private"
-      screen="product/account/project-created/private"
+      screen="app/account/project-created/private"
     />
   );
 }
@@ -222,7 +215,7 @@ export function ProjectCreatedPrivateCliScreen(_props: { viewport: Viewport }) {
     <ProjectCreatedPage
       state="empty"
       visibility="private"
-      screen="product/account/project-created/private-cli"
+      screen="app/account/project-created/private-cli"
     />
   );
 }

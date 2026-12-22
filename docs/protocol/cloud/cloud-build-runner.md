@@ -1,6 +1,6 @@
 # Cloud Build Runner
 
-Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`.
+Status: The follow-up item Own Mokly check runs the unbuilt workspace CLI (`plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`) builds the fallback from a repository CLI that cannot start, with its build-log line. Until then, such a CLI fails the build with `unsupported-mokly-version`. Milestone 7 of the Bun package manager plan (`plans/bun-package-manager-support.md#milestone-7-one-install-rule-with-bun-private`) builds the Bun install and the Bun download. Milestone 8 of that plan (`plans/bun-package-manager-support.md#milestone-8-pin-move-and-cause-removal-private`) removes `unsupported-lockfile`. The follow-up item Fallback publish can run checkout Bun (`plans/follow-ups/fallback-publish-can-run-checkout-bun.md`) makes a publish through the fallback CLI run the Bun of the install. Until then, that publish runs `npm exec` in the checkout, so a `bun` that the project installs can run the base install of the publish.
 
 The rules of a [cloud build](./cloud-builds.md) attempt that the Mokly CLI, a
 consumer repository and the viewer meet: the CLI failure codes, the steps that
@@ -39,17 +39,35 @@ a package upgrade can silently change the result.
 The steps are `checkout`, `install` and `publish`. `R` is
 `/workspace/repo` and `B` is the base branch.
 
-**Install.** Candidate directories are the config file's directory and each
-ancestor up to R. The nearest directory with a tracked lockfile wins; within
-it `pnpm-lock.yaml`, then `yarn.lock`, then `package-lock.json` or
-`npm-shrinkwrap.json`. With no lockfile, no install command runs. A directory
-whose only lockfile is `bun.lock` or `bun.lockb` fails the build with
-`unsupported-lockfile`. In
-that directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
+**Install.** The runner reads the config file first. The package roots are
+the config file's directory, each ancestor up to R, and then each root of its
+`moduleResolution.packageRoots`, joined to the config file's directory. A
+missing config file, a file over 4 MiB, bytes that are not a JSON
+configuration, and a root outside R add no configured root, because the CLI
+then reports the configuration itself. The candidate directories are R, then
+each package root and each of its ancestors, nearest first, without repeats.
+The public crate `mokly-install-roots` gives this rule to the runner and to
+[Mokly's base installs](../mokly-base-dependencies.md#dependency-identity), so
+both select the same folders. Each candidate with a tracked lockfile is an
+install directory, and the runner installs each one in candidate order.
+Within each one, a `packageManager` that names `bun` selects Bun when the
+directory tracks `bun.lock` or `bun.lockb`. Otherwise the order is
+`pnpm-lock.yaml`, then `yarn.lock`, then `package-lock.json` or
+`npm-shrinkwrap.json`, then `bun.lock` or `bun.lockb`. Other `packageManager`
+values do not change the order. With no lockfile in any candidate, no install
+command runs. In each install directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
 Yarn runs `corepack yarn --version`, then `corepack yarn install
 --frozen-lockfile --non-interactive` when the major version is 1 and
 `corepack yarn install --immutable` otherwise; npm runs `npm ci --no-audit
---no-fund`. Lifecycle scripts run: they are the consumer's build.
+--no-fund`; Bun runs `bun install --frozen-lockfile`. Lifecycle scripts run:
+they are the consumer's build.
+Decision: the cloud installs every folder that Mokly reads for the config.
+Rejected: the nearest folder with a lockfile, because a build then misses the
+packages of a configured root, such as `packageRoots: ["ts"]` in a config at
+the repository root, and of an outer folder.
+Decision: cloud builds install Bun repositories, and Mokly installs Bun bases
+in tier two. Rejected: Mokly only, because cloud builds would still fail, and
+cloud only, because comparisons would still fall back.
 No install command omits optional dependencies. The CLI's native binary
 is an optional dependency of `@mokly/mokly`, so an install that omits optional
 dependencies leaves a local CLI without its binary. That CLI cannot start, so
@@ -57,9 +75,25 @@ the runner uses the fallback CLI of Publish.
 A successful Yarn version probe with malformed SemVer is an infrastructure
 failure; the runner does not guess an install generation.
 
-**Publish.** Candidates are the config file's directory and each ancestor up
-to D (or R without an install). The first `node_modules/.bin/mokly` found is
-the repository's CLI. The runner first runs `<that path> --version`. When the
+**Bun version.** The build template holds one pinned Bun. When
+`packageManager` is `bun@X.Y.Z`, with an optional `+` suffix that the runner
+ignores, and the template's `bun --version` differs, the runner downloads Bun
+release X.Y.Z before the install of that directory. It checks the download against the
+release's checksum file, which Bun's release key signs. A range, a tag, or a
+pre-release names no release, so the template's Bun runs. Every later process
+of the build, publish included, runs the Bun that the last install ran. Branch
+sandboxes install with the same rule. A failed download, or a downloaded Bun
+that reports another version, writes one build-log line and fails the build at
+`install` as an `exit` failure. X.Y.Z in the line is the version that
+`packageManager` names:
+`Unable to download Bun X.Y.Z, the version that packageManager names.`
+Decision: the template holds one pinned Bun, and a build downloads the Bun
+release that `packageManager` names when it differs, as `rustup` does for Rust. Rejected: the template's Bun only,
+because a lockfile newer than that Bun fails until the next template release.
+Rejected: a download in every build, because it costs about 52 MB per build.
+
+**Publish.** Candidates are the package roots of Install, in their order. The
+first `node_modules/.bin/mokly` found is the repository's CLI. The runner first runs `<that path> --version`. When the
 probe exits 0, output that is not a SemVer or a version below the CLI floor
 fails the build with `unsupported-mokly-version`. Otherwise it runs
 `<that path> publish --config <config_path> --repository

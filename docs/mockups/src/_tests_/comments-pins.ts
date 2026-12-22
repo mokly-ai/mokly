@@ -29,22 +29,22 @@ const firstCard: Part = {
 
 /** The pins of each drawing, by their names, and the part each marks. */
 export const pinnedDrawings: Record<string, Record<string, Part>> = {
-  "product/viewer/standalone/comments": {
+  "app/viewer/branch/comments": {
     "Maya Chen, Button · hero": heroAction,
     "Alex, Heading": heading,
   },
-  "product/viewer/standalone/comments/thread": {
+  "app/viewer/branch/comments/thread": {
     "Maya Chen, Button · hero": heroAction,
     "Alex, Heading": heading,
   },
-  "product/viewer/standalone/comments/thread/element": {
+  "app/viewer/branch/comments/thread/element": {
     "Maya Chen, Button · hero": heroAction,
     "Alex, Heading": heading,
   },
-  "product/viewer/standalone/comments/resolved": {
+  "app/viewer/branch/comments/resolved": {
     "Maya Chen, Card · feature": firstCard,
   },
-  "product/viewer/standalone/comments/place/guess": {
+  "app/viewer/branch/comments/place/guess": {
     "Maya Chen, Button · hero": heroAction,
     "Alex, Heading, may have moved": heading,
   },

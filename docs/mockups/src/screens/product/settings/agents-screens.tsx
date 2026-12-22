@@ -54,7 +54,7 @@ export function SettingsAgentsRefusedScreen({
       state="default"
       viewport={viewport}
       refused
-      screen="product/settings/agents/refused"
+      screen="app/settings/agents/refused"
     />
   );
 }
@@ -75,7 +75,7 @@ export function SettingsAgentsUnavailableScreen({
       state="default"
       viewport={viewport}
       unavailable
-      screen="product/settings/agents/unavailable"
+      screen="app/settings/agents/unavailable"
     />
   );
 }
@@ -127,7 +127,7 @@ export function SettingsWorkspaceAgentsRefusedScreen({
       state="default"
       viewport={viewport}
       refused
-      screen="product/settings/workspace-agents/refused"
+      screen="app/settings/workspace-agents/refused"
     />
   );
 }
@@ -148,7 +148,7 @@ export function SettingsWorkspaceAgentsUnavailableScreen({
       state="default"
       viewport={viewport}
       unavailable
-      screen="product/settings/workspace-agents/unavailable"
+      screen="app/settings/workspace-agents/unavailable"
     />
   );
 }
@@ -169,7 +169,7 @@ export function SettingsWorkspaceAgentsMemberScreen({
       state="default"
       viewport={viewport}
       reader="member"
-      screen="product/settings/workspace-agents/member"
+      screen="app/settings/workspace-agents/member"
     />
   );
 }
@@ -190,7 +190,7 @@ export function SettingsWorkspaceAgentsMemberRefusedScreen({
       viewport={viewport}
       reader="member"
       refused
-      screen="product/settings/workspace-agents/member/refused"
+      screen="app/settings/workspace-agents/member/refused"
     />
   );
 }

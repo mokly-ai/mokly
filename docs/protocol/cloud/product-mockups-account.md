@@ -5,19 +5,19 @@ Its paths match the current source and generated catalogue.
 
 ## Account And Onboarding
 
-| Path                                | Canonical content and action                                                                                  | Empty / missing data                                               | Error recovery                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `product/account/sign-in`           | GitHub/email sign-in                                                                                          | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
-| `product/account/sign-up`           | GitHub/email account entry                                                                                    | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
-| `product/account/magic-link`        | Check your email; resend/change email                                                                         | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
-| `product/account/callback`          | Signing in from an email link or from the desktop app's code                                                  | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
-| `product/account/oauth-authorize`   | The browser's account and what the client asks for; Allow, Use another account and Cancel                     | Unknown client or redirect; start again                            | Allow refused beside it; try again                                                              |
-| `product/account/oauth-code`        | The one-use code to paste into the terminal; Copy code                                                        | Address without a code; run mokly login again                      | Copy refused beside it; select the code by hand                                                 |
-| `product/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                                          | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
-| `product/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                                       | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
-| `product/account/choose-repository` | Repository select grouped by account, detected config path, slug/address and visibility; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
-| `product/account/project-created`   | Address, repository/config, visibility, publishing; Open project                                              | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                               |
-| `product/account/invitation-accept` | Accepting a pending invitation                                                                                | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
+| Path                            | Canonical content and action                                                                                  | Empty / missing data                                               | Error recovery                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `app/account/sign-in`           | GitHub/email sign-in                                                                                          | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
+| `app/account/sign-up`           | GitHub/email account entry                                                                                    | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
+| `app/account/magic-link`        | Check your email; resend/change email                                                                         | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
+| `app/account/callback`          | Signing in from an email link or from the desktop app's code                                                  | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
+| `app/account/oauth-authorize`   | The browser's account and what the client asks for; Allow, Use another account and Cancel                     | Unknown client or redirect; start again                            | Allow refused beside it; try again                                                              |
+| `app/account/oauth-code`        | The one-use code to paste into the terminal; Copy code                                                        | Address without a code; run mokly login again                      | Copy refused beside it; select the code by hand                                                 |
+| `app/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                                          | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
+| `app/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                                       | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
+| `app/account/choose-repository` | Repository select grouped by account, detected config path, slug/address and visibility; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
+| `app/account/project-created`   | Address, repository/config, visibility, publishing; Open project                                              | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                               |
+| `app/account/invitation-accept` | Accepting a pending invitation                                                                                | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
 
 Every workspace or project slug control uses the registered input's
 identifier type. It renders without automatic capitalization, correction or
@@ -50,7 +50,7 @@ GitHub write while it runs: the form with **Continue with GitHub** busy with
 "Connecting…" until the page leaves for GitHub, as
 [Write in progress](./folio-chrome.md#compositions) defines.
 
-`product/account/sign-in/preview-password` draws the
+`app/account/sign-in/preview-password` draws the
 [password section](./preview-sign-in.md#sign-in-section) under the email
 form, which stays at rest on every page but `empty`. The `empty` variant
 draws Sign in before the reader types: the Email and Password fields are
@@ -108,9 +108,9 @@ the project. Rejected: the CI setup guide as the leading control, no leading
 control, and terminal commands on the page or on the empty viewer.
 
 In its `private` variant,
-`product/account/project-created/private`, the Visibility fact reads Private.
-`product/account/project-created` is a folder. The screen
-`product/account/project-created/private-cli` beside it draws the private
+`app/account/project-created/private`, the Visibility fact reads Private.
+`app/account/project-created` is a folder. The screen
+`app/account/project-created/private-cli` beside it draws the private
 project that the CLI form creates, which cannot build: nothing is publishing,
 as in the empty state, and the Visibility fact reads Private.
 
@@ -126,7 +126,7 @@ completed data.
 
 ## OAuth Pages
 
-`product/account/oauth-authorize` draws the
+`app/account/oauth-authorize` draws the
 [approval page](./oauth-pages.md#approval-page) for the client `mokly-cli`.
 Its canonical page draws the confirmation: **Sign in to the Mokly CLI**,
 "Signed in as" with the reader's email, the **Access** fact with one line for
@@ -141,12 +141,12 @@ its own, which the catalogue does not draw.
 
 Two screens stand beside it in its folder:
 
-| Path                                              | What it draws                                                                                                                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `product/account/oauth-authorize/session-loading` | The page while the session read runs: the confirmation's layout, "Loading your account…" in the line, the three controls disabled and the identity's placeholder in the header |
-| `product/account/oauth-authorize/desktop`         | The same page for the Mokly app, with its `done` variant, as [Product mockups: desktop app](./product-mockups-account-desktop.md) lists                                        |
+| Path                                          | What it draws                                                                                                                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/account/oauth-authorize/session-loading` | The page while the session read runs: the confirmation's layout, "Loading your account…" in the line, the three controls disabled and the identity's placeholder in the header |
+| `app/account/oauth-authorize/desktop`         | The same page for the Mokly app, with its `done` variant, as [Product mockups: desktop app](./product-mockups-account-desktop.md) lists                                        |
 
-`product/account/oauth-code` draws the [code page](./oauth-pages.md#code-page):
+`app/account/oauth-code` draws the [code page](./oauth-pages.md#code-page):
 **Paste this code into your terminal**, "Use it only where you ran mokly
 login.", the code and **Copy code**. Its header names nobody. Its Empty
 variant draws an address without a code: **This link isn’t valid** and "Run
@@ -162,10 +162,10 @@ The drawings of the signed-in invitation handoff are in
 
 ## Callback Landings
 
-`product/account/callback` is the bespoke state family. Its canonical page is
-the pending sign-in. `product/account/callback/email-invalid` has the email
+`app/account/callback` is the bespoke state family. Its canonical page is
+the pending sign-in. `app/account/callback/email-invalid` has the email
 link's expired, used and generic-failure outcomes as its variants.
-`product/account/callback/desktop-expired` draws the
+`app/account/callback/desktop-expired` draws the
 [desktop landing](./auth-callbacks.md#desktop-callback) in the window: its
 expired sign-in, with its generic failure as its variant. Its pending state is
 the folder's canonical page. No screen carries more than four variants, and no
@@ -174,13 +174,13 @@ empty, loading or error name is invented where the callback contract has none.
 The folder has five GitHub installation landings without variants. The signed-in
 reader's header names them and the wordmark stays inert.
 
-| Path                                         | Landing and outcome                      | What it draws                                                                                                                            |
-| -------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `product/account/callback/install-requested` | Setup landing, `setup_action=request`    | **Installation requested**, "An owner of the GitHub organization approves it on GitHub." and **Back to install**, with no reference      |
-| `product/account/callback/install-conflict`  | Callback, `github-installation-conflict` | **This GitHub account is connected to another workspace**, "Remove it from that workspace first.", the reference and **Back to install** |
-| `product/account/callback/install-denied`    | Callback, `permission-denied`            | **You don’t administer this GitHub account**, announced without a second title, the reference and **Back to install**                    |
-| `product/account/callback/install-setup`     | Setup landing, completing                | **Install the Mokly app** over one state card placeholder whose title says "Completing installation…"                                    |
-| `product/account/callback/install-authorize` | Callback, completing                     | **GitHub installation** over one state card placeholder whose title says "Completing installation…"                                      |
+| Path                                     | Landing and outcome                      | What it draws                                                                                                                            |
+| ---------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/account/callback/install-requested` | Setup landing, `setup_action=request`    | **Installation requested**, "An owner of the GitHub organization approves it on GitHub." and **Back to install**, with no reference      |
+| `app/account/callback/install-conflict`  | Callback, `github-installation-conflict` | **This GitHub account is connected to another workspace**, "Remove it from that workspace first.", the reference and **Back to install** |
+| `app/account/callback/install-denied`    | Callback, `permission-denied`            | **You don’t administer this GitHub account**, announced without a second title, the reference and **Back to install**                    |
+| `app/account/callback/install-setup`     | Setup landing, completing                | **Install the Mokly app** over one state card placeholder whose title says "Completing installation…"                                    |
+| `app/account/callback/install-authorize` | Callback, completing                     | **GitHub installation** over one state card placeholder whose title says "Completing installation…"                                      |
 
 The situations declaration lists all twelve callback states at these paths.
 
