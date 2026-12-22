@@ -13,6 +13,7 @@ export const productFamilies = {
     "menus/switcher",
     "menus/history",
     "menus/share",
+    "menus/command-palette",
   ],
   account: [
     "sign-up",

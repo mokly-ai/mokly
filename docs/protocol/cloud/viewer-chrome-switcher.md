@@ -2,7 +2,9 @@
 
 This is the switcher sub-contract of
 [Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity): the search
-of the publication switcher, its rows and its keys.
+of the publication switcher, its rows and its keys. The switcher is the
+Branches tab of the [command palette](./viewer-chrome-palette.md), and every
+tab of the palette has the same search and keys.
 
 ## Search And Keys
 
