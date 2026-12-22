@@ -1,7 +1,8 @@
 /**
  * The clicks of the canvas's frames on the canvas selection.
  * `canvasClickSelection` decides each click from the shown tab, the
- * inspection's claim, and the frame's listed layers: only Inspect selects,
+ * inspection's claim when the click arrived, which an earlier listener of
+ * the click can end, and the frame's listed layers: only Inspect selects,
  * the innermost component under the pointer decides, a later click selects
  * the element under the pointer only when that component holds it, else the
  * selection stays, and a click outside every component selects its element
@@ -48,7 +49,7 @@ export function useCanvasClicks(
     // The selection before the latest click that selected, on its session.
     let click:
       { before: CanvasSelectionState; session: ShellFrameSession } | undefined;
-    return registry.subscribeEvents((session, event) => {
+    return registry.subscribeEvents((session, event, arrival) => {
       if (event.type === "navigation") {
         if (click?.session !== session) return;
         dispatch({ type: "restore", state: click.before });
@@ -61,7 +62,7 @@ export function useCanvasClicks(
       const frame = sessionFrame(sessions, session);
       if (!frame) return;
       const selected = canvasClickSelection({
-        claim: registry.inspection.getSnapshot().active?.kind,
+        claim: arrival.claim,
         element: event.element,
         frame,
         key: event.key,

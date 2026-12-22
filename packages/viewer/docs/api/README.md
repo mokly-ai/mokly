@@ -80,10 +80,10 @@ Import `ElementRef`, `ElementOwner`, `ElementMatch`, `InstanceEvent`,
 `ViewerMarker`, `MarkerState`, `PickTarget`, and `PickEnd` as types from
 `@mokly/viewer`. `ElementRef` describes one element of one view: the view's
 scope, the element's owner region, its path in that region, its tag, its `id`
-and `class`, a digest of its own text, and its position in the owner region.
-The viewer finds the described element in the frame's live element layers,
-as an exact match or a guess, and a visible or hidden element marker's
-`MarkerState` gives that `ElementMatch` in `match`. The
+and `class`, and a digest of its own text. The viewer finds the described
+element in the frame's live element layers, as an exact match or a guess, and
+a visible or hidden element marker's `MarkerState` gives that `ElementMatch`
+in `match`. The
 [element references contract](../../../../docs/protocol/mokly-element-references.md#element-reference)
 gives its fields and the
 [match rules](../../../../docs/protocol/mokly-element-references.md#matching).

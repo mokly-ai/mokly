@@ -291,9 +291,28 @@ before it compiles.
   current tab. A proxy calls the method of the viewer's handle, and a test
   double can do nothing.
 
+## Update element references
+
+`ElementRef` of `@mokly/viewer` drops `position`. The viewer now describes
+an element from its layers.
+
+- Remove each read of `position` from an `ElementRef`.
+- Remove `position` from each `ElementRef` that you write, such as a test
+  double.
+- Keep the references that you stored. The viewer ignores their `position`
+  and matches them by the rules of this release.
+- Expect the same description of an element after a scroll, or when other
+  content covers the element. The viewer gave a different description in
+  these cases before.
+- Expect fewer guesses among equal siblings, such as the rows of a list. A
+  guess scores only the element's details and its path. An element whose own
+  text changed can match no element among such siblings, and the state of its
+  marker is then `unavailable`. An earlier release gave a guess in this case.
+
 ## Update keyboard integrations
 
-Frame wire version 9 lets the viewer choose which shortcuts a frame forwards.
+Use these steps when upgrading to frame wire version 9. The viewer can
+then choose which shortcuts a frame forwards.
 
 - Remove imports of `canvasKeyCommand` and `CanvasKeyEvent` from
   `@mokly/ui/canvas-stage`. The viewer handles canvas shortcuts. A host that
@@ -311,12 +330,12 @@ Frame wire version 9 lets the viewer choose which shortcuts a frame forwards.
   `key`.
 - If you wrote a custom adapter that sends messages directly to the frame
   probe, update it before you deploy the new probe. Send `hello` and every
-  later message of the session in version 9. The frame probe of this release
-  ignores version 8 messages, so it does not answer a version 8 `hello`. To
-  keep the pages of earlier releases, also send the version 8 `hello` with
-  the same nonce. Then run the session in the version of the `ready` that
-  comes back, as `postMessageAdapter` does. Send `canvas-keys` only in a
-  version 9 session, to set the keys that the frame forwards.
+  later message of the session in version 9. A version 9 probe ignores
+  version 8 messages, including `hello`. To keep pages with an earlier
+  probe, also send a version 8 `hello` with the same nonce. Run the session
+  in the version of the `ready` that comes back, as `postMessageAdapter`
+  does. Send `canvas-keys` only in a version 9 session. This message sets
+  the keys that the frame forwards.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.
 
@@ -360,10 +379,10 @@ no longer writes element maps, and element inspection needs no extra file.
   list reply: first the layers of each part in order, then the places. A part
   can hold only layers or only places.
 - An `ElementRef` now describes its element: its owner, its path in the
-  owner, its tag, its `id`, its `class`, a digest of its own text, and its
-  position in the owner's box. It no longer holds `documentKey` and
-  `element`. Store the references that the viewer gives you again. A
-  reference from an earlier release matches no element.
+  owner, its tag, its `id`, its `class`, and a digest of its own text. It no
+  longer holds `documentKey` and `element`. Store the references that the
+  viewer gives you again. A reference from an earlier release matches no
+  element.
 - The viewer finds a described element exactly or by a guess. The state of a
   visible or hidden element marker gives `match`, `"exact"` or `"guess"`.
   Show a guess to your readers as a guess.
