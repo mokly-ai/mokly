@@ -38,6 +38,11 @@ test("Markdown overview and guide open, link and change appearance at 1280px", a
     "style",
     /color-scheme: dark/,
   );
+  // The replaced frame is inert until it is ready, so it takes no click.
+  await expect(page.locator(DOCUMENT_FRAME)).toHaveAttribute(
+    "data-mokly-frame-state",
+    "ready",
+  );
   await frame.getByRole("link", { name: "Example overview" }).click();
   await expect(page).toHaveURL(/\/view\/example\/\?fragment=start-here$/);
   await expect(frame.locator("#start-here")).toBeVisible();
