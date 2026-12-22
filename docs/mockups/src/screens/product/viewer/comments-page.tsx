@@ -8,9 +8,9 @@ import type { DrawnThread, ThreadPart } from "../../../fixtures/comments";
 import { commentPeople } from "../../../fixtures/comments";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
+import { draftMarker, pinned, threadMarkers } from "./comments-pins";
 import { fitStageView, focusView } from "./comments-places";
 import type { CommentsStage } from "./comments-places";
-import { draftMarker, pinned, threadMarkers } from "./comments-pins";
 import { CommentsColumn } from "./comments-tab";
 import { closedSheet, RightPanel } from "./published-panel";
 import type { CommentsView } from "./published-viewer";

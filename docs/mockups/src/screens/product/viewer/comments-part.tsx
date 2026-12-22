@@ -3,9 +3,9 @@ import type { CommentAuthor, DrawnThread } from "../../../fixtures/comments";
 import { CommentGlyph } from "../comment-icons";
 import type { CommentGlyphName } from "../comment-icons";
 
+import { partName } from "./comments-pins";
 import { viewShown } from "./comments-places";
 import type { CommentsStage } from "./comments-places";
-import { partName } from "./comments-pins";
 import { screenFrames } from "./published-frames";
 
 // status: "ahead" (comments)

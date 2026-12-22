@@ -8,8 +8,8 @@ import { failureReference } from "../../../fixtures/product-states";
 import { Action, Pending, StateMessage } from "../page-parts";
 import { TextBar } from "../placeholders";
 
-import type { CommentsStage } from "./comments-places";
 import { CommentAvatar, PartLine, Replies } from "./comments-part";
+import type { CommentsStage } from "./comments-places";
 
 // status: "ahead" (comments)
 

@@ -6,8 +6,8 @@ import type { DrawnThread } from "../../../fixtures/comments";
 import { Action } from "../page-parts";
 
 import { commentsPath } from "./comments-destinations";
-import type { CommentsStage } from "./comments-places";
 import { PartLine } from "./comments-part";
+import type { CommentsStage } from "./comments-places";
 
 // status: "ahead" (comments)
 

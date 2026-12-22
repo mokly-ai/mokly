@@ -25,12 +25,12 @@ import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import type { BarPresence } from "./presence-person";
+import type { ScreenFrame } from "./published-frames";
 import {
   catalogueFilter,
   catalogueSections,
   catalogueStatus,
 } from "./published-navigation";
-import type { ScreenFrame } from "./published-frames";
 import type { CatalogueView } from "./published-navigation";
 import {
   PublishedSlotCenter,
