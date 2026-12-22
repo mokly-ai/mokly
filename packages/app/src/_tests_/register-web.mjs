@@ -13,6 +13,16 @@ registerHooks({
         if (existsSync(candidate)) return nextResolve(candidate.href, context);
       }
     }
+    // The workspace's Mokly packages export ES modules alone, which a
+    // CommonJS test module requires through their `import` condition.
+    if (
+      specifier.startsWith("@mokly/") &&
+      !context.conditions.includes("import")
+    )
+      return nextResolve(specifier, {
+        ...context,
+        conditions: [...context.conditions, "import"],
+      });
     return nextResolve(
       specifier === "react-native" || specifier === "react-native-web"
         ? webRuntime

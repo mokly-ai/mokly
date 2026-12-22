@@ -87,6 +87,11 @@ interface ReadyProps {
    * again and loads the element maps that those events name.
    */
   hostListens: boolean;
+  /**
+   * Whether the host takes the search keys. The memoized viewer renders
+   * again when it changes, so the shell reads the host's events again.
+   */
+  hostSearches: boolean;
 }
 
 const subscribeBrowser = () => () => undefined;

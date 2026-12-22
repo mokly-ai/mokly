@@ -13,8 +13,8 @@ Decision by Cal on 2026-12-16: each shell has one key table and one key
 listener, a key sheet lists every key, canvas frames forward the keys that
 the shell asks for, and a host adds its keys through the viewer API. A key
 on each control was rejected, because it gives no full list of the keys, and
-its keys fail while focus is in a frame. A cloud command palette first was
-rejected, because only the cloud viewer gets it.
+its keys fail while focus is in a frame. The same table serves standalone
+catalogues and opens the command palette in Mokly Cloud.
 
 ## Key Table
 

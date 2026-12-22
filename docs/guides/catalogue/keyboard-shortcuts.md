@@ -30,10 +30,13 @@ its normal action in the browser.
 
 | Keys              | Command                                                               | Where                                           |
 | ----------------- | --------------------------------------------------------------------- | ----------------------------------------------- |
-| ⌘K or Ctrl+K, `/` | Move to the search field                                              | Everywhere                                      |
+| ⌘K or Ctrl+K, `/` | Search                                                                | Everywhere                                      |
 | `?`, Ctrl+Shift+? | Open the key sheet                                                    | Everywhere                                      |
 | F6, Shift+F6      | Move focus to the next or the previous pane: catalogue, canvas, panel | Everywhere                                      |
 | `t`               | Step the appearance: Auto, Light, Dark                                | A catalogue that `mokly serve` or a build shows |
+
+In Mokly Cloud, Search opens All in the command palette. In a standalone
+catalogue, Search focuses the catalogue's search field.
 
 ### Canvas
 
@@ -81,11 +84,11 @@ its normal action in the browser.
 
 In Mokly Cloud, the key sheet adds a Project group:
 
-| Keys    | Command            | Where                                      |
-| ------- | ------------------ | ------------------------------------------ |
-| `a`     | Open the Agent tab | While the right panel offers the Agent tab |
-| Shift+B | Switch branch      | Everywhere                                 |
-| Shift+H | Open History       | Everywhere                                 |
+| Keys    | Command                              | Where                                        |
+| ------- | ------------------------------------ | -------------------------------------------- |
+| `a`     | Open the Agent tab                   | While the right panel offers the Agent tab   |
+| Shift+B | Open Branches in the command palette | While the publication pill names a reference |
+| Shift+H | Open History in the command palette  | Everywhere                                   |
 
 An application that embeds the Mokly viewer can add its own keys to this
 group. Its keys never replace a key of the catalogue.
@@ -131,7 +134,7 @@ example with speech input, turn off Single-key shortcuts in the key sheet.
   are off, the tooltip dims the first key. The viewer exposes only active
   shortcuts to assistive technology.
 - The page of a frame keeps its own single-character keys. In a frame that
-  uses a probe from an earlier release, `/` still moves focus to search.
+  uses a probe from an earlier release, `/` still runs Search.
 
 The switch is on by default. A catalogue that `mokly serve` or a static build
 shows remembers your choice in the browser, also after a reload. Mokly Cloud
@@ -155,5 +158,5 @@ to see a tooltip with its name and its key. These controls have one:
 You can move the pointer onto a tooltip to read it. Press Escape to hide it.
 
 The zoom level is a button too: click it to zoom to 100%. In a wide window,
-the search field shows its key, ⌘K or Ctrl K. The compare mode tiles show
-their digits.
+the search field shows ⌘K or Ctrl K when those keys focus it. The compare
+mode tiles show their digits.

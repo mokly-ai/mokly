@@ -103,3 +103,11 @@ test("the field of an interactive bar names the search keys that act, and a stat
   rerender(<TopBar {...IDS} drawerOpen={false} interactive={false} />);
   assert.equal(searchField().getAttribute("aria-keyshortcuts"), null);
 });
+
+test("a field whose keys a host takes shows no key hint and names no keys", () => {
+  const { container } = render(
+    <TopBar {...IDS} drawerOpen={false} searchKeys={false} />,
+  );
+  assert.equal(container.querySelector(".mbk-search > kbd"), null);
+  assert.equal(searchField().getAttribute("aria-keyshortcuts"), null);
+});

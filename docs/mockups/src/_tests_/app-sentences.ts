@@ -165,9 +165,14 @@ export const sentences: Partial<
   // shows, is the page's subject.
   "app/viewer/menus/history/older": ["Current publication"],
   // The key sheet over the viewer draws only the package's controls, so the
-  // labels of the cloud's own keys, which the app gives the viewer, are its
-  // subject.
+  // labels of the cloud's keys for the Branches and History tabs are its
+  // subject. They match the labels that the app gives the viewer.
   "app/viewer/branch/keys": ["Switch branch", "History"],
+  // The command palette's search drawings draw only rows, and no control:
+  // All's action that the search found, and the kind of the screen that it
+  // found, are their subjects.
+  "app/viewer/menus/command-palette/search": ["Copy link"],
+  "app/viewer/menus/command-palette/screens/search": ["Screen"],
   // Signed-in apps in the desktop app's window draws only rows, so the mark
   // of the app's own sign-in is its subject, and the open menu of a row has
   // its one choice.

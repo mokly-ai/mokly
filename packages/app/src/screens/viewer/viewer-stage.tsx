@@ -70,6 +70,7 @@ export function ViewerStage({
       viewerRef={agent.viewerRef}
       hostKeys={hostKeys}
       presence={presence}
+      onSearchKey={() => slots.onPanel("search")}
     />
   );
 }

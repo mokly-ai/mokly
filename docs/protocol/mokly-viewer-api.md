@@ -6,6 +6,7 @@ These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The sections below define
 [host tabs](#host-tab) and [showing the panel](#show-the-panel). The
 [host keys contract](./mokly-viewer-api-host-keys.md) defines `hostKeys`.
+[Search keys](./mokly-shell-design-top-bar.md#search-keys) defines `onSearchKey`.
 The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
 The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
 
@@ -145,6 +146,7 @@ type ViewerCommonProps = {
   onStagePointer?: (pointer: StagePointer | null) => void;
   onStageViewChange?: (event: StageViewEvent) => void;
   onStageSelectionChange?: (selection: StageSelection | null) => void;
+  onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
 };

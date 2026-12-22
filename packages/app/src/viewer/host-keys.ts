@@ -10,16 +10,15 @@ export interface HostKeyActions {
   showAgent: (() => void) | undefined;
   /** Whether the publication pill offers the switcher, once it names a reference. */
   switcher: boolean;
-  /** Opens a panel, as the bar's control that carries it does. */
+  /** Opens a panel or palette tab through the bar's action. */
   onPanel: (panel: PanelId) => void;
 }
 
 /**
  * The cloud's keys, which the viewer's key sheet lists in its Project group
- * in this order: `a` makes the Agent tab current, Shift+B opens the
- * publication switcher, and Shift+H opens History. Each key runs the action of
- * the control that offers it, and a control that the reader is not offered
- * gives no key.
+ * in this order: `a` makes the Agent tab current, Shift+B opens Branches in
+ * the command palette, and Shift+H opens History in the palette. Each key
+ * runs the action of the control that offers it.
  */
 export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
   const { showAgent, onPanel } = actions;

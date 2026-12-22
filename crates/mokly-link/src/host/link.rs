@@ -29,6 +29,7 @@ pub trait HostLink: Send + Sync {
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ChannelError>>;
 
     /// Start closing the socket. The first close request takes effect.
+    /// The link ends after the close reply, or at the heartbeat deadline.
     fn close(&self, close: HostClose);
 }
 

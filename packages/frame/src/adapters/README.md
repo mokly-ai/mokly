@@ -42,6 +42,12 @@ gives their requirements.
   — `postMessageAdapter`, the opt-in adapter for documents on a separate
   origin. It runs the handshake and the session of a mount, and it joins the
   inspection methods, the element methods, `inspect`, and the state channel.
+- [`frame_navigation.ts`](./frame_navigation.ts) — `hostedFrameUrl`, the
+  address of a cross-origin document with its `mokly-host` parameter,
+  `frameOpening`, the opening with that address, `trackFrameLoads`, which
+  records when a frame has loaded, and `loadFrame`, which navigates a frame
+  unless it still loads that address, from its opening or from an earlier
+  mount
 - [`temporary_post_message_adapter.ts`](./temporary_post_message_adapter.ts)
   — `temporaryPostMessageAdapter` mounts a control preview on a separate
   origin.

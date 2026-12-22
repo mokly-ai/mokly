@@ -178,6 +178,8 @@ hint hides below the layout breakpoint. The field of an interactive bar names
 the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
 `aria-keyshortcuts`, and its host binds them. With `singleKeys` false, as
 while the host's single-key shortcuts are off, the field leaves out `/`.
+A host that gives the keys to a command palette passes `searchKeys={false}`.
+The field then hides the hint and omits `aria-keyshortcuts`.
 
 `TagPicker` draws the tag button of the search field and the picker that it
 opens. The host holds the open state and the focused chip. It receives the
@@ -643,7 +645,8 @@ colour scheme that the shell root states for its appearance.
 unavailable or that failed to load, which `CanvasFrame` holds in its note.
 The failed line shows Try again when the host passes `retry`: a callback, or
 an address in a static depiction. `PreviewIframe` is the `<iframe>` element
-itself, always sandboxed without scripts. The host passes the frame's `ref`,
+itself, sandboxed without scripts unless the host passes the `sandbox` of a
+frame on a separate origin. The host passes the frame's `ref`,
 its `src` or `srcDoc`, its `key`, and its data attributes in their order, and
 it loads and reads the frame's document; no component reads it. With
 `inert`, no press, click, hover, key, wheel, swipe, or move of focus by the

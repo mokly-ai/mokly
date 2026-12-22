@@ -96,6 +96,7 @@ interface MountedFrame {
   dispose(): void;
 }
 interface FrameAdapter {
+  opening?(url: URL, hostOrigin: string): FrameOpening | undefined;
   mount(frame: HTMLIFrameElement, view: FrameMount): Promise<MountedFrame>;
 }
 declare function sameOriginAdapter(): FrameAdapter;
@@ -167,10 +168,9 @@ above; diagnostics are not extracted from consumer text.
 After a mount settles, a later load of its frame ends the mount unless the
 mount accepts the new document. The mount then sends no event, and each later
 request rejects with `disposed`. The
-[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines the time
-limits of a mount, how a new session replaces an old one, which later loads
-each built-in adapter accepts, and when a host and the React shell mount the
-frame again.
+[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines
+`FrameOpening`, the time limits of a mount, how a new session replaces an old
+one, which later loads each adapter accepts, and when a host mounts again.
 
 ## Usage
 

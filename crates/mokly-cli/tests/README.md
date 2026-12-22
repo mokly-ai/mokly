@@ -326,8 +326,8 @@ The hanging-render test of
 [`changes_javascript_tests.rs`](./changes_javascript_tests.rs) sets
 `MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS` to 1,000 ms. A debug binary passes it
 to `Pool::with_test_render_deadline`, which replaces the deadline of render
-calls only. The test also sets `MOKLY_SIDECAR_TIMEOUT_MS` to 10,000 ms, so the
-sidecar start and the bundle calls keep a 10-second deadline. Release builds
+calls only. The sidecar start and the bundle calls keep their product
+deadlines, so a slow host does not end them before the render. Release builds
 compile no read of the variable.
 
 ```bash

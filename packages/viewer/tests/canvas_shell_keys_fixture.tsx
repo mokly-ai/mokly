@@ -8,9 +8,7 @@ import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
-import type { ReactNode, RefObject } from "react";
-
-import type { TopBarHandle } from "@mokly/ui/top-bar";
+import type { ReactNode } from "react";
 
 import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
@@ -22,11 +20,9 @@ import {
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
 import { useShellRoot } from "../src/shell/root_context.js";
-import {
-  useShellKeyAction,
-  useShellKeyDown,
-} from "../src/shell/shell_key_bindings.js";
+import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
 import { useShellStore } from "../src/shell/store_context.js";
+import { TopBar } from "../src/shell/top_bar.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
@@ -103,15 +99,9 @@ export function Selection({
   return null;
 }
 
-/** The top bar's search keys, for a bar that the test gives. */
-export function SearchKeys({ bar }: { bar: RefObject<TopBarHandle | null> }) {
-  useShellKeyAction("search", () => {
-    const handle = bar.current;
-    if (!handle) return false;
-    handle.focusSearch();
-    return true;
-  });
-  return null;
+/** The shell's bar registers the Search command. */
+export function SearchBar() {
+  return <TopBar catalogue={useShellStore().catalogue} />;
 }
 
 /**

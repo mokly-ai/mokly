@@ -36,6 +36,14 @@ and `app/viewer/pull-request/live` draw, as
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md#view-sandboxes)
 lists.
 
+The [command palette](./viewer-chrome-palette.md) has its own entries:
+`app/viewer/menus/command-palette` draws All, and its `branches`, `history`,
+`screens` and `actions` entries draw the other tabs. Each tab draws its rows,
+a search that matches nothing, its loading rows and its failure. All and
+Screens also draw a search. History's empty drawing has no earlier
+publication, and Actions draws no loading and no failure, because it reads
+nothing.
+
 The ready drawing is a static depiction composed of workspace `@mokly/ui` parts.
 Its embedded layout holds the cloud chrome in the `topBarStart`, `topBarCenter`
 and `topBarEnd` host slots of the package top bar, which takes no end control,
@@ -205,8 +213,10 @@ viewer, as a screen beside `app/viewer/branch`. The sheet lists every
 key of the embedded viewer by group, with the Single-key shortcuts switch on,
 as by default. The cloud's [host keys](../mokly-viewer-api-host-keys.md) end
 the sheet in the Project group: Agent (`a`), Switch branch (Shift+B) and
-History (Shift+H). The sheet has no Appearance row, because the account menu
-sets the theme. A phone draws the sheet as a bottom sheet with one column.
+History (Shift+H). Shift+B and Shift+H open the Branches and History tabs of
+the [command palette](./viewer-chrome-palette.md#opening). The account menu
+sets the theme, so the sheet omits the Appearance row. A phone draws the
+sheet as a bottom sheet with one column.
 
 ## Builds
 

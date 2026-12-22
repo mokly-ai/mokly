@@ -13,6 +13,9 @@ The [package README](./README.md) describes the public entry points and usage.
   bar and the catalogue navigation, and the title and the folder crumbs of a
   view; `nav_rows.ts` and `nav_leaf_rows.ts` build the navigation's records
   from the shell state
+- [`src/shell/shell_key_table.ts`](./src/shell/shell_key_table.ts) — the
+  shell's commands. [`src/shell/top_bar.tsx`](./src/shell/top_bar.tsx)
+  registers Search to focus the field or call the host's `onSearchKey`.
 - [`src/shell/tags.tsx`](./src/shell/tags.tsx) — the container of the tag
   picker and the tag chips of the Details rows; `tag_selection.ts`
   returns focus to the picker's button after a tag of the rows, and
@@ -111,7 +114,8 @@ The [package README](./README.md) describes the public entry points and usage.
   and URL source validation and the index, detail, and deployment transports
 - [`src/data.ts`](./src/data.ts) — the `./data` entry: path functions,
   directory names, the path and link grammar, and the prop checks
-  `validatePropSchema`, `validateProps`, and `validatePropValues`; it
+  `validatePropSchema`, `validateProps`, and `validatePropValues`, and the
+  catalogue search `catalogueSearch` of `src/catalogue/catalogue_search.ts`; it
   re-exports the directory names, the current document paths, and the
   grammar from `@mokly/model`
 - [`src/navigation/routes.ts`](./src/navigation/routes.ts) — entry, view,

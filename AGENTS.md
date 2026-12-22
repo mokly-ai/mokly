@@ -98,7 +98,7 @@ skill at that moment instead of guessing the rule.
   cloud suites included. It is the complete gate of this repository. A suite
   fails when a tool that it needs is missing. A local run stops at the first
   failed suite. A [remote run](./docs/protocol/remote-verification.md)
-  reports every failed suite. Rerun one failed suite with `--suite <name>`.
+  cannot start, because no Testbox runner exists. Rerun one failed suite with `--suite <name>`.
   The private repository runs its own gate, `cargo mkc-xtask check`. The
   private task runner guide (`crates/mkc-xtask/README.md`) names its suites
   and commands, such as `cargo mkc-xtask migration-immutability` and

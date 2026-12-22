@@ -7,9 +7,9 @@ import type { PanelId } from "../../viewer/selection";
 
 /*
  * The cloud gives the viewer three keys, which its key sheet lists in the
- * Project group: `a` makes the Agent tab current, Shift+B opens the
- * publication switcher, and Shift+H opens History. A key that the reader's
- * controls do not offer is absent.
+ * Project group: `a` makes the Agent tab current. Shift+B and Shift+H open
+ * the Branches and History tabs through their panel values. A key that the
+ * reader's controls do not offer is absent.
  */
 
 /** The keys under the given controls, and each action that a key ran. */

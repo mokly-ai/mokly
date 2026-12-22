@@ -37,6 +37,7 @@ test("the DOM viewer runtime stays outside every native Metro graph", () => {
     .map((path) => relative(root, path))
     .sort();
   assert.deepEqual(runtimeImports, [
+    "viewer/catalogue-search.web.ts",
     "viewer/catalogue-source.web.ts",
     "viewer/published.web.tsx",
   ]);

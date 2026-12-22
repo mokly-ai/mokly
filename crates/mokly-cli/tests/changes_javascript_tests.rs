@@ -179,17 +179,14 @@ fn a_hanging_base_render_keeps_the_current_static_build_available() {
     ]);
     dependencies(root.path());
     fs::remove_file(root.path().join("specs/card.mockup.tsx")).unwrap();
-    // The sidecar start and the bundle calls keep a 10-second deadline. Only
+    // The sidecar start and the bundle calls keep their product deadlines. Only
     // render calls take the debug render deadline, so both attempts of the
     // hanging render end after one second.
     let output = changes_support::run_with_environment(
         root.path(),
         &["build"],
         None,
-        &[
-            ("MOKLY_SIDECAR_TIMEOUT_MS", "10000"),
-            ("MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS", "1000"),
-        ],
+        &[("MOKLY_TEST_SIDECAR_RENDER_TIMEOUT_MS", "1000")],
     );
     assert_eq!(
         output.status.code(),

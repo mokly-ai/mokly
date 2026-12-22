@@ -136,7 +136,7 @@ The Testbox keeps the separate Mokly Node installation for report commands.
 [Repository toolchains](../docs/protocol/repository-toolchains.md) and compares
 `rust-toolchain.toml`, `.nvmrc`, the root `package.json`, the Node ranges of
 the root and `apps/site`, `.config/nextest.toml`, the `cargo-nextest@`
-installs of `ci.yml` and `blacksmith-testbox.yml`, and the installed `rustc`,
+install of `ci.yml`, and the installed `rustc`,
 `node`, `npm`, and `cargo nextest`. `openapi-lint` checks the API error reasons
 of `docs/api/openapi.json` against the REST catalogue, and the reason mentions
 of each page of `docs/protocol/cloud/` that `scripts/split/public-paths.txt`

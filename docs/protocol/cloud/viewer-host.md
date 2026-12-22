@@ -163,9 +163,11 @@ its Project group:
   panel offers it beside an entry. Its `tab` names the `agent` host tab, so
   that tab's key hint names `a`. The host passes the key only to a reader
   who has that tab.
-- Shift+B, labelled `Switch branch`, opens the publication switcher, as the
-  publication pill does.
-- Shift+H, labelled `History`, opens History, as its control in the bar does.
+- Shift+B, labelled `Switch branch`, opens Branches in the
+  [command palette](./viewer-chrome-palette.md#opening), as the publication
+  pill does.
+- Shift+H, labelled `History`, opens History in the palette, as its control
+  in the bar does.
 
 Each key follows the package's key rules, the off switch included, so the
 cloud binds no key listener of its own.

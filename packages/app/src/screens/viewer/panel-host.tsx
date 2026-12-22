@@ -11,11 +11,13 @@ import {
 } from "../../navigation/paths";
 import type { ViewerSelection } from "../../viewer/host";
 import { ViewerPanel } from "../../viewer/panel";
-import { HistoryPanel } from "../../viewer/panels/history";
+import { CommandPalette } from "../../viewer/panels/command-palette";
+import { isPaletteTab } from "../../viewer/panels/palette-tabs";
 import { ProjectsPanel } from "../../viewer/panels/projects";
 import { SharePanel } from "../../viewer/panels/share";
-import { SwitcherPanel } from "../../viewer/panels/switcher";
 import type { SelectionDefaults, PanelId } from "../../viewer/selection";
+
+import type { PaletteHost } from "./palette-host";
 
 /** Everything the open panel needs; the viewer screen owns all of it. */
 export interface PanelInput {
@@ -41,26 +43,22 @@ export interface PanelInput {
   comparable: boolean;
   onClose: () => void;
   onFollow: (href: string) => void;
-  /** Called as the reader follows an agent branch's row in the switcher. */
+  /** Called as the reader follows an agent branch's row in the palette. */
   onFollowAgent?: (branch: string) => void;
-  /** Reach the switcher, which is the recovery every empty panel offers. */
-  onChoose: () => void;
   onSelectScreen: (screen?: string) => void;
+  /** What the command palette reads of the viewer screen. */
+  palette: PaletteHost;
 }
 
-const titles: Record<PanelId, string> = {
-  projects: "Projects",
-  switcher: "Branches and pull requests",
-  history: "Publication history",
-  share: "Share",
-};
+const titles = { projects: "Projects", share: "Share" } as const;
 
 /**
  * The one overlay a viewer slot opens.
  *
  * Every panel is total over the states the route can be in: a panel open with
  * nothing to show is not expressible, because each panel owns its own empty
- * state rather than the host guarding whether to draw it at all.
+ * state rather than the host guarding whether to draw it at all. The command
+ * palette's tabs are one palette, which keeps its search as its tab changes.
  *
  * It is the document's subject while it is open: the viewer beneath is inert
  * and keeps no landmark, exactly as the settings dialog is hosted, and Back or
@@ -79,13 +77,50 @@ export function ViewerPanelHost(input: PanelInput) {
         workspaceSlug: workspace.slug,
       }),
     );
+  if (isPaletteTab(panel))
+    return (
+      <CommandPalette
+        input={{
+          ...input.palette,
+          tab: panel,
+          onClose: input.onClose,
+          projectId: project.id,
+          place: {
+            workspaceSlug: project.workspaceSlug,
+            projectSlug: project.slug,
+            current: input.publicationRef,
+            address: input.addressRef,
+            onFollow: input.onFollow,
+            onFollowAgent: input.onFollowAgent,
+          },
+          history: {
+            currentId: input.publicationId,
+            currentBuildId: input.buildId,
+            refLabel: input.refLabel,
+            publicationRef: input.publicationRef,
+          },
+          selected: input.selection.screen,
+          // Copy link copies Share's link, where the viewer offers Share.
+          ...(input.palette.actions.share
+            ? {
+                share: {
+                  projectId: project.id,
+                  publicationId: input.publicationId,
+                  target: input.shareTarget,
+                  live: input.live,
+                  visibility: project.visibility,
+                  selection: input.selection,
+                  defaults: input.defaults,
+                  comparable: input.comparable,
+                },
+              }
+            : {}),
+          setUpPublishing,
+        }}
+      />
+    );
   return (
-    <ViewerPanel
-      id={panel}
-      title={titles[panel]}
-      subtitle={panel === "history" ? input.refLabel : undefined}
-      onClose={input.onClose}
-    >
+    <ViewerPanel id={panel} title={titles[panel]} onClose={input.onClose}>
       {panel === "projects" && (
         <ProjectsPanel
           workspaceId={input.workspaceId}
@@ -98,31 +133,6 @@ export function ViewerPanelHost(input: PanelInput) {
             input.onFollow(workspaceNewProjectPath(project.workspaceSlug))
           }
           onCreateWorkspace={() => input.onFollow(createWorkspacePath)}
-        />
-      )}
-      {panel === "switcher" && (
-        <SwitcherPanel
-          projectId={project.id}
-          workspaceSlug={project.workspaceSlug}
-          projectSlug={project.slug}
-          current={input.publicationRef}
-          address={input.addressRef}
-          onFollow={input.onFollow}
-          onFollowAgent={input.onFollowAgent}
-          setUpPublishing={setUpPublishing}
-        />
-      )}
-      {panel === "history" && (
-        <HistoryPanel
-          projectId={project.id}
-          workspaceSlug={project.workspaceSlug}
-          projectSlug={project.slug}
-          currentId={input.publicationId}
-          currentBuildId={input.buildId}
-          refLabel={input.refLabel}
-          publicationRef={input.publicationRef}
-          onFollow={input.onFollow}
-          onChoose={input.onChoose}
         />
       )}
       {panel === "share" && (

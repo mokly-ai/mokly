@@ -7,7 +7,9 @@
  * bar; the field then takes focus, and Escape or Close search returns focus
  * to the toggle. A host moves focus to the field through the bar's handle,
  * which opens the compact search first where the field is hidden. The
- * field's key hint names the host's shortcut. The bar has no menu, also in a
+ * field's key hint names the host's shortcut, unless the search keys open
+ * something else, such as a host's command palette: the field then shows no
+ * hint and names no keys. The bar has no menu, also in a
  * static depiction: the dock's Catalogue opens the catalogue's sheet.
  */
 
@@ -65,6 +67,7 @@ export function TopBar({
   query,
   ref,
   searchId,
+  searchKeys = true,
   searchShortcut = "command",
   singleKeys = true,
   tagPicker,
@@ -113,6 +116,12 @@ export function TopBar({
   ref?: Ref<TopBarHandle> | undefined;
   /** The id of the search field, unique in the document. */
   searchId: string;
+  /**
+   * Whether the search keys move focus to the search field, which then shows
+   * its key hint and names its keys to assistive technology. `false` when a
+   * host takes the keys: the field then shows no hint and names no keys.
+   */
+  searchKeys?: boolean | undefined;
   /**
    * The shortcut that the search field's key hint names: `command`, the
    * default, names `⌘K` and `control` names `Ctrl K`.
@@ -193,7 +202,7 @@ export function TopBar({
             <SearchIcon />
             <input
               aria-keyshortcuts={
-                interactive
+                interactive && searchKeys
                   ? ariaKeyShortcuts(SEARCH_KEYS, "apple", singleKeys)
                   : undefined
               }
@@ -210,7 +219,7 @@ export function TopBar({
               type="search"
               value={query}
             />
-            <SearchHint shortcut={searchShortcut} />
+            {searchKeys ? <SearchHint shortcut={searchShortcut} /> : null}
             {tagPicker}
           </div>
           {interactive ? (

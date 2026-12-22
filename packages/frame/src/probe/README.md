@@ -78,11 +78,11 @@ listeners exist only while subscribed. One wheel listener on the window, in
 the capture phase, serves both the zoom wheel and, while the subscription
 names `canvas-scroll`, the plain wheel. The gesture listeners are on the
 document. The press listener reports only while the subscription names
-`canvas-press`. The runtime batches pointer and focus reports on the same
-animation-frame tick as geometry. The pointer report includes the document's
+`canvas-press`. The runtime flushes wheel, pinch and scroll on every animation
+frame. Pointer and focus reports share the geometry tick. The pointer report includes the document's
 scroll position, also when there is no pointer over the document. The runtime
-sends canvas key events immediately through the same rule that the shell can
-call. See the
+sends canvas key events immediately for the key list that the shell gives it.
+See the
 [canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md)
 and its
 [pointer and focus rules](../../../../docs/protocol/mokly-frame-canvas-pointer-focus.md)

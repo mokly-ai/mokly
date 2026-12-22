@@ -10,8 +10,8 @@ hold runs nothing, and its key keeps its default action.
 
 ## General
 
-- **Search:** ⌘K, Ctrl+K and `/` move focus to the search field, under the
-  [search keys](./mokly-shell-design-top-bar.md#search-keys).
+- **Search:** ⌘K, Ctrl+K and `/` focus the search field or call the host under
+  the [search key rules](./mokly-shell-design-top-bar.md#search-keys).
 - **Keyboard shortcuts:** `?` and Ctrl+Shift+? open the
   [key sheet](./mokly-shell-key-sheet.md#key-sheet).
 - **Next pane and Previous pane:** F6 moves focus into the next of three

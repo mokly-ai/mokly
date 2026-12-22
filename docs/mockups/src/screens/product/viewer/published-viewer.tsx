@@ -236,6 +236,7 @@ export function PublishedViewer({
             interactive={false}
             navigationId={ids.navigation}
             searchId={ids.search}
+            searchKeys={false}
           />
         )}
       />

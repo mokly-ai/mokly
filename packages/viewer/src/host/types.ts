@@ -11,10 +11,8 @@ import type {
   CatalogueReader,
   RemoteCursor,
   RemoteSelection,
-  StagePointer,
-  StageSelection,
+  StagePresenceEvents,
   StageView,
-  StageViewEvent,
   StageViewOptions,
 } from "./presence.js";
 
@@ -178,7 +176,7 @@ export interface MoklyViewerHandle {
    */
   showPanel(): void;
 }
-export interface ViewerEvents {
+export interface ViewerEvents extends StagePresenceEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;
   onInstanceHover?: (event: InstanceEvent) => void;
@@ -186,14 +184,19 @@ export interface ViewerEvents {
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
   onMarkerChange?: (states: readonly MarkerState[]) => void;
-  onStagePointer?: (pointer: StagePointer | null) => void;
-  onStageViewChange?: (event: StageViewEvent) => void;
-  onStageSelectionChange?: (selection: StageSelection | null) => void;
   /**
    * Hears each tab of the right panel that the reader chooses, and while the
    * viewer keeps the tab, each change of it.
    */
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the viewer hears them:
+   * on its embedded root and from a canvas frame. The viewer calls it in
+   * place of moving focus to its search field, and the field then shows no
+   * key hint and names no keys. Slash follows the Single-key shortcuts
+   * switch.
+   */
+  onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
 }
 export type SelectionProps =

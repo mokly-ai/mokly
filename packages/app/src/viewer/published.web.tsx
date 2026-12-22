@@ -184,6 +184,7 @@ export function ViewerHost(props: ViewerHostProps) {
         onStageSelectionChange={presence?.stageSelectionChange}
         hostKeys={hostKeys}
         {...singleKeys}
+        onSearchKey={props.onSearchKey}
         {...(panel?.tab === undefined
           ? { onPanelTabChange: panel?.onChange }
           : { panelTab: panel.tab, onPanelTabChange: panel.onChange })}

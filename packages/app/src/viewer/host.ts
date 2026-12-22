@@ -184,6 +184,12 @@ export interface ViewerHostProps {
   viewerRef?: Ref<MoklyViewerHandle>;
   /** The cloud's keys, which the package's key sheet lists in its Project group. */
   hostKeys?: readonly ViewerHostKey[];
+  /**
+   * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
+   * in place of the catalogue's search field, such as to open the command
+   * palette.
+   */
+  onSearchKey?: () => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

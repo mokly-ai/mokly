@@ -7,9 +7,9 @@
  * one scheme keeps its own preview scheme control in the entry's head, such
  * as a document's Dark preview control. An embedded root passes the
  * containers of its host's top-bar slots, which the bar places in its
- * columns. The search keys move focus to the search field through the bar's
- * handle, and the field names the search keys that act under the off switch. The bar has no menu: the dock of the compact layout opens the
- * catalogue's sheet.
+ * columns. The shell's Search command moves focus through the bar's handle
+ * or calls the host. The field names the keys that move focus to it. The
+ * dock of the compact layout opens the catalogue's sheet.
  */
 
 import { useMemo, useRef } from "react";
@@ -23,6 +23,7 @@ import {
 import { AppearanceSelect, type AppearanceState } from "./appearance.js";
 import type { Catalogue } from "./catalogue.js";
 import { useShellIdentifier } from "./identifier_context.js";
+import { useSearchKeyHost } from "./search_key_host.js";
 import { useSearchShortcut } from "./search_shortcut.js";
 import { useShellKeyAction } from "./shell_key_bindings.js";
 import { useSingleKeys } from "./shell_key_sheet.js";
@@ -39,7 +40,12 @@ export function TopBar(props: {
   const latest = useLatestShellStore(store);
   const searchId = useShellIdentifier("mb-search");
   const bar = useRef<TopBarHandle>(null);
+  const searchKeyHost = useSearchKeyHost();
   useShellKeyAction("search", () => {
+    if (searchKeyHost) {
+      searchKeyHost();
+      return true;
+    }
     const handle = bar.current;
     if (!handle) return false;
     handle.focusSearch();
@@ -47,6 +53,7 @@ export function TopBar(props: {
   });
   const searchShortcut = useSearchShortcut();
   const singleKeys = useSingleKeys();
+  const searchKeys = searchKeyHost === undefined;
   const { embedded } = store.context;
   const { query } = store.state;
   const { host } = props;
@@ -71,6 +78,7 @@ export function TopBar(props: {
         query={query}
         ref={bar}
         searchId={searchId}
+        searchKeys={searchKeys}
         searchShortcut={searchShortcut}
         singleKeys={singleKeys}
         tagPicker={tagPicker}
@@ -83,6 +91,7 @@ export function TopBar(props: {
       latest,
       query,
       searchId,
+      searchKeys,
       searchShortcut,
       singleKeys,
       tagPicker,
