@@ -25,9 +25,9 @@ Decision: the rows are options, not links that a live region announces, because
 a listbox is the standard popup of a combobox. On desktop the search takes the
 focus once it can be searched. It keeps the focus while its keys work. A plain
 ArrowDown or ArrowUp moves the active row, which wraps at either end. The active
-row starts on the reader's reference. Each edit of the search makes the first match
-active. A plain Enter opens the active row, or closes the panel on the Current
-row. In a browser, Command or Control with Enter opens the active row in a new
+row starts on the reader's reference. It stays in view when a read updates the
+rows. Each edit of the search makes the first match active. A plain Enter opens
+the active row, or closes the panel on the Current row. In a browser, Command or Control with Enter opens the active row in a new
 tab and keeps the panel open. In the desktop app it acts as a Command-click on
 the row's link, under the [desktop navigation
 rule](./desktop-app.md#navigation). On the Current row it does nothing. Shift or

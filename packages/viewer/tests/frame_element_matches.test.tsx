@@ -145,7 +145,7 @@ test("an element marker measures only its match after each list", async (t) => {
   host.emit({ type: "layers" });
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "pears", status: "unavailable" },
+    { id: "pears", status: "unavailable", cause: "absent" },
   ]);
   assert.deepEqual(reads.slice(guessReads), []);
   assert.equal(host.rendered.queryByText("Pears"), null);
@@ -214,7 +214,7 @@ test("an element marker follows each new target, whatever other fields its store
   host.emit({ type: "layers" });
   await settleGeometry();
   assert.deepEqual(host.markerStates.at(-1), [
-    { id: "note", status: "unavailable" },
+    { id: "note", status: "unavailable", cause: "absent" },
   ]);
   assert.deepEqual(reads.slice(textReads), []);
   assert.equal(host.rendered.queryByText("Note"), null);

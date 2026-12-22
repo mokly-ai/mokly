@@ -66,6 +66,19 @@ export function Button(props: {
   return null;
 }
 
+/** The page that a layout route's `Slot` draws. */
+export const routed: { page: ReactNode } = { page: null };
+
+/** Expo Router's `Slot`, which draws the page that the test routes to. */
+export function Slot(): ReactNode {
+  return routed.page;
+}
+
+/** The params of the project's address, for its layout route. */
+export function useLocalSearchParams() {
+  return { workspace: "acme", project: "catalogue" };
+}
+
 /** Expo Router's hook, reduced to the one operation `follow()` uses. */
 export function useRouter(): { push: (href: string) => void } {
   return { push: (href) => void seen.pushed.push(href) };

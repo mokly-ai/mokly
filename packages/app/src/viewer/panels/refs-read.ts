@@ -4,6 +4,7 @@ import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 
 import { branchRows } from "./agent-rows";
+import { useKeptPaletteReads } from "./kept-reads";
 import type { PanelRow } from "./panel-rows";
 import { followed, readRefs, rowFor } from "./ref-rows";
 import type { Refs } from "./ref-rows";
@@ -28,14 +29,20 @@ export interface RefPlace {
  * The read of every reference of the project, which the palette's Branches
  * and All share. The rows wait for the page's configuration answer, so that
  * agent branches never join a list that the reader already sees. Nothing is
- * read until `enabled`.
+ * read until `enabled`. A palette that opens again lists the project's kept
+ * answer while the read refreshes it.
  */
 export function useRefsRead(projectId: string, enabled = true) {
   const discovery = discoveryAnswer(useConfiguration());
+  const answers = useKeptPaletteReads()?.refs;
+  const key =
+    "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : "");
   return useResource(
     () => readRefs(projectId, grantedDiscovery(discovery)),
-    "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : ""),
+    key,
     enabled && discovery.kind !== "pending",
+    [],
+    { kept: answers && { answers, key } },
   );
 }
 
