@@ -1,7 +1,7 @@
 /* The panels that the viewer's slots open, as Canvas draws them: the panel
    frame over the inert viewer, its bar and its body, the uppercase group
    labels and the rows of the switcher, History, Share and the projects
-   panel, and through `viewer-canvas-keys.css` the keys that end a panel whose
+   panel, the body of a picture's larger view, and through `viewer-canvas-keys.css` the keys that end a panel whose
    search moves through its rows. `viewer.css` imports this sheet, so the
    application and every product drawing load it. Every rule is scoped to the
    element that carries `data-color-scheme`, the renderer's wrapper in a
@@ -281,4 +281,13 @@
   [data-color-scheme] .fo-canvas-share-link {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The body of the larger view of an attached picture. The dialog stands
+   outside the viewer's root, which declares the Canvas roles that the
+   package's picture view reads, so the body declares the muted surface
+   itself, from the same role of the Canvas palette, as the New branch body
+   does. */
+[data-color-scheme] .fo-agent-picture-body {
+  --cv-surface-muted: var(--mk-color-surface-muted);
 }

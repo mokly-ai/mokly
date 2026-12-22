@@ -35,7 +35,12 @@ async function history(shown: Build, items: HistoryEntry[] | null = page) {
  */
 async function drawHistory(
   read: { items: HistoryEntry[]; pinned?: HistoryEntry } | null,
-  shown: { currentId?: string; currentBuildId?: string; commit?: string },
+  shown: {
+    currentId?: string;
+    currentBuildId?: string;
+    commit?: string;
+    agentStage?: boolean;
+  },
 ) {
   const { HistoryPanel } = await import("../../viewer/panels/history");
   const { useHistoryRead } = await import("../../viewer/panels/history-read");
@@ -167,12 +172,26 @@ test("the current publication's row opens its commit on the reader's branch, unt
   assert.deepEqual(hrefs(pinned), []);
   // An agent branch can show its start branch's publication, whose commit is
   // on the start branch.
-  const start = publication({ id: "p-start", branch: "release/2" });
-  const ofStart = await drawHistory(
-    { items: [], pinned: { kind: "publication", publication: start } },
-    { currentId: start.id },
-  );
+  const start = publication({
+    id: "p-start",
+    branch: "release/2",
+    pullRequest: shown.pullRequest,
+  });
+  const pinnedStart: { items: HistoryEntry[]; pinned: HistoryEntry } = {
+    items: [],
+    pinned: { kind: "publication", publication: start },
+  };
+  const ofStart = await drawHistory(pinnedStart, {
+    currentId: start.id,
+    agentStage: true,
+  });
   assert.deepEqual(hrefs(ofStart), [
     "/w/p/branches?branch=release%2F2&commit=" + start.headSha,
+  ]);
+  // Any other branch keeps the reader on it when another branch uploaded the
+  // publication of its head commit.
+  const shared = await drawHistory(pinnedStart, { currentId: start.id });
+  assert.deepEqual(hrefs(shared), [
+    "/w/p/branches?branch=main&commit=" + start.headSha,
   ]);
 });

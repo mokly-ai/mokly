@@ -1,17 +1,13 @@
 import { defineScreen } from "@mokly/mokly";
 
 import { AgentDraftHiddenScreen } from "../../../../../../screens/product/viewer/agent-row-screens";
-import {
-  AgentDraftAttachScreen,
-  AgentDraftScreen,
-} from "../../../../../../screens/product/viewer/agent-session-screens";
+import { AgentDraftScreen } from "../../../../../../screens/product/viewer/agent-session-screens";
 import { AgentDraftSpentScreen } from "../../../../../../screens/product/viewer/agent-spent-screens";
 import { AgentDraftSignInScreen } from "../../../../../../screens/product/viewer/agent-wait-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: AgentDraftScreen,
-  attach: AgentDraftAttachScreen,
   spent: AgentDraftSpentScreen,
   "sign-in": AgentDraftSignInScreen,
   hidden: AgentDraftHiddenScreen,
@@ -34,7 +30,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "attach", "spent", "sign-in", "hidden"] },
+      state: { enum: ["default", "spent", "sign-in", "hidden"] },
     },
   } as const,
   props: { state: "default" },
@@ -43,14 +39,6 @@ export default defineScreen({
     return <Screen viewport={viewport} />;
   },
   variants: [
-    {
-      slug: "attach",
-      title: "Agent · New session · Attach files",
-      description:
-        "Agent — Cal pressed the attach clip in the composer of the draft tab. A small popover over the clip says Coming soon, and the clip attaches nothing.",
-      tags: ["product", "canvas", "viewer", "agent", "attach"],
-      props: { state: "attach" },
-    },
     {
       slug: "spent",
       title: "Agent · New session · Session minutes spent",

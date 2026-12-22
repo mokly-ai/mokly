@@ -58,9 +58,9 @@ export type Repository = Schemas["Repository"];
 export type Installation = Schemas["Installation"];
 /** The Mokly configurations found on an installed repository's default branch. */
 export type ConfigPaths = Schemas["ConfigPaths"];
-/** A branch of the project's repository, with its newest ready publication. */
+/** A branch of the project's repository, with its ready target. */
 export type Branch = Schemas["Branch"];
-/** A pull request of the bound repository, with its newest ready publication. */
+/** A pull request of the bound repository, with its ready target. */
 export type PullRequest = Schemas["PullRequest"];
 /** One immutable publication attempt and what the stage can do with it. */
 export type Publication = Schemas["Publication"];

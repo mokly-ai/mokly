@@ -1,9 +1,11 @@
 /**
  * The log of an agent session and its plain entries: the member's message,
- * the agent's reply of `agent-reply.tsx`, a quiet note, Working with the
- * time of a running turn, and a failed turn. The fold of a turn's work, its
- * foot with the changed files and the start of the sandbox are parts of their
- * own. The host gives every word, glyph and control.
+ * with the chips of its attachments and the larger view of a picture of
+ * `agent-log-attachments.tsx`, the agent's reply of `agent-reply.tsx`, a
+ * quiet note, Working with the time of a running turn, and a failed turn.
+ * The fold of a turn's work, its foot with the changed files and the start
+ * of the sandbox are parts of their own. The host gives every word, glyph
+ * and control.
  */
 
 import type { ReactNode } from "react";
@@ -14,6 +16,11 @@ import {
   filled,
 } from "../agent-shared/agent-shared.js";
 
+export {
+  AgentPictureView,
+  AgentPromptAttachments,
+  type AgentSentAttachment,
+} from "./agent-log-attachments.js";
 export {
   AgentReply,
   type AgentCellAlign,

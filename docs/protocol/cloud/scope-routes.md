@@ -171,6 +171,7 @@ means a missing or ended credential.
 | `GET /v1/account/agent-logins`                                                              | `agents:read`       |
 | `DELETE /v1/account/agent-logins/{agent}`                                                   | `agents:write`      |
 | `PUT /v1/account/agent-logins/{agent}`                                                      | `agents:write`      |
+| `POST /v1/projects/{projectId}/agent-attachments`                                           | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-branches`                                               | `agents:read`       |
 | `POST /v1/projects/{projectId}/agent-branches`                                              | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-branches/{branchId}`                                    | `agents:read`       |
@@ -180,6 +181,7 @@ means a missing or ended credential.
 | `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions`                          | `agents:write`      |
 | `GET /v1/projects/{projectId}/agent-sessions`                                               | `agents:read`       |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}`                                   | `agents:read`       |
+| `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/attachments/{attachmentId}`        | `agents:read`       |
 | `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/events`                            | `agents:read`       |
 | `DELETE /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                         | `agents:write`      |
 | `PUT /v1/projects/{projectId}/agent-sessions/{sessionId}/hidden`                            | `agents:write`      |
