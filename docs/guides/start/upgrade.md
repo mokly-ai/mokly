@@ -293,8 +293,9 @@ before it compiles.
 
 ## Update element references
 
-`ElementRef` of `@mokly/viewer` drops `position`. The viewer now describes
-an element from its layers.
+`ElementRef` of `@mokly/viewer` has no `position`. Code that reads the field,
+or that writes it, needs a change before it compiles. The viewer now
+describes an element without its place on the page.
 
 - Remove each read of `position` from an `ElementRef`.
 - Remove `position` from each `ElementRef` that you write, such as a test
