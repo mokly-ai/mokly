@@ -225,6 +225,11 @@ export const noticeCopy = {
  */
 export const sandboxLines = {
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  idle: "The sandbox was removed after 14 days without use. Edits that were not pushed are lost.",
+  "branch-merged":
+    "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost.",
+  "branch-deleted":
+    "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
   "start-branch-missing":
     "The start branch is no longer on GitHub. Restore it, then send a message.",
   "clone-failed":

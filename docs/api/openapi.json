@@ -10000,9 +10000,12 @@
       },
       "AgentSandboxCause": {
         "type": "string",
-        "description": "Why the branch's sandbox ended: `lost`, or the cause of a failed start.",
+        "description": "Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,\nor the cause of a failed start.",
         "enum": [
           "lost",
+          "idle",
+          "branch-merged",
+          "branch-deleted",
           "start-branch-missing",
           "clone-failed",
           "start-failed",

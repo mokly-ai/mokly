@@ -1,6 +1,6 @@
 # View Sandboxes
 
-Status: The app still requires a session, so a signed-out reader of a public project cannot open the viewer and its view sandbox yet. The follow-up item Signed-out readers cannot open the viewer (`plans/follow-ups/signed-out-readers-cannot-open-the-viewer.md`) in `mokly-ai/mokly-cloud` builds it.
+Status: The app still requires a session, so a signed-out reader of a public project cannot open the viewer and its view sandbox yet. The follow-up item Signed-out readers cannot open the viewer (`plans/follow-ups/signed-out-readers-cannot-open-the-viewer.md`) in `mokly-ai/mokly-cloud` builds it. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the end of a view sandbox 14 days after its pause.
 
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project
@@ -72,6 +72,11 @@ owns what the stage shows of it.
 - When the workspace gets no new sandbox time, each of its view sandboxes
   that starts or runs pauses at once, and a start gets the
   [minutes refusal](./agent-usage.md#the-minutes-refusal).
+- A paused view sandbox ends 14 days after its pause when no reader opened
+  its address in that time, as a paused agent sandbox ends with `idle` in
+  [A Removed Sandbox](./agent-sessions-sandbox-ends.md#a-removed-sandbox).
+  It then reads `lost`, and the next opening of its address starts a new
+  sandbox. Reason: a view sandbox holds no edits.
 
 ## Routes
 

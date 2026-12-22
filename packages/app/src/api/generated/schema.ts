@@ -1938,10 +1938,11 @@ export interface components {
             creditsSpent: boolean;
         };
         /**
-         * @description Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+         * @description Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,
+         *     or the cause of a failed start.
          * @enum {string}
          */
-        AgentSandboxCause: "lost" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
+        AgentSandboxCause: "lost" | "idle" | "branch-merged" | "branch-deleted" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
         /** @description The busy branches whose sandboxes hold both places of a workspace's limit of two. */
         AgentSandboxLimit: {
             /** @description One row for each busy branch that the caller can read, oldest branch first. */

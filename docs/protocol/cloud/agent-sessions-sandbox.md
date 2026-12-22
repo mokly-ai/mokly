@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
+Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the removal of a paused sandbox. Until then, a paused sandbox stays until it is lost.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 states of the Mokly sandbox of each agent branch, its start, its pause, its
@@ -87,6 +87,11 @@ owns the GitHub token of a turn.
   read writes nothing.
 - The next message resumes a paused sandbox. Opening the branch does not
   resume it.
+- A paused sandbox stays until a message resumes it, or until Mokly removes
+  it: 14 days after its pause, or at once when GitHub reports its agent
+  branch merged or deleted.
+  [A Removed Sandbox](./agent-sessions-sandbox-ends.md#a-removed-sandbox)
+  gives the rules.
 - Decision: only a message resumes the sandbox, rather than the opening of
   the branch too, so that a reader who only looks never pauses another
   member's sandbox at the limit of two.
@@ -173,4 +178,5 @@ owns the GitHub token of a turn.
 ## The End Of A Sandbox
 
 [Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
-lost sandbox and the log line of each end of a sandbox.
+lost sandbox, the removal of a paused sandbox and the log line of each end of
+a sandbox.

@@ -12,7 +12,7 @@ import { signInInPlace } from "./agent-under";
 /**
  * The Agent tab of Cal's agent branch after its first turn, where something
  * stands between the reader and the next turn: a refusal at the
- * workspace's limit, a lost sandbox, no login, a GitHub token that Mokly
+ * workspace's limit, a lost or removed sandbox, no login, a GitHub token that Mokly
  * cannot use, and spent credits or minutes.
  */
 
@@ -37,23 +37,33 @@ export function LimitPanel({
   );
 }
 
+/** Why Mokly removed a paused sandbox. */
+export type SandboxRemoval = keyof typeof agentCopy.removed;
+
 /**
- * The branch's sandbox was lost: the log says that the edits that were not
- * pushed went with it, and the composer is ready, because the next message
- * starts a new sandbox from the branch as pushed.
+ * The branch's sandbox was lost, or Mokly removed it while it was paused:
+ * the log says why and that the edits that were not pushed went with it,
+ * and the composer is ready, because the next message starts a new sandbox
+ * from the branch as pushed.
  */
 export function LostPanel({
   viewport,
   screen,
+  removal,
 }: {
   viewport: Viewport;
   screen: string;
+  removal?: SandboxRemoval;
 }) {
   return (
     <FinishedPanel
       viewport={viewport}
       screen={screen}
-      after={<AgentNote>{agentCopy.lost}</AgentNote>}
+      after={
+        <AgentNote>
+          {removal === undefined ? agentCopy.lost : agentCopy.removed[removal]}
+        </AgentNote>
+      }
     />
   );
 }

@@ -144,6 +144,14 @@ export const agentCopy = {
     action: "Try again",
   },
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
+  /** The log line of each removal of a paused sandbox, by its cause. */
+  removed: {
+    idle: "The sandbox was removed after 14 days without use. Edits that were not pushed are lost.",
+    "branch-merged":
+      "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost.",
+    "branch-deleted":
+      "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
+  },
   noLogin: {
     title: "Keep going with your own " + agentName + " login",
     detail: "Your trial credit is used.",
