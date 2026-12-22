@@ -39,7 +39,7 @@ fn ci_pins_tools_checks_pull_requests_and_has_an_unconditional_aggregate() {
             Violation::JobPermissions,
         ),
         (
-            "run: npm ci\n",
+            "run: npm ci || npm ci\n",
             "run: npm ci --workspace ${{ github.event.pull_request.head.ref }}\n",
             Violation::ShellInterpolation,
         ),
