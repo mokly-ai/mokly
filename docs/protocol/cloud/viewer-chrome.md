@@ -92,9 +92,9 @@ fallback again.
 | Slot          | Trigger                                                            | Opens                                                                                                                           |
 | ------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                              | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
-| `publication` | The publication pill: the branch or pull request and its short SHA | Branches with the default first, then pull requests, each with its short SHA, a pull request's author and no state              |
+| `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
-| `history`     | History                                                            | This branch's publications and, for members, its builds, each an immutable link, in History's order                             |
+| `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
 | `share`       | Share                                                              | The link of the reference, or of the one commit that the address names, its screen/view projection and Copy link                |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
@@ -198,7 +198,8 @@ traps focus and returns it to the trigger. The exact geometry is the viewer top
 bar and panel compositions in [Viewer compositions](./folio-viewer.md).
 
 The search, the rows and the keys of the switcher are in [Viewer chrome:
-switcher](./viewer-chrome-switcher.md).
+switcher](./viewer-chrome-switcher.md). The pill and History open tabs of the
+[command palette](./viewer-chrome-palette.md), which ⌘K also opens.
 
 ## Mockup Representation
 

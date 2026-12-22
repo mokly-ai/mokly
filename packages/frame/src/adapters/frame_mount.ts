@@ -7,6 +7,9 @@ import { FrameError } from "./frame_error.js";
 import { localFrameAccess } from "./same_origin_access.js";
 import { sameFrameResource } from "./same_origin_identity.js";
 
+/** The address of a mount, with or without the rest of its view. */
+export type AddressedView = Partial<FrameMount> & Pick<FrameMount, "url">;
+
 const mounts = new WeakMap<HTMLIFrameElement, () => void>();
 
 /** Watch for recovery after a built-in mount loses its assigned document. */
@@ -56,8 +59,8 @@ export function ownFrame(
 }
 
 export function frameUrl(
-  frame: HTMLIFrameElement,
-  view: FrameMount,
+  frame: HTMLIFrameElement | undefined,
+  view: AddressedView,
   expectedOrigin: string,
 ): URL {
   return validatedFrameUrl(frame, view, expectedOrigin, (pathname) => {
@@ -71,8 +74,8 @@ export function frameUrl(
  * one opaque render id under the renders prefix. Serve authenticates the id.
  */
 export function temporaryFrameUrl(
-  frame: HTMLIFrameElement,
-  view: FrameMount,
+  frame: HTMLIFrameElement | undefined,
+  view: AddressedView,
   expectedOrigin: string,
 ): URL {
   return validatedFrameUrl(frame, view, expectedOrigin, (pathname) => {
@@ -84,8 +87,8 @@ export function temporaryFrameUrl(
 }
 
 function validatedFrameUrl(
-  frame: HTMLIFrameElement,
-  view: FrameMount,
+  frame: HTMLIFrameElement | undefined,
+  view: AddressedView,
   expectedOrigin: string,
   allowedPath: (pathname: string) => boolean,
 ): URL {
@@ -95,7 +98,7 @@ function validatedFrameUrl(
     url.origin !== expectedOrigin ||
     url.username ||
     url.password ||
-    frame.hasAttribute("srcdoc")
+    frame?.hasAttribute("srcdoc")
   )
     throw new FrameError("origin");
   let pathname: string, fragment: string;

@@ -54,7 +54,7 @@ function detail(entry: HistoryEntry): string {
  * author. A build reads Publishing now or Unable to publish, exactly as a
  * publication does, and opens its own details.
  */
-const rows = referenceHistory.map((entry): PanelRow => ({
+export const historyRows = referenceHistory.map((entry): PanelRow => ({
   id: entry.kind + "-" + entry.sha,
   title: entry.time,
   detail: detail(entry),
@@ -71,12 +71,12 @@ const rows = referenceHistory.map((entry): PanelRow => ({
  * shows. The address names that publication's commit, so its row is no link.
  */
 const olderRows: readonly PanelRow[] = [
-  ...rows.flatMap((row) =>
+  ...historyRows.flatMap((row) =>
     row.waiting || !row.current
       ? []
       : [{ ...row, to: undefined, title: olderCurrentTime, pinned: true }],
   ),
-  ...rows.filter((row) => !row.current),
+  ...historyRows.filter((row) => !row.current),
 ];
 
 function HistoryPage({
@@ -102,10 +102,7 @@ function HistoryPage({
         {state === "loading" ? (
           // The list draws one placeholder row in the row's own frame. No
           // text place here is the read's, so it is named for screen readers.
-          <Pending
-            label="Loading publication history"
-            labelMode="screen-reader-only"
-          >
+          <Pending label="Loading history" labelMode="screen-reader-only">
             <PanelList
               label={"Publications of " + publication.branch}
               rows={[
@@ -153,7 +150,7 @@ function HistoryPage({
         ) : (
           <PanelList
             label={"Publications of " + publication.branch}
-            rows={older ? olderRows : rows}
+            rows={older ? olderRows : historyRows}
           />
         )}
       </div>

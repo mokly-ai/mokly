@@ -73,3 +73,21 @@ test("canvas press reports a primary or touch press at once and leaves it to the
   press({ pointerType: "mouse", button: 0 });
   assert.deepEqual(events, []);
 });
+
+test("canvas scroll and zoom report in every animation frame, also faster than 60 per second", (t) => {
+  const { runtime, wheel, flush, events } = canvasInputFixture(t);
+  runtime.__subscribe(["canvas-scroll", "canvas-wheel"]);
+  flush();
+  for (const elapsed of [8, 8, 16.6, 8]) {
+    wheel({ deltaY: 4 });
+    flush(elapsed);
+    assert.deepEqual(events.splice(0), [
+      { type: "canvas-scroll", deltaX: 0, deltaY: 4, deltaMode: 0 },
+    ]);
+    wheel({ ctrlKey: true, deltaY: 2, clientX: 5, clientY: 6 });
+    flush(elapsed);
+    assert.deepEqual(events.splice(0), [
+      { type: "canvas-wheel", deltaY: 2, deltaMode: 0, x: 5, y: 6 },
+    ]);
+  }
+});

@@ -53,6 +53,10 @@ the same while focus is not in a text field. At or above 900px, a key hint
 before the tag picker names `⌘K` on Apple's platforms and `Ctrl K` elsewhere.
 Assistive technology skips the hint, and the field names its keys to it.
 
+An embedded viewer whose host passes
+[`onSearchKey`](./mokly-viewer-api.md) gives the same keys to the host in
+place of the field. The field then shows no key hint and names no keys.
+
 ## Related Docs
 
 - [Shell design contract](./mokly-shell-design.md)

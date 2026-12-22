@@ -24,22 +24,26 @@ const page: HistoryEntry[] = [
  * History over the build route of `shown`, which the page does not hold, as
  * static markup: the rows' state lines, in order, and the markup.
  */
-async function history(shown: Build, items = page) {
+async function history(shown: Build, items: HistoryEntry[] | null = page) {
   const pinned: HistoryEntry = { kind: "build", build: shown };
-  return drawHistory({ items, pinned }, { currentBuildId: shown.id });
+  return drawHistory(items && { items, pinned }, { currentBuildId: shown.id });
 }
 
-/** History of `main` over `read`, as static markup. */
+/**
+ * History of `main` over `read`, as static markup. With no `read`, it has no
+ * answer yet and History waits.
+ */
 async function drawHistory(
-  read: { items: HistoryEntry[]; pinned?: HistoryEntry },
+  read: { items: HistoryEntry[]; pinned?: HistoryEntry } | null,
   shown: { currentId?: string; currentBuildId?: string; commit?: string },
 ) {
   const { HistoryPanel } = await import("../../viewer/panels/history");
+  const { useHistoryRead } = await import("../../viewer/panels/history-read");
   answers.clear();
-  answers.set("viewer-history:", read);
-  const { html } = draw(
-    {},
-    createElement(HistoryPanel, {
+  if (read) answers.set("viewer-history:", read);
+  // The palette reads the history and hands its read to the tab.
+  function Palette() {
+    const history = useHistoryRead({
       projectId: "proj",
       workspaceSlug: "w",
       projectSlug: "p",
@@ -47,9 +51,17 @@ async function drawHistory(
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
       onFollow: () => undefined,
+    });
+    return createElement(HistoryPanel, {
+      refLabel: "main",
+      query: "",
+      onQuery: () => undefined,
+      field: { label: "Search" },
+      history,
       onChoose: () => undefined,
-    }),
-  );
+    });
+  }
+  const { html } = draw({}, createElement(Palette));
   return html;
 }
 
@@ -98,6 +110,16 @@ test("a pinned build that is History's only entry is its one row", async () => {
   const html = await history(build({ id: "b-alone", state: "cancelled" }), []);
   assert.deepEqual(lines(html), ["Not published"]);
   assert.doesNotMatch(html, /No earlier publications/);
+});
+
+test("History's placeholder list takes the loaded list's name", async () => {
+  // A screen reader hears one name for the list, while it waits and after.
+  const waiting = await history(build({ id: "b-wait" }), null);
+  assert.match(waiting, /Loading history/);
+  assert.match(waiting, /aria-label="Publications of main"/);
+  assert.doesNotMatch(waiting, /aria-label="main"/);
+  const loaded = await history(build({ id: "b-loaded" }));
+  assert.match(loaded, /aria-label="Publications of main"/);
 });
 
 test("a ready or failed publication's row opens its reference at its commit, and a build's row opens the build", async () => {

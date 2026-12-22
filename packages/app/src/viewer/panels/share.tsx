@@ -1,15 +1,12 @@
 import type { Screen } from "../../api/types";
 import { Pending } from "../../components/page-parts";
 import { PaneResource } from "../../components/resource-state";
-import { appOrigin } from "../../config";
-import { listScreens } from "../../data/publications";
 import type { PagedItems } from "../../data/publications";
-import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 import type { ViewerSelection } from "../host";
 import { shareableScreens } from "../screens";
 import type { SelectionDefaults } from "../selection";
-import { shareLinkState } from "../share-state";
+import { useShareLink } from "../share-link";
 
 import { PanelList } from "./panel-rows";
 import type { WaitingPanelRow } from "./panel-rows";
@@ -147,23 +144,16 @@ export function SharePanel({
   comparable: boolean;
   onSelectScreen: (screen?: string) => void;
 }) {
-  const screens = useResource(
-    () =>
-      publicationId === undefined
-        ? Promise.reject(new Error("no publication"))
-        : listScreens(projectId, publicationId),
-    "viewer-screens:" + (publicationId ?? "none"),
-    comparable && publicationId !== undefined,
-  );
-  const sharing = shareLinkState({
-    walk: screens.state,
+  // The palette's Copy link composes the same link through the same read.
+  const { screens, reloadScreens, sharing } = useShareLink({
+    projectId,
+    publicationId,
+    target,
+    live,
+    visibility,
     selection,
     defaults,
     comparable,
-    target,
-    live,
-    origin: appOrigin,
-    visibility,
   });
   return (
     <div className="fo-panel-stack">
@@ -174,13 +164,13 @@ export function SharePanel({
           {(name) => <LinkWait hold={name} visibility={visibility} />}
         </Pending>
       )}
-      {comparable && !screensUnavailable(screens.state) && (
+      {comparable && !screensUnavailable(screens) && (
         <ScreenChoice
-          resource={screens.state}
+          resource={screens}
           selected={sharing.screen}
           selection={selection}
           onSelect={onSelectScreen}
-          onRetry={screens.reload}
+          onRetry={reloadScreens}
         />
       )}
     </div>

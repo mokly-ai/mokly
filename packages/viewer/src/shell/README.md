@@ -287,7 +287,7 @@ render `@mokly/ui/canvas-stage`, `@mokly/ui/canvas-frame`,
 `@mokly/ui/comparison-stage`, `@mokly/ui/comparison-pane`,
 and `@mokly/ui/empty-state`. Each `<iframe>` element
 is `PreviewIframe` of `@mokly/ui/preview-frame`: a container passes its `ref`,
-its `src` or `srcDoc`, its `key`, and its data attributes, and it keeps the
+its `src` or `srcDoc`, its `sandbox`, its `key`, and its data attributes, and it keeps the
 mount hooks, the sources, the read-only guard, and the scroll controllers.
 `views.tsx` renders the main
 region of `@mokly/ui/shell-layout`, `workspace.tsx` lays out the workspace
@@ -459,6 +459,9 @@ only when a frame's `documentKey` changes at the same source, so a publication
 reloads only the frames whose document changed. Saved component view records
 supplied by prop controls keep the `documentKey` that the entry detail holds
 for their view. Only a temporary render URL bypasses that key.
+`useFrameOpening` of the same module gives each new element the `src` and the
+sandbox of its adapter's `opening`, under the
+[opening rules](../../../../docs/protocol/mokly-frame-mount-lifecycle.md#opening).
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
