@@ -47,7 +47,8 @@ else Ready, Unable to publish, Publishing now or No longer kept, and opens the
 reader's reference at its head SHA, which shows that publication when it is
 ready and a view sandbox of that commit otherwise. The current publication's
 entry does the same, so a reader can pin what the branch shows now. It is no
-link once the address names that commit. A build entry
+link once the address names that commit. An agent branch that shows its start
+branch's publication opens the start branch instead. A build entry
 reads Publishing now while it is queued or running, Ready once it is
 published, Unable to publish once it failed or timed out, and Not published
 once it was superseded or cancelled, with its creation time and short SHA,
