@@ -133,8 +133,8 @@ SHA. Missing observations produce null; historical author logins may be null.
 Branch and PR list rows include nullable `newestPublication` (`id`, `state`,
 `publishedAt`, `headSha`) from the newest eligible publication in any state, as
 [Viewer read model](./viewer-read-model.md#branches--listbranches) defines; their
-`latestPublicationId` selects the newest retained ready target. `listScreens`
-returns the OpenAPI `Screen` schema; screen cursors and share lookup use the
+`latestPublicationId` selects the
+[ready target](./viewer-read-model.md#ready-target). `listScreens` returns the OpenAPI `Screen` schema; screen cursors and share lookup use the
 screen path. A selection is at most 2048 UTF-8 bytes. `catalogueScreen`
 contains one or more `/`-joined `^[A-Za-z0-9_-]+$` segments, preserving case.
 Reject empty segments, dots, controls, case-insensitive Windows device names

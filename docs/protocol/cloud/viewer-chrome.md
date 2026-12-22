@@ -175,7 +175,9 @@ request shows its number and title in the pill, and its author and a link to
 GitHub in the switcher and the Changes tab, read from the publication's own
 `pullRequest` rather than from the address: the check link and
 every resolved alias name a publication and no reference, so only the
-publication can say which review produced it. An alias with nothing published
+publication can say which review produced it. An address that shows a
+publication which another reference uploaded for the same commit keeps the name
+of its own reference. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The head SHA
 that the stage shows stays secondary to the branch or pull request that

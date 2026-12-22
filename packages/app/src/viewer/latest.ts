@@ -6,6 +6,7 @@ import type { PublicationRef } from "../data/publications";
 import { referencePath } from "../navigation/paths";
 
 import type { ViewerEntry } from "./entry";
+import { refOf } from "./resolution";
 
 /**
  * How often the viewer asks whether this reference has published again. One
@@ -89,8 +90,8 @@ export function useLatestPublication(input: {
 /**
  * What View latest does while a newer publication of the reader's reference
  * has arrived: `open` that publication's address. A pull request's address
- * polls its pull request, and any other address the branch that produced the
- * publication.
+ * polls its pull request, a branch's address its branch, and any other address
+ * the branch that produced the publication.
  */
 export function useViewLatest(
   project: Pick<Project, "id" | "workspaceSlug" | "slug">,
@@ -100,24 +101,15 @@ export function useViewLatest(
 ): (() => void) | undefined {
   const publication =
     entry.kind === "publication" ? entry.publication : undefined;
-  const pullRequest =
-    publicationRef?.kind === "pull-request" ? publicationRef.number : undefined;
+  // The reference resolves to its newest ready publication at its commit.
+  const ref = publicationRef ?? (publication ? refOf(publication) : undefined);
   const latest = useLatestPublication({
     projectId: project.id,
     currentId: publication?.id,
-    branch:
-      pullRequest === undefined
-        ? (publication?.branch ?? undefined)
-        : undefined,
-    pullRequest,
+    branch: ref?.kind === "branch" ? ref.name : undefined,
+    pullRequest: ref?.kind === "pull-request" ? ref.number : undefined,
     enabled: entry.kind === "publication",
   });
-  // The reference resolves to its newest ready publication at its commit.
-  const ref: PublicationRef | undefined =
-    publicationRef ??
-    (publication?.branch
-      ? { kind: "branch", name: publication.branch }
-      : undefined);
   return latest && ref
     ? () => open(referencePath(project.workspaceSlug, project.slug, ref))
     : undefined;

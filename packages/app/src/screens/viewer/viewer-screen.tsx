@@ -131,6 +131,7 @@ export function ViewerScreen({
     project,
     entry,
     publication,
+    publicationRef,
     pullRequest,
     address,
     placement,

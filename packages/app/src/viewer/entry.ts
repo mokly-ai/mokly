@@ -21,7 +21,7 @@ import type {
 import { agentStageSource } from "./agent-stage";
 import { publicationReference, redirectTo, withoutReady } from "./entry-parts";
 import type { ReferenceRow } from "./reference-stage";
-import { standalonePublication } from "./resolution";
+import { standaloneBranch } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
 import type { ViewSandboxStage } from "./view-sandbox";
 
@@ -222,11 +222,7 @@ export async function resolveEntry(
     }
   }
   if (ref !== undefined && address.commit !== undefined) {
-    const ready = await reads.readyPublicationAt(
-      projectId,
-      ref,
-      address.commit,
-    );
+    const ready = await reads.readyPublicationAt(projectId, address.commit);
     if (ready) return { kind: "publication", publication: ready };
     const row = await referenceRow(projectId, ref, reads, routePulls);
     return withoutReady(address, ref, row, reads);
@@ -250,12 +246,10 @@ export async function resolveEntry(
     return withoutReady(address, ref, row, reads);
   }
   const branches = await reads.everyBranch(projectId);
-  const ready = standalonePublication(branches.items);
-  const readyRow = branches.items.find(
-    (branch) => branch.latestPublicationId === ready,
-  );
-  if (ready && readyRow) {
+  const readyRow = standaloneBranch(branches.items);
+  if (readyRow) {
     const at = { kind: "branch", name: readyRow.name } as const;
+    const ready = readyRow.latestPublicationId;
     return redirectTo(projectId, at, readyRow, ready, reads);
   }
   // The default branch is first: with nothing ready anywhere, it is the

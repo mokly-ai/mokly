@@ -13,12 +13,12 @@ resolution, URL round trips, panels and browser history. See
 Every address and link of the app names a branch, a pull request, or one of
 them at one commit, never a publication (Cal, 2026-12-21).
 
-| Entry               | Resolution                                                                        |
-| ------------------- | --------------------------------------------------------------------------------- |
-| Branch alias        | That branch's `latestPublicationId`                                               |
-| PR alias            | That PR's `latestPublicationId`, matched by admitted PR number                    |
-| Standalone          | Default branch's ready target, otherwise newest ready publication                 |
-| Reference at commit | The newest ready publication of the reference at that commit, else a view sandbox |
+| Entry               | Resolution                                                                 |
+| ------------------- | -------------------------------------------------------------------------- |
+| Branch alias        | That branch's `latestPublicationId`                                        |
+| PR alias            | That PR's `latestPublicationId`                                            |
+| Standalone          | Default branch's ready target, otherwise newest ready publication          |
+| Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
 Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
 contain slashes) and
@@ -33,9 +33,9 @@ cloud `panel` and any settings pane, and drops the router-reserved `screen`.
 For example, `?branch=main&panel=history` becomes
 `?branch=main&commit=<SHA>&panel=history` and opens History.
 
-An address at one commit reads the reference's publications with
-`listPublications` and its `branch` or `pullRequest` and `commit` filters,
-and shows the newest ready one whose head is that commit. The address stays.
+An address at one commit reads the project's publications with
+`listPublications` and its `commit` filter, and shows the newest ready one
+whose head is that commit, whichever reference uploaded it. The address stays.
 Without one, it follows the
 [reference order](./viewer-builds.md#references-without-a-ready-publication)
 with the commit, and a project reader gets the
@@ -202,9 +202,9 @@ selection key unchanged.
 
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**, which opens the reference at the
-newer publication's commit. The visible tab polls its current
-reference every sixty seconds; a hidden tab does not. Never move a reader to a
-new head silently.
+newer publication's commit. The visible tab polls the reference that the
+address names every sixty seconds; a hidden tab does not. Never move a reader
+to a new head silently.
 
 ## Sharing
 
