@@ -1,6 +1,19 @@
 import { defineScreen } from "@mokly/mokly";
 
-import { AgentLostScreen } from "../../../../../screens/product/viewer/agent-wait-screens";
+import {
+  AgentLostScreen,
+  AgentRemovedDeletedScreen,
+  AgentRemovedIdleScreen,
+  AgentRemovedMergedScreen,
+} from "../../../../../screens/product/viewer/agent-wait-screens";
+
+/** The named screen component that each state draws. */
+const screens = {
+  default: AgentLostScreen,
+  idle: AgentRemovedIdleScreen,
+  "branch-merged": AgentRemovedMergedScreen,
+  "branch-deleted": AgentRemovedDeletedScreen,
+};
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
@@ -24,12 +37,10 @@ export default defineScreen({
     },
   } as const,
   props: { state: "default" },
-  render: ({ state }, { viewport }) => (
-    <AgentLostScreen
-      viewport={viewport}
-      removal={state === "default" ? undefined : state}
-    />
-  ),
+  render: ({ state }, { viewport }) => {
+    const Screen = screens[state];
+    return <Screen viewport={viewport} />;
+  },
   variants: [
     {
       slug: "idle",
@@ -51,7 +62,7 @@ export default defineScreen({
       slug: "branch-deleted",
       title: "Agent · Sandbox removed after a branch deletion",
       description:
-        "Agent — GitHub reported the agent branch deleted while its sandbox was paused, so Mokly removed the sandbox. The log says why and that the edits that were not pushed are lost.",
+        "Agent — GitHub reported the agent branch deleted while its sandbox was paused, so Mokly removed the sandbox. The log says why and that the edits that were not pushed are lost. The branch line offers no Open pull request, because GitHub no longer has the branch.",
       tags: ["product", "canvas", "viewer", "agent", "lost", "branch-deleted"],
       props: { state: "branch-deleted" },
     },

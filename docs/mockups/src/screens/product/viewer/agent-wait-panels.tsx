@@ -44,7 +44,9 @@ export type SandboxRemoval = keyof typeof agentCopy.removed;
  * The branch's sandbox was lost, or Mokly removed it while it was paused:
  * the log says why and that the edits that were not pushed went with it,
  * and the composer is ready, because the next message starts a new sandbox
- * from the branch as pushed.
+ * from the branch as pushed. After GitHub deleted the branch, the new
+ * sandbox starts from the start branch, and the branch line offers no Open
+ * pull request, because GitHub no longer has the branch.
  */
 export function LostPanel({
   viewport,
@@ -59,6 +61,7 @@ export function LostPanel({
     <FinishedPanel
       viewport={viewport}
       screen={screen}
+      pullRequest={removal === "branch-deleted" ? "none" : "offered"}
       after={
         <AgentNote>
           {removal === undefined ? agentCopy.lost : agentCopy.removed[removal]}

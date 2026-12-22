@@ -32,6 +32,10 @@ section owns a failed start.
   branch merged or deleted. The cause is `branch-merged` or
   `branch-deleted`. A merge counts only for a pull request from the
   project's repository whose head is the agent branch.
+- When more than one cause holds, a merge wins over a deletion, and a merge
+  or a deletion wins over `idle`. Reason: GitHub can delete the branch at
+  its merge, and the merge tells the member that the work is on the base
+  branch.
 - Mokly removes only a paused sandbox that no start, resume or turn uses.
   When GitHub reports the merge or the deletion while the sandbox runs, the
   sandbox ends after its [idle pause](./agent-sessions-sandbox.md#pause-and-resume).

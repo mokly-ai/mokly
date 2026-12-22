@@ -60,17 +60,11 @@ export function AgentPausedLimitScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
- * The branch's sandbox was lost, or Mokly removed it while it was paused:
- * the stage shows the branch's newest publication, and the log says why
- * the sandbox ended and what was lost.
+ * The drawing of the branch's sandbox after it ended: the stage shows the
+ * branch's newest publication, and the log says why the sandbox ended and
+ * what was lost.
  */
-export function AgentLostScreen({
-  viewport,
-  removal,
-}: {
-  viewport: Viewport;
-  removal?: SandboxRemoval;
-}) {
+function endedPage(viewport: Viewport, removal?: SandboxRemoval) {
   const screen = agentPath + "/lost" + (removal ? "/" + removal : "");
   return (
     <AgentPage
@@ -82,6 +76,30 @@ export function AgentLostScreen({
       }
     />
   );
+}
+
+/** The branch's sandbox was lost. */
+export function AgentLostScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport);
+}
+
+/** Mokly removed the paused sandbox 14 days after its pause. */
+export function AgentRemovedIdleScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport, "idle");
+}
+
+/** Mokly removed the paused sandbox after GitHub reported a merge. */
+export function AgentRemovedMergedScreen({ viewport }: { viewport: Viewport }) {
+  return endedPage(viewport, "branch-merged");
+}
+
+/** Mokly removed the paused sandbox after GitHub reported a deletion. */
+export function AgentRemovedDeletedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return endedPage(viewport, "branch-deleted");
 }
 
 /**
