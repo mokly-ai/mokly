@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import type { Session } from "../../api/types";
 import { replaceAddress } from "../../navigation/address";
 import { signInHref } from "../../navigation/destinations";
+import { removeQueryKeys } from "../../navigation/query";
 import { openSettingsOver } from "../../settings/dialog-opening";
 import { useThemeChoice } from "../../theme/scheme";
 import type { AccountActions } from "../../viewer/account-menu";
@@ -93,8 +94,9 @@ export function usePaletteHost(
   const { pathname, search, defaults } = address;
   const selection = address.state.selection;
   const { go, closePanel } = input;
-  // The address beneath the palette: this one, with no panel.
-  const beneath = viewerHref(pathname, { selection }, defaults, search);
+  // The page beneath the palette: this address as it is, with no panel.
+  const query = removeQueryKeys(search, new Set(["panel"]));
+  const beneath = query ? `?${query}` : "";
   const newBranch = slots.newBranch;
   const router = useRouter();
   return {
@@ -129,7 +131,7 @@ export function usePaletteHost(
               overlayOpening("account");
               openSettingsOver(
                 "sections",
-                { pathname, search: beneath.slice(pathname.length), title },
+                { pathname, search: beneath, title },
                 undefined,
                 true,
               );
@@ -142,7 +144,8 @@ export function usePaletteHost(
         : {
             // Sign in takes the palette's entry and returns to the page
             // beneath it.
-            signIn: () => replaceAddress(router, signInHref(beneath)),
+            signIn: () =>
+              replaceAddress(router, signInHref(pathname + beneath)),
           }),
     },
   };

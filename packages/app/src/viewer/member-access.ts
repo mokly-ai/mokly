@@ -18,3 +18,18 @@ export function memberAccess(
     session.workspaceIds.includes(project.workspaceId)
   );
 }
+
+/**
+ * Whether the reads prove that the project's socket admits the reader: they
+ * prove member access, or the project is private, because only a reader with
+ * member access reads a private project.
+ */
+export function provesAccess(
+  session: Session | undefined,
+  project: Project,
+): boolean {
+  return (
+    session !== undefined &&
+    (project.visibility === "private" || memberAccess(session, project))
+  );
+}

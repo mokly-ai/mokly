@@ -17,9 +17,11 @@ import {
   useAddressPathname,
   useAddressSearch,
 } from "../../navigation/address";
-import { canonicalProjectAddress } from "../../navigation/canonical";
+import {
+  canonicalProjectAddress,
+  opensViewerOnly,
+} from "../../navigation/canonical";
 import { dashboardPath } from "../../navigation/paths";
-import { readQuery } from "../../navigation/query";
 import { RequireSession, ToSignIn, WithReader } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
 import type { WaitingIdentity } from "../account/account-shell";
@@ -179,11 +181,11 @@ function Resolved<Reader extends Session | undefined>({
 export function PublicProjectRoute(
   input: ProjectRouteInput<Session | undefined>,
 ) {
-  const settings = readQuery(useAddressSearch()).settings !== undefined;
+  const viewer = opensViewerOnly(useAddressPathname(), useAddressSearch());
   return (
     <WithReader waiting={input.waiting({ kind: "waiting" })}>
       {(session) =>
-        session || !settings ? (
+        session || viewer ? (
           <Resolved
             key={session?.user.id ?? "signed-out"}
             {...input}

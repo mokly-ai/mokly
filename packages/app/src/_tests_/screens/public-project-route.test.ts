@@ -164,3 +164,15 @@ test("a project permalink opens a public project for a signed-out reader, and se
     refused.unmount();
   }
 });
+
+test("a project permalink that needs an account sends a signed-out reader to sign in with that link, before any project read", async () => {
+  for (const tail of ["/settings/access", "/setup", "/builds/b1?settings=x"]) {
+    forget();
+    const link = "/projects/" + project.id + tail;
+    window.history.replaceState(null, "", link);
+    const view = render(await permalink());
+    await waitFor(() => assert.deepEqual(seen.replaced, [signIn(link)]));
+    view.unmount();
+  }
+  assert.deepEqual(projectReads(), []);
+});

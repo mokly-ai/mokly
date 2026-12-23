@@ -224,7 +224,8 @@ export function ViewerPanelScreen({
   viewport: Viewport;
   title: string;
   subtitle?: string;
-  close: string;
+  /** Where Close leads, or nowhere where no drawing shows it. */
+  close?: string;
   /** An entry drawing one of the panel's own situations names itself. */
   screen?: string;
   /** The search that leads the panel, in the bar in place of the title. */

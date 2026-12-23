@@ -127,9 +127,9 @@ defined in [Authentication callbacks](./auth-callbacks.md).
 
 A reader who is not signed in opens the viewer routes of a public project:
 `/:workspace/:project`, its `branches`, `pull-requests/:number`,
-`publications/:publicationId` and `builds/:buildId` forms, the permalink
-`/projects/:uuid/…` and their retired-slug replacement. Decision: these open
-the viewer, not sign-in, because public visibility grants anonymous reads, as
+`publications/:publicationId` and `builds/:buildId` forms, the same forms of
+the permalink `/projects/:uuid` and their retired-slug replacement. Decision:
+these open the viewer, because public visibility gives project read access, as
 [Projects and visibility](./platform-model.md#projects-and-visibility) says.
 
 A project answer of `not-found`, `permission-denied`, `unauthenticated` or
@@ -139,9 +139,9 @@ because the API answers both alike to an anonymous reader, so the reader
 learns nothing about a private project. Any other failure, such as a network
 failure, shows the route's error state with Try again.
 
-A `settings` query, the `setup` and `settings…` route forms, `/:workspace` and
-`/workspaces/:uuid` send a signed-out reader to sign-in with the whole address
-as `returnTo`, because their reads or actions need an account or membership.
+A `settings` query, the `setup` and `settings…` forms of both project addresses,
+`/:workspace` and `/workspaces/:uuid` send a signed-out reader to sign-in before
+any read, with the whole address as `returnTo`, because they need an account.
 
 ## Resolution And Fallbacks
 

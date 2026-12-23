@@ -172,7 +172,7 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
   );
   const address: ViewerAddressState = {
     pathname: "/acme/catalogue",
-    search: "?catalogueScreen=home&panel=actions",
+    search: "?viewport=both&label=A%20B&panel=actions",
     state,
     corrected: false,
     defaults,
@@ -217,6 +217,6 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
   signedOut.signIn?.();
   assert.deepEqual(seen.replaced, [
     "/sign-in?returnTo=" +
-      encodeURIComponent("/acme/catalogue?catalogueScreen=home"),
+      encodeURIComponent("/acme/catalogue?viewport=both&label=A%20B"),
   ]);
 });

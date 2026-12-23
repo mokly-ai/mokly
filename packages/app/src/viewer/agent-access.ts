@@ -3,7 +3,7 @@ import type { Configuration, Project, Session, Workspace } from "../api/types";
 import type { AgentFollowState } from "../data/agent-follow-state";
 import type { Resource } from "../data/use-resource";
 
-import { memberAccess } from "./member-access";
+import { memberAccess, provesAccess } from "./member-access";
 
 export type AgentAccess =
   | { kind: "hidden" }
@@ -50,11 +50,7 @@ export function needsProbe(
   session: Session | undefined,
   project: Project,
 ): boolean {
-  return (
-    session !== undefined &&
-    !memberAccess(session, project) &&
-    project.visibility === "public"
-  );
+  return session !== undefined && !provesAccess(session, project);
 }
 
 /** Decide which agent controls the viewer can show. */

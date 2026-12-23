@@ -45,7 +45,16 @@ function buttons(node: Node): string[] {
 
 /** The rows of each menu in one drawn document. */
 function menus(node: Node): string[][] {
-  return role(node, "menu").map((menu) => role(menu, "menuitem").map(label));
+  return role(node, "menu").map((menu) =>
+    byClass(menu, "fo-canvas-menu-row").map(label),
+  );
+}
+
+/** What each link of the drawing opens. */
+function links(node: Node): string[] {
+  return elements(node, (element) => element.nodeName === "a").map(
+    (link) => attribute(link, "href") ?? "",
+  );
 }
 
 test("a signed-out reader's bar names the project in text and offers Sign in in the avatar's place", () => {
@@ -84,5 +93,15 @@ test("a signed-out reader's More has no project, Settings or Sign out, and offer
     );
     assert.equal(role(drawn, "radiogroup").length, 1, viewport);
     assert.equal(byClass(drawn, "fo-canvas-menu-identity").length, 0, viewport);
+  }
+});
+
+test("each link of a signed-out reader's drawing opens sign-in or a page of the public site, never a signed-in reader's drawing", () => {
+  for (const viewport of ["desktop", "mobile"] as const) {
+    const drawn = page(viewport);
+    const followed = links(drawn).filter((href) => !href.startsWith("#"));
+    assert.ok(followed.length > 0, viewport);
+    for (const href of followed)
+      assert.match(href, /^https:\/\/|\/account\/sign-in\//, viewport);
   }
 });

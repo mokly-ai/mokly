@@ -20,6 +20,8 @@ const signedOutPath = "app/viewer/branch/signed-out";
  * New branch's + and the Agent tab are absent. The compact bar's one place
  * for Sign in is More, so a narrow desktop window draws More open under its
  * trigger, and a phone draws More as its bottom sheet over the inert viewer.
+ * No drawing shows this reader's closed phone viewer, History or Share, so
+ * those controls lead nowhere, not to the drawings of a signed-in reader.
  */
 export function ViewerSignedOutScreen({ viewport }: { viewport: Viewport }) {
   const { colorScheme } = useMockupRenderContext();
@@ -31,7 +33,6 @@ export function ViewerSignedOutScreen({ viewport }: { viewport: Viewport }) {
           state="default"
           viewport={viewport}
           title="More"
-          close="app/viewer/branch"
           screen={signedOutPath}
           account={signedOut}
         >

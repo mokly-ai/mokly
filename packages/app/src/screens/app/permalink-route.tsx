@@ -18,7 +18,10 @@ import {
   useAddressPathname,
   useAddressSearch,
 } from "../../navigation/address";
-import { canonicalProjectPermalink } from "../../navigation/canonical";
+import {
+  canonicalProjectPermalink,
+  opensViewerOnly,
+} from "../../navigation/canonical";
 import { dashboardPath, workspacePath } from "../../navigation/paths";
 import { RequireSession, ToSignIn, WithReader } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
@@ -177,19 +180,25 @@ function ProjectRedirect({
 
 /**
  * Resolve a project UUID and any legacy tail to the current slug address, for
- * any reader of the project. An answer that closes the project to a signed-out
- * reader sends them to sign in, as the project's own address does.
+ * any reader of the project. An address that needs an account sends a
+ * signed-out reader to sign in before any read, and an answer that closes the
+ * project to them does too, as the project's own address does.
  */
 export function ProjectPermalinkRoute({ projectId }: { projectId: string }) {
+  const viewer = opensViewerOnly(useAddressPathname(), useAddressSearch());
   return (
     <WithReader waiting={<PermalinkWait identity={{ kind: "waiting" }} />}>
-      {(session) => (
-        <ProjectRedirect
-          key={session?.user.id ?? "signed-out"}
-          projectId={projectId}
-          session={session}
-        />
-      )}
+      {(session) =>
+        session || viewer ? (
+          <ProjectRedirect
+            key={session?.user.id ?? "signed-out"}
+            projectId={projectId}
+            session={session}
+          />
+        ) : (
+          <ToSignIn />
+        )
+      }
     </WithReader>
   );
 }

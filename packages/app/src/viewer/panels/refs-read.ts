@@ -1,7 +1,10 @@
-import { discoveryAnswer, grantedDiscovery } from "../../data/agent-discovery";
-import { useConfiguration } from "../../data/configuration-provider";
+import {
+  grantedDiscovery,
+  useBranchSandboxes,
+} from "../../data/agent-discovery";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
+import { useSession } from "../../session/context";
 
 import { branchRows } from "./agent-rows";
 import { useKeptPaletteReads } from "./kept-reads";
@@ -33,7 +36,8 @@ export interface RefPlace {
  * answer while the read refreshes it.
  */
 export function useRefsRead(projectId: string, enabled = true) {
-  const discovery = discoveryAnswer(useConfiguration());
+  const { state } = useSession();
+  const { discovery } = useBranchSandboxes(state.status === "signed-in");
   const answers = useKeptPaletteReads()?.refs;
   const key =
     "viewer-refs:" + projectId + (discovery.kind === "on" ? "|agents" : "");

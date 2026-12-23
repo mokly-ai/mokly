@@ -183,7 +183,7 @@ const actionRows: readonly DrawnRow[] = [
  * More's own rows, above the account rows: the project, History and Share.
  * The package keeps its search in the catalogue, so More carries no Search.
  * A reader who is not signed in has no projects to open, so More starts with
- * History.
+ * History, and no drawing shows what History and Share open for that reader.
  */
 function MoreRows({
   marked,
@@ -192,7 +192,9 @@ function MoreRows({
   marked: boolean;
   signedIn: boolean;
 }) {
-  const rows = signedIn ? [projectRow, ...actionRows] : actionRows;
+  const rows = signedIn
+    ? [projectRow, ...actionRows]
+    : actionRows.map(({ id, label, glyph }) => ({ id, label, glyph }));
   return (
     <Menu label="More" marked={marked ? rows[0]?.id : undefined} rows={rows} />
   );

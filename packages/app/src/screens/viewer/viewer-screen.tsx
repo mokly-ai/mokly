@@ -2,8 +2,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { discoveryAnswer } from "../../data/agent-discovery";
-import { useConfiguration } from "../../data/configuration-provider";
+import { useBranchSandboxes } from "../../data/agent-discovery";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
@@ -13,7 +12,7 @@ import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
-import { memberAccess } from "../../viewer/member-access";
+import { memberAccess, provesAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
@@ -78,18 +77,19 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const discovery = discoveryAnswer(useConfiguration());
+  const sandboxes = useBranchSandboxes(session !== undefined);
   const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
       projectId: project.id,
       publishingAllowed: project.publishingAllowed,
-      viewSandbox: discovery.kind === "on",
+      viewSandbox: sandboxes.viewSandbox,
     },
-    discovery,
+    sandboxes.discovery,
     pullRequests,
     project.repositoryConnected,
+    provesAccess(session, project),
   );
   const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
