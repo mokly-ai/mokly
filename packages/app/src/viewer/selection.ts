@@ -14,15 +14,17 @@ import { isScreenPath } from "./screen-path";
  * command palette's tabs are panels too: All is `search`, Branches is
  * `switcher`, History is `history`, and Screens and Actions are their own.
  */
-export type PanelId =
-  | "projects"
-  | "switcher"
-  | "history"
-  | "share"
-  | "search"
-  | "screens"
-  | "actions"
-  | "feedback";
+const panels = [
+  "projects",
+  "switcher",
+  "history",
+  "share",
+  "search",
+  "screens",
+  "actions",
+  "feedback",
+] as const;
+export type PanelId = (typeof panels)[number];
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
 export interface ViewerUrlState {
@@ -49,16 +51,6 @@ export interface SelectionDefaults {
 const views: readonly ViewerView[] = ["all", "changes"];
 const viewports: readonly ViewerViewport[] = ["desktop", "mobile", "both"];
 const schemes: readonly ViewerScheme[] = ["light", "dark"];
-const panels: readonly PanelId[] = [
-  "projects",
-  "switcher",
-  "history",
-  "share",
-  "search",
-  "screens",
-  "actions",
-  "feedback",
-];
 
 /** The panels that can only act on a link the address has. */
 const publicationPanels: readonly PanelId[] = ["share"];
