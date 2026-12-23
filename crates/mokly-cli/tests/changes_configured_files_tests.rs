@@ -1,17 +1,20 @@
 //! Configured files that Git ignores warn before a later base lacks them.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[expect(
     dead_code,
     reason = "the warning assertion uses the plain output helper"
 )]
 mod changes_support;
+#[path = "changes_support/file_links.rs"]
+mod file_links;
 #[path = "changes_support/links.rs"]
 mod links;
 
 use changes_support::{base, run_configured, write};
+use file_links::link_file;
 use links::link_directory;
 
 const CARD: &str = "import {defineComponent} from '@mokly/mokly'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',stylesheets:['generated/card.css'],propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='card'>Card</p>});";
@@ -83,11 +86,4 @@ fn strict_build_warns_for_each_ignored_configured_file_link_and_link_target() {
             "[mokly/build-invalid] 4 build warnings with --strict\n",
         )
     );
-}
-
-fn link_file(target: &Path, link: &Path) {
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(target, link).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_file(target, link).unwrap();
 }

@@ -1,4 +1,4 @@
-//! Links for package resolution and configured files in Changes fixtures.
+//! Directory links for package resolution in Changes fixtures.
 
 use std::path::Path;
 
