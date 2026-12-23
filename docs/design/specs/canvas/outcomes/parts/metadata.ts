@@ -4,17 +4,7 @@ import type {
   ArtboardVariant,
   ArtboardViewport,
 } from "../../../parts/artboards.js";
-import { canvasChangesMetadata } from "../../parts/metadata.js";
-
-/** Shared authored evidence of a removed entry's previous version. */
-export const removedMetadata = {
-  ...canvasChangesMetadata,
-  relatedDocs: [
-    ...canvasChangesMetadata.relatedDocs,
-    "docs/protocol/mokly-removed-previews.md",
-    "docs/protocol/mokly-changes-controls.md",
-  ],
-} as const;
+import { canvasDesignMetadata } from "../../parts/metadata.js";
 
 /** A saved state of a removed outcome, with its artboard in each viewport. */
 export function removedState(
@@ -24,7 +14,7 @@ export function removedState(
   render: (viewport: ArtboardViewport) => ReactNode,
 ): ArtboardVariant {
   return {
-    colorSchemes: removedMetadata.colorSchemes,
+    colorSchemes: canvasDesignMetadata.colorSchemes,
     description,
     desktop: render("desktop"),
     mobile: render("mobile"),

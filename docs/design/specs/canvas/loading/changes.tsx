@@ -9,12 +9,12 @@ import {
   CANVAS_PAGES as C,
   type CanvasDestination,
 } from "../parts/destinations.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 import { UnclassifiedWelcomeBrowse } from "./parts/inspect.js";
-import { changesStatusMetadata } from "./parts/metadata.js";
 import {
   UNREVISED_WELCOME_VIEW,
   WELCOME_UNCLASSIFIED,
@@ -112,7 +112,7 @@ function variant(
 }
 
 export const canvasChangesStatusScreen = defineScreen({
-  ...changesStatusMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Changes filter while the comparison runs: a spinner holds the count's place, and the filter says that it checks for changes in place of rows. Welcome stays on the canvas, and All stays selectable. On a phone, the catalogue sheet is open. The filter, the count, and the tree keep their places in every state, so nothing moves when the result arrives.",
   ...artboardStates(

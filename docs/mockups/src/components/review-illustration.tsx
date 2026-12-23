@@ -22,11 +22,6 @@ export const reviewIllustrationInput = componentInput({
   title: "Review illustration",
   description:
     "Fictional website-launch material in the selected Fieldnotes style. Browser and phone frames belong to the illustration, not the owning screen's device chrome.",
-  relatedDocs: [
-    "docs/protocol/cloud/marketing-site.md",
-    "docs/protocol/cloud/design-tokens.md",
-    "docs/protocol/cloud/design-tokens-color.md",
-  ],
   propSchema: {
     type: "object",
     additionalProperties: false,

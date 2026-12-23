@@ -5,11 +5,11 @@ expression: position_table(&nodes)
 html -
   head -
   body -
-    div 34:1
+    div 33:1
+      span 34:3
       span 35:3
-      span 36:3
+        span 36:5
         span 37:5
-        span 38:5
-      span 40:3
+      span 39:3
+        span 40:5
         span 41:5
-        span 42:5

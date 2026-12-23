@@ -95,7 +95,7 @@ versions. The cloud uses them together.
 | Export ownership marker                | 3                              | `.mokly-export-artifact` parser                                       |
 | Plan response/exchange                 | 1                              | Plan, blob and completion transport                                   |
 | Catalogue index                        | 11                             | Plan checks, Changes count, check links, screens and the app's viewer |
-| Entry detail                           | 5                              | The receiver's content check and the app's viewer                     |
+| Entry detail                           | 6                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Frame probe wire envelope              | [Format inventory][frame-wire] | Packaged frame adapter and the served probe with element inspection   |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
@@ -149,7 +149,7 @@ Exports use these paths; the cloud stores them unchanged and serves them unchang
 | `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                        |
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                               |
 | `mokly-viewer/index.json`                                                   | Catalogue index 11, also carried in the Plan archive                                      |
-| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                                    |
+| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 6: the family file of each current family                                    |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                                  |
 | `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                               |
 | `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, before snapshots, their resources and removed previews, with `no-store` |
@@ -204,7 +204,7 @@ its own deploy, as catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md#
 so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
 wire version. A frame in a version 7 or later session reports its own
 [element layers](../mokly-frame-elements.md#element-layers). Version 8 adds
-the pointer report. The adapter also runs
+the pointer report, and version 9 adds `scroll-by`. The adapter also runs
 [earlier sessions](../mokly-frame-probe-wire-earlier.md). The
 page data that the probe reads has no version of its own. A change to it
 raises a catalogue format version. Stored publications keep their original format.

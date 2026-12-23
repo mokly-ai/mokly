@@ -84,7 +84,7 @@ export function folderGraphFiles() {
     [loose]: `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
       import { label } from '../${shared}';
-      export default defineScreen({ title: 'Loose', description: 'Loose entry', relatedDocs: [],
+      export default defineScreen({ title: 'Loose', description: 'Loose entry',
         render: () => <output>{label()}</output> });`,
     [shared]: sharedSource("initial"),
     "shared/mocked.ts": `export const value = () => 'real';`,

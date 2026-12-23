@@ -87,7 +87,7 @@ pub(super) fn generation(
         let asset = namespace::generated(&format!("assets/{index}.png"));
         resources.insert(asset.clone(), format!("{side}-{index}").into_bytes());
         entries.push(ModelEntry {
-            metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":format!("specs/{path}.page.html"),"line":1,"column":1},"rootIndex":0})).unwrap(),
+            metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"isIndex":false,"source":{"path":format!("specs/{path}.page.html"),"line":1,"column":1},"rootIndex":0})).unwrap(),
             content: EntryContent::Page,
         });
         plans.insert(

@@ -84,7 +84,7 @@ async function inputs(
 function page(title: string, imports: string, value: string) {
   return `import {definePage} from '@mokly/mokly';
 ${imports}
-export const page = definePage({title: '${title}', description: '', relatedDocs: [],
+export const page = definePage({title: '${title}', description: '',
   render: () => '<!doctype html><html><head><title>${title}</title></head><body><h1>' + ${value} + '</h1></body></html>'});`;
 }
 

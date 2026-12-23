@@ -29,7 +29,7 @@ pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<Parsed
         let document = yaml::parse(block.header.unwrap_or(""), path, 2)?;
         (document, block.body.to_owned(), block.body_offset)
     };
-    let removed_rationale = entry_fields::remove_rationale(&mut document.value, kind);
+    let removed_fields = entry_fields::take_removed(&mut document.value, kind);
     let mut value = Owned(copy(&document.value));
     let issues = entry_fields::validate(&mut value.0, &document, path, kind)?;
     let mut input = match EntryInput::deserialize(&value.0) {
@@ -39,7 +39,7 @@ pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<Parsed
             return Err(Issue::new(Code::HtmlFrontMatter, message).at(at(path, &text, 0)));
         }
     };
-    input.removed_rationale = removed_rationale;
+    input.removed_fields = removed_fields;
     input.control_order = control_order::from_value(&value.0);
     validate_metadata(&input, &document, path)?;
     Ok(ParsedEntry {

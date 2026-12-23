@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 import { loadFencedDetail, loadRefresh } from "../src/shell/data_loading.js";
@@ -16,7 +16,7 @@ import { scripted } from "./scripted_data_source.js";
 
 const OTHER = "e".repeat(64);
 
-function revised(path: string, revision: number): EntryDetailV5 {
+function revised(path: string, revision: number): EntryDetailV6 {
   return { ...detailFileFixture({ path }), revision };
 }
 
@@ -100,7 +100,7 @@ test("a rejected, failed or newer-format detail does not install", async () => {
     await loadFencedDetail(failed.source, indexFixture(), request, signal),
     { kind: "failed" },
   );
-  const version = new MoklyVersionError("detail", 6, 5);
+  const version = new MoklyVersionError("detail", 7, 6);
   const newer = scripted([indexFixture()], () => version);
   assert.deepEqual(
     await loadFencedDetail(newer.source, indexFixture(), request, signal),

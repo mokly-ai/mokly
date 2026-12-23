@@ -21,12 +21,6 @@ export default defineScreen({
   title: "Choose repository · Private on the free plan",
   description:
     "An owner on the free plan chose Private: the line under the choice says only project members will open the project's publications, Private projects are on Team stands beside Upgrade, which starts Stripe's Checkout in one press and leads to the Checkout landing over the step, and Create project waits disabled until the plan is Team. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/billing-plan-gates.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   useCasePaths: ["app/flows/private-project"],
   tags: ["product", "folio", "account", "plan"],
   propSchema: {

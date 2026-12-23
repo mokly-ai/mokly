@@ -3,7 +3,9 @@
  * frame, named by its source file, whose document reflows to the reading
  * size that the canvas gives. It shows the document of the preview scheme,
  * as the one-frame stage does. A document without a dark render keeps its
- * light document under Dark, and its label then names that fallback.
+ * light document under Dark, and its label then names that fallback. The
+ * canvas holds a Markdown document fixed, so the wheel always scrolls it. A
+ * page keeps the canvas's pan and zoom.
  */
 
 import { useContext } from "react";
@@ -11,6 +13,7 @@ import { useContext } from "react";
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
 
+import { useDocumentScroll } from "./canvas_document_scroll.js";
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
 import { readingFrameLabel } from "./canvas_frames.js";
 import { CanvasEntryStage } from "./canvas_stage.js";
@@ -52,6 +55,7 @@ function ReadingFrame({
     input.listener,
     input.forwardScroll,
   );
+  useDocumentScroll(frame.scrollBy);
   const retry = useHeldFrameRetry(frame);
   return (
     <CanvasFrame
@@ -109,6 +113,7 @@ export function CanvasReadingStage({
   return (
     <CanvasEntryStage
       fitKey={entry.path}
+      fixed={entry.kind === "document"}
       frames={[
         {
           column: 0,

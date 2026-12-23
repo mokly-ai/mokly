@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Project API keys · Member",
   description:
     "Project API keys — read by a member or a reviewer: the same keys with no Create key and no row menus, because only a project admin makes or revokes a key. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/api-keys.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

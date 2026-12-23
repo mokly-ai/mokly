@@ -11,7 +11,7 @@ import type {
   DetailInstanceRecord,
   DetailRecords,
   EntryDetail,
-  EntryDetailV5,
+  EntryDetailV6,
   EntryDetailVersion,
 } from "@mokly/model";
 
@@ -36,23 +36,23 @@ import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
 /** The only entry detail number this viewer reads. */
-export const ENTRY_DETAIL_VERSION: EntryDetailVersion = 5;
+export const ENTRY_DETAIL_VERSION: EntryDetailVersion = 6;
 
 /** The receiver checks content. Delivery fences bind this copy to its index. */
-export function readEntryDetail(value: unknown): EntryDetailV5 {
+export function readEntryDetail(value: unknown): EntryDetailV6 {
   return structuredClone(checkEntryDetail(value));
 }
 
 /** Adopt the parsed detail. The caller must hold the only reference to it. */
-export function adoptFetchedEntryDetail(value: FetchedJson): EntryDetailV5 {
+export function adoptFetchedEntryDetail(value: FetchedJson): EntryDetailV6 {
   return checkEntryDetail(value);
 }
 
-function checkEntryDetail(value: unknown): EntryDetailV5 {
+function checkEntryDetail(value: unknown): EntryDetailV6 {
   const version = record(value) ? value.schemaVersion : undefined;
   if (version !== ENTRY_DETAIL_VERSION)
     throw new MoklyVersionError("detail", version, ENTRY_DETAIL_VERSION);
-  return value as EntryDetailV5;
+  return value as EntryDetailV6;
 }
 
 /**
@@ -61,7 +61,7 @@ function checkEntryDetail(value: unknown): EntryDetailV5 {
  * each table record, and one instance record for each table record and order.
  * Each instance shares the props of its table record.
  */
-export function decodeEntryDetail(value: EntryDetailV5): EntryDetail[] {
+export function decodeEntryDetail(value: EntryDetailV6): EntryDetail[] {
   const file = checkEntryDetail(value);
   const table = recordTable(file.records);
   return decodeMembers(file, (usage) => viewUsage(table, usage));

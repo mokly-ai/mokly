@@ -24,6 +24,12 @@ export interface CanvasStageProps<Frame extends CanvasSectionFrame> {
   /** Receives the canvas, which clips the frames and their highlights. */
   canvasRef?: Ref<HTMLDivElement> | undefined;
   /**
+   * Hold the section where Fit places it, such as one document to read. The
+   * canvas then has no zoom pill, nothing pans or zooms it, also through the
+   * handle, and the wheel goes to `onScroll`.
+   */
+  fixed?: boolean | undefined;
+  /**
    * Names the shown section. A new name fits the stage again, as when
    * another entry opens or the shown frames change.
    */
@@ -47,6 +53,12 @@ export interface CanvasStageProps<Frame extends CanvasSectionFrame> {
    * from every control, that no drag made, such as to clear a selection.
    */
   onEmptyClick?: (() => void) | undefined;
+  /**
+   * Hears of each vertical wheel distance over a `fixed` canvas, in CSS
+   * pixels, to scroll the document. A document that takes its own wheel, as
+   * a frame's does, scrolls without it.
+   */
+  onScroll?: ((deltaY: number) => void) | undefined;
   /**
    * Hears of each pan, zoom and Fit, with the shown section's tracks, such
    * as to measure frames again or to keep the view for the next section.

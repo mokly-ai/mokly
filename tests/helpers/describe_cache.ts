@@ -11,7 +11,7 @@ import type { Generation } from "../../packages/mokly/src/sidecar/bundle.js";
 import { bundleParams } from "./sidecar.js";
 
 const page = (title: string) =>
-  `definePage({title:${JSON.stringify(title)},description:"Page",relatedDocs:[],render:()=>"<p>Page</p>"})`;
+  `definePage({title:${JSON.stringify(title)},description:"Page",render:()=>"<p>Page</p>"})`;
 
 export async function describeFixture(context: TestContext): Promise<{
   params: BundleParams;
@@ -26,7 +26,7 @@ export async function describeFixture(context: TestContext): Promise<{
   await write(
     "b.mockup.tsx",
     `import {defineComponent} from "@mokly/mokly";
-export const Beta=defineComponent({title:"Beta",description:"Control",relatedDocs:[],element:"beta-control",propSchema:{type:"object",additionalProperties:false,properties:{}},props:{},slots:["children"],render:()=> <button>Beta</button>,variants:[{slug:"saved",title:"Saved",props:{},slots:{children:<b>Saved slot</b>}}]});
+export const Beta=defineComponent({title:"Beta",description:"Control",element:"beta-control",propSchema:{type:"object",additionalProperties:false,properties:{}},props:{},slots:["children"],render:()=> <button>Beta</button>,variants:[{slug:"saved",title:"Saved",props:{},slots:{children:<b>Saved slot</b>}}]});
 export {Shared as Duplicate} from "./shared";`,
   );
   await write(

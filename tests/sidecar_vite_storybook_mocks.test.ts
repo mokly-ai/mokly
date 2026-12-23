@@ -43,7 +43,7 @@ test("a local Storybook mock replaces the module in a story and a screen", async
     "packages/ui/specs/screen.mockup.tsx": `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
       import { session } from '../session';
-      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Screen', description: '',
         render: () => <output>{session()}</output> });`,
   });
   await build(root, ["--no-changes", "--strict"], "plain", context.signal);

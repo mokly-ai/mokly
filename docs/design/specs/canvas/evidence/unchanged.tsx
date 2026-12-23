@@ -7,6 +7,7 @@ import {
 import { COMPONENT_NAVIGATION } from "../../parts/component_nav_data.js";
 import { DETAILS_VIEW, detailsFrames } from "../parts/changes_sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
 import { CanvasShell } from "../parts/shell.js";
@@ -17,7 +18,7 @@ import { EVIDENCE_ENTRIES, quietAll, stylesAll } from "./parts/branches.js";
 import { EVIDENCE_PAGES as E } from "./parts/destinations.js";
 import { ExcludedOnlyBrowse } from "./parts/inspect.js";
 import { ActionExcludedBrowse } from "./parts/inspect_entries.js";
-import { evidenceMetadata, evidenceState } from "./parts/metadata.js";
+import { evidenceState } from "./parts/metadata.js";
 
 /**
  * Details on the branch of Changed styles, opened from All: it links only
@@ -75,7 +76,7 @@ function ActionExcluded({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasEvidenceUnchangedScreen = defineScreen({
-  ...evidenceMetadata,
+  ...canvasDesignMetadata,
   description:
     "Details on the branch of Changed styles, which changed generated/excluded.css. Details links only that stylesheet, and none of its changed styles apply to Details, so Details stays out of Changes, offers no comparison, and has no Changes tab. Browse keeps the evidence after the head: the stylesheet, examined and excluded, then “No changes to this screen.”",
   ...artboardStates(

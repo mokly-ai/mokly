@@ -126,10 +126,7 @@ sheet by linking back to the open state.
 The right panel's data and links must describe the depicted subject. Each
 entry's Browse tab shows its own subject's path, tags, and description, not
 Welcome's. Removed screens have no live product target or live-use-case link;
-their Browse tab names the previous version's base commit. Related-doc labels
-without a portable public document stay plain text. A related doc that names
-a document links to that document's design destination, as the product's
-Related docs row does under the [documents contract](./mokly-documents.md).
+their Browse tab names the previous version's base commit.
 
 ## Screen Variants
 

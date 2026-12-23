@@ -17,17 +17,10 @@ const screens = {
   "no-text": AgentAttachmentsNoTextScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent · Attachments",
   description:
     "Agent — Cal pressed the attach clip of his composer, and the device's file picker gave a screenshot of the hero in dark and the browser's console log. A chip for each file stands over his message: the screenshot with its thumbnail, the log with its kind icon, each with its size and Remove. Both files uploaded at once, so Send is ready.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "attach"],
   useCasePaths: ["app/flows/agent"],
   propSchema: {

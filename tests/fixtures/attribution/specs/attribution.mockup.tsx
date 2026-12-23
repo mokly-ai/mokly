@@ -12,7 +12,6 @@ import {
 export default defineScreen({
   title: "Search filters",
   description: "Filter the results of a search.",
-  relatedDocs: [],
   colorSchemes: ["light"],
   render: () => (
     <main>

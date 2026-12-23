@@ -9,7 +9,6 @@ import type { MoklyConfig, ScreenDefinition } from "@mokly/mokly";
 const metadata = {
   title: "Types",
   description: "Type inference.",
-  relatedDocs: [],
 };
 const schema = {
   type: "object",

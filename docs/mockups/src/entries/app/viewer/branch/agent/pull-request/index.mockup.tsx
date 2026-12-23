@@ -17,18 +17,10 @@ const screens = {
   "no-access": AgentPullRequestNoAccessScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions-pull-request-route.md",
-  "docs/protocol/cloud/github-app-requests.md",
-];
-
 export default defineScreen({
   title: "Agent · Open pull request",
   description:
     "Agent — Open pull request opened the branch's pull request into calummoore/sydney-v1, or found the one that is open, and the branch line links Pull request #5 on GitHub in its place.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "pull-request"],
   propSchema: {
     type: "object",

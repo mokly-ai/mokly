@@ -9,7 +9,6 @@ import classes, {
 export default defineScreen({
   title: "CSS exports",
   description: "CSS namespace interop.",
-  relatedDocs: [],
   render: () => (
     <main
       className={[classes.__esModule, __esModule, constructorClass, café].join(

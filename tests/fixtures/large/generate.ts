@@ -87,10 +87,6 @@ export async function generateLargeFixture(
     JSON.stringify(config, null, 2) + "\n",
   );
   await fs.writeFile(
-    path.join(root, "notes.md"),
-    "# Scale fixture\n\nDeterministic synthetic catalogue for startup diagnostics.\n",
-  );
-  await fs.writeFile(
     path.join(root, ".gitignore"),
     ".context/\nnode_modules\n.mokly-export-reservations/\nmokly-static/\n",
   );

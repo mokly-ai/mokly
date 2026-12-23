@@ -226,6 +226,6 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
         readers::detail_lenient(&value.to_string())
             .unwrap()
             .schema_version(),
-        5
+        6
     );
 }

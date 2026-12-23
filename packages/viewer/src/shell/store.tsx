@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { FrameAdapter } from "@mokly/frame";
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../catalogue/detail_fences.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
@@ -57,7 +57,7 @@ interface ShellStoreProviderProps {
   /** The validated index the shell starts from. */
   index: CatalogueReadModel;
   /** Details already held before the first render. */
-  initialDetails?: readonly (readonly [DetailRequest, EntryDetailV5])[];
+  initialDetails?: readonly (readonly [DetailRequest, EntryDetailV6])[];
   initialState?: ShellInitialState;
   interactive: boolean;
   onLiveDeploymentChanged?: (resume: LiveViewerResume) => void;

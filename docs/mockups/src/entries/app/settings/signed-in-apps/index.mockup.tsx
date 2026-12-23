@@ -22,10 +22,6 @@ export default defineScreen({
   description:
     "Signed-in apps — each sign-in the reader allowed on the approval page: the client, the device label it sent, what it may do and when it was last used, with Revoke behind each row's menu. The device label names the row and proves nothing. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

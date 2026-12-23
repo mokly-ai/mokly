@@ -19,7 +19,6 @@ fn version_four_snapshot_reads_and_drops_removed_rationale() {
                 "title": "Welcome",
                 "description": "The first page a member sees.",
                 "rationale": "Start with the account name.",
-                "relatedDocs": [],
                 "sourcePath": "specs/account/welcome.page.html"
             },
             "folderTitles": ["Account"],

@@ -5,9 +5,10 @@ import { linkHelpers } from "./links.js";
 import { markerHelpers } from "./markers.js";
 import {
   brand,
+  declaredRemovedFields,
   defaultRuntime,
   definitions,
-  removedRationaleField,
+  isRemovedField,
 } from "./runtime.js";
 import type { AuthoringRuntime, DefinitionData } from "./runtime.js";
 import type {
@@ -95,12 +96,12 @@ function makeDefinition(
 }
 
 function definitionFields(input: object, kind: string): object {
-  if (kind === "folder" || !Object.hasOwn(input, removedRationaleField))
+  if (kind === "folder" || declaredRemovedFields(input).length === 0)
     return input;
   return Object.fromEntries(
     Reflect.ownKeys(input).flatMap((key) => {
       if (
-        key === removedRationaleField ||
+        isRemovedField(key) ||
         !Object.prototype.propertyIsEnumerable.call(input, key)
       )
         return [];

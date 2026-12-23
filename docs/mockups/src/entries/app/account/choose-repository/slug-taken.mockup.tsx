@@ -16,11 +16,6 @@ export default defineScreen({
   description:
     "The selected repository keeps its project address field and API suggestion.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   tags: ["product", "folio", "account", "error"],
   propSchema: {
     type: "object",

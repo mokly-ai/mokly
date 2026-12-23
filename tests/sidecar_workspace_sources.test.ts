@@ -81,7 +81,7 @@ test("workspace JavaScript and CSS imports use each side's sources", async (cont
       side,
       `packages/local/${sources}/page.ts`,
       `import {definePage} from "@mokly/mokly";
-export const page = definePage({title:"Local",description:"",relatedDocs:[],render:()=>"<html>${text}</html>"});`,
+export const page = definePage({title:"Local",description:"",render:()=>"<html>${text}</html>"});`,
     );
   }
   await write(

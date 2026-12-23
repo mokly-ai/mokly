@@ -4,13 +4,13 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { COMPONENT_NAVIGATION } from "../../parts/component_nav_data.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { ToolbarBrowse } from "../parts/inspect_sets.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { TOOLBAR_VIEW, toolbarSetFrames } from "../parts/set_sketches.js";
 import { VariantSetArtboard } from "../parts/set_stage.js";
 import { SET_FITS } from "../parts/sketches.js";
 
 import { BROWSE_PAGES as B } from "./parts/destinations.js";
-import { browseMetadata } from "./parts/metadata.js";
 
 /**
  * The Toolbar's variant set on Browse with Default chosen in Variants: its
@@ -39,7 +39,7 @@ function Variant({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const browseVariantScreen = defineScreen({
-  ...browseMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Toolbar's set on Browse with Default chosen in Variants: Default · Light is selected, with its corners and its size, so it is the active frame and the other frames dim, and Variants checks Default, while Highlight components stays available, because the Toolbar renders two Actions. On a phone, Default's frame of the appearance's scheme is selected, the frame picker shows it, and the Browse sheet is open with Default checked. The canvas pans the selected frame, its label, and its size above the sheet.",
   ...artboards({

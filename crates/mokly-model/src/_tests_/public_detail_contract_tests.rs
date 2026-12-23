@@ -14,9 +14,9 @@ use crate::wire_props::{ComponentWireValue, NumberTag};
 use super::public_contract_tests::expect_contract;
 
 fn screen_detail() -> Value {
-    json!({"schemaVersion":5,"kind":"screen","path":"home","propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
+    json!({"schemaVersion":6,"kind":"screen","path":"home","propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
         "detailId":"c".repeat(64),"revision":0,"records":{"instances":[],"slots":[],"ranges":[]},"usedBy":[],"affected":[],
-        "entries":[{"path":"home","props":{},"details":{"description":"","relatedDocs":[]},
+        "entries":[{"path":"home","props":{},"details":{"description":""},
             "views":[{"viewport":"mobile","colorScheme":"light","documentKey":"c".repeat(64),"usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
                 "state":"unchanged","ignoredIds":[],"resourceEvidence":{"rules":[],"resources":[]}}],
             "workspace":{"comparisonEligible":false,"relatedComponents":[],"inputChanges":[]}}]})

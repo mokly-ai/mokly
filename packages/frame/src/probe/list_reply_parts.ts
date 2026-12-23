@@ -1,11 +1,6 @@
 import type { InstanceBoundary } from "../frame_adapter.js";
 
-import {
-  encodeMessage,
-  type MessageBody,
-  type WireLayer,
-  type WirePlace,
-} from "./schema.js";
+import { type MessageBody, type WireLayer, type WirePlace } from "./schema.js";
 import { BYTE_LIMIT, utf8Length } from "./values.js";
 
 type ListReply = Extract<
@@ -64,20 +59,19 @@ function* rangeChunks(
  * is never encoded. A separator joins two entries of one array.
  */
 function sendEntries<T>(
-  nonce: string,
+  encode: (body: MessageBody) => string,
   body: ListReply,
   post: (json: string) => void,
   { entries, reply }: List<T>,
 ): void {
-  const head = (more?: true) =>
-    utf8Length(encodeMessage(nonce, reply([], more)));
+  const head = (more?: true) => utf8Length(encode(reply([], more)));
   let size = head();
   let array: number | undefined;
   for (const [, bytes, next] of entries(Infinity)) {
     size += bytes + Number(array === next);
     array = next;
   }
-  if (size <= BYTE_LIMIT) return post(encodeMessage(nonce, body));
+  if (size <= BYTE_LIMIT) return post(encode(body));
   const empty = head(true);
   let part: T[] = [];
   size = empty;
@@ -85,7 +79,7 @@ function sendEntries<T>(
   for (const [entry, bytes, next] of entries(BYTE_LIMIT - empty)) {
     let cost = bytes + Number(array === next);
     if (part.length && size + cost > BYTE_LIMIT) {
-      post(encodeMessage(nonce, reply(part, true)));
+      post(encode(reply(part, true)));
       part = [];
       size = empty;
       cost = bytes;
@@ -94,7 +88,7 @@ function sendEntries<T>(
     array = next;
     part.push(entry);
   }
-  post(encodeMessage(nonce, reply(part)));
+  post(encode(reply(part)));
 }
 
 const isLayer = (entry: WireLayer | WirePlace): entry is WireLayer =>
@@ -106,10 +100,11 @@ const tail = (more?: true) => (more ? { more } : {});
 /**
  * Send a list reply, under the list parts rules: in one message when it fits
  * the message cap, else in parts of whole boundaries and whole ranges, or of
- * whole layers and then whole places.
+ * whole layers and then whole places. `encode` writes each message of the
+ * session.
  */
 export function sendList(
-  nonce: string,
+  encode: (body: MessageBody) => string,
   body: ListReply,
   post: (json: string) => void,
 ): void {
@@ -117,13 +112,13 @@ export function sendList(
     const boundaries = body.boundaries.map(
       ({ key, ranges }) => [key, ranges.map((range) => sized(range))] as const,
     );
-    sendEntries(nonce, body, post, {
+    sendEntries(encode, body, post, {
       entries: (room) => rangeChunks(boundaries, room),
       reply: (parts, more) => ({ ...body, boundaries: parts, ...tail(more) }),
     });
   } else if (body.type === "element-boundaries") {
     const entries = body.boundaries.map((boundary) => sized(boundary));
-    sendEntries(nonce, body, post, {
+    sendEntries(encode, body, post, {
       entries: () => entries,
       reply: (boundaries, more) => ({ ...body, boundaries, ...tail(more) }),
     });
@@ -133,7 +128,7 @@ export function sendList(
       ...body.layers.map((layer) => sized(layer)),
       ...body.places.map((place) => sized(place, 1)),
     ];
-    sendEntries(nonce, body, post, {
+    sendEntries(encode, body, post, {
       entries: () => entries,
       reply: (parts, more) => ({
         ...body,

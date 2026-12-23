@@ -11,7 +11,6 @@ const styles = StyleSheet.create({ box: { backgroundColor: "rgb(4, 5, 6)" } });
 export default defineScreen({
   title: "Runtime styles",
   description: "Known consumer registries.",
-  relatedDocs: [],
   render: () => (
     <View style={styles.box}>
       <Button>Styled</Button>

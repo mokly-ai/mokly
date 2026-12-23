@@ -85,7 +85,7 @@ test("a postMessage canvas subscription survives a usage update and empties on u
   const unsubscribe = fake.mounted.subscribe(() => {});
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce: fake.sessionNonce,
     type: "subscribe",
     requestId: 1,

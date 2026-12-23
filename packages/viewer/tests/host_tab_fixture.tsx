@@ -11,7 +11,7 @@ import type { TestContext } from "node:test";
 import { act, fireEvent, render, within } from "@testing-library/react";
 
 import type { FrameAdapter, FrameEvent } from "@mokly/frame";
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import type { MoklyViewerProps, ViewerHostTab } from "../src/host/types.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
@@ -96,7 +96,7 @@ export async function renderHostedViewer(
       addEventListener() {},
       removeEventListener() {},
     }));
-  const details = new Map<string, EntryDetailV5>(
+  const details = new Map<string, EntryDetailV6>(
     richDetails().map((detail) => [detail.path, detail]),
   );
   const { adapter, receivers } = recordingAdapter();

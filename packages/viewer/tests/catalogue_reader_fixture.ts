@@ -6,7 +6,7 @@ import type {
   CatalogueReadModel,
   DetailView,
   EntryDetail,
-  EntryDetailV5,
+  EntryDetailV6,
   FamilyDetailFile,
   HistoricalDetailFile,
 } from "@mokly/model";
@@ -68,7 +68,7 @@ export function rawDetailFixtures(): DetailFixtures {
 /** A file of the shared record fixture set, as the shell reads it. */
 export function detailRecordsFixture(
   name: "family" | "cycle" | "outside-table",
-): EntryDetailV5 {
+): EntryDetailV6 {
   return readEntryDetail(fixtureJson(`detail-records/${name}.json`));
 }
 
@@ -94,8 +94,8 @@ export function detailFileFixture(request: {
   path: string;
   snapshotId: string;
 }): HistoricalDetailFile;
-export function detailFileFixture(request: DetailRequest): EntryDetailV5;
-export function detailFileFixture(request: DetailRequest): EntryDetailV5 {
+export function detailFileFixture(request: DetailRequest): EntryDetailV6;
+export function detailFileFixture(request: DetailRequest): EntryDetailV6 {
   const fixtures = rawDetailFixtures();
   const file =
     request.snapshotId === undefined
