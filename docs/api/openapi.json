@@ -9849,6 +9849,45 @@
           "refused"
         ]
       },
+      "AgentMessageContext": {
+        "type": "object",
+        "description": "What the stage showed when the starter sent the message.",
+        "required": [
+          "branch",
+          "frame",
+          "screenTitle",
+          "selection"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "The branch that the stage showed: a valid Git branch name of at most 255 UTF-8 bytes.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "frame": {
+            "$ref": "#/components/schemas/ContextFrame"
+          },
+          "screenTitle": {
+            "type": "string",
+            "description": "The title of the frame's entry: 1 to 1,024 UTF-8 bytes with no control characters.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ContextSelection",
+                "description": "The starter's selection in the frame, or null for a selected frame alone or no selection."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentMinutesSpent": {
         "type": "object",
         "description": "The session allowance of a workspace that cannot start more sandbox time.",
@@ -10275,6 +10314,7 @@
               "messageId",
               "body",
               "attachments",
+              "context",
               "kind"
             ],
             "properties": {
@@ -10304,6 +10344,17 @@
                   "$ref": "#/components/schemas/AgentAttachment"
                 },
                 "description": "Attachments in request order. An unattached message has an empty list."
+              },
+              "context": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentMessageContext",
+                    "description": "The context of the message as its request gave it, or null."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "kind": {
                 "type": "string",
@@ -11904,6 +11955,14 @@
           "authorization_code"
         ]
       },
+      "ColorScheme": {
+        "type": "string",
+        "description": "Effective document colour scheme.",
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
       "Comment": {
         "type": "object",
         "required": [
@@ -12206,6 +12265,211 @@
         },
         "additionalProperties": false
       },
+      "ContextComponent": {
+        "type": "object",
+        "description": "A registered component, by its entry path and its title.",
+        "required": [
+          "path",
+          "title"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "1 to 1,024 UTF-8 bytes with no control characters.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "1 to 1,024 UTF-8 bytes with no control characters.",
+            "maxLength": 1024,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContextElement": {
+        "type": "object",
+        "description": "The viewer's `ElementRef` of the selected element.",
+        "required": [
+          "screenPath",
+          "viewport",
+          "colorScheme",
+          "owner",
+          "path",
+          "tag",
+          "id",
+          "className",
+          "text"
+        ],
+        "properties": {
+          "screenPath": {
+            "type": "string",
+            "description": "Equal to the `screenPath` of the frame.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "stepIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Equal to the `stepIndex` of the frame.",
+            "maximum": 1000000,
+            "minimum": 0
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/Viewport",
+            "description": "Equal to the `viewport` of the frame."
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/ColorScheme",
+            "description": "Equal to the `colorScheme` of the frame."
+          },
+          "owner": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ElementOwner",
+                "description": "The owner region, or null for an element outside every region."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "The child indexes from the owner region down to the element: 1 to 1,000 indexes, each\nfrom 0 to 1,000,000.",
+            "maxItems": 1000,
+            "minItems": 1
+          },
+          "tag": {
+            "type": "string",
+            "description": "1 to 1,024 UTF-8 bytes with no control characters.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "1 to 1,024 UTF-8 bytes with no control characters, or null.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "className": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "1 to 1,024 UTF-8 bytes with no control characters, or null.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "text": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The own-text digest: an integer from 0 to 4,294,967,295.",
+            "maximum": 4294967295,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContextFrame": {
+        "type": "object",
+        "description": "The frame of a context, as the viewer's `FrameRef` names it.",
+        "required": [
+          "screenPath",
+          "colorScheme"
+        ],
+        "properties": {
+          "screenPath": {
+            "type": "string",
+            "description": "The entry path: 1 to 1,024 UTF-8 bytes with no control characters.",
+            "maxLength": 1024,
+            "minLength": 1
+          },
+          "stepIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The step of a use case.",
+            "maximum": 1000000,
+            "minimum": 0
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/Viewport",
+            "description": "The viewport of a screen. A page or a document has none."
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/ColorScheme"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContextSelection": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "component",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The instance key: 64 lowercase hexadecimal characters.",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "component": {
+                "$ref": "#/components/schemas/ContextComponent"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "instance"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "element",
+              "component",
+              "kind"
+            ],
+            "properties": {
+              "element": {
+                "$ref": "#/components/schemas/ContextElement"
+              },
+              "component": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ContextComponent",
+                    "description": "The component of the instance region that holds the element, or null."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "element"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A selected instance, or a selected element with the component that holds it."
+      },
       "CreateAgentBranch": {
         "type": "object",
         "required": [
@@ -12244,6 +12508,10 @@
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
             "description": "Effort of the composer. Defaults to high."
+          },
+          "context": {
+            "$ref": "#/components/schemas/AgentMessageContext",
+            "description": "What the stage showed at the send. A message without it has no context."
           }
         },
         "additionalProperties": false
@@ -12274,6 +12542,10 @@
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
             "description": "Effort of the composer. Defaults to high."
+          },
+          "context": {
+            "$ref": "#/components/schemas/AgentMessageContext",
+            "description": "What the stage showed at the send. A message without it has no context."
           }
         },
         "additionalProperties": false
@@ -12466,6 +12738,82 @@
           }
         },
         "additionalProperties": false
+      },
+      "ElementOwner": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The root region of a component's own page.",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "root"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "copy",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "64 lowercase hexadecimal characters.",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "copy": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The place of the region among the regions of its kind and key, from 0 to 1,000,000.",
+                "maximum": 1000000,
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "instance"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "copy",
+              "kind"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "64 lowercase hexadecimal characters.",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "copy": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The place of the region among the regions of its kind and key, from 0 to 1,000,000.",
+                "maximum": 1000000,
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "slot"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The owner region of an element."
       },
       "EntryPath": {
         "type": "string",
@@ -15823,6 +16171,10 @@
           "effort": {
             "$ref": "#/components/schemas/AgentEffort",
             "description": "Effort of the composer. Defaults to high."
+          },
+          "context": {
+            "$ref": "#/components/schemas/AgentMessageContext",
+            "description": "What the stage showed at the send. A message without it has no context."
           }
         },
         "additionalProperties": false
@@ -16703,6 +17055,14 @@
           }
         ],
         "description": "The branch or pull request that a view sandbox shows."
+      },
+      "Viewport": {
+        "type": "string",
+        "description": "Responsive document axis.",
+        "enum": [
+          "mobile",
+          "desktop"
+        ]
       },
       "Visibility": {
         "type": "string",

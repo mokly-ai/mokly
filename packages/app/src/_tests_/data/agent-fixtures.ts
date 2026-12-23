@@ -72,6 +72,7 @@ export function agentMessage(sequence: number): AgentSessionEvent {
     messageId: `message-${sequence}`,
     body: `Message ${sequence}`,
     attachments: [],
+    context: null,
   };
 }
 

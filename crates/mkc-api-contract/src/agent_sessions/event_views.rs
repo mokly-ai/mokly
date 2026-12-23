@@ -11,6 +11,7 @@ use utoipa::{PartialSchema, ToSchema};
 use uuid::Uuid;
 
 use super::attachments::AgentAttachmentView;
+use super::context::AgentMessageContext;
 use super::turn_event_views::{
     ToolView, TurnEndCauseView, TurnEndReasonView, TurnEndStateView, TurnErrorView, TurnFileView,
 };
@@ -36,6 +37,9 @@ pub enum EventFields {
         body: String,
         /// Attachments in request order. An unattached message has an empty list.
         attachments: Vec<AgentAttachmentView>,
+        /// The context of the message as its request gave it, or null.
+        #[schema(required)]
+        context: Option<Box<AgentMessageContext>>,
     },
     Stop {
         #[schema(minimum = 1, maximum = 9007199254740991.0)]

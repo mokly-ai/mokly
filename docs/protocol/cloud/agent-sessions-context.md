@@ -1,6 +1,6 @@
 # Agent Sessions: Context
 
-Status: Only the Mokly MCP tools are built. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds the rest of this page: the `context` of the routes and of the `message` event in Milestone 6 (`plans/agent-selection-context.md#milestone-6-public-api-contract`) and Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
+Status: Only the Mokly MCP tools and the API contract are built. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds the rest of this page: the server's `context` of the routes and of the `message` event in Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
 
 This is the context sub-contract of [Agent sessions](./agent-sessions.md).
 The context of a message is what the starter looked at when they sent it: the
@@ -116,10 +116,12 @@ These rules hold for the composer of the Agent tab and for the field of the
 ## Context Of A Message
 
 - Both starts and the message route take an optional `context`, an
-  `AgentMessageContext`, or null. A missing `context` is null.
+  `AgentMessageContext`. A message without `context` has no context. Reason:
+  the API gives no optional request field a null value.
 - The API refuses with `validation-failed` a `context` that breaks one of
   these rules:
-  - Each object has the fields of its type and no other field.
+  - Each object has the fields of its type and no other field. A field that
+    can be null is present.
   - `branch` follows the
     [branch name rule](./agent-sessions-routes.md) of the starts.
   - Each text holds 1 to 1,024 UTF-8 bytes with no control characters. An

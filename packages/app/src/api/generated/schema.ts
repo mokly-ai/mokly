@@ -1880,6 +1880,15 @@ export interface components {
         };
         /** @enum {string} */
         AgentLoginState: "ready" | "refused";
+        /** @description What the stage showed when the starter sent the message. */
+        AgentMessageContext: {
+            /** @description The branch that the stage showed: a valid Git branch name of at most 255 UTF-8 bytes. */
+            branch: string;
+            frame: components["schemas"]["ContextFrame"];
+            /** @description The title of the frame's entry: 1 to 1,024 UTF-8 bytes with no control characters. */
+            screenTitle: string;
+            selection: components["schemas"]["ContextSelection"] | null;
+        };
         /** @description The session allowance of a workspace that cannot start more sandbox time. */
         AgentMinutesSpent: {
             /** @description Plan whose session minutes are spent. */
@@ -2050,6 +2059,7 @@ export interface components {
             body: string;
             /** @description Attachments in request order. An unattached message has an empty list. */
             attachments: components["schemas"]["AgentAttachment"][];
+            context: components["schemas"]["AgentMessageContext"] | null;
             /** @enum {string} */
             kind: "message";
         } | {
@@ -2481,6 +2491,11 @@ export interface components {
         };
         /** @enum {string} */
         CodeGrantType: "authorization_code";
+        /**
+         * @description Effective document colour scheme.
+         * @enum {string}
+         */
+        ColorScheme: "light" | "dark";
         Comment: {
             /** Format: uuid */
             id: string;
@@ -2575,6 +2590,70 @@ export interface components {
             state: string;
             codeVerifier: string;
         };
+        /** @description A registered component, by its entry path and its title. */
+        ContextComponent: {
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            path: string;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            title: string;
+        };
+        /** @description The viewer's `ElementRef` of the selected element. */
+        ContextElement: {
+            /** @description Equal to the `screenPath` of the frame. */
+            screenPath: string;
+            /**
+             * Format: int32
+             * @description Equal to the `stepIndex` of the frame.
+             */
+            stepIndex?: number;
+            /** @description Equal to the `viewport` of the frame. */
+            viewport: components["schemas"]["Viewport"];
+            /** @description Equal to the `colorScheme` of the frame. */
+            colorScheme: components["schemas"]["ColorScheme"];
+            owner: components["schemas"]["ElementOwner"] | null;
+            /**
+             * @description The child indexes from the owner region down to the element: 1 to 1,000 indexes, each
+             *     from 0 to 1,000,000.
+             */
+            path: number[];
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters. */
+            tag: string;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters, or null. */
+            id: string | null;
+            /** @description 1 to 1,024 UTF-8 bytes with no control characters, or null. */
+            className: string | null;
+            /**
+             * Format: int64
+             * @description The own-text digest: an integer from 0 to 4,294,967,295.
+             */
+            text: number;
+        };
+        /** @description The frame of a context, as the viewer's `FrameRef` names it. */
+        ContextFrame: {
+            /** @description The entry path: 1 to 1,024 UTF-8 bytes with no control characters. */
+            screenPath: string;
+            /**
+             * Format: int32
+             * @description The step of a use case.
+             */
+            stepIndex?: number;
+            /** @description The viewport of a screen. A page or a document has none. */
+            viewport?: components["schemas"]["Viewport"];
+            colorScheme: components["schemas"]["ColorScheme"];
+        };
+        /** @description A selected instance, or a selected element with the component that holds it. */
+        ContextSelection: {
+            /** @description The instance key: 64 lowercase hexadecimal characters. */
+            key: string;
+            component: components["schemas"]["ContextComponent"];
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            element: components["schemas"]["ContextElement"];
+            component: components["schemas"]["ContextComponent"] | null;
+            /** @enum {string} */
+            kind: "element";
+        };
         CreateAgentBranch: {
             /**
              * @description The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
@@ -2595,6 +2674,8 @@ export interface components {
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
@@ -2605,6 +2686,8 @@ export interface components {
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         CreateGrant: {
             /**
@@ -2650,6 +2733,31 @@ export interface components {
              * @description Project the caller can open instead of creating another.
              */
             existingProjectId: string;
+        };
+        /** @description The owner region of an element. */
+        ElementOwner: {
+            /** @enum {string} */
+            kind: "root";
+        } | {
+            /** @description 64 lowercase hexadecimal characters. */
+            key: string;
+            /**
+             * Format: int32
+             * @description The place of the region among the regions of its kind and key, from 0 to 1,000,000.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            /** @description 64 lowercase hexadecimal characters. */
+            key: string;
+            /**
+             * Format: int32
+             * @description The place of the region among the regions of its kind and key, from 0 to 1,000,000.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "slot";
         };
         /** @description An entry path with portable segments. Server checks also exclude Windows device names and a first segment of mokly-generated. */
         EntryPath: string;
@@ -3646,6 +3754,8 @@ export interface components {
             model?: components["schemas"]["AgentModel"];
             /** @description Effort of the composer. Defaults to high. */
             effort?: components["schemas"]["AgentEffort"];
+            /** @description What the stage showed at the send. A message without it has no context. */
+            context?: components["schemas"]["AgentMessageContext"];
         };
         /** @description A message sent to a project socket in one text frame. */
         ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["PresenceSignal"] | components["schemas"]["PeerEvent"];
@@ -3925,6 +4035,11 @@ export interface components {
             /** @enum {string} */
             kind: "pull-request";
         };
+        /**
+         * @description Responsive document axis.
+         * @enum {string}
+         */
+        Viewport: "mobile" | "desktop";
         /**
          * @description Whether anonymous reads are permitted.
          * @enum {string}
