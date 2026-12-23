@@ -7,6 +7,7 @@ import type { ViewerHostTab } from "@mokly/viewer";
 import type { Project, Publication, Session, Workspace } from "../../api/types";
 import { AgentIcon } from "../../components/agent-icons";
 import type { AgentBranchCreated } from "../../data/agent-branches";
+import { agentMessagesPaused } from "../../data/operator-switches";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { currentSearch, useAddressSearch } from "../../navigation/address";
@@ -67,6 +68,8 @@ export interface ViewerAgent {
   onSpent: (spent: Spent) => void;
   /** Read the project again while a spent notice shows. */
   recheckSpent: () => void;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
   /** Whether the Agent tab is the right panel's current tab. */
@@ -190,6 +193,7 @@ export function useViewerAgent(input: {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);
 
+  const paused = agentMessagesPaused(configuration);
   const view: AgentView | undefined =
     tabAccess === undefined || branch === undefined || readerId === undefined
       ? undefined
@@ -200,6 +204,7 @@ export function useViewerAgent(input: {
           readerId,
           choice: tab.choice,
           refusal: tab.refusal,
+          paused,
         });
   const current = view?.kind === "agent-branch" ? view.current : undefined;
   const currentSession =
@@ -275,6 +280,7 @@ export function useViewerAgent(input: {
     onStarted,
     onSpent,
     recheckSpent: projectRead.recheck,
+    paused,
     hostTab,
     current: open && hostTab !== undefined,
     onFollowAgent:

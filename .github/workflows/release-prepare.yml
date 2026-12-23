@@ -80,7 +80,7 @@ jobs:
       - name: Audit workspace dependencies
         run: npm run dependencies:check
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Audit Rust dependencies
         run: npm run dependencies:check:rust
       - name: Select verification evidence

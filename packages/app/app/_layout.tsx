@@ -1,6 +1,7 @@
 import { ToastProvider } from "@firna/ui/toast";
 import { Slot } from "expo-router";
 
+import { OperatorNoticeBar } from "../src/components/operator-notice";
 import { ConfigurationProvider } from "../src/data/configuration-provider";
 import { ResourceInvalidationProvider } from "../src/data/resource-invalidation";
 import { useCoveredDragAreas } from "../src/layout/covered-drag-areas";
@@ -13,7 +14,8 @@ import { CatalogueSourceProvider } from "../src/viewer/source-provider";
 /**
  * The application's one document frame: the shared theme, the session, the
  * configuration answer and the toast stack a completed action reports itself
- * through. Settings stays
+ * through. The operator's notice stands above every page of a signed-in
+ * person and pushes the page down. Settings stays
  * mounted beside the active route so its desktop dialog can cover any product
  * screen and unsaved state survives presentation changes. The one check of the
  * Mac window's drag areas runs here, so it covers every screen.
@@ -28,6 +30,7 @@ export default function RootLayout() {
             <ResourceInvalidationProvider>
               <DirtyProvider>
                 <CatalogueSourceProvider>
+                  <OperatorNoticeBar />
                   <Slot />
                   <SettingsDialogHost />
                 </CatalogueSourceProvider>

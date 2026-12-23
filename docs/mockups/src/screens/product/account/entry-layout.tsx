@@ -18,7 +18,8 @@ export type EntrySituation =
   | "github-connecting"
   | "github-refused"
   | "github-opens-soon"
-  | "address-refused";
+  | "address-refused"
+  | "closed";
 
 /**
  * Account entry is the logged-out boundary with the public site: the wordmark

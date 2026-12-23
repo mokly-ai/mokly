@@ -195,9 +195,9 @@ beside the branch selector and the New branch dialog.
   beside the send button. The send button is an up arrow named "Send".
 - Enter in the field sends, as Send does, and Shift+Enter starts a new line.
   The field draws no focus ring, because the composer's box frames it.
-- Send is disabled while the field is blank, that is, empty or only white space,
-  as the [route's rule](./agent-sessions-routes.md) says, and while an attachment
-  holds it, as [The Composer](./agent-sessions-attachments.md#the-composer) says.
+- Send is disabled while the field is empty or only white space, as the
+  [route's rule](./agent-sessions-routes.md) says, while an attachment
+  [holds it](./agent-sessions-attachments.md#the-composer), and while [agent messages are paused](./operator-switches.md#the-app).
   When Send reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends
   kept messages again, it stays enabled. Decision: a disabled Send, rather than a
   press that reports the blank field, because such a press can only fail.

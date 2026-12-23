@@ -138,6 +138,7 @@ export function NewBranchHost({
       onClose={close}
       onStarted={started}
       onSpent={agent.onSpent}
+      paused={agent.paused}
       exits={{
         recheckSpent: agent.recheckSpent,
         openBilling: (draft) => {

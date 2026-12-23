@@ -157,6 +157,7 @@ export async function drawOwnSession(
         readerId: reader.id,
         choice: tab.choice,
         refusal: tab.refusal,
+        paused: false,
       }),
       follow,
       apply: nothing,

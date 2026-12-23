@@ -44,6 +44,11 @@ export interface ComposerState {
    * Send at rest.
    */
   sendFollowsText?: boolean;
+  /**
+   * Whether Send is off while the operator pauses agent messages, whatever
+   * the field holds. The field keeps the reader's draft.
+   */
+  held?: boolean;
 }
 
 /**
@@ -72,12 +77,14 @@ export function SessionComposer({
   attachments,
   retry = false,
   sendFollowsText = false,
+  held = false,
   frame = "panel",
 }: ComposerState & { frame?: "panel" | "box" }) {
   const chips = attachments?.chips ?? [];
   const blocked =
-    (sendFollowsText || chips.length > 0) &&
-    (!canSend(value, retry) || holdsSend(chips));
+    held ||
+    ((sendFollowsText || chips.length > 0) &&
+      (!canSend(value, retry) || holdsSend(chips)));
   return (
     <ComposerFrame
       prefix="agent"

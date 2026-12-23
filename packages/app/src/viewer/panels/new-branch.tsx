@@ -15,6 +15,7 @@ import { composerCopy, noticeCopy } from "../agent/copy";
 import {
   LimitRows,
   NoLoginNotice,
+  PausedLine,
   SignInNotice,
   SpentNotice,
 } from "../agent/notices";
@@ -63,9 +64,11 @@ interface NoticeExits {
 function FirstMessage({
   state,
   limit,
+  paused,
 }: {
   state: NewBranchState;
   limit: Extract<AgentFoot, { kind: "composer" }>["limit"];
+  paused: Extract<AgentFoot, { kind: "composer" }>["paused"];
 }) {
   const attach = useAttachClip();
   const { create } = state;
@@ -85,54 +88,62 @@ function FirstMessage({
     newBranchCopy.creating,
     composerCopy.retry,
   );
-  const refused = state.start === undefined || state.message.trim() === "";
+  const refused =
+    state.start === undefined ||
+    state.message.trim() === "" ||
+    paused?.held === true;
   return (
-    <AgentRefusal
-      frame="plain"
-      rows={limit && <LimitRows branches={limit.branches} />}
-    >
-      <div className="fo-agent-send-failure">
-        {writeFailure(
-          cause,
-          shown,
-          <AgentComposer
-            frame="plain"
-            field={
-              <MessageField
-                name={composerCopy.field}
-                value={state.message}
-                onChange={state.setMessage}
-                onSubmit={sendOnEnter(refused, create, state.send)}
-                rows={4}
-                disabled={create.working}
-                testID="new-branch-message"
-              />
-            }
-            attach={attach.clip}
-            popover={attach.popover}
-            model={<ModelMenu choice={state.model} onChoose={state.setModel} />}
-            end={
-              <Action
-                label={label}
-                tone="primary"
-                size="sm"
-                write={create}
-                operation={newBranchCopy.creatingHeard}
-                disabled={refused}
-                onPress={state.send}
-                testID="new-branch-create"
-                content={
-                  <span className="fo-new-branch-create">
-                    <ToneLabel label={label} tone="primary" size="sm" />
-                    <AgentIcon name="enter" size={14} />
-                  </span>
-                }
-              />
-            }
-          />,
-        )}
-      </div>
-    </AgentRefusal>
+    <>
+      {paused && <PausedLine held={paused.held} />}
+      <AgentRefusal
+        frame="plain"
+        rows={limit && <LimitRows branches={limit.branches} />}
+      >
+        <div className="fo-agent-send-failure">
+          {writeFailure(
+            cause,
+            shown,
+            <AgentComposer
+              frame="plain"
+              field={
+                <MessageField
+                  name={composerCopy.field}
+                  value={state.message}
+                  onChange={state.setMessage}
+                  onSubmit={sendOnEnter(refused, create, state.send)}
+                  rows={4}
+                  disabled={create.working}
+                  testID="new-branch-message"
+                />
+              }
+              attach={attach.clip}
+              popover={attach.popover}
+              model={
+                <ModelMenu choice={state.model} onChoose={state.setModel} />
+              }
+              end={
+                <Action
+                  label={label}
+                  tone="primary"
+                  size="sm"
+                  write={create}
+                  operation={newBranchCopy.creatingHeard}
+                  disabled={refused}
+                  onPress={state.send}
+                  testID="new-branch-create"
+                  content={
+                    <span className="fo-new-branch-create">
+                      <ToneLabel label={label} tone="primary" size="sm" />
+                      <AgentIcon name="enter" size={14} />
+                    </span>
+                  }
+                />
+              }
+            />,
+          )}
+        </div>
+      </AgentRefusal>
+    </>
   );
 }
 
@@ -177,7 +188,9 @@ function DialogBody({
         />
       );
     case "composer":
-      return <FirstMessage state={state} limit={foot.limit} />;
+      return (
+        <FirstMessage state={state} limit={foot.limit} paused={foot.paused} />
+      );
     default:
       return null;
   }
@@ -201,6 +214,7 @@ export function NewBranchDialog({
   onStarted,
   onSpent,
   exits,
+  paused,
 }: {
   project: Project;
   access: Extract<TabAccess, { kind: "can-start" }>;
@@ -211,6 +225,8 @@ export function NewBranchDialog({
   onStarted: (created: AgentBranchCreated) => void;
   onSpent: (spent: Spent) => void;
   exits: NewBranchExits;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused: boolean;
 }) {
   const state = useNewBranch({
     projectId: project.id,
@@ -230,6 +246,7 @@ export function NewBranchDialog({
     readerId,
     place: { kind: "branch-draft", branch: state.start ?? "" },
     refusal: state.refusal,
+    paused,
   });
   return (
     <ViewerPanel

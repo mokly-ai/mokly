@@ -18,7 +18,7 @@ import { useSession } from "../../session/context";
 
 import { AccountShell } from "./account-shell";
 
-interface Recovery {
+export interface Recovery {
   title: string;
   /** The one line beneath the title, where the title is not the whole message. */
   line?: string;
@@ -80,7 +80,11 @@ function installationRefused(
   return localRecovery(attempt);
 }
 
-function refused(attempt: GitHubCallbackAttempt, error: ApiError): Recovery {
+/** What a refused GitHub callback says, and the one way on. */
+export function refused(
+  attempt: GitHubCallbackAttempt,
+  error: ApiError,
+): Recovery {
   if (attempt.status !== "invalid" && attempt.purpose === "install-authorize") {
     return installationRefused(attempt, error);
   }
@@ -93,6 +97,13 @@ function refused(attempt: GitHubCallbackAttempt, error: ApiError): Recovery {
     return {
       title: "This GitHub account is connected to another Mokly account",
       action: connection ? "Back to account" : "Back to sign in",
+      href: recoveryHref(attempt),
+    };
+  }
+  if (error.reason === "sign-ups-closed") {
+    return {
+      title: "New accounts are closed for now",
+      action: "Back to sign in",
       href: recoveryHref(attempt),
     };
   }

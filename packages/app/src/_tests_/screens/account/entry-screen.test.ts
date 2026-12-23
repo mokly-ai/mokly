@@ -52,6 +52,9 @@ function configuration(
     agentLogins: false,
     branchSandboxes: false,
     previewPassword,
+    signUps: true,
+    agentMessages: true,
+    notice: null,
   };
   return Response.json(answer);
 }
