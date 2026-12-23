@@ -132,6 +132,7 @@ function LightOnly({
       catalogue={LIGHT_ONLY_CHANGES}
       compactZoom={FITS.document}
       design={lightOnlyDesign(details)}
+      fixed
       frames={lightOnlyFrames()}
       lightOnly
       panel={

@@ -96,6 +96,16 @@ test("the compact layout fits one frame with only its label's room, at the stage
   assert.deepEqual(readingSize(stage, true), { width: 358, height: 614 });
 });
 
+test("a fixed reading frame wraps its text at 100% on a stage too narrow for a free one", () => {
+  const stage = { left: 0, top: 0, width: 194, height: 180 };
+  const zoom = (reading: { height: number; width: number }) =>
+    fitView(sectionExtent("document", [{ column: 0, row: 0 }], reading), stage)
+      .zoom;
+  assert.ok(zoom(readingSize(stage)) < 0.6);
+  assert.deepEqual(readingSize(stage, false, true), { width: 118, height: 62 });
+  assert.equal(zoom(readingSize(stage, false, true)), 1);
+});
+
 test("Fit keeps 8% on a stage too small for the section and shows its top left", () => {
   const view = fitView(SCREEN, { left: 10, top: 20, width: 200, height: 200 });
   assert.deepEqual(view, { placedBy: "fit", x: 26, y: 36, zoom: 0.08 });

@@ -41,6 +41,10 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
+import {
+  DocumentScrollContext,
+  type DocumentScroll,
+} from "./canvas_document_scroll.js";
 import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
@@ -107,6 +111,7 @@ function useGeometryRefresh(
  */
 export function CanvasEntryStage({
   fitKey: liveKey,
+  fixed = false,
   frames: live,
   kind,
   onEmptyClick,
@@ -119,6 +124,12 @@ export function CanvasEntryStage({
 }: {
   /** Names the shown section; a new name fits the canvas again. */
   fitKey: string;
+  /**
+   * Hold the section in place, as for a Markdown document: nothing pans or
+   * zooms, its one frame always scrolls, and the wheel around the frame
+   * scrolls the frame's document.
+   */
+  fixed?: boolean | undefined;
   frames: readonly StageFrame[];
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
@@ -146,9 +157,10 @@ export function CanvasEntryStage({
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<CanvasStageHandle<StageFrame>>(null);
+  const documentScroll = useRef<DocumentScroll>(null);
   const control = useMemo(() => ({ canvas, handle }), []);
   const embedded = store.context.embedded ?? false;
-  useCanvasKeys(canvas, handle, embedded);
+  useCanvasKeys(canvas, handle, embedded, fixed);
   useChromeZoom(canvas, handle, embedded);
   const registry = useOptionalShellFrameRegistry();
   const refresh = useGeometryRefresh(registry);
@@ -203,10 +215,10 @@ export function CanvasEntryStage({
   const show = shownCanvas?.show;
   useEffect(() => {
     const shown = handle.current;
-    return shown && show && !covered ? show(shown) : undefined;
-  }, [covered, show]);
+    return shown && show && !covered && !fixed ? show(shown) : undefined;
+  }, [covered, fixed, show]);
   const statusEnd = useStatusEnd();
-  const active = useCanvasActiveFrame(compact, path, onEscape);
+  const active = useCanvasActiveFrame(compact || fixed, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
     end();
@@ -216,32 +228,37 @@ export function CanvasEntryStage({
     <FrameStageContext value={stage}>
       <CanvasControlContext value={control}>
         <CanvasActiveFrameContext value={active.context}>
-          <CanvasStage
-            canvasRef={canvas}
-            fitFilter={fitFilter}
-            fitKey={fitKey}
-            keptView={keptView}
-            onEmptyClick={emptyClick}
-            onViewChange={viewChange}
-            onViewCommit={reportView}
-            overlay={
-              presence ? <RemoteCursorLayer feed={cursors} /> : undefined
-            }
-            ref={handle}
-            routed
-            stageRef={stage}
-            section={{
-              compact,
-              frames,
-              kind,
-              onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
-              path,
-              quietLabel,
-              ...statusEnd,
-              status: status ? <ChangeStatus status={status} /> : undefined,
-              title,
-            }}
-          />
+          <DocumentScrollContext value={documentScroll}>
+            <CanvasStage
+              canvasRef={canvas}
+              fitFilter={fitFilter}
+              fitKey={fitKey}
+              fixed={fixed}
+              keptView={keptView}
+              onEmptyClick={emptyClick}
+              onScroll={(deltaY) => documentScroll.current?.(deltaY)}
+              onViewChange={viewChange}
+              onViewCommit={reportView}
+              overlay={
+                presence ? <RemoteCursorLayer feed={cursors} /> : undefined
+              }
+              ref={handle}
+              routed
+              stageRef={stage}
+              section={{
+                compact,
+                frames,
+                kind,
+                onCopyPath: (value) =>
+                  store.copy(value, `Copied path ${value}`),
+                path,
+                quietLabel,
+                ...statusEnd,
+                status: status ? <ChangeStatus status={status} /> : undefined,
+                title,
+              }}
+            />
+          </DocumentScrollContext>
         </CanvasActiveFrameContext>
       </CanvasControlContext>
     </FrameStageContext>
