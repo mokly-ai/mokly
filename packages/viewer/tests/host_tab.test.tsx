@@ -36,7 +36,12 @@ test("the host tab follows Browse, Inspect and Changes, and panelTab shows its c
   assert.equal(slot?.parentElement, body);
   assert.equal(slot?.textContent, "Agent panel Open Action");
   // The dock names the host tab by its glyph and its label.
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Agent", "Fit"]);
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Agent",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
   assert.equal(
     viewer.container.querySelectorAll("[data-dock-control] [data-agent-glyph]")
       .length,
@@ -127,7 +132,12 @@ test("without a host tab, the panel and the dock hold no host tab", async (t) =>
     viewer.container.querySelector('[data-mokly-slot="hostTab"]'),
     null,
   );
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Browse", "Fit"]);
+  assert.deepEqual(dock(viewer.container), [
+    "Catalogue",
+    "Browse",
+    "Fit",
+    "Keyboard shortcuts",
+  ]);
 });
 
 test("every tab, also the host tab, keeps the right panel's one width and its separator", async (t) => {

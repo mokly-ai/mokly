@@ -3,7 +3,7 @@
 use thiserror::Error;
 
 use crate::browser::CaptureError;
-use crate::serve::{BuildStateError, IndexError, OriginError, ServeError};
+use crate::serve::{BuildStateError, DetailError, IndexError, OriginError, ServeError};
 
 use super::view::ChoiceError;
 
@@ -25,6 +25,19 @@ pub(super) enum ToolError {
     /// The index of serve cannot be read.
     #[error("[mokly-mcp/tools] the index of serve cannot be read")]
     Index { source: IndexError },
+    /// The detail file of an entry cannot be read.
+    #[error("[mokly-mcp/tools] the detail file cannot be read")]
+    Detail { source: DetailError },
+    /// A use case has no step at the index of the description.
+    #[error("[mokly-mcp/tools] {path} has no such step")]
+    NoStep {
+        path: String,
+        step: Option<usize>,
+        steps: Vec<String>,
+    },
+    /// No element of the view matches the description.
+    #[error("[mokly-mcp/tools] no element of {path} matches the description")]
+    NoElement { path: String },
     /// The build state of serve cannot be read.
     #[error("[mokly-mcp/tools] the build state of serve cannot be read")]
     BuildState { source: BuildStateError },
@@ -62,6 +75,18 @@ impl ToolError {
             Self::Origin { source } => source.message().into(),
             Self::Serve { source } => source.message(),
             Self::Index { source } => source.message(),
+            Self::Detail { source } => source.message(),
+            Self::NoStep { path, step, steps } => format!(
+                "{path} {}. Its steps by stepIndex from 0: {}.",
+                step.map_or_else(
+                    || "is a use case, so give the stepIndex of one of its steps".to_owned(),
+                    |step| format!("has no step {step}")
+                ),
+                steps.join(", ")
+            ),
+            Self::NoElement { path } => format!(
+                "No element of {path} matches this description now. The page changed since it was described. Call render_entry."
+            ),
             Self::BuildState { source } => source.message(),
             Self::BuildStateNotReady => "Serve was not ready in 60 seconds.".into(),
             Self::BuildErrorsEncode { source } => {

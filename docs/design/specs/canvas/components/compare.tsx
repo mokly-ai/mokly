@@ -127,7 +127,7 @@ function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
       entry={CHANGED_DEFAULT}
       fit={SET_FITS.action}
       frames={frames}
-      panel={<DefaultInspect frame={frame} />}
+      panel={<DefaultInspect frame={frame} frames={frames} tab="props" />}
       selection={{ frame }}
       sheet="panel"
       tab="inspect"

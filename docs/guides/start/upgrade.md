@@ -206,6 +206,12 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `ControlsPanel` of `@mokly/ui/controls-panel` no longer takes `title`, and
+  its `wording` no longer takes `saved`. Its `edited` wording is the count of
+  the edited props, such as `2 props edited`.
+- The `wording` of `PropField` and `PropFieldFrame` of `@mokly/ui/prop-field`
+  no longer takes `optional`. It needs `setAction`, such as `Set`, and `undo`,
+  such as `Undo label`.
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
   takes `list`, because the catalogue tree lists no variants. The
   Browse tab's Variants list opens them.
@@ -333,6 +339,51 @@ describes an element without its place on the page.
   guess scores only the element's details and its path. An element whose own
   text changed can match no element among such siblings, and the state of its
   marker is then `unavailable`. An earlier release gave a guess in this case.
+
+## Update keyboard integrations
+
+Use these steps when upgrading to frame wire version 10. The viewer can
+then choose which shortcuts a frame forwards.
+
+- Remove imports of `canvasKeyCommand` and `CanvasKeyEvent` from
+  `@mokly/ui/canvas-stage`. The viewer handles canvas shortcuts. A host that
+  handles its own keys can call `CanvasStageHandle.run()` for a zoom command.
+- Add `zoomToBox()`, `holdHand()` and `releaseHand()` to each object that
+  you write as a `CanvasStageHandle`, such as a proxy or test double.
+  `CanvasStage` supplies these methods through its ref. A proxy calls the
+  methods of that handle. A test double can leave zoom and release empty
+  and return `false` from `holdHand()`.
+- Update listeners for the `canvas-key` event of `@mokly/frame`. Check for
+  `"code" in event` before you read the keydown fields. A current frame gives
+  the typed `key`, the physical `code`, the `shift` and `repeat` flags,
+  and `mod` with value `"ctrl"`, `"meta"` or `null`. A session in version 9
+  or earlier gives one of the six fixed values in `key`.
+- A version 10 probe also answers a version 9 and a version 8 `hello`. A
+  custom adapter can keep sending its version and get the six fixed key
+  values. Use version 10 to set the forwarded keys with `canvas-keys`. To
+  support earlier probes too, send the version 10 `hello` first, and then the
+  version 9 and version 8 `hello` with the same nonce. Use the version of the
+  `ready` for every later message, as `postMessageAdapter` does.
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
+  where each host gets the probe.
+
+## Update the Layers tree and the Selection section
+
+`LayersTree` of `@mokly/ui/layers-tree` lists the frames of the canvas, not
+the page of one frame. `InspectSelection` of `@mokly/ui/inspect-selection` has
+the icon tabs Detail and Props. Code that draws either component needs a change
+before it compiles.
+
+- Pass `count`, such as `4 frames`, to `LayersTree` in place of `frame`.
+- Give each frame a row of the new layer kind `frame` at depth 0, and give the
+  rows of its page from depth 1.
+- Write `usage` of a `LayersTreeHead` as `"waiting"` or `"unavailable"`, and
+  leave it out for a frame with ready usage. The type `LayersUsageLine` is
+  removed, because the head draws no count line and no empty line.
+- Give a selected frame of `InspectSelection` its `entry` and its `frame`
+  label, in place of its `variant` and its `scheme`.
+- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
+  and pass the content of Props for a selected frame as `frameProps`.
 
 ## Upgrade to frame wire version 7
 

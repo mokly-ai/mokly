@@ -1,6 +1,7 @@
 /**
  * The outline of the Layers row under the pointer, in a workspace: it shows
- * what a press of the row selects, none for a slot row, over the selection,
+ * what a press of the row selects, none for a slot row or a
+ * frame row, over the selection,
  * or in the compact layout; it measures again when the row's frame moves its
  * page; and it hides during a host's pick only, so a host's instance
  * highlight and Highlight components keep it.
@@ -17,7 +18,7 @@ import { flush } from "./data_fakes.js";
 import { renderElementWorkspace } from "./element_workspace_fixture.js";
 import { measured, reader, TOOLBAR_BOX } from "./workspace_layers_fixture.js";
 
-test("the row under the pointer outlines what its press selects, and no outline shows for a slot row or for the selection", async (t) => {
+test("the row under the pointer outlines what its press selects, and no outline shows for a frame row, a slot row, or the selection", async (t) => {
   const workspace = await renderElementWorkspace(t, { shape: measured([]) });
   const { container, registry, session } = workspace;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
@@ -27,6 +28,9 @@ test("the row under the pointer outlines what its press selects, and no outline 
   assert.deepEqual(layers.outline(), ["instance", "Toolbar", "0"]);
   await layers.leave("Toolbar · top");
   assert.equal(layers.outline(), undefined);
+  await layers.enter("Action · Light");
+  assert.equal(layers.outline(), undefined);
+  await layers.leave("Action · Light");
   await layers.open("Toolbar · top");
   await layers.open("Action · save");
   // The fixture's box of an element stands at the x of its session id, 4.

@@ -2,6 +2,7 @@
 
 pub mod attachments;
 pub mod busy_session;
+pub mod context;
 pub mod credits;
 pub mod event_views;
 pub mod file_diff;

@@ -19,7 +19,9 @@ import type {
   ViewerSlots,
 } from "../host/types.js";
 
+import { useEmbeddedKeyState } from "./embedded_key_state.js";
 import { HostCleanupMark } from "./host_cleanup.js";
+import { useHostKeyCommands } from "./host_keys.js";
 import { hostTabList, useLeftOutWarnings } from "./host_tab.js";
 
 /** The values that the host code of one viewer threw inside its shell. */
@@ -249,5 +251,24 @@ export function useHostProps(
     () => props.markers && hostMarkers(props.markers, errors),
     [props.markers, errors],
   );
-  return { callbacks, ref, slots, markers, tabs: guardedTabs };
+  const commands = useHostKeyCommands(props.hostKeys);
+  const hostKeys = useMemo(
+    () =>
+      commands.map((command) => ({
+        ...command,
+        run: hostCall(command.run, errors),
+      })),
+    [commands, errors],
+  );
+  const onChange = props.onSingleKeyShortcutsChange;
+  const onSingleKeysChange = useMemo(
+    () => onChange && hostCall(onChange, errors),
+    [errors, onChange],
+  );
+  const keys = useEmbeddedKeyState(
+    hostKeys,
+    props.singleKeyShortcuts,
+    onSingleKeysChange,
+  );
+  return { callbacks, ref, slots, markers, tabs: guardedTabs, keys };
 }

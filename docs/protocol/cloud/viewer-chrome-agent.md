@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`).
+Status: The clip still opens a popover that says "Coming soon", and the log shows no attachment. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the composer in Milestone 13 (`plans/message-attachments.md#milestone-13-the-composer`) and their chips in the log in Milestone 14 (`plans/message-attachments.md#milestone-14-chips-in-the-log`). The composer and the log show no context chip yet, until the private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the agent branches of
@@ -149,7 +149,8 @@ beside the branch selector and the New branch dialog.
   [Agent Branches](./agent-sessions.md#agent-branches) says. On the default
   branch, the line "Starts a new branch from {branch}" stands above it. A
   reviewer's tab there says "No sessions on this branch", with no composer.
-- The log shows the member's message and its
+- The log shows the member's message, its
+  [context chip](./agent-sessions-context.md#the-log) and its
   [attachment chips](./agent-sessions-attachments.md#the-log), the group of
   steps with tool icons and "{n} tool calls, {m} messages", then the
   [Markdown reply](./viewer-chrome-agent-replies.md). A finished turn ends with
@@ -207,14 +208,14 @@ beside the branch selector and the New branch dialog.
   accessible name and its tooltip are "Attach files". A press on the clip
   opens the file picker of the device.
   [Agent sessions: attachments](./agent-sessions-attachments.md#the-composer)
-  owns the clip, the paste, the drop and the chips of the composer.
+  owns the clip, the paste, the drop and the chips of the composer, after the
+  [context chip](./agent-sessions-context.md#the-composer).
 - The model menu offers the Claude models and efforts that the runner offers,
   with Opus at High first.
 - Only a session's starter has its composer. A reviewer's tab has no + and no
   composer.
 - The tab has no close control of its own: the reader leaves it through the
-  strip, as for Inspect, and on a phone the sheet's own close control closes
-  the sheet.
+  strip, as for Inspect. On a phone, the sheet's close control closes it.
 - The tab's body scrolls between the branch line and what stays under the
   body, from the top: the
   [line for a skipped login](./agent-logins.md#login-order), the
@@ -237,12 +238,11 @@ beside the branch selector and the New branch dialog.
   the [Team card](./agent-sessions.md#limits) and "No sessions on this branch"
   keep the compact height. Reason: a line stops no message of the reader, and
   a reader who follows another member's turn needs the stage most.
-- The line for a skipped login wraps where it must. While the sheet is closed
-  on the Agent tab, the compact dock names the tab.
-- While the Agent tab is current, a click on a frame selects the element, as
-  in Inspect, and the Agent tab stays current, as the
-  [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules
-  say for a host tab.
+- The line for a skipped login wraps where it must. The compact dock names the
+  Agent tab while the sheet is closed on it.
+- While the Agent tab is current, a click on a frame selects as in Inspect,
+  and the tab stays current, as the host tab rule of
+  [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) says.
 
 ## The Live Stage
 

@@ -1,6 +1,7 @@
 import type { Screen } from "../api/types";
 import type { PagedItems } from "../data/publications";
 import type { Resource } from "../data/use-resource";
+import { viewerPageHref } from "../navigation/viewer-path";
 
 import type { ViewerSelection } from "./host";
 import { shareableScreen } from "./screens";
@@ -69,5 +70,6 @@ export function shareLinkState(input: ShareInput): ShareState {
   put("scheme", chosen.scheme);
   put("thread", input.thread);
   const access = input.visibility === "public" ? "public" : "members";
-  return { screen: screen?.path, link: { url: url.href, access } };
+  const link = new URL(viewerPageHref(url.pathname + url.search), url);
+  return { screen: screen?.path, link: { url: link.href, access } };
 }

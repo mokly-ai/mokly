@@ -74,6 +74,13 @@ impl ServeOrigin {
         self.at(&namespace::viewer("build.json"))
     }
 
+    /// The address of the detail file of the family whose parent is `family`.
+    pub(crate) fn detail(&self, family: &str) -> Url {
+        self.at(&routes::encode(&namespace::viewer(&format!(
+            "entries/{family}.json"
+        ))))
+    }
+
     /// The address of one generated document route of serve.
     pub(crate) fn document(&self, route: &str) -> Url {
         self.at(&routes::encode(&namespace::generated(route)))

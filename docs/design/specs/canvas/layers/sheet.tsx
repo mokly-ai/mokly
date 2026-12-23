@@ -30,7 +30,7 @@ function Sheet({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={L.layersSheet}
-          initial="selection"
+          initial
           selected="secondary"
           share={DRAGGED}
         />

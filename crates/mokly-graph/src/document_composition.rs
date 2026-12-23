@@ -7,6 +7,7 @@ use mokly_html::error::HtmlError;
 use mokly_html::prepared_root::PreparedRoot;
 use mokly_model::axes::Viewport;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::instance_edits::InstanceEdits;
 
 use crate::cache::Artifact;
 use crate::error::{GraphError, Result};
@@ -20,6 +21,7 @@ pub(crate) fn document(
     plan: &DocumentPlan,
     entry: &ModelEntry,
     prepared: Option<PreparedRoot>,
+    instance_edits: Option<&InstanceEdits>,
 ) -> Result<Arc<Artifact>> {
     let route = plan.route.as_str();
     let mut composed = if matches!(entry.content, EntryContent::Document { .. }) {
@@ -33,7 +35,10 @@ pub(crate) fn document(
         };
         rendering::markdown(&session.state.catalogue, entry, plan, &resolver)?
     } else {
-        let request = request(session, plan, entry);
+        let request = ComposeRequest {
+            instance_edits,
+            ..request(session, plan, entry)
+        };
         let result = match prepared {
             Some(prepared) => session.state.composer.compose_prepared(&request, prepared),
             None => session.state.composer.compose(&request),
@@ -86,5 +91,6 @@ pub(crate) fn request<'a>(
         viewport: plan.viewport.unwrap_or(Viewport::Desktop),
         color_scheme: plan.color_scheme,
         stylesheets: plan.stylesheets.clone(),
+        instance_edits: None,
     }
 }

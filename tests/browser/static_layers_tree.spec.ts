@@ -22,7 +22,7 @@ test("in a static build a press on an element row selects the element, from the 
 }) => {
   await openWelcome(page);
   await expectElementDetails(page);
-  await expect(layersHead(page)).toContainText("4 instances · 2 components");
+  await expect(layersHead(page)).toHaveText("Layers 4 frames");
   await chooseLayer(page, "h2", ["Toolbar · toolbar"]);
   await expect(drawnSelection(page, "h2")).toBeVisible();
   await expect(selectionValue(page, "data-element-tag")).toHaveText("h2");

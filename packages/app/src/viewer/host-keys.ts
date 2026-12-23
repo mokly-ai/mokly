@@ -1,0 +1,54 @@
+import type { ViewerHostKey } from "@mokly/viewer";
+
+import { agentCopy } from "./agent/copy";
+import { agentTabId } from "./agent/tab-id";
+import type { PanelId } from "./selection";
+
+/** What the cloud's keys act on, from the controls that the bar offers. */
+export interface HostKeyActions {
+  /** Makes the Agent tab current; absent for a reader without the tab. */
+  showAgent: (() => void) | undefined;
+  /** Whether the publication pill offers the switcher, once it names a reference. */
+  switcher: boolean;
+  /** Opens a panel or palette tab through the bar's action. */
+  onPanel: (panel: PanelId) => void;
+}
+
+/**
+ * The cloud's keys, which the viewer's key sheet lists in its Project group
+ * in this order: `a` makes the Agent tab current, Shift+B opens Branches in
+ * the command palette, and Shift+H opens History in the palette. Each key
+ * runs the action of the control that offers it. Each only shows a part of
+ * the viewer, so each also acts from a canvas frame.
+ */
+export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
+  const { showAgent, onPanel } = actions;
+  const keys: ViewerHostKey[] = [];
+  if (showAgent) {
+    keys.push({
+      id: "agent",
+      key: "a",
+      label: agentCopy.tab,
+      tab: agentTabId,
+      frames: true,
+      run: showAgent,
+    });
+  }
+  if (actions.switcher) {
+    keys.push({
+      id: "switcher",
+      key: "Shift+b",
+      label: "Switch branch",
+      frames: true,
+      run: () => onPanel("switcher"),
+    });
+  }
+  keys.push({
+    id: "history",
+    key: "Shift+h",
+    label: "History",
+    frames: true,
+    run: () => onPanel("history"),
+  });
+  return keys;
+}

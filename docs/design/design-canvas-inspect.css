@@ -1,6 +1,6 @@
 /* The Canvas viewer's right panel body and the parts around the stage: the
    panel's sections in each tab, the shipped metadata rows in Canvas type,
-   Browse's variant list, Inspect's folded sections, the compact frame
+   Browse's variant list, the compact frame
    picker, and the home card. The head's Try again is the shipped text
    button, from its @mokly/ui stylesheet. */
 @import "../../packages/ui/src/text-button/text-button.css";
@@ -178,35 +178,6 @@ a.cv-variant:hover {
   position: absolute;
   white-space: nowrap;
   width: 1px;
-}
-
-/* A folded section: its head is the native disclosure's summary. */
-.cv-fold > summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-.cv-fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.cv-fold:not([open]) > summary {
-  margin-bottom: 0;
-}
-
-.cv-fold-title {
-  align-items: center;
-  display: inline-flex;
-  gap: 8px;
-}
-
-.cv-fold > summary > .cv-glyph {
-  color: var(--cv-text-muted);
-  transition: transform 120ms ease;
-}
-
-.cv-fold[open] > summary > .cv-glyph {
-  transform: rotate(180deg);
 }
 
 /* ---- Around the stage ---------------------------------------------- */

@@ -25,6 +25,3 @@ export const VIEW_CHANGED_TEXT = {
   scheme: "Other theme changed",
   viewport: "Other viewport changed",
 } as const;
-
-/** Each colour scheme named for the reader. */
-export const SCHEME_LABELS = { dark: "Dark", light: "Light" } as const;

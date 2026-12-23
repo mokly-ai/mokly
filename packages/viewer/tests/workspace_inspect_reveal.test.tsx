@@ -21,7 +21,7 @@ function inspect(reveal: number, shown: boolean) {
       <WorkspaceInspect
         model={{
           layers: layersInput(undefined),
-          props: { body: null },
+          props: null,
           reveal,
           selection: { kind: "none" },
           shown,

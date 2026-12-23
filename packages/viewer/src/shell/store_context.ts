@@ -11,7 +11,8 @@ import type { ViewerSelection } from "../host/types.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
-import type { ShellClickEvent, ShellKeyEvent } from "./store_browser_routes.js";
+import type { ShellBrowserActions } from "./store_browser_actions.js";
+import type { ShellClickEvent } from "./store_browser_routes.js";
 import type { ShellSheet, ShellState } from "./store_state.js";
 
 /** State and actions consumed by shell-owned interactive components. */
@@ -24,6 +25,7 @@ export interface ShellStore {
   collapseAll(): void;
   copy(text: string, announcement?: string): void;
   navigateFrame(href: string, navigation?: FrameNavigation): void;
+  navigateLink: ShellBrowserActions["navigateLink"];
   /**
    * Open another entry with the viewport and scheme that it shows, such as
    * the picked row of a variant set, as one selection change: an embedded
@@ -99,10 +101,14 @@ export interface ShellStore {
   setView(value: "all" | "changes"): void;
   toggleTag(tag: string): void;
   onShellClick(event: ShellClickEvent): void;
-  onShellKeyDown(event: ShellKeyEvent): void;
 }
 
 const ShellStoreContext = createContext<ShellStore | undefined>(undefined);
+
+/** Read the store if the caller is in a routed shell. */
+export function useOptionalShellStore(): ShellStore | undefined {
+  return useContext(ShellStoreContext);
+}
 
 /** Provider primitive kept separate so standalone composition stays small. */
 export const ShellStoreBoundary = ShellStoreContext.Provider;
@@ -112,7 +118,7 @@ export const ShellStoreBoundary = ShellStoreContext.Provider;
  * renders under `ShellStoreProvider`.
  */
 export function useShellStore(): ShellStore {
-  const store = useContext(ShellStoreContext);
+  const store = useOptionalShellStore();
   if (!store) throw new Error("The shell store is unavailable.");
   return store;
 }

@@ -53,7 +53,7 @@ test("scrollBy sends its distance without a request, so it waits for no reply", 
   await fake.mounted.scrollBy!(-40);
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 9,
+    version: 10,
     nonce: fake.sessionNonce,
     type: "scroll-by",
     deltaY: -40,

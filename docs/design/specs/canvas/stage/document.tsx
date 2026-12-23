@@ -35,6 +35,7 @@ function Document({ viewport }: { viewport: ArtboardViewport }) {
       catalogue={{ filter: "all", activeKey: "payment-terms" }}
       design={CANVAS_PAGES.document}
       entry={entry}
+      fixed
       panel={<PaymentTermsBrowse />}
       tab="browse"
       viewport={viewport}
@@ -60,6 +61,7 @@ function LightOnlyDocument({ viewport }: { viewport: ArtboardViewport }) {
       catalogue={LIGHT_ONLY_CATALOGUE}
       design={CANVAS_PAGES.documentLightOnly}
       entry={LIGHT_ONLY_TERMS}
+      fixed
       panel={<LightOnlyTermsBrowse />}
       tab="browse"
       viewport={viewport}

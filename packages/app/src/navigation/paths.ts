@@ -1,3 +1,5 @@
+import { branchTail } from "./viewer-path";
+
 /** Account entry and onboarding paths that do not name a resource. */
 export const dashboardPath = "/dashboard";
 export const createWorkspacePath = "/new";
@@ -122,14 +124,13 @@ export function pullRequestPath(
   return `${projectPath(workspaceSlug, projectSlug)}/pull-requests/${number}`;
 }
 
-/** One branch alias; branch names stay query values because they may contain `/`. */
+/** One branch alias, whose path holds the branch name wherever one can. */
 export function branchPath(
   workspaceSlug: string,
   projectSlug: string,
   branch: string,
 ): string {
-  const query = new URLSearchParams({ branch });
-  return `${projectPath(workspaceSlug, projectSlug)}/branches?${query}`;
+  return projectPath(workspaceSlug, projectSlug) + branchTail(branch);
 }
 
 /**

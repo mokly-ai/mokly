@@ -34,6 +34,10 @@ export type SentenceDeclaration =
  * Start from list, or in a refusal's cause, so each drawing declares them.
  * The open model menu draws its groups and its choices as menu rows, which
  * the label comparison does not read, so that drawing names each of them.
+ * The key sheet over the viewer draws only the package's controls, so it is
+ * compared by the labels of the cloud's own keys.
+ * A lost or removed sandbox says its cause only in a log line, so each of
+ * those drawings declares its line.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -88,6 +92,18 @@ export const sentences: Partial<
   "app/viewer/branch/agent/reviewer/hidden": ["Session history"],
   "app/viewer/branch/agent/history/reviewer": ["Session history"],
   "app/viewer/branch/agent/unreadable": ["The agent branch couldn’t load"],
+  "app/viewer/branch/agent/lost": [
+    "The sandbox was lost. Edits that were not pushed are lost.",
+  ],
+  "app/viewer/branch/agent/lost/idle": [
+    "The sandbox was removed after 14 days without use. Edits that were not pushed are lost.",
+  ],
+  "app/viewer/branch/agent/lost/branch-merged": [
+    "The branch was merged, so its sandbox was removed. Edits that were not pushed are lost.",
+  ],
+  "app/viewer/branch/agent/lost/branch-deleted": [
+    "The branch was deleted on GitHub, so its sandbox was removed. Edits that were not pushed are lost.",
+  ],
   "app/viewer/branch/agent/new-branch/reading": ["Reading the branches"],
   "app/viewer/branch/agent/new-branch/reading/search": ["Reading the branches"],
   "app/viewer/branch/agent/new-branch/reading/failed": [
@@ -162,6 +178,10 @@ export const sentences: Partial<
   // control: the pinned row's line, which names the publication the stage
   // shows, is the page's subject.
   "app/viewer/menus/history/older": ["Current publication"],
+  // The key sheet over the viewer draws only the package's controls, so the
+  // labels of the cloud's keys for the Branches and History tabs are its
+  // subject. They match the labels that the app gives the viewer.
+  "app/viewer/branch/keys": ["Switch branch", "History"],
   // The command palette's search drawings draw only rows, and no control:
   // All's action that the search found, and the kind of the screen that it
   // found, are their subjects.

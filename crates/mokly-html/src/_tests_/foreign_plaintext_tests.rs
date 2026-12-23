@@ -31,6 +31,7 @@ fn compose(body: &str, component: &str) -> Vec<Node> {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     })
     .unwrap();
     normalization::composed(&mut document, entry, &catalogue).unwrap();

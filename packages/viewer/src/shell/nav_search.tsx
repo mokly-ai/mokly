@@ -11,8 +11,11 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { NavigationSearch } from "@mokly/ui/catalogue-navigation";
 
 import { useShellIdentifier } from "./identifier_context.js";
+import { useShellRoot } from "./root_context.js";
 import { useSearchKeyHost } from "./search_key_host.js";
-import { useSearchKeys, useSearchShortcut } from "./search_keys.js";
+import { useSearchShortcut } from "./search_shortcut.js";
+import { escapeShell, useShellKeyAction } from "./shell_key_bindings.js";
+import { useSingleKeys } from "./shell_key_sheet.js";
 import { useLatestShellStore, type ShellStore } from "./store_context.js";
 import { searchShown } from "./store_state.js";
 import { SearchTagPicker } from "./tags.js";
@@ -20,6 +23,7 @@ import { SearchTagPicker } from "./tags.js";
 /** The search record of a store, with the search keys bound to it. */
 export function useCatalogueSearch(store: ShellStore): NavigationSearch {
   const latest = useLatestShellStore(store);
+  const elements = useShellRoot()?.elements;
   const id = useShellIdentifier("mb-search");
   const input = useRef<HTMLInputElement>(null);
   const requested = useRef(false);
@@ -33,30 +37,46 @@ export function useCatalogueSearch(store: ShellStore): NavigationSearch {
   }, []);
   const focusSearch = useCallback(() => {
     requested.current = true;
-    takeFocus();
+    if (searchShown(latest.current.state)) takeFocus();
     if (requested.current) latest.current.setSearchOpen(true);
   }, [latest, takeFocus]);
-  useSearchKeys(focusSearch);
+  const host = useSearchKeyHost();
+  useShellKeyAction("search", () => {
+    (host ?? focusSearch)();
+    return true;
+  });
   const { query, searchOpen, sheet, tagPickerOpen } = store.state;
   const open = searchShown({ query, searchOpen });
   useLayoutEffect(takeFocus, [open, sheet, takeFocus]);
-  const keys = useSearchKeyHost() === undefined;
   const platformShortcut = useSearchShortcut();
-  const shortcut = keys ? platformShortcut : undefined;
+  const shortcut = host === undefined ? platformShortcut : undefined;
+  const singleKeys = useSingleKeys();
   const { tags } = store.catalogue;
   const tagPicker = useMemo(() => <SearchTagPicker tags={tags} />, [tags]);
   return useMemo(
     () => ({
       id,
       inputRef: input,
+      onEscape: (event) => escapeShell(elements, event.target, latest.current),
       onOpenChange: (next) => latest.current.setSearchOpen(next),
       onSearch: (next) => latest.current.setSearch(next),
       open,
       query,
       shortcut,
+      singleKeys,
       tagPicker,
       tagPickerOpen,
     }),
-    [id, latest, open, query, shortcut, tagPicker, tagPickerOpen],
+    [
+      elements,
+      id,
+      latest,
+      open,
+      query,
+      shortcut,
+      singleKeys,
+      tagPicker,
+      tagPickerOpen,
+    ],
   );
 }

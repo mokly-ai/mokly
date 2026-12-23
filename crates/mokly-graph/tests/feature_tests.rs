@@ -302,7 +302,9 @@ fn live_saved_props_reuse_a_warm_document_and_edits_keep_the_catalogue_cache() {
         panic!("screen fixture")
     };
     let before = cache.stats();
-    let preview = generation.render_props(route, &visual.props).unwrap();
+    let preview = generation
+        .render_props(route, &visual.props, &Default::default())
+        .unwrap();
     assert_eq!(preview.artifact.bytes, saved.bytes);
     assert!(cache.stats().hits > before.hits);
     let mut edited = visual.props.clone();
@@ -311,7 +313,9 @@ fn live_saved_props_reuse_a_warm_document_and_edits_keep_the_catalogue_cache() {
         mokly_model::data::DataValue::String("Edited".into()),
     );
     let entries = cache.stats().entries;
-    let preview = generation.render_props(route, &edited).unwrap();
+    let preview = generation
+        .render_props(route, &edited, &Default::default())
+        .unwrap();
     assert!(
         String::from_utf8(preview.artifact.bytes.clone())
             .unwrap()

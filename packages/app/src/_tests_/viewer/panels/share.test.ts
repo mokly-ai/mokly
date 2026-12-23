@@ -55,7 +55,7 @@ const screenList: Sent = { operation: screens, query: "" };
 
 /** The address the link names: the branch at the publication's commit. */
 const target =
-  "/acme/website/branches?branch=topic&commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
+  "/acme/website/branches/topic?commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
 
 /**
  * The failures of the screen list that keep the Screen group with Try again:

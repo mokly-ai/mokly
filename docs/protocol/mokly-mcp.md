@@ -5,7 +5,8 @@ Status: The server still refuses an index whose prop schema holds an unknown key
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
 entries of the catalogue, makes a picture of one view, and reads the build
-errors of serve (decision 176 A).
+errors of serve (decision 176 A). It also gives the details of one entry and
+of one element of a view.
 [`mokly connect`](./mokly-connect-agents.md#mokly-mcp-server) registers the
 server for each agent process.
 
@@ -93,7 +94,8 @@ the client when the server knows it. Otherwise, the answer gives
 
 The `initialize` answer has instructions for the agent. They tell the agent to
 call `build_errors` and to check each screen edit with the tools before it
-ends a turn.
+ends a turn. They also tell the agent to call `entry_details` and
+`describe_element` for an entry or an element that a message names.
 
 `ping` answers at any time. Tool requests work after the server answers
 `initialize`, also before `notifications/initialized`. Decision: tool requests
@@ -127,33 +129,11 @@ The server answers these protocol errors:
 | -32602 | Invalid request parameters.        | The parameters of a method are not valid.               |
 | -32602 | Unknown tool: {name}.              | A tool call names a tool that the server does not have. |
 
-## Entry List
+## Entries
 
-The `list_entries` tool takes an optional `query`. It gives one JSON object
-with `revision`, `changesStatus` and `entries`.
-
-`entries` holds each current entry, its variants included, sorted by path. It
-holds no removed entry. Each entry has these fields:
-
-- `path`, `kind`, `title` and `sourcePath`.
-- `variantOf`, on a variant only.
-- `change`, which is `added`, `changed` or `unmodified`, only while Changes is
-  ready.
-- `viewports` and `colorSchemes`, on a screen.
-- `colorSchemes`, on a component and on a document.
-- `steps`, the paths of the step screens, on a use case.
-
-`query` keeps the entries whose path or title holds it, in any letter case.
-
-The JSON text of one answer holds at most 50,000 characters. When the entries
-do not fit, the answer keeps the first entries in path order that fit. It then
-adds `omitted`, the number of the other entries, and `hint`, the text "Give
-query to narrow the list, such as a folder of the paths." An answer that fits
-has neither field. Decision: a bound, because a client refuses or saves aside
-a large tool result, as Claude Code does past its limit.
-
-When the newest rebuild of serve failed or has not finished, the answer ends
-with one more text, the [rebuild line](#rebuild-line).
+The `list_entries`, `entry_details` and `describe_element` tools read the
+entries of the catalogue, the details of one entry, and one element of a view.
+[Mokly MCP Entries](./mokly-mcp-entries.md) gives their rules.
 
 ## Pictures
 
@@ -228,8 +208,8 @@ the serve of a checkout can be a Mokly release without the route.
 
 ### Rebuild Line
 
-`list_entries` and `render_entry` read the build state once, with no wait,
-after their own reads. Their answer ends with one more text when the newest
+`list_entries`, `entry_details`, `render_entry` and `describe_element` read
+the build state once, with no wait, after their own reads. Their answer ends with one more text when the newest
 rebuild has one of these states:
 
 - `failed`: "Serve's newest rebuild {n} failed, so this shows the last good
@@ -244,7 +224,7 @@ rebuild has one of these states:
 
 A read that fails, and a serve without the route, add no text.
 
-Decision: one line in both tools, because a picture of the last good
+Decision: one line in each of these tools, because a picture of the last good
 catalogue otherwise looks like the result of the edit. Decision: the line of
 the newest rebuild, because an older failure that a waiting rebuild can
 repair would otherwise read as the result of the repair.

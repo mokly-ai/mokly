@@ -141,9 +141,9 @@ test("a ready or failed publication's row opens its reference at its commit, and
     },
   ]);
   assert.deepEqual(hrefs(html), [
-    "/w/p/branches?branch=main&commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
+    "/w/p/branches/main?commit=76d15b689ce73bad1e39aa6323368134c7785b1e",
     "/w/p/builds/b-failed",
-    `/w/p/branches?branch=main&commit=${sha}`,
+    `/w/p/branches/main?commit=${sha}`,
   ]);
   assert.doesNotMatch(html, /publications\//);
 });
@@ -164,7 +164,7 @@ test("the current publication's row opens its commit on the reader's branch, unt
   const atBranch = await drawHistory(read, { currentId: shown.id });
   assert.deepEqual(lines(atBranch), ["Current publication"]);
   assert.deepEqual(hrefs(atBranch), [
-    "/w/p/branches?branch=main&commit=" + shown.headSha,
+    "/w/p/branches/main?commit=" + shown.headSha,
   ]);
   const commit = shown.headSha ?? undefined;
   const pinned = await drawHistory(read, { currentId: shown.id, commit });
@@ -186,12 +186,12 @@ test("the current publication's row opens its commit on the reader's branch, unt
     agentStage: true,
   });
   assert.deepEqual(hrefs(ofStart), [
-    "/w/p/branches?branch=release%2F2&commit=" + start.headSha,
+    "/w/p/branches/release/2?commit=" + start.headSha,
   ]);
   // Any other branch keeps the reader on it when another branch uploaded the
   // publication of its head commit.
   const shared = await drawHistory(pinnedStart, { currentId: start.id });
   assert.deepEqual(hrefs(shared), [
-    "/w/p/branches?branch=main&commit=" + start.headSha,
+    "/w/p/branches/main?commit=" + start.headSha,
   ]);
 });

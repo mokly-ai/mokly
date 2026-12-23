@@ -19,13 +19,14 @@ const row = {
     detail: text,
     disclosure: { enum: ["open", "closed"] },
     state: { enum: ["selected", "hover"] },
+    edited: flag,
     destination,
   },
 } as const;
 /**
- * The tree's state: waiting or unavailable with nothing to count, or
- * listed, with the frame's counts and its rows: element rows, or component
- * rows alone where the frame gives no element details or while they load.
+ * The state of the current frame's tree: waiting or unavailable with nothing
+ * to list, or listed, with its rows: element rows, or component rows alone
+ * where the frame gives no element details or while they load.
  */
 const tree = {
   anyOf: [
@@ -44,35 +45,57 @@ const tree = {
     {
       type: "object",
       additionalProperties: false,
-      required: ["status", "instances", "components", "rows"],
+      required: ["status", "rows"],
       properties: {
         status: { enum: ["elements", "components", "loading"] },
-        instances: { type: "integer", minimum: 0 },
-        components: { type: "integer", minimum: 0 },
         rows: { type: "array", items: row },
       },
     },
   ],
 } as const;
-/** A frame that the head names: its id, and its label. */
+/**
+ * A frame that has a row: its id, its label, the glyph of its kind, and
+ * whether the reader edited the props of the page or the variant on it.
+ */
 const frame = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "label"],
-  properties: { id: text, label: text },
+  required: ["id", "label", "kind"],
+  properties: {
+    id: text,
+    label: text,
+    kind: { enum: ["desktop", "mobile", "frame"] },
+    edited: flag,
+    destination,
+  },
 } as const;
 const propSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["frames", "tree"],
+  required: ["frames", "current", "tree"],
   properties: {
+    /** The frames that the canvas shows, in its order. */
     frames: { type: "array", minItems: 1, items: frame },
+    /** The id of the current frame, whose row holds the tree. */
+    current: text,
+    /** Whether the current frame itself is selected. */
+    selected: flag,
+    /** Whether the compact canvas shows the current frame alone. */
+    alone: flag,
+    /**
+     * The frames of the compact frame picker while nothing is selected: the
+     * compact form lists the picked one in the place of the current frame.
+     */
+    picks: { type: "array", minItems: 1, items: frame },
     tree,
     separator: flag,
     share: { type: "integer", minimum: 20, maximum: 80 },
   },
 } as const;
 export type LayersTreeProps = LibraryProps<typeof propSchema>;
+
+/** One frame's row. */
+export type LayersTreeFrame = LayersTreeProps["frames"][number];
 
 /** The state of one frame's tree, which one builder makes from its nodes. */
 export type LayersTreeState = LayersTreeProps["tree"];
@@ -83,14 +106,20 @@ export type LayersTreeRow = Extract<
   { rows: unknown }
 >["rows"][number];
 
-const { nodes, primaryLink, slotParagraph, toolbar } = WELCOME_LAYERS;
+const { details, nodes, primaryLink, slotParagraph, toolbar } = WELCOME_LAYERS;
 
-/** Welcome's Mobile · Light frame, which the samples of its page name. */
-const MOBILE_LIGHT = [{ id: "mobile-light", label: "Mobile · Light" }];
+/** The four frames of a screen, in the order of the canvas. */
+const FRAMES = [
+  { id: "desktop-light", label: "Desktop · Light", kind: "desktop" },
+  { id: "mobile-light", label: "Mobile · Light", kind: "mobile" },
+  { id: "desktop-dark", label: "Desktop · Dark", kind: "desktop" },
+  { id: "mobile-dark", label: "Mobile · Dark", kind: "mobile" },
+] as const satisfies LayersTreeProps["frames"];
 
-/** Welcome's Mobile · Light frame at the tree's default depth. */
+/** Welcome's Mobile · Light frame open at the tree's default depth. */
 const welcome = {
-  frames: MOBILE_LIGHT,
+  frames: FRAMES,
+  current: "mobile-light",
   tree: frameLayers(nodes, "elements"),
   separator: true,
 } as const satisfies LayersTreeProps;
@@ -100,7 +129,7 @@ export const layersTree = defineComponent({
     "inspector",
     "layers-tree",
     "Layers tree",
-    "The layers of one frame's page: its head with the frame and the count line, then a row for each open element, component, and slot.",
+    "The frames that the canvas shows and the layers of their pages: a head with the frame count, a row for each frame, and under the current frame a row for each open element, component, and slot.",
   ),
   propSchema,
   props: welcome,
@@ -110,6 +139,11 @@ export const layersTree = defineComponent({
   render: LayersTreeView,
   variants: [
     { slug: "default", title: "Nothing selected", props: welcome },
+    {
+      slug: "frame",
+      title: "Frame selected",
+      props: { ...welcome, selected: true },
+    },
     {
       slug: "element",
       title: "Element selected",
@@ -132,6 +166,18 @@ export const layersTree = defineComponent({
       props: {
         ...welcome,
         tree: frameLayers(nodes, "elements", { hover: toolbar }),
+      },
+    },
+    {
+      slug: "edited",
+      title: "Edited props",
+      props: {
+        ...welcome,
+        frames: FRAMES.map((frame) => ({ ...frame, edited: true })),
+        tree: frameLayers(nodes, "elements", {
+          selected: details,
+          edited: [details, toolbar],
+        }),
       },
     },
     {
@@ -161,7 +207,8 @@ export const layersTree = defineComponent({
       slug: "deep",
       title: "Deep rows",
       props: {
-        frames: [{ id: "desktop-light", label: "Desktop · Light" }],
+        frames: FRAMES,
+        current: "desktop-light",
         tree: frameLayers(DEEP_LAYERS.nodes, "elements", {
           selected: DEEP_LAYERS.selected,
         }),
@@ -171,7 +218,7 @@ export const layersTree = defineComponent({
     {
       slug: "sheet",
       title: "Phone sheet",
-      props: { ...welcome, separator: false },
+      props: { ...welcome, frames: [FRAMES[1]], separator: false },
     },
   ],
 });
