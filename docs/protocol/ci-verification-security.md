@@ -107,6 +107,18 @@ gets another attempt, never a build, a test, or a job.
   images hold different versions and change them without notice. Rejected: a
   download command in place of the action, because it repeats the work of the
   action for each platform.
+- **Rust:** Each workflow step that installs a toolchain or a target runs its
+  `rustup` command once more, 60 seconds after the command fails. The pause
+  covers a refused connection, which fails at once, and a short failure of the
+  name lookup. The retry of rustup itself does not cover the release manifest.
+  rustup ends a connection that is silent for 180 seconds. Rejected: a shorter
+  limit for a complete workflow, because the variable that sets it is part of
+  each Rust build cache key.
+- **Zig:** The Linux release tools step downloads Zig with `curl`, which tries a
+  failed download up to five more times, also after a refused connection. It
+  ends a transfer that stays below 1,000 bytes a second for 60 seconds. Each
+  archive must match its pinned checksum. The step has no limit for the complete
+  download, because the download can take minutes and still pass.
 
 Decision: the steps repeat the command or the action inline. Rejected: one
 shared script or local action, because the site build of a pull request and the

@@ -217,9 +217,9 @@ jobs:
           npm cache add npm@11.21.0 || npm cache add npm@11.21.0
           npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install target
-        run: rustup target add "$RUST_TARGET"
+        run: if ! rustup target add "$RUST_TARGET"; then sleep 60; rustup target add "$RUST_TARGET"; fi
       - name: Verify native release tags
         run: node scripts/release/verify-ref.mjs "$PUBLISH_REF"
       - name: Install dependencies
