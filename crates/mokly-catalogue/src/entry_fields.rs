@@ -2,42 +2,42 @@
 
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
+use mokly_model::removed_field::RemovedField;
 use serde_json::{Value, json};
 
 use crate::diagnostic::{Code, Issue};
 use crate::discovery::SourceKind;
-use crate::input::RemovedRationale;
+use crate::input::RemovedFields;
 use crate::parsing::issue;
 use crate::yaml::Document;
 use crate::yaml_value::discard;
 
-pub(crate) fn remove_rationale(value: &mut Value, kind: SourceKind) -> RemovedRationale {
-    let entry = take_rationale(value);
-    let mut removed = RemovedRationale {
-        entry,
-        ..RemovedRationale::default()
+pub(crate) fn take_removed(value: &mut Value, kind: SourceKind) -> RemovedFields {
+    let mut removed = RemovedFields {
+        entry: take(value),
+        ..RemovedFields::default()
     };
     if kind == SourceKind::Screen
         && let Some(variants) = value.get_mut("variants").and_then(Value::as_array_mut)
     {
         for (index, variant) in variants.iter_mut().enumerate() {
-            if take_rationale(variant) {
-                removed.variants.insert(index);
+            let fields = take(variant);
+            if !fields.is_empty() {
+                removed.variants.insert(index, fields);
             }
         }
     }
     removed
 }
 
-fn take_rationale(value: &mut Value) -> bool {
-    let Some(value) = value
-        .as_object_mut()
-        .and_then(|object| object.shift_remove("rationale"))
-    else {
-        return false;
+fn take(value: &mut Value) -> Vec<RemovedField> {
+    let Some(object) = value.as_object_mut() else {
+        return Vec::new();
     };
-    discard(value);
-    true
+    RemovedField::ALL
+        .into_iter()
+        .filter(|field| object.shift_remove(field.as_str()).map(discard).is_some())
+        .collect()
 }
 
 pub(crate) fn validate(
@@ -58,7 +58,7 @@ pub(crate) fn validate(
     for key in object.keys() {
         let common = matches!(
             key.as_str(),
-            "title" | "description" | "tags" | "path" | "movedFrom" | "relatedDocs"
+            "title" | "description" | "tags" | "path" | "movedFrom"
         );
         let specific = match kind {
             SourceKind::Screen => matches!(
@@ -115,7 +115,6 @@ pub(crate) fn validate(
     }
     for key in [
         fixed!("tags"),
-        fixed!("relatedDocs"),
         fixed!("useCasePaths"),
         fixed!("colorSchemes"),
         fixed!("slots"),

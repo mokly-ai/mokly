@@ -19,11 +19,6 @@ export default defineScreen({
   title: "Sign in to the Mokly CLI",
   description:
     "The approval page in the browser, `/oauth/authorize`, for the client `mokly-cli` that `mokly login` opens: the browser's account, the client and what it asks for, area by area, then Allow, which issues the code, Use another account and a quiet Cancel, which returns `access_denied` to the CLI. The page issues no code before Allow. It shows no device label, because a client chooses its own. After Allow or Cancel, the CLI's loopback listener answers with a page of its own, which this catalogue does not draw. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/product-copy.md",
-    "docs/protocol/cloud/folio-chrome.md",
-  ],
   tags: ["product", "folio", "account", "oauth", "default"],
   useCasePaths: ["app/flows/cli-login"],
   propSchema: {

@@ -22,8 +22,8 @@ unavailable, and its reason reads `This preview is unavailable.` The
 A removed screen's section holds one canvas frame for each historical view,
 as a current screen's section does, light-only views included: Desktop beside
 Mobile, and the Light row above the Dark row, at one zoom. A removed page or
-document opens as one reading frame that holds its historical document. A page
-is light only. A document's reading frame shows its historical version of the
+document opens as one reading frame that holds its historical document, and a
+document's is [fixed](./mokly-shell-canvas-stage.md#fixed-document). A page is light only. A document's reading frame shows its historical version of the
 preview colour scheme. A removed document without a historical dark version
 keeps its light version under Dark, and the head's label then reads
 `Showing previous version — Light only` when the catalogue has a dark axis.

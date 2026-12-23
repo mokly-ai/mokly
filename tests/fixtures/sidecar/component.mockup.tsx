@@ -7,7 +7,6 @@ export const control = defineComponent({
   element: "test-control",
   title: "Control",
   description: "A component with a data prop and a slot.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,

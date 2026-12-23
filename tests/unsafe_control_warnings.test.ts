@@ -16,7 +16,7 @@ test(
     const root = await consumer(context, {
       "specs/number.mockup.ts": `import React from 'react';
 import {defineScreen} from '@mokly/mokly';
-export default defineScreen({title:'Number',description:'',relatedDocs:[],
+export default defineScreen({title:'Number',description:'',
   propSchema:{type:'object',additionalProperties:false,properties:{count:{type:'integer'}}},
   props:{count:0},controls:{count:{kind:'number',maximum:9007199254740993}},
   variants:[{slug:'saved',title:'Saved',props:{}}],

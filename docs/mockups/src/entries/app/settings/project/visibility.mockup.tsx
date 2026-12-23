@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Project — the visibility modal in flight over the pane: Make public is busy with Making public…, Keep private waits disabled, screen readers hear Making Mokly Cloud public, and the separate name draft stays in place beneath it. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "pending"],
   propSchema: {
     type: "object",
@@ -44,12 +40,6 @@ export default defineScreen({
       title: "Project · Private on the free plan",
       description:
         "Project — the visibility modal after the free plan refuses to make a public project private, with the owner's Upgrade, which starts Stripe's Checkout in one press and leads to the Checkout landing over the pane's page. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/billing.md",
-        "docs/protocol/cloud/billing-plan-gates.md",
-      ],
       tags: ["product", "folio", "settings", "plan"],
       props: { state: "plan" },
     },
@@ -58,12 +48,6 @@ export default defineScreen({
       title: "Project · Private on the free plan, as an admin",
       description:
         "Project — the same refused visibility modal read by an admin, whose way on is asking an owner to upgrade. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/billing.md",
-        "docs/protocol/cloud/billing-plan-gates.md",
-      ],
       tags: ["product", "folio", "settings", "plan-admin"],
       props: { state: "plan-admin" },
     },

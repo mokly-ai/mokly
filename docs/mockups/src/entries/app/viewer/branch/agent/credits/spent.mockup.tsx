@@ -11,17 +11,10 @@ const screens = {
   reader: AgentCreditsSpentReaderScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/agent-usage.md",
-  "docs/protocol/cloud/billing.md",
-];
-
 export default defineScreen({
   title: "Agent · Session minutes spent on Free",
   description:
     "Agent — a Free workspace used its session minutes for the month. The branch's sandbox pauses, so the stage shows the branch's newest publication. The notice says when sessions resume, and an owner can upgrade to Team.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "spent"],
   propSchema: {
     type: "object",

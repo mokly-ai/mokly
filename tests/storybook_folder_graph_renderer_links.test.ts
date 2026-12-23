@@ -36,7 +36,7 @@ const plainScreen = {
 function component(element: string) {
   return `import React from 'react';
     import { defineComponent } from '@mokly/mokly';
-    export default defineComponent({ title: '${element}', description: '', relatedDocs: [],
+    export default defineComponent({ title: '${element}', description: '',
       element: '${element}', propSchema: { type: 'object', properties: { label: { type: 'string' } }, additionalProperties: false },
       props: {}, render: ({ label }) => <span>{label ?? '${element}'}</span> });`;
 }
@@ -182,7 +182,7 @@ test("a cross-folder JSX wrapper and HTML custom element link the stylesheets of
     [webScreen]: `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
       import Alpha from '../../ui/specs/alpha.mockup.tsx';
-      export default defineScreen({ title: 'Web', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Web', description: '',
         render: () => <Alpha.Component label="From JSX" /> });`,
     [`${web}/specs/embedded.screen.html`]:
       '---\ntitle: Embedded\n---\n<ui-alpha label="From HTML"></ui-alpha>',

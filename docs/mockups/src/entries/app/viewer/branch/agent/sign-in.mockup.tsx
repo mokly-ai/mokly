@@ -13,17 +13,10 @@ const screens = {
   "default-branch": AgentSignInDefaultBranchScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/github-sign-in.md",
-];
-
 export default defineScreen({
   title: "Agent · Sign in with GitHub again",
   description:
     "Agent — Mokly holds no GitHub token of Cal's that a turn can use, or can no longer refresh it. The + and the Agent tab stay, the branch line offers no Open pull request, and the notice in the composer's place says that his GitHub sign-in has ended, with Sign in with GitHub.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "sign-in"],
   propSchema: {
     type: "object",

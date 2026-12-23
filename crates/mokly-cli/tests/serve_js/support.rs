@@ -284,7 +284,7 @@ pub(super) async fn get(host: &str, path: &str) -> String {
 
 pub(super) fn source(label: &str) -> String {
     format!(
-        "import {{defineScreen}} from '@mokly/mokly'; import styles from './view.module.css'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({{title:'Home',description:'',relatedDocs:[],props:{{}},render:()=> <h1 className={{styles.card}}>{label}</h1>}});"
+        "import {{defineScreen}} from '@mokly/mokly'; import styles from './view.module.css'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({{title:'Home',description:'',props:{{}},render:()=> <h1 className={{styles.card}}>{label}</h1>}});"
     )
 }
 

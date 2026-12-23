@@ -17,13 +17,5 @@ export const EMAIL_BRAND_FILES = [
   "mokly-logo-light.png",
 ];
 
-/** Protocol documents every email entry answers to. */
-export const EMAIL_RELATED_DOCS = [
-  "docs/protocol/cloud/email.md",
-  "docs/protocol/cloud/design-tokens.md",
-  "docs/protocol/cloud/design-tokens-color.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 /** Tags every email screen carries: its own family and the Folio theme. */
 export const EMAIL_TAGS = ["email", "folio"];

@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Build · Failed",
   description:
     "Build — a build whose install failed: the cause's one sentence, the failed step marked, the output's tail with npm's own error, and Try again. History's failed build row opens it.",
-  relatedDocs: [
-    "docs/protocol/cloud/viewer-builds.md",
-    "docs/protocol/cloud/product-mockups-viewer.md",
-    "docs/protocol/cloud/product-copy.md",
-  ],
   tags: ["product", "canvas", "viewer", "failed"],
   propSchema: {
     type: "object",

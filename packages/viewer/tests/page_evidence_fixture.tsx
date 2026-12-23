@@ -4,7 +4,7 @@ import type {
   CataloguePage,
   CatalogueReadModel,
   EntryChangeReason,
-  EntryDetailV5,
+  EntryDetailV6,
   ViewEvidence,
 } from "@mokly/model";
 
@@ -121,7 +121,7 @@ export function publishedIndex(
 export function publishedDetails(
   evidence?: ViewEvidence,
   reasons?: EntryChangeReason[],
-): (readonly [DetailRequest, EntryDetailV5])[] {
+): (readonly [DetailRequest, EntryDetailV6])[] {
   const fixtures = rawDetailFixtures();
   const guide = fixtures.current["guide"]?.entries[0];
   assert.ok(guide);

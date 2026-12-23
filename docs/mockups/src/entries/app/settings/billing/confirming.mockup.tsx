@@ -18,12 +18,6 @@ export default defineScreen({
   description:
     "Billing — returned from Checkout, re-reading billing until the subscription is confirmed: the facts wait, each value a bar, with Confirming your subscription… in the plan's place. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/billing-subscriptions.md",
-  ],
   tags: ["product", "folio", "settings", "confirming"],
   propSchema: {
     type: "object",

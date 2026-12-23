@@ -104,7 +104,7 @@ test(
       await write(
         root,
         "specs/home.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; import template from './template.html'; export default definePage({title:'Home',description:'',relatedDocs:[],render:()=>template});",
+        "import {definePage} from '@mokly/mokly'; import template from './template.html'; export default definePage({title:'Home',description:'',render:()=>template});",
       );
       const output = await built(root);
       assert.ok(

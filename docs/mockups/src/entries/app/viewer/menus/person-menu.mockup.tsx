@@ -18,12 +18,6 @@ export default defineScreen({
   description:
     "Standalone — Alex's menu, open under Alex's avatar: who and where, then Go to and Follow. Go to opens the pull request, the screen and the viewport that Alex looks at once, and keeps the reader's own zoom and pan. Follow goes there too, then keeps the view in step with Alex's. A phone opens the menu as a bottom sheet whose rows are 44px touch targets.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-mockups-viewer-presence.md",
-    "docs/protocol/cloud/live-presence.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-  ],
   tags: ["product", "canvas", "viewer", "presence", "menu"],
   propSchema: {
     type: "object",

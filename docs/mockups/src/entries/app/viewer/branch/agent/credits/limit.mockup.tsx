@@ -11,17 +11,10 @@ const screens = {
   reader: AgentCreditsLimitReaderScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/agent-usage.md",
-  "docs/protocol/cloud/agent-logins.md",
-];
-
 export default defineScreen({
   title: "Agent · Overage limit reached on Team",
   description:
     "Agent — a Team workspace spent its Mokly credits and reached the overage limit that an owner set, until its billing period renews. Neither Cal nor the workspace has a login, so Mokly refused Cal's next message, and the notice in the composer's place offers Connect Claude, and Cal, an owner, also Open billing, which opens Billing at the pool.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "limit"],
   propSchema: {
     type: "object",

@@ -37,7 +37,8 @@ the route already read for the chrome, waiting for that read through
 `data/use-settled.ts`, also when that list holds no row for it. A branch alias
 reads its row through `readReferenceRow` in `data/publications.ts`, which stops
 at the page that holds the row. A pull request alias reads its row the same way
-only when the route read no list or that read failed. An alias whose build
+only when the route read no list or that read failed. A project address reads every branch,
+chooses one and shows it in the same way, and its entry names that branch. An alias whose build
 publishes resolves again. `closedState` and `fromFork` in `resolution.ts`
 read a pull request row's state and its fork fact, and the fork card is
 `fork-card.tsx`. Switcher rows take their state from the newer of their newest

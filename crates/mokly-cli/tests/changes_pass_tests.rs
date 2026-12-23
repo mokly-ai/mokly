@@ -96,7 +96,7 @@ fn an_equal_key_view_renders_once_inside_the_comparison_pass() {
         r#"
 import { definePage } from '@mokly/mokly';
 export default definePage({
-  title: 'Page', description: '', relatedDocs: [],
+  title: 'Page', description: '',
   render: () => '<!doctype html><html><head></head><body><p>Same</p></body></html>',
 });
 "#,

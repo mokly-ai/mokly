@@ -1,6 +1,6 @@
 import type {
   CatalogueReadModel,
-  EntryDetailV5,
+  EntryDetailV6,
   ViewerLiveTransport,
 } from "@mokly/viewer";
 
@@ -147,7 +147,7 @@ function unauthorized(error: unknown): boolean {
 export type DetailRead = (
   familyOrRemovedPath: string,
   snapshotId?: string,
-) => Promise<EntryDetailV5>;
+) => Promise<EntryDetailV6>;
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the

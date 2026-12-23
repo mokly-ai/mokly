@@ -505,6 +505,12 @@ currently shows. Pass the revision last reported to the host to give a reader
 move priority until its report. A host can pass `fitFilter` to count a refit
 from its reader's filter as a reader move.
 
+With `fixed`, the canvas holds its section where Fit places it, such as one
+document to read. It draws no zoom pill and gives the section the pill's room.
+No drag, pinch, zoom wheel, or handle command moves it, and it asks for no
+`keptView`. `onScroll` hears of each vertical wheel distance over the canvas in
+CSS pixels, so that the host scrolls the document.
+
 A host that keeps the reader's view across sections gives `keptView`: as a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
 tracks, and keeps that view when the tracks are the same and the reader
@@ -1126,6 +1132,8 @@ override the desktop layout rules.
 - [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)
   — Safari's pinch: `bindGestureScale`, which reads the zoom factor of the
   gesture events on any target, and the canvas's pinch about their point
+- [`src/canvas-stage/canvas-fixed-input.ts`](./src/canvas-stage/canvas-fixed-input.ts)
+  — the wheel of a `fixed` canvas, and the zoom gestures that it cancels
 - [`src/canvas-stage/canvas-keys.ts`](./src/canvas-stage/canvas-keys.ts) —
   `canvasKeyCommand`: the keys of the canvas and the rules of a text field and
   the modifiers

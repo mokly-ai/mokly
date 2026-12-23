@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Build · Reader",
   description:
     "Build — the failed install read by a reviewer, who cannot request builds: the cause's sentence, the output's tail and no action.",
-  relatedDocs: [
-    "docs/protocol/cloud/viewer-builds.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-    "docs/protocol/cloud/product-mockups-viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "reader"],
   propSchema: {
     type: "object",

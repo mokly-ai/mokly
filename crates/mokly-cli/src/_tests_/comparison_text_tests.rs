@@ -71,7 +71,6 @@ fn catalogue(path: &str, moved_from: Option<&str>) -> CatalogueModel {
                 title: path.into(),
                 description: String::new(),
                 tags: Vec::new(),
-                related_docs: Vec::new(),
                 moved_from: moved_from.map(Into::into),
                 moved_from_source: None,
                 variant_of: None,

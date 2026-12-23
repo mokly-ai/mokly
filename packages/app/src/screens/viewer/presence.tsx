@@ -45,7 +45,7 @@ export interface ViewerPresenceInput {
   entry: ViewerEntry;
   /** The publication that the stage selected, including on an agent branch. */
   publication?: Publication;
-  /** The reference that the route's address names. */
+  /** The reference that the viewer shows, from `shownRef`. */
   publicationRef?: PublicationRef;
   /** The pull request that the route's address names, once it is read. */
   pullRequest?: PullRequest;

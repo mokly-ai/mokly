@@ -10,7 +10,6 @@ const styles = StyleSheet.create({
 export default defineScreen({
   title: "Aliased native styles",
   description: "",
-  relatedDocs: [],
   props: {},
   render: () => (
     <View style={styles.box}>

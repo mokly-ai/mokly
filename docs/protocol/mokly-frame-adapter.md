@@ -89,6 +89,7 @@ interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
+  scrollBy?(deltaY: number): Promise<void>;
   inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
@@ -200,9 +201,8 @@ that the viewer can size a component's frame to it. The
 
 Set `canvasInput` to forward canvas input and focus from the frame's document.
 `canvasScroll` and `canvasScroll(forward)` choose whether the document's plain
-wheel scrolls it or reaches the canvas. The
-[frame canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
-defines `CanvasInputEvent`, both choices, and the subscription.
+wheel scrolls it or reaches the canvas, and `scrollBy` scrolls it. The
+[frame canvas input contract](./mokly-frame-canvas-input.md) defines them.
 
 ## Inspect State
 

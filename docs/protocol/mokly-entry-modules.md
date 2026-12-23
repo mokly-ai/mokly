@@ -36,7 +36,6 @@ import { InvoiceView } from "@app/account/billing/InvoiceView";
 export default defineScreen({
   title: "Invoice",
   description: "A paid invoice.",
-  relatedDocs: [],
   props: { state: "paid" },
   render: (props) => <InvoiceView state={props.state} />,
   variants: [
@@ -100,7 +99,6 @@ export default defineComponent({
   element: "ui-button",
   title: "Button",
   description: "The primary control.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,

@@ -27,7 +27,7 @@ test("a kept Vite worker adds and removes story transforms across a stylesheet r
     screen,
     `import { defineScreen } from "@mokly/mokly";
     import { Badge } from "./Badge.js";
-    export default defineScreen({ title: "Review", description: "", relatedDocs: [], render() {
+    export default defineScreen({ title: "Review", description: "", render() {
       const child = <Badge />;
       return <section data-original={String(child.type === Badge)}>{child}</section>;
     } });`,

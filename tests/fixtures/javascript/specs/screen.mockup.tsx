@@ -5,7 +5,6 @@ import { chip } from "./components/chip.mockup.js";
 export default defineScreen({
   title: "React screen",
   description: "A screen with a registered component.",
-  relatedDocs: [],
   props: { label: "Hello" },
   render: (props, context) => (
     <main data-viewport={context.viewport}>

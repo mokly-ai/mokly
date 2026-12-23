@@ -34,13 +34,13 @@ function consumer(component: string, child?: string) {
       : `<${component}><a>${child}</a></${component}>`;
   return `import { defineScreen } from "@mokly/mokly";
 import { ${component} } from "./components.js";
-export default defineScreen({ title: "Uses ${component}", description: "", relatedDocs: [], render: () => ${element} });`;
+export default defineScreen({ title: "Uses ${component}", description: "", render: () => ${element} });`;
 }
 
 function ignoredContent(label: string) {
   return `import { defineScreen } from "@mokly/mokly";
 import { Ignored } from "./components.js";
-export default defineScreen({ title: "Ignores content", description: "", relatedDocs: [],
+export default defineScreen({ title: "Ignores content", description: "",
   render: () => <Ignored icon={<b title={${JSON.stringify(label)}} />} /> });`;
 }
 

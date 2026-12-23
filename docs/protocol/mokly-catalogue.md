@@ -63,11 +63,10 @@ The index keeps what navigation, search, Mokly Cloud and the first paint read.
 Each current and removed record keeps `kind`, `path`, `title`, `tags`,
 `variantOf`, `previousPath`, `changes`, `details.sourcePath` and the other
 fields of its kind, such as `colorSchemes`, `views`, a component's slots, or a
-use case's `steps`. Each view keeps `viewport`, `colorScheme` and
-`comparison`. The prop schema, the props, the controls, the description, the
-related docs and every document key travel in the
-[entry details](./mokly-entry-details.md#entries-and-views), under the
-[index decision](./mokly-shell-delivery.md#routes). The record of a current
+use case's `steps`. Each view keeps `viewport`, `colorScheme` and `comparison`.
+The prop schema, the props, the controls, the description and every document key
+travel in the [entry details](./mokly-entry-details.md#entries-and-views), under
+the [index decision](./mokly-shell-delivery.md#routes). The record of a current
 parent, of an entry without variants and of a removed entry carries the
 `detailId` of its detail file. A current variant record carries none, because
 its parent's family file serves it.

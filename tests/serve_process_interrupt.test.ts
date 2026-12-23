@@ -22,7 +22,7 @@ test(
   async (context) => {
     const root = await consumer(context, {
       "specs/entries.mockup.ts": `import React from 'react'; import {defineScreen} from '@mokly/mokly';
-export const home=defineScreen({path:'home',title:'Home',description:'',relatedDocs:[],render:()=>React.createElement('main',null,'Home')});`,
+export const home=defineScreen({path:'home',title:'Home',description:'',render:()=>React.createElement('main',null,'Home')});`,
     });
     const environment = { ...process.env };
     delete environment.NODE_TEST_CONTEXT;

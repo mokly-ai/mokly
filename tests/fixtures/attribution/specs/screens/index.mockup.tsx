@@ -6,7 +6,6 @@ export const start = defineScreen({
   slug: "start",
   title: "Start search",
   description: "Enter a search and choose filters.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -27,6 +26,5 @@ export const finish = defineScreen({
   slug: "finish",
   title: "Results",
   description: "The end of the search.",
-  relatedDocs: [],
   render: () => <h1>Results</h1>,
 });

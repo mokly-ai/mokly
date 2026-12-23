@@ -24,7 +24,8 @@ beside the branch selector and the New branch dialog.
   no short SHA, because the list gives no publication of the stage.
 - The row says Current by the
   [Current row rule](./viewer-chrome-switcher.md#current-row) of every row.
-  Only the branch's own address shows its live screens.
+  Only the branch's own address, or a project address that shows the branch,
+  shows its live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps

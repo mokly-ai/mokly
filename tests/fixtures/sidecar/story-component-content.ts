@@ -148,7 +148,7 @@ const cases = {
     .map((type) => String(Object.hasOwn(type, "name"))).join(",")}</output>,
 };
 export default defineScreen({
-  title: "Content", description: "", relatedDocs: [],
+  title: "Content", description: "",
   render({ scenario, label }) { return cases[scenario](label); },
 });
 `;

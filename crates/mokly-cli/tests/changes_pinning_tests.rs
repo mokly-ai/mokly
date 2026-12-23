@@ -20,7 +20,7 @@ fn comparison_keeps_the_commit_selected_before_current_render_callbacks() {
         r#"
 import {execFileSync} from 'node:child_process';
 import {definePage} from '@mokly/mokly';
-export default definePage({title:'Home',description:'',relatedDocs:[],render(){
+export default definePage({title:'Home',description:'',render(){
   execFileSync('git',['update-ref','refs/heads/fixture-base','HEAD']);
   return '<!doctype html><html><head><title>Home</title></head><body>After</body></html>';
 }});

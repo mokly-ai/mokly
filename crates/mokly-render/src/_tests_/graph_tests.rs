@@ -81,7 +81,7 @@ fn hash_in_module_path_keeps_its_stylesheet_root_and_reports_route_error() {
                 serde_json::from_value(json!({
                     "metadata": {
                         "path": "card", "title": "Card", "description": "", "tags": [],
-                        "relatedDocs": [], "isIndex": false, "rootIndex": 0,
+                        "isIndex": false, "rootIndex": 0,
                         "source": {"path": "src/c#/card.tsx", "export": "Card", "line": 1, "column": 1}
                     },
                     "content": {"kind": "page"}

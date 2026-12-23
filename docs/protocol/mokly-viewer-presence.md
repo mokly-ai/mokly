@@ -76,8 +76,9 @@ false. By default, a missing frame gives a zoom about the stage's centre.
 With `exactFrame: true`, the viewer applies the view only if the stage shows
 the frame at the time of the move. This preserves Fit when the requested
 frame is hidden. To show the part of a marker, a host calls
-[`showMarker`](./mokly-viewer-markers.md#show-a-marker).
-A call while the canvas holds no section does nothing.
+[`showMarker`](./mokly-viewer-markers.md#show-a-marker). A call while the
+canvas holds no section, or a
+[fixed document](./mokly-shell-canvas-stage.md#fixed-document), does nothing.
 While a reader move waits for its report, the viewer ignores host
 view commands and discards any queued host views. This keeps the reader's
 move on the canvas when Follow ends. A view that leaves the zoom and the
@@ -90,8 +91,7 @@ scheme alone. In the compact layout, the entry bar's picker picks the frame. A
 use case takes the viewport and the scheme of the frame for each step. The
 canvas then fits again, as after the reader's own choice. The call does not
 move the stage to a point, so a host calls `setStageView` or `showMarker` once
-the frame shows.
-A frame that the shown entry does not have changes nothing.
+the frame shows. A frame that the shown entry does not have changes nothing.
 
 Decision: a method of its own, not an option of `setStageView`, because Follow
 must never change the reader's Frames filter.

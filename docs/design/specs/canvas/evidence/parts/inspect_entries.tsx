@@ -1,7 +1,3 @@
-import {
-  MetadataChips,
-  MetadataCode,
-} from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../../parts/entries.js";
@@ -51,8 +47,7 @@ export function ActionExcludedBrowse() {
 /**
  * Browse for the Getting started page: a page's Browse holds its head
  * alone, with its change status beside its title where the branch changed
- * it, and the page has no Inspect. Its related document is named as text,
- * because Canvas links stay inside the Canvas family.
+ * it, and the page has no Inspect.
  */
 export function PageBrowse({
   entry = EVIDENCE_ENTRIES.page,
@@ -68,11 +63,6 @@ export function PageBrowse({
         <>
           <MetaRow name="tags" label="Tags">
             documents
-          </MetaRow>
-          <MetaRow name="related-docs" label="Related docs">
-            <MetadataChips>
-              <MetadataCode>Example notes</MetadataCode>
-            </MetadataChips>
           </MetaRow>
         </>
       }

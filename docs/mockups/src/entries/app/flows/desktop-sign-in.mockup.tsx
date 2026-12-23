@@ -4,11 +4,6 @@ export default defineUseCase({
   title: "Sign in to the desktop app",
   description:
     "Cal signs the Mokly app in through the browser, where he is already signed in, by allowing the app on the approval page.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account-desktop.md",
-    "docs/protocol/cloud/desktop-app.md",
-    "docs/protocol/cloud/auth-callbacks.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     {

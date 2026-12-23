@@ -141,8 +141,8 @@ frame at a time:
   set shows the whole set until a selection picks a frame, and then shows that
   frame alone with the picker. A reading frame has no picker. It takes the
   canvas width and reflows its document instead of scaling it.
-- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit
-  refits the shown frame to the canvas.
+- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit refits
+  the frame. A [fixed document](./mokly-shell-canvas-stage.md#fixed-document) has neither.
 - Every frame is [active](./mokly-shell-canvas-active-frame.md) in every
   tab, so the wheel and a swipe scroll the shown frame's document without a
   tap first. In Inspect, a frame's page takes no input until the frame applies

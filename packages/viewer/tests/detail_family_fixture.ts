@@ -165,7 +165,7 @@ export const ranges: ComponentRangeRecord[] = [
   },
 ];
 
-const DETAILS = { description: "", relatedDocs: [] };
+const DETAILS = { description: "" };
 
 export function view(
   viewport: DetailView["viewport"],
@@ -182,7 +182,7 @@ export function view(
 /** A member of one component family, with the head that every member repeats. */
 export function member(path: string, views: DetailView[]): EntryDetail {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     identity: { id: "a".repeat(64), title: "Mokly" },
     detailId: "e".repeat(64),
     revision: 17,

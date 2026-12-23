@@ -25,17 +25,18 @@ function shown(canvas: HTMLElement): boolean {
 /**
  * Bind the canvas's keys: on the whole document of a standalone shell, and
  * only on an embedded root, so the host page keeps its own keys. The keys
- * act while the canvas shows.
+ * act while the canvas shows, and not while it holds its section `fixed`.
  */
 export function useCanvasKeys(
   canvas: RefObject<HTMLDivElement | null>,
   handle: RefObject<CanvasStageHandle | null>,
   embedded: boolean,
+  fixed: boolean,
 ): void {
   const root = useShellRoot()?.elements.root;
   useEffect(() => {
     const element = canvas.current;
-    if (!element) return;
+    if (!element || fixed) return;
     const target: EventTarget | null | undefined = embedded
       ? root?.current
       : element.ownerDocument;
@@ -49,7 +50,7 @@ export function useCanvasKeys(
     };
     target.addEventListener("keydown", keydown);
     return () => target.removeEventListener("keydown", keydown);
-  }, [canvas, embedded, handle, root]);
+  }, [canvas, embedded, fixed, handle, root]);
 }
 
 /**

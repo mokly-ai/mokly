@@ -8,11 +8,11 @@ import { completed, consumer, serve, shim } from "./helpers/mokly_serve.js";
 
 const component = `import React from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly';
 let renders=0;
-export const card=defineComponent({path:'card',element:'ui-card',title:'Card',description:'',relatedDocs:[],
+export const card=defineComponent({path:'card',element:'ui-card',title:'Card',description:'',
 propSchema:{type:'object',additionalProperties:false,properties:{label:{type:'string'},count:{type:'integer'}},required:['label','count']},
 props:{label:'Saved',count:2},slots:['children'],controls:{label:{kind:'text',maxLength:5},count:{kind:'number',minimum:0,maximum:4,step:2}},
 render:(props)=>React.createElement('button',{'data-render':++renders},props.label+':'+props.count,props.children)});
-export const home=defineScreen({path:'home',title:'Home',description:'',relatedDocs:[],props:{label:'Saved'},
+export const home=defineScreen({path:'home',title:'Home',description:'',props:{label:'Saved'},
 render:(props)=>React.createElement(card.Component,{label:props.label,count:2},React.createElement('em',null,'React slot'))});`;
 
 test(

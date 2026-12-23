@@ -33,7 +33,7 @@ import { defineScreen } from "@mokly/mokly";
 import { InstalledTabs, Tabs } from "./Tabs.js";
 
 export default defineScreen({
-  title: "Types", description: "", relatedDocs: [],
+  title: "Types", description: "",
   render({ filter, label }) {
     return <>
       <Tabs filter={filter} icon={<i title={label} />} data={{ icon: <i /> }}><a href="/docs">Docs</a></Tabs>

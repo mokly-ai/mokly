@@ -11,7 +11,7 @@ import { writeLastProject } from "../../navigation/last-opened";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { useDraftGuard } from "../../viewer/comments/discard";
-import { ownReference } from "../../viewer/entry-parts";
+import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
@@ -48,7 +48,7 @@ export function ViewerScreen({
   workspace,
   onRetryWorkspace,
   publicationId,
-  publicationRef,
+  publicationRef: addressRef,
   commit,
   pullRequest,
   pullRequests,
@@ -62,6 +62,7 @@ export function ViewerScreen({
   workspace: Resource<Workspace>;
   onRetryWorkspace: () => void;
   publicationId?: string;
+  /** The reference that the address names; a project address names none. */
   publicationRef?: PublicationRef;
   /** The one commit of `publicationRef` that the address names. */
   commit?: string;
@@ -79,7 +80,7 @@ export function ViewerScreen({
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
   const discovery = discoveryAnswer(useConfiguration());
-  const named = { publicationId, ref: publicationRef, commit, buildId };
+  const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
@@ -91,6 +92,7 @@ export function ViewerScreen({
     pullRequests,
     project.repositoryConnected,
   );
+  const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
   const member =
@@ -103,7 +105,6 @@ export function ViewerScreen({
 
   const guard = useDraftGuard(router);
   const { follow } = guard;
-
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
 
@@ -122,8 +123,10 @@ export function ViewerScreen({
 
   const inPlace = guard.inPlace(leaveSnapshot);
   const screenGo = guard.screenGo(go, state.selection.screen);
+  const pick = guard.screenSelect(selectScreen, state.selection.screen);
   const actions = { follow, reload: inPlace(reload) };
-  const latest = useViewLatest(project, entry, named, actions);
+  const seen = { ref: publicationRef, commit };
+  const latest = useViewLatest(project, entry, seen, actions);
 
   const presence = useViewerPresence({
     session,
@@ -264,7 +267,7 @@ export function ViewerScreen({
           publicationRef={publicationRef ?? subject.ref}
           commit={commit}
           agentStage={entry.kind === "agent-branch"}
-          addressRef={ownReference(named, subject.ref)}
+          addressRef={ownReference(named, publicationRef)}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
@@ -274,10 +277,7 @@ export function ViewerScreen({
           onFollow={follow}
           onFollowAgent={agent.onFollowAgent}
           palette={palette}
-          onSelectScreen={guard.screenSelect(
-            selectScreen,
-            state.selection.screen,
-          )}
+          onSelectScreen={pick}
         />
       )}
       {overlaid.beneath &&
