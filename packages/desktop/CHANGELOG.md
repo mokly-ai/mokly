@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.10.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.9.0...desktop-v0.10.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **viewer:** `ElementRef` of `@mokly/viewer` has no `position`. Remove each read of the field, and remove it from each `ElementRef` that you write. The viewer ignores the `position` of a stored reference and matches the reference by the rules of this release. A guess scores only the element's details and its path, so among equal siblings an element whose own text changed can be `unavailable` where 0.30.0 gave a guess.
+
+### Features
+
+* **agents:** attach files to messages to the agent ([#70](https://github.com/mokly-ai/mokly/issues/70)) ([21e32a0](https://github.com/mokly-ai/mokly/commit/21e32a00c0645f4b60f06bb8ec6c08429a887959))
+* **app:** show Working in the agent chat while the sandbox starts ([#80](https://github.com/mokly-ai/mokly/issues/80)) ([4ba5cbe](https://github.com/mokly-ai/mokly/commit/4ba5cbe814a9e49e04776844518b3c553726b7fe))
+* **viewer:** add the command palette to the hosted viewer ([#66](https://github.com/mokly-ai/mokly/issues/66)) ([b0e7e0e](https://github.com/mokly-ai/mokly/commit/b0e7e0e3f81ffa0ba8de222b72f75ec0af303607))
+* **viewer:** describe an element without its position ([#47](https://github.com/mokly-ai/mokly/issues/47)) ([98eea6f](https://github.com/mokly-ai/mokly/commit/98eea6f002f8e41c9ee9af0498ef2648c3e48c4d))
+* **viewer:** report why a marker is unavailable ([#95](https://github.com/mokly-ai/mokly/issues/95)) ([dbfdf1e](https://github.com/mokly-ai/mokly/commit/dbfdf1eb7c5d72de7f8a01072940562f711d259d))
+* **viewer:** show the publication of a commit from any branch ([#87](https://github.com/mokly-ai/mokly/issues/87)) ([a15ae74](https://github.com/mokly-ai/mokly/commit/a15ae74ca0c2128719005038e75b3f29755eeaee))
+
+
+### Bug Fixes
+
+* **app:** keep a branch address on its branch, not on a commit ([#84](https://github.com/mokly-ai/mokly/issues/84)) ([bbe95d7](https://github.com/mokly-ai/mokly/commit/bbe95d7f90ed1eaa3f4f1595fe1f6df74e8bd88b))
+* **app:** remove the Changes badge from the viewer's top bar ([#89](https://github.com/mokly-ai/mokly/issues/89)) ([26a472b](https://github.com/mokly-ai/mokly/commit/26a472b087a326ec5cd293900fccab7672a14f4c))
+* **app:** stop leaving the focus ring on the bar after an overlay ([#88](https://github.com/mokly-ai/mokly/issues/88)) ([b22eef6](https://github.com/mokly-ai/mokly/commit/b22eef651238e074446933ba9ebf9fa94b15c20f))
+* **frame:** report canvas wheel, pinch and scroll in every animation frame ([#81](https://github.com/mokly-ai/mokly/issues/81)) ([60a00c2](https://github.com/mokly-ai/mokly/commit/60a00c279054f1afabb42ddfc9054ddc5005e7c6))
+* **viewer:** open each cross-origin frame at the address of its mount ([#79](https://github.com/mokly-ai/mokly/issues/79)) ([af306fe](https://github.com/mokly-ai/mokly/commit/af306fe2a9147fa5a53acf47d2e4af99eb9726b8))
+* **viewer:** read stored targets once and keep the markers of current frames ([#90](https://github.com/mokly-ai/mokly/issues/90)) ([b201cf2](https://github.com/mokly-ai/mokly/commit/b201cf24fb6772cdb6a2f0410abc46760332744d))
+* **viewer:** show the pointer on palette rows that choose ([#97](https://github.com/mokly-ai/mokly/issues/97)) ([855b26a](https://github.com/mokly-ai/mokly/commit/855b26a49f94e2a5f67833d516acfb353f96b280))
+
 ## [0.9.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.8.0...desktop-v0.9.0) (2026-12-22)
 
 

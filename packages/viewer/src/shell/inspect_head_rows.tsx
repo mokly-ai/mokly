@@ -2,9 +2,9 @@
  * The Details rows of Inspect's head, in the order of the shell design:
  * Path, whose folder segments are breadcrumbs, Source, Story and Storybook
  * of a stories entry, the address that a screen declares, Moved from,
- * Schemes, Changed views, Location, Variant of, Tags, Related docs and Used
- * by. The index gives every row at once, apart from Related docs, which
- * waits for the entry's text. `@mokly/ui/metadata-row` draws the rows.
+ * Schemes, Changed views, Location, Variant of, Tags and Related docs. The
+ * index gives every row at once, apart from Related docs, which waits for the
+ * entry's text. `@mokly/ui/metadata-row` draws the rows.
  */
 
 import {
@@ -26,7 +26,6 @@ import {
   ChangedViewsRow,
   RelatedDocChips,
   TagChips,
-  UsedByChips,
   VariantOfChip,
 } from "./details_rows.js";
 import { useShellStore, type ShellStore } from "./store_context.js";
@@ -129,9 +128,6 @@ export function EntryDetailRows({
             values={relatedDocs}
           />
         </MetadataRow>
-      ) : null}
-      {entry.kind === "screen" ? (
-        <UsedByChips catalogue={catalogue} useCasePaths={entry.useCasePaths} />
       ) : null}
     </>
   );

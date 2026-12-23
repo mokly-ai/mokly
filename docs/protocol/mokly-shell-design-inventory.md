@@ -41,7 +41,7 @@ that the [shell design contract](./mokly-shell-design.md) describes.
 
 Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `app/viewer/loading`, the loading states
-of Props and Usage and the preparation state of Props, the loading states of
+of Props and Used by and the preparation state of Props, the loading states of
 the document `app/viewer/stage/document` and the use case
 `app/viewer/flows/tour`, and the loading states of the Browse tab on the
 three removed outcomes, each with its failed variant, the pending screen

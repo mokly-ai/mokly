@@ -31,7 +31,8 @@ import {
   canvasFrame,
   chooseScheme,
   chooseViewport,
-  openInspectFold,
+  openUsage,
+  usageRow,
 } from "./workspace_actions.js";
 
 /** The stage shows a removed screen's previous version and no comparison. */
@@ -133,10 +134,11 @@ test("removed affected-screen links and legacy comparison URLs stay current", as
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  const removed = usage
-    .locator('[data-usage-section="affected"]')
-    .getByRole("link", { name: "Former screen · Removed", exact: true });
+  const usage = await openUsage(page);
+  const removed = usageRow(
+    usage.locator('[data-inspect-section="affected"]'),
+    "Former screen · Removed",
+  );
   await expect(removed).not.toHaveAttribute("href", /comparison=side/u);
   await removed.click();
   await expect(page).toHaveURL(

@@ -29,12 +29,12 @@ Action's Default variant opens `app/viewer/components/compare/current`,
 compared frame opens its own artboard, and the other chips are depictions.
 The Browse tab of a Changes artboard opens the same entry on the Browse tab:
 Welcome's opens `app/viewer/overview`, and the Default variant's opens
-`app/viewer/components/usage/browse`. Its Inspect tab opens the same entry
+`app/viewer/components/usage`. Its Inspect tab opens the same entry
 on Inspect where an artboard shows it: Welcome's opens
 `app/viewer/layers/default`, the Default variant's in Current opens
-`app/viewer/components/usage`, and the Default variant's in Overlay opens
+`app/viewer/components/usage/inspect`, and the Default variant's in Overlay opens
 `app/viewer/components/compare/props`, where Inspect shows the current
-frames and Props edits them while Overlay stays chosen. The stepper's
+frames while Overlay stays chosen. The stepper's
 Previous change and Next change open the Changes artboard of the neighbouring
 change in the order of the Changes filter, and a change without one is a
 depiction.

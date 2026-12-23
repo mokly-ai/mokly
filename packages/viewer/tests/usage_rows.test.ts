@@ -73,7 +73,7 @@ test("a row keeps its key when another instance of its entry comes first", () =>
     [row({ instanceKey: "b".repeat(64), instances: 2 })],
     "used-by",
   );
-  assert.equal(updated!.instances, 2);
+  assert.equal(updated!.use?.instances, 2);
   assert.equal(updated!.key, alone!.key);
   assert.equal(
     new URL(updated!.href, "https://example.test").searchParams.get("instance"),
@@ -112,6 +112,7 @@ test("the Affected section shows each row's recorded counts and opens its first 
   const html = renderToStaticMarkup(
     createElement(WorkspaceUsage, {
       data: {
+        entry: { kind: "component" },
         usedBy: [],
         affected: [
           row({ instances: 3, views: 2 }),
@@ -140,32 +141,35 @@ test("the Affected section shows each row's recorded counts and opens its first 
         ],
       },
       delivery: { status: "ready" },
+      useCases: [],
     }),
   );
   const { document } = new Window();
   document.body.innerHTML = html;
-  const items = document.querySelectorAll('[data-usage-section="affected"] li');
+  const items = document.querySelectorAll(
+    '[data-inspect-section="affected"] li',
+  );
   assert.deepEqual(
     Array.from(items, (item) => ({
-      title: item.querySelector("a")?.textContent,
+      title: item.querySelector(".mbk-usage-title")?.textContent,
       href: item.querySelector("a")?.getAttribute("href"),
-      counts: item.querySelector("small")?.textContent,
+      counts: item.querySelector(".mbk-usage-use-text")?.textContent,
     })),
     [
       {
         title: "Consumer screen",
         href: `/view/screens/consumer/?viewport=mobile&scheme=light&instance=${"a".repeat(64)}`,
-        counts: "Direct use · 3 instances · 2 views",
+        counts: "3 instances",
       },
       {
         title: "Consumer screen",
         href: `/view/screens/consumer/?viewport=desktop&scheme=light&instance=${"c".repeat(64)}`,
-        counts: "Direct use · 4 instances · 3 views",
+        counts: "4 instances",
       },
       {
         title: "Removed consumer · Removed",
         href: `/view/components/removed/?viewport=desktop&scheme=dark&instance=${"b".repeat(64)}&comparison=side`,
-        counts: "Nested use · 2 instances · 4 views",
+        counts: "Nested use, 2 instances",
       },
     ],
   );

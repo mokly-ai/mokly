@@ -1,5 +1,5 @@
 /* The Canvas viewer's component explorer: a changed component compared on
-   its variant set, its Usage with the affected screens, a screen that also
+   its variant set, its Used by with the affected screens, a screen that also
    changed its own props, screen inspection that waits or is unavailable,
    a removed saved variant, and the Storybook stories. Each Canvas part
    keeps its own sheet; this sheet holds only the states of these

@@ -20,6 +20,7 @@ import {
   chooseViewport,
   DOCUMENT_FRAME,
   expectFrameSource,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 for (const viewport of ["mobile", "desktop"] as const) {
@@ -120,6 +121,7 @@ test("copied component variants retain their fragment and read-only props after 
   page,
 }) => {
   const requests = staticRequests(page);
+  await showPropsSection(page);
   await page.goto("/view/example/components/action/disabled/?fragment=action");
   await expect(page.locator("#mb-main h2")).toContainText("Action");
   // The routed saved variant's frame is selected, so Props shows its row.

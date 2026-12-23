@@ -18,48 +18,44 @@ import {
 } from "./parts/branch.js";
 import { DefaultBrowse } from "./parts/browse.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
-import {
-  DefaultInspect,
-  PENDING_DETAILS,
-  type DefaultInspectState,
-} from "./parts/inspect_default.js";
+import { DefaultInspect } from "./parts/inspect_default.js";
 import { explorerMetadata, explorerState } from "./parts/metadata.js";
+import { PENDING_DETAILS, type DefaultUsedByState } from "./parts/used_by.js";
 
-/** A state of Default's usage: listed, loading, or failed to load. */
-type UsageState = Exclude<DefaultInspectState, "props">;
-
-/** The artboard that shows each state of Default's usage. */
+/** The artboard that shows each state of the Action's consumers. */
 const USAGE_PAGES = {
-  usage: E.explorerUsage,
-  loading: E.explorerUsageLoading,
+  all: E.explorerUsageAll,
   failed: E.explorerUsageFailed,
-} as const satisfies Record<UsageState, string>;
+  loading: E.explorerUsageLoading,
+  long: E.explorerUsageLong,
+  usage: E.explorerUsage,
+} as const satisfies Record<DefaultUsedByState, string>;
 
 /**
- * The Action's saved variant Default chosen on the Action branch, in
- * Current: its Light frame is selected, and on a phone its frame of the
- * appearance's scheme, Props edits Default, and Usage lists the Action's
- * consumers and the screens that its change affects. One family file holds
- * the Action, its variants, and the usage: while that file loads, or after
- * its load failed, the stage holds the shipped state in place of the
- * frames, with no zoom controls, because the canvas holds no section, and
- * Props and Usage wait or say that they could not be loaded. On a phone,
- * the Inspect sheet opens at its first height, below the selected frame,
- * or, while the file is pending, below the stage's state.
+ * The Action's saved variant Default chosen on the Action branch, on Browse:
+ * its Light frame is selected, and on a phone its frame of the appearance's
+ * scheme, Variants checks it, and Used by, which Browse opens scrolled to,
+ * lists the Action's consumers and the screens that its change affects. One
+ * family file holds the Action, its variants, and the usage: while that file
+ * loads, or after its load failed, the stage holds the shipped state in place
+ * of the frames, with no zoom controls, because the canvas holds no section,
+ * and Used by waits or says that it could not be loaded. On a phone, the
+ * Browse sheet opens at its first height, below the selected frame, or,
+ * while the file is pending, below the stage's state.
  */
 function DefaultUsage({
   state,
   viewport,
 }: {
-  state: UsageState;
+  state: DefaultUsedByState;
   viewport: ArtboardViewport;
 }) {
   const frames = actionSetFrames();
   const frame = useChosenFrame(frames, "default", viewport);
   const design = USAGE_PAGES[state];
   const catalogue = actionBranchChanges(EXPLORER_KEYS.default);
-  const panel = <DefaultInspect frame={frame} state={state} />;
-  return state === "usage" ? (
+  const panel = <DefaultBrowse state={state} />;
+  return state !== "loading" && state !== "failed" ? (
     <VariantSetArtboard
       catalogue={catalogue}
       design={design}
@@ -69,7 +65,7 @@ function DefaultUsage({
       panel={panel}
       selection={{ frame }}
       sheet="panel"
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
     />
   ) : (
@@ -79,7 +75,7 @@ function DefaultUsage({
       entry={CHANGED_DEFAULT}
       panel={panel}
       sheet="panel"
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
     >
       <DetailsStage
@@ -93,25 +89,24 @@ function DefaultUsage({
 }
 
 /**
- * Default chosen on the Action branch while Browse shows: its Light frame
- * stays selected, and on a phone its frame of the appearance's scheme, and
- * Browse names Default with its Changed status and checks it among the
- * changed variants, in the open Browse sheet of a phone.
+ * Default chosen on the Action branch, on Inspect: its Light frame stays
+ * selected, and on a phone its frame of the appearance's scheme, and the
+ * Selection section names it below the Layers tree of its page.
  */
-function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
+function DefaultOnInspect({ viewport }: { viewport: ArtboardViewport }) {
   const frames = actionSetFrames();
   const frame = useChosenFrame(frames, "default", viewport);
   return (
     <VariantSetArtboard
       catalogue={actionBranchChanges(EXPLORER_KEYS.default)}
-      design={E.explorerUsageBrowse}
+      design={E.explorerUsageInspect}
       entry={CHANGED_DEFAULT}
       fit={SET_FITS.action}
       frames={frames}
-      panel={<DefaultBrowse />}
+      panel={<DefaultInspect frame={frame} />}
       selection={{ frame }}
       sheet="panel"
-      tab="browse"
+      tab="inspect"
       viewport={viewport}
     />
   );
@@ -120,7 +115,7 @@ function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerUsageScreen = defineScreen({
   ...explorerMetadata,
   description:
-    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes. A saved variant uses its parent's lists, which arrive in the same family file.",
+    "A changed component's consumers at the end of Browse: the Action's Default variant chosen in Current, with Used by listing the screens and the component that use the Action, and below it the screens that its change affects, each opening its own comparison. The head names Default with its Changed status, and Variants checks it. On a phone, the Browse sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes. A saved variant uses its parent's lists, which arrive in the same family file.",
   ...artboardStates(
     {
       state: "affected",
@@ -130,22 +125,34 @@ export const canvasExplorerUsageScreen = defineScreen({
     },
     [
       explorerState(
+        "long",
+        "Long list",
+        "A component with ten consumers: Used by counts them all and shows the first five, and Show all 10 shows the rest. A consumer that uses the Action through another component reads nested.",
+        (viewport) => <DefaultUsage state="long" viewport={viewport} />,
+      ),
+      explorerState(
+        "all",
+        "Long list, all shown",
+        "The ten consumers after Show all 10. Show fewer returns to the first five.",
+        (viewport) => <DefaultUsage state="all" viewport={viewport} />,
+      ),
+      explorerState(
         "loading",
         "Loading usage",
-        "The family file of the Action and its variants, which holds the usage, still loads. Default's page waits for that one file, so the stage holds Loading preview… in place of the frames, Props shows Loading props… with no fields, and Usage reads Loading usage… with no count, list, or empty state.",
+        "The family file of the Action and its variants, which holds the usage, still loads. Default's page waits for that one file, so the stage holds Loading preview… in place of the frames, and Used by reads Loading usage… with no count, list, or empty state.",
         (viewport) => <DefaultUsage state="loading" viewport={viewport} />,
       ),
       explorerState(
         "failed",
         "Usage failed to load",
-        "The family file, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the file again, which opens Loading usage.",
+        "The family file, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, and Used by reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the file again, which opens Loading usage.",
         (viewport) => <DefaultUsage state="failed" viewport={viewport} />,
       ),
       explorerState(
-        "browse",
-        "Changed variant on Browse",
-        "Default on Browse: its frame stays selected, the head names Default with its Changed status, and Variants checks Default, with the changed mark of the Action and of each saved variant. On a phone, the Browse sheet is open.",
-        (viewport) => <DefaultOnBrowse viewport={viewport} />,
+        "inspect",
+        "Changed variant on Inspect",
+        "Default on Inspect: its frame stays selected, the Layers tree lists its page, and Selection names the frame. On a phone, the Inspect sheet is open.",
+        (viewport) => <DefaultOnInspect viewport={viewport} />,
       ),
     ],
   ),

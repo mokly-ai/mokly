@@ -62,7 +62,7 @@ second copy of the rules, and the two copies drift.
 For a source without `live`, `detail` supplies one detail file. The viewer
 calls it with the path of a current family's parent, or with a removed entry's
 path and its `snapshotId`, when it commits a selection whose file it does not
-hold. A current variant uses its parent's family file. The stage, Props, Usage
+hold. A current variant uses its parent's family file. The stage, Props, Used by
 and the text of the Browse tab's head that the details carry wait for all route
 details under the
 [route delivery rules](./mokly-shell-fences.md#fetch-and-fences).
@@ -117,7 +117,7 @@ content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#click
 | The routed stage                        | `Loading preview…`                        | The first preview frame                                       |
 | The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
 | Props                                   | `Loading props…`                          | The panel heading                                             |
-| Usage                                   | `Loading usage…`                          | The first section heading                                     |
+| Used by                                 | `Loading usage…`                          | The heading of Used by                                        |
 | The Browse tab's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a

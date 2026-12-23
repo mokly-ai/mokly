@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`).
+Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`). Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 ## Purpose And Boundary
 
@@ -159,7 +159,7 @@ route's detail files under the
 [route fetch rules](./mokly-shell-fences.md#fetch-and-fences),
 requires one `revision` on all of them at or above the message id,
 and adopts them in one store commit: the navigation, the Changes marks,
-Usage, and the inspector update in place, and only the mounted frames
+Used by, and the inspector update in place, and only the mounted frames
 whose `documentKey` in the refreshed details changed reload, whether a frame
 shows a screen or component view, a page, a document, or a use-case step.
 Every stage frame shows the routed entry, its variant set or a use-case step,
