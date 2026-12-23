@@ -9,22 +9,34 @@ export function parseJson(text: string): unknown {
   return JSON.parse(plainJson(text));
 }
 
-/** esbuild keeps the first of the repeated keys of a TypeScript configuration. */
+/**
+ * Read a TypeScript configuration as esbuild does. It uses the first value of a
+ * repeated key, and it joins the targets of a repeated `paths` pattern.
+ */
 export function parseEsbuildConfig(text: string): Record<string, unknown> {
-  return firstValues(
+  return esbuildValues(
     parsePackageJson(plainJson(text), ["compilerOptions", "extends"]),
   );
 }
 
-function firstValues(json: PackageJson): Record<string, unknown> {
-  const values: Record<string, unknown> = {};
-  for (const [key, value] of json.entries)
-    if (!Object.hasOwn(values, key))
-      Object.defineProperty(values, key, {
-        value: value instanceof PackageJson ? firstValues(value) : value,
-        enumerable: true,
-      });
-  return values;
+function esbuildValues(
+  json: PackageJson,
+  patterns = false,
+): Record<string, unknown> {
+  const values = new Map<string, unknown>();
+  for (const [key, value] of json.entries) {
+    const first = values.get(key);
+    if (!values.has(key))
+      values.set(
+        key,
+        value instanceof PackageJson
+          ? esbuildValues(value, key === "paths")
+          : value,
+      );
+    else if (patterns && Array.isArray(value))
+      values.set(key, Array.isArray(first) ? [...first, ...value] : value);
+  }
+  return Object.fromEntries(values);
 }
 
 function plainJson(text: string): string {

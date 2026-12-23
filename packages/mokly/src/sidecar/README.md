@@ -581,9 +581,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   expands a
   `${configDir}` prefix from the folder of the top-level configuration, as
   found. [`src/sidecar/config-json.ts`](./config-json.ts) parses JSON
-  with comments and trailing commas. Its `parseEsbuildConfig` keeps the
-  first value of a repeated key, as esbuild does. The workspace layout
-  reader keeps the last value.
+  with comments and trailing commas. Its `parseEsbuildConfig` reads a
+  repeated key as esbuild does: the first value, and the joined targets of
+  a repeated `paths` pattern. The workspace layout reader keeps the last
+  value.
 - [`src/sidecar/module-paths.ts`](./module-paths.ts) holds `ModulePaths`,
   which maps resolved paths to the selected source tree. Its `resolve` and
   `resolveSync` add the `moduleResolution.sourcePackages` hint when lookup
