@@ -33,7 +33,12 @@ import {
   setFramesOpen,
   type SelectionPath,
 } from "./layers_open_rows.js";
-import { layersPath, type LayersLayer } from "./layers_rows.js";
+import {
+  firstChildLayer,
+  layersPath,
+  type LayersLayer,
+} from "./layers_rows.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
 import type { FramesLayers } from "./use_frames_layers.js";
 
 /** What the workspace gives Inspect for its Layers tree. */
@@ -78,12 +83,15 @@ function selectionPath(
 export function WorkspaceLayers({
   input,
   layers,
+  shown,
 }: {
   input: WorkspaceLayersInput;
   /** The Layers models of the listed frames. */
   layers: FramesLayers;
+  /** Whether the panel shows Inspect, whose tree takes the shell's Enter. */
+  shown?: boolean;
 }) {
-  const { edited, frame, frames } = input;
+  const { edited, frame, frames, selected } = input;
   const current = frame?.key;
   const selection = selectionPath(input, layers);
   const [stored, setOpen] = useState(DEFAULT_OPEN_FRAMES);
@@ -100,6 +108,24 @@ export function WorkspaceLayers({
     () => new Map<string, FrameTreeRow>(rows.map((row) => [row.id, row])),
     [rows],
   );
+  const select = (
+    at: CanvasFramePlan,
+    layer: Exclude<LayersLayer, { kind: "slot" }> | undefined,
+  ): void => {
+    // The frames that stand open keep their rows, so the tree holds still.
+    const kept = frames
+      .map(({ key }) => key)
+      .filter((key) => isFrameOpen(open, key, current));
+    setOpen(setFramesOpen(open, kept, true));
+    input.select(at, layer);
+  };
+  useShellKeyAction("firstChild", () => {
+    if (!shown || !frame || selected?.frame !== frame.key) return false;
+    const layer = firstChildLayer(layers.model(frame).tree, selected);
+    if (!layer || layer.kind === "slot") return false;
+    select(frame, layer);
+    return true;
+  });
   return (
     <LayersTree
       count={
@@ -122,19 +148,14 @@ export function WorkspaceLayers({
       }}
       onHover={(id) => {
         const at = id === undefined ? undefined : byId.get(id);
-        const shown = at?.frame ?? frame;
-        if (shown) input.hover(shown, at?.row?.layer);
+        const over = at?.frame ?? frame;
+        if (over) input.hover(over, at?.row?.layer);
       }}
       onSelect={(id) => {
         const at = byId.get(id);
         const layer = at?.row?.layer;
         if (!at || layer?.kind === "slot") return;
-        // The frames that stand open keep their rows, so the tree holds still.
-        const shown = frames
-          .map(({ key }) => key)
-          .filter((key) => isFrameOpen(open, key, current));
-        setOpen(setFramesOpen(open, shown, true));
-        input.select(at.frame, layer);
+        select(at.frame, layer);
       }}
       rows={rows}
       separator={input.separator}

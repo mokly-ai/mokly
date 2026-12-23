@@ -228,6 +228,7 @@ test("the tooltip and the search's controls name the search keys only while the 
   );
   assert.equal(toggle().title, "Search catalogue");
   assert.deepEqual(keys(), [null, null]);
+  assert.equal(row().querySelector("kbd"), null);
   for (const [shortcut, title] of [
     ["command", "Search catalogue (⌘K)"],
     ["control", "Search catalogue (Ctrl K)"],
@@ -238,4 +239,44 @@ test("the tooltip and the search's controls name the search keys only while the 
     assert.equal(toggle().title, title);
     assert.deepEqual(keys(), ["Control+K Meta+K /", "Control+K Meta+K /"]);
   }
+  rerender(
+    <CatalogueNavigation
+      {...column({
+        search: search({ shortcut: "control", singleKeys: false }),
+      })}
+    />,
+  );
+  assert.deepEqual(keys(), ["Control+K Meta+K", "Control+K Meta+K"]);
+});
+
+test("the search field shows its platform's key hint before the tag picker", () => {
+  const node = (shortcut: NavigationSearch["shortcut"], operable = true) => (
+    <CatalogueNavigation
+      {...column({
+        operable,
+        search: search({
+          open: true,
+          shortcut,
+          tagPicker: <span data-picker="" />,
+        }),
+      })}
+    />
+  );
+  const { rerender } = render(node("command"));
+  const hint = () => {
+    const element = row().querySelector("kbd");
+    assert.ok(element);
+    return element;
+  };
+  assert.equal(hint().getAttribute("aria-hidden"), "true");
+  assert.equal(hint().textContent, "K");
+  assert.equal(hint().firstElementChild?.tagName.toLowerCase(), "svg");
+  assertSameElement(hint().previousElementSibling, field());
+  assert.ok(hint().nextElementSibling?.hasAttribute("data-picker"));
+  rerender(node("control"));
+  assert.equal(hint().textContent, "Ctrl K");
+  assert.equal(hint().querySelector("svg"), null);
+  rerender(node("command", false));
+  assert.equal(hint().textContent, "K");
+  assert.equal(field().getAttribute("aria-keyshortcuts"), null);
 });

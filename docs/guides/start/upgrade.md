@@ -340,6 +340,33 @@ describes an element without its place on the page.
   text changed can match no element among such siblings, and the state of its
   marker is then `unavailable`. An earlier release gave a guess in this case.
 
+## Update keyboard integrations
+
+Use these steps when upgrading to frame wire version 10. The viewer can
+then choose which shortcuts a frame forwards.
+
+- Remove imports of `canvasKeyCommand` and `CanvasKeyEvent` from
+  `@mokly/ui/canvas-stage`. The viewer handles canvas shortcuts. A host that
+  handles its own keys can call `CanvasStageHandle.run()` for a zoom command.
+- Add `zoomToBox()`, `holdHand()` and `releaseHand()` to each object that
+  you write as a `CanvasStageHandle`, such as a proxy or test double.
+  `CanvasStage` supplies these methods through its ref. A proxy calls the
+  methods of that handle. A test double can leave zoom and release empty
+  and return `false` from `holdHand()`.
+- Update listeners for the `canvas-key` event of `@mokly/frame`. Check for
+  `"code" in event` before you read the keydown fields. A current frame gives
+  the typed `key`, the physical `code`, the `shift` and `repeat` flags,
+  and `mod` with value `"ctrl"`, `"meta"` or `null`. A session in version 9
+  or earlier gives one of the six fixed values in `key`.
+- A version 10 probe also answers a version 9 and a version 8 `hello`. A
+  custom adapter can keep sending its version and get the six fixed key
+  values. Use version 10 to set the forwarded keys with `canvas-keys`. To
+  support earlier probes too, send the version 10 `hello` first, and then the
+  version 9 and version 8 `hello` with the same nonce. Use the version of the
+  `ready` for every later message, as `postMessageAdapter` does.
+  [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
+  where each host gets the probe.
+
 ## Update the Layers tree and the Selection section
 
 `LayersTree` of `@mokly/ui/layers-tree` lists the frames of the canvas, not

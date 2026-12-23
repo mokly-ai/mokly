@@ -6,6 +6,8 @@ import { destination, enumOptions, type LibraryProps } from "../schemas.js";
 
 import { ZoomPillView } from "./zoom-pill.view.js";
 
+/** The control whose tooltip the pointer's hover shows. */
+const hint = { enum: ["zoom-out", "zoom-in", "actual-size", "fit"] } as const;
 const propSchema = {
   type: "object",
   additionalProperties: false,
@@ -15,7 +17,10 @@ const propSchema = {
     presentation: { enum: ["pill", "fit"] },
     zoomOutDestination: destination,
     zoomInDestination: destination,
+    /** The zoom level, which zooms to 100%. */
+    actualSizeDestination: destination,
     fitDestination: destination,
+    hint,
   },
 } as const;
 export type ZoomPillProps = LibraryProps<typeof propSchema>;
@@ -26,7 +31,11 @@ const base = {
   presentation: "pill",
   fitDestination: CANVAS_PAGES.overview,
 } as const;
-const fitted = { ...base, zoomInDestination: CANVAS_PAGES.zoomed } as const;
+const fitted = {
+  ...base,
+  zoomInDestination: CANVAS_PAGES.zoomed,
+  actualSizeDestination: CANVAS_PAGES.zoomed,
+} as const;
 
 export const zoomPill = defineComponent({
   ...libraryMetadata(
@@ -50,6 +59,7 @@ export const zoomPill = defineComponent({
       label: "Presentation",
       options: enumOptions(propSchema.properties.presentation),
     },
+    hint: { kind: "select", label: "Hover", options: enumOptions(hint) },
   },
   render: ZoomPillView,
   variants: [
@@ -62,6 +72,11 @@ export const zoomPill = defineComponent({
         presentation: "pill",
         fitDestination: CANVAS_PAGES.overview,
       },
+    },
+    {
+      slug: "hover",
+      title: "Zoom in hovered",
+      props: { ...fitted, hint: "zoom-in" },
     },
     {
       slug: "fit",

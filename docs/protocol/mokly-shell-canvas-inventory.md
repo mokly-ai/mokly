@@ -6,17 +6,19 @@ It lists the `app/viewer` family, which depicts the Canvas viewer: the
 [right panel's](./mokly-component-inspector-design.md#right-panel) Browse,
 Inspect, and Changes tabs, the [Layers tree](./mokly-viewer-layers.md), and
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout). This page
-lists nine of the family's seventeen folders: the `Canvas viewer` folder and its
-Canvas stage, Browse, Browse and Inspect, Layers, Element selection, Changes,
-Change outcomes, and Use cases folders. The
+lists nine of the family's eighteen folders: the `Canvas viewer` folder and
+its Canvas stage, Browse, Browse and Inspect, Layers, Element selection,
+Changes, Change outcomes, and Use cases folders. The
 [presence inventory](./mokly-shell-canvas-inventory-presence.md) lists the
-Presence folder. The
+Presence folder, and the
+[keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md) the
+Keyboard shortcuts folder. The
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 lists the Loading and recovery, Search, and Comparison evidence folders, and it
 holds the rules of the use case and the removed entries. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
 Component explorer, Props and controls, Component on a page, and Storybook
-stories folders. The family rules below apply to every entry of the four pages.
+stories folders. The family rules below apply to every entry of the five pages.
 
 ## Inventory
 
@@ -133,7 +135,7 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 62 screens and 118
+order rather than becoming folder members. The family holds 64 screens and 126
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 
@@ -141,7 +143,7 @@ and each folder holds at most five screens.
 
 - Every Canvas screen and variant renders in both schemes and in both
   viewports. The outer viewer shows the two renders of an entry under the
-  [preview scheme rules](./mokly-shell-device-chrome.md#color-scheme). In both
+  [preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme). In both
   renders, each frame on the canvas shows its own scheme's view. A Markdown
   document's reading frame, such as the one of `app/viewer/stage/document`,
   follows the rendered appearance. A page's reading frame keeps the page's own
@@ -237,6 +239,7 @@ and each folder holds at most five screens.
 - [Shell design inventory](./mokly-shell-design-inventory.md)
 - [Canvas loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 - [Canvas presence inventory](./mokly-shell-canvas-inventory-presence.md)
+- [Canvas keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md)
 - [Component design inventory](./mokly-component-design-inventory.md)
 - [Depicted design catalogue](./mokly-shell-design-catalogue.md)
 - [Shell design contract](./mokly-shell-design.md)

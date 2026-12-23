@@ -7,6 +7,7 @@ import {
 } from "../src/internal.js";
 
 import { canvasInputFixture } from "./canvas_input_fixture.js";
+import { keyReport } from "./canvas_key_report.js";
 
 test("standalone canvas input reports only canvas events without usage", (t) => {
   const fixture = canvasInputFixture(t);
@@ -33,9 +34,9 @@ test("standalone canvas input reports only canvas events without usage", (t) => 
   fixture.doc.dispatchEvent(new fixture.win.Event("scroll"));
   fixture.flush();
   assert.deepEqual(events, [
-    { type: "canvas-key", key: "zoom-in" },
-    { type: "canvas-key", key: "escape" },
-    { type: "canvas-key", key: "search" },
+    keyReport("+"),
+    keyReport("Escape"),
+    keyReport("/"),
     { type: "canvas-wheel", deltaY: -45, deltaMode: 0, x: 23, y: 12 },
     { type: "canvas-focus", visible: true },
   ]);

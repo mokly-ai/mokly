@@ -36,12 +36,10 @@ import {
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
+import { agentTabId } from "./tab-id";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
 import { useSkippedLogin } from "./use-skipped-login";
-
-/** The Agent tab's name in the right panel's strip. */
-export const agentTabId = "agent";
 
 /**
  * The branch whose agent sessions the tab shows: the branch that the address
@@ -72,6 +70,8 @@ export interface ViewerAgent {
   paused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
+  /** Make the Agent tab current, for a reader who has it, as its `a` key does. */
+  showTab: (() => void) | undefined;
   /** Whether the Agent tab is the right panel's current tab. */
   current: boolean;
   /**
@@ -282,6 +282,7 @@ export function useViewerAgent(input: {
     recheckSpent: projectRead.recheck,
     paused,
     hostTab,
+    showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,
     onFollowAgent:
       open && hostTab !== undefined

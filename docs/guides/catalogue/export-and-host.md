@@ -2,7 +2,7 @@
 title: "Build and host"
 description: "Deploy a complete catalogue on a static file host."
 section: "catalogue"
-order: 5
+order: 6
 ---
 
 ## Build a static site

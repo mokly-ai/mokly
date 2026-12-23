@@ -1,5 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
-
 import type { FrameNavigation } from "@mokly/frame";
 
 import type { Catalogue } from "./catalogue.js";
@@ -8,17 +6,12 @@ import { routeFromUrl } from "./routes.js";
 import {
   eligibleShellAnchor,
   type ShellClickEvent,
-  type ShellKeyEvent,
 } from "./store_browser_routes.js";
-import { shellKeyDown } from "./store_interactions.js";
-import type { ShellState } from "./store_state.js";
 
 interface ShellBrowserActionInput {
   elements?: ShellElements | undefined;
   catalogue: Catalogue;
   navigate(href: string): Promise<void>;
-  setState: Dispatch<SetStateAction<ShellState>>;
-  state(): ShellState;
 }
 
 /**
@@ -30,8 +23,12 @@ export const EXTERNAL_TAB = "noopener,noreferrer";
 /** Browser-only actions returned to the React shell provider. */
 export interface ShellBrowserActions {
   navigateFrame(href: string, navigation?: FrameNavigation): void;
+  /**
+   * Activate an in-shell link from a catalogue or change step key, as a
+   * click on the same link does.
+   */
+  navigateLink(href: string): void;
   onShellClick(event: ShellClickEvent): void;
-  onShellKeyDown(event: ShellKeyEvent): void;
   openFrame(href: string, target: string): void;
   /** Open a frame's external link in a new tab, with no opener or referrer. */
   openExternal(url: string): void;
@@ -45,11 +42,12 @@ export function shellBrowserActions(
     navigateFrame: (href) => {
       setTimeout(() => void input.navigate(href), 0);
     },
+    navigateLink: (href) => {
+      void input.navigate(new URL(href, window.location.href).href);
+    },
     openFrame: (href, target) => window.open(href, target, "noopener"),
     openExternal: (url) => window.open(url, "_blank", EXTERNAL_TAB),
     onShellClick: (event) => handleShellClick(event, input),
-    onShellKeyDown: (event) =>
-      shellKeyDown(event, input.setState, input.state(), input.elements),
   };
 }
 
