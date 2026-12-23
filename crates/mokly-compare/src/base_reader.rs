@@ -1,9 +1,7 @@
 //! A classification checks cancellation and records only its own base read failures.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 
 use mokly_catalogue::preparation::PreparedCatalogue;
@@ -17,86 +15,32 @@ use mokly_graph::collection_input::EncodedComparisonDocument;
 use mokly_graph::comparison_input::{RetainedComparisonInput, RetainedDocumentEvidence};
 use mokly_graph::comparison_proof::{ComparisonRead, ContentIdentity, ProofMode};
 use mokly_graph::comparison_stream::ComparisonConsumer;
-use mokly_graph::error::{GraphError, Result};
+use mokly_graph::error::Result;
 use mokly_graph::resource_inputs::ResourceObserver;
 use mokly_graph::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, TemporaryDocument,
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
-use mokly_model::fixed;
 use mokly_model::instance_edits::InstanceEdits;
-use mokly_model::message_text::MessageText;
-use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::usage::CatalogueUsage;
 
+use crate::base_read_state::{ReadState, ReaderAsset};
 use crate::base_retention::BaseReuse;
 
 pub(crate) struct BaseReader {
     state: Arc<ReadState>,
 }
 
-struct ReadState {
-    reuse: BaseReuse,
-    failed: AtomicBool,
-}
-
 impl BaseReader {
     pub(crate) fn new(reuse: BaseReuse) -> Self {
         Self {
-            state: Arc::new(ReadState {
-                reuse,
-                failed: AtomicBool::new(false),
-            }),
+            state: Arc::new(ReadState::new(reuse)),
         }
     }
 
     pub(crate) fn failed(&self) -> bool {
-        self.state.failed.load(Ordering::Acquire)
-    }
-}
-
-impl ReadState {
-    fn check_cancelled(&self) -> Result<()> {
-        if self.reuse.cancellation.cancelled() {
-            return Err(GraphError::Runtime {
-                source: RuntimeDiagnostic {
-                    code: RuntimeCode::Cancelled,
-                    message: MessageText::from(fixed!("comparison cancelled")),
-                },
-            });
-        }
-        self.reuse.base.generation.check_cancelled()
-    }
-
-    fn record<T>(&self, result: Result<T>) -> Result<T> {
-        if result.is_err()
-            && !self.reuse.cancellation.cancelled()
-            && !self.failed.swap(true, Ordering::AcqRel)
-        {
-            self.reuse.releaser.release(&self.reuse.base);
-        }
-        result
-    }
-
-    fn read<T>(&self, call: impl FnOnce(&dyn RenderGeneration) -> Result<T>) -> Result<T> {
-        self.check_cancelled()?;
-        self.record(call(self.reuse.base.generation.as_ref()))
-    }
-}
-
-struct ReaderAsset {
-    inner: Box<dyn AssetRead>,
-    state: Arc<ReadState>,
-}
-
-impl AssetRead for ReaderAsset {
-    fn length(&self) -> u64 {
-        self.inner.length()
-    }
-    fn copy_to(&mut self, output: &mut dyn Write) -> Result<()> {
-        self.state.check_cancelled()?;
-        self.state.record(self.inner.copy_to(output))
+        self.state.failed()
     }
 }
 
@@ -109,10 +53,7 @@ impl GeneratedResources for BaseReader {
             .state
             .read(|base| base.open_asset(route))?
             .map(|inner| -> Box<dyn AssetRead> {
-                Box::new(ReaderAsset {
-                    inner,
-                    state: self.state.clone(),
-                })
+                Box::new(ReaderAsset::new(inner, self.state.clone()))
             }))
     }
     fn contains_resource(&self, route: &str) -> Result<bool> {

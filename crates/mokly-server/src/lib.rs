@@ -41,6 +41,7 @@ pub mod clock;
 mod comparison_cache_tests;
 pub mod comparison_capture;
 mod comparison_collector;
+mod comparison_digests;
 mod comparison_files;
 pub mod comparison_graph;
 mod comparison_head;

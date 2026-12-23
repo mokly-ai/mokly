@@ -58,7 +58,9 @@ test("screen inspection records real nested, repeated and hidden instances with 
     page.getByRole("tab", { name: "Inspect", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
   const selection = page.locator('[data-inspect-section="selection"]');
-  await expect(selection).toContainText("Finish");
+  await expect(selection.getByLabel("label", { exact: true })).toHaveValue(
+    "Finish",
+  );
   // In the Browse tab, Escape ends the highlight and returns focus to the
   // switch.
   await openPanelTab(page, "Browse");

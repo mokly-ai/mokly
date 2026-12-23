@@ -93,7 +93,9 @@ test("in Inspect a second click on an Action selects its element, which the canv
   await expect(
     selection(page).getByRole("link", { name: "Action", exact: true }),
   ).toBeVisible();
-  await expect(selection(page)).toContainText('"Browse details"');
+  await expect(
+    selection(page).getByLabel("Label", { exact: true }),
+  ).toHaveValue("Browse details");
 
   // A click outside every component selects the element under the pointer
   // at once, and its chip names the entry that it belongs to.
