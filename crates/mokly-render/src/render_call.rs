@@ -25,6 +25,7 @@ pub(crate) fn call(generation: &str, request: &FragmentRequest) -> Call {
             ColorScheme::Light => methods::ColorScheme::Light,
             ColorScheme::Dark => methods::ColorScheme::Dark,
         },
+        instance_edits: transport_values::instance_edits(&request.instance_edits),
     };
     match request.kind {
         RenderKind::Screen => Call::RenderScreen(params),
@@ -62,6 +63,7 @@ pub(crate) fn call(generation: &str, request: &FragmentRequest) -> Call {
             props: params.props,
             viewport: params.viewport,
             color_scheme: params.color_scheme,
+            instance_edits: params.instance_edits,
         }),
         RenderKind::Page => Call::RenderPage(methods::RenderPage {
             generation: params.generation,

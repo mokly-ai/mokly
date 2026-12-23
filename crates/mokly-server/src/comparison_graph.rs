@@ -25,6 +25,7 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::material::digest;
 use mokly_model::namespace::generated;
 
@@ -239,8 +240,13 @@ impl RenderGeneration for FrozenResources {
         self.check(route, digest.clone())?;
         Ok(digest)
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        self.inner.render_props(route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        self.inner.render_props(route, props, instances)
     }
     fn closure(&self, route: &str) -> Result<Closure> {
         let closure = self.inner.closure(route)?;

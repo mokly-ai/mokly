@@ -81,6 +81,7 @@ fn supplied_html_slots_use_the_placeholder_scope_and_the_supplier_props() {
             viewport: Viewport::Mobile,
             color_scheme: ColorScheme::Light,
             stylesheets: Vec::new(),
+            instance_edits: None,
         })
         .unwrap();
     let html = serialize::html(&document.tree);
@@ -126,7 +127,8 @@ fn unknown_crossing_and_unconsumed_fragment_markers_fail() {
                     entry,
                     viewport: Viewport::Mobile,
                     color_scheme: ColorScheme::Light,
-                    stylesheets: Vec::new()
+                    stylesheets: Vec::new(),
+                    instance_edits: None,
                 })
                 .is_err(),
             "{html}"
@@ -157,6 +159,7 @@ fn javascript_pages_turn_authored_ignore_elements_into_regions() {
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
     .unwrap();
     assert!(crate::tree::walk(&document.tree).any(|node| matches!(
@@ -238,6 +241,7 @@ fn nested_instance_and_slot_markers_rebase_under_the_core_invocation() {
             viewport: Viewport::Mobile,
             color_scheme: ColorScheme::Light,
             stylesheets: Vec::new(),
+            instance_edits: None,
         })
         .unwrap();
     let CatalogueUsage::Ready {
@@ -290,6 +294,7 @@ fn javascript_pages_apply_the_no_props_template_rule() {
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
     .unwrap_err();
     assert!(

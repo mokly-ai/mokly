@@ -94,6 +94,7 @@ pub(crate) async fn render(app: &Application, request: Request) -> Response {
             page_id: request.page_id,
             route: validated.route,
             props: validated.props,
+            instances: validated.instances,
             revision: request.revision,
             lease: snapshot.lease.clone(),
             previews: app.previews.clone(),

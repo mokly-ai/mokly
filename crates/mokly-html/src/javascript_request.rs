@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mokly_catalogue::render_sources::RenderMethod;
 use mokly_model::data::Props;
 use mokly_model::fixed;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::material::digest;
 use mokly_model::message_text::MessageText;
 
@@ -85,5 +86,6 @@ pub(crate) fn request(view: &ComposeRequest<'_>, input: Invocation<'_>) -> Resul
             })
             .collect(),
         saved_slots: recipe.map_or_else(BTreeMap::new, |source| source.slots.clone()),
+        instance_edits: InstanceEdits::new(),
     })
 }

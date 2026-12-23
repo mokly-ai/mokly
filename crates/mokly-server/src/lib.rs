@@ -73,6 +73,7 @@ pub mod probe_completion;
 pub mod public_read;
 pub mod publication;
 pub mod rebuilds;
+pub mod render_overrides;
 pub mod render_request;
 mod replacement;
 mod response;

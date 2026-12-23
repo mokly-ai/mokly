@@ -37,6 +37,7 @@ fn compose_html(
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
     .unwrap()
 }
@@ -249,6 +250,7 @@ fn javascript_instance_drafts_name_their_component_and_id() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
     .unwrap();
     assert_eq!(document.warnings.len(), 1);

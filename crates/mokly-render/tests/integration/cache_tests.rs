@@ -33,7 +33,9 @@ fn temporary_props_reuse_fragments_without_changing_saved_documents() {
     let route = "screen/index.mobile.html";
     let saved = generation.render(route).unwrap();
     let props: Props = serde_json::from_str(r#"{"label":"Edited"}"#).unwrap();
-    let edited = generation.render_props(route, &props).unwrap();
+    let edited = generation
+        .render_props(route, &props, &Default::default())
+        .unwrap();
     assert!(
         String::from_utf8(edited.artifact.bytes.clone())
             .unwrap()
@@ -48,7 +50,9 @@ fn temporary_props_reuse_fragments_without_changing_saved_documents() {
         .iter()
         .filter(|call| matches!(call, Call::RenderScreen(_)))
         .count();
-    let repeated = generation.render_props(route, &props).unwrap();
+    let repeated = generation
+        .render_props(route, &props, &Default::default())
+        .unwrap();
     assert_eq!(edited.artifact.bytes, repeated.artifact.bytes);
     assert_eq!(
         consumer
@@ -63,7 +67,11 @@ fn temporary_props_reuse_fragments_without_changing_saved_documents() {
     );
     assert_eq!(saved.bytes, generation.render(route).unwrap().bytes);
     let invalid: Props = serde_json::from_str(r#"{"label":false}"#).unwrap();
-    assert!(generation.render_props(route, &invalid).is_err());
+    assert!(
+        generation
+            .render_props(route, &invalid, &Default::default())
+            .is_err()
+    );
     assert_eq!(
         consumer
             .pool
@@ -187,7 +195,11 @@ fn retained_graphs_keep_their_own_resolved_bindings_and_class_maps() {
         .unwrap();
     let old_props: Props = serde_json::from_str(r#"{"label":"Retained render"}"#).unwrap();
     let retained = original
-        .render_props("components/chip/index.mobile.html", &old_props)
+        .render_props(
+            "components/chip/index.mobile.html",
+            &old_props,
+            &Default::default(),
+        )
         .unwrap();
     let old = String::from_utf8_lossy(&retained.artifact.bytes);
     let new = String::from_utf8_lossy(&current.bytes);
