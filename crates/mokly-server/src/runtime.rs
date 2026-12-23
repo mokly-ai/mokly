@@ -81,11 +81,8 @@ impl ServerRuntime for TokioServer {
 /// next one. Windows refuses a port that it reserves, or that a service holds
 /// exclusively, with `WSAEACCES`. On other platforms, a refused permission is final.
 fn unavailable(error: &io::Error) -> bool {
-    match error.kind() {
-        io::ErrorKind::AddrInUse => true,
-        io::ErrorKind::PermissionDenied => cfg!(windows),
-        _ => false,
-    }
+    let kind = error.kind();
+    kind == io::ErrorKind::AddrInUse || (cfg!(windows) && kind == io::ErrorKind::PermissionDenied)
 }
 
 #[async_trait]
