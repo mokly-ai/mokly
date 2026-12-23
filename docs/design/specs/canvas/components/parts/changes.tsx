@@ -61,8 +61,7 @@ function setChips(frames: readonly CanvasFrameSpec[]) {
 
 /**
  * The comparison details: the shipped evidence in the panel's type. The rail
- * of Compared names the base, so the evidence leaves out its branch-point
- * sentence.
+ * of Compared names the base, so the evidence does not.
  */
 export function ChangesDetails({
   initial,

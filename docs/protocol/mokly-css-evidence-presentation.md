@@ -84,22 +84,18 @@ component's markup change reaches the heading through usage. Every other
 
 ## Details Copy
 
-Screens, component variants and whole-document pages use one shared heading
-in their comparison details. Show “Compared with the branch point on
-\<name\>.” only when the name is known. The name is the `base` ref of the
-catalogue index; an empty or blank name is unknown, and an index without
-`base` shows no sentence.
-Keep the “Comparison details” heading and the rest of the comparison details,
-including their metadata, evidence, exclusions and status lines. An index with
-`base` shows the sentence in every delivery, except in the
-[Changes tab](./mokly-changes-controls.md#changes-tab), whose Compared rail
-names the branch point in place of the sentence.
+Screens, component variants and whole-document pages use one shared heading,
+“Comparison details”, in their comparison details.
+[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+says which entries show them. The comparison details do not name the branch
+point, because the Compared rail of the
+[Changes tab](./mokly-changes-controls.md#changes-tab) names it.
 
-During navigation, the comparison details show the same sentence while the
-destination's detail loads and after it loads. The sentence uses the `base`
-ref that the index already carries. The name never comes from a route or from
-a default. An index without `base` still shows no sentence and keeps the rest
-of the comparison details.
+The rail's name is the `base` ref of the catalogue index, in every delivery.
+An empty or blank name is unknown, and the rail then reads `Branch point`
+alone. During navigation, the rail shows the same name while the destination's
+detail loads and after it loads. The name never comes from a route or from a
+default.
 
 For a component entry, the comparison details use these sentences:
 
@@ -116,7 +112,7 @@ Component copy names the shown entry a variant, as the
 [variants contract](./mokly-variants.md) and the list of saved variants do.
 The parent's own entry uses the same word.
 
-A screen's comparison details list only the sorted retained files beneath “Changes to these files may affect this screen:”. Excluded stylesheet evidence remains available for unchanged entries in All.
+A screen's comparison details list only the sorted retained files beneath “Changes to these files may affect this screen:”. Excluded stylesheet evidence shows for an entry with a Changes tab, under either filter.
 
 A whole-document page uses the screen sentences with “page” in place of
 “screen”. Its files list follows “Changes to these files may affect this
@@ -235,5 +231,5 @@ be unmodified.
 A current whole-document page shows Added, Changed or Unmodified beside its
 title once its Changes are ready, from the catalogue change kind: Added when
 the base side lacks the page, Changed when Changes names it, and otherwise
-Unmodified. A removed page keeps its Removed badge. The page shows its
-comparison details whenever its status is known.
+Unmodified. A removed page keeps its Removed badge. A page that the Changes
+filter lists shows its comparison details once its status is known.

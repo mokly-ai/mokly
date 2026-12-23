@@ -56,7 +56,7 @@ export function ChangesTab({
    * entry without compare modes.
    */
   compares?: boolean;
-  /** The comparison details, without the branch-point sentence that the rail replaces. */
+  /** The comparison details, which leave the branch point to the rail. */
   details: ReactNode;
   /** The compare modes; absent for an entry that offers none. */
   modes?: ReactNode;
