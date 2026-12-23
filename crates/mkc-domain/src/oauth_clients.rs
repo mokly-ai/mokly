@@ -12,6 +12,10 @@ pub const OAUTH_CLIENTS_JSON: &str = include_str!("../data/oauth-clients.json");
 /// The exact client document addresses that Mokly has checked.
 pub const VERIFIED_OAUTH_CLIENTS_JSON: &str = include_str!("../data/verified-oauth-clients.json");
 
+/// The text of `data/refused-oauth-redirect-schemes.json`.
+pub const REFUSED_OAUTH_REDIRECT_SCHEMES_JSON: &str =
+    include_str!("../data/refused-oauth-redirect-schemes.json");
+
 /// The MCP resource path on the API origin.
 pub const MCP_RESOURCE_PATH: &str = "/mcp";
 

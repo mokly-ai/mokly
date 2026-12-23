@@ -44,7 +44,7 @@ use super::responses::ErrorResponse;
 ))]
 pub(super) struct Doc;
 
-/// Adds the built-in client requirement without changing the decoded input.
+/// Adds the approval requirements for built-in clients and outside apps.
 struct AuthorizationInputSchema;
 
 #[derive(Deserialize)]
@@ -68,7 +68,11 @@ impl PartialSchema for AuthorizationInputSchema {
                         "required": ["client_id"],
                         "properties": {"client_id": {"enum": client_ids}},
                     },
-                    "then": {"required": ["scope"]},
+                    "then": {
+                        "required": ["scope"],
+                        "not": {"required": ["client_name"]},
+                    },
+                    "else": {"required": ["client_name"]},
                 }]),
             )]));
         }

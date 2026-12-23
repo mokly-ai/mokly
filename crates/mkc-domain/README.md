@@ -64,7 +64,8 @@ the known OAuth clients with their redirects and scopes. `mkc-auth`
 parses it into its client registry, and the app imports the same file.
 `VERIFIED_OAUTH_CLIENTS_JSON` lists the exact document addresses that Mokly
 has checked. `MCP_OAUTH_SCOPES` and `MCP_RESOURCE_PATH` describe the outside
-app's access on the API origin.
+app's access on the API origin. `REFUSED_OAUTH_REDIRECT_SCHEMES_JSON` lists
+the schemes and prefixes that cannot be used in an outside app redirect.
 
 `entry_path` owns the portable Mokly entry grammar. `entry_path::entry_path`
 checks the grammar without a byte or segment quota, for the contract receiver
@@ -118,6 +119,7 @@ tree with `slug`.
 - [oauth_clients.rs](./src/oauth_clients.rs) — the OAuth client lists and the MCP resource's path and scopes.
 - [data/oauth-clients.json](./data/oauth-clients.json) — the known Mokly clients with their redirects and scopes.
 - [data/verified-oauth-clients.json](./data/verified-oauth-clients.json) — the client document addresses that Mokly has checked.
+- [data/refused-oauth-redirect-schemes.json](./data/refused-oauth-redirect-schemes.json) — the shared exact schemes and prefixes that an outside app cannot use as a redirect.
 - [client_origins.rs](./src/client_origins.rs) — `AdmittedOrigins`, which classifies an exact `Origin` as the app or the desktop shell and lists the same origins for CORS and framing, and `DESKTOP_ORIGIN`.
 - [billing.rs](./src/billing.rs) — `CATALOGUE`, the typed plan catalogue, with `SeatKind::of_role`, `Plan::allows_private_projects` and `Plan::allows_publication`, the public/private publication gate; `src/_tests_/billing_tests.rs` checks its typed catalogue values.
 - [pull_request.rs](./src/pull_request.rs) — `PullRequestRepositories`, the bound, head and base GitHub repository IDs of a pull request, and `is_fork`, the shared fork rule.

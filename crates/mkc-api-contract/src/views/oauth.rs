@@ -18,6 +18,10 @@ use super::oauth_clients::{OAUTH_GRANT_TYPES, OAUTH_RESPONSE_TYPES, PUBLIC_CLIEN
 #[derive(Deserialize, ToSchema)]
 pub struct AuthorizationInput {
     pub client_id: String,
+    /// App name shown at approval. Outside apps must supply it. Built-in clients must omit it.
+    #[serde(default, deserialize_with = "optional_string")]
+    #[schema(nullable = false)]
+    pub client_name: Option<String>,
     pub response_type: String,
     #[serde(default, deserialize_with = "optional_string")]
     #[schema(nullable = false)]
@@ -63,7 +67,9 @@ impl AuthorizationInput {
 
     /// Known clients use the closed request shape and require a text device label if sent.
     pub fn has_known_client_fields(&self) -> bool {
-        self.extra.is_empty() && !matches!(self.device_label, DeviceLabel::Ignored(_))
+        self.extra.is_empty()
+            && self.client_name.is_none()
+            && !matches!(self.device_label, DeviceLabel::Ignored(_))
     }
 }
 

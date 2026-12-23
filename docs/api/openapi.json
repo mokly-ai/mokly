@@ -11447,6 +11447,10 @@
           "client_id": {
             "type": "string"
           },
+          "client_name": {
+            "type": "string",
+            "description": "App name shown at approval. Outside apps must supply it. Built-in clients must omit it."
+          },
           "response_type": {
             "type": "string"
           },
@@ -11491,6 +11495,16 @@
             "then": {
               "required": [
                 "scope"
+              ],
+              "not": {
+                "required": [
+                  "client_name"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "client_name"
               ]
             }
           }

@@ -2333,6 +2333,8 @@ export interface components {
         /** @description Approval command carrying the original authorization request. */
         AuthorizationInput: {
             client_id: string;
+            /** @description App name shown at approval. Outside apps must supply it. Built-in clients must omit it. */
+            client_name?: string;
             response_type: string;
             redirect_uri?: string;
             /** @description Requested scopes. Built-in Mokly clients must supply this field. Outside apps may omit it. */

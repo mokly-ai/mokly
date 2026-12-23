@@ -29,12 +29,19 @@ fn built_in_clients_require_scope_on_approval() {
             validator.is_valid(&body),
             "{client_id} rejected an approval with scope"
         );
+        body["client_name"] = json!("Outside Reader");
+        assert!(
+            !validator.is_valid(&body),
+            "{client_id} accepted an outside approval name"
+        );
+        let approval: AuthorizationInput = serde_json::from_value(body).unwrap();
+        assert!(!approval.has_known_client_fields());
     }
 }
 
 #[test]
 fn outside_client_can_omit_scope_and_name_a_resource_on_approval() {
-    let body = json!({
+    let mut body = json!({
         "client_id": "https://tool.example/client.json",
         "response_type": "code",
         "redirect_uri": "https://tool.example/callback",
@@ -43,8 +50,18 @@ fn outside_client_can_omit_scope_and_name_a_resource_on_approval() {
         "resource": "https://api.example/mcp",
         "extension": true
     });
-    assert!(validator_at("/components/schemas/AuthorizationInput").is_valid(&body));
-    assert!(serde_json::from_value::<AuthorizationInput>(body).is_ok());
+    let validator = validator_at("/components/schemas/AuthorizationInput");
+    assert!(
+        !validator.is_valid(&body),
+        "outside approval accepted without the displayed name"
+    );
+    body["client_name"] = json!("Outside Reader");
+    assert!(validator.is_valid(&body));
+    let approval = serde_json::from_value::<AuthorizationInput>(body.clone()).unwrap();
+    assert_eq!(approval.client_name.as_deref(), Some("Outside Reader"));
+    body["client_name"] = Value::Null;
+    assert!(!validator.is_valid(&body));
+    assert!(serde_json::from_value::<AuthorizationInput>(body).is_err());
 }
 
 #[test]
