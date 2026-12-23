@@ -60,7 +60,7 @@ export default defineScreen({
       slug: "on-branch",
       title: "Agent · Draft on a branch",
       description:
-        "Agent — calummoore/sydney-v1, the branch that Cal reads, has no sessions and is not the default branch: a draft, with the line that Claude works on that branch.",
+        "Agent — calummoore/sydney-v1, the branch that Cal reads, has no sessions and is not the default branch: a draft with no line over the composer, because its first message starts Claude on that branch.",
       tags: ["product", "canvas", "viewer", "agent", "empty"],
       props: { state: "on-branch" },
     },

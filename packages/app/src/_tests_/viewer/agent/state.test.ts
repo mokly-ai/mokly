@@ -142,11 +142,24 @@ test("the body follows the access rule, then the branch read", () => {
   assert.deepEqual(view({ follow: none, access: { kind: "read-only" } }), {
     kind: "no-sessions",
   });
+  // A shown branch other than the default branch is adopted, with no line.
   assert.deepEqual(view({ follow: none }), {
     kind: "branch-draft",
     start: "feature/hero",
-    foot: { kind: "composer", startsFrom: "feature/hero", limit: undefined },
+    adopt: true,
+    foot: { kind: "composer", startsFrom: undefined, limit: undefined },
   });
+  // The default branch starts a new branch, with its line.
+  const main = { shown: "main", defaultBranch: "main" };
+  assert.deepEqual(
+    view({ follow: none, start: { status: "ready", value: main } }),
+    {
+      kind: "branch-draft",
+      start: "main",
+      adopt: false,
+      foot: { kind: "composer", startsFrom: "main", limit: undefined },
+    },
+  );
   // A shown branch that the start branches route does not list, such as an
   // agent branch that is not on GitHub, starts from the default branch.
   const unlisted = { shown: undefined, defaultBranch: "main" };
@@ -155,6 +168,7 @@ test("the body follows the access rule, then the branch read", () => {
     {
       kind: "branch-draft",
       start: "main",
+      adopt: false,
       foot: { kind: "composer", startsFrom: "main", limit: undefined },
     },
   );

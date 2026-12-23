@@ -23,10 +23,9 @@ import { viewerBilling } from "./billing-destinations";
  * The draft on a branch with no sessions: an empty session, and the
  * composer, whose Send waits disabled for a message. On the default branch,
  * the line over it says that its first message starts a new branch from
- * that branch. On another branch, with `onBranch`, the line says that
- * Claude works on that branch. A notice, such as the sign-in notice, takes
- * the place of both, because the line says what the composer's message
- * does.
+ * that branch. On another branch, with `onBranch`, no line stands over the
+ * composer, because Claude works on the shown branch. A notice, such as the
+ * sign-in notice, takes the place of the line and the composer.
  */
 export function BranchDraftPanel({
   viewport,
@@ -49,7 +48,7 @@ export function BranchDraftPanel({
         notice === undefined
           ? {
               kind: "composer",
-              ...(onBranch ? { worksOn: branch } : { startsFrom: branch }),
+              ...(onBranch ? {} : { startsFrom: branch }),
               composer: { sendFollowsText: true },
             }
           : { kind: "notice", notice }

@@ -151,7 +151,11 @@ export function AgentPanel(props: AgentPanelProps) {
         </AgentTab>
       );
     case "branch-draft": {
-      const place: FootPlace = { kind: "branch-draft", branch: view.start };
+      const place: FootPlace = {
+        kind: "branch-draft",
+        branch: view.start,
+        adopt: view.adopt,
+      };
       return (
         <AgentTab
           foot={

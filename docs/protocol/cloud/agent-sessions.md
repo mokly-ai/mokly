@@ -71,6 +71,9 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   to that branch. The default branch keeps a new agent branch, so that a
   change reaches it only through a pull request (decision 1 A of
   2026-12-22). The + beside the branch selector still makes a new branch.
+- Decision by Cal on 2026-12-22: the draft on an adopted branch shows no
+  line over the composer, rather than "Claude works on {branch}" or "Claude
+  commits and pushes to {branch}" (decision 3 B).
 - Decision: the first message makes the records, rather than the opening of
   the dialog, because the first message starts the work and an empty record
   would need a cleanup of its own. A draft lives in the app only.

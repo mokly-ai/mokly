@@ -20,7 +20,8 @@ const order: readonly SetupStep[] = [
  * The steps of a sandbox's start, from the branch read's `sandbox.step`: the
  * branch made, then the clone, the dependencies and the live screens, each
  * done up to the step that runs, and waiting after it. Outside the setup
- * steps of a start, the log shows none.
+ * steps of a start, the log shows none. An adopted branch has no step for
+ * the branch made.
  */
 export function startSteps(
   branch: AgentBranch,
@@ -32,10 +33,13 @@ export function startSteps(
   const state = (index: number): AgentStepState =>
     index < running ? "done" : index === running ? "running" : "waiting";
   const words = agentCopy.steps;
-  return [
-    { label: words.created(branch.name), state: "done" },
+  const steps: AgentStartStep[] = [
     { label: words.cloning(repository), state: state(0) },
     { label: words.installing, state: state(1) },
     { label: words.screens, state: state(2) },
   ];
+  // Mokly made no branch for an adopted branch.
+  return branch.adopted
+    ? steps
+    : [{ label: words.created(branch.name), state: "done" }, ...steps];
 }

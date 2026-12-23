@@ -156,6 +156,17 @@ test("Starting the sandbox draws each step done up to the step that the branch r
     "Cloning jo/project: running",
   ]);
   assert.equal(steps(null), undefined);
+  // Mokly made no branch for an adopted branch.
+  assert.deepEqual(
+    startSteps(
+      agentBranch({
+        adopted: true,
+        sandbox: { state: "starting", step: "cloning", link: null },
+      }),
+      "jo/project",
+    )?.map((one) => one.label),
+    ["Cloning jo/project", "Installing dependencies", "Starting live screens"],
+  );
   assert.equal(
     startSteps(
       agentBranch({

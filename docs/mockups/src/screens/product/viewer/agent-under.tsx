@@ -21,8 +21,7 @@ import type { StopNotice } from "./agent-stop-notices";
  *
  * - `composer`: the reader's own composer, with the line of a skipped login
  *   and the credit line over it, or on a branch that Mokly did not make the
- *   line that its first message starts a new branch from `startsFrom`, or
- *   on another branch the line that Claude works on `worksOn`.
+ *   line that its first message starts a new branch from `startsFrom`.
  * - `notice`: a notice that stops the next message, in place of the
  *   reader's composer.
  * - `limit`: the refusal of the reader's message at the workspace's limit,
@@ -39,7 +38,6 @@ export type UnderLog =
       skipped?: LoginScope;
       credits?: CreditLine;
       startsFrom?: string;
-      worksOn?: string;
     }
   | { kind: "notice"; notice: StopNotice }
   | { kind: "limit"; message: string }
@@ -87,11 +85,6 @@ export function UnderLogParts({ under }: { under: UnderLog }) {
           {under.startsFrom !== undefined && (
             <AgentAside place="above">
               {agentCopy.startsFrom(under.startsFrom)}
-            </AgentAside>
-          )}
-          {under.worksOn !== undefined && (
-            <AgentAside place="above">
-              {agentCopy.worksOn(under.worksOn)}
             </AgentAside>
           )}
           <SessionComposer {...under.composer} />

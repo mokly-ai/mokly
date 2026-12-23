@@ -76,10 +76,10 @@ beside the branch selector and the New branch dialog.
   branch, the tab and the New branch dialog show the sign-in notice, as
   [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
   ended", with **Sign in with GitHub**. In a session that the reader runs, and
-  in a draft tab, it takes the composer's place. On a branch with no
-  sessions, it takes the place of the composer and of its line, "Starts a new
-  branch from {branch}" or "Claude works on {branch}", because that line says
-  what the composer's message does. In the New branch dialog, it stands in place of the field and the
+  in a draft tab, it takes the composer's place. On the default branch
+  with no sessions, it takes the place of the composer and of its line
+  "Starts a new branch from {branch}", because that line says what the
+  composer's message does. In the New branch dialog, it stands in place of the field and the
   foot, as the spent notice does. In a session that another member runs, it
   stands over the line "{starter} runs this session.". Reason: that reader
   still adds sessions and opens the pull request with the token.
@@ -144,10 +144,10 @@ beside the branch selector and the New branch dialog.
 - While the API cannot use the reader's GitHub token, the branch line offers
   no Open pull request, and the sign-in notice is the tab's one sign-in
   prompt. Reason: a press then can only fail.
-- On a branch with no sessions, the tab shows a draft: the composer, with a
-  line above it. On the default branch, the line says "Starts a new branch
-  from {branch}". On every other branch, it says "Claude works on {branch}",
-  and the first message adopts the branch, as
+- On a branch with no sessions, the tab shows a draft with the composer. On
+  the default branch, the line "Starts a new branch from {branch}" stands
+  above it. On every other branch, no line stands above it, and the first
+  message adopts the branch, as
   [Agent Branches](./agent-sessions.md#agent-branches) says. A reviewer's
   tab there says "No sessions on this branch", with no composer.
 - The log shows the member's message and its
