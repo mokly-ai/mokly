@@ -1,9 +1,9 @@
 /**
  * Whether a host takes the search keys, and the call that hands one over. A
  * host takes them with its `onSearchKey` event: the shell then calls it in
- * place of moving focus to its own search field, and the field shows no key
- * hint. Without a host, or with a host that does not take them, the keys
- * move focus to the field.
+ * place of opening the catalogue's search, which names no key. Without a
+ * host, or with a host that does not take them, the keys open the search and
+ * move focus to its field.
  */
 
 import { createContext, useContext } from "react";

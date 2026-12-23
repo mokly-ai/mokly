@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 
 /** The extra line that sets the document icon apart from the page icon. */
 const DOCUMENT_ICON = '.mbk-nav-ico path[d="M9 13h6M9 17h4"]';
@@ -42,7 +43,7 @@ test("search finds documents by title, path segment, and tag with the document i
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/view/example/screens/details/");
-  const search = page.locator("[data-mokly-search]");
+  const search = await openSearch(page);
   const overview = row(page, "example");
   const guide = row(page, "example/workspace-guide");
   const started = row(page, "example/getting-started");

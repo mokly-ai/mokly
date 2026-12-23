@@ -14,8 +14,7 @@ and moves are paired with their previous path.
 
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
-discarded. Confinement and source protection still apply.
-`build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
+discarded. Confinement and source protection still apply. `build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -237,6 +236,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Shell Canvas Active Frame](./mokly-shell-canvas-active-frame.md)
 - [Shell Canvas Stage](./mokly-shell-canvas-stage.md)
 - [Shell Canvas Use Case](./mokly-shell-canvas-use-case.md)
+- [Shell Catalogue Search Design](./mokly-shell-design-search.md)
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)
 - [Shell Navigation Design](./mokly-shell-design-navigation.md)
 - [Shell Tag Picker Design](./mokly-shell-design-tag-picker.md)

@@ -78,7 +78,7 @@ standalone shell has no account menu, as
 On compact widths, **More** holds the project, History and Share, each with
 its glyph, then a divider, then the same account rows as the account menu: who
 is signed in, Theme, Settings, Docs, Changelog and Sign out. More holds no
-Search, because the package keeps its own search control in the compact bar.
+Search, because the package keeps its search in the catalogue.
 The project, History and Share open the same panels as their full-bar
 triggers.
 

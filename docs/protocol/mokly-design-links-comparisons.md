@@ -89,24 +89,25 @@ details link the changed Action to `app/viewer/components/compare/current`,
 as the comparison details of `app/viewer/components/affected/direct` do.
 
 Tag interactions are restricted to Welcome's search states:
-`app/viewer/overview`, which enters no tag, and `app/viewer/search/tags`
-with its saved variants.
+`app/viewer/overview`, `app/viewer/search/field` and its `closed` variant,
+which enter no tag, and `app/viewer/search/tags` with its saved variants.
 
-| Action                                 | Destination                                                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Open picker with no query              | `app/viewer/search/tags`                                                                                             |
-| Open picker with forms selected        | `app/viewer/search/tags/forms-picker`                                                                                |
-| Open picker with onboarding selected   | `app/viewer/search/tags/onboarding-picker`                                                                           |
-| Close picker, or Fit on an open picker | Matching closed state: `app/viewer/overview`, `app/viewer/search/tags/forms`, or `app/viewer/search/tags/onboarding` |
-| Select an inactive forms chip          | `app/viewer/search/tags/forms`                                                                                       |
-| Select an inactive onboarding chip     | `app/viewer/search/tags/onboarding`                                                                                  |
-| Select the active chip again           | `app/viewer/overview` with its empty query                                                                           |
+| Action                                 | Destination                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Open picker with no query              | `app/viewer/search/tags`                                                                                                 |
+| Open picker with forms selected        | `app/viewer/search/tags/forms-picker`                                                                                    |
+| Open picker with onboarding selected   | `app/viewer/search/tags/onboarding-picker`                                                                               |
+| Close picker, or Fit on an open picker | Matching closed state: `app/viewer/search/field`, `app/viewer/search/tags/forms`, or `app/viewer/search/tags/onboarding` |
+| Select an inactive forms chip          | `app/viewer/search/tags/forms`                                                                                           |
+| Select an inactive onboarding chip     | `app/viewer/search/tags/onboarding`                                                                                      |
+| Select the active chip again           | `app/viewer/search/field` with its empty query                                                                           |
 
 The query, chips, filtered rows, and picker visibility must agree. Selection
 closes the picker; opening it must not invent a query. Use the same mapping for
 the Tags chips of the Browse tab in Welcome's search states. A filtered state
-keeps its query: its Changes filter, its Inspect and Changes tabs, and Zoom in
-are depictions, because no artboard shows the query with them. Other subjects,
+keeps its query, and an open search stays open: its Changes filter, its Inspect
+and Changes tabs, Zoom in, and the close of its phone catalogue sheet are
+depictions, because no artboard shows the search with them. Other subjects,
 other branches, and comparison states keep non-link tag depictions. Search
 typing stays a depicted input, not a form that submits or a link that pretends
 to implement search.

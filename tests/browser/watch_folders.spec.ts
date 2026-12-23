@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { hasMarker, markPage } from "./browse_assertions.js";
+import { openSearch } from "./catalogue_search.js";
 import { readDisclosureStorage } from "./disclosure_storage.js";
 import {
   folder,
@@ -113,7 +114,7 @@ test("filtered watched folder titles retain keys and restore disclosure when cle
   const child = folder(page, "screens/states");
   await expect(parent).not.toHaveAttribute("open", "");
   const stored = await readDisclosureStorage(page);
-  const search = page.locator("[data-mokly-search]");
+  const search = await openSearch(page);
   await search.fill("State details");
   await expect(parent).toHaveAttribute("open", "");
   await expect(child).toHaveAttribute("open", "");

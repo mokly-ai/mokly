@@ -69,13 +69,12 @@ test("the embedded bar moves a desktop window from each part that takes no click
   const viewer = page.locator("#one");
   const bar = viewer.locator(".mbk-topbar");
   const centre = viewer.locator('[data-mokly-slot="topBarCenter"]');
-  const search = viewer.locator(".mbk-search");
+  const end = viewer.locator('[data-mokly-slot="topBarEnd"]');
   await expect(bar).toHaveCSS("-webkit-app-region", "drag");
   for (const [label, control] of [
     ["the mark", viewer.getByRole("link", { name: "Mokly", exact: true })],
-    ["the search", viewer.getByRole("searchbox", { name: "Search catalogue" })],
-    ["the search field", search],
     ["the host's centre slot", centre],
+    ["the host's end slot", end],
   ] as const) {
     await expect(control, `${label} takes clicks`).toHaveCSS(
       "-webkit-app-region",
@@ -94,15 +93,15 @@ test("the embedded bar moves a desktop window from each part that takes no click
     "the host's button keeps the region that the host gives it",
   ).toHaveCSS("-webkit-app-region", "drag");
 
-  // The free room between the centre slot and the search is the bar's own.
-  const [box, room, field] = await Promise.all([
+  // The free room between the centre slot and the end slot is the bar's own.
+  const [box, room, last] = await Promise.all([
     bar.boundingBox(),
     centre.boundingBox(),
-    search.boundingBox(),
+    end.boundingBox(),
   ]);
-  if (box === null || room === null || field === null)
+  if (box === null || room === null || last === null)
     throw new Error("the bar's parts are not drawn");
-  const gap = field.x - (room.x + room.width);
+  const gap = last.x - (room.x + room.width);
   expect(gap, "the room after the centre slot").toBeGreaterThan(16);
   const middle = box.y + box.height / 2;
   expect(await regionAt(page, room.x + room.width + gap / 2, middle)).toBe(
@@ -110,10 +109,6 @@ test("the embedded bar moves a desktop window from each part that takes no click
   );
   // The padding before the mark, where a window draws its buttons.
   expect(await regionAt(page, box.x + 4, middle)).toBe("drag");
-  expect(
-    await regionAt(page, field.x + field.width - 2, middle),
-    "the search field's end takes clicks",
-  ).toBe("no-drag");
 
   // The focused skip link shows over the bar, so the bar takes its presses.
   const mark = viewer.getByRole("link", { name: "Mokly", exact: true });
@@ -127,40 +122,25 @@ test("the embedded bar moves a desktop window from each part that takes no click
   await expect(bar).toHaveCSS("-webkit-app-region", "drag");
 });
 
-test("the compact embedded bar moves a desktop window from its free room, and its search buttons take clicks", async ({
+test("the compact embedded bar moves a desktop window from its padding, and its host button takes clicks", async ({
   page,
 }) => {
   await startBar(page, 390);
   const viewer = page.locator("#one");
   const box = await viewer.locator(".mbk-topbar").boundingBox();
-  if (box === null) throw new Error("the bar is not drawn");
+  const button = await viewer
+    .getByRole("button", { name: "Host end" })
+    .boundingBox();
+  if (box === null || button === null)
+    throw new Error("the bar's parts are not drawn");
   const middle = box.y + box.height / 2;
-  const centreOf = async (name: string) => {
-    const button = viewer.getByRole("button", { name, exact: true });
-    await expect(button).toBeVisible();
-    const found = await button.boundingBox();
-    if (found === null) throw new Error(`${name} is not drawn`);
-    return [found.x + found.width / 2, found.y + found.height / 2] as const;
-  };
-
   expect(await regionAt(page, box.x + 4, middle), "the padding").toBe("drag");
   expect(
-    await regionAt(page, ...(await centreOf("Search catalogue"))),
-    "Search catalogue takes clicks",
+    await regionAt(
+      page,
+      button.x + button.width / 2,
+      button.y + button.height / 2,
+    ),
+    "Host end takes clicks",
   ).toBe("no-drag");
-
-  // The open search covers the whole bar. Its own room still moves the
-  // window, and its controls take clicks.
-  await viewer.getByRole("button", { name: "Search catalogue" }).click();
-  await expect(
-    viewer.getByRole("searchbox", { name: "Search catalogue" }),
-  ).toBeFocused();
-  expect(
-    await regionAt(page, ...(await centreOf("Close search"))),
-    "Close search takes clicks",
-  ).toBe("no-drag");
-  expect(
-    await regionAt(page, box.x + 4, middle),
-    "the open search's padding",
-  ).toBe("drag");
 });

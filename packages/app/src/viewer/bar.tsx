@@ -170,7 +170,7 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
 /**
  * The application header, and the only navigation the product has: the five
  * slots the cloud fills, placed by the host. It takes the package bar's order
- * without a search, in three groups. A bar wide enough for all five holds the
+ * in three groups. A bar wide enough for all five holds the
  * mark and the project trigger, then the publication trigger with its state
  * in the middle of the bar, then History, Share and the account. A narrower
  * bar, as on every phone, holds the mark, the publication and More, which

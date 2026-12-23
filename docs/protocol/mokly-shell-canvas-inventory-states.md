@@ -25,11 +25,14 @@ entry here.
 | `app/viewer/loading/changes/empty`           | Loading and recovery (variant) | A branch without changes: the count reads 0                                   | Browse  | Catalogue        |
 | `app/viewer/loading/changes/without-changes` | Loading and recovery (variant) | A catalogue without comparison data: no filter, no base, no Changes tab       | Browse  | Catalogue        |
 | `app/viewer/loading/missing`                 | Loading and recovery           | Item not found on the canvas, with a link to the catalogue home               | None    | None             |
-| `app/viewer/search/tags`                     | Search                         | Welcome with an empty query and the tag picker open                           | Browse  | Tag picker       |
-| `app/viewer/search/tags/forms`               | Search (variant)               | `tag:forms`, picker closed: Welcome, Details and the Action stay              | Browse  | None             |
-| `app/viewer/search/tags/forms-picker`        | Search (variant)               | The forms filter with the picker open                                         | Browse  | Tag picker       |
-| `app/viewer/search/tags/onboarding`          | Search (variant)               | `tag:onboarding`, picker closed: Welcome alone stays                          | Browse  | None             |
-| `app/viewer/search/tags/onboarding-picker`   | Search (variant)               | The onboarding filter with the picker open                                    | Browse  | Tag picker       |
+| `app/viewer/search/field`                    | Search                         | Welcome with the search open and its field empty                              | Browse  | Catalogue        |
+| `app/viewer/search/field/query`              | Search (variant)               | The query `welcome`, which keeps Welcome alone                                | Browse  | Catalogue        |
+| `app/viewer/search/field/closed`             | Search (variant)               | The search closed again: no query, and the whole catalogue in All             | Browse  | Catalogue        |
+| `app/viewer/search/tags`                     | Search                         | Welcome with an empty query and the tag picker open                           | Browse  | Catalogue        |
+| `app/viewer/search/tags/forms`               | Search (variant)               | `tag:forms`, picker closed: Welcome, Details and the Action stay              | Browse  | Catalogue        |
+| `app/viewer/search/tags/forms-picker`        | Search (variant)               | The forms filter with the picker open                                         | Browse  | Catalogue        |
+| `app/viewer/search/tags/onboarding`          | Search (variant)               | `tag:onboarding`, picker closed: Welcome alone stays                          | Browse  | Catalogue        |
+| `app/viewer/search/tags/onboarding-picker`   | Search (variant)               | The onboarding filter with the picker open                                    | Browse  | Catalogue        |
 | `app/viewer/evidence/styles`                 | Comparison evidence            | Welcome in Side by side: the matched stylesheet, then the excluded one        | Changes | Changes          |
 | `app/viewer/evidence/styles/unresolved`      | Comparison evidence (variant)  | A stylesheet change that can apply anywhere on Welcome                        | Changes | Changes          |
 | `app/viewer/evidence/styles/unnamed`         | Comparison evidence (variant)  | The same reach with no style name, so no list follows                         | Changes | Changes          |
@@ -69,6 +72,8 @@ entry here.
 
 ## Search And Evidence
 
+- The search states open the row of the search field in the catalogue. On a
+  phone they open the catalogue sheet, which holds it.
 - The tag search states agree on the query, the picker, the tag chips of the
   Browse tab and the catalogue rows. A filter keeps the rows that declare its
   tag. The forms filter keeps the Action, because its definition declares

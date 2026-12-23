@@ -168,40 +168,4 @@
     padding-inline: max(8px, var(--mokly-top-bar-inset-start, 0px))
       max(8px, var(--mokly-top-bar-inset-end, 0px));
   }
-
-  .mokly-top-host > .mbk-topbar .mbk-search,
-  .mokly-top-host > .mbk-topbar .mbk-search-close {
-    display: none;
-  }
-
-  .mokly-top-host > .mbk-topbar .mbk-search-toggle {
-    display: inline-flex;
-  }
-
-  /* The open search covers the whole bar. Every other part of the bar, each
-     host slot included, stays mounted and laid out under it. */
-  .mokly-top-host > .mbk-topbar[data-compact-search="open"] .mbk-search-group {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-inline: max(8px, var(--mokly-top-bar-inset-start, 0px))
-      max(8px, var(--mokly-top-bar-inset-end, 0px));
-    background: var(--chrome-surface);
-  }
-
-  .mokly-top-host > .mbk-topbar[data-compact-search="open"] .mbk-search-toggle {
-    display: none;
-  }
-
-  .mokly-top-host > .mbk-topbar[data-compact-search="open"] .mbk-search {
-    display: flex;
-    flex: 1 1 auto;
-  }
-
-  .mokly-top-host > .mbk-topbar[data-compact-search="open"] .mbk-search-close {
-    display: inline-flex;
-  }
 }

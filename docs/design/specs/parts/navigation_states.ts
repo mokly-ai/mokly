@@ -28,6 +28,11 @@ interface TagState {
 export interface NavigationState {
   all?: DesignDestination;
   changes?: DesignDestination;
+  /**
+   * The artboard that the search's toggle opens: the open search, or, from an
+   * open search, the catalogue with its search closed.
+   */
+  search?: DesignDestination;
   tags?: TagState;
   /** The transitions of a Canvas artboard's stage, panels, and dock. */
   canvas?: CanvasTransitions;
@@ -51,7 +56,7 @@ export function tagPickerTarget(
 
 /**
  * A chip enters its tag and closes the picker; the chip of the entered tag
- * clears the query.
+ * clears the query, and the search stays open.
  */
 export function tagTarget(
   tags: TagState | undefined,

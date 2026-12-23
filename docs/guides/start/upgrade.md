@@ -214,6 +214,11 @@ subpaths and exports:
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
 - `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
   rationale.
+- `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
+  stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
+  `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to
+  `CatalogueNavigation` of `@mokly/ui/catalogue-navigation`, which also
+  exports `SearchShortcut`.
 
 A `UsageRow` of `@mokly/ui/usage-list` takes the `kind` of its consumer, and
 it holds `direct` and `instances` in `use`. It no longer takes `views`.

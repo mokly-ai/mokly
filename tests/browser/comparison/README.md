@@ -167,7 +167,8 @@ runs moved variant and affected destinations on one Serve per worker over the
 shared Serve comparison fixture, for the on-demand captures.
 `viewer_branch_point_comparison_ui.spec.ts` runs affected destinations at
 mobile width in an embedded viewer over this copy through both frame adapters,
-and moved parent through the cross-origin adapter, for the compact search.
+and moved parent through the cross-origin adapter, for the search in the
+catalogue's sheet.
 Each passes a `MovedHost`. The checks read its `BranchPointHost` part, which
 keeps the `EntryHost` path check and says when comparisons are captured.
 `branch_point_ui.ts` reads the entry's head: its title, the breadcrumbs of its

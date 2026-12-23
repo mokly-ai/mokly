@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 import { missingResourceNotice } from "./document_error_allowance.js";
 import {
   canvasFrame,
@@ -21,9 +22,7 @@ test("catalogue guidance includes documents at 1280px", async ({
   await expect(page.locator("#mb-main")).toContainText(
     "choose an item from the navigation",
   );
-  await expect(
-    page.getByRole("searchbox", { name: "Search catalogue" }),
-  ).toHaveAttribute("placeholder", "Search");
+  await expect(await openSearch(page)).toHaveAttribute("placeholder", "Search");
   await page.goto("/view/missing-document/");
   await expect(page.locator("#mb-main h2")).toHaveText("Item not found");
   await expect(page.locator("#mb-main")).toContainText(
@@ -67,7 +66,7 @@ test("document pages retain metadata, anchors and mixed navigation at 1280px", a
   await expect(
     page.locator('[data-entry-id="example/getting-started"]'),
   ).toHaveCount(1);
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   for (const query of [
     "example/getting-started",
     "Getting started",
