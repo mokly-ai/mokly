@@ -2,34 +2,36 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  mainPublication,
+  defaultPublication,
   screenAddress,
 } from "../scripts/gallery-pictures.mjs";
 
-test("gallery pictures show the ready target of main, not of the first branch", () => {
+test("gallery pictures show the ready target of the default branch, which the list puts first", () => {
   assert.equal(
-    mainPublication({
+    defaultPublication({
       items: [
-        { latestPublicationId: "feature-ready", name: "cal/feature" },
+        { latestPublicationId: "trunk-ready", name: "trunk" },
         { latestPublicationId: "main-ready", name: "main" },
       ],
     }),
-    "main-ready",
+    "trunk-ready",
   );
 });
 
-test("gallery pictures refuse a project whose main has no ready publication", () => {
+test("gallery pictures refuse a project whose default branch has no ready publication", () => {
   assert.throws(
     () =>
-      mainPublication({
-        items: [{ latestPublicationId: "feature-ready", name: "cal/feature" }],
+      defaultPublication({
+        items: [
+          { latestPublicationId: null, name: "trunk" },
+          { latestPublicationId: "main-ready", name: "main" },
+        ],
       }),
-    /main has no ready publication/,
+    /trunk has no ready publication/,
   );
   assert.throws(
-    () =>
-      mainPublication({ items: [{ latestPublicationId: null, name: "main" }] }),
-    /main has no ready publication/,
+    () => defaultPublication({ items: [] }),
+    /the project has no branch/,
   );
 });
 

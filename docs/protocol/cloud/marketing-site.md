@@ -3,10 +3,12 @@
 The public website and documentation live in this repository as the static
 Astro npm workspace `apps/site`. Marketing lives here, not in `packages/app`,
 because the site documents the cloud from the cloud protocol docs and consumes
-the cloud design tokens, while the product app serves only the signed-in
-application and its account routes. The site and app share one
+the cloud design tokens, while the product app serves the application and its
+account routes. The site and app share one
 public origin; the site's explicit first segments take precedence over
 workspace slugs. This document fixes route ownership and links.
+[Product navigation](./product-navigation.md#signed-out-readers) owns who can
+read each application route.
 [Site](./site.md), [Site design](./site-design.md),
 [Site docs](./site-docs.md) and [Site delivery](./site-delivery.md) own the
 implementation contract.

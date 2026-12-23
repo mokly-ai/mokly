@@ -4,7 +4,7 @@
  * script and the site's link check also read. Each owner agreed to the
  * listing. Each project has a light and a dark picture of one of its own
  * screens, which `apps/site/scripts/gallery-pictures.mjs` captures from the
- * ready publication of its `main` branch. The site serves the same files,
+ * ready publication of its default branch. The site serves the same files,
  * so the pictures have one home in the repository.
  */
 

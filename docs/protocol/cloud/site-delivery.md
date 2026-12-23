@@ -66,7 +66,7 @@ declared site segments to Pages unchanged.
   serves the pictures as hashed assets on the site origin. A person runs the
   capture script `apps/site/scripts/gallery-pictures.mjs` to take them again,
   never the build. The script opens the entry's screen in each scheme, with no
-  credential, from the ready publication of the project's `main` branch.
+  credential, from the ready publication of the project's default branch.
 - Per-page metadata for every published document, including each
   documentation page: `title`, `description`, canonical URL, Open Graph
   (`title`, `description`, `type`, `url`, `image`) and Twitter card

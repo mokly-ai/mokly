@@ -1,6 +1,6 @@
 /**
  * Capture the gallery pictures again: one desktop screen of each listed
- * project, light and dark, from the ready publication of its `main` branch.
+ * project, light and dark, from the ready publication of its default branch.
  * The script reads the public project and branch routes of the API with no
  * credential, opens the published static views at 1280 × 800 and writes one
  * WebP for each scheme under `gallery/`, sized for a card about 600 CSS
@@ -29,9 +29,6 @@ import {
 const API = "https://api.mokly.ai/v1";
 const SITE_ORIGIN = "https://mokly.ai";
 
-/** The branch whose ready publication the pictures show. */
-const BRANCH = "main";
-
 /** The size of the window that the screen draws in. */
 export const CAPTURE = { height: 800, width: 1280 };
 
@@ -44,15 +41,16 @@ export const PICTURE_DIRECTORY = fileURLToPath(
 );
 
 /**
- * The publication that the pictures show: the ready target of `main`, which
- * the branch list names `latestPublicationId`.
+ * The publication that the pictures show: the ready target of the default
+ * branch, which the branch list puts first. A card opens the same publication.
  * @param {{ items: readonly { latestPublicationId: string | null; name: string }[] }} branches
  */
-export function mainPublication(branches) {
-  const main = branches.items.find((branch) => branch.name === BRANCH);
-  if (!main?.latestPublicationId)
-    throw new Error(`${BRANCH} has no ready publication`);
-  return main.latestPublicationId;
+export function defaultPublication(branches) {
+  const [branch] = branches.items;
+  if (!branch) throw new Error("the project has no branch");
+  if (!branch.latestPublicationId)
+    throw new Error(`${branch.name} has no ready publication`);
+  return branch.latestPublicationId;
 }
 
 /**
@@ -80,14 +78,14 @@ async function read(route) {
 }
 
 /**
- * The ready publication of a listed project's `main` branch.
+ * The ready publication of a listed project's default branch.
  * @param {{ project: string; workspace: string }} source
  */
 async function publicationOf(source) {
   const project = await read(
     `/workspaces/by-slug/${source.workspace}/projects/${source.project}`,
   );
-  return mainPublication(await read(`/projects/${project.id}/branches`));
+  return defaultPublication(await read(`/projects/${project.id}/branches`));
 }
 
 async function main() {

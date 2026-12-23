@@ -5,7 +5,7 @@ documentation, the changelog, the gallery, the pricing page and the legal
 documents. The site is built from this repository and deployed as static
 files. Every page reads as a part of one depicted design file, `mokly.ai`:
 frames on a canvas, with the people and agents who work in the file. Mokly
-Cloud keeps only the logged-in application and its sign-in and sign-up routes.
+Cloud keeps the application and its sign-in and sign-up routes.
 The site links to `/sign-up` and to the projects of its [gallery](#gallery),
 and never calls the cloud API. The shared header, footer and scheme control
 are in [Site chrome](./site-chrome.md). The look, its tokens and the brand are
