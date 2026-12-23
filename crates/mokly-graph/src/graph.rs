@@ -25,6 +25,7 @@ use crate::key::{NodeKind, key};
 use crate::policy::{FilePolicy, PublicPolicy};
 use crate::route_inventory::RouteInventory;
 use crate::session::{Session, SessionInput};
+use crate::source_aliases::source_aliases;
 use crate::stylesheet_text::StylesheetTexts;
 use crate::types::{RenderGeneration, RenderGraph, ResourcePlan};
 use crate::workers::{RenderWorkers, check_cancelled};
@@ -87,6 +88,12 @@ impl Graph {
             &catalogue,
             self.tree.as_ref(),
         ));
+        let aliases = source_aliases(
+            self.tree.as_ref(),
+            &config.repo_root,
+            &catalogue.model.sources,
+        );
+        catalogue.model.sources.extend(aliases);
         let original_sources: BTreeSet<_> = catalogue.model.sources.iter().cloned().collect();
         catalogue.dependency_directories.clear();
         if let Some(generation) = &catalogue.javascript.generation {
@@ -245,7 +252,8 @@ impl Graph {
             &catalogue.model.sources,
             imported_by,
             output,
-        )?;
+        )?
+        .with_document_resources(&catalogue.model.entries);
         policy.plugin_inputs = plugin_inputs;
         for path in local_roots {
             if let Err(reason) = policy.stylesheet_input(&path, !private_before.contains(&path)) {

@@ -66,6 +66,16 @@ deadline. A plugin that throws fails with the catalogued diagnostic; a
 sidecar crash, timeout, or protocol error uses the sidecar's fail-closed
 codes.
 
+In the text that the plugins receive, each kept `@import` that the
+[workspace package source rule](./mokly-configuration-imported-styles.md#workspace-package-imports)
+maps to a source names that source by a path. Its `layer()`, `supports()`,
+and media parts stay. Every other import, `@reference`, and `@config` keep
+their authored names. An import that the plugins leave in the output gets its
+authored name again. Decision: the plugin reads the selected source at its
+own path, so the relative URLs and `@source` paths of that source stay
+correct. Rejected: the text of the source in place of the import, because it
+breaks those paths.
+
 A plugin can inline nested local `@import`s from disk and bypass pruning. For
 each processed input, the core walks the kept local prelude-import tree with
 the stylesheet resolver, without running plugins. When an excluded renderer

@@ -78,14 +78,15 @@ impl NativeServeState {
         warnings: Arc<dyn AttemptWarnings>,
     ) -> Result<Arc<Snapshot>> {
         let config = &prepared.config;
+        let model = &prepared.generation.catalogue().model;
         let policy = match FilePolicy::new(
             self.tree.clone(),
             config,
-            &prepared.generation.catalogue().model.sources,
+            &model.sources,
             Default::default(),
             Some(&config.repo_root.join("mokly-static")),
         ) {
-            Ok(policy) => policy,
+            Ok(policy) => policy.with_document_resources(&model.entries),
             Err(source) => return Err(ServerError::Render { source }),
         };
         let documents = Arc::new(

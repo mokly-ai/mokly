@@ -156,6 +156,41 @@ fn an_explicit_markdown_asset_can_also_have_a_delivered_css_copy() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn a_markdown_asset_stays_public_when_css_reads_it_through_a_workspace_link() {
+    let directory = fixture(&[
+        (
+            "specs/home.screen.html",
+            "---\ntitle: Home\n---\n<h1>Home</h1>",
+        ),
+        ("specs/guide.md", "# Guide\n\n![Shared](./ui/shared.svg)\n"),
+        (
+            "specs/ui/shared.svg",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+        ),
+        (
+            "css/base.css",
+            ".x { background: url('../node_modules/ui/shared.svg') }",
+        ),
+        ("node_modules/.keep", ""),
+    ]);
+    let root = directory.path();
+    fs::write(
+        root.join("mokly.config.json"),
+        r#"{"stylesheets":[{"match":"**","stylesheets":["css/base.css"]}]}"#,
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(root.join("specs/ui"), root.join("node_modules/ui")).unwrap();
+    let (generation, _) = support::prepare(root, 2 * 1024 * 1024, 2);
+    let generation = generation.unwrap();
+    let summary = generation.render_all().unwrap();
+    assert!(summary.closure.contains("specs/ui/shared.svg"));
+    let sources = &generation.catalogue().model.sources;
+    assert!(sources.contains(&"node_modules/ui/shared.svg".into()));
+    assert!(!sources.contains(&"specs/ui/shared.svg".into()));
+}
+
 #[test]
 fn page_links_use_the_canonical_desktop_light_view() {
     let directory = fixture(&[

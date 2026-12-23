@@ -106,6 +106,9 @@ watch a skipped path. A `watch.rules` entry with the `rebuild` action can
 rebuild after edits below a reported directory. Each file that the setup
 reports for a stylesheet is also a protected input under the
 [stylesheet rules](./mokly-vite-adapter-styles.md#stylesheet-transforms).
+Each file that a plugin loads or reports while Vite transforms a module is a
+bundler file input of the
+[source inventory](./mokly-source-protection.md#complete-source-inventory).
 
 Each file that a `composes` of a CSS Module reads is an input of that CSS
 Module, also when no plugin reports the file. A change to the file has the

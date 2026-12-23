@@ -24,7 +24,7 @@ use crate::postcss_cache::{CssCache, CssRecord, result_key};
 use crate::postcss_read_inventory::ModuleDigests;
 use crate::postcss_turns::Turns;
 use crate::side::SideInputs;
-use crate::{postcss_inventory, postcss_nested, postcss_read_inventory};
+use crate::{postcss_imports, postcss_inventory, postcss_nested, postcss_read_inventory};
 
 pub(crate) struct PostCss {
     pub(crate) usage: Arc<dyn DependencyUsage>,
@@ -94,8 +94,12 @@ impl PostCss {
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> mokly_css::error::Result<ProcessedCss> {
-        match self.process_input(module, path, source, excluded, tree, resolver) {
-            Ok(processed) => Ok(processed),
+        let (given, names) = postcss_imports::select(&self.side, resolver, path, source)?;
+        match self.process_input(module, path, (source, &given), excluded, tree, resolver) {
+            Ok(processed) => Ok(ProcessedCss {
+                text: names.restore(path, processed.text)?,
+                ..processed
+            }),
             Err(source) => match source.diagnostic() {
                 Some(source) => Err(CssError::Runtime { source }),
                 None => Err(CssError::Internal(InternalError::Provider {
@@ -105,17 +109,18 @@ impl PostCss {
         }
     }
     /// The effective input is the whole sidecar request, so the same file under another
-    /// module is a distinct input of the context.
+    /// module is a distinct input of the context. The exclusion check reads the authored
+    /// text, and the plugins read the given text.
     fn process_input(
         &self,
         module: &str,
         path: &str,
-        source: &str,
+        (source, given): (&str, &str),
         excluded: &BTreeSet<String>,
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> Result<ProcessedCss> {
-        let request = self.process_request(module, path, source);
+        let request = self.process_request(module, path, given);
         let key = result_key(&request)?;
         let mut record = match self.cached(&key) {
             Some(record) => record,

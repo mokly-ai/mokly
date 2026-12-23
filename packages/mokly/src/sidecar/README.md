@@ -807,7 +807,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
   `ViteRendererState` that `walkVite` gives for each deferred renderer import
-  of the graph, by renderer module. It adds the file that supplies the code
+  of the graph, by renderer module. Its `pluginSources` name the present files
+  that plugins loaded or reported for a module. The recipe keeps them, and the
+  core adds them to the source inventory. It adds the file that supplies the code
   of a mocked module to the consumed files. Its setup digest adds the
   automock or spy mode of each module of the graph that a mock replaces
   without a `__mocks__` file.
