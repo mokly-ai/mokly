@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-effective: 2026-12-14
+effective: 2026-12-23
 ---
 
 This Privacy Policy explains how Mokly handles personal data.

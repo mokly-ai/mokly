@@ -95,12 +95,12 @@ The Pricing page states only the plan facts of
 Terms, Privacy, Complaints and Security are Markdown documents under
 `src/content/legal/`. Their effective dates, provider details, retention
 statements and security claims stay aligned with the cloud protocols and
-production runbooks. A change to what the site or the app keeps in the
-browser also changes section 9 of `privacy.md`, and all four effective dates
-move together. `src/legal.ts` owns their shared route and navigation
-model; every policy route renders the same document layout: a page frame on
-the canvas, labelled with its Markdown source such as `legal/terms.md`,
-whose sheet holds the Legal kicker, the title, the effective date, the
-Markdown body ruled into its sections and the links to the other three. The
-404 page shares the layout in a frame labelled `404.html` and holds only its
-heading.
+production runbooks. A change to what the site or the app keeps in the browser
+also changes section 9 of `privacy.md`. Each document whose text changes takes
+its own approved effective date, and the others keep theirs. `src/legal.ts`
+owns their shared route and navigation model; every policy route renders the
+same document layout: a page frame on the canvas, labelled with its Markdown
+source such as `legal/terms.md`, whose sheet holds the Legal kicker, the title,
+the effective date, the Markdown body ruled into its sections and the links to
+the other three. The 404 page shares the layout in a frame labelled `404.html`
+and holds only its heading.

@@ -27,16 +27,16 @@ const policies = [
     "Terms of Service",
     "1. What Mokly does",
     "legal/terms.md",
-    "2026-12-14",
-    "14 December 2026",
+    "2026-12-23",
+    "23 December 2026",
   ],
   [
     "marketing-site/privacy",
     "Privacy Policy",
     "1. Controller and service role",
     "legal/privacy.md",
-    "2026-12-14",
-    "14 December 2026",
+    "2026-12-23",
+    "23 December 2026",
   ],
   [
     "marketing-site/complaints",
@@ -51,8 +51,8 @@ const policies = [
     "Security",
     "1. Hosting and isolation",
     "legal/security.md",
-    "2026-12-14",
-    "14 December 2026",
+    "2026-12-23",
+    "23 December 2026",
   ],
 ] as const;
 

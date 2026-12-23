@@ -42,6 +42,11 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   its edge. GitHub processes authentication and repository-integration data;
   Google processes the authentication data of Google sign-in; Postmark
   processes service email.
+- The Terms state the duty to protect each account that a person uses to sign
+  in, and give provider purposes as examples. They hold no closed list of
+  sign-in methods or providers, so they stay true when one is added. The
+  Security page describes the current ways to sign in, and the Privacy Policy
+  names the recipients.
 - The public site sets no cookies and runs no analytics. It keeps two items in
   browser storage and sends neither to Mokly: the scheme choice of
   [Site chrome](./site-chrome.md#scheme-control) and the tree position of

@@ -1,6 +1,6 @@
 ---
 title: Security
-effective: 2026-12-14
+effective: 2026-12-23
 ---
 
 This page summarizes how Mokly protects account, workspace, project,
