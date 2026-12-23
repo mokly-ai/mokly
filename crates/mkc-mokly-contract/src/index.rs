@@ -2,8 +2,8 @@
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
-use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen, ViewAxes};
-use crate::index_values::{ChangesStatus, ColorScheme, EntryKind, Viewport};
+use crate::index_records::{ChangesCount, CountedRecord, Screen, ViewAxes};
+use crate::index_values::{ChangesStatus, ColorScheme, Viewport};
 use crate::json::{self, SchemaVersion};
 use crate::limits::Limits;
 use crate::{index_projection, index_validation};
@@ -23,8 +23,17 @@ pub struct CatalogueIndex {
     pub(crate) comparison_generation: Option<String>,
     pub(crate) counted_records: Vec<CountedRecord>,
     pub(crate) current_screens: Vec<Screen>,
-    pub(crate) entries: Vec<Entry>,
+    pub(crate) components: Vec<EntryViews>,
+    /// Pages, documents and use cases, which name no view of their own.
+    pub(crate) whole_entries: Vec<String>,
     pub(crate) counts: ChangesCount,
+}
+
+/// A current component or component variant with its views.
+#[derive(Debug)]
+pub(crate) struct EntryViews {
+    pub(crate) path: String,
+    pub(crate) views: Vec<ViewAxes>,
 }
 
 impl CatalogueIndex {
@@ -43,7 +52,7 @@ impl CatalogueIndex {
         }
         let document: Document = json::decode(bytes)?;
         index_validation::validate(&document, limits)?;
-        Ok(index_projection::project(document, limits))
+        Ok(index_projection::project(document))
     }
 
     /// Configured comparison ref, if the producer supplied one.
@@ -81,11 +90,6 @@ impl CatalogueIndex {
         &self.current_screens
     }
 
-    /// Current and removed entries, in index order within each entry kind.
-    pub fn entries(&self) -> &[Entry] {
-        &self.entries
-    }
-
     /// Whether a comment can start on this view of a current entry. A screen or a component
     /// takes it on each view that the index names, on the whole or on a part. A page, a document
     /// or a use case names no view and takes it on the whole alone, because a part of a use case
@@ -101,13 +105,16 @@ impl CatalogueIndex {
             viewport,
             color_scheme,
         };
-        self.entries
+        self.current_screens
             .iter()
-            .filter(|entry| !entry.removed && entry.path == path)
-            .any(|entry| match entry.kind {
-                EntryKind::Screen | EntryKind::Component => entry.views.contains(&view),
-                EntryKind::Page | EntryKind::Document | EntryKind::UseCase => !on_part,
-            })
+            .map(|screen| (&screen.path, &screen.views))
+            .chain(
+                self.components
+                    .iter()
+                    .map(|entry| (&entry.path, &entry.views)),
+            )
+            .any(|(entry, views)| entry == path && views.contains(&view))
+            || (!on_part && self.whole_entries.iter().any(|entry| entry == path))
     }
 }
 

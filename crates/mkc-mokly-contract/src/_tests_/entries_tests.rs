@@ -1,11 +1,30 @@
-//! Catalogue entries retain the metadata of current and removed records.
+//! Catalogue entries keep the metadata of current and removed records.
 
-use serde_json::json;
+use std::mem::size_of;
 
+use serde_json::{Value, json};
+
+use super::{CatalogueEntries, Entry, EntryDetails};
+use crate::entries_document::ViewedRecord;
+use crate::error::{Error, Result};
 use crate::index_records::ViewAxes;
-use crate::index_values::{ChangeKind, ColorScheme, EntryKind, Viewport};
+use crate::index_values::{ChangeKind, ChangesStatus, ColorScheme, EntryKind, Viewport};
+use crate::limits::Limits;
 
-use super::support::{parse, valid};
+fn valid() -> Value {
+    serde_json::from_slice(include_bytes!("../../fixtures/catalogue.json")).unwrap()
+}
+
+fn parse(document: &Value) -> Result<CatalogueEntries> {
+    CatalogueEntries::parse(&serde_json::to_vec(document).unwrap(), Limits::default())
+}
+
+fn steps(entry: &Entry) -> Vec<&str> {
+    match &entry.details {
+        EntryDetails::UseCase(steps) => steps.iter().map(AsRef::as_ref).collect(),
+        details => panic!("not a use case: {details:?}"),
+    }
+}
 
 #[test]
 fn projects_all_entry_kinds_without_decoding_prop_schemas() {
@@ -14,10 +33,11 @@ fn projects_all_entry_kinds_without_decoding_prop_schemas() {
     document["documents"][0]["colorSchemes"] = json!(["light", "dark"]);
     let index = parse(&document).unwrap();
     let entries = index.entries();
+    assert_eq!(index.changes_status(), ChangesStatus::Ready);
     assert_eq!(
         entries
             .iter()
-            .map(|entry| (entry.path.as_str(), entry.kind, entry.removed))
+            .map(|entry| (&*entry.path, entry.kind(), entry.removed))
             .collect::<Vec<_>>(),
         [
             ("components/action", EntryKind::Component, false),
@@ -34,26 +54,24 @@ fn projects_all_entry_kinds_without_decoding_prop_schemas() {
     );
     assert_eq!(entries[1].variant_of.as_deref(), Some("components/action"));
     assert_eq!(
-        entries[1].views,
-        [
-            ViewAxes {
-                viewport: Viewport::Mobile,
-                color_scheme: ColorScheme::Light,
-            },
-            ViewAxes {
-                viewport: Viewport::Desktop,
-                color_scheme: ColorScheme::Light,
-            },
-        ]
+        entries[1].details,
+        EntryDetails::Component(
+            [Viewport::Mobile, Viewport::Desktop]
+                .map(|viewport| ViewAxes {
+                    viewport,
+                    color_scheme: ColorScheme::Light,
+                })
+                .into()
+        )
     );
     assert_eq!(
-        entries[2].color_schemes,
-        [ColorScheme::Light, ColorScheme::Dark]
+        entries[2].details,
+        EntryDetails::Document([ColorScheme::Light, ColorScheme::Dark].into())
     );
     assert_eq!(entries[4].previous_path.as_deref(), Some("product/details"));
     assert_eq!(entries[4].counted_kind, Some(ChangeKind::Unmodified));
     assert_eq!(
-        entries[7].steps,
+        steps(&entries[7]),
         ["product/browse/home", "product/browse/details"]
     );
     assert_eq!(entries[9].counted_kind, Some(ChangeKind::Removed));
@@ -66,19 +84,32 @@ fn projects_the_color_schemes_of_removed_documents() {
     document["removedEntries"][0]["entry"]["colorSchemes"] = json!(["dark"]);
     let index = parse(&document).unwrap();
     let entry = &index.entries()[8];
-    assert_eq!(entry.kind, EntryKind::Document);
     assert!(entry.removed);
-    assert_eq!(entry.color_schemes, [ColorScheme::Dark]);
+    assert_eq!(
+        entry.details,
+        EntryDetails::Document([ColorScheme::Dark].into())
+    );
 }
 
 #[test]
-fn ignores_projected_fields_that_lack_their_object_shape() {
+fn leaves_out_removed_entries_of_an_unknown_kind() {
+    let mut document = valid();
+    document["removedEntries"][0]["entry"]["kind"] = json!("chapter");
+    let index = parse(&document).unwrap();
+    assert_eq!(index.entries().len(), 9);
+}
+
+#[test]
+fn ignores_optional_fields_that_lack_their_object_shape() {
     let mut document = valid();
     document["removedEntries"][1]["entry"]["views"] = json!([["desktop", "light"]]);
     document["useCases"][0]["steps"] = json!([["product/browse/home"]]);
     let index = parse(&document).unwrap();
-    assert!(index.entries()[9].views.is_empty());
-    assert!(index.entries()[7].steps.is_empty());
+    assert_eq!(
+        index.entries()[9].details,
+        EntryDetails::Screen(Box::default())
+    );
+    assert!(steps(&index.entries()[7]).is_empty());
 }
 
 #[test]
@@ -99,7 +130,29 @@ fn omits_invalid_optional_entry_paths_without_rejecting_the_index() {
     assert_eq!(entries[6].variant_of, None);
     assert_eq!(entries[9].variant_of, None);
     assert_eq!(
-        entries[7].steps,
+        steps(&entries[7]),
         ["product/browse/home", "product/browse/details"]
     );
+}
+
+#[test]
+fn refuses_the_indexes_that_the_receiver_refuses() {
+    let mut document = valid();
+    document["screens"][0]["title"] = json!("");
+    assert!(matches!(parse(&document), Err(Error::Invalid { .. })));
+    document["schemaVersion"] = json!(10);
+    assert!(matches!(
+        parse(&document),
+        Err(Error::UnsupportedVersion {
+            version: Some(10),
+            ..
+        })
+    ));
+}
+
+/// The API sizing counts these bytes once for each of the screens that the node quota allows.
+#[test]
+fn records_keep_the_size_that_the_api_sizing_counts() {
+    assert!(size_of::<ViewedRecord>() <= 88);
+    assert!(size_of::<Entry>() <= 96);
 }

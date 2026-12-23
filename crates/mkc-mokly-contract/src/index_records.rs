@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::index_values::{ChangeKind, ColorScheme, EntryKind, Viewport};
+use crate::index_values::{ChangeKind, ColorScheme, Viewport};
 
 /// Axes of one current screen view, in the index's order.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -23,31 +23,6 @@ pub struct Screen {
     pub title: String,
     /// Available current views, in index order.
     pub views: Vec<ViewAxes>,
-}
-
-/// A current or removed entry in the published catalogue.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Entry {
-    /// Authored-case entry path.
-    pub path: String,
-    /// Unchanged producer title.
-    pub title: String,
-    /// Kind of catalogue entry, including for a removed record.
-    pub kind: EntryKind,
-    /// Parent entry path for a variant.
-    pub variant_of: Option<String>,
-    /// Current record's paired base path for a move.
-    pub previous_path: Option<String>,
-    /// Responsive views for a screen or component.
-    pub views: Vec<ViewAxes>,
-    /// Available schemes for a document.
-    pub color_schemes: Vec<ColorScheme>,
-    /// Ordered screen paths of a use case.
-    pub steps: Vec<String>,
-    /// Whether the entry is present only in the base.
-    pub removed: bool,
-    /// Producer kind, when the entry contributes to the Changes count.
-    pub counted_kind: Option<ChangeKind>,
 }
 
 /// One ready, included record in the check's canonical entry order.

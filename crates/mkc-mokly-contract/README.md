@@ -58,14 +58,18 @@ added, removed and moved counts, or `None` without a ready comparison.
 `counted_records()` preserves check order: current components, documents,
 pages, screens and use cases, then removed records. Each record keeps its
 path and title. `current_screens()` returns current screens and variants with
-the axes of each view in index order. `entries()` projects current entries
-of every kind and removed entries with a known kind. It keeps variant and
-move paths, responsive views, document schemes and use-case step paths.
-It ignores unrelated index fields, including prop schemas. Missing or
-unrecognized optional metadata does not change the receiver's acceptance
-rules. `takes_comment()` says whether a comment can start on a view of a
-current entry, on its whole or on a part. No consumer needs to validate these
+the axes of each view in index order. `takes_comment()` says whether a comment
+can start on a view of a current entry, on its whole or on a part. No consumer needs to validate these
 facts again. The reader has no review types or derived snapshot list.
+
+`entries::CatalogueEntries` accepts the same indexes and gives the entries of
+every kind, for a reader that lists or opens them. It keeps variant and move
+paths, responsive views, document schemes and use-case step paths, and it
+includes removed entries of a known kind. An optional field with an unknown
+shape reads as absent. Decision: a reader of its own, because every parse of
+`CatalogueIndex` would otherwise hold these records for the upload and the
+viewer, which never read them. It parses the index twice, one parse after the
+other, so its peak memory is that of one parse.
 
 `error::Error` maps invalid bundles to 400, limits to 413, unsupported
 envelope, marker or index versions to 426, upload-memory exhaustion to 503
