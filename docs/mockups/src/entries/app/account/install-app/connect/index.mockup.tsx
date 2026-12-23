@@ -21,12 +21,6 @@ export default defineScreen({
   title: "Connect a GitHub account",
   description:
     "The install step at /install?installationId=N, for an installation that arrived from GitHub with no flow behind it: a Workspace select over the workspaces the reader administers, and Continue on GitHub, which proves the reader administers the account. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-    "docs/protocol/cloud/github-app.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   propSchema: {
     type: "object",

@@ -182,7 +182,7 @@ fn workspace_fixture(config: &str, stylesheet: &str, additional: &[(&str, &str)]
         (STYLESHEET_PATH, stylesheet),
         (
             "app/specs/card.mockup.tsx",
-            "import {defineComponent} from '@mokly/mokly'; import {label} from '@acme/ui'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='workspace-card'>{label}</p>});",
+            "import {defineComponent} from '@mokly/mokly'; import {label} from '@acme/ui'; export const card=defineComponent({title:'Card',description:'',props:{},element:'ui-card',propSchema:{type:'object',additionalProperties:false,properties:{}},render:()=> <p className='workspace-card'>{label}</p>});",
         ),
         (
             "packages/ui/package.json",

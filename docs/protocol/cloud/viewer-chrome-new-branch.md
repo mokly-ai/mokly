@@ -97,8 +97,10 @@ beside the branch selector and the New branch dialog that it opens.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
-- After Create, or after the first message of a draft on a branch that Mokly
-  did not make, the viewer shows the new branch with the reader's screen,
+- After the first message of a draft that adopts the shown branch, the
+  viewer stays on that branch, and the Agent tab shows its first session.
+- After Create, or after the first message of a draft on the default branch,
+  the viewer shows the new branch with the reader's screen,
   view, viewport, scheme, search and tags, and the Agent tab shows its first
   session. Reason: the reader asks for a change to the screen on the stage.
   On a phone, once the new branch shows an entry, the right panel's sheet

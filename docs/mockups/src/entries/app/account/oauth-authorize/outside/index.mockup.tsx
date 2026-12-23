@@ -15,17 +15,10 @@ const screens = {
   verified: OAuthAuthorizeOutsideVerifiedScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups-account.md",
-  "docs/protocol/cloud/oauth-pages.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 export default defineScreen({
   title: "Connect an outside app",
   description:
     "The approval page, `/oauth/authorize`, for an app outside Mokly that connects to the MCP endpoint, here Capy, which Mokly has not checked: Connect Capy, the browser's account, then the ruled facts App, the name that the app gave with a Not verified badge, because that name proves nothing, Sends access to, the domain of the app's redirect, and Access, the two reads that an outside app always holds. Allow, Use another account and a quiet Cancel follow, with no notice and no checkbox. Allow and Cancel answer the app's own redirect, which the catalogue does not draw. Capy's redirect is on capy.ai and answers in the browser, so Allow and Cancel carry no glyph and the page draws no done state. An unknown app or a redirect that is not the app's draws the page's invalid state, the Empty variant of Sign in to the Mokly CLI. Static controls depict the documented action; no live writes occur.",
-  relatedDocs,
   tags: ["product", "folio", "account", "oauth", "default"],
   propSchema: {
     type: "object",

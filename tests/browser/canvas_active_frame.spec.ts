@@ -11,7 +11,8 @@ import {
 } from "./canvas_veils.js";
 import { canvasFrame } from "./workspace_actions.js";
 
-const GUIDE = "/view/example/workspace-guide/";
+/** A page, whose one frame stands on a canvas that pans. */
+const PAGE = "/view/example/getting-started/";
 
 function section(page: Page): Locator {
   return page.locator("[data-mokly-stage] .mbk-canvas-section");
@@ -53,7 +54,8 @@ async function shownParagraph(reading: Locator, top: number) {
 test("the wheel pans the canvas around and over the frames, and scrolls the document of the frame that a press activates", async ({
   page,
 }) => {
-  await page.goto(GUIDE);
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto(PAGE);
   const reading = page.locator("[data-mokly-stage] iframe");
   await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
   const scrollY = () =>
@@ -225,4 +227,28 @@ test("the Frames filter clears dimming only when it hides the active frame", asy
       .poll(() => veilOpacities(page))
       .toEqual(hidesActive ? dimmed.map(() => "0") : dimmed);
   }
+});
+
+test("after the wheel pans the canvas, the documents of the frames that are not active take no pointer input until the pointer moves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto(PAGE);
+  const reading = page.locator("[data-mokly-stage] iframe");
+  await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
+  const pointerEvents = () =>
+    reading.evaluate((element) => getComputedStyle(element).pointerEvents);
+  const stage = await stageArea(page);
+  const empty = { x: stage.x + 8, y: stage.y + stage.height / 2 };
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.wheel(0, -40);
+  await expect.poll(pointerEvents).toBe("none");
+  await page.mouse.move(empty.x + 4, empty.y);
+  await expect.poll(pointerEvents).toBe("auto");
+  // The active frame keeps its input, so its document still scrolls.
+  const text = await shownParagraph(reading, stage.y);
+  await page.mouse.click(text.x + 12, text.y + text.height / 2);
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.wheel(0, -40);
+  await expect.poll(pointerEvents).toBe("auto");
 });

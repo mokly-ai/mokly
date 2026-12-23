@@ -19,12 +19,12 @@ use super::support::Consumer;
 const PARTS: &str = r#"{"colorSchemes":["light"],"parts":[{"dir":"first","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"},{"dir":"second","roots":[{"dir":"specs"}],"renderer":"renderer.tsx"}]}"#;
 
 /// A component of the second part that the HTML screen of the first part uses.
-const BADGE: &str = "import {defineComponent} from '@mokly/mokly'; export default defineComponent({element:'app-badge',title:'Badge',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},render:()=> <b>Badge</b>});";
+const BADGE: &str = "import {defineComponent} from '@mokly/mokly'; export default defineComponent({element:'app-badge',title:'Badge',description:'',propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},render:()=> <b>Badge</b>});";
 
 /// A React screen whose render is one paragraph with its title.
 fn screen(title: &str) -> String {
     format!(
-        "import {{defineScreen}} from '@mokly/mokly'; export default defineScreen({{title:'{title}',description:'',relatedDocs:[],props:{{}},render:()=> <p>{title}</p>}});"
+        "import {{defineScreen}} from '@mokly/mokly'; export default defineScreen({{title:'{title}',description:'',props:{{}},render:()=> <p>{title}</p>}});"
     )
 }
 

@@ -3,9 +3,9 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { ElementPill } from "../parts/selection.js";
 
-import { elementDesignMetadata } from "./parts/metadata.js";
 import { WELCOME_ELEMENTS } from "./parts/records.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
@@ -40,7 +40,7 @@ function Selected({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const elementSelectedScreen = defineScreen({
-  ...elementDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "The first Action's button selected inside Welcome's Toolbar on Mobile · Light, after a click inside that Action, which the reader had selected: the outline with its handles, the name tag with the element's tag and first class, the size tag, and the padding redline, while Inspect's Layers tree opens the element's path and its own row, which it marks, and the Selection section shows its tag, classes, size, box model, and the line where its Action is used. On a phone, the pill above the dock names the element. The same gesture works with a mouse and on a touch screen, and a first click still selects the component.",
   ...artboards({

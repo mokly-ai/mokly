@@ -67,6 +67,7 @@ export function StackedComparisonFrame({
       }
       scheme={cell.scheme}
       width={cell.size.width}
+      wheelPans={input.forwardScroll}
     >
       <FrameComparison mode={mode} split={mode === "swipe" ? split : undefined}>
         <ComparisonViewport sync={sync}>

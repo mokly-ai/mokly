@@ -16,9 +16,9 @@ import type { Workspace } from "./Workspace.js";
 // prettier-ignore
 export type EntryDetail = {
 /**
- * Must equal 5. Readers gate it first.
+ * Must equal 6. Readers gate it first.
  */
-schemaVersion: 5,
+schemaVersion: 6,
 /**
  * Catalogue identity equal to the installed index.
  */

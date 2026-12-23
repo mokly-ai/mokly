@@ -54,7 +54,7 @@ test("JavaScript definitions and screen variants warn without reading the remove
     "specs/home.mockup.mjs": `import React from 'react';
 import {defineScreen} from '@mokly/mokly';
 export default defineScreen({
-  title: 'Home', description: 'Inbox', relatedDocs: [], path: 'account/inbox',
+  title: 'Home', description: 'Inbox', path: 'account/inbox',
   get rationale() { throw new Error('Do not read the entry value'); },
   variants: [
     {slug: 'empty', title: 'Empty', props: {},
@@ -93,7 +93,7 @@ variants:
     "specs/badge.mockup.mjs": `import React from 'react';
 import {defineComponent} from '@mokly/mokly';
 export default defineComponent({
-  title: 'Badge', description: '', relatedDocs: [],
+  title: 'Badge', description: '',
   propSchema: {type: 'object', additionalProperties: false},
   variants: [{slug: 'saved', title: 'Saved', props: {}, rationale: 'Old text.'}],
   render: () => React.createElement('strong', null, 'Badge'),
@@ -117,6 +117,48 @@ export default defineComponent({
     /\(badge\/saved\): \[mokly\/invalid-field\] unknown field rationale/u,
   );
   assert.deepEqual(warningLines(result.stderr), []);
+});
+
+test("a removed relatedDocs field warns on entries and screen variants of each source form", async (context) => {
+  const relatedDocs = "relatedDocs was removed. Delete the field.";
+  const root = await consumer(context, {
+    "mokly.config.json":
+      '{"roots":[{"dir":"specs","files":["**/*.mockup.mjs","**/*.screen.html"]}]}',
+    "specs/home.screen.html": `---
+title: Home
+rationale: Old text.
+relatedDocs: {ignored: true}
+variants:
+  - slug: empty
+    title: Empty
+    relatedDocs: [docs/notes.md]
+---
+<h1>Home</h1>`,
+    "specs/inbox.mockup.mjs": `import React from 'react';
+import {defineScreen} from '@mokly/mokly';
+export default defineScreen({
+  title: 'Inbox', description: '',
+  get relatedDocs() { throw new Error('Do not read the entry value'); },
+  variants: [{slug: 'empty', title: 'Empty', props: {}, relatedDocs: ['docs/notes.md']}],
+  render: () => React.createElement('h1', null, 'Inbox'),
+});`,
+  });
+  const result = await command(
+    root,
+    "build",
+    ["--no-changes", "--sidecars=1"],
+    "plain",
+    {},
+    context.signal,
+  ).result;
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(warningLines(result.stderr).sort(), [
+    `[mokly/warning] entry "home": ${message}`,
+    `[mokly/warning] entry "home": ${relatedDocs}`,
+    `[mokly/warning] entry "home/empty": ${relatedDocs}`,
+    `[mokly/warning] entry "inbox": ${relatedDocs}`,
+    `[mokly/warning] entry "inbox/empty": ${relatedDocs}`,
+  ]);
 });
 
 function warningLines(stderr: string): string[] {

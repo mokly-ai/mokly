@@ -52,7 +52,7 @@ fn sources(consumer: &Consumer, target: &str) {
         import {defineComponent} from '@mokly/mokly';
         import {label} from 'theme-alias';
         import {label as plain} from 'plain-theme';
-        export const card=defineComponent({title:'Card', description:'', relatedDocs:[],
+        export const card=defineComponent({title:'Card', description:'',
           props:{}, element:'ui-card', propSchema:{type:'object',additionalProperties:false,properties:{}},
           render:()=> <p>{label}:{plain}</p>});
     "#).unwrap();

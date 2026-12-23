@@ -123,12 +123,8 @@ Changes never changes the Browse tab's selection.
 and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
-route result. `details_rows.tsx` resolves the lookups of the entry's
-Details rows, including the Related docs links and the flows of Used by, and
-`@mokly/ui/metadata-row` draws them. A related doc links to its
-document when it is a public `mock:<path>` reference or, in Serve and the
-static build, the source path of a current document; a removed entry keeps
-plain labels.
+route result. `details_rows.tsx` holds the Tags row of the entry's
+Details rows, and `@mokly/ui/metadata-row` draws it.
 
 `view_marks.ts` is the shared vocabulary for per-view change evidence: the two
 axes that name a view, the reader labels of the schemes, the wording of the change marks,
@@ -452,9 +448,8 @@ shows the loading state, or the unavailable state with retry, which
 the title and the Details rows of the index at once, and it reads the routed
 delivery with `useRouteDelivery()`: until every route detail arrives, its
 description's place holds `Loading description…`, or after a failure
-`Description couldn’t be loaded.` with Try again. The Related docs row waits
-for the detail too. A route without details, such as a removed entry
-without a comparison generation, shows no such line. A use case
+`Description couldn’t be loaded.` with Try again. A route without details,
+such as a removed entry without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a
 detail that still loads can show another deployment. Until then the stage
@@ -695,8 +690,10 @@ selection that the canvas draws on a live frame make the frame active, so a
 selection that the Browse tab keeps without a drawing makes its frame active
 once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
-adapter, to forward the plain wheel while the frame is not active. The
-hook's `dimmed`, from the context's `dimmed(key)`, is true while another
+adapter, to forward the plain wheel while the frame is not active, and each
+caller passes it to its `CanvasFrame` as `wheelPans`, so the canvas's wheel
+shield keeps that frame's document from pointer input while the wheel moves
+the canvas. The hook's `dimmed`, from the context's `dimmed(key)`, is true while another
 frame of the canvas is active, and each caller passes it to its
 `CanvasFrame`. `CanvasEntryStage` wraps each frame of its section with
 `withFrameShown` of `canvas_frame_shown.tsx`, and the hook records its key
@@ -721,7 +718,11 @@ comparison: the frame cancels it, and it stops a plain wheel on its window, so
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under
 Dark, and while the catalogue has a dark axis its reading frame's label adds
-`Light only` after the file name. `canvas_stage.tsx`
+`Light only` after the file name. Its canvas is `fixed`: it binds no canvas
+keys, registers no canvas for the dock's Fit, and treats its frame as active.
+The frame gives the canvas its document's scroll through
+`canvas_document_scroll.ts`, from `scrollBy` of the mount hook, or from the
+presented document of a previous version's `SnapshotFrame`. `canvas_stage.tsx`
 gives the section the head band's title, path chip copy and status. Through
 the hooks of `canvas_stage_input.ts`, it binds the
 canvas's keys on the whole document of a standalone shell and only on an
@@ -1475,7 +1476,8 @@ bar names the previous version beside the Removed status while it shows:
 `usePreviousVersionLabel` of `canvas_removed_section.tsx`. The
 dock's Fit hides while the canvas holds a state, because only a section
 registers the canvas. A removed page or
-document opens as one reading frame, named by its source file. A previous
+document opens as one reading frame, named by its source file, and a
+document's canvas is `fixed`. A previous
 version's frame has no frame adapter, so `SnapshotFrame` forwards the canvas
 input of each document that it presents with `listenForCanvasInput`, with
 the frame element, and the `useCanvasFrameInput` hook of

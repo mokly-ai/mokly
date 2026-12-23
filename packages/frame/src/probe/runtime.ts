@@ -272,6 +272,10 @@ export const probeRuntime = (
         active = mode !== "off";
       }),
     __scroll: (key: string) => run(() => reader.__scroll(key)),
+    // A browser can return a promise here, which no caller may clone.
+    __scrollBy(top: number) {
+      win.scrollBy({ top, behavior: "instant" });
+    },
     __boxModel: reader.__boxModel,
     __contentBox: () => contentBox(doc),
     ...runtimeElementRequests(

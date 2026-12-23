@@ -5,12 +5,6 @@ export default defineUseCase({
   description:
     "Cal wants the new project private, so he upgrades the workspace from the free plan to Team before he creates it.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/billing-plan-gates.md",
-    "docs/protocol/cloud/billing-subscriptions.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     {

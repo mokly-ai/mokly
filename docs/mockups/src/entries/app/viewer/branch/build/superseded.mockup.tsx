@@ -15,10 +15,6 @@ export default defineScreen({
   title: "Build · Superseded",
   description:
     "Build — a newer push on the same branch replaced this build while it installed; the step it stopped in is marked and Open the newer build leads to the one that replaced it.",
-  relatedDocs: [
-    "docs/protocol/cloud/viewer-builds.md",
-    "docs/protocol/cloud/product-mockups-viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "superseded"],
   propSchema: {
     type: "object",

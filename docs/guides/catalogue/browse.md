@@ -102,6 +102,11 @@ it until you fit it again or change the frames. Another entry with the same
 frames, such as the screen that a link in a frame opens, keeps the zoom and the
 position. An entry with other frames, or another component, opens fitted.
 
+A Markdown document stays in its place, so it has no pan, no zoom and no zoom
+pill. Scroll anywhere between the side panels to read it, without a click
+first. If your page host serves the catalogue from another origin and an
+earlier Mokly built it, scroll over the document itself.
+
 ## Components, flows and documents
 
 A component opens as its variant set: a row for its own example, then one row
@@ -126,8 +131,9 @@ document, labelled Light only. A page keeps its one light document.
 Below 900px wide, the canvas shows one frame at a time. The bar at the top
 names the entry, and its Frame picker chooses the frame. A screen opens on its
 Mobile frame in the appearance's scheme, such as Mobile · Dark in a Dark
-appearance, or in the scheme that a link named, and a pinch zooms. The dock at the bottom holds Catalogue, the
-right panel's current tab, Browse, Inspect or Changes, and Fit. Its Browse
+appearance, or in the scheme that a link named, and a pinch zooms. The dock at the bottom
+holds Catalogue, the right panel's current tab, Browse, Inspect or Changes, and
+Fit. A Markdown document has no pinch zoom and no Fit. The dock's Browse
 button shows an open eye. Catalogue and the tab each open their panel as a
 sheet from the bottom of the screen, and the sheet's grabber expands it. The
 panel's tabs at the top of its sheet switch the tab. In Inspect, while you

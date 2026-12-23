@@ -22,11 +22,6 @@ export default defineScreen({
   description:
     "A workspace with two connected GitHub accounts: the Repository select grouped by account and closed on the chosen repository, the line that changes the list opening the GitHub accounts pane, the config path found in the chosen repository, the project slug with its address, the Visibility choice at the free plan's Public with its line, Create project, and the line to the CLI form beneath. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   useCasePaths: ["app/flows/onboarding", "app/flows/private-project"],
   tags: ["product", "folio", "account", "default"],
   propSchema: {

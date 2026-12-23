@@ -1,6 +1,6 @@
 /** Accepted detail files and lookup of their decoded members. */
 
-import type { EntryDetail, EntryDetailV5 } from "@mokly/model";
+import type { EntryDetail, EntryDetailV6 } from "@mokly/model";
 
 import {
   detailKey,
@@ -23,7 +23,7 @@ export type HeldDetails = ReadonlyMap<string, HeldDetailFile>;
 /** Decode an accepted file once, before the store publishes it. */
 export function holdDetail(
   request: DetailRequest,
-  file: EntryDetailV5,
+  file: EntryDetailV6,
 ): HeldDetailFile {
   return {
     request,

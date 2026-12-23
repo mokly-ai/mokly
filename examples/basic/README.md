@@ -38,8 +38,8 @@ The Team area shows the main features of the
   to the form and to the `invited` variant.
 - `example/team/invitation` is the invitation email, a page: one complete,
   light document that owns its styles.
-- `example/team/member-roles` is a Markdown document. Both screens list it in
-  `relatedDocs`, and the New invitation screen links to it.
+- `example/team/member-roles` is a Markdown document. The New invitation
+  screen links to it.
 - `specs/example/team/_folder.json` orders the folder in the order that a
   reader meets its entries.
 
@@ -232,6 +232,8 @@ catalogue of HTML files without a `postcss` module starts none.
 
 ## Related docs
 
+- [Example notes](./notes.md), the intentional differences between the design
+  mockups and the served example
 - [Entry props and variants](../../docs/protocol/mokly-entry-props.md)
 - [Pages](../../docs/protocol/mokly-pages.md),
   [Markdown documents](../../docs/protocol/mokly-documents.md), and

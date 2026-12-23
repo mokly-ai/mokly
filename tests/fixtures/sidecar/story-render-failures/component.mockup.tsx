@@ -4,7 +4,6 @@ export const badge = defineComponent({
   path: "badge",
   title: "Badge",
   description: "A registered component for story renders.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     properties: { label: { type: "string" } },

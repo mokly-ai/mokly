@@ -108,6 +108,11 @@ operating system's cache directory.
   ignores a remaining `rationale` and gives a `removed-field` warning, so
   `mokly build --strict` fails until you delete it. On a component variant,
   the build fails with `unknown field rationale`.
+- Delete the removed `relatedDocs` field from each entry and each screen
+  variant. Details no longer shows a Related docs row. Mokly ignores a remaining
+  `relatedDocs` and gives a `removed-field` warning, so `mokly build --strict`
+  fails until you delete it. In TypeScript, the definition types no longer have
+  the field.
 - Remove each backslash (`\`) and each colon (`:`) from the repository paths
   of your sources. Rename the file or the directory that has one. The build
   fails with `invalid-source-path` for each file that a root matches, also a
@@ -161,6 +166,9 @@ as unavailable with the diagnostics.
   `ComponentResourceOwnership`, `ComponentSourceLocation`,
   `ComponentStyleOwnership`, `InsertedComponentStylesheet`, `PropPrimitive`,
   and `PropValue` from `@mokly/viewer`.
+- Remove `relatedDocs` from each `ManifestComponent` and
+  `ManifestComponentVariant` value, and each read of it. The types no longer
+  have the field.
 - `@mokly/viewer/data` exports only the path functions, the directory names,
   the path and link grammar, and the prop schema validators. Its other
   removed exports have no public replacement.
@@ -609,8 +617,10 @@ one.
 - If you read the index, read the moved fields from the detail file of the
   entry: the file of its family, or the historical file of a removed entry.
   Index records no longer carry `propSchema`, `props`, `controls`,
-  `details.description`, or `details.relatedDocs`.
+  or `details.description`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- Index records no longer carry `details.relatedDocs`. Entry detail version 6
+  removes the field, so remove each read of it.
 - Remove reads of `details.rationale`. Use the entry description to show the
   design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level
@@ -732,3 +742,23 @@ one.
   later release adds needs no host change. Do not use wildcard CORS, cookies,
   authorization headers, or credentials. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+
+## Upgrade to entry detail version 6
+
+This release removes the related docs of each entry. The index stays at version
+11, so a receiver that checks only the index version accepts the new files.
+
+- Use a CLI that writes entry detail version 6, and upgrade `@mokly/viewer` to
+  the same release. The viewer reads version 6 only. It shows a version error
+  for an entry detail of version 5, so build and deploy again each catalogue
+  that an earlier release built. In Mokly Cloud, publish a new commit, because
+  a second publication of the same commit returns the old one.
+- Upgrade each CLI that serves a live catalogue to Mokly Cloud, and
+  `@mokly/mokly` in each checkout that installs it. Mokly Cloud cannot open the
+  details of a live entry from an older CLI.
+- Remove reads of `details.relatedDocs`. The `details` of an entry hold only
+  the `description`.
+- Import `EntryDetailV6` in place of `EntryDetailV5`. The type still describes a
+  `FamilyDetailFile` or a `HistoricalDetailFile`.
+- Remove `relatedDocs` from each `DetailMetadata`, `EntryMetadata`, and
+  `EntryRecord` value. These types of `@mokly/model` no longer have the field.

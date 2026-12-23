@@ -91,7 +91,7 @@ test(
       await write(
         root,
         "specs/home.mockup.ts",
-        "import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},render(){return React.createElement('p',{className:'subject'},'Home');}});",
+        "import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',props:{},render(){return React.createElement('p',{className:'subject'},'Home');}});",
       );
       const renderer = (color: string) =>
         `import React from 'react'; export default ({node})=>React.createElement(React.Fragment,null,React.createElement('style',null,'.subject{color:${color}}'),node);`;

@@ -8,6 +8,7 @@ import { Window as BrowserWindow } from "happy-dom";
 import {
   encodeMessage,
   WIRE_VERSION,
+  type WireVersion,
   type MessageBody,
 } from "../dist/probe/schema.js";
 
@@ -32,7 +33,11 @@ export function probeDocument(t: TestContext) {
   return { doc, win };
 }
 
-export function probeWire(t: TestContext, win: Window & typeof globalThis) {
+export function probeWire(
+  t: TestContext,
+  win: Window & typeof globalThis,
+  version: WireVersion = WIRE_VERSION,
+) {
   const reports: { origin: string; data: unknown }[] = [];
   const parent = {
     postMessage(data: string, origin: string) {
@@ -72,7 +77,7 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
   const send = (body: MessageBody) =>
     win.dispatchEvent(
       Object.assign(new win.Event("message"), {
-        data: encodeMessage(nonce, body),
+        data: encodeMessage(nonce, body, version),
         origin: host,
         source: parent,
         ports: [],
@@ -82,7 +87,7 @@ export function probeWire(t: TestContext, win: Window & typeof globalThis) {
     origin: host,
     data: {
       channel: "mokly-frame-probe",
-      version: WIRE_VERSION,
+      version,
       nonce,
       ...body,
     },

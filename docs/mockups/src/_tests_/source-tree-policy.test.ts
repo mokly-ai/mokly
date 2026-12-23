@@ -24,7 +24,6 @@ function fixture(module: string, title = "Fixture", authoredPath?: string) {
       ...defineScreen({
         title,
         description: "Fixture",
-        relatedDocs: [],
         render: () => createElement(FixtureScreen),
       }),
       path: authoredPath ?? modulePath(module),

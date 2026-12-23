@@ -23,7 +23,7 @@ fn warned(label: &str, fail: bool, additional: bool) -> String {
     format!(
         r#"import fs from 'node:fs';
 import {{defineScreen, MockLink}} from '@mokly/mokly';
-export default defineScreen({{title:'Home',description:'',relatedDocs:[],props:{{}},
+export default defineScreen({{title:'Home',description:'',props:{{}},
 render(_, context) {{
   if (context.viewport === 'mobile') {{
     process.stderr.write('fixture-background-{label}\n');

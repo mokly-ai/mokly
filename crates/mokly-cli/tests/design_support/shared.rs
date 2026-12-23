@@ -12,7 +12,9 @@ use super::native::Session;
 use super::scopes::{self, SHEETS, Scopes};
 use super::{edit, matrix, text};
 
-use super::matrix::TOP;
+use super::matrix::{CHIP, TOP};
+
+const TOKENS: &str = "styles/tokens.css";
 
 pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
     let edits: Vec<_> = SHEETS.iter().map(|&path| {
@@ -28,49 +30,127 @@ pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
         &edits,
         &|result| check(result, scopes),
     );
-    let path = "styles/tokens.css";
+    let tokens = text(root, TOKENS);
+    let spacing = "--fixture-spacing: 8px";
+    assert_eq!(tokens.matches(spacing).count(), 1);
     edit(
         root,
         session,
-        "global tokens stay page evidence",
-        &[(
-            path,
-            format!("{}\n:root {{ --m9-token: 1; }}\n", text(root, path)),
-        )],
+        "global token traced to its readers",
+        &[(TOKENS, tokens.replace(spacing, "--fixture-spacing: 9px"))],
         &|result| {
-            let expected: Vec<_> = scopes
-                .iter()
-                .filter(|(_, sheets)| !sheets.is_empty())
-                .map(|(path, _)| path.clone())
-                .collect();
-            matrix::changed(result, &expected);
-            assert!(result.review.affected.is_empty());
-            for entry in &result.entries {
-                let rules = if !scopes[&entry.path].is_empty() {
-                    vec![RuleEvidence {
-                        stylesheet: scopes::route("styles/tokens.css"),
-                        selector: ":root".into(),
-                        status: RuleStatus::Unresolved,
-                        owner: EvidenceOwner::Entry,
-                    }]
-                } else {
-                    vec![]
-                };
-                for view in &entry.documents {
-                    assert_eq!(view.evidence.rules, rules, "{}", entry.path);
-                    assert!(view.evidence.resources.is_empty(), "{}", entry.path);
-                }
-                if entry.included {
-                    assert_eq!(
-                        entry.reasons,
-                        vec![EntryChangeReason::Dependency {
-                            path: scopes::route("styles/tokens.css")
-                        }]
-                    );
-                }
-            }
+            let expected = [
+                "components/chip",
+                "components/chip/default",
+                "components/chip/inactive",
+                "components/search-bar",
+                "components/search-bar/default",
+                "components/search-bar/picker",
+                "components/search-bar/search",
+                "screens/finish",
+            ];
+            matrix::changed(result, &expected.map(str::to_owned));
+            insta::with_settings!({
+                description => "Consumers of the two components that --fixture-spacing changes, by usage",
+            }, {
+                matrix::affected(result, "global_token_readers");
+            });
+            check_token(result, scopes, &token_readers);
         },
     );
+    edit(
+        root,
+        session,
+        "global token without a reader",
+        &[(TOKENS, format!("{tokens}\n:root {{ --m9-token: 1; }}\n"))],
+        &|result| {
+            matrix::changed(result, &[]);
+            assert!(result.review.affected.is_empty());
+            check_token(result, scopes, &|_| vec![]);
+        },
+    );
+}
+
+/// The rules that read `--fixture-spacing` and match an element of the entry.
+fn token_readers(path: &str) -> Vec<(&'static str, EvidenceOwner)> {
+    let chip = (
+        ".fixture-chip",
+        EvidenceOwner::Component { path: CHIP.into() },
+    );
+    let bar = (
+        ".fixture-search-bar",
+        EvidenceOwner::Component { path: TOP.into() },
+    );
+    match path {
+        "components/chip"
+        | "components/chip/default"
+        | "components/chip/inactive"
+        | "components/picker" => vec![chip],
+        "components/search-bar/picker" => vec![chip, bar],
+        "components/search-bar"
+        | "components/search-bar/default"
+        | "components/search-bar/search"
+        | "screens/start"
+        | "screens/start/failed"
+        | "screens/start/loading" => vec![bar],
+        "screens/finish" => vec![("h1", EvidenceOwner::Entry)],
+        _ => vec![],
+    }
+}
+
+/// Compare the records of every view that links the tokens. Such a view holds one
+/// record for each matching reader, or one excluded record without a match.
+fn check_token(
+    result: &ComparisonResult,
+    scopes: &Scopes,
+    readers: &dyn Fn(&str) -> Vec<(&'static str, EvidenceOwner)>,
+) {
+    let stylesheet = scopes::route(TOKENS);
+    let record = |selector: &str, status, owner| RuleEvidence {
+        stylesheet: stylesheet.clone(),
+        selector: selector.into(),
+        status,
+        owner,
+    };
+    let entries = &result.after.catalogue().model.entries;
+    let mut expected: Vec<_> = result
+        .after
+        .plans()
+        .values()
+        .map(|plan| (&entries[plan.entry].metadata.path, &plan.route))
+        .filter(|(path, _)| !scopes[*path].is_empty())
+        .map(|(path, route)| {
+            let mut rules: Vec<_> = readers(path)
+                .into_iter()
+                .map(|(selector, owner)| record(selector, RuleStatus::Matched, owner))
+                .collect();
+            if rules.is_empty() {
+                rules.push(record("", RuleStatus::Excluded, EvidenceOwner::Entry));
+            }
+            (path, route, rules)
+        })
+        .collect();
+    let mut actual = Vec::new();
+    for entry in &result.entries {
+        for view in &entry.documents {
+            assert!(view.evidence.resources.is_empty(), "{}", entry.path);
+            if !view.evidence.rules.is_empty() {
+                let route = view.after_route.as_ref().unwrap();
+                actual.push((&entry.path, route, view.evidence.rules.clone()));
+            }
+        }
+        let reasons = if entry.included {
+            vec![EntryChangeReason::Dependency {
+                path: stylesheet.clone(),
+            }]
+        } else {
+            vec![]
+        };
+        assert_eq!(entry.reasons, reasons, "{}", entry.path);
+    }
+    expected.sort_by_key(|(path, route, _)| (*path, *route));
+    actual.sort_by_key(|(path, route, _)| (*path, *route));
+    assert_eq!(actual, expected);
 }
 
 fn check(result: &ComparisonResult, scopes: &Scopes) {

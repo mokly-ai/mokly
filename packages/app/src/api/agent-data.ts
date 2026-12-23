@@ -110,8 +110,16 @@ function sandbox(value: unknown): Sandbox | undefined {
 /** An agent branch read with only its own fields, or undefined when a value has another type. */
 function agentBranch(value: unknown): AgentBranch | undefined {
   if (!isFields(value)) return undefined;
-  const { id, projectId, name, startBranch, createdAt, commits, onGitHub } =
-    value;
+  const {
+    id,
+    projectId,
+    name,
+    startBranch,
+    adopted,
+    createdAt,
+    commits,
+    onGitHub,
+  } = value;
   const creator = actor(value.creator);
   const pull = pullRequest(value.pullRequest);
   const state = sandbox(value.sandbox);
@@ -119,6 +127,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
     isText(projectId) &&
     isText(name) &&
     isText(startBranch) &&
+    typeof adopted === "boolean" &&
     creator !== undefined &&
     isTime(createdAt) &&
     isCount(commits, 0) &&
@@ -130,6 +139,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
         projectId,
         name,
         startBranch,
+        adopted,
         creator,
         createdAt,
         commits,

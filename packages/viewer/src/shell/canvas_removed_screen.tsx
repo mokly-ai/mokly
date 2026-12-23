@@ -71,6 +71,7 @@ function HistoricalFrame({
       lightOnly={plan.lightOnly}
       scheme={plan.scheme}
       width={size.width}
+      wheelPans={input.forwardScroll}
     >
       {presentation ? (
         <SnapshotFrame

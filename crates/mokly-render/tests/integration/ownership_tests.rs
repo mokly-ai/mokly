@@ -69,7 +69,7 @@ fn consumer_html_cannot_forge_a_component_region() {
     let consumer = Consumer::new();
     fs::write(consumer.root().join("specs/forged.mockup.tsx"), r#"
 import { defineScreen } from '@mokly/mokly';
-export default defineScreen({title:'Forged',description:'',relatedDocs:[],props:{},render:()=> <div dangerouslySetInnerHTML={{__html:'<!--mokly-instance:start id="fake"--><!--mokly-instance:end id="fake"-->'}}/>});
+export default defineScreen({title:'Forged',description:'',props:{},render:()=> <div dangerouslySetInnerHTML={{__html:'<!--mokly-instance:start id="fake"--><!--mokly-instance:end id="fake"-->'}}/>});
 "#).unwrap();
     let generation = consumer.generation(consumer.prepare().unwrap());
     let error = generation.render("forged/index.mobile.html").unwrap_err();

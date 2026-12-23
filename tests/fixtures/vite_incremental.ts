@@ -66,7 +66,7 @@ export async function incrementalFixture(
       import raw from "./live-message.ts?raw";
       import { stable } from "./live-stable.ts";
       export const page = definePage({
-        path: "live", title: "Live", description: "", relatedDocs: [],
+        path: "live", title: "Live", description: "",
         render: () => "<!doctype html><html><head></head><body>" +
           [message, raw, stable, __VITE_SETUP__, import.meta.env.VITE_LIVE].join("|") +
           "</body></html>",

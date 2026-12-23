@@ -4,6 +4,7 @@ import type { ColorScheme } from "./ColorScheme.js";
 import type { EntryReference } from "./EntryReference.js";
 import type { IgnoredParameter } from "./IgnoredParameter.js";
 import type { JsonValue } from "./JsonValue.js";
+import type { RemovedField } from "./RemovedField.js";
 
 // prettier-ignore
 export type Variant = {
@@ -48,13 +49,9 @@ colorSchemes?: Array<ColorScheme>,
  */
 address?: string,
 /**
- * The screen variant declares the removed `rationale` field.
+ * Removed fields that the screen variant declares.
  */
-removedRationale?: boolean,
-/**
- * Related document override.
- */
-relatedDocs?: Array<string>,
+removedFields?: Array<RemovedField>,
 /**
  * Flow membership override.
  */

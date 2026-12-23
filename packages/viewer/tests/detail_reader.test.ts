@@ -67,7 +67,8 @@ test("the detail version gate runs before any other field is read", () => {
     { schemaVersion: 2 },
     { schemaVersion: 3 },
     { schemaVersion: 4 },
-    { schemaVersion: 6 },
+    { schemaVersion: 5 },
+    { schemaVersion: 7 },
     { schemaVersion: 0, entry: "not an entry" },
     { ...current("guide"), schemaVersion: "1" },
     { ...current("guide"), schemaVersion: 3 },
@@ -78,11 +79,11 @@ test("the detail version gate runs before any other field is read", () => {
       (error) =>
         error instanceof MoklyVersionError &&
         error.boundary === "detail" &&
-        error.supported === 5,
+        error.supported === 6,
     );
 });
 
-test("version 5 permits a current variant without workspace lists", () => {
+test("version 6 permits a current variant without workspace lists", () => {
   const family = readEntryDetail(current("components/action"));
   const variant = decodeEntryDetail(family).find(
     ({ entry }) => entry.path === "components/action/default",

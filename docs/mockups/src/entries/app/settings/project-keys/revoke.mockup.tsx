@@ -18,10 +18,6 @@ export default defineScreen({
   description:
     "Revoke a project key — the question asked over the row it belongs to, with what stops when the key ends. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

@@ -135,7 +135,7 @@ impl Command {
                     .map(|path| ModelEntry {
                         metadata: serde_json::from_value(json!({
                             "path": path, "title": "Page", "description": "", "tags": [],
-                            "relatedDocs": [], "isIndex": false, "rootIndex": 0,
+                            "isIndex": false, "rootIndex": 0,
                             "source": {"path": format!("{path}.page.html"), "line": 1, "column": 1}
                         }))
                         .unwrap(),

@@ -11,17 +11,10 @@ const screens = {
   reader: AgentTeamSpentReaderScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/agent-usage.md",
-  "docs/protocol/cloud/billing.md",
-];
-
 export default defineScreen({
   title: "Agent · Session minutes spent on Team",
   description:
     "Agent — a Team workspace used its session minutes and has no overage room left, so it gets no new sandbox time until its billing period renews. The branch's sandbox pauses, so the stage shows the branch's newest publication. The notice says when sessions resume, and Cal, an owner, gets Open billing, which opens Billing at the pool.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "spent"],
   propSchema: {
     type: "object",

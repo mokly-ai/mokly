@@ -69,7 +69,7 @@ beside the branch selector and the New branch dialog.
 - Decision: the wait draws only the state part, rather than the
   [Wait](./folio-chrome.md#compositions) rule's most common form, the tab row,
   branch line, log and composer as placeholders. Reason: every part depends on
-  the answer, as a branch that Mokly did not make has no tab row, and the Team
+  the answer, as a branch with no sessions has no tab row, and the Team
   card has no composer. The state part is the body of the other answers.
 - A failed read of the branch is an alert, "The agent branch couldn’t load",
   with Try again and Details, centred where the state part stands.
@@ -77,10 +77,10 @@ beside the branch selector and the New branch dialog.
   branch, the tab and the New branch dialog show the sign-in notice, as
   [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
   ended", with **Sign in with GitHub**. In a session that the reader runs, and
-  in a draft tab, it takes the composer's place. On a branch that Mokly did
-  not make, it takes the place of the composer and of its line "Starts a new
-  branch from {branch}", because that line says what the composer's message
-  does. In the New branch dialog, it stands in place of the field and the
+  in a draft tab, it takes the composer's place. On the default branch
+  with no sessions, it takes the place of the composer and of its line
+  "Starts a new branch from {branch}", because that line says what the
+  composer's message does. In the New branch dialog, it stands in place of the field and the
   foot, as the spent notice does. In a session that another member runs, it
   stands over the line "{starter} runs this session.". Reason: that reader
   still adds sessions and opens the pull request with the token.
@@ -145,10 +145,10 @@ beside the branch selector and the New branch dialog.
 - While the API cannot use the reader's GitHub token, the branch line offers
   no Open pull request, and the sign-in notice is the tab's one sign-in
   prompt. Reason: a press then can only fail.
-- On a branch that Mokly did not make, the tab shows a draft: the composer,
-  with the line "Starts a new branch from {branch}" above it. Its first
-  message starts an agent branch from the shown branch. A reviewer's tab
-  there says "No sessions on this branch", with no composer.
+- On a branch with no sessions, the tab shows a draft with the composer, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says. On the default
+  branch, the line "Starts a new branch from {branch}" stands above it. A
+  reviewer's tab there says "No sessions on this branch", with no composer.
 - The log shows the member's message and its
   [attachment chips](./agent-sessions-attachments.md#the-log), the group of
   steps with tool icons and "{n} tool calls, {m} messages", then the

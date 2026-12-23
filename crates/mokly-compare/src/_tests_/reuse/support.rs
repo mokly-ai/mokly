@@ -43,7 +43,7 @@ impl Default for Fixture {
     fn default() -> Self {
         Self {
             entries: ["one", "two"].into_iter().map(|path| ModelEntry {
-                metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":format!("specs/{path}.page.html"),"line":1,"column":1},"rootIndex":0})).unwrap(),
+                metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"isIndex":false,"source":{"path":format!("specs/{path}.page.html"),"line":1,"column":1},"rootIndex":0})).unwrap(),
                 content: EntryContent::Page,
             }).collect(),
             html: BTreeMap::from([("one".into(), "<p>one</p>".into()), ("two".into(), "<p>two</p>".into())]),
