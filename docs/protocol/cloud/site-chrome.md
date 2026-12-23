@@ -14,11 +14,10 @@ Every page renders the same header and footer around one `main` landmark.
   alone where the bar cannot hold the wordmark beside Get started and the
   menu control, and keeps its name.
 - Desktop header, in reading order: the brand; the file title
-  `mokly.ai — <page>` with a `main` branch chip; the avatars of the people in
-  the file; **Docs**, **Changelog**, **Pricing** and **GitHub**; and the
-  filled **Get started →**. The header has no tool glyphs, no search and no
-  scheme control. As the page narrows, the file title and the avatars leave
-  the row before any link does.
+  `mokly.ai — <page>` with a `main` branch chip; **Docs**, **Changelog**,
+  **Pricing** and **GitHub**; and the filled **Get started →**. The header has
+  no tool glyphs, no search and no scheme control. As the page narrows, the
+  file title leaves the row before any link does.
 - Mobile header (below 768px): the brand, **Get started →** and a control
   named "Menu". The control opens a modal dialog named "Menu": a sheet that
   drops below the bar over the dimmed page and lists **Docs**, **Changelog**,
@@ -39,7 +38,7 @@ Every page renders the same header and footer around one `main` landmark.
   **Docs**. Every link and control has a visible focus ring and a target of at
   least 44px. Reading order is header, main, footer on every viewport.
 
-The file title, the avatars and the status bar are depictions, so the
+The file title and the status bar are depictions, so the
 [accessibility rules](./site.md#accessibility) of Site apply to them. The
 [action targets](./site.md#get-started) are in Site too.
 

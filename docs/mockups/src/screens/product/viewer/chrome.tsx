@@ -9,7 +9,7 @@ import { StatePlaceholder } from "../placeholders";
 import { ViewerStage } from "../shell";
 
 import { defaultReader } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ViewerBar } from "./bar";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
@@ -26,8 +26,8 @@ import { StageCard } from "./stage-card";
 type ViewerChromeProps = {
   viewport: Viewport;
   heading?: string;
-  /** Who the bar calls the reader, when it is not Cal. */
-  account?: AccountLabel;
+  /** Who the bar calls the reader, or nobody signed in, when it is not Cal. */
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   children?: ReactNode;

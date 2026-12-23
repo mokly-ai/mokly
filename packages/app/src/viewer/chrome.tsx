@@ -92,6 +92,34 @@ export function ProjectTrigger({
   );
 }
 
+/**
+ * The workspace and project for a reader who is not signed in: the trigger's
+ * words in its place, as text, because that reader has no projects to switch
+ * between. The compact bar draws neither.
+ */
+export function ProjectName({
+  workspace,
+  project,
+}: {
+  workspace?: string;
+  project: string;
+}) {
+  const whole = workspace ? workspace + " / " + project : project;
+  return (
+    <Slot name="projects" className="fo-top-project" title={whole}>
+      <span className="fo-canvas-project">
+        {workspace && (
+          <>
+            <span className="fo-canvas-project-workspace">{workspace}</span>
+            <span className="fo-canvas-project-slash">{" / "}</span>
+          </>
+        )}
+        <span className="fo-canvas-project-name">{project}</span>
+      </span>
+    </Slot>
+  );
+}
+
 /** The pull request this publication came from, on GitHub. */
 export function PullRequestLink({ url }: { url: string }) {
   return <SiteLink href={url} label="GitHub" />;
