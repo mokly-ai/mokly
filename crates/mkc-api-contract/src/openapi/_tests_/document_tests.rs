@@ -107,6 +107,7 @@ fn the_live_operation_documents_cookie_and_bearer_upgrades_and_refusals() {
             "internal-error",
             "not-found",
             "operation-unavailable",
+            "permission-denied",
             "scope-missing",
             "session-expired",
             "unauthenticated",

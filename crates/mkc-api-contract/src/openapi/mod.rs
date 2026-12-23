@@ -75,6 +75,10 @@ mod support;
 mod document_tests;
 
 #[cfg(test)]
+#[path = "_tests_/oauth_tests.rs"]
+mod oauth_tests;
+
+#[cfg(test)]
 #[path = "_tests_/validation_tests.rs"]
 mod validation_tests;
 

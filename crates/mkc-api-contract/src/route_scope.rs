@@ -27,6 +27,8 @@ impl Operation {
             Self::GetHealth
             | Self::GetConfiguration
             | Self::GetOAuthDiscovery
+            | Self::GetMcpResourceMetadata
+            | Self::RegisterOAuthClient
             | Self::ExchangeOAuthToken
             | Self::RevokeOAuthToken
             | Self::SendMagicLink
@@ -39,6 +41,7 @@ impl Operation {
             | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,
             Self::RotateSession
             | Self::SignOut
+            | Self::GetOAuthClient
             | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::GetSession => ScopeRequirement::Required(Scope::AccountRead),
@@ -187,6 +190,11 @@ impl Operation {
     /// Whether a supplied bearer reaches scope resolution.
     pub fn checks_bearer_scope(self) -> bool {
         self.scope_requirement().scope().is_some()
+    }
+
+    /// A valid access token of the MCP resource is not a credential for this route.
+    pub fn refuses_resource_bound_access(self) -> bool {
+        !matches!(self.scope_requirement(), ScopeRequirement::Anonymous)
     }
 
     /// Apply the scope check to a request with a verified credential.

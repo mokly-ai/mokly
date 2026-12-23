@@ -241,6 +241,7 @@ fn attachment_read_documents_member_access_and_download_headers() {
             "internal-error",
             "not-found",
             "payload-too-large",
+            "permission-denied",
             "scope-missing",
             "session-expired",
             "unauthenticated",

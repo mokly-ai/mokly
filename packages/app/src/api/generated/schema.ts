@@ -235,6 +235,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/.well-known/oauth-protected-resource/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the OAuth protected resource metadata for the MCP endpoint. */
+        get: operations["getMcpResourceMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oauth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register an outside app as a public OAuth client. */
+        post: operations["registerOAuthClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oauth/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the identity and redirect host of an outside app before approval. */
+        get: operations["getOAuthClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/oauth/authorizations": {
         parameters: {
             query?: never;
@@ -2275,13 +2326,15 @@ export interface components {
         /** @description The one-use code returned once after approval. */
         AuthorizationCodeView: {
             code: string;
+            iss: string;
         };
         /** @description Approval command carrying the original authorization request. */
         AuthorizationInput: {
             client_id: string;
             response_type: string;
             redirect_uri?: string;
-            scope: string;
+            scope?: string;
+            resource?: string;
             state?: string;
             code_challenge: string;
             code_challenge_method: string;
@@ -2476,6 +2529,7 @@ export interface components {
             code: string;
             redirect_uri: string;
             code_verifier: string;
+            resource?: string;
         };
         /** @enum {string} */
         CodeGrantType: "authorization_code";
@@ -2885,6 +2939,14 @@ export interface components {
             /** Format: date-time */
             resendAfter: string;
         };
+        /** @description Public RFC 9728 metadata for the MCP resource. */
+        McpResourceMetadata: {
+            resource: string;
+            authorization_servers: string[];
+            scopes_supported: string[];
+            bearer_methods_supported: string[];
+            resource_name: string;
+        };
         Member: {
             /**
              * Format: uuid
@@ -2919,12 +2981,24 @@ export interface components {
              */
             sequence: number;
         };
+        /** @description The outside app's identity as shown to the person. */
+        OAuthClientView: {
+            /** @description Cleaned display name supplied by the app. */
+            name: string;
+            /** @description Host of the selected HTTPS redirect, null for a local app. */
+            host: string | null;
+            /** @description Whether Mokly checked this app and the code goes to an HTTPS redirect. */
+            verified: boolean;
+        };
         /** @description OAuth authorization server metadata defined by RFC 8414. */
         OAuthDiscovery: {
             issuer: string;
             authorization_endpoint: string;
             token_endpoint: string;
             revocation_endpoint: string;
+            registration_endpoint: string;
+            client_id_metadata_document_supported: boolean;
+            authorization_response_iss_parameter_supported: boolean;
             response_types_supported: string[];
             grant_types_supported: string[];
             code_challenge_methods_supported: string[];
@@ -2935,7 +3009,7 @@ export interface components {
          * @description OAuth form endpoint errors, independent of the RPC reason catalogue.
          * @enum {string}
          */
-        OAuthErrorCode: "invalid_request" | "invalid_client" | "invalid_grant" | "unsupported_grant_type" | "temporarily_unavailable";
+        OAuthErrorCode: "invalid_request" | "invalid_client" | "invalid_grant" | "invalid_target" | "invalid_client_metadata" | "invalid_redirect_uri" | "unsupported_grant_type" | "temporarily_unavailable";
         /** @description RFC 6749 response. Admission refusals also carry the Retry-After header. */
         OAuthErrorView: {
             error: components["schemas"]["OAuthErrorCode"];
@@ -2950,6 +3024,36 @@ export interface components {
             /** Format: date-time */
             lastUsedAt: string | null;
             current: boolean;
+            name?: string;
+            host?: string | null;
+            verified?: boolean;
+        };
+        /** @description Client metadata accepted by dynamic registration. Other metadata is ignored. */
+        OAuthRegistrationInput: {
+            /** @description Display name, cleaned before storage. */
+            client_name: string;
+            /** @description The app's redirects, in preference order. */
+            redirect_uris: string[];
+        };
+        /** @description The public client and metadata that the server registered. */
+        OAuthRegistrationView: {
+            /** @description Public identifier assigned by the server. */
+            client_id: string;
+            /**
+             * Format: int64
+             * @description UTC creation time in seconds since the Unix epoch.
+             */
+            client_id_issued_at: number;
+            /** @description Cleaned display name. */
+            client_name: string;
+            /** @description Accepted redirects as supplied. */
+            redirect_uris: string[];
+            /** @description Supported grants. */
+            grant_types: string[];
+            /** @description Supported response types. */
+            response_types: string[];
+            /** @description Public clients need no secret. */
+            token_endpoint_auth_method: string;
         };
         /** @description The RFC 6749 token answer and the two Mokly account fields. */
         OAuthTokenView: {
@@ -2959,9 +3063,9 @@ export interface components {
             expires_in: number;
             refresh_token: string;
             scope: string;
-            account: string;
+            account?: string;
             /** Format: date-time */
-            login_expires_at: string;
+            login_expires_at?: string;
         };
         /**
          * @description Why the period of an agent pool accepts no overage. The pool names the
@@ -3497,6 +3601,7 @@ export interface components {
             grant_type: components["schemas"]["RefreshGrantType"];
             client_id: string;
             refresh_token: string;
+            resource?: string;
         };
         /** @enum {string} */
         RefreshGrantType: "refresh_token";
@@ -4535,6 +4640,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OAuthDiscovery"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getMcpResourceMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Protected resource metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpResourceMetadata"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    registerOAuthClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthRegistrationInput"];
+            };
+        };
+        responses: {
+            /** @description Public client registered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthRegistrationView"];
+                };
+            };
+            /** @description The redirect or client metadata was refused. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds before another attempt is admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorView"];
+                };
+            };
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getOAuthClient: {
+        parameters: {
+            query: {
+                /** @description Client identifier from the authorization request. */
+                clientId: string;
+                /** @description Exact redirect address requested by this client. */
+                redirectUri: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outside app and redirect verified against its metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthClientView"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds before another attempt is admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
