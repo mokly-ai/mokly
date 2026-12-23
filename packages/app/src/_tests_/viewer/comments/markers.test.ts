@@ -1,12 +1,17 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import type { ElementRef, MoklyViewerHandle } from "@mokly/viewer";
+import type {
+  ElementRef,
+  EntryDetailV5,
+  MoklyViewerHandle,
+} from "@mokly/viewer";
 
 import type { ThreadAnchor } from "../../../data/comments";
 import { thread } from "../../data/comment-fixtures";
@@ -24,7 +29,17 @@ registerHooks({
 const parts = () => import("../../../viewer/comments/parts");
 const picks = () => import("../../../viewer/comments/pick");
 
-const key = "a".repeat(64);
+/** A family detail file, whose decoded usage gives this key to "inner". */
+const family = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../../../docs/protocol/fixtures/detail-records/family.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as EntryDetailV5;
+const key = "ce104703a9377d67fc4d0f77b09cd80d2b54b51c433441eed266133081c1b94e";
 const scope = {
   publicationId: "publication",
   screenPath: "app/home",
@@ -143,23 +158,15 @@ function recorder(did: string[]): MoklyViewerHandle {
 
 test("a pick closes the sheet, and its end opens it with the instance chosen", async () => {
   const { useCommentPick } = await picks();
+  await import("@mokly/viewer");
   const did: string[] = [];
   const viewer = recorder(did);
   const { result } = renderHook(() =>
     useCommentPick({
       handle: () => viewer,
       publicationId: "publication",
-      detail: async () =>
-        ({
-          entries: [
-            {
-              usage: {
-                instances: [{ key, id: "hero", componentId: "ui/button" }],
-              },
-            },
-          ],
-        }) as never,
-      titles: new Map([["ui/button", "Button"]]),
+      detail: async () => family,
+      titles: new Map([["box", "Box"]]),
       scope: "publication app/home",
     }),
   );
@@ -173,8 +180,8 @@ test("a pick closes the sheet, and its end opens it with the instance chosen", a
   assert.deepEqual(result.current.anchor?.part, {
     kind: "instance",
     key,
-    title: "Button",
-    instanceId: "hero",
+    title: "Box",
+    instanceId: "inner",
   });
   act(() => result.current.choose("element"));
   assert.equal(result.current.anchor?.part.kind, "element");

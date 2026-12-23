@@ -48,8 +48,8 @@ export function elementAnchor(
 }
 
 /**
- * The instance record of `key` in an entry's detail: the usage records of
- * its views name each instance's ID and its component.
+ * The instance record of `key` in an entry's decoded detail: the usage of
+ * its views names each instance's key, ID and component.
  */
 function findInstance(
   value: unknown,
@@ -91,7 +91,10 @@ export async function instancePart(
   if (part.kind !== "element" || part.owner?.kind !== "instance")
     return undefined;
   const { key } = part.owner;
-  const found = findInstance(await detail(element.screenPath), key);
+  const file = await detail(element.screenPath);
+  if (typeof file === "string" || file instanceof URL) return undefined;
+  const { decodeEntryDetail } = await import("@mokly/viewer");
+  const found = findInstance(decodeEntryDetail(file), key);
   const title = found && titles.get(found.componentId);
   if (found === undefined || title === undefined) return undefined;
   return {
