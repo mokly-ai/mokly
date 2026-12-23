@@ -36,7 +36,7 @@ use super::serve_double::{Launch, Started};
 pub(super) fn prepared(endpoint: &str) -> Prepared {
     let checkout_id = "0123456789abcdef";
     let root = PathBuf::from("/fixture");
-    let runner = RunnerInputs::new(None, &root).unwrap();
+    let runner = RunnerInputs::new(None, &root, Path::new("/binary/mokly")).unwrap();
     Prepared {
         settings: settings::Settings {
             endpoint: ExchangeEndpoint::new(endpoint).unwrap(),

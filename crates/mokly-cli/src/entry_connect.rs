@@ -212,11 +212,11 @@ fn prepare(
     let path = env::var_os("PATH");
     let lookup: &dyn ClaudeLookup = &PathClaude;
     let claude = path.as_deref().and_then(|path| lookup.find(path));
-    let runner = match RunnerInputs::new(claude, &checkout.root) {
+    let runner = match RunnerInputs::new(claude, &checkout.root, &bundled.executable) {
         Ok(mut inputs) => {
             let wrapper: &dyn GhWrapper = &SystemGhWrapper;
             if let Some(path) = &path
-                && let Err(error) = inputs.wrap_gh(wrapper, &bundled.executable, path)
+                && let Err(error) = inputs.wrap_gh(wrapper, path)
             {
                 let warning = ConnectWarning::GhHelperPrepareFailed(&error);
                 output.stderr(&warning.line(style, redactor));

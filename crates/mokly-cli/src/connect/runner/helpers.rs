@@ -2,8 +2,6 @@
 
 use std::ffi::{OsStr, OsString};
 #[cfg(target_os = "linux")]
-use std::io::ErrorKind;
-#[cfg(target_os = "linux")]
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
@@ -13,7 +11,7 @@ use runner_core::HelperCommands;
 /// arguments follow them.
 pub(super) const GH_ARGS: [&str; 3] = ["connect", "--runner-helper", "gh"];
 
-/// Find one executable path for the MCP file and the runner helpers.
+/// Prepare the one executable path of a run for the MCP file and the runner helpers.
 ///
 /// The MCP file holds only Unicode paths. On Linux, a link in `run_folder` stands for
 /// any other path. A path under `/proc/{pid}` cannot, because Connect is not dumpable,
@@ -22,10 +20,8 @@ pub(super) fn launch_path(executable: &Path, run_folder: &Path) -> PathBuf {
     #[cfg(target_os = "linux")]
     if executable.to_str().is_none() {
         let link = run_folder.join("mokly");
-        match symlink(executable, &link) {
-            Ok(()) => return link,
-            Err(error) if error.kind() == ErrorKind::AlreadyExists => return link,
-            Err(_) => {}
+        if symlink(executable, &link).is_ok() {
+            return link;
         }
     }
     #[cfg(not(target_os = "linux"))]

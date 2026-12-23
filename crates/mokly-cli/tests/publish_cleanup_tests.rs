@@ -1,20 +1,21 @@
-//! Private publication directory allocation and cleanup.
+//! Private publication directory allocation and cleanup, and the scratch files of
+//! `publish` and `build` when `TMPDIR` is empty.
 
 use std::fs;
 use std::io::ErrorKind;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use std::time::{Duration, SystemTime};
 
 use mokly_cli::publication::build::{Directories, SystemDirectories};
 use mokly_cli::publication::error::{DirectoryFailure, Error, Result};
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[expect(
     dead_code,
-    reason = "publish uses the configurable runner and Git fixtures"
+    reason = "publish and build use the configurable runner and Git fixtures"
 )]
 mod changes_support;
 #[cfg(target_os = "linux")]
@@ -123,7 +124,7 @@ fn successful_cleanup_removes_owned_siblings_but_preserves_symlink_targets() {
 /// A repository with a head commit, whose cold base extraction makes both Git scratch
 /// directories. The root has a fixed modification time, so a new or removed entry shows.
 /// Its ignored `.context` folder takes the output of a build.
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn cold_base_repository(unchanged: SystemTime) -> tempfile::TempDir {
     let repository = changes_support::base(&[
         (
@@ -221,7 +222,7 @@ fn publish_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
     );
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[test]
 fn build_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
     let unchanged = SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800);
@@ -251,7 +252,7 @@ fn build_with_empty_tmpdir_keeps_cold_git_scratch_outside_the_checkout() {
     );
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn assert_cold_extraction(stderr: &str) {
     let extracted = stderr
         .lines()

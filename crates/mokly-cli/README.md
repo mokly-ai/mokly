@@ -1141,9 +1141,9 @@ changed.
   `files.context_folder` to `false`.
   `RunnerInputs::wrap_gh` writes the `gh` wrapper into the run folder through a
   `GhWrapper`, and it keeps the environment file for `AgentSettings.env_file`.
-  `RunnerInputs::launch_path` gives the path that starts the helpers. On Linux,
-  it links a binary whose path is not Unicode into the run folder, because the MCP
-  file holds only Unicode paths.
+  It also keeps the one path that starts the helpers. On Linux, it links a binary
+  whose path is not Unicode into the run folder, because the MCP file holds only
+  Unicode paths.
   `RunnerInputs::delete` removes the run folder and its contents. It returns
   an error if removal fails.
   [`gh_wrapper.rs`](./src/connect/runner/gh_wrapper.rs) defines `GhWrapper`

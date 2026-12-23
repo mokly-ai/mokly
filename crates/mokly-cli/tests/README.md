@@ -317,9 +317,9 @@ publish fails at once with `upload-failed` and spends no retries or backoff.
 On Linux, [`publish_roots_tests.rs`](./publish_roots_tests.rs) runs
 `SystemDirectories::host()` in a child process for each `TMPDIR` case.
 The child checks the selected roots and exits.
-[`publish_cleanup_tests.rs`](./publish_cleanup_tests.rs) runs `publish` and
-`build` with an empty `TMPDIR` on a cold base. It checks that neither command adds
-or removes an entry in the root of the checkout.
+[`publish_cleanup_tests.rs`](./publish_cleanup_tests.rs) runs `build` on Unix and
+`publish` on Linux with an empty `TMPDIR` and a cold base. It checks that neither
+command adds or removes an entry in the root of the checkout.
 
 A test whose cases start independent `mokly` processes runs them through
 `each()` in [`process_support/parallel.rs`](./process_support/parallel.rs).
