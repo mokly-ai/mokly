@@ -16,10 +16,6 @@ export default defineScreen({
   description:
     "A reserved workspace slug stays editable beside the API suggestion.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "error"],
   propSchema: {
     type: "object",

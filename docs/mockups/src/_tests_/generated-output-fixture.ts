@@ -97,7 +97,7 @@ export async function outputFixture(seed?: string) {
     );
     await write(
       "entries/screen.mockup.tsx",
-      `import {defineScreen} from '@mokly/mokly'; import '../source/fixture.css'; export default defineScreen({title:'Screen',description:'Fixture',relatedDocs:[],render:(_props,context)=><main>{context.viewport}</main>});`,
+      `import {defineScreen} from '@mokly/mokly'; import '../source/fixture.css'; export default defineScreen({title:'Screen',description:'Fixture',render:(_props,context)=><main>{context.viewport}</main>});`,
     );
     await mkdir(path.dirname(path.join(root, fontSource)), { recursive: true });
     await copyFile(

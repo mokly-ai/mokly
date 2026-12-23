@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { shellRoot } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import { expectDestination } from "./navigation_destination.js";
 import { nestedScriptNotice } from "./navigation_error_allowances.js";
 import {
@@ -49,7 +50,7 @@ test("MockLink navigation reveals the destination and preserves shell state", as
   await other.evaluate((element: HTMLDetailsElement) => {
     element.open = true;
   });
-  await page.fill("[data-mokly-search]", "home");
+  await searchCatalogue(page, "home");
   await page.click('[data-filter="changed"]');
   const detailsRow = page.locator(
     'a[data-nav-row][data-route="fixture/nested/details/index.html"]',
@@ -70,7 +71,7 @@ test("MockLink navigation reveals the destination and preserves shell state", as
   );
   await expect(detailsRow).toHaveAttribute("aria-current", "page");
   await expect(detailsRow).toBeVisible();
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("");
+  await expect(searchField(page)).toHaveValue("");
   await expect(page.locator('[data-filter="all"]')).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -104,12 +105,12 @@ test("keyboard navigation retains constraints that already show the destination"
   page,
 }) => {
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
-  await page.fill("[data-mokly-search]", "details");
+  await searchCatalogue(page, "details");
   await page.frameLocator(canvasFrame("mobile")).locator("#mock-link").focus();
   await page.keyboard.press("Enter");
 
   await expectDestination(page);
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("details");
+  await expect(searchField(page)).toHaveValue("details");
   await expect(page.locator('[data-filter="all"]')).toHaveAttribute(
     "aria-pressed",
     "true",

@@ -5,21 +5,21 @@ expression: position_table(&nodes)
 html -
   head -
   body -
-    div 20:1
-      workspace-nav 21:3
-      main 22:3
-        header 23:5
-          h1 24:7
-          p 25:7
-        p 27:5
-        workspace-panel 30:5
-          ul 31:7
-            li 32:9
-              workspace-member 33:11
-            li 41:9
-              workspace-member 42:11
-            li 50:9
-              workspace-member 51:11
-            li 59:9
-              workspace-member 60:11
-          a 70:7
+    div 19:1
+      workspace-nav 20:3
+      main 21:3
+        header 22:5
+          h1 23:7
+          p 24:7
+        p 26:5
+        workspace-panel 29:5
+          ul 30:7
+            li 31:9
+              workspace-member 32:11
+            li 40:9
+              workspace-member 41:11
+            li 49:9
+              workspace-member 50:11
+            li 58:9
+              workspace-member 59:11
+          a 69:7

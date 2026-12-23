@@ -28,8 +28,7 @@ the depicted Appearance selector, because the standalone shell always offers
 that setting. The selector names the scheme its file was rendered for.
 
 Every screen renders one mobile and one desktop view. Mockup implementation
-notes live in entry descriptions and related docs — never inside
-the rendered screen area.
+notes live in entry descriptions — never inside the rendered screen area.
 
 Navigation inside these design artboards uses native `MockLink` anchors. The
 [design mockup links contract](./mokly-design-links.md) defines canonical
@@ -41,7 +40,7 @@ that the [shell design contract](./mokly-shell-design.md) describes.
 
 Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `app/viewer/loading`, the loading states
-of Props and Usage and the preparation state of Props, the loading states of
+of Props and Used by and the preparation state of Props, the loading states of
 the document `app/viewer/stage/document` and the use case
 `app/viewer/flows/tour`, and the loading states of the Browse tab on the
 three removed outcomes, each with its failed variant, the pending screen

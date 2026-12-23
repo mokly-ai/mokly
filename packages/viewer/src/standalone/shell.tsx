@@ -234,7 +234,7 @@ export function StandaloneShellContents({
       ref={shellRoot?.ref ?? shell}
       statusId="mb-status"
       theme={appearance.theme}
-      topBar={<TopBar appearance={appearance} catalogue={store.catalogue} />}
+      topBar={<TopBar appearance={appearance} />}
     />
   );
 }

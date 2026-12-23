@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 import type {} from "./viewer_harness.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
@@ -28,7 +29,7 @@ test("outside clicks close embedded pickers with conditional focus return", asyn
   );
   const toggle = page.getByRole("button", { name: "Filter by tag" });
   const panel = page.getByRole("group", { name: "Tags", exact: true });
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
 
   await toggle.click();
   await expect(panel).toBeVisible();

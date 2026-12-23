@@ -1,3 +1,4 @@
+import { UsageList } from "../../../../../../packages/ui/src/usage-list/usage-list.js";
 import { useDesignInstance } from "../../../library/composition.js";
 import { externalLink } from "../../../library/controls/external-link.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
@@ -35,7 +36,7 @@ function StorybookLink() {
  * entry's path and the stories file, then the Story row, which names the
  * story that the page renders, then the Storybook link, which the page of
  * an added story leaves out, because the published Storybook does not hold
- * that story yet, and the schemes. The stories file declares no tags.
+ * that story yet. The stories file declares no tags.
  */
 function StoryHead({ story }: { story: MenuStory }) {
   return (
@@ -52,9 +53,6 @@ function StoryHead({ story }: { story: MenuStory }) {
               <StorybookLink />
             </MetaRow>
           ) : null}
-          <MetaRow name="schemes" label="Schemes">
-            light, dark
-          </MetaRow>
         </>
       }
       source={MENU.source}
@@ -93,6 +91,7 @@ export function MenuBrowse({ story }: { story: MenuStory }) {
         count={6}
         filter={{ ...SET_FILTER, unavailable: "empty" }}
       />
+      <UsageList affected={[]} usedBy={[]} />
     </>
   );
 }

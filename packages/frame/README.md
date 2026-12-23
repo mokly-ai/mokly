@@ -108,7 +108,9 @@ the canvas, and Escape and the search keys of the shell. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
-wire version 4 keeps its own scroll. The
+wire version 4 keeps its own scroll. `scrollBy(deltaY)` on the mounted frame
+scrolls the document by a distance in CSS pixels, such as for a wheel beside
+the frame. A cross-origin mount has it from a version 9 probe on. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 defines the reports and the keys that qualify. The
 [pointer and focus rules](../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
@@ -235,6 +237,7 @@ of spelling them in source.
 - [Frame probe wire protocol v6](../../docs/protocol/mokly-frame-probe-wire-v6.md)
 - [Frame probe wire protocol v7](../../docs/protocol/mokly-frame-probe-wire-v7.md)
 - [Frame probe wire protocol v8](../../docs/protocol/mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v9](../../docs/protocol/mokly-frame-probe-wire-v9.md)
 - [Frame link navigation](../../docs/protocol/mokly-frame-link-navigation.md)
 - [Logical navigation](../../docs/protocol/mokly-navigation.md)
 - [Selection and events](../../docs/protocol/mokly-viewer-selection.md#selection-events-and-imperative-use)

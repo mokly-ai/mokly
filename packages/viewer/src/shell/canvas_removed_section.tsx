@@ -90,18 +90,22 @@ export function RemovedSection({
   colorScheme,
   data,
   fitKey,
+  fixed,
   frames,
   kind,
 }: {
   colorScheme: ViewerSelection["colorScheme"];
   data: RemovedPreviewData;
   fitKey: string;
+  /** Whether the canvas holds the section fixed, as for a document. */
+  fixed?: boolean | undefined;
   frames: readonly StageFrame[];
   kind: "document" | "screen";
 }) {
   return (
     <CanvasEntryStage
       fitKey={fitKey}
+      fixed={fixed}
       frames={frames}
       kind={kind}
       path={data.path}

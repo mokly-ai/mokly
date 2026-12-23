@@ -9,7 +9,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | Prop                                 | Purpose                                                                                                                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                                                           |
-| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise. Required for sources without `live`         |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v6, its URL, or a promise. Required for sources without `live`         |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                       |
 | `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                     |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                        |
@@ -32,12 +32,12 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
-| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the search field, which then shows no key hint                                                                                        |
+| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the catalogue's search, which then names no key                                                                                       |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
-middle of the bar, and `topBarEnd` after the search. `changesStart` adds
+middle of the bar, and `topBarEnd` at the end of the bar. `changesStart` adds
 content to the right panel's Changes tab. `hostTabs` takes a list of
 `{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
 right panel, after Browse, Inspect and Changes, in the list's order: its body

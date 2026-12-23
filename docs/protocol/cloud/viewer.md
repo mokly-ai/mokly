@@ -14,8 +14,8 @@ There is no separate project or workspace page: the viewer's slots carry
 workspace, project and publication switching, so a list page outside the
 viewer would duplicate them and take the reader out of the publication. See
 [Navigation](./product-navigation.md) and [Product mockups](./product-mockups.md).
-Viewer addresses name a branch, a pull request, or one of them at one commit,
-as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
+Viewer addresses name a project, a branch, a pull request, or one of the last
+two at one commit, as [Viewer address state](./viewer-address-state.md#entry-and-resolution)
 defines; the app never links to a publication. Branch and pull-request
 routes, share links and project rows use the current slugs returned by the
 API. UUID permalinks and retired slugs replace the

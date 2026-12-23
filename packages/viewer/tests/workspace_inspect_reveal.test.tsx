@@ -25,7 +25,6 @@ function inspect(reveal: number, shown: boolean) {
           reveal,
           selection: { kind: "none" },
           shown,
-          usage: { body: null },
         }}
       />
     </div>

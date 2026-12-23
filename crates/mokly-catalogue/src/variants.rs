@@ -65,10 +65,7 @@ fn variant(
             "slug" | "title" | "description" | "tags" | "movedFrom" | "props"
         );
         let specific = if kind == EntryKind::Screen {
-            matches!(
-                key.as_str(),
-                "colorSchemes" | "address" | "relatedDocs" | "useCasePaths"
-            )
+            matches!(key.as_str(), "colorSchemes" | "address" | "useCasePaths")
         } else {
             key == "slots"
         };
@@ -102,7 +99,6 @@ fn variant(
     for key in [
         fixed!("tags"),
         fixed!("colorSchemes"),
-        fixed!("relatedDocs"),
         fixed!("useCasePaths"),
     ] {
         if object.get(key.as_str()).is_some_and(|value| {

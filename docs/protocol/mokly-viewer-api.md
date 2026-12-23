@@ -10,7 +10,7 @@ The [presence contract](./mokly-viewer-presence.md) defines the stage and reader
 
 ```ts
 import type { CSSProperties, JSX, ReactNode, Ref } from "react";
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
 import type { InstanceRef, ElementRef, ElementMatch } from "@mokly/viewer";
 import type {
@@ -41,7 +41,7 @@ interface ViewerSelection {
 }
 /** The catalogue index as an object, or its absolute HTTP(S) URL. */
 type IndexSource = CatalogueReadModel | string | URL;
-type DetailResult = EntryDetailV5 | string | URL;
+type DetailResult = EntryDetailV6 | string | URL;
 /** One detail file, or its URL: a current family's file by the path of its
  * parent, or a removed entry's historical file by its path and snapshot. */
 type DetailSource = (
@@ -165,8 +165,8 @@ declare function MoklyViewer(
 declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
 
-`onSearchKey` takes the [search keys](./mokly-shell-design-top-bar.md#search-keys)
-in place of the search field, so that a host opens its own search.
+`onSearchKey` takes the [search keys](./mokly-shell-design-search.md#search-keys)
+in place of the catalogue's search, so that a host opens its own search.
 
 `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)

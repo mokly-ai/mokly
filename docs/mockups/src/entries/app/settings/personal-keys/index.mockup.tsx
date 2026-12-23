@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Personal API keys — the reader's own keys, which act as the reader within the access chosen for each: each row's name, the start of its secret, what it may do, the one project a key is limited to, when it expires and when it was last used. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

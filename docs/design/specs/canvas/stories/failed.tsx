@@ -4,11 +4,9 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import {
-  explorerChangesMetadata,
-  explorerState,
-} from "../components/parts/metadata.js";
+import { explorerState } from "../components/parts/metadata.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 import { CanvasShell } from "../parts/shell.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -34,7 +32,7 @@ const EXPANDED = MENU_STORIES.expanded;
  * frame of the appearance's scheme alone. Each of Expanded's frames holds
  * the error document in its own scheme. Browse shows the story's head with
  * its Storybook link, and Inspect the error document's Layers tree and the
- * story's args in Props. A phone opens the panel sheet over the frame.
+ * selected frame. A phone opens the panel sheet over the frame.
  */
 function FailedStory({
   tab,
@@ -101,11 +99,7 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasStoryFailedScreen = defineScreen({
-  ...explorerChangesMetadata,
-  relatedDocs: [
-    ...explorerChangesMetadata.relatedDocs,
-    "docs/protocol/mokly-storybook.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "The Menu's Expanded story renders its list through a portal on this branch, so it could not render. Each of its frames holds the error document that Mokly writes in place of the story: the story and its failure, the !mokly tag that leaves the story out, and then the reason. The document follows the scheme of its view, so the Dark frame shows it dark.",
   ...artboardStates(
@@ -119,7 +113,7 @@ export const canvasStoryFailedScreen = defineScreen({
       explorerState(
         "inspect",
         "Failed story on Inspect",
-        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component, and Props edits the story's args, so a reader can try args that render.",
+        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component.",
         (viewport) => <FailedStory tab="inspect" viewport={viewport} />,
       ),
       explorerState(

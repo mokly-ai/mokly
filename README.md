@@ -62,7 +62,7 @@ count, and hosts the viewer for the branches and pull requests of each project.
   reach them. Removed screens, pages, and documents keep a read-only previous
   version.
 - **Inspect reusable components.** Declare a prop schema, saved variants, and
-  slots, edit props live, and see where each component is used.
+  slots, inspect each instance's props, and see where each component is used.
 - **Keep delivery simple.** `build` writes a static site that any host serves
   without a Mokly server, a source checkout, or a Git installation. Nothing is
   written into your repository.

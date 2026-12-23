@@ -2,8 +2,8 @@
  * The entry's head: the routed entry's title, its `Component` tag, its
  * change status and its description, then its Details rows from
  * `inspect_head_rows.tsx`. The index gives the title, the status and its
- * Details rows at once. The description and related docs wait for every
- * route detail. This container reads the catalogue and the route's delivery.
+ * Details rows at once. The description waits for every route detail. This
+ * container reads the catalogue and the route's delivery.
  * `@mokly/ui/inspect-panel` draws the head.
  */
 
@@ -19,7 +19,6 @@ import type { DetailDelivery } from "./data_requests.js";
 import { targetHead } from "./head.js";
 import { EntryDetailRows } from "./inspect_head_rows.js";
 import { useRetryFocus } from "./retry_focus.js";
-import type { ChangedView } from "./view_marks.js";
 
 /**
  * The state of the head's text while the route's details have not all
@@ -42,13 +41,11 @@ function pendingText(
 export function EntryInspectHead({
   aside,
   catalogue,
-  changedViews,
   entry,
   status,
 }: {
   aside?: ReactNode;
   catalogue: Catalogue;
-  changedViews?: readonly ChangedView[] | undefined;
   entry: ShellCatalogueRoutedEntry;
   /** The change status beside the title, such as a `ChangeStatus`. */
   status?: ReactNode;
@@ -77,10 +74,8 @@ export function EntryInspectHead({
     >
       <EntryDetailRows
         catalogue={catalogue}
-        changedViews={changedViews}
         crumbs={head.crumbs}
         entry={entry}
-        relatedDocs={text?.relatedDocs ?? []}
       />
       {aside}
     </InspectHead>

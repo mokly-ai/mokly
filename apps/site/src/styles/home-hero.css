@@ -2,16 +2,16 @@
    its type badge and its size tag, the green redline that measures the gap
    to the lead, Maya's cursor on the resize handle, then the lead and the
    actions as one left-aligned group. A phone sets the heading at 5.125rem,
-   82px at the 16px base, on two lines, stacks the actions and draws no type
+   82px at the 16px base, on one line, stacks the actions and draws no type
    badge. The desktop composition sets the heading at 10.125rem, 162px, on
    one line, and below 1440px the heading scales with the window.
 
    The heading and the lead are set in rem, so they grow with the reader's
-   text size. The heading stops where the window cannot hold its longest
-   line: at 27vw on a phone, where a 320px window holds its longer line, and
-   at 13.5vw on the desktop steps, where a 768px window holds its line and
-   Maya's cursor after it. From 1440px, where the layout stops growing, the
-   heading stops at 194.4px, which is 13.5vw at 1440px.
+   text size. The heading stops where the window cannot hold its line: at
+   29vw on a phone, where a 320px window holds its line, and at 28vw on the
+   desktop steps, where a 768px window holds its line and Maya's cursor
+   after it. From 1440px, where the layout stops growing, the heading stops
+   at 403.2px, which is 28vw at 1440px.
 
    The class names and the rules match docs/mockups/styles/site/home-hero.css
    and the hero rules of home-responsive.css. The mockups pin a composition
@@ -39,10 +39,10 @@
 }
 
 .site-hero h1 {
-  font-size: min(5.125rem, 27vw);
+  font-size: min(5.125rem, 29vw);
   letter-spacing: -0.058em;
   line-height: 0.96;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 /* The selection keeps the descender of the g inside it */
@@ -58,13 +58,14 @@
   display: none;
 }
 
-/* Maya's cursor on the resize handle. The page loads this sheet before the
-   shared cursor rules, so the selector takes the layer's class too, to
-   outweigh the cursor's own place. */
+/* Maya's cursor on the resize handle. On a phone it stops where its name tag
+   would pass the window's edge. The page loads this sheet before the shared
+   cursor rules, so the selector takes the layer's class too, to outweigh the
+   cursor's own place. */
 
 .site-home-title-layer .site-home-hero-maya {
-  left: 84%;
-  top: 78%;
+  left: min(100% - 6px, 100vw - 100px);
+  top: calc(100% - 14px);
 }
 
 .site-home-hero-group {
@@ -110,8 +111,7 @@
   }
 
   .site-hero h1 {
-    font-size: min(10.125rem, 194.4px);
-    white-space: nowrap;
+    font-size: min(10.125rem, 403.2px);
   }
 
   .site-home-title-layer .site-home-title-sel {
@@ -124,7 +124,6 @@
 
   .site-home-title-layer .site-home-hero-maya {
     left: calc(100% - 6px);
-    top: calc(100% - 14px);
   }
 
   .site-home-hero-group {
@@ -161,12 +160,11 @@
   }
 
   .site-hero h1 {
-    font-size: min(clamp(5.4rem, 11.25vw, 10.125rem), 13.5vw);
+    font-size: min(clamp(5.4rem, 11.25vw, 10.125rem), 28vw);
   }
 
   .site-home-title-layer .site-home-title-sel {
-    inset: -2px -14px
-      calc(min(clamp(5.4rem, 11.25vw, 10.125rem), 13.5vw) * -0.1);
+    inset: -2px -14px calc(min(clamp(5.4rem, 11.25vw, 10.125rem), 28vw) * -0.1);
   }
 
   .site-hero-lead {

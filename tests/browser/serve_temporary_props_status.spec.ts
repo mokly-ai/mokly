@@ -15,7 +15,11 @@ import { git } from "../helpers/static_changes.js";
 
 import { showProps } from "./live_props.js";
 import { test } from "./serve_comparison_test.js";
-import { canvasFrame, openVariant } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  openVariant,
+  showPropsSection,
+} from "./workspace_actions.js";
 
 /** The tag of a row of the variant set, in its Light frame on the canvas. */
 function tagOf(page: Page, row: string) {
@@ -35,6 +39,7 @@ test("desktop: temporary props and Reset keep an unchanged component Unmodified"
   const count = page.locator(
     'button[data-filter="changed"] .mbk-nav-filter-count',
   );
+  await showPropsSection(page);
   await page.goto(`/view/${changes.paths.quietParent}/?viewport=desktop`);
   await expect(status).toHaveText("Unmodified");
   const changed = (await count.textContent())!;
@@ -85,6 +90,7 @@ test("a temporary prop edit stays out of local storage, and a reload shows the s
   page,
   changes,
 }) => {
+  await showPropsSection(page);
   await page.goto(`/view/${changes.paths.quietParent}/?viewport=desktop`);
   const label = (await showProps(page)).getByRole("textbox", {
     name: "label",

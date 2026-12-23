@@ -21,10 +21,6 @@ export default defineScreen({
   title: "Workspace agents",
   description:
     "Agents — Mokly Team's login in the Workspace section, which members without a login of their own use: Claude on an API key, with its menu. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",
@@ -69,11 +65,6 @@ export default defineScreen({
       title: "Workspace agents · Refused",
       description:
         "Agents — Mokly Team's API key stopped working, so turns skip it, read by Cal, an owner: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/agent-logins.md",
-      ],
       tags: ["product", "folio", "settings", "refused"],
       props: { state: "refused" },
     },

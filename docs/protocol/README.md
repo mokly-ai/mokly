@@ -3,9 +3,8 @@
 These documents are Mokly's specification. They define the intended behaviour
 of the product: the Rust core, the render sidecar, the Browse shell, and the
 release and verification tooling around them. A page that describes behaviour
-which is not implemented yet starts with a status line.
-Every other page describes implemented behaviour. The
-[repository rules](../../AGENTS.md#repository-rules) hold the rule.
+which is not implemented yet starts with a status line. Every other page
+describes implemented behaviour, by the [repository rules](../../AGENTS.md#repository-rules).
 
 The [path contract](./mokly-paths.md) defines the path-based model: every entry
 is identified by a path derived from its file, Markdown files are documents,
@@ -15,8 +14,7 @@ and moves are paired with their previous path.
 
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
-discarded. Confinement and source protection still apply.
-`build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
+discarded. Confinement and source protection still apply. `build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -190,7 +188,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Frame Probe](./mokly-frame-probe.md)
 - [Frame Probe Handshake And Wire Protocol](./mokly-frame-probe-wire.md)
 - [Frame Probe Wire Protocol v6](./mokly-frame-probe-wire-v6.md)
-- [Frame Probe Wire Protocol v7](./mokly-frame-probe-wire-v7.md) and [v8](./mokly-frame-probe-wire-v8.md)
+- [Frame Probe Wire Protocol v7](./mokly-frame-probe-wire-v7.md), [v8](./mokly-frame-probe-wire-v8.md) and [v9](./mokly-frame-probe-wire-v9.md)
 - [Frame Probes Of Earlier Releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame Usage](./mokly-frame-usage.md)
 - [Instance Copies](./mokly-viewer-instance-copies.md)
@@ -226,6 +224,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Component Explorer Design](./mokly-component-design.md)
 - [Component Inspector Design](./mokly-component-inspector-design.md)
 - [Component Inspector Mockups](./mokly-component-inspector-mockups.md)
+- [Component Inspector Sections](./mokly-component-inspector-sections.md)
 - [Component Workspace Design](./mokly-component-workspace-design.md)
 - [Depicted Design Catalogue](./mokly-shell-design-catalogue.md)
 - [Design Mockup Navigation Links](./mokly-design-links-navigation.md)
@@ -237,6 +236,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Shell Canvas Active Frame](./mokly-shell-canvas-active-frame.md)
 - [Shell Canvas Stage](./mokly-shell-canvas-stage.md)
 - [Shell Canvas Use Case](./mokly-shell-canvas-use-case.md)
+- [Shell Catalogue Search Design](./mokly-shell-design-search.md)
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)
 - [Shell Navigation Design](./mokly-shell-design-navigation.md)
 - [Shell Tag Picker Design](./mokly-shell-design-tag-picker.md)

@@ -1,13 +1,13 @@
 /** Keep a test-owned index edit coherent with the fixture's detail files. */
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import { entryDetailRequest } from "../src/catalogue/detail_fences.js";
 
 export function browserDetails(
   index: CatalogueReadModel,
-  held: Record<string, EntryDetailV5>,
-): Record<string, EntryDetailV5> {
+  held: Record<string, EntryDetailV6>,
+): Record<string, EntryDetailV6> {
   const details = { ...held };
   const entries = [
     ...index.screens,
@@ -27,16 +27,14 @@ export function browserDetails(
     let file = details[path];
     if (!file && entry.kind === "use-case")
       file = {
-        schemaVersion: 5,
+        schemaVersion: 6,
         identity: index.identity,
         detailId,
         kind: "use-case",
         path,
         revision: index.revision,
         records: { instances: [], slots: [], ranges: [] },
-        entries: [
-          { path, details: { description: "", relatedDocs: [] }, views: [] },
-        ],
+        entries: [{ path, details: { description: "" }, views: [] }],
       };
     const member = file?.entries.find(({ path }) => path === entry.path);
     if (!file || !member || !("revision" in file))

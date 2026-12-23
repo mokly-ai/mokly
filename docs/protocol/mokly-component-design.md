@@ -32,8 +32,7 @@ saved variant follows, and each row holds its Light frame beside its Dark
 frame. The Variants section of the Browse tab names the component itself
 first, then its saved variants in authored order: the Action, then Default,
 Disabled, and Secondary. A variant's row opens the variant's own page on the
-Browse tab, which selects its Light frame. On Inspect, Props edits that
-variant.
+Browse tab, which selects its Light frame.
 
 The chosen variant reads in the ink colour, its mark takes the
 deep signal colour, and it carries an explicit current-link state. Default and
@@ -71,8 +70,8 @@ current version.
 Inspect holds the sections of the
 [inspector design](./mokly-component-inspector-design.md#inspect). Selection
 lists the selected instance's props in a definition list with monospace
-values. Usage rows show screen or component titles, direct/transitive
-relationships, instance counts, and view counts derived from the synthetic
+values. The rows of Used by, at the end of the Browse tab, show screen or
+component titles, nested use, and instance counts derived from the synthetic
 usage fixture. Source paths are explicit fixture metadata, never derived from
 display titles. Design navigation belongs to the catalogue hierarchy; no
 design-only footer appears in the artboards.
@@ -92,10 +91,9 @@ and the parent stays unmarked. The branch also removed Farewell, a screen
 that rendered the Action with Compact's props, so Changes lists two entries:
 Farewell, then Compact. `app/viewer/components/removed` keeps Compact on
 the variant set after the current variants. Each of its frames says that it
-has no current version, and Props keeps its saved props read-only. Its
-comparison, `app/viewer/components/removed/changes`, keeps the explicit
+has no current version. Its comparison, `app/viewer/components/removed/changes`, keeps the explicit
 missing current side and falls back to Side by side. Removing a saved variant
-changes no current consumer's render, so Usage lists the Action's consumers,
+changes no current consumer's render, so Used by lists the Action's consumers,
 and its affected list keeps only Farewell, a removed former consumer.
 
 Farewell's row in the affected list reads `Farewell · Removed` and opens its
@@ -122,7 +120,7 @@ Every known shown view carries an Added, Changed, Removed, or Unmodified badge
 beside its title. In the removed scenario Compact is its own Removed entry
 beneath Action and reads Removed when selected; Farewell is Removed.
 `app/viewer/components/usage/loading` shows `Loading usage…` without counts
-or lists, `app/viewer/components/inspection` shows screen inspection with
+or rows, `app/viewer/components/inspection` shows screen inspection with
 `Waiting for the component preview.`, and
 `app/viewer/components/usage/failed` shows `Usage couldn’t be loaded.` with
 `Try again`. `app/viewer/props/loading` shows Props with `Loading props…`
@@ -152,8 +150,7 @@ components and the elements of one frame's page as they nest on the page,
 after its count line, such as `4 instances · 2 components` for Welcome.
 Selecting an instance shows it in Selection with the contents that the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. Props and Usage stay available below Selection without crowding the
-selected instance. Welcome has four instances: its own Action, the Toolbar,
+states. Selection takes all the height below the tree. Welcome has four instances: its own Action, the Toolbar,
 and the Toolbar's two Actions. At the tree's default depth, the rows down to
 Welcome's own Action and the Toolbar stand open, and both component rows
 stand closed. The nested selection,
@@ -177,8 +174,7 @@ handling, and cleanup. Comparison artboards disable highlighting, as does
 a Removed screen because it has no current preview to inspect.
 For a view without a registered component, the head of the Layers tree says
 `No registered components are used in this view.` above its element rows.
-Unavailable inspection never claims a zero count. Welcome's Usage in
-`app/viewer/inspect/sections` shows an explicit empty Used by list.
+Unavailable inspection never claims a zero count.
 
 Disabled highlight controls explain whether there are no registered components,
 inspection is unavailable, [a comparison shows](./mokly-changes-controls.md#changes-tab),
@@ -197,7 +193,7 @@ Disabled are its variants. On the branch, Expanded opens its list through a
 portal, so it could not render. The branch also adds Disabled. Changes counts
 Expanded and Disabled and shows one marked Menu row. The Variants list of the
 Browse tab marks both stories and opens their pages. No screen uses the Menu,
-so Usage lists no consumers.
+so Used by lists no consumers.
 
 Each view of a story that could not render holds an error document in place
 of the story. The document starts where the story would render, and its title
@@ -212,8 +208,7 @@ changed.
 Around the document, the shell does not change. On
 `app/viewer/stories/failed`, which shows the Browse tab, Expanded keeps its
 Changed badge and its Changes tab. On its Inspect tab,
-`app/viewer/stories/failed/inspect`, Props still edits the story's args, so
-a reader can try args that render. The error document renders no registered
+`app/viewer/stories/failed/inspect`, Selection names its Light frame. The error document renders no registered
 component, and neither does the Menu, so Highlight components is unavailable.
 The Layers tree lists the error document's elements under the line
 `No registered components are used in this view.`
@@ -234,7 +229,7 @@ Changes. When the page has a
 the Story row. The configuration of the stories branch gives the URL of the
 published Storybook, so each story page there has a story URL. The row's
 link, `Open in Storybook`, opens the same story in the published Storybook, in
-a new tab, so the reader keeps their place and their prop edits. An
+a new tab, so the reader keeps their place. An
 external-link icon follows the text, and a screen-reader label adds
 `(opens in a new tab)`.
 

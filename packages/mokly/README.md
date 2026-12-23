@@ -85,7 +85,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Invoice",
   description: "A paid invoice.",
-  relatedDocs: [],
   props: { state: "paid" },
   render: (props) => <main>{props.state}</main>,
   variants: [

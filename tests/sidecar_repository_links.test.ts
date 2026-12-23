@@ -37,7 +37,7 @@ for (const layout of ["npm", "pnpm"])
       );
       await fs.writeFile(
         path.join(directory!, "packages/local/index.mjs"),
-        `import {definePage} from '@mokly/mokly'; export const page=definePage({title:'Local',description:'',relatedDocs:[],render:()=>'<html>${value}</html>'});`,
+        `import {definePage} from '@mokly/mokly'; export const page=definePage({title:'Local',description:'',render:()=>'<html>${value}</html>'});`,
       );
     }
     const modules = path.join(head, "node_modules");

@@ -78,7 +78,7 @@ export async function baseBunFixture(context: TestContext) {
     "specs/workspace.mockup.ts",
     `import {definePage} from '@mokly/mokly';
 import value from 'local-workspace';
-export const page = definePage({title: 'Workspace', description: '', relatedDocs: [],
+export const page = definePage({title: 'Workspace', description: '',
 render: () => '<!doctype html><html><head><title>Workspace</title></head><body><h1>' + value + '</h1></body></html>'});`,
   );
   const manifest = (version: string) =>

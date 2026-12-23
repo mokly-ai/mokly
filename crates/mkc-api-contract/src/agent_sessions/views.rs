@@ -57,6 +57,8 @@ pub struct AgentBranchView {
     pub project_id: ProjectId,
     pub name: String,
     pub start_branch: String,
+    /// True when the branch existed before its first session, so Mokly did not make it.
+    pub adopted: bool,
     pub creator: Actor,
     pub created_at: DateTime<Utc>,
     /// Commits of this branch that its start branch lacks.

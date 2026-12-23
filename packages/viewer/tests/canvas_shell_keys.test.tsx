@@ -85,12 +85,12 @@ test("a search key from inside a frame moves focus to the search field, and Esca
   assert.ok(plan);
   const { adapter, mounts } = fakeAdapter();
   const requests: string[] = [];
-  const bar = { current: { focusSearch: () => requests.push("search") } };
+  const focusSearch = () => requests.push("search");
   const view = renderInShell(
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <SearchKeys bar={bar} />
+      <SearchKeys focusSearch={focusSearch} />
     </Root>,
   );
   try {
@@ -128,12 +128,12 @@ test("a host that takes the search keys hears them from the root and from inside
   assert.ok(plan);
   const { adapter, mounts } = fakeAdapter();
   const requests: string[] = [];
-  const bar = { current: { focusSearch: () => requests.push("field") } };
+  const focusSearch = () => requests.push("field");
   const view = renderInShell(
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <SearchKeys bar={bar} />
+      <SearchKeys focusSearch={focusSearch} />
     </Root>,
     "",
     undefined,

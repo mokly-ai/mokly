@@ -3,6 +3,7 @@ import { SUBJECTS, type ScreenSubject } from "../../../parts/subjects.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import { InspectFrames, InspectHead } from "../../parts/inspect.js";
 import { SubjectRows } from "../../parts/inspect_entries.js";
+import { TourUsedBy } from "../../parts/inspect_used_by.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 
 import { EVIDENCE_ENTRIES } from "./branches.js";
@@ -43,7 +44,8 @@ const SCREEN_FRAMES = {
 
 /**
  * Browse for a screen without Changes: its head, then the comparison
- * evidence that it keeps, then its variants and its frames.
+ * evidence that it keeps, then its variants, its frames, and the use case
+ * that shows it, if any.
  */
 function ScreenEvidenceBrowse({
   entry,
@@ -74,6 +76,7 @@ function ScreenEvidenceBrowse({
         }))}
       />
       <InspectFrames count={4} filter={SCREEN_FRAMES} />
+      {subject.tour ? <TourUsedBy /> : null}
     </>
   );
 }

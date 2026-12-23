@@ -10,13 +10,16 @@ import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
+import type { ReactNode } from "react";
 
 import { api } from "../../../api/client";
+import type { Branch } from "../../../api/types";
 import { appOrigin } from "../../../config";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
+import { branchRow } from "../build-fixtures";
 import { publication } from "../fixtures";
 
 import { actionInput, index } from "./palette-fixtures";
@@ -24,7 +27,8 @@ import { actionInput, index } from "./palette-fixtures";
 /**
  * The command palette's own reads, mounted in a DOM: All lists the history
  * that the palette reads for it, and the palette's Copy link copies the link
- * that Share shows and closes the palette. The API client's middleware
+ * that Share shows and closes the palette, and a palette that opens again
+ * lists the last answer while it reads again. The API client's middleware
  * answers the history and the references, and the clipboard records each
  * write.
  */
@@ -39,24 +43,33 @@ function json(body: unknown): Response {
   });
 }
 
+/** The API is busy. */
+function busy(): Response {
+  const { status, body } = apiFailure("unavailable");
+  return new Response(body, {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** The project's branches, or a failed read of them. */
+let branches: () => Promise<Branch[] | undefined> = async () => [];
+
 /** The API answers these reads, and is busy for every other one. */
 const answering: Middleware = {
-  onRequest({ schemaPath }) {
+  async onRequest({ schemaPath }) {
     if (schemaPath.endsWith("/history"))
       return json({
         items: [{ kind: "publication", publication: publication() }],
         nextCursor: null,
       });
-    if (
-      schemaPath.endsWith("/branches") ||
-      schemaPath.endsWith("/pull-requests")
-    )
+    if (schemaPath.endsWith("/branches")) {
+      const items = await branches();
+      return items ? json({ items, nextCursor: null }) : busy();
+    }
+    if (schemaPath.endsWith("/pull-requests"))
       return json({ items: [], nextCursor: null });
-    const { status, body } = apiFailure("unavailable");
-    return new Response(body, {
-      status,
-      headers: { "content-type": "application/json" },
-    });
+    return busy();
   },
 };
 
@@ -76,7 +89,11 @@ before(() => {
 after(() => api.eject(answering));
 
 /** The palette's input on `tab`, with Share offered for one publication. */
-function input(tab: PaletteTab, onClose: () => void): PaletteInput {
+function input(
+  tab: PaletteTab,
+  onClose: () => void,
+  currentId = "p1",
+): PaletteInput {
   const nothing = () => undefined;
   return {
     tab,
@@ -90,7 +107,7 @@ function input(tab: PaletteTab, onClose: () => void): PaletteInput {
       onFollow: nothing,
     },
     history: {
-      currentId: "p1",
+      currentId,
       refLabel: "main",
       publicationRef: { kind: "branch", name: "main" },
     },
@@ -117,20 +134,32 @@ function input(tab: PaletteTab, onClose: () => void): PaletteInput {
   };
 }
 
-/** The palette in the providers that the viewer screen gives it. */
-async function drawn(tab: PaletteTab, onClose: () => void = () => undefined) {
-  const { CommandPalette } =
-    await import("../../../viewer/panels/command-palette");
+/** The providers that the viewer screen gives the palette. */
+function provided(children: ReactNode) {
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(ConfigurationProvider, {
-      children: createElement(ToastProvider, {
-        children: createElement(CommandPalette, {
-          input: input(tab, onClose),
-        }),
-      }),
+      children: createElement(ToastProvider, { children }),
     }),
   });
+}
+
+/** The palette alone. */
+async function palette(
+  tab: PaletteTab,
+  onClose: () => void = () => undefined,
+  currentId?: string,
+) {
+  const { CommandPalette } =
+    await import("../../../viewer/panels/command-palette");
+  return createElement(CommandPalette, {
+    input: input(tab, onClose, currentId),
+  });
+}
+
+/** The palette in its providers. */
+async function drawn(tab: PaletteTab, onClose?: () => void) {
+  return provided(await palette(tab, onClose));
 }
 
 test("All's search lists the history that the palette reads for it", async () => {
@@ -141,6 +170,80 @@ test("All's search lists the history that the palette reads for it", async () =>
       target: { value: "76d15b6" },
     });
     await waitFor(() => screen.getByRole("group", { name: "History" }));
+  } finally {
+    view.unmount();
+  }
+});
+
+/**
+ * The project's layout route, whose page draws the palette open on a tab, or
+ * no palette.
+ */
+async function projectPages() {
+  const { default: ProjectLayout } =
+    await import("../../../../app/[workspace]/[project]/_layout");
+  const { routed } = await import("../../press-doubles");
+  const tabs = {
+    switcher: await palette("switcher"),
+    history: await palette("history"),
+    historyOfNext: await palette("history", undefined, "p2"),
+  };
+  return (open?: keyof typeof tabs) => {
+    routed.page = open ? tabs[open] : null;
+    return provided(createElement(ProjectLayout));
+  };
+}
+
+test("a palette that opens again lists the last branches while it reads again", async () => {
+  const page = await projectPages();
+  const waiting = () => screen.queryAllByText(/Loading branches/).length > 0;
+  branches = async () => [branchRow("main")];
+  const view = render(page());
+  try {
+    view.rerender(page("switcher"));
+    assert.ok(waiting(), "the first read waits");
+    await waitFor(() => screen.getByRole("option", { name: /main/ }));
+
+    // The rows show before the held read answers, and its answer joins them.
+    let answer: ((items: Branch[]) => void) | undefined;
+    branches = () => new Promise((resolve) => (answer = resolve));
+    view.rerender(page());
+    assert.equal(screen.queryAllByRole("option").length, 0);
+    view.rerender(page("switcher"));
+    screen.getByRole("option", { name: /main/ });
+    assert.equal(waiting(), false);
+    await waitFor(() => assert.ok(answer, "the palette reads again"));
+    screen.getByRole("option", { name: /main/ });
+    answer?.([branchRow("main"), branchRow("topic")]);
+    await waitFor(() => screen.getByRole("option", { name: /topic/ }));
+
+    // A failed read forgets the answer, so the next palette waits.
+    branches = async () => undefined;
+    view.rerender(page());
+    view.rerender(page("switcher"));
+    await waitFor(() => screen.getByText("Branches couldn’t load"));
+    view.rerender(page());
+    view.rerender(page("switcher"));
+    assert.ok(waiting(), "no answer is kept after a failure");
+  } finally {
+    view.unmount();
+    branches = async () => [];
+  }
+});
+
+test("a palette that opens again on another entry lists the last history while it reads again", async () => {
+  const page = await projectPages();
+  const waiting = () => screen.queryAllByText(/Loading history/).length > 0;
+  const view = render(page());
+  try {
+    view.rerender(page("history"));
+    assert.ok(waiting(), "the first read waits");
+    await waitFor(() => screen.getByRole("option", { name: /76d15b6/ }));
+    view.rerender(page());
+    assert.equal(screen.queryAllByRole("option").length, 0);
+    view.rerender(page("historyOfNext"));
+    screen.getByRole("option", { name: /76d15b6/ });
+    assert.equal(waiting(), false);
   } finally {
     view.unmount();
   }

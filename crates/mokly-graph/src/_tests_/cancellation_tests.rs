@@ -39,7 +39,7 @@ fn catalogue(paths: &[&str]) -> PreparedCatalogue {
         .map(|path| {
             serde_json::from_value(json!({
                 "metadata":{"path":path,"title":"Page","description":"","tags":[],
-                    "relatedDocs":[],"isIndex":false,"rootIndex":0,
+                    "isIndex":false,"rootIndex":0,
                     "source":{"path":"page.mockup.ts","line":0,"column":0,"export":"page"}},
                 "content":{"kind":"page"}
             }))

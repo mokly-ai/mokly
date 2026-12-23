@@ -112,13 +112,14 @@ export function SearchList({
       id={listId}
       aria-label={listName}
     >
-      {shown.map((group) => (
+      {shown.map((group, index) => (
         <RefGroup
           key={group.label}
           label={group.label}
           name={group.name}
           rows={group.rows}
           listId={listId}
+          before={shown.slice(0, index).flatMap((above) => above.rows).length}
           active={shownActive}
         />
       ))}

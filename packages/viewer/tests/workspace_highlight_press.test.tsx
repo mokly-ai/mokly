@@ -117,7 +117,6 @@ function HighlightWorkspace({
           reveal: picks.state.reveal,
           selection: views.details,
           shown: true,
-          usage: { body: null },
         }}
       />
       {inspection.overlay}

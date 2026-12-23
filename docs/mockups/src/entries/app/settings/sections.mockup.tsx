@@ -22,10 +22,6 @@ export default defineScreen({
   description:
     "Settings — default scenario. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",
@@ -70,11 +66,6 @@ export default defineScreen({
       title: "Settings · Mac app",
       description:
         "Settings in the Mac app, whose window has no title bar. The desktop view is a wide window with the dialog over the stage and the window buttons above its backdrop; the mobile view is a narrow window whose layer bar starts after the buttons. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/desktop-bundle.md",
-      ],
       tags: ["product", "folio", "settings", "mac-app"],
       props: { state: "mac-app" },
     },

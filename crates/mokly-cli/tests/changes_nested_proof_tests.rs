@@ -11,12 +11,12 @@ fn sources(margin: u8, padding: u8) -> Vec<(String, String)> {
     vec![
         ("x.mockup.tsx".into(), r#"import {defineComponent} from '@mokly/mokly';
 import {Styles} from './styles'; import {y} from './y.mockup';
-export const x=defineComponent({title:'X',description:'',relatedDocs:[],element:'ui-x',
+export const x=defineComponent({title:'X',description:'',element:'ui-x',
 propSchema:{type:'object',additionalProperties:false,required:['outer'],properties:{outer:{type:'boolean'}}},
 props:{outer:true},render:props=>props.outer ? <><p className='own'>X own</p><y.Component direct={false}/></> : <><Styles/><span className='hit'>X leaf</span></>});"#.into()),
         ("y.mockup.tsx".into(), r#"import {defineComponent} from '@mokly/mokly';
 import {Styles} from './styles'; import {x} from './x.mockup';
-export const y=defineComponent({title:'Y',description:'',relatedDocs:[],element:'ui-y',
+export const y=defineComponent({title:'Y',description:'',element:'ui-y',
 propSchema:{type:'object',additionalProperties:false,required:['direct'],properties:{direct:{type:'boolean'}}},
 props:{direct:true},render:props=>props.direct ? <><Styles/><p className='hit'>Y own</p></> : <x.Component outer={false}/>});"#.into()),
         ("home.screen.html".into(), "---\ntitle: Home\n---\n<ui-x outer='true'></ui-x>".into()),

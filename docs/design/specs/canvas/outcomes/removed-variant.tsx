@@ -5,11 +5,12 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { screenFrames } from "../parts/frames.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import type { PanelTab } from "../parts/panel.js";
 import { FITS } from "../parts/sketches.js";
 
 import { OUTCOME_PAGES as O } from "./parts/destinations.js";
-import { removedMetadata, removedState } from "./parts/metadata.js";
+import { removedState } from "./parts/metadata.js";
 import { PreviousArtboard } from "./parts/removed_artboard.js";
 import { ONLY_STEP, VARIANT_CHANGES } from "./parts/removed_branches.js";
 import { REMOVED_VARIANT_RECORD } from "./parts/removed_entries.js";
@@ -84,11 +85,7 @@ function SaveFailed({
 }
 
 export const canvasRemovedVariantScreen = defineScreen({
-  ...removedMetadata,
-  relatedDocs: [
-    ...removedMetadata.relatedDocs,
-    "docs/protocol/mokly-variant-navigation.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "Welcome's saved variant Save failed, which the branch removed, keeps a Removed row under its surviving parent and opens its previous version as four frames, Light above Dark. Its Changes tab offers no compare mode, and a phone opens it in the panel sheet.",
   ...artboardStates(
@@ -125,7 +122,7 @@ export const canvasRemovedVariantScreen = defineScreen({
         },
         {
           loading:
-            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. On a phone, the panel sheet is open.",
+            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, folders and tags, and Loading description… where the description stands. On a phone, the panel sheet is open.",
           unavailable:
             "Save failed on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },

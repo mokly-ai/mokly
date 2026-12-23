@@ -4,18 +4,17 @@ description: The snapshot records the canonical index and detail bytes and the d
 expression: output
 ---
 === edit 0: rebuild, revision 1 ===
-screen-0: 27778790d982ee21670648fde3efd56f7f36907323417706076aee77d5498e5f, typed revision Some(1)
-screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, typed revision Some(1)
+screen-0: 1217762aaf49907e4a83f65dff2bd361af2b685abf678c7d678a59122a68e014, typed revision Some(1)
+screen-1: e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10, typed revision Some(1)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "27778790d982ee21670648fde3efd56f7f36907323417706076aee77d5498e5f",
+  "detailId": "1217762aaf49907e4a83f65dff2bd361af2b685abf678c7d678a59122a68e014",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -57,19 +56,18 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 1,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+  "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -111,7 +109,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 1,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -141,7 +139,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "27778790d982ee21670648fde3efd56f7f36907323417706076aee77d5498e5f",
+      "detailId": "1217762aaf49907e4a83f65dff2bd361af2b685abf678c7d678a59122a68e014",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -174,7 +172,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+      "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -215,18 +213,17 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
 }
 
 === edit 0: foreground usage, revision 2 ===
-screen-0: c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717, typed revision Some(2)
-screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, typed revision Some(1)
+screen-0: 4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71, typed revision Some(2)
+screen-1: e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10, typed revision Some(1)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717",
+  "detailId": "4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -271,19 +268,18 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 2,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+  "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -325,7 +321,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 2,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -355,7 +351,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717",
+      "detailId": "4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -388,7 +384,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+      "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -429,18 +425,17 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
 }
 
 === edit 0: preparing, revision 3 ===
-screen-0: c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717, typed revision Some(3)
-screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, typed revision Some(3)
+screen-0: 4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71, typed revision Some(3)
+screen-1: e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10, typed revision Some(3)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717",
+  "detailId": "4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -485,19 +480,18 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 3,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+  "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -539,7 +533,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
     "slots": []
   },
   "revision": 3,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -569,7 +563,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "c04efeb706271c099885fabcda7300e0eb39e60c2e6c7fbca8a16f5e94b40717",
+      "detailId": "4f223d49591955923c216a968ce52adf3936eb60bc808f4ea60af1284fdf5d71",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -602,7 +596,7 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36",
+      "detailId": "e09d34334025bf629f2b5805540fa25bd542695549fc42539c276839f8058a10",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -643,19 +637,18 @@ screen-1: bfce3ec6a70d8a16fb25bae750555d5dd37a9a8aab28752f01dd44bf28ff3b36, type
 }
 
 === edit 0: complete usage, revision 4 ===
-screen-0: a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664, typed revision Some(4)
-screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, typed revision Some(4)
+screen-0: f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd, typed revision Some(4)
+screen-1: 350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0, typed revision Some(4)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+  "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -708,7 +701,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 4,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -717,12 +710,11 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+  "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -775,7 +767,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 4,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -806,7 +798,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+      "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -839,7 +831,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+      "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -880,14 +872,14 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
 }
 
 === edit 0: ready Changes, revision 5 ===
-screen-0: 5d3edbd69b120d8d6b654c5fe81cdb31085c82d4c43228a0994fb5b9ed82ce80, typed revision Some(5)
-screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, typed revision Some(5)
+screen-0: 59456214f43878609c6e3bc0273a3210b70bd1d530dd639bbf36b1bb5b348553, typed revision Some(5)
+screen-1: c2e2aa20abc74029ba17b8b7f8c272740f306cbbeec90bce14b4d2a5b9d33a68, typed revision Some(5)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "5d3edbd69b120d8d6b654c5fe81cdb31085c82d4c43228a0994fb5b9ed82ce80",
+  "detailId": "59456214f43878609c6e3bc0273a3210b70bd1d530dd639bbf36b1bb5b348553",
   "entries": [
     {
       "before": {
@@ -896,8 +888,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -961,7 +952,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
     "slots": []
   },
   "revision": 5,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -970,7 +961,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21",
+  "detailId": "c2e2aa20abc74029ba17b8b7f8c272740f306cbbeec90bce14b4d2a5b9d33a68",
   "entries": [
     {
       "before": {
@@ -979,8 +970,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -1044,7 +1034,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
     "slots": []
   },
   "revision": 5,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1078,7 +1068,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "5d3edbd69b120d8d6b654c5fe81cdb31085c82d4c43228a0994fb5b9ed82ce80",
+      "detailId": "59456214f43878609c6e3bc0273a3210b70bd1d530dd639bbf36b1bb5b348553",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -1115,7 +1105,7 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21",
+      "detailId": "c2e2aa20abc74029ba17b8b7f8c272740f306cbbeec90bce14b4d2a5b9d33a68",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -1158,19 +1148,18 @@ screen-1: e41e4fe8203284c08586a81070dc2c76afac226003ef2c739e41a334bfa95f21, type
 }
 
 === edit 0: Pending, revision 6 ===
-screen-0: a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664, typed revision Some(6)
-screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, typed revision Some(6)
+screen-0: f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd, typed revision Some(6)
+screen-1: 350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+  "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -1223,7 +1212,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 6,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1232,12 +1221,11 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+  "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -1290,7 +1278,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 6,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1321,7 +1309,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+      "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -1354,7 +1342,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+      "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -1395,19 +1383,18 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
 }
 
 === edit 0: Disabled, revision 7 ===
-screen-0: a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664, typed revision Some(6)
-screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, typed revision Some(6)
+screen-0: f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd, typed revision Some(6)
+screen-1: 350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+  "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -1460,7 +1447,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 7,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1469,12 +1456,11 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+  "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -1527,7 +1513,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 7,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1558,7 +1544,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+      "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -1591,7 +1577,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+      "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -1632,19 +1618,18 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
 }
 
 === edit 0: Preparing, revision 8 ===
-screen-0: a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664, typed revision Some(6)
-screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, typed revision Some(6)
+screen-0: f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd, typed revision Some(6)
+screen-1: 350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+  "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -1697,7 +1682,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 8,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1706,12 +1691,11 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+  "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -1764,7 +1748,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
     "slots": []
   },
   "revision": 8,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -1795,7 +1779,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a7affb320958914380c311ff0e7a0369179422877a3899b629f8e70cb7db4664",
+      "detailId": "f0fcedd9f3e0a99a29b51901072028ffe3dbdac4c03b600af85900b052a4dccd",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -1828,7 +1812,7 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c",
+      "detailId": "350a0222fe3a702a8b9e1575770f3272cb80a72c159f758cbf3cdf6b702b04a0",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -1869,18 +1853,17 @@ screen-1: 4ed45983fc1ab1c168b6e6bc9d91188b3f1b43dfa051a08e08e0175ae8a53b4c, type
 }
 
 === edit 1: rebuild, revision 9 ===
-screen-0: ea8720b4cef761e30715588944735a6b5721ddfc5a982db3aca2e208acddb207, typed revision Some(9)
-screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, typed revision Some(9)
+screen-0: ebed67d349b0962f1ba2aa106156f33d2a4d67e9dd4a83c0b30fd67bc939ed29, typed revision Some(9)
+screen-1: 7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265, typed revision Some(9)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "ea8720b4cef761e30715588944735a6b5721ddfc5a982db3aca2e208acddb207",
+  "detailId": "ebed67d349b0962f1ba2aa106156f33d2a4d67e9dd4a83c0b30fd67bc939ed29",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -1922,19 +1905,18 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 9,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+  "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -1976,7 +1958,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 9,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -2006,7 +1988,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "ea8720b4cef761e30715588944735a6b5721ddfc5a982db3aca2e208acddb207",
+      "detailId": "ebed67d349b0962f1ba2aa106156f33d2a4d67e9dd4a83c0b30fd67bc939ed29",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -2039,7 +2021,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+      "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -2080,18 +2062,17 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
 }
 
 === edit 1: foreground usage, revision 10 ===
-screen-0: 849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916, typed revision Some(10)
-screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, typed revision Some(9)
+screen-0: 5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24, typed revision Some(10)
+screen-1: 7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265, typed revision Some(9)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916",
+  "detailId": "5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -2136,19 +2117,18 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 10,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+  "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -2190,7 +2170,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 10,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -2220,7 +2200,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916",
+      "detailId": "5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -2253,7 +2233,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+      "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -2294,18 +2274,17 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
 }
 
 === edit 1: preparing, revision 11 ===
-screen-0: 849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916, typed revision Some(11)
-screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, typed revision Some(11)
+screen-0: 5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24, typed revision Some(11)
+screen-1: 7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265, typed revision Some(11)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916",
+  "detailId": "5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -2350,19 +2329,18 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 11,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+  "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -2404,7 +2382,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
     "slots": []
   },
   "revision": 11,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -2434,7 +2412,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "849b4e3ae2c991c392d9e2224160b2395b97fb37a9d7aa6baca35e4141f50916",
+      "detailId": "5da7efe00590a14e8c6f327b58bf3be21801d729511900190cf3a385a25f3c24",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -2467,7 +2445,7 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6",
+      "detailId": "7b560b1d14be180d7a13467060cca7fb76f41a9f920db78f2bc877f7bb939265",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -2508,19 +2486,18 @@ screen-1: 4486276ebc23b879d30d1c67176ac606dc02d09884c94ffe5d0bfebb933bd9d6, type
 }
 
 === edit 1: complete usage, revision 12 ===
-screen-0: b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde, typed revision Some(12)
-screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, typed revision Some(12)
+screen-0: 925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6, typed revision Some(12)
+screen-1: d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f, typed revision Some(12)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+  "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -2573,7 +2550,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 12,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -2582,12 +2559,11 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+  "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -2640,7 +2616,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 12,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -2671,7 +2647,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+      "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -2704,7 +2680,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+      "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -2745,14 +2721,14 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
 }
 
 === edit 1: ready Changes, revision 13 ===
-screen-0: 4e4ca454aacb41019825a9465166bb693dfe3c44840e316d4ef623f5f171a1e2, typed revision Some(13)
-screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, typed revision Some(13)
+screen-0: 837f0c6e9c72f54f4485efff8d34dc77dba23849a4609d24f8af0b873d4a3648, typed revision Some(13)
+screen-1: 9d1d02a42ae04f136e8a09c1a9b64be3bb2b525025c4705b57c8ae3532d66247, typed revision Some(13)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "4e4ca454aacb41019825a9465166bb693dfe3c44840e316d4ef623f5f171a1e2",
+  "detailId": "837f0c6e9c72f54f4485efff8d34dc77dba23849a4609d24f8af0b873d4a3648",
   "entries": [
     {
       "before": {
@@ -2761,8 +2737,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -2826,7 +2801,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
     "slots": []
   },
   "revision": 13,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -2835,7 +2810,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3",
+  "detailId": "9d1d02a42ae04f136e8a09c1a9b64be3bb2b525025c4705b57c8ae3532d66247",
   "entries": [
     {
       "before": {
@@ -2844,8 +2819,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -2909,7 +2883,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
     "slots": []
   },
   "revision": 13,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -2943,7 +2917,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "4e4ca454aacb41019825a9465166bb693dfe3c44840e316d4ef623f5f171a1e2",
+      "detailId": "837f0c6e9c72f54f4485efff8d34dc77dba23849a4609d24f8af0b873d4a3648",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -2980,7 +2954,7 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3",
+      "detailId": "9d1d02a42ae04f136e8a09c1a9b64be3bb2b525025c4705b57c8ae3532d66247",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -3023,19 +2997,18 @@ screen-1: c15729b9b462355b088b2019db5c7009089fbffe0e3c922f126cb7e2e406eaf3, type
 }
 
 === edit 1: Pending, revision 14 ===
-screen-0: b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde, typed revision Some(14)
-screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, typed revision Some(14)
+screen-0: 925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6, typed revision Some(14)
+screen-1: d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+  "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -3088,7 +3061,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 14,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3097,12 +3070,11 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+  "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -3155,7 +3127,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 14,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3186,7 +3158,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+      "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -3219,7 +3191,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+      "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -3260,19 +3232,18 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
 }
 
 === edit 1: Disabled, revision 15 ===
-screen-0: b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde, typed revision Some(14)
-screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, typed revision Some(14)
+screen-0: 925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6, typed revision Some(14)
+screen-1: d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+  "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -3325,7 +3296,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 15,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3334,12 +3305,11 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+  "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -3392,7 +3362,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 15,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3423,7 +3393,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+      "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -3456,7 +3426,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+      "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -3497,19 +3467,18 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
 }
 
 === edit 1: Preparing, revision 16 ===
-screen-0: b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde, typed revision Some(14)
-screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, typed revision Some(14)
+screen-0: 925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6, typed revision Some(14)
+screen-1: d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+  "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -3562,7 +3531,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 16,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3571,12 +3540,11 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
   "affected": [],
   "controlOrder": [],
   "controls": {},
-  "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+  "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -3629,7 +3597,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
     "slots": []
   },
   "revision": 16,
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "usedBy": []
 }
 
@@ -3660,7 +3628,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "b4d8ca83e611db840193750c001312771a7e3c9d898e6674a4fb18582c120bde",
+      "detailId": "925fcf8bbd8ad55f3e171a668a13e5f650ce534db9cc959516dc4e727c022cd6",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -3693,7 +3661,7 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d",
+      "detailId": "d3edda9b455d704c8aeffedcd8df74f7bcd802273ad85290d17598ba7249a04f",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -3734,18 +3702,17 @@ screen-1: a0fb6d275afeb2cc71e0b951bd7392f36c4b5b30a12dd19b6719b67881afbc3d, type
 }
 
 === edit 2: rebuild, revision 17 ===
-screen-0: a996468fbf4896e36f9ef525762966fb7ca5d99a9840586af6f083c1a4f2c660, typed revision Some(17)
-screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, typed revision Some(17)
+screen-0: 3a95e26c6dae2410d5d3f027eadb59451aedd276dc84d82c5072f9e23ebc184d, typed revision Some(17)
+screen-1: 1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7, typed revision Some(17)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "a996468fbf4896e36f9ef525762966fb7ca5d99a9840586af6f083c1a4f2c660",
+  "detailId": "3a95e26c6dae2410d5d3f027eadb59451aedd276dc84d82c5072f9e23ebc184d",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -3787,19 +3754,18 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 17,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+  "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -3841,7 +3807,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 17,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -3871,7 +3837,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "a996468fbf4896e36f9ef525762966fb7ca5d99a9840586af6f083c1a4f2c660",
+      "detailId": "3a95e26c6dae2410d5d3f027eadb59451aedd276dc84d82c5072f9e23ebc184d",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -3904,7 +3870,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+      "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -3945,18 +3911,17 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
 }
 
 === edit 2: foreground usage, revision 18 ===
-screen-0: f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f, typed revision Some(18)
-screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, typed revision Some(17)
+screen-0: 4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467, typed revision Some(18)
+screen-1: 1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7, typed revision Some(17)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f",
+  "detailId": "4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -4001,19 +3966,18 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 18,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+  "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -4055,7 +4019,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 18,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -4085,7 +4049,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f",
+      "detailId": "4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -4118,7 +4082,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+      "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -4159,18 +4123,17 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
 }
 
 === edit 2: preparing, revision 19 ===
-screen-0: f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f, typed revision Some(19)
-screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, typed revision Some(19)
+screen-0: 4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467, typed revision Some(19)
+screen-1: 1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7, typed revision Some(19)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f",
+  "detailId": "4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -4215,19 +4178,18 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 19,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+  "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -4269,7 +4231,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
     "slots": []
   },
   "revision": 19,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -4299,7 +4261,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "f002c58c5844f1d777c188d77b6cd8a73072e3499cab657ebfcf743b462a1d6f",
+      "detailId": "4ece2a1bbf3e2b071334155171354e7127379f9a09d7e5ae859b5fb7d6f3f467",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -4332,7 +4294,7 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece",
+      "detailId": "1fa67c82c0434d81551bcfa5b105f807764f30cff89fecc040277d7cbeff20a7",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -4373,18 +4335,17 @@ screen-1: af8bbba44d8a87e3b7e8974193cc898545c7e3d006d4a4c23adf2b63192b3ece, type
 }
 
 === edit 2: complete usage, revision 20 ===
-screen-0: d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d, typed revision Some(20)
-screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, typed revision Some(20)
+screen-0: b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f, typed revision Some(20)
+screen-1: b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09, typed revision Some(20)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+  "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -4432,19 +4393,18 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 20,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+  "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -4486,7 +4446,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 20,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -4516,7 +4476,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+      "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -4549,7 +4509,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+      "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -4590,13 +4550,13 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
 }
 
 === edit 2: ready Changes, revision 21 ===
-screen-0: 5b7a858638eacb5d21313c36fa2451e01532deb3efccd8a73b93cbf83c45d366, typed revision Some(21)
-screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, typed revision Some(21)
+screen-0: 3fe9cdca387814194ef41a315f185918a0336c65ef5c811d8580f1689e4b7ab0, typed revision Some(21)
+screen-1: ae1ccef3287d222e949422168ae917bb931a2eb321219cc47f042fb9961453e7, typed revision Some(21)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "5b7a858638eacb5d21313c36fa2451e01532deb3efccd8a73b93cbf83c45d366",
+  "detailId": "3fe9cdca387814194ef41a315f185918a0336c65ef5c811d8580f1689e4b7ab0",
   "entries": [
     {
       "before": {
@@ -4605,8 +4565,7 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -4665,14 +4624,14 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
     "slots": []
   },
   "revision": 21,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b",
+  "detailId": "ae1ccef3287d222e949422168ae917bb931a2eb321219cc47f042fb9961453e7",
   "entries": [
     {
       "before": {
@@ -4681,8 +4640,7 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
         "title": "Sample"
       },
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -4735,7 +4693,7 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
     "slots": []
   },
   "revision": 21,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -4768,7 +4726,7 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "5b7a858638eacb5d21313c36fa2451e01532deb3efccd8a73b93cbf83c45d366",
+      "detailId": "3fe9cdca387814194ef41a315f185918a0336c65ef5c811d8580f1689e4b7ab0",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -4805,7 +4763,7 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b",
+      "detailId": "ae1ccef3287d222e949422168ae917bb931a2eb321219cc47f042fb9961453e7",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -4848,18 +4806,17 @@ screen-1: 12c40dcac4771bac7e547910ab92d83822a07531555f1e9027d718e3a619f89b, type
 }
 
 === edit 2: Pending, revision 22 ===
-screen-0: d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d, typed revision Some(22)
-screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, typed revision Some(22)
+screen-0: b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f, typed revision Some(22)
+screen-1: b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+  "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -4907,19 +4864,18 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 22,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+  "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -4961,7 +4917,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 22,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -4991,7 +4947,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+      "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -5024,7 +4980,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+      "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -5065,18 +5021,17 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
 }
 
 === edit 2: Disabled, revision 23 ===
-screen-0: d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d, typed revision Some(22)
-screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, typed revision Some(22)
+screen-0: b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f, typed revision Some(22)
+screen-1: b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+  "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -5124,19 +5079,18 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 23,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+  "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -5178,7 +5132,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 23,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -5208,7 +5162,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+      "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -5241,7 +5195,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+      "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },
@@ -5282,18 +5236,17 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
 }
 
 === edit 2: Preparing, revision 24 ===
-screen-0: d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d, typed revision Some(22)
-screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, typed revision Some(22)
+screen-0: b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f, typed revision Some(22)
+screen-1: b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+  "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-0",
       "props": {},
@@ -5341,19 +5294,18 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 24,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
   "controls": {},
-  "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+  "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
   "entries": [
     {
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": []
+        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash"
       },
       "path": "screen-1",
       "props": {},
@@ -5395,7 +5347,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
     "slots": []
   },
   "revision": 24,
-  "schemaVersion": 5
+  "schemaVersion": 6
 }
 
 --- mokly-viewer/index.json ---
@@ -5425,7 +5377,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "d18c151916c6069b2c21f0ad2dc4d4d24091176b918d2b8bae01eeb8219b3a0d",
+      "detailId": "b302644783a04a157aeb82636e01b712222d2cba5594d708f1fe74c5fab5f88f",
       "details": {
         "sourcePath": "specs/screen-0.html"
       },
@@ -5458,7 +5410,7 @@ screen-1: 30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9, type
       "colorSchemes": [
         "light"
       ],
-      "detailId": "30c6f8f792a07713d58f75dfc85bffe6922ce549d45b6d021b5c6a02eb654ef9",
+      "detailId": "b9960fd8e22de0609226dccbdc55d92a5d32113242a4267d145811d2cc4ecb09",
       "details": {
         "sourcePath": "specs/screen-1.html"
       },

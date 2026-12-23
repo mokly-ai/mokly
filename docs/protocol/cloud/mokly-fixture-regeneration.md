@@ -31,12 +31,12 @@ viewer client.
 
 The live smoke uses a separate producer-owned 0.19 fixture under `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
 It must not consume the product catalogue or the contract fixture. It publishes with the workspace CLI until the
-[CLI floor](./cloud-build-runner.md#steps) rises to the first release that writes catalogue index 11, because every earlier
-release writes an index that the receiver refuses. Then it uses the newest npm release, `@mokly/mokly@latest`, when that release
+[CLI floor](./cloud-build-runner.md#steps) rises to the first release that writes catalogue index 11 and entry detail 6,
+because the receiver or the app's viewer refuses the files of every earlier release. Then it uses the newest npm release, `@mokly/mokly@latest`, when that release
 meets the floor, and the workspace CLI otherwise. The deployed proof uses the newest npm release. Each records the version of its CLI.
 Decision: the smoke changes its CLI when the floor rises, and does not choose its CLI by the format that the newest release
 writes, because a short gap does not matter before launch. Decision: the proof of the published package moves past the merge
-of a format change, because no published release can pass the receiver before that change ships. See Publish smoke (`docs/ops/publish-smoke.md`).
+of a format change, because no published release writes the new format before that change ships. See Publish smoke (`docs/ops/publish-smoke.md`).
 
 ## Frozen Viewer Client
 

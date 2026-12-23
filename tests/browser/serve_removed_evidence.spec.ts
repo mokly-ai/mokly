@@ -8,6 +8,7 @@
 
 import { expect, type Page } from "@playwright/test";
 
+import { searchCatalogue } from "./catalogue_search.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
 import {
   combinePublications,
@@ -200,11 +201,11 @@ test("a background baseline names a removed variant in its parent's Variants lis
   await expect(row).toHaveCount(0);
   await expect(parentRow).toBeVisible();
 
-  await page.fill("[data-mokly-search]", "Plain extra");
+  await searchCatalogue(page, "Plain extra");
   await expect(parentRow).toBeVisible();
   await expect(navRow(page, changes.paths.changed)).toBeHidden();
 
-  await page.fill("[data-mokly-search]", "");
+  await searchCatalogue(page, "");
   const retained = await parentRow.elementHandle();
   await changes.edit(
     CONSUMER_SOURCE,

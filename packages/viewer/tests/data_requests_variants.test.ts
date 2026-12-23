@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { loadRefresh } from "../src/shell/data_loading.js";
@@ -25,13 +25,13 @@ function route(path: string) {
   );
 }
 
-function revised(path: string, revision: number): EntryDetailV5 {
+function revised(path: string, revision: number): EntryDetailV6 {
   return { ...detailFileFixture({ path }), revision };
 }
 
 function scripted(
   indexes: readonly CatalogueReadModel[],
-  detail: (request: DetailRequest) => EntryDetailV5,
+  detail: (request: DetailRequest) => EntryDetailV6,
 ) {
   const calls: DetailRequest[] = [];
   const source: ShellDataSource = {

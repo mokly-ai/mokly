@@ -232,7 +232,6 @@ export function ComponentWorkspace({
               changes: store.state.selection.view === "changes",
               context: store.context,
             },
-            changedViews,
             changes,
             compare,
             compared: comparison.loaded !== undefined,

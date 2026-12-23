@@ -11,7 +11,6 @@ export const screen = defineScreen({
   path: "screens/home",
   title: "Home",
   description: "A screen.",
-  relatedDocs: [],
   props: { label: "Save" },
   render: (props, context) => (
     <main data-scheme={context.colorScheme}>

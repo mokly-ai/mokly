@@ -31,7 +31,6 @@ export const action = defineComponent({
   path: "example/components/action",
   title: "Example action",
   description: "An action shared across screens.",
-  relatedDocs: [],
   propSchema: { type: "object", additionalProperties: false } as const,
   render: () => null,
   stylesheets: ["design/components/action.css"],

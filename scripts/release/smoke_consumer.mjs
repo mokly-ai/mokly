@@ -80,8 +80,8 @@ export async function smokeAuthoring(root, execute = runCommand) {
     path.join(root, "authoring.tsx"),
     `
 import { defineScreen, defineComponent } from "@mokly/mokly";
-export const screen = defineScreen({ title: "Release screen", description: "A smoke fixture.", relatedDocs: [], props: { label: "Hello" }, render: (props) => <main>{props.label}</main> });
-export const component = defineComponent({ title: "Release component", description: "A smoke fixture.", relatedDocs: [], propSchema: { type: "object", properties: { label: { type: "string" } }, required: ["label"], additionalProperties: false } as const, props: { label: "Hello" }, render: (props) => <button>{props.label}</button> });
+export const screen = defineScreen({ title: "Release screen", description: "A smoke fixture.", props: { label: "Hello" }, render: (props) => <main>{props.label}</main> });
+export const component = defineComponent({ title: "Release component", description: "A smoke fixture.", propSchema: { type: "object", properties: { label: { type: "string" } }, required: ["label"], additionalProperties: false } as const, props: { label: "Hello" }, render: (props) => <button>{props.label}</button> });
 `,
   );
   await execute(

@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import { readDisclosureStorage } from "./disclosure_storage.js";
 
 let server: Awaited<ReturnType<typeof serveCatalogue>>;
@@ -9,9 +10,8 @@ test.beforeAll(async () => {
   server = await serveCatalogue({
     "specs/index.mockup.tsx": `import React from "react";
 import {defineFolder, definePage, defineScreen} from "@mokly/mokly";
-const meta = {relatedDocs: []};
-const shot = (id) => ({...meta, props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
-export const guide = definePage({...meta, path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
+const shot = (id) => ({props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
+export const guide = definePage({path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
 export const intro = defineScreen({...shot("intro"), slug: "intro", path: "fixture/guide/intro", title: "Intro", description: "Intro"});
 export const invoice = defineScreen({...shot("invoice"), path: "fixture/billing/invoice", slug: "index", title: "Invoice", description: "Invoice", variants: [{slug: "overdue", title: "Overdue", description: "Overdue", props: {id: "overdue"}}]});
 export const history = defineScreen({...shot("history"), slug: "history", path: "fixture/billing/invoice/history", title: "History", description: "History"});
@@ -114,10 +114,10 @@ test("the Path row's breadcrumbs open a folder's page or reveal a folder without
     .poll(() => readDisclosureStorage(page))
     .toMatchObject({ "folder:specs:fixture/tools": true });
 
-  await page.fill("[data-mokly-search]", "zzz");
+  await searchCatalogue(page, "zzz");
   await expect(folder(page, "fixture")).toBeHidden();
   await pathRow(page).getByRole("button", { name: "fixture" }).click();
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("");
+  await expect(searchField(page)).toHaveValue("");
   await expect(folder(page, "fixture")).toBeVisible();
   await expect(
     folder(page, "fixture").locator(":scope > summary"),
@@ -152,7 +152,7 @@ test("search through a folder's title shows its rows and keeps the query on navi
   page,
 }) => {
   await page.goto(`${server.url}/view/fixture/guide/intro/`);
-  await page.fill("[data-mokly-search]", "payments");
+  await searchCatalogue(page, "payments");
   for (const id of [
     "fixture/billing/invoice",
     "fixture/billing/invoice/history",
@@ -168,5 +168,5 @@ test("search through a folder's title shows its rows and keeps the query on navi
     .click();
   await expect(page).toHaveURL(/\/view\/fixture\/billing\/invoice\/history\/$/);
   await expect(page.locator("#mb-main h2")).toHaveText("History");
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("payments");
+  await expect(searchField(page)).toHaveValue("payments");
 });

@@ -68,4 +68,26 @@ for (const [name, mount] of [
     await expect.poll(scrollY).toBeGreaterThan(0);
     expect(await scrolls(page)).toBe(90);
   });
+
+  test(`${name} scrollBy moves the page by a distance in either direction`, async ({
+    page,
+  }) => {
+    await mount(page, fixture, undefined, undefined, true);
+    const button = page
+      .frameLocator("#frame")
+      .getByRole("button", { name: "Frame action" });
+    await expect(button).toBeVisible();
+    const scrollY = () =>
+      button.evaluate((element) => element.ownerDocument.defaultView!.scrollY);
+    const scrollBy = (deltaY: number) =>
+      page.evaluate(
+        (deltaY) =>
+          (window as unknown as FrameTestWindow).mounted.scrollBy!(deltaY),
+        deltaY,
+      );
+    await scrollBy(120);
+    await expect.poll(scrollY).toBe(120);
+    await scrollBy(-50);
+    await expect.poll(scrollY).toBe(70);
+  });
 }

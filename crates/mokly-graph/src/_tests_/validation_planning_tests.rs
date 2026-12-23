@@ -38,7 +38,7 @@ fn planned() -> Session {
     catalogue.model.entries.push(page.clone());
     let document: ModelEntry = serde_json::from_value(json!({
         "metadata":{"path":"notes","title":"Notes","description":"","tags":[],
-            "relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "isIndex":false,"rootIndex":0,
             "source":{"path":"notes.md","line":1,"column":1}},
         "content":{"kind":"document","colorSchemes":["light","dark"],"resources":[]}
     }))

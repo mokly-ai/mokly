@@ -9,6 +9,7 @@ export const running = {
   projectId: uuid,
   name: "editor-3/amsterdam-aaaa",
   startBranch: "main",
+  adopted: false,
   creator: { id: uuid, name: "Workspace member" },
   createdAt: "2026-12-03T12:00:00Z",
   commits: 3,

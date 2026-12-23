@@ -34,7 +34,7 @@ export type {
   DeploymentFileV1,
   DocumentKey,
   EntryDetail,
-  EntryDetailV5,
+  EntryDetailV6,
   EntryKind,
   EvidenceOwner,
   FamilyDetailFile,

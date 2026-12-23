@@ -160,9 +160,9 @@ test("a reference showing its build keeps the reference's own name", () => {
 });
 
 test("an entry that nothing names yet leaves its trigger to the placeholder", () => {
-  // The standalone address names no reference: nothing names one while its
-  // entry resolves, while it redirects to the publication it found, or while
-  // the build it found is read.
+  // A project address and a publication's own address name no reference:
+  // nothing names one while the entry resolves, or while a publication's
+  // address leads to its reference.
   for (const entry of [
     { kind: "loading" as const },
     {
@@ -172,13 +172,6 @@ test("an entry that nothing names yet leaves its trigger to the placeholder", ()
     },
   ])
     assert.equal(chromeSubject({ entry }).label, undefined, entry.kind);
-  assert.equal(
-    chromeSubject({
-      entry: { kind: "build", buildId: "b1", route: false },
-      build: { status: "loading" },
-    }).label,
-    undefined,
-  );
   // An alias's own address names its reference while the alias resolves.
   assert.equal(
     chromeSubject({
@@ -208,6 +201,7 @@ test("a standalone entry with nothing ready names the branch it would publish", 
       closed: undefined,
       fork: false,
     },
+    publicationRef: { kind: "branch", name: "main" },
   });
   assert.equal(subject.label, "main");
   assert.equal(

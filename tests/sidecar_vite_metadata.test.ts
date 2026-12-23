@@ -40,7 +40,7 @@ test("Vite shared metadata retains plugin-loaded files beside the per-module inp
         path.join(fixture.root, "src/metadata.mockup.ts"),
         `
       import { definePage } from "@mokly/mokly";
-      export const page = definePage({title: "Metadata", description: "", relatedDocs: [],
+      export const page = definePage({title: "Metadata", description: "",
         render: () => "<html><head></head><body>" + __LOADED__ + "</body></html>",
       });
     `,

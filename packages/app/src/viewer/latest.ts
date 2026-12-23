@@ -89,8 +89,9 @@ export function useLatestPublication(input: {
 
 /**
  * What View latest does while a newer publication of the reader's reference
- * has arrived. At the reference's own address it resolves that address again,
- * which keeps the selection. An address at one commit leaves the commit: it
+ * has arrived. `address` holds the reference that the viewer shows, which a
+ * project address does not name itself. At the project's or the reference's
+ * own address it resolves that address again, which keeps the selection. An address at one commit leaves the commit: it
  * opens the reference's own address. A pull request's address polls its pull
  * request, a branch's address its branch, and any other address the branch
  * that produced the publication.

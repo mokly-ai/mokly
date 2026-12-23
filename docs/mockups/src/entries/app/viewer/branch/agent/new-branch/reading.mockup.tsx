@@ -13,17 +13,10 @@ const screens = {
   failed: AgentNewBranchFailedScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-new-branch.md",
-  "docs/protocol/cloud/folio-chrome.md",
-];
-
 export default defineScreen({
   title: "Agent · New branch · Reading the branches",
   description:
     "Agent — the New branch dialog right after it opened, while it reads the new branch's name and the branches to start from. The branch control and the name wait as placeholders, and Create waits until both are known. Cal's message stays in the field, which he can edit meanwhile.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "loading"],
   propSchema: {
     type: "object",

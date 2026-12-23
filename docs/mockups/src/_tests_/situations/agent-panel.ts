@@ -87,6 +87,9 @@ const agentSessionSituations = [
   // The finished branch started from main, whose short name shares its row
   // with the commits and Open pull request.
   besideAgent("from-main"),
+  // The draft on a branch that is not the default branch, whose first
+  // message adopts that branch, with no line over the composer.
+  besideAgent("on-branch"),
   // The tab's read of the shown branch while it runs, and after it failed,
   // beside the canonical drawing, which holds four variants.
   { ...besideAgent("reading"), pending: true },

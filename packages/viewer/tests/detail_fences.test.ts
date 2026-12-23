@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type {
-  EntryDetailV5,
+  EntryDetailV6,
   FamilyDetailFile,
   HistoricalDetailFile,
 } from "@mokly/model";
@@ -21,7 +21,7 @@ const REMOVED_PAGE =
 function current(
   path: string,
   edit?: (detail: FamilyDetailFile) => void,
-): EntryDetailV5 {
+): EntryDetailV6 {
   const detail = rawDetailFixtures().current[path]!;
   edit?.(detail);
   return readEntryDetail(detail);
@@ -30,7 +30,7 @@ function current(
 function removed(
   snapshotId: string,
   edit?: (detail: HistoricalDetailFile) => void,
-): EntryDetailV5 {
+): EntryDetailV6 {
   const detail = rawDetailFixtures().removed[snapshotId]!;
   edit?.(detail);
   return readEntryDetail(detail);

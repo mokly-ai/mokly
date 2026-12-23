@@ -121,10 +121,10 @@ export async function activation(
   head: RemovedHead,
 ): Promise<void> {
   const { title, parent, removed } = family;
-  await search(page, host, "");
+  await search(page, "");
   await activateRow(page, parent);
   await expectRouted(page, host, parent);
-  await search(page, host, "secondary");
+  await search(page, "secondary");
   await activateRow(page, parent);
   await expectRouted(page, host, parent);
   await selectVariant(page, removed);

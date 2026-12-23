@@ -6,8 +6,7 @@ import {
 } from "./component_props.js";
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasFrameSpec } from "./frames.js";
-import { InspectFold, InspectSelection } from "./inspect.js";
-import { ActionUsage, ToolbarUsage } from "./inspect_folds.js";
+import { InspectProps, InspectSelection } from "./inspect.js";
 import { InspectBody, InspectLayers, layerAt } from "./inspect_layers.js";
 import { InspectFrameSelected, InspectSelected } from "./inspect_selection.js";
 import {
@@ -22,9 +21,8 @@ import { ACTION_LAYERS, TOOLBAR_LAYERS } from "./layer_components.js";
  * tree of the selected frame's page, else of the set's first frame, its own
  * example's Light frame. The Action renders no registered component, so the
  * tree lists elements alone. With no frame selected, Selection holds its
- * hint, and Props, unfolded, asks for a variant. With Disabled's frame
- * selected, Selection names the frame, and Props edits Disabled, which the
- * details open scrolled to. Usage lists the Action's consumers.
+ * hint. With Disabled's frame selected, Selection names the frame. Where
+ * Inspect draws Props, it asks for a variant, or it edits Disabled.
  */
 export function ActionInspect({
   disabled,
@@ -51,24 +49,19 @@ export function ActionInspect({
       ) : (
         <InspectFrameSelected frame={disabled} variant="Disabled" />
       )}
-      <InspectFold
+      <InspectProps
         count={
           disabled === undefined ? undefined : VARIANT_FIELDS["action-disabled"]
         }
         initial={disabled !== undefined}
-        name="props"
         open
-        title="Props"
       >
         {disabled === undefined ? (
           <ChooseVariant />
         ) : (
           <ActionDisabledControls />
         )}
-      </InspectFold>
-      <InspectFold count={3} name="usage" title="Usage">
-        <ActionUsage />
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }
@@ -77,10 +70,10 @@ export function ActionInspect({
  * Inspect for the Toolbar, a composed component, on its variant set: the
  * Layers tree of the Toolbar · Light frame, the set's first frame, whose rows
  * open down to the Toolbar's two Actions, each opening its selection. With
- * one of the Actions selected on that frame, its row is marked, the Action
- * fills the Selection section, and Props edits the Toolbar's own props. With
- * nothing selected, Selection holds its hint, and Props, unfolded, asks for a
- * variant. Usage lists the Toolbar's consumers.
+ * one of the Actions selected on that frame, its row is marked, and the
+ * Action fills the Selection section. With nothing selected, Selection holds
+ * its hint. Where Inspect draws Props, it edits the Toolbar's own props, or
+ * it asks for a variant.
  */
 export function ToolbarInspect({
   design,
@@ -114,17 +107,12 @@ export function ToolbarInspect({
       ) : (
         <InspectSelected initial instance={instance} />
       )}
-      <InspectFold
+      <InspectProps
         count={instance === undefined ? undefined : VARIANT_FIELDS.toolbar}
-        name="props"
         open={instance === undefined}
-        title="Props"
       >
         {instance === undefined ? <ChooseVariant /> : <ToolbarControls />}
-      </InspectFold>
-      <InspectFold count={2} name="usage" title="Usage">
-        <ToolbarUsage />
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }

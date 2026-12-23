@@ -8,7 +8,7 @@ use crate::control_warnings::collect;
 fn saved_control_bound_warnings_name_the_json_pointer() {
     let entry = serde_json::from_value(json!({
         "metadata":{"path":"home","title":"Home","description":"",
-            "tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "tags":[],"isIndex":false,"rootIndex":0,
             "source":{"path":"home.screen.html","line":1,"column":1}},
         "content":{"kind":"screen","visual":{"colorSchemes":["light"],
             "propSchema":{"type":"object","additionalProperties":false,

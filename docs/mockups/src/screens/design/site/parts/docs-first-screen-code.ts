@@ -109,7 +109,6 @@ export const ACCOUNT_HOME_SCREEN: readonly CodeLine[] = [
     ["string", '"The account landing screen."'],
     ",",
   ],
-  ["  ", ["punct", "relatedDocs"], ": [],"],
   [
     "  ",
     ["punct", "props"],

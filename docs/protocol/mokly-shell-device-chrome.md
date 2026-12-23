@@ -141,8 +141,8 @@ frame at a time:
   set shows the whole set until a selection picks a frame, and then shows that
   frame alone with the picker. A reading frame has no picker. It takes the
   canvas width and reflows its document instead of scaling it.
-- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit
-  refits the shown frame to the canvas.
+- The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit refits
+  the frame. A [fixed document](./mokly-shell-canvas-stage.md#fixed-document) has neither.
 - Every frame is [active](./mokly-shell-canvas-active-frame.md) in every
   tab, so the wheel and a swipe scroll the shown frame's document without a
   tap first. In Inspect, a frame's page takes no input until the frame applies
@@ -194,9 +194,9 @@ frame at a time:
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
   sheet that holds the switch is closed.
-- The tag picker stops anchoring to the narrow field and drops as a sheet
-  spanning the shell, flush under the bar's bottom border with only its lower
-  corners rounded.
+- The catalogue sheet holds the [search](./mokly-shell-design-search.md), so
+  the top bar has none. A search key opens the sheet with the field focused,
+  and Escape in the field closes the search and leaves the sheet open.
 
 Decision: one frame with a picker, a dock and sheets, not the floating panels
 over a fitted canvas, because a phone has room for one readable frame and its

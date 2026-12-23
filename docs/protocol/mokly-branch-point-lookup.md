@@ -86,8 +86,8 @@ kind. If the resolved entry is itself a variant, it is not an eligible parent;
 do not search for a different fallback entry at that identity.
 
 A parent result distinguishes a current parent from a removed parent. If no
-eligible parent exists, a removed variant uses its stored `parentTitle` as
-plain text, with no link or workspace identity. A non-variant has no parent.
+eligible parent exists, the result of a removed variant is its stored
+`parentTitle`, with no link or workspace identity. A non-variant has no parent.
 The [variant navigation contract](./mokly-variant-navigation.md#changes-rows)
 owns row attachment, flat fallback and breadcrumb presentation.
 

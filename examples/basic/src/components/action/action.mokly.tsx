@@ -16,7 +16,6 @@ export const action = defineComponent({
   title: "Action",
   description: "A shared action with an optional destination and hint.",
   stylesheets: ["example-components.css"],
-  relatedDocs: ["examples/basic/README.md"],
   tags: ["forms"],
   propSchema: {
     type: "object",

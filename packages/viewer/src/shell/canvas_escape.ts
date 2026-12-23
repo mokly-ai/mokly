@@ -5,9 +5,9 @@
  * whole document of a standalone shell and only on an embedded root, so the
  * host page keeps its own keys. A frame's document forwards an Escape that
  * neither its own listeners nor its text fields took, and that Escape acts
- * under the same rule. A text field keeps its Escape, and Highlight
- * components and a host pick end first: an Escape that ends them does
- * nothing more.
+ * under the same rule. A text field and the row of the catalogue's search keep
+ * their Escape, and Highlight components and a host pick end first: an Escape
+ * that ends them does nothing more.
  */
 
 import { useEffect, useRef } from "react";
@@ -17,11 +17,16 @@ import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellRoot } from "./root_context.js";
 import { useShellStore } from "./store_context.js";
 
-/** Whether a key press belongs to a text field, which keeps its Escape. */
-function inTextField(target: EventTarget | null): boolean {
+/**
+ * Whether a key press belongs to a text field or to the row of the
+ * catalogue's search, whose buttons close the search. Each keeps its Escape.
+ */
+function keepsEscape(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("input, select, textarea, [contenteditable]") !== null
+    target.closest(
+      "input, select, textarea, [contenteditable], [data-mokly-search-row]",
+    ) !== null
   );
 }
 
@@ -46,7 +51,7 @@ export function useCanvasEscape(onEscape: () => void): void {
       if (
         (event as KeyboardEvent).key !== "Escape" ||
         event.defaultPrevented ||
-        inTextField(event.target)
+        keepsEscape(event.target)
       )
         return;
       escape();

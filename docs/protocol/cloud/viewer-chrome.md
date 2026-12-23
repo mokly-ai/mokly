@@ -13,64 +13,60 @@ the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
 `railEnd`, `changesStart`, `statusEnd`, `hostTabs`, `sidePanel`, `stageOverlay`
-and `emptyState`.
-`changesStart` is the one host slot of its Changes tab, which holds a check.
-Cloud composes its five actions into the three top-bar slots: the workspace and
-project switcher, the publication, History, Share and the account. The
-package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle of
-the bar, or right after the mark while `topBarStart` is empty; then its search,
-its end control and `topBarEnd`. When the bar's own width fits all five beside the
-package's own controls, the project fills `topBarStart`, the publication pill
-fills `topBarCenter` with the + of a [new branch](./viewer-chrome-agent.md#new-branch)
-joined to its right for a reader who can start one, and with its pull request
-on GitHub and View latest beside it when each applies, and history, share and
-account fill `topBarEnd`. The bar has no Settings action and no theme toggle:
-Settings and Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
-Decision: Settings and Theme sit in the account menu rather than in the bar, so
-that the bar holds only the navigation, the publication and the actions on it.
-Cloud-owned wrappers constrain variable workspace, project and reference labels
-to one line with truncation when needed, while preserving their complete
-accessible names and tooltips. Fixed actions and the package's own controls
-remain readable and never overlap at supported widths. Workspace display names
-remain separate from route slugs; a reader without workspace metadata can use
-the project response's real workspace slug as its label. One switch width in rem
-chooses the layout: a bar at least that wide keeps every control of the full
-layout whole beside the package's own, also with the Mac window's buttons at one
-side. It does not count the preview scheme switch that the package draws for a
-catalogue with dark previews, so just above it that catalogue's search can cut
-its placeholder; the switch leaves the bar later. When
-the bar's own width is too narrow for all five, as on mobile, the publication
-pill and its + stay in `topBarCenter`, right after the mark, `topBarStart`
-stays empty, and `topBarEnd` holds a Firna **More** menu, which carries the
-project, history and share, then
-the [account rows](./viewer-chrome-account.md#more). This keeps the package's
-48px top bar intact instead of adding a second row. The choice between the two
-layouts follows the bar's own width rather than the window width or a higher
-compact breakpoint, because that breakpoint also moves settings and touch
+and `emptyState`. `changesStart` is the one host slot of its Changes tab, which
+holds a check. Cloud composes its five actions into the three top-bar slots: the
+workspace and project switcher, the publication, History, Share and the account.
+The package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle
+of the bar, or right after the mark while `topBarStart` is empty; then its end
+control and `topBarEnd`. Its search stands in the catalogue. When the bar's own
+width fits all five beside the package's own controls, the project fills
+`topBarStart`, the publication pill fills `topBarCenter` with the + of a [new
+branch](./viewer-chrome-agent.md#new-branch) joined to its right for a reader
+who can start one, and with its pull request on GitHub and View latest beside it
+when each applies, and history, share and account fill `topBarEnd`. The bar has
+no Settings action and no theme toggle: Settings and Theme are rows of the
+[account menu](./viewer-chrome-account.md#account-menu). Decision: Settings and
+Theme sit in the account menu rather than in the bar, so that the bar holds only
+the navigation, the publication and the actions on it. Cloud-owned wrappers
+constrain variable workspace, project and reference labels to one line with
+truncation when needed, while preserving their complete accessible names and
+tooltips. Fixed actions and the package's own controls remain readable and never
+overlap at supported widths. Workspace display names remain separate from route
+slugs; a reader without workspace metadata can use the project response's real
+workspace slug as its label. One switch width in rem chooses the layout: a bar
+at least that wide keeps every control of the full layout whole beside the
+package's own, also with the Mac window's buttons at one side. When the bar's
+own width is too narrow for all five, as on mobile, the publication pill and
+its + stay in `topBarCenter`, right after the mark, `topBarStart` stays empty, and
+`topBarEnd` holds a Firna **More** menu, which carries the project, history and
+share, then the [account rows](./viewer-chrome-account.md#more). This keeps the
+package's 48px top bar intact instead of adding a second row. The choice between
+the two layouts follows the bar's own width rather than the window width or a
+higher compact breakpoint, because that breakpoint also moves settings and touch
 targets across the product. Choosing the project, history or share closes the
 menu and opens the same cloud overlay as its desktop control. Dismissing an
-overlay returns focus to the current trigger of the cloud action that opened
-it: **More** while the compact bar groups that action, or the action's own
-trigger while the bar shows it, in whichever slot holds it. The trigger draws
-its focus ring only when the reader opened the overlay from the keyboard. A
-choice in it that leads to another reference, commit, view or screen moves
-focus to the viewer, with no ring, so that the viewer hears its keys. That
-focus obligation belongs to the logical action across the cloud fallback, the
-package loader, the ready package shell and a change between the two layouts.
-Restoration is bounded: it ends when the reader focuses another control,
-interacts again, opens another overlay or leaves the route. The package keeps
-its own top bar and catalogue. Cloud also fills the Changes tab's [check
+overlay returns focus to the current trigger of the cloud action that opened it:
+**More** while the compact bar groups that action, or the action's own trigger
+while the bar shows it, in whichever slot holds it. The trigger draws its focus
+ring only when the reader opened the overlay from the keyboard. A choice in it
+that leads to another reference, commit, view or screen moves focus to the
+viewer, with no ring, so that the viewer hears its keys. That focus obligation
+belongs to the logical action across the cloud fallback, the package loader, the
+ready package shell and a change between the two layouts. Restoration is
+bounded: it ends when the reader focuses another control, interacts again, opens
+another overlay or leaves the route. The package keeps its own top bar and
+catalogue. Cloud also fills the Changes tab's [check
 slot](./viewer-chrome-check.md), `hostTabs` with the [Agent
 tab](./viewer-chrome-agent.md#the-agent-tab), and `stageOverlay` with the [live
 stage](./viewer-chrome-live-stage.md): the note over the start branch's dimmed
 screens. `statusEnd`, `railStart`, `railEnd`, `sidePanel` and `emptyState` stay
-empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row)
-adds nothing. Failed private comparisons show the package's [failure
+empty, because the stage's [tag row](./viewer-chrome-live-stage.md#tag-row) adds
+nothing. Failed private comparisons show the package's [failure
 state](./viewer.md#private-artifact-limit). Each panel trigger opens a cloud
 overlay. The + opens the New branch dialog. The account, **More** and people
-controls open menus. One overlay and one menu can open at a time. Opening a
-menu closes the previous menu and takes its focus. Opening an overlay closes
-the menu.
+controls open menus. One overlay and one menu can open at a time. Opening a menu
+closes the previous menu and takes its focus. Opening an overlay closes the
+menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -78,7 +74,7 @@ origin](./desktop-bundle.md#mac-window) places at the start of the bar, and the
 cloud's slots follow it. The cloud fallback bar keeps its own padding clear of
 the buttons. The cloud's slot content is the part of the bar that moves the
 window, and it reaches over the space between the project and the pill, and
-between the compact pill and the search. The package's own part does not.
+between the compact pill and More. The package's own part does not.
 
 A press that begins on a cloud fallback control also finishes on that logical
 slot. If access becomes ready while the primary pointer or Space/Enter
@@ -97,7 +93,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
-| `share`       | Share                                                              | The link of the reference, or of the one commit that the address names, its screen/view projection and Copy link                |
+| `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized

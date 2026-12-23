@@ -30,7 +30,7 @@ test(
       await write(
         root,
         "specs/page.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});",
       );
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "dependency timing base");
@@ -138,7 +138,7 @@ test(
       await write(
         root,
         "specs/page.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render:()=>'<!doctype html><html><head></head><body>Page</body></html>'});",
       );
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "dependency input base");

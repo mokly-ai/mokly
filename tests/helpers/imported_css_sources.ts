@@ -26,7 +26,6 @@ import classes from "./theme.module.css";
 export default defineScreen({
   title: "Imported home",
   description: "Imported CSS comparison",
-  relatedDocs: [],
   props: {},
   render: () => <main><button className={classes.auth}>Sign in</button></main>,
 });

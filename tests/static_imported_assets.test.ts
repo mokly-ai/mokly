@@ -20,7 +20,7 @@ import {defineComponent} from "@mokly/mokly";
 import png from "../media/logo.png";
 import svg from "../media/logo.svg";
 export default defineComponent({
-  path: "gallery", element: "ui-gallery", title: "Gallery", description: "", relatedDocs: [],
+  path: "gallery", element: "ui-gallery", title: "Gallery", description: "",
   propSchema: {type: "object", additionalProperties: false, properties: {}}, props: {},
   render: () => React.createElement("div", {className: "gallery"},
     React.createElement("img", {src: png, alt: "PNG"}),
@@ -126,7 +126,7 @@ import React from "react";
 import {defineComponent} from "@mokly/mokly";
 import notes from "../media/notes.txt";
 export default defineComponent({
-  path: "gallery", element: "ui-gallery", title: "Gallery", description: "", relatedDocs: [],
+  path: "gallery", element: "ui-gallery", title: "Gallery", description: "",
   propSchema: {type: "object", additionalProperties: false, properties: {}}, props: {},
   render: () => React.createElement("a", {href: notes}, "Notes"),
 });`,

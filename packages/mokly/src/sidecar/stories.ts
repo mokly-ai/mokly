@@ -125,7 +125,6 @@ export function describeStoryFile(
     handle,
     title: read.title,
     description: read.description,
-    relatedDocs: [],
     tags: first.saved.tags,
     props: first.saved.props,
     argTypes: first.argTypes,

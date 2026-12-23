@@ -14,12 +14,6 @@ export default defineScreen({
   description:
     "Billing — Checkout returned but the bounded confirmation ended before Team appeared, with one fresh read available. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/billing-subscriptions.md",
-  ],
   tags: ["product", "folio", "settings", "billing", "delayed"],
   propSchema: {
     type: "object",

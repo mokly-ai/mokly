@@ -7,7 +7,6 @@ export const environment = defineComponent({
   element: "environment-test",
   title: "Environment",
   description: "Environment isolation fixture.",
-  relatedDocs: [],
   propSchema: { type: "object", additionalProperties: false } as const,
   props: {},
   slots: [],

@@ -13,18 +13,9 @@ import {
 import { MetadataPath, MetadataRow } from "@mokly/ui/metadata-row";
 
 import { staticNoop } from "../../../components/static-controls";
-import {
-  currentScreen,
-  viewerCatalogue,
-} from "../../../fixtures/viewer-catalogue";
+import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
-import {
-  changedViews,
-  frameSizes,
-  hasDark,
-  screenFrames,
-  screenSchemes,
-} from "./published-frames";
+import { frameSizes, hasDark, screenFrames } from "./published-frames";
 
 /** A viewport's frame size as its toggle's note, such as `390 × 844`. */
 function sizeNote(viewport: Viewport): string {
@@ -50,8 +41,8 @@ const toggles: readonly FramesToggle[] = [
 /**
  * The Browse tab of the current screen, in the order of the viewer's
  * sections, with the facts that the fixture holds: the head with the title,
- * the status of the shown frames, the path, the schemes and the changed
- * views; the Variants list, which holds the screen alone; and the Frames
+ * the status of the shown frames, and the path; the Variants list, which
+ * holds the screen alone; and the Frames
  * section with its count and the Frames filter. The Highlight components
  * switch starts off. The fixture holds no source file or comparison
  * evidence, so the drawing draws neither of them.
@@ -67,12 +58,6 @@ export function PublishedBrowse({ status }: { status: ChangeStatusValue }) {
           <MetadataPath
             segments={currentScreen.path.split("/").map((text) => ({ text }))}
           />
-        </MetadataRow>
-        {viewerCatalogue.hasDarkViews ? (
-          <MetadataRow label="Schemes">{screenSchemes}</MetadataRow>
-        ) : null}
-        <MetadataRow hidden={changedViews === ""} label="Changed views">
-          {changedViews}
         </MetadataRow>
       </InspectHead>
       <InspectVariants

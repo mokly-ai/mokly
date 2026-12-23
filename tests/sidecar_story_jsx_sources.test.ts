@@ -8,12 +8,12 @@ import { jsx } from "@emotion/react/jsx-runtime";
 import { defineComponent, defineScreen } from "@mokly/mokly";
 import { Badge } from "./Badge.js";
 export const wrapper = defineComponent({
-  title: "Wrapper", path: "wrapper", description: "", relatedDocs: [],
+  title: "Wrapper", path: "wrapper", description: "",
   propSchema: { type: "object", additionalProperties: false },
   render: () => <i>Wrapped</i>,
 });
 function WrapperUse() { return <wrapper.Component />; }
-export default defineScreen({ title: "Emotion screen", description: "", relatedDocs: [],
+export default defineScreen({ title: "Emotion screen", description: "",
   render({ feature }) {
     if (feature === "story") return <Badge />;
     if (feature === "styled") return <div css={{ color: "teal" }}><Badge /></div>;
@@ -116,7 +116,7 @@ for (const vite of [false, true]) {
         "custom/screen.mockup.tsx": `/** @jsxImportSource fixture-jsx */
         import { defineScreen } from "@mokly/mokly";
         import { Badge } from "../Badge.js";
-        export default defineScreen({ title: "Custom JSX", description: "", relatedDocs: [],
+        export default defineScreen({ title: "Custom JSX", description: "",
           render: () => <Badge className="custom" /> });`,
         "custom/node_modules/fixture-jsx/package.json": JSON.stringify({
           name: "fixture-jsx",

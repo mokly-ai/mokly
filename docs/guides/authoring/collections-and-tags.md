@@ -89,7 +89,6 @@ export default defineScreen({
   title: "Empty activity",
   description: "An account with no activity yet.",
   render: () => <main>No activity yet</main>,
-  relatedDocs: [],
   tags: ["forms", "empty-state"],
 });
 ```

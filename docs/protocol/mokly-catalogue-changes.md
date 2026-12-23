@@ -124,7 +124,7 @@ The home view recreates no removed folder.
 
 The removed page or document view shows the base document from the same
 snapshot, under the [removed previews](./mokly-removed-previews.md) contract.
-Its details show the base title, path, description, tags, related docs, and
+Its details show the base title, path, description, tags, and
 folder titles. Historical titles are informational text, not folder nodes or
 links that pretend the old hierarchy still exists. Changing a surviving
 folder's title does not rewrite the base titles. Keep the view available at

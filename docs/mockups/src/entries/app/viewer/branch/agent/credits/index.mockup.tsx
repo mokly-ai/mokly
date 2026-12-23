@@ -17,17 +17,10 @@ const screens = {
   trial: AgentCreditsTrialScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-usage.md",
-];
-
 export default defineScreen({
   title: "Agent · On Mokly credits",
   description:
     "Agent — the turn ran on Mokly credits, because neither Cal nor the workspace has a login. A line over the composer says what is left until the billing period renews.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "credits"],
   propSchema: {
     type: "object",

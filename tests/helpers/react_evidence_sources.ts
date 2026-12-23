@@ -35,7 +35,7 @@ const tone = (side: "Before" | "After") =>
 const entries = `import React from "react";
 import { defineComponent, defineScreen } from "@mokly/mokly";
 import "./rule.css";
-const metadata = { description: "A React evidence fixture", relatedDocs: [] };
+const metadata = { description: "A React evidence fixture" };
 export const button = defineComponent({ ...metadata, path: "react/button", title: "Button",
   propSchema: { type: "object", additionalProperties: false, required: ["label"],
     properties: { label: { type: "string" }, hidden: { type: "boolean" } } },
@@ -57,7 +57,7 @@ export const home = defineScreen({ ...metadata, path: "react/home", title: "Home
  */
 const badge = `import React from "react";
 import { defineComponent, defineScreen } from "@mokly/mokly";
-const metadata = { description: "A wrapped component", relatedDocs: [] };
+const metadata = { description: "A wrapped component" };
 export const badge = defineComponent({ ...metadata, path: "react/badge", title: "Badge",
   propSchema: { type: "object", additionalProperties: false, properties: { label: { type: "string" } } },
   props: { label: "New" },

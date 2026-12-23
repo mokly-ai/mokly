@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { Window } from "happy-dom";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -69,10 +69,6 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
       html,
     )?.[0];
   assert.equal(path?.replace(/<[^>]+>/gu, ""), `Path${SECOND}`);
-  assert.match(
-    html,
-    /Variant of<\/span>[^]*?href="\/view\/components\/action\/"[^]*?Action<\/a>/u,
-  );
   // A saved variant's row links its own page, which is the current page.
   assert.match(
     html,
@@ -130,7 +126,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     new URL("/view/components/action/default/", "https://catalogue.example"),
   );
   const requests = routeDetailRequests(index, route);
-  const details: (readonly [DetailRequest, EntryDetailV5])[] = [];
+  const details: (readonly [DetailRequest, EntryDetailV6])[] = [];
   for (const request of requests)
     details.push([
       request,
@@ -175,14 +171,17 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     details,
     selection: { screenPath: "components/action/default" },
   });
-  assert.match(html, /<h3 class="mbk-reset" tabindex="-1">Used by<\/h3>/);
-  assert.match(html, /data-usage-section="used-by"[\s\S]*>Welcome<\/a>/);
   const { document } = new Window();
   document.body.innerHTML = html;
-  const heading = document.querySelector(
-    '[data-inspect-section="usage"] > summary',
+  const usedBy = document.querySelector('[data-inspect-section="used-by"]');
+  assert.equal(usedBy?.querySelector("h3")?.textContent, "Used by 2");
+  assert.deepEqual(
+    Array.from(
+      usedBy?.querySelectorAll(".mbk-usage-title") ?? [],
+      (title) => title.textContent,
+    ).includes("Welcome"),
+    true,
   );
-  assert.equal(heading?.textContent, "Usage 2");
 });
 
 test("the embedded viewer resolves light fallback evidence across status, marks and comparison", () => {

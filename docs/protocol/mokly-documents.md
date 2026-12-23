@@ -1,7 +1,5 @@
 # Markdown Documents
 
-Status: Follow-up work remains in the related documents viewer item (`plans/follow-ups/related-docs-viewer-compatibility.md`).
-
 ## Discovery
 
 A matched file whose name ends in `.md` is a document; `.markdown` and `.mdx`
@@ -174,18 +172,11 @@ identically.
 ## Catalogue Model And Read Model
 
 The catalogue model records a document with `kind: "document"`, its
-`colorSchemes`, and `resources`, the sorted unique list of
-repository-relative resource files the document references; `relatedDocs` is
-empty. The [read model](./mokly-catalogue.md) emits `CatalogueDocument` with
-`kind: "document"` and `colorSchemes`, and the document's
-[entry detail](./mokly-entry-details.md#entries-and-views) has empty `views`.
-Details show the description, tags, and source path. When another entry's
-`relatedDocs` repository path names a current document, that entry's detail
-carries `mock:<document path>` in its related docs. Other paths stay
-display labels, and removed entries keep the base side's labels. The viewer
-derives the URL: the Related docs row shows each such reference as a link to the
-document's `/view/<path>/`, labelled with the document's title, and every
-other value as its display label.
+`colorSchemes`, and `resources`, the sorted unique list of repository-relative
+resource files the document references. The [read model](./mokly-catalogue.md)
+emits `CatalogueDocument` with `kind: "document"` and `colorSchemes`, and the
+document's [entry detail](./mokly-entry-details.md#entries-and-views) has empty
+`views`. Details show the description, tags, and source path.
 
 ## Changes
 
