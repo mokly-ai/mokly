@@ -52,9 +52,9 @@ function screen() {
     textContent: "",
     firstChild: null,
   });
-  let leave: ReturnType<typeof useLeavePage> = () => false;
+  let leave: ReturnType<typeof useLeavePage>["leave"] = () => false;
   function Screen() {
-    leave = useLeavePage(() => void seen.push("restored"));
+    leave = useLeavePage(() => void seen.push("restored")).leave;
     return null;
   }
   const root = createRoot(fragment as unknown as DocumentFragment);
@@ -70,7 +70,7 @@ function screen() {
     mount,
     unmount,
     /** Draw the screen, run `steps` while it is shown, then unmount it. */
-    run(steps: (leave: ReturnType<typeof useLeavePage>) => void) {
+    run(steps: (leave: ReturnType<typeof useLeavePage>["leave"]) => void) {
       withWindow(page, () => {
         try {
           steps(mount());

@@ -104,12 +104,21 @@ async function titled(title: string): Promise<void> {
   );
 }
 
-/** The failure the landing draws: its announcement, Details and actions. */
+/**
+ * The failure the landing draws: its hidden announcement, the line under the
+ * title, Details and actions.
+ */
 function failure() {
   const alert = screen.getByRole("alert");
   const details = alert.querySelector("details");
   return {
     announced: alert.querySelector(".fo-sr-only")?.textContent,
+    line: alert.querySelector(".fo-state-detail")?.textContent,
+    // Everything the alert says outside its action and Details.
+    said: [...alert.children]
+      .filter((part) => !part.matches("details, .fo-state-action"))
+      .map((part) => part.textContent)
+      .join(""),
     stateTitles: alert.querySelectorAll("h2").length,
     details: details
       ? {
@@ -182,6 +191,8 @@ test("a failed session read waits in memory, and Try again reads it again withou
   await titled("Mokly couldn’t load");
   assert.deepEqual(failure(), {
     announced: "Mokly couldn’t load",
+    line: undefined,
+    said: "Mokly couldn’t load",
     stateTitles: 0,
     details: { open: false, reference: requestId },
     actions: ["Try again"],
@@ -211,24 +222,26 @@ test("a reload of the landing has no input, so it sends no callback", async () =
   });
   startedFlow();
   await arrive("");
-  await titled("Google sign-in expired");
+  await titled("Google sign-in didn’t finish");
   assert.equal(api.to(callback).length, 1);
   // The landing consumed the record that the new trip left.
   assert.equal(sessionStorage.getItem(googleFlowKey), null);
 });
 
-test("a local invalid flow or a provider refusal sends nothing and says Google sign-in expired", async () => {
+test("a local invalid flow or a provider refusal sends nothing and says Google sign-in didn’t finish", async () => {
   for (const { row, query, record } of localFailures) {
     const { cleanup } = await import("@testing-library/react");
     cleanup();
     observed.pushed.length = 0;
     if (record) startedFlow();
     await arrive(query);
-    await titled("Google sign-in expired");
+    await titled("Google sign-in didn’t finish");
     assert.deepEqual(
       failure(),
       {
-        announced: "Google sign-in expired",
+        announced: "Google sign-in didn’t finish",
+        line: undefined,
+        said: "Google sign-in didn’t finish",
         stateTitles: 0,
         details: undefined,
         actions: ["Back to sign in"],
@@ -243,19 +256,24 @@ test("a local invalid flow or a provider refusal sends nothing and says Google s
   assert.equal(api.to(callback).length, 0);
 });
 
-for (const { reason, answer, title, action } of refusals) {
+for (const { reason, answer, title, line, action } of refusals) {
   test(`a callback refused with ${reason} says ${title} and goes back to sign in`, async () => {
     api.callback = answer;
     startedFlow();
     await arrive(valid);
 
     await titled(title);
+    // The heading holds the title. The alert says the line where there is
+    // one, and the title otherwise.
     assert.deepEqual(failure(), {
-      announced: title,
+      announced: line === undefined ? title : undefined,
+      line,
+      said: line ?? title,
       stateTitles: 0,
       details: { open: false, reference: requestId },
       actions: [action],
     });
+
     assert.equal(api.to(callback).length, 1);
     assert.deepEqual(observed.replaced, []);
     fireEvent.click(screen.getByRole("button", { name: action }));

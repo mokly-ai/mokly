@@ -56,6 +56,17 @@ stylesheets and the application's, so no rule is settled by the linking
 order. A control's appearance is asked for through its props and the theme
 mapping; layout CSS never restyles a control.
 
+A referrer policy of `strict-origin` is in force before the document loads
+any stylesheet or script, so every request that the document starts before the
+application runs sends at most its origin, never the path or the query of the
+address that it loaded with. The GitHub and Google landings then change this
+policy to `no-referrer`, as
+[Address cleanup](./auth-callbacks.md#address-cleanup) defines. Decision:
+`strict-origin`, because it keeps a same-origin referrer, which
+[Signed-in readers](./marketing-site.md#signed-in-readers) reads. Rejected:
+`no-referrer` for every document, because a link from the app to the site's
+home would then count as an arrival from outside.
+
 Token custom properties are emitted into the document at runtime and carry
 the desktop type ramp with the mobile ramp under the shared breakpoint,
 because a running window resizes and a generated document does not. The

@@ -189,7 +189,11 @@ leaving the screen removes a message that stays. Decision: the toast, because
 a message beside the control stood between the two provider controls and
 pushed the second one down. Rejected: the message beside the control, a toast
 at the top, and the filled toast. The email form's own refusals stay beside
-its control and on its field.
+its control and on its field. The latest press of a sign-in control decides
+where the tab goes and what the toast says. A newer press returns an earlier
+provider control to rest, gives that start's late answer or refusal no effect,
+and stops a page that already leaves for that provider before the newer press
+sends anything; each provider control stays enabled while the other one waits.
 
 **Control with guide** (`.fo-control-guide`). One shared fragment holds a
 write control and its optional secondary guide in a wrapping row with a

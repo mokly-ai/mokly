@@ -1,4 +1,5 @@
 import type { ApiError } from "../../api/errors";
+import { formError } from "../../api/form-error";
 import { Pending } from "../../components/page-parts";
 import { verifyGoogleSignIn } from "../../data/auth";
 import { takeCallbackInput } from "../../navigation/callback-input";
@@ -17,9 +18,12 @@ import {
 } from "./provider-callback";
 import type { CallbackRecovery } from "./provider-callback";
 
-/** A local invalid flow, the provider's refusal and `google-auth-invalid`. */
-const expired: CallbackRecovery = {
-  title: "Google sign-in expired",
+/**
+ * A local invalid flow, the provider's refusal and `google-auth-invalid`,
+ * whose cause the landing does not know.
+ */
+const unfinished: CallbackRecovery = {
+  title: "Google sign-in didn’t finish",
   action: "Back to sign in",
   href: signInPath,
 };
@@ -29,7 +33,7 @@ const expired: CallbackRecovery = {
  * recovery starts a new flow from sign in.
  */
 function refused(error: ApiError): CallbackRecovery {
-  if (error.reason === "google-auth-invalid") return expired;
+  if (error.reason === "google-auth-invalid") return unfinished;
   if (error.reason === "google-identity-conflict") {
     return {
       title: "Your Mokly account uses another Google account",
@@ -44,11 +48,15 @@ function refused(error: ApiError): CallbackRecovery {
       href: signInPath,
     };
   }
-  return {
+  const failed: CallbackRecovery = {
     title: "Google sign-in failed",
     action: "Back to sign in",
     href: signInPath,
   };
+  // An unverified address has its own way on, which the reason's sentence says.
+  return error.reason === "google-email-unverified"
+    ? { ...failed, line: formError(error, {}).message }
+    : failed;
 }
 
 /** Complete Google sign-in, whatever session the tab has. */
@@ -72,7 +80,11 @@ export function GoogleCallbackScreen() {
   if (attempt === undefined) return null;
 
   const recovery =
-    attempt.status !== "valid" ? expired : error ? refused(error) : undefined;
+    attempt.status !== "valid"
+      ? unfinished
+      : error
+        ? refused(error)
+        : undefined;
   const sessionError =
     attempt.status === "valid" && state.status === "error"
       ? state.error

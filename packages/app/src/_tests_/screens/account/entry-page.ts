@@ -115,6 +115,33 @@ export async function entryPage(first: EntryMode) {
   };
 }
 
+/**
+ * The tab's own page, for a test that lets a start answer: each address the
+ * tab is sent to and each stop of a trip go into `sent`, after the requests
+ * the screen sent before them. The reader prefers reduced motion, so a busy
+ * control's spinner holds still and React settles while a start waits.
+ */
+export function recordTab(sent: Sent[]): void {
+  Object.defineProperty(window.location, "assign", {
+    configurable: true,
+    value: (address: string) =>
+      void sent.push({ operation: "leave", body: address }),
+  });
+  Object.defineProperty(window, "stop", {
+    configurable: true,
+    value: () => void sent.push({ operation: "stop", body: null }),
+  });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+}
+
 /** One of the screen's actions, by its whole label. */
 export function action(name: string): HTMLElement {
   return screen.getByRole("button", { name });

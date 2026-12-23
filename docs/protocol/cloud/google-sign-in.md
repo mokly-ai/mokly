@@ -153,7 +153,8 @@ fixed colours. [Product mockups: account](./product-mockups-account.md)
 defines the drawings, the busy state, the refusals and the notice. A press
 sends the start with the page's `returnTo`. On success the screen stores the
 flow record of [the landing](#landing) and leaves for `authorizeUrl` in the
-same window. A refused start shows in the app's toast, as the
+same window. The latest press of a sign-in control decides where the tab goes,
+and a refused start shows in the app's toast, as the
 [provider message exception](./folio-chrome.md#compositions) defines:
 `operation-unavailable` as the notice "Google sign-in opens soon" with
 "Continue with your email address.", and every other reason as the alert
@@ -200,18 +201,20 @@ ignores every other query field.
 While it waits, the landing's title is `Google sign-in`, and its wait is
 announced as "Signing you in". Each failure offers one primary action:
 
-| Condition                                                                       | Title                                          | Action                  | Destination |
-| ------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------- | ----------- |
-| Local invalid flow, local provider refusal or `google-auth-invalid`             | Google sign-in expired                         | **Back to sign in**     | `/sign-in`  |
-| `google-identity-conflict`                                                      | Your Mokly account uses another Google account | **Back to sign in**     | `/sign-in`  |
-| `operation-unavailable`                                                         | Google sign-in opens soon                      | **Continue with email** | `/sign-in`  |
-| `google-email-unverified`, `unavailable`, `internal-error` or any other failure | Google sign-in failed                          | **Back to sign in**     | `/sign-in`  |
+| Condition                                                           | Title                                                                             | Action                  | Destination |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------- | ----------- |
+| Local invalid flow, local provider refusal or `google-auth-invalid` | Google sign-in didn’t finish                                                      | **Back to sign in**     | `/sign-in`  |
+| `google-identity-conflict`                                          | Your Mokly account uses another Google account                                    | **Back to sign in**     | `/sign-in`  |
+| `operation-unavailable`                                             | Google sign-in opens soon                                                         | **Continue with email** | `/sign-in`  |
+| `google-email-unverified`                                           | Google sign-in failed, with the reason's [message](#reasons) as the line under it | **Back to sign in**     | `/sign-in`  |
+| `unavailable`, `internal-error` or any other failure                | Google sign-in failed                                                             | **Back to sign in**     | `/sign-in`  |
 
 Each failure draws the shared error state of
 [Desktop callback](./auth-callbacks.md#desktop-callback): one problem glyph
-and one `role="alert"` section whose hidden announcement equals the title. An
-API failure shows its request reference in a closed **Details** disclosure. A
-local failure has no reference.
+and one `role="alert"` section, which says the state's line, or else holds a
+hidden announcement that equals the title. An API failure shows its request
+reference in a closed **Details** disclosure. A local failure has no
+reference.
 
 ## Reasons
 

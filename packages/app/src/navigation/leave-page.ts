@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import { unexpectedError } from "../api/errors";
 import type { Connection, GoogleConnection } from "../api/types";
@@ -43,10 +49,14 @@ function storeTrip(trip: PageTrip): boolean {
  * A GitHub or Google trip stores its record after the shown check, in the same
  * step as leaving. An abandoned screen's late answer cannot replace a newer
  * record.
+ *
+ * `callOff` is the same call-off for a screen that stays: a newer choice of
+ * the reader stops a trip that is under way, and the page stays here.
  */
-export function useLeavePage(
-  restored: () => void,
-): (...trip: PageTrip) => boolean {
+export function useLeavePage(restored: () => void): {
+  leave: (...trip: PageTrip) => boolean;
+  callOff: () => void;
+} {
   const shown = useRef(false);
   // Whether a trip that this screen started is under way: the page is leaving
   // and has not come back from the back-forward cache.
@@ -72,20 +82,22 @@ export function useLeavePage(
     };
   }, [stopListening]);
 
-  // A screen that goes while its page is leaving calls the trip off, so the
-  // reader stays where they went. The stop also ends the page's other loads,
-  // so it runs in a layout cleanup: React runs it before it inserts the next
-  // screen, and no load of the next screen has started yet.
-  useLayoutEffect(
-    () => () => {
-      if (!leaving.current) return;
-      leaving.current = false;
-      window.stop();
-    },
-    [],
-  );
+  // The stop also ends the page's other loads, so a caller calls it before it
+  // starts its own.
+  const callOff = useCallback(() => {
+    if (!leaving.current) return;
+    leaving.current = false;
+    stopListening();
+    window.stop();
+  }, [stopListening]);
 
-  return useCallback(
+  // A screen that goes while its page is leaving calls the trip off, so the
+  // reader stays where they went. It runs in a layout cleanup: React runs it
+  // before it inserts the next screen, and no load of the next screen has
+  // started yet.
+  useLayoutEffect(() => callOff, [callOff]);
+
+  const leave = useCallback(
     (...trip: PageTrip) => {
       if (!shown.current) return false;
       if (!storeTrip(trip)) throw unexpectedError();
@@ -105,4 +117,5 @@ export function useLeavePage(
     },
     [stopListening],
   );
+  return useMemo(() => ({ leave, callOff }), [leave, callOff]);
 }

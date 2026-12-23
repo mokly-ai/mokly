@@ -39,7 +39,12 @@ function landingAt(pathname: string): CallbackLanding | undefined {
   );
 }
 
-/** Keep the landing's own address out of every request its document makes. */
+/**
+ * Send no referrer from here on, in place of the document's own
+ * `strict-origin`: the same policy element changes, so the document keeps
+ * one. The requests that the document started before this module ran, its
+ * stylesheets and its script, sent at most the origin under that policy.
+ */
 function withholdReferrer(): void {
   if (typeof document === "undefined") return;
   const existing = document.head.querySelector<HTMLMetaElement>(

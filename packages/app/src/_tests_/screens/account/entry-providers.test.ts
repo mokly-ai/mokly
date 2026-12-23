@@ -3,11 +3,9 @@ import "../../dom";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-
-import { ApiError } from "../../../api/errors";
-import type { ApiReason } from "../../../api/reasons";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 
 import {
   action,
@@ -161,32 +159,34 @@ test("a way in that is not open yet is a polite notice, and its control is back 
   }
 });
 
-test("a refusal stays until the reader closes it, and a notice closes after the stack's five seconds", async () => {
-  const { providerMessage } =
-    await import("../../../screens/account/entry-providers");
-  const refused = (reason: ApiReason) =>
-    new ApiError({
-      code: "unavailable",
-      reason,
-      message: "The API's own sentence.",
-      requestId: "r-1",
-      status: 503,
-    });
-  assert.deepEqual(providerMessage("google", refused("unavailable")), {
-    tone: "error",
-    title: providers.google.refused,
-    description: "Mokly is busy. Try again in a moment.",
-    duration: null,
+test("a refusal stays until the reader closes it, and a notice closes after the stack's five seconds", async (t) => {
+  answering(t, {
+    [providers.github.start]: [refusal("operation-unavailable")],
+    [providers.google.start]: [refusal("unavailable")],
   });
-  // No duration of its own: the stack's default, five seconds.
-  assert.deepEqual(
-    providerMessage("github", refused("operation-unavailable")),
-    {
-      tone: "info",
-      title: providers.github.opensSoon,
-      description: "Continue with your email address.",
-    },
-  );
+  await entryPage("sign-in");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = () => act(async () => void (await setImmediate()));
+  const wait = (ms: number) => act(() => t.mock.timers.tick(ms));
+  const shown = () => toasts().map((toast) => toast.text);
+
+  press(action(providers.github.control));
+  await settle();
+  const notice =
+    providers.github.opensSoon + "Continue with your email address.";
+  assert.deepEqual(shown(), [notice]);
+  await wait(4_999);
+  assert.deepEqual(shown(), [notice]);
+  await wait(1);
+  assert.deepEqual(shown(), []);
+
+  press(action(providers.google.control));
+  await settle();
+  const alert =
+    providers.google.refused + "Mokly is busy. Try again in a moment.";
+  assert.deepEqual(shown(), [alert]);
+  await wait(60_000);
+  assert.deepEqual(shown(), [alert]);
 });
 
 test("a press of any sign-in control removes the earlier provider toast, so two never stack", async (t) => {

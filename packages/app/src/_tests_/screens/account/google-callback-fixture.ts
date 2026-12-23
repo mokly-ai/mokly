@@ -135,16 +135,24 @@ export const localFailures: readonly {
   },
 ];
 
-/** Each refused callback, and the title and action of the landing's table. */
+/**
+ * Each refused callback, and the title, the line under it, if any, and the
+ * action of the landing's table.
+ */
 export const refusals: readonly {
   reason: string;
   answer: Answer;
   title: string;
+  line?: string;
   action: string;
 }[] = [
   ...(
     [
-      ["google-auth-invalid", "Google sign-in expired", "Back to sign in"],
+      [
+        "google-auth-invalid",
+        "Google sign-in didn’t finish",
+        "Back to sign in",
+      ],
       [
         "google-identity-conflict",
         "Your Mokly account uses another Google account",
@@ -155,7 +163,6 @@ export const refusals: readonly {
         "Google sign-in opens soon",
         "Continue with email",
       ],
-      ["google-email-unverified", "Google sign-in failed", "Back to sign in"],
       ["unavailable", "Google sign-in failed", "Back to sign in"],
       ["internal-error", "Google sign-in failed", "Back to sign in"],
       ["rate-limited", "Google sign-in failed", "Back to sign in"],
@@ -166,6 +173,13 @@ export const refusals: readonly {
     title,
     action,
   })),
+  {
+    reason: "google-email-unverified",
+    answer: refusal("google-email-unverified"),
+    title: "Google sign-in failed",
+    line: "Verify your email address with Google or sign in by email.",
+    action: "Back to sign in",
+  },
   {
     reason: "an unrecognized reason",
     answer: unknownRefusal,

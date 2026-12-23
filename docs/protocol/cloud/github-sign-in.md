@@ -87,7 +87,8 @@ Storage purposes, signed-in header selection, installation-flow handoff and
 recovery copy are defined in
 [Authentication callbacks](./auth-callbacks.md).
 
-On sign in and sign up, a refused start shows in the app's toast, as the
+On sign in and sign up, the latest press of a sign-in control decides where
+the tab goes, and a refused start shows in the app's toast, as the
 [provider message exception](./folio-chrome.md#compositions) defines:
 `operation-unavailable` as the notice "GitHub sign-in opens soon" with
 "Continue with your email address.", and every other reason as the alert

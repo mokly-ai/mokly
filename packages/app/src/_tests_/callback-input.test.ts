@@ -19,9 +19,14 @@ interface Browser {
 
 /**
  * Run with a document loaded at `initial`: the address, the history writes it
- * takes and the head a referrer policy would land in are all this test's.
+ * takes and the head a referrer policy would land in are all this test's. The
+ * head holds the document's own `policy`, if it is given.
  */
-function withDocument(initial: string, run: (browser: Browser) => void): void {
+function withDocument(
+  initial: string,
+  run: (browser: Browser) => void,
+  policy?: string,
+): void {
   const saved = ["window", "document"].map((name) => ({
     name,
     descriptor: Object.getOwnPropertyDescriptor(globalThis, name),
@@ -29,7 +34,8 @@ function withDocument(initial: string, run: (browser: Browser) => void): void {
   let address = new URL(initial);
   let writes = 0;
   const state = { key: "router-entry" };
-  const metas: Meta[] = [];
+  const metas: Meta[] =
+    policy === undefined ? [] : [{ name: "referrer", content: policy }];
   const history = {
     state,
     replaceState(data: unknown, _unused: string, url?: string | URL | null) {
@@ -72,7 +78,11 @@ function withDocument(initial: string, run: (browser: Browser) => void): void {
     run({
       address: () => address.href,
       writes: () => writes,
-      referrer: () => metas.find((meta) => meta.name === "referrer")?.content,
+      referrer: () =>
+        metas
+          .filter((meta) => meta.name === "referrer")
+          .map((meta) => meta.content)
+          .join(" ") || undefined,
     });
   } finally {
     for (const { name, descriptor } of saved) {
@@ -185,6 +195,23 @@ test("the code page's code leaves the query, and the page sends no referrer", ()
       assert.equal(takeCallbackInput("oauth-code").toString(), "");
     },
   );
+});
+
+test("a landing turns the document's own policy into no-referrer, and other addresses keep it", () => {
+  for (const [initial, policy] of [
+    ["https://app.test/auth/google/callback?code=c&state=s", "no-referrer"],
+    ["https://app.test/auth/email/callback#token=one", "strict-origin"],
+    ["https://app.test/dashboard?tab=one", "strict-origin"],
+  ]) {
+    withDocument(
+      initial,
+      (browser) => {
+        captureCallbackInput();
+        assert.equal(browser.referrer(), policy, initial);
+      },
+      "strict-origin",
+    );
+  }
 });
 
 test("a stateless installation return becomes the connect situation", () => {
