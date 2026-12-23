@@ -90,7 +90,7 @@ export function ThreadTop({
       />
       <span className="fo-comments-line-end">
         {thread.resolved && (
-          <span className="fo-comments-state">
+          <span className="fo-comments-badge">
             <Badge
               moklyInstance="comments-thread-state"
               dot

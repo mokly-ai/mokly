@@ -99,7 +99,7 @@
   gap: var(--mk-space-2);
 }
 /* A Badge aligns itself to the start of its line, so this box centres it. */
-[data-color-scheme] .fo-comments-state {
+[data-color-scheme] .fo-comments-badge {
   display: flex;
 }
 [data-color-scheme] .fo-comments-line {
