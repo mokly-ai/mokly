@@ -145,12 +145,10 @@ beside the branch selector and the New branch dialog.
 - While the API cannot use the reader's GitHub token, the branch line offers
   no Open pull request, and the sign-in notice is the tab's one sign-in
   prompt. Reason: a press then can only fail.
-- On a branch with no sessions, the tab shows a draft with the composer. On
-  the default branch, the line "Starts a new branch from {branch}" stands
-  above it. On every other branch, no line stands above it, and the first
-  message adopts the branch, as
-  [Agent Branches](./agent-sessions.md#agent-branches) says. A reviewer's
-  tab there says "No sessions on this branch", with no composer.
+- On a branch with no sessions, the tab shows a draft with the composer, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says. On the default
+  branch, the line "Starts a new branch from {branch}" stands above it. A
+  reviewer's tab there says "No sessions on this branch", with no composer.
 - The log shows the member's message and its
   [attachment chips](./agent-sessions-attachments.md#the-log), the group of
   steps with tool icons and "{n} tool calls, {m} messages", then the
