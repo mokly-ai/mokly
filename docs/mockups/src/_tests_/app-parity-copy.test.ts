@@ -8,6 +8,7 @@ import {
   placeholders,
 } from "../fixtures/product-states";
 
+import { allowedSentences } from "./app-parity-allowances";
 import { appSource } from "./app-parity-reads";
 
 /**
@@ -38,6 +39,10 @@ const noticeHomes: Record<
   { file: string; quoted: boolean }
 > = {
   githubOpensSoon: {
+    file: "screens/account/entry-screen.tsx",
+    quoted: false,
+  },
+  googleOpensSoon: {
     file: "screens/account/entry-screen.tsx",
     quoted: false,
   },
@@ -73,11 +78,17 @@ test("fixture copy is the application's own copy", () => {
   );
   for (const [name, sentence] of Object.entries(notices)) {
     const home = noticeHomes[name as keyof typeof notices];
-    assert.ok(
+    // A notice the application does not say yet is written once the
+    // sentence allowance that names it leaves, and not before.
+    const pending = allowedSentences.some(
+      (entry) => entry.sentence === sentence,
+    );
+    assert.equal(
       appSource(home.file).includes(
         home.quoted ? '"' + sentence + '"' : sentence,
       ),
-      name + " belongs to " + home.file,
+      !pending,
+      name + (pending ? " is still allowed in " : " belongs to ") + home.file,
     );
   }
   for (const [name, sentence] of Object.entries(fieldRefusals)) {

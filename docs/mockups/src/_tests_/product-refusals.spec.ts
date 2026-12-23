@@ -88,11 +88,11 @@ for (const viewport of productViewports)
             await expect(marked, where).toHaveAttribute("aria-invalid", "true");
             await expect(marked, where).toHaveValue(onboarding.incompleteEmail);
             await expect(page.getByText(refusal.marks), where).toHaveCount(1);
-            // Nothing about the reader's address reaches the other control.
+            // Nothing about the reader's address reaches the other controls.
             await expect(
               page.locator('[data-testid="firna-button-secondary"]'),
               where,
-            ).toHaveText("Continue with GitHub");
+            ).toHaveText(["Continue with GitHub", "Continue with Google"]);
           }
           if (refusal.password !== undefined) {
             // A password field has no textbox role, so its label finds it.

@@ -78,7 +78,8 @@ Every standard owning screen in the account, recovery, settings and viewer
 families draws its canonical state, with Empty, Loading and Error as its
 variants. A situation none of those four describes is a further variant while
 the screen stays within four, and otherwise a screen beside it in its folder:
-the entry screens' `github-refused`, `github-opens-soon` and
+the entry screens' `github-refused`, `github-opens-soon`,
+`google-connecting`, `google-refused`, `google-opens-soon` and
 `address-refused`, and the desktop app's window entry, `desktop`, with its
 `waiting` variant, each drawn on both sign in and sign up, sign in's password
 section, `preview-password`, with its empty state, its refused password and

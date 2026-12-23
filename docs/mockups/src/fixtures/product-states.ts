@@ -132,6 +132,8 @@ export const causes = {
 export const notices = {
   githubOpensSoon:
     "GitHub sign-in opens soon. Continue with your email address.",
+  googleOpensSoon:
+    "Google sign-in opens soon. Continue with your email address.",
 } as const;
 
 /**

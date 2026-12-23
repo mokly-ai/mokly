@@ -34,6 +34,19 @@ export function SignInGitHubOpensSoonScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-in" situation="github-opens-soon" />;
 }
 
+/** Continue with Google while its write runs, busy until the page leaves. */
+export function SignInGoogleConnectingScreen(_props: { viewport: Viewport }) {
+  return <EntryPage mode="sign-in" situation="google-connecting" />;
+}
+
+export function SignInGoogleRefusedScreen(_props: { viewport: Viewport }) {
+  return <EntryPage mode="sign-in" situation="google-refused" />;
+}
+
+export function SignInGoogleOpensSoonScreen(_props: { viewport: Viewport }) {
+  return <EntryPage mode="sign-in" situation="google-opens-soon" />;
+}
+
 export function SignInAddressRefusedScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-in" situation="address-refused" />;
 }

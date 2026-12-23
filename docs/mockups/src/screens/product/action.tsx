@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { MockLink } from "@mokly/mokly";
 
+import type { ButtonBrand } from "../../components/brand-image";
 import type { ButtonIcon } from "../../components/button";
 import { HeldTooltip } from "../../components/button-parts";
 import { Button } from "../../entries/forms/button.mockup";
@@ -17,6 +18,7 @@ export function Action({
   disabled = false,
   busy,
   icon,
+  brand,
   chevron,
   size,
   block,
@@ -54,6 +56,8 @@ export function Action({
    */
   busy?: string;
   icon?: ButtonIcon;
+  /** A brand's own image before the label, such as the Google "G". */
+  brand?: ButtonBrand;
   iconOnly?: boolean;
   chevron?: boolean;
   size?: "sm" | "md" | "lg";
@@ -78,6 +82,7 @@ export function Action({
     ...(whole === undefined ? {} : { accessibilityLabel: whole }),
     ...(busy === undefined ? {} : { busy: true }),
     ...(icon === undefined ? {} : { icon }),
+    ...(brand === undefined ? {} : { brand }),
     ...(iconOnly === undefined ? {} : { iconOnly }),
     ...(pressed === undefined ? {} : { pressed }),
     ...(chevron === undefined ? {} : { chevron }),

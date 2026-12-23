@@ -68,6 +68,19 @@ export const refusals: readonly DrawnRefusal[] = [
     address: true,
     resting: "Continue with email",
   },
+  // The same for Google's connect, with Continue with GitHub at rest too.
+  {
+    ...refusedSave,
+    id: "app/account/sign-in/google-refused",
+    address: true,
+    resting: "Continue with email",
+  },
+  {
+    ...refusedSave,
+    id: "app/account/sign-up/google-refused",
+    address: true,
+    resting: "Continue with email",
+  },
   // The reader's own text was refused, so the sentence is on the field and
   // nothing is said a second time above the control, which keeps its own
   // label: sending the same address again would be refused again. Mokly

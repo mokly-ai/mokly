@@ -57,6 +57,32 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/entry-screen.tsx"],
   },
+  // Continue with Google's write, its refusal and its closed way in: the same
+  // screen writes them as it writes GitHub's.
+  "app/account/sign-in/google-connecting": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
+  "app/account/sign-up/google-connecting": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
+  "app/account/sign-in/google-refused": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
+  "app/account/sign-up/google-refused": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
+  "app/account/sign-in/google-opens-soon": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
+  "app/account/sign-up/google-opens-soon": {
+    region: "panelled",
+    files: ["screens/account/entry-screen.tsx"],
+  },
   // The address the API refused. The sentence the field draws is declared by
   // the same screen, beside the ownership it declares, so one file answers for
   // the whole page: the field's sentence and every control label on it.

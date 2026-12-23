@@ -5,7 +5,7 @@ import { SignInGitHubConnectingScreen } from "../../../../screens/product/accoun
 export default defineScreen({
   title: "Sign in · Connecting to GitHub",
   description:
-    "Sign in while Continue with GitHub's write runs: the control keeps its place and reads Connecting… with the busy spinner until the page leaves for GitHub, screen readers hear Connecting to GitHub, and the email form stays at rest. The form inserts nothing. Static controls depict the documented action; no live writes occur.",
+    "Sign in while Continue with GitHub's write runs: the control keeps its place and reads Connecting… with the busy spinner until the page leaves for GitHub, screen readers hear Connecting to GitHub, and Continue with Google and the email form stay at rest. The form inserts nothing. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups-account.md",

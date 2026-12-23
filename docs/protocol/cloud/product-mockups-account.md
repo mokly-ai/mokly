@@ -1,5 +1,7 @@
 # Product Mockups: Account
 
+Status: The running screens do not offer **Continue with Google** yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
+
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
@@ -7,8 +9,8 @@ Its paths match the current source and generated catalogue.
 
 | Path                            | Canonical content and action                                                                                  | Empty / missing data                                               | Error recovery                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `app/account/sign-in`           | GitHub/email sign-in                                                                                          | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
-| `app/account/sign-up`           | GitHub/email account entry                                                                                    | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
+| `app/account/sign-in`           | GitHub/Google/email sign-in                                                                                   | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon beside each |
+| `app/account/sign-up`           | GitHub/Google/email account entry                                                                             | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon beside each |
 | `app/account/magic-link`        | Check your email; resend/change email                                                                         | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
 | `app/account/callback`          | Signing in from an email link or from the desktop app's code                                                  | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
 | `app/account/oauth-authorize`   | The browser's account and what the client asks for; Allow, Use another account and Cancel                     | Unknown client or redirect; start again                            | Allow refused beside it; try again                                                              |
@@ -33,22 +35,35 @@ sentence the registered input's invalid variant draws. Every other refusal is
 reported beside the control with the field left unmarked, `rate-limited`
 included, which carries its own retry-after sentence; marking the field for a
 refusal the reader's own text did not cause tells them their text is wrong when
-it is not. Connecting GitHub is the screen's other write, so a refusal of it is
-reported beside Continue with GitHub through the same fragment and never
-through the email control, which keeps its resting label, its field unmarked
-and no disclosure beneath it. The running screen answers a GitHub action that
-is not yet open with a notice of its own, which is not a refused write: it is
-one flush notice line, announced politely, and it sits beside Continue
-with GitHub where that control's causes sit, because everything said about a
-control is said beside it. It offers no way back and discloses no reference,
-because the same request cannot be made to succeed. Each situation beyond the
-four states is its own screen beside sign in and sign up, in their folders:
-`github-connecting`, `github-refused`, `github-opens-soon`, `address-refused`,
+it is not.
+
+**Continue with Google** sits directly under **Continue with GitHub**: both
+full width, both the registered secondary Button, 12px apart, then the `or`
+rule and the email form. The Google "G" is the registered Button's `google`
+brand image, an 18px picture in Google's fixed colours on both schemes, and
+never a glyph of the single-colour icon set. Connecting GitHub and connecting
+Google are the screen's other writes, so a refusal of either is reported
+beside its own control through the same fragment and never through another
+control. Every other control keeps its resting label, the Email field stays
+unmarked and no disclosure is drawn beneath them. The running screen answers a
+GitHub or Google action that is not yet open with a notice of its own, which
+is not a refused write: it is one flush notice line, announced politely, and
+it sits beside that control where its causes sit, because everything said
+about a control is said beside it. It offers no way back and discloses no
+reference, because the same request cannot be made to succeed. Each situation
+beyond the four states is its own screen beside sign in and sign up, in their
+folders: `github-connecting`, `github-refused`, `github-opens-soon`,
+`google-connecting`, `google-refused`, `google-opens-soon`, `address-refused`,
 the [desktop app's](./product-mockups-account-desktop.md) `desktop` and sign
-in's `preview-password`. `github-connecting` draws the
-GitHub write while it runs: the form with **Continue with GitHub** busy with
-"Connecting…" until the page leaves for GitHub, as
-[Write in progress](./folio-chrome.md#compositions) defines.
+in's `preview-password`. `github-connecting` and `google-connecting` draw each
+write while it runs: the form with **Continue with GitHub** or **Continue with
+Google** busy with "Connecting…", heard as "Connecting to GitHub" or
+"Connecting to Google", until the page leaves, as
+[Write in progress](./folio-chrome.md#compositions) defines. In
+`google-refused`, the busy cause and the reference sit beside the Google
+control, which reads **Try again**. `google-opens-soon` says "Google sign-in
+opens soon. Continue with your email address." The catalogue draws no
+callback failure for GitHub sign-in, so it draws none for Google sign-in.
 
 `app/account/sign-in/preview-password` draws the
 [password section](./preview-sign-in.md#sign-in-section) under the email
@@ -84,8 +99,8 @@ the wordmark inside it, a 48px header carrying the identity or nothing, and a
 Terms/Privacy footer. The three steps from creating a workspace to
 choosing a repository carry the progress strip attached to the panel; sign in, sign up,
 the magic link, the callback, the approval page, the code page and the finished
-project have no step to report. Sign in and sign up add the GitHub action, the `or`
-rule and the email field, except in the desktop app's window.
+project have no step to report. Sign in and sign up add the GitHub and Google
+actions, the `or` rule and the email field, except in the desktop app's window.
 The email-sent screen does not claim an authenticated identity. The finished
 project carries the family's one outbound documentation link. Account headers
 wrap when needed, keeping both gutters and readable type at 320px with 200%

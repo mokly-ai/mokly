@@ -1,6 +1,6 @@
 /**
  * The writes of the account family: sign in, sign up and Check your email send
- * a sign-in link, sign in and sign up connect GitHub, sign in's password
+ * a sign-in link, sign in and sign up connect GitHub or Google, sign in's password
  * section signs in the shared account, and the onboarding steps create a
  * workspace, create a project with the CLI, install the App, connect an
  * installation and, from each setup form's Upgrade, start Stripe's Checkout.
@@ -68,6 +68,22 @@ const writes = [
     control: "Continue with GitHub",
     working: "Connecting…",
     heard: "Connecting to GitHub…",
+    typed: [onboarding.email],
+  },
+  {
+    resting: "app/account/sign-in",
+    running: "app/account/sign-in/google-connecting",
+    control: "Continue with Google",
+    working: "Connecting…",
+    heard: "Connecting to Google…",
+    typed: [onboarding.email],
+  },
+  {
+    resting: "app/account/sign-up",
+    running: "app/account/sign-up/google-connecting",
+    control: "Continue with Google",
+    working: "Connecting…",
+    heard: "Connecting to Google…",
     typed: [onboarding.email],
   },
   {
@@ -220,11 +236,12 @@ test("before the reader types, sign in's email and password actions wait disable
       where,
     );
     // Neither field holds text to send, so each control that sends it waits
-    // disabled, while Continue with GitHub needs nothing typed.
+    // disabled, while Continue with GitHub and Google need nothing typed.
     assert.deepEqual(
       controlStates(form),
       [
         ["Continue with GitHub", false],
+        ["Continue with Google", false],
         ["Continue with email", true],
         ["Continue as preview@mokly.ai", true],
       ],

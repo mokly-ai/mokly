@@ -1,3 +1,5 @@
+import { notices } from "../fixtures/product-states";
+
 import type { ScreenId } from "./app-owners";
 
 /** A sentence written directly or reached through one named shared constant. */
@@ -129,6 +131,10 @@ export const sentences: Partial<
   // Upgrade refused for a deployment with no billing: the notice in place of
   // a refusal's cause is the page's subject, and no label carries it.
   "app/account/choose-repository/private/opens-soon": ["Billing opens soon."],
+  // Google sign-in before it is open: the notice beside Continue with Google
+  // is the page's subject, and no label carries it.
+  "app/account/sign-in/google-opens-soon": [notices.googleOpensSoon],
+  "app/account/sign-up/google-opens-soon": [notices.googleOpensSoon],
   "app/account/choose-repository/open": ["Publish with the CLI instead"],
   "app/account/choose-repository/one-account": ["Publish with the CLI instead"],
   "app/account/choose-repository/slug-taken": ["Publish with the CLI instead"],
