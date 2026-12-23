@@ -128,7 +128,7 @@ These rules hold for the composer of the Agent tab and for the field of the
     `id` or a `className` of an `ElementRef` can also be null.
   - `stepIndex` and each index of `path` are integers from 0 to 1,000,000.
     `path` holds 1 to 1,000 indexes. `text` is an integer from 0 to
-    4,294,967,295. `copy` is an integer from 0 to 1,000,000.
+    4,294,967,295. `copy` is an integer from 0 to 9,007,199,254,740,991.
   - Each instance `key`, and the `key` of an instance or slot owner, is 64
     lowercase hexadecimal characters.
   - The scope of an `ElementRef`, its `screenPath`, `stepIndex`, `viewport`

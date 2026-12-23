@@ -29,6 +29,8 @@ interface ShareInput {
   /** The public app origin, which the link starts with. */
   origin: string;
   visibility: "private" | "public";
+  /** The open thread, whose `thread` key the link carries. */
+  thread?: string;
 }
 
 /** The one display decision shared by the panel and its tests. */
@@ -43,7 +45,8 @@ export interface ShareState {
  * address with the screen and the view that `shareSelection` pins. A
  * publication with a screen list pins only a screen it lists, so the link
  * waits while a named screen waits for the list. A view sandbox has no screen
- * list, so its link pins the screen that the address names.
+ * list, so its link pins the screen that the address names. While a thread
+ * is open, the link names it too.
  */
 export function shareLinkState(input: ShareInput): ShareState {
   const { walk, selection, defaults, comparable, target } = input;
@@ -64,6 +67,7 @@ export function shareLinkState(input: ShareInput): ShareState {
   put("catalogueScreen", chosen.screen);
   put("viewport", chosen.viewport);
   put("scheme", chosen.scheme);
+  put("thread", input.thread);
   const access = input.visibility === "public" ? "public" : "members";
   return { screen: screen?.path, link: { url: url.href, access } };
 }

@@ -61,6 +61,12 @@ fn each_kind_of_selection_passes_its_checks_and_its_schema_and_writes_the_same_j
         let context: AgentMessageContext = serde_json::from_value(value.clone()).unwrap();
         assert_eq!(serde_json::to_value(&context).unwrap(), value);
     }
+    for pointer in ["/selection", "/selection/element/owner"] {
+        let mut extra = element();
+        let object = extra.pointer_mut(pointer).unwrap().as_object_mut().unwrap();
+        object.insert("names".to_owned(), json!(1));
+        assert!(!validator.is_valid(&extra), "{pointer}");
+    }
 }
 
 #[test]
@@ -78,7 +84,7 @@ fn a_context_that_breaks_a_rule_is_refused() {
         ("/selection/element/colorScheme", json!("dark")),
         ("/selection/element/screenPath", json!("team/other")),
         ("/selection/element/owner/key", json!(KEY.to_uppercase())),
-        ("/selection/element/owner/copy", json!(1_000_001)),
+        ("/selection/element/owner/copy", json!(-1)),
         ("/selection/element/path", json!([])),
         ("/selection/element/path", json!(vec![0; 1001])),
         ("/selection/element/path", json!([0, 1_000_001])),
@@ -174,5 +180,9 @@ fn each_message_body_takes_an_optional_context() {
             .context
     };
     assert_eq!(read(send.clone()), None);
+    assert!(
+        serde_json::from_value::<SendAgentSessionMessage>(json!({"body": "Fix", "context": null}))
+            .is_err()
+    );
     assert_eq!(read(with(send)), context());
 }

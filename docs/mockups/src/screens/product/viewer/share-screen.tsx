@@ -12,7 +12,7 @@ import { useMockupRenderContext } from "../../../render-context";
 import { Action, Pending, StateMessage } from "../page-parts";
 
 import { PanelList } from "./panel-rows";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 import { ShareLink } from "./share-link";
 
 const title = "Share";

@@ -24,6 +24,7 @@ import { memberOwners } from "./owners/members";
 import { oauthOwners } from "./owners/oauth";
 import { projectOwners } from "./owners/project";
 import { repositoryStepOwners } from "./owners/repository-step";
+import { viewerCommentsOwners } from "./owners/viewer-comments";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerPresenceOwners } from "./owners/viewer-presence";
 import { viewerStageOwners } from "./owners/viewer-stage";
@@ -47,6 +48,7 @@ const owners = {
   ...buildOwners,
   ...viewerPanelOwners,
   ...viewerPresenceOwners,
+  ...viewerCommentsOwners,
   ...agentPanelOwners,
   ...agentLoginOwners,
 } as const satisfies Record<ScreenId, Owner>;

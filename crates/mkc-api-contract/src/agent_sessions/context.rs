@@ -1,14 +1,14 @@
 //! The context of an agent message: the branch, the frame and the selection that the stage
 //! showed at the send.
 
-use std::result;
-
 use mkc_domain::validation;
 use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::comments::anchor::ElementOwner;
 use crate::error::{ApiError, Result};
+use crate::input::deserialize_present;
 
 /// The largest step index, path index and region copy of a context.
 const MAX_INDEX: u32 = 1_000_000;
@@ -30,7 +30,7 @@ pub struct AgentMessageContext {
     #[schema(min_length = 1, max_length = 1024)]
     pub screen_title: String,
     /// The starter's selection in the frame, or null for a selected frame alone or no selection.
-    #[serde(deserialize_with = "nullable")]
+    #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required)]
     pub selection: Option<ContextSelection>,
 }
@@ -44,11 +44,13 @@ pub struct ContextFrame {
     #[schema(min_length = 1, max_length = 1024)]
     pub screen_path: String,
     /// The step of a use case.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(required = false, nullable = false, minimum = 0, maximum = 1_000_000)]
     pub step_index: Option<u32>,
     /// The viewport of a screen. A page or a document has none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(required = false, nullable = false)]
     pub viewport: Option<Viewport>,
     pub color_scheme: ColorScheme,
@@ -68,7 +70,7 @@ pub enum ContextSelection {
     Element {
         element: ContextElement,
         /// The component of the instance region that holds the element, or null.
-        #[serde(deserialize_with = "nullable")]
+        #[serde(deserialize_with = "Option::deserialize")]
         #[schema(required)]
         component: Option<ContextComponent>,
     },
@@ -94,7 +96,8 @@ pub struct ContextElement {
     #[schema(min_length = 1, max_length = 1024)]
     pub screen_path: String,
     /// Equal to the `stepIndex` of the frame.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(required = false, nullable = false, minimum = 0, maximum = 1_000_000)]
     pub step_index: Option<u32>,
     /// Equal to the `viewport` of the frame.
@@ -102,7 +105,7 @@ pub struct ContextElement {
     /// Equal to the `colorScheme` of the frame.
     pub color_scheme: ColorScheme,
     /// The owner region, or null for an element outside every region.
-    #[serde(deserialize_with = "nullable")]
+    #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required)]
     pub owner: Option<ElementOwner>,
     /// The child indexes from the owner region down to the element: 1 to 1,000 indexes, each
@@ -113,41 +116,16 @@ pub struct ContextElement {
     #[schema(min_length = 1, max_length = 1024)]
     pub tag: String,
     /// 1 to 1,024 UTF-8 bytes with no control characters, or null.
-    #[serde(deserialize_with = "nullable")]
+    #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required, min_length = 1, max_length = 1024)]
     pub id: Option<String>,
     /// 1 to 1,024 UTF-8 bytes with no control characters, or null.
-    #[serde(deserialize_with = "nullable")]
+    #[serde(deserialize_with = "Option::deserialize")]
     #[schema(required, min_length = 1, max_length = 1024)]
     pub class_name: Option<String>,
     /// The own-text digest: an integer from 0 to 4,294,967,295.
     #[schema(value_type = u64, minimum = 0, maximum = 4_294_967_295.0)]
     pub text: u32,
-}
-
-/// The owner region of an element.
-#[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
-pub enum ElementOwner {
-    /// The root region of a component's own page.
-    Root,
-    Instance {
-        /// 64 lowercase hexadecimal characters.
-        #[schema(pattern = "^[0-9a-f]{64}$")]
-        key: String,
-        /// The place of the region among the regions of its kind and key, from 0 to 1,000,000.
-        #[schema(minimum = 0, maximum = 1_000_000)]
-        copy: u32,
-    },
-    Slot {
-        /// 64 lowercase hexadecimal characters.
-        #[schema(pattern = "^[0-9a-f]{64}$")]
-        key: String,
-        /// The place of the region among the regions of its kind and key, from 0 to 1,000,000.
-        #[schema(minimum = 0, maximum = 1_000_000)]
-        copy: u32,
-    },
 }
 
 impl AgentMessageContext {
@@ -184,29 +162,17 @@ impl ContextComponent {
 
 impl ContextElement {
     fn valid(&self, frame: &ContextFrame) -> bool {
-        let owner = match &self.owner {
-            None | Some(ElementOwner::Root) => true,
-            Some(ElementOwner::Instance { key: name, copy })
-            | Some(ElementOwner::Slot { key: name, copy }) => key(name) && index(*copy),
-        };
         self.screen_path == frame.screen_path
             && self.step_index == frame.step_index
             && Some(self.viewport) == frame.viewport
             && self.color_scheme == frame.color_scheme
-            && owner
+            && self.owner.as_ref().is_none_or(ElementOwner::valid)
             && (1..=MAX_PATH).contains(&self.path.len())
             && self.path.iter().copied().all(index)
             && text(&self.tag)
             && self.id.as_deref().is_none_or(text)
             && self.class_name.as_deref().is_none_or(text)
     }
-}
-
-/// A field that must be present and can be null, rather than a missing field read as null.
-fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
-    deserializer: D,
-) -> result::Result<Option<T>, D::Error> {
-    Option::deserialize(deserializer)
 }
 
 /// A text of 1 to 1,024 UTF-8 bytes with no control characters.

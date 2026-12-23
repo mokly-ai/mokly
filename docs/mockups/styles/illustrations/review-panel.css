@@ -74,9 +74,6 @@
 .panel-discussion .comment-heading {
   gap: 7px;
 }
-.panel-discussion .replies {
-  margin-left: 0;
-}
 .discussion-note {
   font: italic 16px/1.7 var(--mk-font-display);
   transform: rotate(3deg);

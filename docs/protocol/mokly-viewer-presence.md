@@ -75,16 +75,29 @@ canvas then leaves Fit, and `onStageViewChange` reports the view with `reader`
 false. By default, a missing frame gives a zoom about the stage's centre.
 With `exactFrame: true`, the viewer applies the view only if the stage shows
 the frame at the time of the move. This preserves Fit when the requested
-frame is hidden. A call while the canvas holds no section, or a
+frame is hidden. To show the part of a marker, a host calls
+[`showMarker`](./mokly-viewer-markers.md#show-a-marker). A call while the
+canvas holds no section, or a
 [fixed document](./mokly-shell-canvas-stage.md#fixed-document), does nothing.
 While a reader move waits for its report, the viewer ignores host
 view commands and discards any queued host views. This keeps the reader's
 move on the canvas when Follow ends. A view that leaves the zoom and the
 drawn position of the canvas as they are changes nothing and reports nothing.
 
-Decision: a point of a frame, not a point of the canvas, because the layout of
-the section differs between the wide and the compact layout and with the
-Frames filter of each reader, so a canvas point does not line up two readers.
+`showFrame` shows a frame of the shown entry that the reader's choices hide.
+On the wide canvas, the Frames filter turns on the viewport and the scheme of
+the frame, and keeps its other toggles. A component's variant set turns on the
+scheme alone. In the compact layout, the entry bar's picker picks the frame. A
+use case takes the viewport and the scheme of the frame for each step. The
+canvas then fits again, as after the reader's own choice. The call does not
+move the stage to a point, so a host calls `setStageView` or `showMarker` once
+the frame shows. A frame that the shown entry does not have changes nothing.
+
+Decision: a method of its own, not an option of `setStageView`, because Follow
+must never change the reader's Frames filter.
+
+Decision: a point of a frame, not of the canvas, because the section's layout
+differs with the shell's layout and with each reader's Frames filter.
 Decision: a point of the frame's area, not of its document, because each
 reader keeps their own scroll inside a frame.
 

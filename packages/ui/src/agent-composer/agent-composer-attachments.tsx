@@ -6,7 +6,8 @@
  * Try again where a new upload can pass. Every chip ends with Remove. The
  * host gives every word and glyph, and hears each press through `onRetry`
  * and `onRemove`. A static depiction passes no callback: the controls stay
- * buttons that do nothing.
+ * buttons that do nothing. A composer whose files cannot change now, such as
+ * while its message goes out, disables them.
  */
 
 import type { ReactNode } from "react";
@@ -52,10 +53,12 @@ export interface AgentDraftAttachment {
 
 /** A quiet glyph control at a chip's end, named by its label. */
 function ChipControl({
+  disabled,
   glyph,
   label,
   onPress,
 }: {
+  disabled: boolean;
   glyph: ReactNode;
   label: string;
   onPress: (() => void) | undefined;
@@ -64,6 +67,7 @@ function ChipControl({
     <button
       aria-label={label}
       className="mbk-agent-attachment-control mbk-reset"
+      disabled={disabled}
       onClick={onPress}
       title={label}
       type="button"
@@ -79,6 +83,7 @@ function ChipControl({
  */
 export function AgentComposerAttachments({
   attachments,
+  disabled = false,
   label,
   lead,
   onRemove,
@@ -87,6 +92,8 @@ export function AgentComposerAttachments({
   retryGlyph,
 }: {
   attachments: readonly AgentDraftAttachment[];
+  /** Whether the files cannot change now, which disables each control. */
+  disabled?: boolean | undefined;
   /** The list's accessible name, such as "Attachments". */
   label: string;
   /** The host's chip before the files, such as the message's context. */
@@ -127,12 +134,14 @@ export function AgentComposerAttachments({
               />
               {state.kind === "failed" && state.retry !== undefined && (
                 <ChipControl
+                  disabled={disabled}
                   glyph={retryGlyph}
                   label={state.retry}
                   onPress={onRetry && (() => onRetry(attachment.key))}
                 />
               )}
               <ChipControl
+                disabled={disabled}
                 glyph={removeGlyph}
                 label={attachment.remove}
                 onPress={onRemove && (() => onRemove(attachment.key))}

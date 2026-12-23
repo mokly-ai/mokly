@@ -2,21 +2,19 @@
 
 import { intersectRectangles } from "@mokly/frame/internal";
 
-import type { InstanceRef, MarkerState, ViewerEvents } from "../host/types.js";
+import type { MarkerState, ViewerEvents } from "../host/types.js";
 
 import { visibleFrameBox } from "./component_geometry.js";
-import { matchesFrameElement } from "./frame_element_targets.js";
 import {
   frameHasInstance,
   matchesFrameInstance,
   validFrameUsage,
 } from "./frame_instances.js";
 import {
-  elementMarkerMeasurement,
   markerElementDemand,
   sameMarkerTargets,
-  type MarkerMeasurement,
 } from "./frame_marker_elements.js";
+import { measureMarker, showsScope } from "./frame_marker_measurement.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -24,6 +22,7 @@ import type {
 import type { MarkerTarget, MarkerTargets } from "./host_targets.js";
 import { markerCause, type MissingViewCause } from "./marker_cause.js";
 import { markerRect, markerStatus } from "./marker_geometry.js";
+import type { MarkerPart } from "./marker_reveal.js";
 import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 
 /** Match host markers to authenticated shell-frame geometry. */
@@ -104,6 +103,25 @@ export class ShellFrameMarkers {
       this.sessions(),
     );
 
+  /** A marker's part in the frame that shows its scope, as it measures now. */
+  part(id: string): MarkerPart | undefined {
+    const target = this.invalid
+      ? undefined
+      : this.targets.find((candidate) => candidate.id === id);
+    if (!target || "unavailable" in target) return undefined;
+    const session = this.sessions().find((frame) => showsScope(frame, target));
+    if (!session || !validFrameUsage(session)) return undefined;
+    const measurement = measureMarker(this.registry, session, target);
+    return measurement?.present
+      ? {
+          boxes: measurement.boxes,
+          pending: measurement.pending,
+          session,
+          target,
+        }
+      : undefined;
+  }
+
   /**
    * Place each marker. A marker whose measurement is pending keeps its last
    * placement and holds no other marker, but the first placements of a list of
@@ -122,7 +140,9 @@ export class ShellFrameMarkers {
       );
       const usageReady = Boolean(session && validFrameUsage(session));
       const measurement =
-        session && usageReady ? this.measure(session, target) : undefined;
+        session && usageReady
+          ? measureMarker(this.registry, session, target)
+          : undefined;
       const rect =
         session && layer && measurement?.boxes
           ? this.place(session, measurement.boxes, layer)
@@ -171,47 +191,6 @@ export class ShellFrameMarkers {
       });
     }
     this.publish(placements);
-  }
-
-  private measure(
-    session: ShellFrameSession,
-    target: MarkerTarget,
-  ): MarkerMeasurement | undefined {
-    if ("element" in target)
-      return elementMarkerMeasurement(this.registry, session, target.element);
-    return "instance" in target
-      ? this.measureInstance(session, target.instance)
-      : undefined;
-  }
-
-  private measureInstance(
-    session: ShellFrameSession,
-    instance: InstanceRef,
-  ): MarkerMeasurement {
-    const present = frameHasInstance(session, instance.key);
-    const snapshot = this.registry.geometry.snapshot(session);
-    const result = snapshot.result;
-    const boundary =
-      result?.kind === "ready"
-        ? result.boundaries.find(({ key }) => key === instance.key)
-        : undefined;
-    const error =
-      result?.kind === "error"
-        ? result.error
-        : result?.kind === "ready" && present && !boundary
-          ? new Error("Marker boundary unavailable.")
-          : undefined;
-    return {
-      present,
-      ...(present ? {} : { cause: "absent" }),
-      pending: snapshot.pending,
-      ...(boundary
-        ? { boxes: boundary.ranges.flatMap(({ boxes }) => boxes) }
-        : {}),
-      ...(error === undefined
-        ? {}
-        : { failure: { cycle: snapshot.cycle, error } }),
-    };
   }
 
   private place(
@@ -274,12 +253,6 @@ export class ShellFrameMarkers {
     this.pass += 1;
     this.targets = [];
   }
-}
-
-/** Whether a frame shows the scope of a marker's target. */
-function showsScope(session: ShellFrameSession, target: MarkerTarget): boolean {
-  if ("element" in target) return matchesFrameElement(session, target.element);
-  return "instance" in target && matchesFrameInstance(session, target.instance);
 }
 
 function sameStates(

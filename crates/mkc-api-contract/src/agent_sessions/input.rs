@@ -8,6 +8,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use super::context::AgentMessageContext;
+use crate::input::deserialize_present;
 
 /// The highest event sequence, the largest integer that JSON numbers keep exactly.
 pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
@@ -43,7 +44,7 @@ pub struct CreateAgentBranch {
     #[schema(required = false)]
     pub effort: AgentEffort,
     /// What the stage showed at the send. A message without it has no context.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_present")]
     #[schema(required = false, nullable = false)]
     pub context: Option<AgentMessageContext>,
 }
@@ -68,7 +69,7 @@ pub struct CreateAgentBranchSession {
     #[schema(required = false)]
     pub effort: AgentEffort,
     /// What the stage showed at the send. A message without it has no context.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_present")]
     #[schema(required = false, nullable = false)]
     pub context: Option<AgentMessageContext>,
 }
@@ -93,7 +94,7 @@ pub struct SendAgentSessionMessage {
     #[schema(required = false)]
     pub effort: AgentEffort,
     /// What the stage showed at the send. A message without it has no context.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_present")]
     #[schema(required = false, nullable = false)]
     pub context: Option<AgentMessageContext>,
 }
