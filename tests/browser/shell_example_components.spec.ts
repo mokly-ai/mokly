@@ -13,8 +13,8 @@ import {
 } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { layersHead } from "./layers_actions.js";
-import { showProps } from "./live_props.js";
+import { selectionValue } from "./canvas_selection_actions.js";
+import { layer, layersHead } from "./layers_actions.js";
 import {
   canvasFrame,
   chooseScheme,
@@ -22,7 +22,7 @@ import {
   openUsage,
   openPanelTab,
   usageRow,
-  showPropsSection,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 const ACTION = "/view/example/components/action/";
@@ -31,10 +31,9 @@ test("desktop: the example's React action renders live edits", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await showPropsSection(page);
   await page.goto(`${ACTION}?viewport=desktop`);
   // Props edits the row of the selected frame, the component's own one.
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   // A row of the variant set shows the edit in its Light and Dark frames on
   // the canvas.
   const rowFrame = (row: string, scheme: "dark" | "light" = "light") =>
@@ -81,9 +80,12 @@ test("desktop: the example's React action lists the consumers that use it, and a
       )
       .locator(".example-toolbar"),
   ).toHaveCSS("border-radius", "12px");
-  // The Layers tree counts the Actions that the Toolbar's view nests.
+  // The Detail of the Toolbar's frame counts the Actions that its view nests.
   await openPanelTab(page, "Inspect");
-  await expect(layersHead(page)).toContainText("2 instances · 1 component");
+  await layer(page, "Default · Light").click();
+  await expect(selectionValue(page, "data-selection-components")).toHaveText(
+    "1 in 2 instances",
+  );
   // The switch stands in the Browse tab.
   await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {
@@ -146,11 +148,13 @@ test("Inspect holds the Layers tree above Selection, which takes the rest of the
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(ACTION);
   await openPanelTab(page, "Inspect");
-  // A leaf component's tree says that its view uses no registered component.
-  await expect(layersHead(page)).toContainText(
-    "No registered components are used in this view.",
+  await expect(layersHead(page)).toContainText("8 frames");
+  // The details of a leaf component's frame say that it holds no component.
+  await layer(page, "Action · Light").click();
+  await expect(selectionValue(page, "data-selection-components")).toHaveText(
+    "None",
   );
-  const inspect = page.locator('[role="tabpanel"]:not([hidden])');
+  const inspect = page.getByRole("tabpanel", { name: "Inspect", exact: true });
   await expect(inspect.locator(".mbk-inspect-fold")).toHaveCount(0);
   const details = page.locator(".mbk-inspect-details");
   await expect(

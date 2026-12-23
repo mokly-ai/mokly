@@ -29,7 +29,9 @@ test("Used by links select a real screen instance and clear stale selection on n
   // component and its props.
   const selection = page.locator('[data-inspect-section="selection"]');
   await expect(selection).toContainText("Action");
-  await expect(selection).toContainText("Finish");
+  await expect(selection.getByLabel("label", { exact: true })).toHaveValue(
+    "Finish",
+  );
   await expect(
     page.locator(
       '.mbk-canvas-frame[data-selected] iframe[data-workspace-frame="mobile"]',

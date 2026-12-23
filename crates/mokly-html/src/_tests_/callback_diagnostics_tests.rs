@@ -36,6 +36,7 @@ fn compose_page(html: &str) -> Result<Composed> {
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
 }
 
@@ -127,6 +128,7 @@ fn non_page_javascript_fragments_do_not_report_removed_wrapper_attributes() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
     .unwrap();
     assert!(

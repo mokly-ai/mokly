@@ -267,8 +267,8 @@ renders Inspect's split and `workspace_layers.tsx` its Layers tree with
 with `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the
 compact layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
 `workspace.tsx` render the status beside a title with
-`@mokly/ui/change-status`. Inspect's Props section, which `props_section.ts`
-keeps out of Inspect while it is off, and the Browse tab's Used by render
+`@mokly/ui/change-status`. The Props tab of Inspect's Selection and the Browse
+tab's Used by render
 `@mokly/ui/prop-field`,
 `@mokly/ui/controls-panel`, `@mokly/ui/props-panel`, `@mokly/ui/usage-list`,
 and `@mokly/ui/comparison-evidence`, from records
@@ -529,10 +529,11 @@ embedded host gives one, in that order. The Browse tab of
 `workspace_browse.tsx` shows the entry: the head, Variants, Frames, and Used
 by. Inspect of `workspace_inspect.tsx` shows the Layers tree of `workspace_layers.tsx` at its
 top and, under the tree's separator, the details, which scroll apart from it.
-Selection fills the details while `PROPS_SECTION_SHOWN` of `props_section.ts`
-is off. The switch shows the Props section again, in the product and in the
-design mockups. The tests of the section show it on their own page through
-`propsSectionShown`. A page, a Markdown document, a use case, and a removed screen's previous version have
+Selection fills the details. `workspace_inspect.tsx` keeps its chosen icon tab,
+Detail or Props, and gives a selected frame the edit form of
+`workspace_props.tsx` on Props and the count of its components on Detail. A
+selected component takes the form of `component_instance_controls.tsx` in Serve,
+and the list of its props elsewhere. A page, a Markdown document, a use case, and a removed screen's previous version have
 no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
 a removed one, the Browse tab, with Changes while the Changes filter lists the
 entry, and `workspace_panel.tsx` gives a removed screen's previous version the
@@ -646,7 +647,14 @@ shown frame on the wide canvas, and the picked frame in the compact
 layout, so a pick of another frame changes the contexts and cancels
 the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
-`withEditPreviews` gives the frames the edit's renders. The workspace passes
+`withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
+holds the edits of the entry and of the components on it as the one value of
+`component_edits.ts`, and one render sends them all in the form of
+`edit_overrides.ts`. `component_instance_target.ts` gives the selected
+component as a target of the form, with the schema that
+`component_details.ts` loads from its family file, and `layers_edited.ts` names
+the Layers rows that mark an edit. While edits exist, the canvas selection
+keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
 and names its frame `{title} — {viewport} — {scheme}`, with
@@ -1128,9 +1136,8 @@ while a host listens to instance hover or click. Idle marks a frame that
 waits for its first read moment. In Inspect, pending can start while a frame
 with ready usage waits for its mount. `elementDetailsLine` of
 `frame_element_details.ts` gives the element-details line of the Layers head
-from the frame's usage and element state, and `use_frame_layers.ts` gives
-`workspace_inspect.tsx` the Layers model of the frame that Inspect lists
-once, whose line the Layers head and Selection both show, so Selection shows `Loading element details…` exactly while the head does: also
+from the frame's usage and element state, and `use_frames_layers.ts` gives
+`workspace_inspect.tsx` the Layers model of the current frame once, whose line the Layers head and Selection both show, so Selection shows `Loading element details…` exactly while the head does: also
 before the first list, and while layers of usage that names other regions
 wait. A frame without a session shows no line.
 `frame_element_session.ts` lists the layers of one mounted frame for one
@@ -1182,8 +1189,8 @@ usage and its element state, which `frameLayersSources` reads for a canvas
 frame: from its newest session, else pending usage while the frame's plan
 holds a page and unavailable usage while it holds none. While the frame's
 page loads, its usage waits until the mount adopts it. The model gives the
-head's usage line and element-details line as the records of
-`@mokly/ui/layers-tree`, states and not copy; the element-details line and the listed layers come from
+head's usage state and element-details state as the records of
+`@mokly/ui/layers-tree`, states and not copy, and the count of the frame's components; the element-details line and the listed layers come from
 `frame_element_details.ts`. While the usage is ready, its tree holds the
 element, component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which
@@ -1194,11 +1201,17 @@ holds its place, else the top, so the links always form a finite tree with
 every row. `layers_rows.ts` names each row, gives the path of a canvas
 selection, and lists the rows under open rows, at a cost that follows the
 number of rows that show. An element row's id names its session id.
-`layers_open_rows.ts` holds the rows that the reader or a selection opened or
-closed on one canvas frame, by row id, so they stay when the element rows
-join or leave the tree, when a list of the layers moves an element, and
-across a new document of that frame. Another frame starts at the default depth. `workspace_layers.tsx`
-draws the tree and keeps its open rows while its frame stays, and
+`layers_frame_rows.ts` joins the frames into one tree: a row for each frame
+that the canvas shows, and under an open one the rows of its page.
+`use_frames_layers.ts` gives it the frames' models. It computes a model only
+for the current frame and the open frames, because a model costs work for each
+layer of its page, and keeps the model while the frame's sources stay the same.
+`layers_open_rows.ts` holds the frames that the reader opened or closed, and
+for each frame the rows that the reader or a selection opened or
+closed, by row id, so they stay when the element rows
+join or leave the tree, when a list of the layers moves an element,
+across a new document of that frame, and while its row is closed.
+`workspace_layers.tsx` draws the tree and keeps its open rows, and
 `workspace_layers_input.ts` gives its rows' press and hover.
 `selection_box_model.ts` gives the box of the canvas selection, which the
 canvas outline, Selection, the pill, and the sheet pan read.
@@ -1591,8 +1604,9 @@ frame adapter.
 - [`workspace_layers.tsx`](./workspace_layers.tsx) draws Inspect's Layers
   tree, [`workspace_layers_input.ts`](./workspace_layers_input.ts) gives it
   the press and the hover of a row, and
-  [`use_frame_layers.ts`](./use_frame_layers.ts) the Layers model of the frame
-  that Inspect lists.
+  [`layers_frame_rows.ts`](./layers_frame_rows.ts) its rows, and
+  [`use_frames_layers.ts`](./use_frames_layers.ts) the Layers models of the
+  listed frames.
 - [`store_inspect_split.ts`](./store_inspect_split.ts) gives the store
   Inspect's split and keeps it for a standalone shell's origin.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane

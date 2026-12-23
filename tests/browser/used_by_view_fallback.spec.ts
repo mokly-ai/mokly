@@ -46,6 +46,8 @@ async function openUsedBy(page: Page, title: string): Promise<void> {
 
 const selection = (page: Page) =>
   page.locator('[data-inspect-section="selection"]');
+const shownLabel = (page: Page) =>
+  selection(page).getByLabel("label", { exact: true });
 const selectedFrame = (page: Page) =>
   page.locator(".mbk-canvas-frame[data-selected] iframe");
 
@@ -55,7 +57,7 @@ test("a row links its instance that every viewport holds, in the reader's view",
   await page.goto(`${server.url}/view/action/`);
   await chooseViewport(page, "mobile");
   await openUsedBy(page, "Mixed");
-  await expect(selection(page)).toContainText("Everywhere");
+  await expect(shownLabel(page)).toHaveValue("Everywhere");
   await expect(selectedFrame(page)).toHaveAttribute(
     "data-workspace-frame",
     "mobile",
@@ -68,7 +70,7 @@ test("on the canvas, an instance that only a hidden viewport holds shows that vi
   await page.goto(`${server.url}/view/action/`);
   await chooseViewport(page, "mobile");
   await openUsedBy(page, "Wide");
-  await expect(selection(page)).toContainText("Wide only");
+  await expect(shownLabel(page)).toHaveValue("Wide only");
   await expect(selectedFrame(page)).toHaveAttribute(
     "data-workspace-frame",
     "desktop",
@@ -85,7 +87,7 @@ test("below the layout breakpoint, an instance that only the other viewport hold
   await page.setViewportSize(NARROW_WINDOW);
   await page.goto(`${server.url}/view/action/`);
   await openUsedBy(page, "Wide");
-  await expect(selection(page)).toContainText("Wide only");
+  await expect(shownLabel(page)).toHaveValue("Wide only");
   await expect(page.getByRole("combobox", { name: "Frame" })).toHaveValue(
     "desktop-light",
   );

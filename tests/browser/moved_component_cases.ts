@@ -7,11 +7,7 @@ import { movedFixturePaths as moves } from "../helpers/moved_fixture_sources.js"
 import type { test as baseTest } from "./browser_test.js";
 import { expectHostPath } from "./entry_hosts.js";
 import { ACTION, dot, row, type MovedHost } from "./moved_rows.js";
-import {
-  openPropsFold,
-  revealInPanel,
-  showPropsSection,
-} from "./workspace_actions.js";
+import { openPropsTab, revealInPanel } from "./workspace_actions.js";
 
 /**
  * The Variants list of the moved Action: its own example, then its
@@ -92,11 +88,10 @@ export function registerMovedComponentCases(
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await showPropsSection(page);
     await host.open(page, moves.removedActionVariant);
     await expectVariants(page, "Removed", "Secondary");
     // Props shows the removed variant's saved props.
-    await expect(await openPropsFold(page)).toContainText("Go back");
+    await expect(await openPropsTab(page)).toContainText("Go back");
   });
 
   test("a moved variant keeps the nested inputs it changed in its comparison details", async ({

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
 use crate::backend::Documents;
@@ -40,6 +41,7 @@ struct PreviewRender {
     documents: Arc<dyn Documents>,
     route: String,
     props: Props,
+    instances: InstanceEdits,
     revision: u64,
     previews: Arc<dyn PreviewStore>,
 }
@@ -47,7 +49,9 @@ struct PreviewRender {
 impl PreviewRender {
     /// Consume the render inputs while the blocking thread holds its reservations.
     fn run(self) -> Result<PreparedPreview> {
-        let preview = self.documents.preview(&self.route, &self.props)?;
+        let preview = self
+            .documents
+            .preview(&self.route, &self.props, &self.instances)?;
         self.previews.prepare(preview, &self.props, self.revision)
     }
 }
@@ -63,6 +67,7 @@ impl Workers {
             page_id,
             route,
             props,
+            instances,
             revision,
             lease,
             previews,
@@ -129,6 +134,7 @@ impl Workers {
                 documents,
                 route,
                 props,
+                instances,
                 revision,
                 previews,
             };

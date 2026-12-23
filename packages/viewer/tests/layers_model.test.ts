@@ -173,17 +173,18 @@ test("a selection's path runs from the top of the tree to its own row: an elemen
   assert.deepEqual(layersPath(gallery, undefined), []);
 });
 
-test("the head counts instance records and their components, and its element-details line follows the frame's element state", () => {
+test("the model counts instance records and their components, and the head's element-details line follows the frame's element state", () => {
   const model = (
     usage: Parameters<typeof layersModel>[0]["usage"],
     elements: FrameElementState = listed(WELCOME),
   ) => layersModel({ usage, elements, entryTitle: "Welcome", titles: TITLES });
   assert.deepEqual(model({ status: "pending" }), {
-    head: { usage: { kind: "waiting" }, elementDetails: undefined },
+    head: { usage: "waiting", elementDetails: undefined },
+    components: undefined,
     tree: undefined,
   });
   assert.deepEqual(model({ status: "unavailable" }).head, {
-    usage: { kind: "unavailable" },
+    usage: "unavailable",
     elementDetails: undefined,
   });
   assert.equal(model({ status: "unavailable" }).tree, undefined);
@@ -193,17 +194,19 @@ test("the head counts instance records and their components, and its element-det
     list: elementLayers([], [["main", null, null]]),
   };
   assert.deepEqual(model(empty, listed(plain)).head, {
-    usage: { kind: "empty" },
+    usage: undefined,
     elementDetails: undefined,
   });
+  assert.deepEqual(model(empty, listed(plain)).components, {
+    instances: 0,
+    components: 0,
+  });
   // Two Notes share a component; the Badge with two copies counts once.
-  assert.deepEqual(model(WELCOME.usage).head.usage, {
-    kind: "count",
+  assert.deepEqual(model(WELCOME.usage).components, {
     instances: 6,
     components: 5,
   });
-  assert.deepEqual(model(GALLERY.usage, listed(GALLERY)).head.usage, {
-    kind: "count",
+  assert.deepEqual(model(GALLERY.usage, listed(GALLERY)).components, {
     instances: 4,
     components: 4,
   });

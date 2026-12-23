@@ -3,8 +3,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { searchCatalogue } from "../../tests/browser/catalogue_search.js";
 import {
-  openPropsFold,
-  showPropsSection,
+  openPropsTab,
   openPanelTab,
 } from "../../tests/browser/panel_actions.js";
 import { chooseOwnExample } from "../../tests/browser/workspace_actions.js";
@@ -70,14 +69,13 @@ export async function browse(
   const cached = performance.now();
   const bytes = await previewBytes(new URL(src, url));
   const cachedPreviewMs = performance.now() - cached;
-  await showPropsSection(page);
   await page.goto(`${url}/view/area-1/components/action/`);
-  // Props is a section of Inspect. On a variant set, Props edits the row of
-  // the selected frame, so this first chooses the component's own example in
+  // Props is a tab of Inspect's Selection. On a variant set, Props edits the
+  // row of the selected frame, so this first chooses the component's own example in
   // the Browse tab's Variants.
   await chooseOwnExample(page, "Action");
   await openPanelTab(page, "Inspect");
-  const props = await openPropsFold(page);
+  const props = await openPropsTab(page);
   const edited = performance.now();
   await props
     .getByRole("textbox", { name: "label", exact: true })

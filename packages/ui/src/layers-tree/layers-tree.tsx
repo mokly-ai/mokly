@@ -1,8 +1,9 @@
 /**
- * The Layers tree of one frame's page, at the top of Inspect: the head with
- * the label, the frame's label, and the usage and element-details lines,
- * then the shown rows in a region of their own that scrolls both ways, so a
- * deep row keeps its whole name, and under them the separator that splits
+ * The Layers tree of the frames that the canvas shows, at the top of
+ * Inspect: the head with the label, the count of the frames, and the line of
+ * the current frame's state, then a row for each frame with its layers under
+ * an open one, in a region of their own that scrolls both ways, so a deep
+ * row keeps its whole name, and under them the separator that splits
  * Inspect's height between the tree and the details. Rows indent 12px for
  * each level from an 8px root inset, with one faint guide for each ancestor
  * level, and their hover and selected fills span the region's scroll width.
@@ -17,7 +18,6 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { LayersHead } from "./layers-head.js";
 import {
   STARTING_SHARE,
-  usageListsRows,
   type LayersSeparator,
   type LayersTreeHead,
   type LayersTreeRow,
@@ -33,11 +33,12 @@ export { InspectSplit } from "./inspect-split.js";
 export {
   STARTING_SHARE,
   type LayersDisclosure,
+  type LayersFrameGlyph,
   type LayersSeparator,
   type LayersTreeHead,
   type LayersTreeLayer,
   type LayersTreeRow,
-  type LayersUsageLine,
+  type LayersUsageStatus,
 } from "./layers-records.js";
 export type { LayersRowActions } from "./layers-rows.js";
 
@@ -45,7 +46,7 @@ export type { LayersRowActions } from "./layers-rows.js";
 type ShareStyle = CSSProperties & Record<"--mbk-layers-share", string>;
 
 export function LayersTree({
-  frame,
+  count,
   head,
   interactive = true,
   onDisclosure,
@@ -55,9 +56,9 @@ export function LayersTree({
   separator,
 }: LayersRowActions & {
   /**
-   * The label of the frame that the tree lists, such as `Mobile · Light`.
+   * The count of the frames that the tree lists, such as `4 frames`.
    */
-  frame: ReactNode;
+  count: ReactNode;
   head: LayersTreeHead;
   /**
    * Whether the rows form a tree widget and the separator is a control, as
@@ -66,10 +67,7 @@ export function LayersTree({
    * separator as a picture of its grip.
    */
   interactive?: boolean;
-  /**
-   * The shown rows in page order. The tree lists them only while the usage
-   * is ready.
-   */
+  /** The shown rows: each frame's row, and an open one's layers under it. */
   rows: readonly LayersTreeRow[];
   /**
    * The separator under the tree, where the tree stands in `InspectSplit`.
@@ -80,7 +78,6 @@ export function LayersTree({
 }) {
   const tree = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const shown = usageListsRows(head.usage) ? rows : [];
   // The tree always writes its share, the host's or the starting share, so
   // the stylesheet holds no copy of the starting share.
   const style: ShareStyle = {
@@ -93,14 +90,14 @@ export function LayersTree({
       ref={tree}
       style={style}
     >
-      <LayersHead frame={frame} head={head} headRef={headRef} />
-      {shown.length === 0 ? null : interactive ? (
+      <LayersHead count={count} head={head} headRef={headRef} />
+      {rows.length === 0 ? null : interactive ? (
         <LayersRowsTree
           actions={{ onDisclosure, onHover, onSelect }}
-          rows={shown}
+          rows={rows}
         />
       ) : (
-        <StaticLayersRows rows={shown} />
+        <StaticLayersRows rows={rows} />
       )}
       {separator === undefined ? null : (
         <LayersSeparatorHandle

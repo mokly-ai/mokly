@@ -168,11 +168,10 @@ test("each prop field is a row with its name in a label column", async ({
         .boundingBox();
       return { name: name!, value: value! };
     };
-    // The right panel: a 112px label column, then the value 12px to its
-    // right.
+    // The right panel: a 92px label column, then the value 6px to its right.
     const label = await row("label");
-    expect(label.name.width).toBe(112);
-    expect(label.value.x).toBe(label.name.x + 112 + 12);
+    expect(label.name.width).toBe(92);
+    expect(label.value.x).toBe(label.name.x + 92 + 6);
     // Each field has its own row, so the names share one column.
     const count = await row("count");
     expect(count.name.x).toBe(label.name.x);
@@ -183,7 +182,7 @@ test("each prop field is a row with its name in a label column", async ({
     // as wide.
     await page.setViewportSize({ width: 390, height: 844 });
     await revealInPanel(page, props);
-    await expect.poll(async () => (await row("label")).name.width).toBe(112);
+    await expect.poll(async () => (await row("label")).name.width).toBe(92);
   } finally {
     await closeServe(page, server);
   }

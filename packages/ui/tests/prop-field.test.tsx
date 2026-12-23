@@ -4,38 +4,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PropField, PropFields } from "../src/prop-field/prop-field.js";
 
 import { assertSameElement } from "./dom-assertions.js";
-
-type FieldProps = ComponentProps<typeof PropField>;
-
-/** A required text field without help, and the reports of its callbacks. */
-function field(
-  props: Partial<FieldProps> = {},
-  reports: unknown[][] = [],
-): FieldProps {
-  return {
-    control: { kind: "text" },
-    description: "",
-    disabled: false,
-    id: "root-mb-prop-action-label",
-    label: "label",
-    name: "label",
-    onChange: (value, immediate) => reports.push(["change", value, immediate]),
-    onSupply: (supplied) => reports.push(["supply", supplied]),
-    optional: false,
-    supplied: true,
-    value: "Go",
-    wording: { notSet: "Not set", optional: "Optional", set: "Set label" },
-    ...props,
-  };
-}
-
-const ID = "root-mb-prop-action-label";
+import { field, ID } from "./prop-field-fixture.js";
 
 test("a field keeps the shell's markup: the label column, then the value, help, and error", () => {
   assert.equal(
@@ -46,8 +20,8 @@ test("a field keeps the shell's markup: the label column, then the value, help, 
     ),
     '<div class="mbk-control-rows mbk-reset"><div class="mbk-control-field mbk-reset">' +
       `<label class="mbk-control-label mbk-reset" for="${ID}">label</label>` +
-      '<div class="mbk-control-value mbk-reset">' +
-      `<input aria-describedby="${ID}-help" data-prop-control="label" id="${ID}" type="text" class="mbk-reset" value="Go"/>` +
+      '<div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset">' +
+      `<input aria-describedby="${ID}-help" data-prop-control="label" id="${ID}" type="text" class="mbk-reset" value="Go"/></div>` +
       `<small class="mbk-reset" id="${ID}-help">The button text.</small>` +
       `<small class="mbk-control-error mbk-reset" hidden="" id="${ID}-error"></small>` +
       "</div></div></div>",
@@ -178,10 +152,10 @@ test("a required toggle is named by its label column and reports each change at 
   assert.equal(box.id, ID);
   fireEvent.click(box);
   assert.deepEqual(reports, [["change", true, true]]);
-  assertSameElement(screen.queryByText("Optional"), null);
+  assertSameElement(screen.queryByRole("checkbox", { name: /^Set/ }), null);
 });
 
-test("an optional toggle names its value check box and supplies itself with Set", () => {
+test("the label column names an optional toggle, and Set supplies it", () => {
   const reports: unknown[][] = [];
   const props = field(
     {
@@ -190,16 +164,19 @@ test("an optional toggle names its value check box and supplies itself with Set"
       name: "muted",
       optional: true,
       value: true,
-      wording: { notSet: "Not set", optional: "Optional", set: "Set Muted" },
+      wording: {
+        notSet: "Not set",
+        set: "Set Muted",
+        setAction: "Set",
+        undo: "Undo Muted",
+      },
     },
     reports,
   );
   const { container, rerender } = render(<PropField {...props} />);
-  // The label column is no label, so the value check box carries the name.
-  assertSameElement(container.querySelector("label[for]"), null);
   assert.equal(
     container.querySelector(".mbk-control-label")?.textContent,
-    "Muted Optional",
+    "Muted",
   );
   const value = screen.getByRole("checkbox", { name: "Muted" });
   assert.equal(value.getAttribute("data-prop-control"), "muted");
@@ -212,26 +189,28 @@ test("an optional toggle names its value check box and supplies itself with Set"
     screen.getByText("Not set").className,
     "mbk-control-unset mbk-reset",
   );
-  assert.equal(value.closest("label")?.hidden, true);
   assert.equal(value.hidden, true);
   fireEvent.click(set);
   assert.deepEqual(reports, [["supply", true]]);
 });
 
-test("an optional text field says Optional and Not set, and hides its control until supplied", () => {
+test("an unset optional field says Not set in place of its control and its help, and offers Set", () => {
   const reports: unknown[][] = [];
   render(
     <PropField
-      {...field({ optional: true, supplied: false, value: "" }, reports)}
+      {...field(
+        {
+          description: "The button text.",
+          optional: true,
+          supplied: false,
+          value: "",
+        },
+        reports,
+      )}
     />,
   );
-  const label = document.querySelector(`label[for="${ID}"]`);
-  assert.equal(label?.textContent, "label Optional");
-  assert.equal(
-    label?.querySelector(".mbk-control-optional")?.getAttribute("aria-hidden"),
-    "true",
-  );
   assert.equal(document.getElementById(ID)?.hidden, true);
+  assert.equal(document.getElementById(`${ID}-help`)?.hidden, true);
   assert.ok(screen.getByText("Not set"));
   fireEvent.click(screen.getByRole("checkbox", { name: "Set label" }));
   assert.deepEqual(reports, [["supply", true]]);

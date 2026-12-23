@@ -1,11 +1,11 @@
 /**
- * The Layers model of one frame's page: the head's states and the tree's
- * rows, from the frame's usage and its element state. The model gives
- * states, not copy; a container draws them.
- * - The usage line waits while the usage is pending and is unavailable while
- *   it is unavailable. A ready usage without instances is empty; otherwise
- *   the line counts the instance records and their distinct components, so
- *   an instance with several copies counts once.
+ * The Layers model of one frame's page: the head's states, the counts of its
+ * components, and the tree's rows, from the frame's usage and its element
+ * state. The model gives states, not copy; a container draws them.
+ * - The head's usage waits while the usage is pending and is unavailable
+ *   while it is unavailable.
+ * - A ready usage counts the instance records and their distinct components,
+ *   so an instance with several copies counts once.
  * - While the usage is ready, the element-details line of
  *   `frame_element_details.ts` is loading until the frame has its listed
  *   layers, unavailable when the frame has no element details, and absent
@@ -26,7 +26,7 @@ import type {
   ComponentInstanceRecord,
   ComponentSlotRecord,
 } from "@mokly/model";
-import type { LayersTreeHead, LayersUsageLine } from "@mokly/ui/layers-tree";
+import type { LayersTreeHead } from "@mokly/ui/layers-tree";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { frameSessions } from "./canvas_selection_frames.js";
@@ -73,6 +73,8 @@ export interface LayersTreeModel {
 
 export interface LayersModel {
   head: LayersTreeHead;
+  /** The frame's instances and their components, while the usage is ready. */
+  components: { instances: number; components: number } | undefined;
   /** The tree, while the usage is ready. */
   tree: LayersTreeModel | undefined;
 }
@@ -86,17 +88,23 @@ export function layersModel({
   if (usage.status !== "ready")
     return {
       head: {
-        usage: { kind: usage.status === "pending" ? "waiting" : "unavailable" },
+        usage: usage.status === "pending" ? "waiting" : "unavailable",
         elementDetails: undefined,
       },
+      components: undefined,
       tree: undefined,
     };
   // Layers of usage that names other regions wait for a list of this usage.
   const layers = listedElements(usage, elements)?.layers;
   return {
     head: {
-      usage: usageLine(usage),
+      usage: undefined,
       elementDetails: elementDetailsLine(usage, elements),
+    },
+    components: {
+      instances: usage.instances.length,
+      components: new Set(usage.instances.map(({ componentId }) => componentId))
+        .size,
     },
     tree: {
       links: layers
@@ -112,14 +120,17 @@ export function layersModel({
   };
 }
 
-function usageLine(usage: ReadyUsage): LayersUsageLine {
-  const { instances } = usage;
-  if (instances.length === 0) return { kind: "empty" };
-  return {
-    kind: "count",
-    instances: instances.length,
-    components: new Set(instances.map(({ componentId }) => componentId)).size,
-  };
+/**
+ * Whether a frame's tree holds a row, without the cost of its model: a
+ * listed layer, or an instance of its ready usage.
+ */
+export function layersHold({
+  elements,
+  usage,
+}: Pick<LayersInput, "elements" | "usage">): boolean {
+  if (usage.status !== "ready") return false;
+  if (usage.instances.length > 0) return true;
+  return (listedElements(usage, elements)?.layers.layers.length ?? 0) > 0;
 }
 
 /** The model's inputs of a frame, and the session they came from. */
@@ -152,16 +163,15 @@ const UNAVAILABLE: CatalogueUsage = { status: "unavailable" };
  * The model's inputs of a canvas frame: those of its newest mounted session,
  * else pending usage while the plan holds a page and unavailable usage while
  * it holds none, with no element details. No frame, such as on a canvas that
- * draws none, holds no page.
+ * draws none, holds no page. `sessions` are the frames' newest sessions, for
+ * a caller that reads several frames.
  */
 export function frameLayersSources(
   registry: ShellFrameRegistry | undefined,
   frame: CanvasFramePlan | undefined,
+  sessions = registry && frame && frameSessions(registry.values(), [frame]),
 ): FrameLayersSources {
-  const session =
-    registry && frame
-      ? frameSessions(registry.values(), [frame]).get(frame.key)
-      : undefined;
+  const session = frame && sessions?.get(frame.key);
   if (registry && session)
     return { session, ...sessionLayersSources(registry, session) };
   return {

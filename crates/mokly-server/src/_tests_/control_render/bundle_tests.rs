@@ -27,7 +27,7 @@ fn preview_request(previews: Arc<dyn PreviewStore>) -> (Router, Request<Body>) {
     let documents = documents(
         BTreeMap::new(),
         RenderGenerationMock::render_props
-            .some_call(matching!((route, _) if *route == routes::view(COMPONENT, Viewport::Mobile, ColorScheme::Light)))
+            .some_call(matching!((route, _, _) if *route == routes::view(COMPONENT, Viewport::Mobile, ColorScheme::Light)))
             .returns(Ok(TemporaryDocument {
                 artifact: artifact(),
                 closure: Default::default(),
