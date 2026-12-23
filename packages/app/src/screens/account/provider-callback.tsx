@@ -123,17 +123,25 @@ export function RecoveryState({
   recovery: CallbackRecovery;
   error: ApiError | undefined;
 }) {
-  const details = error ? (
-    <ErrorDetails reference={error.requestId} />
-  ) : undefined;
   return (
     <>
       {recovery.line ? (
-        <StateMessage error details={details}>
+        <StateMessage
+          error
+          details={
+            error ? <ErrorDetails reference={error.requestId} /> : undefined
+          }
+        >
           {recovery.line}
         </StateMessage>
       ) : (
-        <StateMessage error announcement={recovery.title} details={details} />
+        <StateMessage
+          error
+          announcement={recovery.title}
+          details={
+            error ? <ErrorDetails reference={error.requestId} /> : undefined
+          }
+        />
       )}
       <div className="fo-account-actions">
         <Action
