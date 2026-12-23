@@ -47,8 +47,7 @@ test("the embedded viewer renders the public fixture, default state and every ho
   assert.match(html, /width:320px/);
   assert.match(html, /pointer-events:none/);
   assert.doesNotMatch(html, /<script|Pick components/);
-  // The bar starts with the mark and the host's start, centres the host's
-  // centre, and ends with the host's end. The search stands in the catalogue.
+  // The bar holds the mark and the host's slots, the catalogue the search.
   const order = [
     'aria-label="Mokly"',
     "<button>Start</button>",
