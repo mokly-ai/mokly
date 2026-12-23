@@ -6,6 +6,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { comparedRail } from "./changes_tab_ui.js";
 import { expectExcludedFiles } from "./comparison_evidence_cards.js";
+import { awaitRoutedDetail } from "./comparison_ui.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The base that the copies name. */
@@ -108,10 +109,14 @@ async function showDetails(
 }
 
 /**
- * Expect the routed entry, whose details arrived, to have no Changes tab and
- * no comparison details in its Browse tab.
+ * Wait for the detail of the routed `entryPath`, and expect the entry to have
+ * no Changes tab and no comparison details in its Browse tab.
  */
-export async function expectNoEvidence(page: Page): Promise<void> {
+export async function expectNoEvidence(
+  page: Page,
+  entryPath: string,
+): Promise<void> {
+  await awaitRoutedDetail(page, entryPath);
   await openPanelTab(page, "Browse");
   await expect(
     page.getByRole("tab", { name: "Changes", exact: true }),

@@ -72,11 +72,11 @@ heading. Each reader shows the details in the right panel's Changes tab, also
 from the compact layout's closed panel sheet, where `expectRailBase` requires
 the Compared rail to name the branch point. `openChangesEvidence` reads the
 details of a screen or a component, and `openPageEvidence` reads those of a
-whole page. `expectNoEvidence` requires that an entry has no Changes tab and
-that its Browse tab shows no details. An entry that the Changes filter does not
+whole page. `expectNoEvidence` waits for an entry's detail, then requires that
+the entry has no Changes tab and that its Browse tab shows no details. An entry that the Changes filter does not
 list gains its Changes tab once its detail makes it comparison-eligible, so a
 spec waits for `awaitRoutedDetail` before it opens such an entry's details in
-Changes, and before it calls `expectNoEvidence`.
+Changes.
 `expectExcludedOnly` checks Details that hold one examined list and no
 changed-files list. `configuredStylesheets` and
 `pageStylesheets` in `comparison_evidence_groups.ts` name the copy's

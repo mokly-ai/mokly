@@ -188,10 +188,8 @@ Variant parents, workspace keys and paired inputs follow the
 [branch-point lookup](./mokly-branch-point-lookup.md). Presentation stays the same
 when a parent or variant moves or changes letter case.
 
-Comparison evidence, when present, lives in the comparison details of the
-[Changes tab](./mokly-changes-controls.md#changes-tab). An entry without
-Changes shows none, under
-[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence).
+[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+says where comparison evidence shows, and for which entries.
 Do not add a comparison disclosure below the canvas or a separate explanatory
 banner above it.
 `app/viewer/evidence/unchanged/action` depicts the unmodified Action on a

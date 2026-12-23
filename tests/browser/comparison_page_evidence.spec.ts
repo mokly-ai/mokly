@@ -139,8 +139,7 @@ test.describe("desktop whole-page evidence", () => {
   }) => {
     await page.goto(`/view/${CATALOG}/`);
     await expect(inspectStatus(page)).toHaveText("Unmodified");
-    await awaitRoutedDetail(page, CATALOG);
-    await expectNoEvidence(page);
+    await expectNoEvidence(page, CATALOG);
     // Card's Used by lists its consumers, and a page is none of them.
     await page.goto(`/view/${comparisonPaths.component}/`);
     const usage = await openUsage(page);

@@ -137,8 +137,7 @@ test.describe("desktop component and screen evidence", () => {
     );
     // The canvas keeps the current frames, and no frame compares.
     await expect(page.locator(viewportFrame("mobile"))).toBeVisible();
-    await awaitRoutedDetail(page, comparisonPaths.unchanged);
-    await expectNoEvidence(page);
+    await expectNoEvidence(page, comparisonPaths.unchanged);
     await expectNoCompareModes(page);
     await expect(
       page.getByRole("button", { name: "Side by side", exact: true }),

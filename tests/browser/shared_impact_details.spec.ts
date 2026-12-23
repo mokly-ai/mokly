@@ -10,7 +10,7 @@ import { expect } from "@playwright/test";
 
 import { expectNoEvidence } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
-import { awaitRoutedDetail, chooseFilter, navRow } from "./comparison_ui.js";
+import { chooseFilter, navRow } from "./comparison_ui.js";
 
 test("a real unreferenced source edit adds no screen or component evidence in All", async ({
   page,
@@ -22,8 +22,7 @@ test("a real unreferenced source edit adds no screen or component evidence in Al
       "aria-pressed",
       "true",
     );
-    await awaitRoutedDetail(page, entry);
-    await expectNoEvidence(page);
+    await expectNoEvidence(page, entry);
   }
   await chooseFilter(page, "changed");
   for (const entry of entries) await expect(navRow(page, entry)).toBeHidden();

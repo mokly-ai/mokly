@@ -27,6 +27,7 @@ import {
   section,
   status,
 } from "./page_evidence_fixture.js";
+import { movedEntry } from "./published_entries_fixture.js";
 import { standaloneMarkup, storeMarkup } from "./shell_markup.js";
 
 const { model: fixture } = componentWorkspaceFixture();
@@ -62,12 +63,13 @@ test("an unchanged document shows its status and no comparison details", () => {
 test("an unmodified document that moved keeps its evidence in the Changes tab, with its terminal line", (t) => {
   registerDom(t);
   const html = standaloneMarkup({
-    index: publishedIndex({
-      changes: { status: "ready", kind: "unmodified", included: true },
+    index: indexFixture((index) => {
+      index.pages = index.pages.map((page) => movedEntry(page, "manual/guide"));
     }),
     path: "/view/guide/",
   });
   assert.deepEqual(status(html), ["Unmodified", "Unmodified", "Unmodified"]);
+  assert.match(html, /Moved from<\/span>.*?manual\/guide<\/code>/u);
   assert.equal(
     changesSection(html),
     '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +

@@ -80,10 +80,8 @@ entry here.
   `forms`.
 - The comparison evidence states depict branches of their own, which the
   [depicted catalogue](./mokly-shell-design-catalogue.md#depicted-branches)
-  names. An entry that Changes lists, or that stays comparable, keeps its
-  evidence in its Changes tab. An entry without Changes keeps its evidence in
-  the Browse tab, after the head, and its last line says that the entry did
-  not change. The [CSS evidence in the shell](./mokly-css-evidence-shell.md)
+  names. [Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+  says which entries show evidence. The [CSS evidence in the shell](./mokly-css-evidence-shell.md)
   and the [CSS evidence presentation](./mokly-css-evidence-presentation.md)
   give the words of the evidence.
 - `app/viewer/evidence/styles` and each of its variants list one

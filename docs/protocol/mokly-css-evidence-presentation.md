@@ -85,10 +85,11 @@ component's markup change reaches the heading through usage. Every other
 ## Details Copy
 
 Screens, component variants and whole-document pages use one shared heading,
-“Comparison details”, in their comparison details. Only the
-[Changes tab](./mokly-changes-controls.md#changes-tab) shows them. An entry
-without a Changes tab shows no comparison details. The comparison details do
-not name the branch point, because the Compared rail of the tab names it.
+“Comparison details”, in their comparison details.
+[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+says which entries show them. The comparison details do not name the branch
+point, because the Compared rail of the
+[Changes tab](./mokly-changes-controls.md#changes-tab) names it.
 
 The rail's name is the `base` ref of the catalogue index, in every delivery.
 An empty or blank name is unknown, and the rail then reads `Branch point`

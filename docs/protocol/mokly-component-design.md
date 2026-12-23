@@ -136,8 +136,9 @@ screen uses affect its preview.” A component in Welcome's position ends with
 “Changed components that this variant uses affect its preview.”
 `app/viewer/evidence/unchanged/action` opens an unchanged Action from All,
 on a branch that changed only `styles/actions.css`. It has no Changes tab and
-no Changes row, and its Browse tab names no comparison. Comparison evidence
-appears only in the comparison details of the Changes tab. The evidence shows
+no Changes row, and its Browse tab names no comparison. [Changes and
+evidence](./mokly-component-inspector-design.md#changes-and-evidence) says where
+comparison evidence shows. The evidence shows
 the changes of the output and of the variant, the paired prop values, and the
 related changed components. It shows no visual-analysis prose and no separate banner. See the
 [workspace evidence contract](./mokly-component-workspace-design.md#comparison-details).

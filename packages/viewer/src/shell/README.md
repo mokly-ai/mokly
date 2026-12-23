@@ -897,9 +897,9 @@ a label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
 draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
-The focused `workspace_*` containers turn evidence, usage, instances and
-supplied props into the records of the Browse tab's and Inspect's sections,
-and
+The focused `workspace_*` containers turn usage, instances and supplied props
+into the records of the Browse tab's and Inspect's sections, and evidence into
+those of the Changes tab, and
 `@mokly/ui/panel-tabs` owns the keys of the right panel's tabs.
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the
