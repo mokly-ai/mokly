@@ -116,7 +116,7 @@ pub(super) async fn take(cdp: &mut Cdp, request: &PictureRequest) -> Result<Pict
 /// Give the session of the page. A response with an HTTP status other than
 /// 200 fails, because Chromium loads the error body of serve as a page. An
 /// unknown status passes.
-async fn load(
+pub(super) async fn load(
     cdp: &mut Cdp,
     request: &PictureRequest,
     page: (u32, u32),
@@ -174,7 +174,7 @@ async fn lay_out(cdp: &mut Cdp, session: Option<&str>, size: (u32, u32)) -> Resu
 }
 
 /// Run a script in the page and give its JSON value. A thrown error fails.
-async fn evaluate<T: DeserializeOwned>(
+pub(super) async fn evaluate<T: DeserializeOwned>(
     cdp: &mut Cdp,
     session: Option<&str>,
     expression: &str,
@@ -201,7 +201,7 @@ async fn evaluate<T: DeserializeOwned>(
 }
 
 /// The size of a frame of the viewer.
-fn frame_size(frame: Frame) -> (u32, u32) {
+pub(super) fn frame_size(frame: Frame) -> (u32, u32) {
     match frame {
         Frame::Mobile => MOBILE,
         Frame::Desktop => DESKTOP,

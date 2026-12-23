@@ -13,7 +13,9 @@ use url::Url;
 use crate::BoxFuture;
 use crate::cause::root_cause;
 
-use super::cdp::CdpError;
+use super::cdp::{Cdp, CdpError};
+use super::describe;
+pub use super::describe::{DescribeRequest, Described, DescribedBox, DescribedPart, Region};
 use super::launch::Started;
 use super::lookup::BrowserLookup;
 use super::picture;
@@ -27,6 +29,13 @@ pub trait BrowserCapture: Send + Sync {
     /// future ends its browser.
     fn capture(&self, request: PictureRequest)
     -> BoxFuture<'static, Result<Picture, CaptureError>>;
+
+    /// Find a described element in one document, and describe it. `None`
+    /// tells that no element matches. A drop of the future ends its browser.
+    fn describe(
+        &self,
+        request: DescribeRequest,
+    ) -> BoxFuture<'static, Result<Option<Described>, CaptureError>>;
 }
 
 /// One picture to make.
@@ -218,31 +227,58 @@ impl BrowserCapture for ChromiumCapture {
         let lookup = self.lookup.clone();
         let launcher = self.launcher.clone();
         Box::pin(async move {
-            let program = lookup.find()?;
-            let Started {
-                mut cdp,
-                run,
-                sandbox,
-            } = launcher.start(&program, &request.url).await?;
-            let taken = picture::take(&mut cdp, &request).await;
-            let line = run.end().await;
-            match taken {
-                Ok(picture) => Ok(Picture {
-                    serve_only: sandbox == Sandbox::Off,
-                    ..picture
-                }),
-                Err(CdpError::Closed) => Err(CaptureError::Stopped { program, line }),
-                Err(CdpError::Load { error_text }) => Err(CaptureError::Load {
-                    url: request.url,
-                    error_text,
-                }),
-                Err(CdpError::Status { status }) => Err(CaptureError::Status {
-                    url: request.url,
-                    status,
-                }),
-                Err(source) => Err(CaptureError::Picture { source }),
-            }
+            let url = request.url.clone();
+            let (picture, sandbox) = run(&lookup, &launcher, url, |cdp| {
+                Box::pin(async move { picture::take(cdp, &request).await })
+            })
+            .await?;
+            Ok(Picture {
+                serve_only: sandbox == Sandbox::Off,
+                ..picture
+            })
         })
+    }
+
+    fn describe(
+        &self,
+        request: DescribeRequest,
+    ) -> BoxFuture<'static, Result<Option<Described>, CaptureError>> {
+        let lookup = self.lookup.clone();
+        let launcher = self.launcher.clone();
+        Box::pin(async move {
+            let url = request.page.url.clone();
+            let (described, _) = run(&lookup, &launcher, url, |cdp| {
+                Box::pin(async move { describe::describe(cdp, &request).await })
+            })
+            .await?;
+            Ok(described)
+        })
+    }
+}
+
+/// Start a browser for the document at `url`, run `step` over its DevTools
+/// pipe, and end the browser. Give the result with the sandbox of the
+/// browser, or the error of the step.
+async fn run<T>(
+    lookup: &BrowserLookup,
+    launcher: &Launcher,
+    url: Url,
+    step: impl for<'c> FnOnce(&'c mut Cdp) -> BoxFuture<'c, Result<T, CdpError>>,
+) -> Result<(T, Sandbox), CaptureError> {
+    let program = lookup.find()?;
+    let Started {
+        mut cdp,
+        run,
+        sandbox,
+    } = launcher.start(&program, &url).await?;
+    let done = step(&mut cdp).await;
+    let line = run.end().await;
+    match done {
+        Ok(value) => Ok((value, sandbox)),
+        Err(CdpError::Closed) => Err(CaptureError::Stopped { program, line }),
+        Err(CdpError::Load { error_text }) => Err(CaptureError::Load { url, error_text }),
+        Err(CdpError::Status { status }) => Err(CaptureError::Status { url, status }),
+        Err(source) => Err(CaptureError::Picture { source }),
     }
 }
 

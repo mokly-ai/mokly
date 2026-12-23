@@ -35,5 +35,6 @@ would fail until they update.
 ## Related Docs
 
 - [Frame probe wire protocol v8](./mokly-frame-probe-wire-v8.md)
+- [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
 - [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)

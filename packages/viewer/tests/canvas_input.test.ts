@@ -10,6 +10,8 @@ import {
   type CanvasGestureEvent,
   type CanvasInputTarget,
 } from "../src/shell/canvas_input.js";
+import { routeCanvasFrameKey } from "../src/shell/shell_key_bindings.js";
+import type { FrameCanvasKey } from "../src/shell/shell_keys.js";
 
 /** A box on the page, as `getBoundingClientRect` gives it. */
 function box(left: number, top: number, width: number, height: number) {
@@ -44,6 +46,11 @@ function target() {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    holdHand: () => {
+      calls.push(["holdHand"]);
+      return false;
+    },
+    releaseHand: () => calls.push(["releaseHand"]),
     panBy: (dx, dy, by) => calls.push(["panBy", dx, dy, by]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
@@ -51,6 +58,7 @@ function target() {
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
+    zoomToBox: (box) => calls.push(["zoomToBox", box]),
   };
   const control: CanvasInputTarget = {
     canvas: { current: { clientHeight: 600 } },
@@ -122,7 +130,12 @@ test("a forwarded pinch zooms by its scale about its point, and a key runs its c
     frame(),
   );
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
-    routeFrameInput(control, { type: "canvas-key", key }, frame());
+    routeCanvasFrameKey(
+      { type: "canvas-key", key },
+      undefined,
+      frame(),
+      control.handle.current,
+    );
   assert.deepEqual(calls, [
     ["zoomAt", 1.25, 100, 50],
     ["run", "zoom-in"],
@@ -140,6 +153,11 @@ function canvasWithoutFrame() {
   const calls: (readonly [string, number | string])[] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit", ""]),
+    holdHand: () => {
+      calls.push(["holdHand", ""]);
+      return false;
+    },
+    releaseHand: () => calls.push(["releaseHand", ""]),
     panBy: () => calls.push(["panBy", ""]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor) => calls.push(["zoomAt", factor]),
@@ -147,6 +165,7 @@ function canvasWithoutFrame() {
     zoomIn: () => calls.push(["zoomIn", ""]),
     zoomOut: () => calls.push(["zoomOut", ""]),
     zoomTo: (value) => calls.push(["zoomTo", value]),
+    zoomToBox: () => calls.push(["zoomToBox", ""]),
   };
   const control = {
     canvas: { current: { clientHeight: 500 } },
@@ -155,13 +174,15 @@ function canvasWithoutFrame() {
   return {
     calls,
     route: (event: CanvasGestureEvent) => routeFrameInput(control, event, null),
+    routeKey: (key: FrameCanvasKey) =>
+      routeCanvasFrameKey({ type: "canvas-key", key }, undefined, null, handle),
   };
 }
 
 test("a canvas key from inside a frame runs the canvas's own command", () => {
   const canvas = canvasWithoutFrame();
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
-    canvas.route({ type: "canvas-key", key });
+    canvas.routeKey(key);
   assert.deepEqual(canvas.calls, [
     ["run", "zoom-in"],
     ["run", "zoom-out"],

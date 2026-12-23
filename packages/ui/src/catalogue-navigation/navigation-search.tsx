@@ -18,15 +18,24 @@ import {
 } from "react";
 
 import { IconSvg, SearchIcon } from "../icons/icons.js";
+import { ariaKeyShortcuts } from "../key-cap/key-cap.js";
+import { useKeyTooltip } from "../key-tooltip/key-tooltip.js";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 import type { NavigationSearch, SearchShortcut } from "./navigation-records.js";
+import { SearchHint } from "./search-hint.js";
 
 /**
  * The keys that open the search, which the toggle and the field name to
  * assistive technology. The host binds them.
  */
-const SEARCH_KEYS = "Control+K Meta+K /";
+const SEARCH_KEYS = ["Ctrl+k", "Mod+k", "/"];
+
+function searchKeys(search: NavigationSearch): string | undefined {
+  if (search.shortcut === undefined) return;
+  // Both modifiers act on each platform, so Mod names Meta here.
+  return ariaKeyShortcuts(SEARCH_KEYS, "apple", search.singleKeys ?? true);
+}
 
 const LABEL = "Search catalogue";
 
@@ -91,25 +100,42 @@ export function SearchToggle({
   toggle: RefObject<HTMLButtonElement | null>;
 }) {
   const { shortcut } = search;
+  const hint = useKeyTooltip({
+    control: "search",
+    keyHints:
+      shortcut === undefined
+        ? undefined
+        : {
+            keys: { search: ["Mod+k"] },
+            platform: shortcut === "command" ? "apple" : "other",
+            singleKeys: search.singleKeys ?? true,
+          },
+    label: LABEL,
+    side: "below",
+  });
   const className = search.open
     ? "mbk-search-toggle open mbk-reset"
     : "mbk-search-toggle mbk-reset";
   return (
     <SearchControl
       button={
-        <button
-          aria-controls={search.id}
-          aria-expanded={search.open}
-          aria-keyshortcuts={shortcut === undefined ? undefined : SEARCH_KEYS}
-          aria-label={LABEL}
-          className={className}
-          onClick={onToggle}
-          ref={toggle}
-          title={tooltip(shortcut)}
-          type="button"
-        >
-          <SearchIcon />
-        </button>
+        <>
+          <button
+            {...hint.anchor}
+            aria-controls={search.id}
+            aria-expanded={search.open}
+            aria-keyshortcuts={searchKeys(search)}
+            aria-label={LABEL}
+            className={className}
+            onClick={onToggle}
+            ref={toggle}
+            title={hint.tooltip ? undefined : tooltip(shortcut)}
+            type="button"
+          >
+            <SearchIcon />
+          </button>
+          {hint.tooltip}
+        </>
       }
       className={className}
       href={search.toggleHref}
@@ -142,8 +168,13 @@ export function SearchRow({
   );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    if (event.defaultPrevented) return;
+    if (search.onEscape?.(event.nativeEvent)) {
+      event.preventDefault();
+      return;
+    }
     // An open picker, and a handler that already took the key, come first.
-    if (search.tagPickerOpen || event.defaultPrevented) return;
+    if (search.tagPickerOpen) return;
     event.preventDefault();
     onClose();
   };
@@ -157,9 +188,7 @@ export function SearchRow({
       <div className="mbk-search mbk-reset">
         <SearchIcon />
         <input
-          aria-keyshortcuts={
-            operable && search.shortcut !== undefined ? SEARCH_KEYS : undefined
-          }
+          aria-keyshortcuts={operable ? searchKeys(search) : undefined}
           aria-label={LABEL}
           className="mbk-reset"
           data-mokly-search=""
@@ -170,6 +199,7 @@ export function SearchRow({
           type="search"
           value={search.query}
         />
+        {search.shortcut ? <SearchHint shortcut={search.shortcut} /> : null}
         {search.tagPicker}
         <SearchControl
           button={

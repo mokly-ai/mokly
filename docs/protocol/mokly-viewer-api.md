@@ -4,9 +4,8 @@ Status: A `panelTab` value that names a built-in tab that the entry does not off
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
-tabs](#host-tab) and of [the panel](#show-the-panel). The [live
-source](./mokly-viewer-live.md) and [presence](./mokly-viewer-presence.md)
-contracts define `live`, `serveLiveSource`, and the stage and reader props.
+tabs](#host-tab) and of [the panel](#show-the-panel). The [host
+keys](./mokly-viewer-api-host-keys.md), [live source](./mokly-viewer-live.md) and [presence](./mokly-viewer-presence.md) contracts define `hostKeys`, `live`, `serveLiveSource`, and the stage and reader props.
 
 ```ts
 import type { CSSProperties, JSX, ReactNode, Ref } from "react";
@@ -133,6 +132,7 @@ type ViewerCommonProps = {
   markers?: readonly ViewerMarker[];
   onMarkerChange?: (states: readonly MarkerState[]) => void;
   slots?: ViewerSlots;
+  hostKeys?: readonly import("@mokly/viewer").ViewerHostKey[];
   panelTab?: ViewerPanelTab;
   onPanelTabChange?: (tab: ViewerPanelTab) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;

@@ -9,6 +9,7 @@ use utoipa::openapi::schema::AdditionalProperties;
 use utoipa::openapi::{self, RefOr, Schema};
 use utoipa::{Modify, OpenApi, ToSchema};
 
+use crate::agent_sessions::context::ContextSelection;
 use crate::comments::anchor::{AnchorPart, ElementOwner};
 use crate::comments::input::{CreateThread, DeleteComment, Reply, ResolveThread, UpdateComment};
 use crate::comments::query::ThreadQuery;
@@ -20,29 +21,31 @@ use super::reasons;
 use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
-#[openapi(
-    paths(
-        list_threads,
-        create_thread,
-        get_thread,
-        resolve_thread,
-        reply_to_thread,
-        edit_comment,
-        delete_comment
-    ),
-    modifiers(&ClosedAnchorVariants)
-)]
+#[openapi(paths(
+    list_threads,
+    create_thread,
+    get_thread,
+    resolve_thread,
+    reply_to_thread,
+    edit_comment,
+    delete_comment
+))]
 pub(super) struct Doc;
 
-/// Utoipa does not propagate deny_unknown_fields to tagged variants.
-struct ClosedAnchorVariants;
+/// Utoipa does not propagate deny_unknown_fields to tagged variants. The whole document gets
+/// this modifier, because the first area that names a schema gives its merged copy.
+pub(super) struct ClosedTaggedVariants;
 
-impl Modify for ClosedAnchorVariants {
+impl Modify for ClosedTaggedVariants {
     fn modify(&self, document: &mut openapi::OpenApi) {
         let Some(components) = &mut document.components else {
             return;
         };
-        for name in [AnchorPart::name(), ElementOwner::name()] {
+        for name in [
+            AnchorPart::name(),
+            ElementOwner::name(),
+            ContextSelection::name(),
+        ] {
             if let Some(RefOr::T(Schema::OneOf(union))) = components.schemas.get_mut(name.as_ref())
             {
                 for variant in &mut union.items {

@@ -83,5 +83,15 @@ notes outside the rendered screens.
 - In a diff mode, the compare modes draw the Scroll together switch, on, and
   Refresh after the mode tiles. The switch is a native checkbox that toggles
   in place and opens no artboard.
+- The Keyboard shortcuts folder draws the key sheet over the overview, and
+  the key hints of the zoom pill, the Keyboard shortcuts button and the
+  right panel's tabs. The overview's Keyboard shortcuts button opens the key
+  sheet, and the sheet's Close returns to the overview. The sheet's
+  Single-key shortcuts switch is a native checkbox that toggles in place:
+  off, it dims each single-character key. A hint artboard draws the
+  pointer on one control and that control's tooltip; a phone shows no
+  tooltip, so its artboard draws the overview alone. A Canvas artboard draws
+  the keys of an Apple platform, as its top bar's `⌘K` does; the key sheet's
+  and key cap's samples also show the keys of the other platforms.
 - The approved tokens, consumer-tunable accent properties, and responsive
   breakpoints are recorded in `docs/protocol/mokly-shell-design.md`.

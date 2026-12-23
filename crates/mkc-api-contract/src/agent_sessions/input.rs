@@ -7,6 +7,9 @@ use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use super::context::AgentMessageContext;
+use crate::input::deserialize_present;
+
 /// The highest event sequence, the largest integer that JSON numbers keep exactly.
 pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 
@@ -40,6 +43,10 @@ pub struct CreateAgentBranch {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -61,6 +68,10 @@ pub struct CreateAgentBranchSession {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
@@ -82,6 +93,10 @@ pub struct SendAgentSessionMessage {
     #[serde(default)]
     #[schema(required = false)]
     pub effort: AgentEffort,
+    /// What the stage showed at the send. A message without it has no context.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    #[schema(required = false, nullable = false)]
+    pub context: Option<AgentMessageContext>,
 }
 
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]

@@ -1,7 +1,7 @@
 /* The canvas zoom: a raised 36px pill on the surface, with a hairline ring
    and the Canvas design's second shadow, holding Zoom out, the zoom level in
-   the mono face, Zoom in, a rule, and Fit, as buttons or as the pictures of
-   a static depiction. The shadow follows the colour scheme that the shell
+   the mono face, which is the Zoom to 100% button, Zoom in, a rule, and Fit,
+   as buttons or as the pictures of a static depiction. The shadow follows the colour scheme that the shell
    root states for its appearance: the light layers
    shade with the ink, and the dark layers with the canvas, each clear in the
    other appearance. */
@@ -84,6 +84,7 @@
 }
 
 button.mbk-zoom-step:hover,
+button.mbk-zoom-value:hover,
 button.mbk-zoom-fit:hover {
   background: var(--chrome-hover);
   color: var(--cv-text);
@@ -97,6 +98,7 @@ span.mbk-zoom-fit {
 }
 
 .mbk-zoom-step:focus-visible,
+.mbk-zoom-value:focus-visible,
 .mbk-zoom-fit:focus-visible {
   outline: none;
   box-shadow: var(--mbk-focus-glow);
@@ -104,10 +106,20 @@ span.mbk-zoom-fit {
 
 .mbk-zoom-value {
   min-width: 44px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--cv-text);
   font: 500 12px/1 var(--cv-mono);
   font-variant-numeric: tabular-nums;
+  line-height: 30px;
   text-align: center;
+}
+
+button.mbk-zoom-value {
+  cursor: pointer;
 }
 
 .mbk-zoom-rule {

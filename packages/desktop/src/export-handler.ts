@@ -45,6 +45,12 @@ export function registerScheme(
   ]);
 }
 
+/**
+ * The address of a branch, whose name can end in a part with a dot, so its
+ * path is never one of a missing file.
+ */
+const branchAddress = /^\/[^/]+\/[^/]+\/branches\/[^/]/;
+
 function inside(root: string, path: string, sep: string): boolean {
   return path === root || path.startsWith(root + sep);
 }
@@ -73,7 +79,7 @@ export async function resolveExport(
     if (!["ENOENT", "ENOTDIR"].includes((error as { code: string }).code))
       throw error;
   }
-  if (files.extname(path)) return undefined;
+  if (files.extname(path) && !branchAddress.test(path)) return undefined;
   const index = await files.realpath(files.resolve(root, "index.html"));
   return inside(await files.realpath(root), index, files.sep)
     ? index

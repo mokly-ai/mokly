@@ -8,9 +8,11 @@
    its floating panels, its compact form, and the package parts that it
    restyles follow the component sheets, in design-canvas-shell.css. The
    active frame rules come from design-canvas-active.css. Presence marks
-   come from design-canvas-presence.css. */
+   come from design-canvas-presence.css. The switch of the Canvas parts comes
+   from design-canvas-switch.css. */
 @import "./design-canvas-active.css";
 @import "./design-canvas-presence.css";
+@import "./design-canvas-switch.css";
 
 /* Roles the palette lacks: the hover fill, a stronger hairline, the frame
    ring, the screen section, and the shadows, mixed from Canvas roles. The

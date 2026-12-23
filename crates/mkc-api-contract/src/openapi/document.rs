@@ -75,6 +75,7 @@ impl OpenApi for ApiDoc {
         ] {
             document.merge(area);
         }
+        comments::ClosedTaggedVariants.modify(&mut document);
         DeferredOperations.modify(&mut document);
         SessionCookie.modify(&mut document);
         document

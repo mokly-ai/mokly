@@ -5,12 +5,12 @@ import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
 /**
  * Who owns the address.
  *
- * The router owns paths. The application owns the query, because two things
- * about the query are the application's own and the router has no equivalent
- * for either:
+ * The router owns the path of each page. The application owns the query, and
+ * the screen that a viewer page's path ends in, because two things about them
+ * are the application's own and the router has no equivalent for either:
  *
- * 1. A change that only alters the query of the path the reader is already on
- *    is written here rather than routed, so the depth of the history stack is
+ * 1. A change that only alters the query or the screen of the page the reader
+ *    is already on is written here rather than routed, so the depth of the history stack is
  *    the reader's own steps: one entry per overlay, undone rather than written
  *    over, which is what makes one press of Back leave the publication.
  * 2. `pushState` and `replaceState` are wrapped once, at import, because the
@@ -19,8 +19,8 @@ import { noteRoutedEntry, onQueryOnlyTraversal } from "./traversal";
  *    at" a value a component can hold rather than a guess about effect order.
  *
  * Nothing withholds a key from the router any more: the catalogue screen is
- * `catalogueScreen` on every address the application reads and writes, and
- * React Navigation reserves no such name.
+ * `catalogueScreen` wherever the router reads it, and React Navigation
+ * reserves no such name.
  */
 const listeners = new Set<() => void>();
 interface ExactReplacement {
@@ -147,7 +147,7 @@ export function currentSearch(): string {
 }
 
 /**
- * Write one address on the path the reader is already on. A step the reader can
+ * Write one address on the page the reader is already on. A step the reader can
  * take back is an entry of its own; a correction replaces the entry it corrects,
  * so undoing it cannot land the reader back on the value that was corrected.
  *

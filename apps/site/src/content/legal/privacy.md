@@ -364,7 +364,7 @@ browser, and neither is sent to Mokly:
 The home page also reads the application's signed-in item, described below.
 
 The Mokly application uses this storage to operate the service and to keep
-one preference:
+two preferences:
 
 - a Secure, HttpOnly, SameSite=Lax session cookie in a browser, with a 30-day
   absolute and seven-day idle lifetime;
@@ -385,11 +385,15 @@ one preference:
   removes it, and so does your dashboard when it finds that your session has
   ended;
 - local storage containing the identifier of the last project opened on that
-  device; and
+  device;
 - browser storage containing the Theme you choose in the account menu, so that
   the application keeps that scheme on your device. It is not sent to Mokly.
   Choosing again replaces it, and clearing your browser's data for Mokly
-  removes it.
+  removes it; and
+- browser storage containing whether you turned Single-key shortcuts on or off
+  in the viewer's Keyboard shortcuts sheet, so that the viewer keeps that
+  choice on your device. It is not sent to Mokly. Choosing again replaces it,
+  and clearing your browser's data for Mokly removes it.
 
 Blocking essential cookies or browser storage may stop authentication,
 private-catalogue access or navigation from working. Mokly does not currently

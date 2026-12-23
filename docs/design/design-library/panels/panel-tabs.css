@@ -141,3 +141,11 @@ a.cv-ptab:hover {
     );
   }
 }
+
+/* While the pointer hovers a tab, the strip lets its tooltip out below the
+   head, as the tooltip's own layer does in the shell. */
+.cv-ptabs:has(.mbk-key-tip) {
+  animation: none;
+  mask-image: none;
+  overflow: visible;
+}

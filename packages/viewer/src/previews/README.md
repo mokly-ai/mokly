@@ -111,7 +111,8 @@ cargo xtask check --suite viewer
 - [`canvas_input.ts`](./canvas_input.ts) holds `forwardCanvasInput`, which
   forwards the canvas input of each document that a frame without an adapter
   presents, until the frame replaces it. Its `scroll` choice makes each
-  document forward its plain wheel too, a replacement included.
+  document forward its plain wheel too. Its `keys` method gives each
+  document the shell's current key list. A replacement keeps both values.
 - [`descriptor.ts`](./descriptor.ts) holds `previewKey`, the identity of one
   route-owned preview request. The shell passes preview data through props.
 - [`copy.ts`](./copy.ts) holds `PREVIOUS_VERSION`, the loading copy and the

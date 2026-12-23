@@ -59,10 +59,16 @@ platforms and `Ctrl K` elsewhere, and the toggle and the field name the keys to
 assistive technology. Decision: the tooltip names the key, not a hint in the
 field, because the reader needs the key before the field is open.
 
+At or above 900px, the open field also shows the platform's key hint
+before the tag picker. Assistive technology skips the hint. The
+[shell keys](./mokly-shell-keys.md) set the scope, matching and text-field
+rules. Their off switch turns off `/`; the toggle and field then name
+only the other two keys.
+
 An embedded viewer whose host passes
 [`onSearchKey`](./mokly-viewer-api.md) gives the same keys to the host in
 place of the search. The tooltip, the toggle and the field then name no keys,
-and the toggle still opens the search.
+and the toggle still opens the search. The field shows no key hint.
 
 ## Related Docs
 
