@@ -4,7 +4,7 @@ import { defaultBranch, turn } from "../../../fixtures/agent-session";
 
 import { attachmentsPath } from "./agent-attachment-screens";
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentPage } from "./agent-page";
+import { AgentPage, readBranch } from "./agent-page";
 import type { ShownBranch } from "./agent-page";
 import {
   FailedPanel,
@@ -109,6 +109,29 @@ export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
       stage={{ kind: "published", branch: mainBranch }}
       panel={
         <BranchDraftPanel viewport={viewport} branch={defaultBranch.name} />
+      }
+    />
+  );
+}
+
+/**
+ * The draft on the branch that Cal reads, which has no sessions and is not
+ * the default branch, with a typed message: its first message starts Claude
+ * on that branch.
+ */
+export function AgentOnBranchScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/on-branch"}
+      stage={{ kind: "published", branch: readBranch }}
+      panel={
+        <BranchDraftPanel
+          viewport={viewport}
+          branch={readBranch.name}
+          onBranch
+          message="Make the hero button larger"
+        />
       }
     />
   );
