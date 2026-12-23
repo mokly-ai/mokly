@@ -1,5 +1,5 @@
 /* The viewer: the stage placeholder beneath the top bar, and the panel a slot
-   opens over it. It imports fourteen sheets: `viewer-bar.css`, the bar's two
+   opens over it. It imports fifteen sheets: `viewer-bar.css`, the bar's two
    compositions; `viewer-controls.css`, the cloud's controls in the bar;
    `viewer-new-branch.css`, New branch's + joined to the pill;
    `agents-new-branch.css`, the New branch dialog that the + opens;
@@ -12,6 +12,7 @@
    `viewer-canvas-stage.css`, the Canvas look of the cloud's stage;
    `viewer-canvas-panels.css`, of the panels the slots open;
    `viewer-command-palette.css`, of the command palette over the viewer;
+   `viewer-feedback.css`, of the Send feedback dialog that the palette opens;
    `viewer-canvas-settings.css`, of the settings dialog and its layer;
    `viewer-canvas-menu.css`, of the open account and More menus;
    `viewer-canvas-check.css`, of the Mokly check in the Changes tab; and
@@ -29,6 +30,7 @@
 @import "viewer-canvas-stage.css";
 @import "viewer-canvas-panels.css";
 @import "viewer-command-palette.css";
+@import "viewer-feedback.css";
 @import "viewer-canvas-settings.css";
 @import "viewer-canvas-menu.css";
 @import "viewer-canvas-check.css";

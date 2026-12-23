@@ -99,7 +99,8 @@ no account to name and no projects to switch between, so the bar changes:
   Theme, **Sign in**, Docs and Changelog. It has no project row, so the
   compact bar does not name the project.
 - The [command palette](./viewer-chrome-palette.md#tabs) has Sign in in place
-  of Sign out, and no Switch project and no Settings. On the full bar it is
+  of Sign out, and no Switch project, no Settings and no Send feedback. The
+  `panel=feedback` address is corrected away. On the full bar the palette is
   where that reader finds Theme, Docs and Changelog.
 
 While the route reads the project, Sign in is disabled, as the bar's other

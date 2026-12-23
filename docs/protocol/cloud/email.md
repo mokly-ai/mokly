@@ -1,6 +1,6 @@
 # Email
 
-Mokly Cloud sends two transactional emails: the sign-in link issued by
+Mokly Cloud sends its users two transactional emails: the sign-in link issued by
 `POST /v1/auth/magic-links` and the invitation issued by
 `POST /v1/workspaces/{workspaceId}/members`. Each is a reviewed mockup in the
 dogfood catalogue and generated into committed templates synchronized to both
@@ -8,8 +8,10 @@ stable Postmark servers. The API sends by hosted template alias with typed
 values; Postmark renders the HTML and plain-text bodies. [Product copy](./product-copy.md),
 [Design tokens](./design-tokens.md) and the [catalogue contract](./mockups.md)
 apply; delivery follows [Authentication](./auth-sessions.md) and the
-[platform model](./platform-model.md). No other message exists, neither
-carries tracking or unsubscribe machinery, and the published logo is the only
+[platform model](./platform-model.md). No other message goes to a user.
+[Feedback](./feedback.md#the-email) goes from a user to the Mokly team as plain
+text with no template, so this page does not define it. Neither
+transactional email carries tracking or unsubscribe machinery, and the published logo is the only
 resource either one loads.
 
 ## Content

@@ -51,18 +51,20 @@ test("a value this publication cannot honour falls back and says so", () => {
   }
 });
 
-test("the projects panel opens only for a reader who has projects", () => {
-  const read = (projects?: boolean) =>
-    readViewerState({ panel: "projects" }, { ...defaults, projects });
-  for (const projects of [undefined, true])
+test("the projects panel and Send feedback open only for a signed-in reader", () => {
+  for (const panel of ["projects", "feedback"] as const) {
+    const read = (account?: boolean) =>
+      readViewerState({ panel }, { ...defaults, account });
+    for (const account of [true, undefined])
+      assert.deepEqual(
+        [read(account).state.panel, read(account).corrected],
+        [panel, false],
+      );
     assert.deepEqual(
-      [read(projects).state.panel, read(projects).corrected],
-      ["projects", false],
+      [read(false).state.panel, read(false).corrected],
+      [undefined, true],
     );
-  assert.deepEqual(
-    [read(false).state.panel, read(false).corrected],
-    [undefined, true],
-  );
+  }
 });
 
 test("a routed entry stays package-owned", () => {

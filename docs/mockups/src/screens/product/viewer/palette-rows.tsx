@@ -3,6 +3,7 @@ import {
   FileText,
   GitCompare,
   Link,
+  MessageSquareText,
   Moon,
   Plus,
   Sun,
@@ -10,6 +11,7 @@ import {
 import type { LucideIcon } from "lucide-react-native";
 
 import { agentBranches } from "../../../fixtures/agent-session";
+import { feedbackCopy, feedbackPath } from "../../../fixtures/feedback";
 import {
   branches,
   listBranches,
@@ -136,6 +138,12 @@ export function paletteActions(
           label: "Changelog",
           glyph: "external",
           href: site.changelog,
+        },
+        {
+          id: "feedback",
+          label: feedbackCopy.title,
+          glyph: MessageSquareText,
+          to: feedbackPath,
         },
         {
           id: "sign-out",
