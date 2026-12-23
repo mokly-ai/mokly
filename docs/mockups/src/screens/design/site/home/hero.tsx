@@ -16,8 +16,8 @@ import { Spread } from "./spread.js";
 
 /** The measurements of the heading layer on each composition. */
 const LAYER = {
-  desktop: { gap: "60", size: "482 × 156", type: "162" },
-  mobile: { gap: "52", size: "244 × 79", type: undefined },
+  desktop: { gap: "60", size: "481 × 156", type: "162" },
+  mobile: { gap: "52", size: "242 × 79", type: undefined },
 } as const;
 
 /** The hero section, with the spread under its copy. */
