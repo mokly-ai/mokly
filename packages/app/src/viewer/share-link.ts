@@ -2,11 +2,11 @@ import { useCallback } from "react";
 
 import type { Screen } from "../api/types";
 import { appOrigin } from "../config";
-import { useAddressSearch } from "../navigation/address";
 import { listScreens } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import { useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
+import { useAddressSearch } from "../navigation/address";
 
 import { readThreadKey } from "./comments/address";
 import type { ViewerSelection } from "./host";

@@ -72,10 +72,12 @@ export function useThreadWatch(
     };
   }, [key]);
 
-  const own = useCallback(
-    () => (owner.current?.key === key ? owner.current.watch : undefined),
-    [key],
-  );
+  const own = useCallback(() => {
+    const current = owner.current;
+    return current !== undefined && current.key === key
+      ? current.watch
+      : undefined;
+  }, [key]);
   const refresh = useCallback(() => own()?.refresh(), [own]);
   const refreshThread = useCallback(
     (threadId: string) => own()?.refreshThread(threadId) ?? Promise.resolve(),
