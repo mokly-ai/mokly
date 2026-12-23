@@ -1,0 +1,28 @@
+---
+source: crates/mokly-cli/tests/design_support/matrix.rs
+description: "Consumers of the two components that --fixture-spacing changes, by usage"
+expression: "records.into_iter().collect::<Vec<_>>().join(\"\\n\")"
+---
+components/chip -> attribution
+components/chip -> attribution-order
+components/chip -> attribution-query
+components/chip -> attribution-slot
+components/chip -> attribution-status
+components/chip -> attribution-target
+components/chip -> attribution-title
+components/chip -> attribution-value
+components/chip -> components/picker
+components/chip -> components/search-bar
+components/chip -> screens/start
+components/chip -> screens/start/failed
+components/search-bar -> attribution
+components/search-bar -> attribution-order
+components/search-bar -> attribution-query
+components/search-bar -> attribution-slot
+components/search-bar -> attribution-status
+components/search-bar -> attribution-target
+components/search-bar -> attribution-title
+components/search-bar -> attribution-value
+components/search-bar -> screens/start
+components/search-bar -> screens/start/failed
+components/search-bar -> screens/start/loading
