@@ -49,13 +49,14 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   mechanisms defined by [Authentication](./auth-sessions.md),
   [Callbacks](./auth-callbacks.md), [Desktop sign-in](./desktop-sign-in.md),
   Catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md`) and the signed-in key of
-  [Signed-in readers](./marketing-site.md#signed-in-readers). It also keeps one
-  preference on the device, the [Theme](./viewer-chrome-account.md#theme)
-  choice. The Privacy Policy names each of these items and the `SameSite` value
+  [Signed-in readers](./marketing-site.md#signed-in-readers). It also keeps two
+  preferences on the device, the [Theme](./viewer-chrome-account.md#theme)
+  choice and the [single-key switch](./viewer-host.md#host-keys) of the
+  viewer. The Privacy Policy names each of these items and the `SameSite` value
   of the session cookie. It says that the desktop app keeps its sign-in in
   encrypted storage when the computer offers it or in memory until the app
   quits.
-- For each item that the site keeps and for the Theme, the Privacy Policy
+- For each item that the site keeps and for each preference, the Privacy Policy
   gives the purpose, says that the item stays in the browser, and says how to
   remove it.
 - The documents name API keys and signed-in apps, with their sign-in tokens,

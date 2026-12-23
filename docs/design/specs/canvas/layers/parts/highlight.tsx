@@ -156,13 +156,7 @@ export function NestedHighlight({
       entry={CANVAS_ENTRIES.welcome}
       frames={welcomeFrames()}
       instance={instance}
-      panel={
-        <WelcomeInspect
-          design={design}
-          initial="selection"
-          selected="primary"
-        />
-      }
+      panel={<WelcomeInspect design={design} initial selected="primary" />}
       sheet={closed ? undefined : "panel"}
       sheetPan={closed ? "kept" : undefined}
       view={welcomeNestedHighlight()}

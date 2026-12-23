@@ -180,6 +180,10 @@ export function liveDescriptor(generation: string): LiveDescriptorV3 {
   return {
     schemaVersion: 3,
     generation,
-    render: { url: "/mokly-viewer/components/render", token: "token" },
+    render: {
+      url: "/mokly-viewer/components/render",
+      token: "token",
+      instances: true,
+    },
   };
 }

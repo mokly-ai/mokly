@@ -41,7 +41,7 @@ export function ChosenVariantArtboard({
   frames: readonly CanvasFrameSpec[];
   /** What lies over a frame besides the selection, by the frame's id. */
   overlays?: Readonly<Record<string, ReactNode>> | undefined;
-  /** Inspect, open at the Props section. */
+  /** Inspect, open at the Props tab. */
   panel: ReactNode;
   viewport: ArtboardViewport;
 }) {

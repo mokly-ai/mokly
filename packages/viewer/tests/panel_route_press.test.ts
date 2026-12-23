@@ -3,15 +3,14 @@ import test from "node:test";
 
 import { viewHref } from "../src/navigation/routes.js";
 import { ShellElements } from "../src/shell/root_context.js";
-import { routeFromUrl, type ShellRoute } from "../src/shell/routes.js";
+import type { ShellRoute } from "../src/shell/routes.js";
 import { shellBrowserActions } from "../src/shell/store_browser_actions.js";
 import type { ShellClickEvent } from "../src/shell/store_browser_routes.js";
 import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 import { hostClick } from "../src/shell/store_host_routes.js";
-import { createInitialShellState } from "../src/shell/store_initial.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
-import { catalogue, context } from "./shell_state_fixture.js";
+import { catalogue } from "./shell_state_fixture.js";
 
 /** The saved variant that a row of the Browse tab's Variants list links. */
 const VARIANT = "components/action/default";
@@ -52,8 +51,6 @@ function click(link: HTMLAnchorElement): ShellClickEvent {
 
 /** The press of a standalone root, and the paths that it navigated to. */
 function standalone(elements: ShellElements) {
-  const route = routeFromUrl(catalogue, new URL(location.href));
-  const state = createInitialShellState(catalogue, context, route, undefined);
   const navigated: string[] = [];
   const actions = shellBrowserActions({
     catalogue,
@@ -61,8 +58,6 @@ function standalone(elements: ShellElements) {
     navigate: async (href) => {
       navigated.push(new URL(href).pathname);
     },
-    setState: () => undefined,
-    state: () => state,
   });
   return {
     navigated,

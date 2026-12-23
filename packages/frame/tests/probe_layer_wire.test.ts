@@ -48,7 +48,7 @@ test("the built probe lists layers, names a hovered layer, and reports a layer c
   ]);
 });
 
-for (const version of [9, 8] as const)
+for (const version of [10, 9, 8] as const)
   test(`the built probe sends a layer list over the cap in UTF-8 bytes in parts of version ${version}`, (t) => {
     const { doc, win } = probeDocument(t);
     const key = "a".repeat(64);
@@ -127,7 +127,7 @@ test("the built probe sends a layer list that fits the cap only without `more` a
     Buffer.byteLength(
       JSON.stringify({
         channel: "mokly-frame-probe",
-        version: 9,
+        version: 10,
         nonce: "1".repeat(32),
         type: "element-layers",
         requestId: 1,

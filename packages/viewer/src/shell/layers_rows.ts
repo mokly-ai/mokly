@@ -116,6 +116,22 @@ function selectionRow(
   return index === undefined ? undefined : elements + index;
 }
 
+/** The first child of a selection, with the frame above the tree's top rows. */
+export function firstChildLayer(
+  tree: LayersTreeModel | undefined,
+  selected: CanvasSelected | undefined,
+): LayersLayer | undefined {
+  if (!tree || !selected) return undefined;
+  const row = selectionRow(tree, selected);
+  const child =
+    selected.kind === "frame"
+      ? tree.links.firstTop
+      : row === undefined
+        ? NO_ROW
+        : (tree.links.firstChild[row] ?? NO_ROW);
+  return child === NO_ROW ? undefined : rowLayer(tree, child);
+}
+
 /**
  * The ids of the rows from the top of the tree down to a selection's own
  * row, which is the marked row. A selection without a row has no path.

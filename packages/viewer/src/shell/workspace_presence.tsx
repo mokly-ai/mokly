@@ -23,7 +23,7 @@ import { useRemoteSelections } from "./remote_presence.js";
 import { remoteSelectionOverlay } from "./remote_selections.js";
 import { selectedInstanceRecord } from "./selection_details.js";
 import { StagePresenceContext } from "./stage_presence.js";
-import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import type { WorkspacePicks } from "./use_canvas_selection.js";
 import type { SelectedElementView } from "./use_selected_element.js";
 
 /** What the other readers' selections draw over a frame of a size. */
@@ -53,7 +53,7 @@ export function useWorkspacePresence({
   element: SelectedElementView | undefined;
   frames: readonly CanvasFramePlan[];
   inspecting: boolean;
-  picks: WorkspaceCanvasSelection;
+  picks: WorkspacePicks;
   /** The frame of the reader's selection. */
   plan: CanvasFramePlan | undefined;
   previewViews: readonly GeneratedComponentView[];

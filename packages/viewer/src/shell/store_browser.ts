@@ -165,7 +165,5 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
     elements,
     catalogue: input.catalogue,
     navigate,
-    setState: input.setState,
-    state: () => stateRef.current,
   });
 }

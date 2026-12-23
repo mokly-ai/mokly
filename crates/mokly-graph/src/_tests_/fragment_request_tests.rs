@@ -36,6 +36,7 @@ fn request() -> FragmentRequest {
         ignore_enabled: true,
         slots: BTreeMap::new(),
         saved_slots: BTreeMap::new(),
+        instance_edits: Default::default(),
     }
 }
 

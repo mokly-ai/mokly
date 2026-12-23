@@ -1,5 +1,6 @@
-/* The canvas zoom: a raised pill holding zoom out, the zoom level, zoom in,
-   and Fit, and the Fit control alone, which the phone dock holds. */
+/* The canvas zoom: a raised pill holding zoom out, the zoom level, which
+   zooms to 100%, zoom in, and Fit, and the Fit control alone, which the phone
+   dock holds. Each control holds its tooltip while the pointer hovers it. */
 .cv-zoom {
   align-items: center;
   background: var(--cv-surface);
@@ -14,6 +15,7 @@
 }
 
 .cv-zoom-step,
+.cv-zoom-value,
 .cv-zoom-fit {
   align-items: center;
   border-radius: 7px;
@@ -21,6 +23,7 @@
   display: inline-flex;
   height: 30px;
   justify-content: center;
+  position: relative;
   text-decoration: none;
 }
 
@@ -49,7 +52,7 @@
   padding: 0 10px 0 8px;
 }
 
-a:is(.cv-zoom-step, .cv-zoom-fit):hover {
+a:is(.cv-zoom-step, .cv-zoom-value, .cv-zoom-fit):hover {
   background: var(--cv-hover);
   color: var(--cv-text);
 }

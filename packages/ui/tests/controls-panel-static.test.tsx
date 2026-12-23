@@ -8,20 +8,14 @@ import { render, screen } from "@testing-library/react";
 import { ControlsPanel } from "../src/controls-panel/controls-panel.js";
 
 const WORDING = {
-  edited: "Edited props",
+  edited: "2 props edited",
   heading: "Edit props",
   reset: "Reset to Default",
-  saved: "Saved props",
 };
 
-test("with edits, Reset of a static depiction links to the reset, and without them stays disabled", () => {
+test("with edits, Reset of a static depiction links to the reset, and without them it leaves", () => {
   const { rerender } = render(
-    <ControlsPanel
-      dirty
-      resetHref="../reset/"
-      title="Default"
-      wording={WORDING}
-    />,
+    <ControlsPanel dirty resetHref="../reset/" wording={WORDING} />,
   );
   const reset = screen.getByRole("link", { name: "Reset to Default" });
   assert.equal(reset.getAttribute("href"), "../reset/");
@@ -31,19 +25,13 @@ test("with edits, Reset of a static depiction links to the reset, and without th
     [],
   );
   rerender(
-    <ControlsPanel
-      dirty={false}
-      resetHref="../reset/"
-      title="Default"
-      wording={WORDING}
-    />,
+    <ControlsPanel dirty={false} resetHref="../reset/" wording={WORDING} />,
   );
   assert.deepEqual(
     screen.queryAllByRole("link").map((element) => element.textContent),
     [],
   );
-  const button = screen.getByRole("button", { name: "Reset to Default" });
-  assert.equal(button.hasAttribute("disabled"), true);
+  assert.deepEqual(screen.queryAllByRole("button"), []);
 });
 
 test("the alert's action and a failed start's action link to the artboards that show them", () => {
@@ -62,7 +50,6 @@ test("the alert's action and a failed start's action link to the artboards that 
         text: "Editing could not start.",
       }}
       startHref="../preparing/"
-      title="Default"
       wording={WORDING}
     />,
   );

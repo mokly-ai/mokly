@@ -172,6 +172,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
         props: BTreeMap::from([("label".into(), json!("Smoke"))]),
         viewport: "mobile".into(),
         color_scheme: ColorScheme::Dark,
+        instance_edits: None,
     };
     for (index, call) in [
         Call::RenderComponent(RenderComponent {
@@ -191,6 +192,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
             props: BTreeMap::from([("label".into(), json!("Smoke"))]),
             viewport: "desktop".into(),
             color_scheme: ColorScheme::Light,
+            instance_edits: None,
         }),
     ]
     .into_iter()

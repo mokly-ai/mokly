@@ -1,7 +1,9 @@
 /**
  * The canvas of the routed entry. This container gives
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
- * binds the canvas's keys, registers the canvas for the dock's Fit while it
+ * binds the canvas's keys (the zoom keys, Zoom to selection and Space's
+ * hand), gives the zoom pill its key hints and the Keyboard shortcuts button
+ * beside it, registers the canvas for the dock's Fit while it
  * shows, keeps its view for the next entry, and measures the frames again
  * after each pan and zoom, which fire no scroll or resize event. The zoom
  * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
@@ -41,6 +43,7 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
+import { useChromeZoom } from "./canvas_chrome_zoom.js";
 import {
   DocumentScrollContext,
   type DocumentScroll,
@@ -48,7 +51,7 @@ import {
 import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
-import { useCanvasKeys, useChromeZoom } from "./canvas_stage_input.js";
+import { useCanvasStageKeys } from "./canvas_stage_keys.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import {
@@ -57,12 +60,22 @@ import {
 } from "./frame_registry.js";
 import { RemoteCursorLayer } from "./remote_cursor_layer.js";
 import { useShownCanvas } from "./root_context.js";
+import { useOpenKeySheet, useShellKeyHints } from "./shell_key_sheet.js";
 import { StageCursorFeed } from "./stage_cursor_feed.js";
 import { useStageFrameGeometry } from "./stage_frame_geometry.js";
 import { StagePresenceContext } from "./stage_presence.js";
 import { useStatusEnd } from "./status_end.js";
 import { useShellStore } from "./store_context.js";
 import { useStagePresence } from "./use_stage_presence.js";
+
+/** The commands of the zoom pill's buttons and the Keyboard shortcuts button. */
+const ZOOM_KEYS = {
+  actualSize: "actual-size",
+  fit: "fit",
+  keys: "keySheet",
+  zoomIn: "zoom-in",
+  zoomOut: "zoom-out",
+} as const;
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
@@ -72,6 +85,7 @@ import { useStagePresence } from "./use_stage_presence.js";
 export interface CanvasControl {
   canvas: RefObject<HTMLDivElement | null>;
   handle: RefObject<CanvasStageHandle | null>;
+  fixed?: boolean;
 }
 
 /** The canvas of the section that holds a frame, if any. */
@@ -158,10 +172,10 @@ export function CanvasEntryStage({
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<CanvasStageHandle<StageFrame>>(null);
   const documentScroll = useRef<DocumentScroll>(null);
-  const control = useMemo(() => ({ canvas, handle }), []);
+  const control = useMemo(() => ({ canvas, fixed, handle }), [fixed]);
   const embedded = store.context.embedded ?? false;
-  useCanvasKeys(canvas, handle, embedded, fixed);
   useChromeZoom(canvas, handle, embedded);
+  useCanvasStageKeys(canvas, handle, fixed);
   const registry = useOptionalShellFrameRegistry();
   const refresh = useGeometryRefresh(registry);
   const compact = !useCanvasLayout();
@@ -218,6 +232,8 @@ export function CanvasEntryStage({
     return shown && show && !covered && !fixed ? show(shown) : undefined;
   }, [covered, fixed, show]);
   const statusEnd = useStatusEnd();
+  const keyHints = useShellKeyHints(ZOOM_KEYS);
+  const openKeys = useOpenKeySheet();
   const active = useCanvasActiveFrame(compact || fixed, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
@@ -235,7 +251,9 @@ export function CanvasEntryStage({
               fitKey={fitKey}
               fixed={fixed}
               keptView={keptView}
+              keyHints={keyHints}
               onEmptyClick={emptyClick}
+              onKeys={openKeys}
               onScroll={(deltaY) => documentScroll.current?.(deltaY)}
               onViewChange={viewChange}
               onViewCommit={reportView}

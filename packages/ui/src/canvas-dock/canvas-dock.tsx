@@ -5,14 +5,17 @@
  * names what a tap on a frame does, opens the panel sheet: Browse with an
  * open eye, Inspect with a pointer, Changes with a split frame, or a host's
  * own tab, which the dock names by the host's glyph and label. Fit refits the
- * shown frame. The dock shows below the layout breakpoint only, where it
- * takes the zoom pill's place. In a static depiction that runs no script,
+ * shown frame. The Keyboard shortcuts button ends the dock on a device whose
+ * primary pointer is fine. The dock shows below the layout breakpoint only,
+ * where it takes the zoom pill's place. In a static depiction that runs no script,
  * each control is a picture of itself.
  */
 
 import type { ReactNode, Ref } from "react";
 
 import { CanvasIcon, type CanvasIconName } from "../icons/canvas-icons.js";
+import type { KeyHints } from "../key-tooltip/key-tooltip.js";
+import { KeysButton } from "../keys-button/keys-button.js";
 
 /** A tab of the right panel, which the dock names and opens. */
 export type CanvasDockTab = "browse" | "changes" | "inspect";
@@ -76,8 +79,10 @@ function DockPicture({
 export function CanvasDock({
   catalogueRef,
   interactive = true,
+  keyHints,
   onCatalogue,
   onFit,
+  onKeys,
   onTab,
   tab,
   tabRef,
@@ -90,6 +95,8 @@ export function CanvasDock({
    * a picture of itself; the refs then receive nothing.
    */
   interactive?: boolean;
+  /** The key of the Keyboard shortcuts button, which its tooltip names. */
+  keyHints?: KeyHints<"keys"> | undefined;
   /** Receives each press of Catalogue. */
   onCatalogue(): void;
   /**
@@ -97,6 +104,12 @@ export function CanvasDock({
    * canvas holds no section.
    */
   onFit?: (() => void) | undefined;
+  /**
+   * Receives each press of the Keyboard shortcuts button, which shows only
+   * on a device whose primary pointer is fine. Without it the dock has no
+   * button.
+   */
+  onKeys?: (() => void) | undefined;
   /** Receives each press of the tab. */
   onTab?: (() => void) | undefined;
   /**
@@ -183,6 +196,13 @@ export function CanvasDock({
             </DockPicture>
           )}
         </>
+      )}
+      {onKeys === undefined ? null : (
+        <KeysButton
+          keyHints={keyHints}
+          onPress={interactive ? onKeys : undefined}
+          presentation="dock"
+        />
       )}
     </div>
   );

@@ -18,7 +18,7 @@
  * reaches an embedded viewer's host.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
@@ -44,6 +44,7 @@ import {
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import type { EditedLayers } from "./layers_edited.js";
 import { useShellRoot } from "./root_context.js";
 import { useSelectionBoxModel } from "./selection_box_model.js";
 import {
@@ -53,9 +54,9 @@ import {
 } from "./selection_details.js";
 import { selectionOverlay } from "./selection_overlay.js";
 import { useShellStore } from "./store_context.js";
-import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import type { WorkspacePicks } from "./use_canvas_selection.js";
 import { useSheetPan } from "./use_sheet_pan.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 import { holderPress, useWorkspaceElement } from "./workspace_element.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
@@ -73,24 +74,30 @@ function nominalSize(
 }
 
 export function useWorkspaceSelection({
+  chooseFrame,
   data,
+  edited,
   frames,
-  onPick,
   picks,
   previewViews,
+  removedRow,
   tab,
   wide,
 }: {
+  /** Choose a frame, by its label, its Layers row, or its variant's row. */
+  chooseFrame(frame: CanvasFramePlan): void;
   data: WorkspaceData;
+  /** The frames and the components whose props the reader edited. */
+  edited: EditedLayers;
   /**
    * The frames of the canvas, with the edit's renders. The hook gives them
    * back as `frames`, each marked when the canvas draws it selected.
    */
   frames: readonly CanvasFramePlan[];
-  /** Pick a frame in the compact layout, as its frame picker does. */
-  onPick(frame: CanvasFramePlan): void;
-  picks: WorkspaceCanvasSelection;
+  picks: WorkspacePicks;
   previewViews: readonly GeneratedComponentView[];
+  /** The routed removed variant of a set, which has no frame on the canvas. */
+  removedRow?: WorkspaceVariant | undefined;
   /** The right panel's shown tab, which decides what a click selects. */
   tab: PanelStripTab;
   wide: boolean;
@@ -103,6 +110,8 @@ export function useWorkspaceSelection({
   // What a press of the Layers row under the pointer selects.
   const [row, setRow] = useState<CanvasHoverTarget>();
   const selected = picks.state.selected;
+  const editing = edited.entry || edited.instances.size > 0;
+  useEffect(() => picks.followEdits(editing), [editing]);
   // The one canvas mode of the hover outline and of the canvas's clicks.
   const mode = workspaceCanvasMode(tab, data.removed === true);
   // The rules of the shown tab, where the host's tab follows Inspect's.
@@ -154,21 +163,17 @@ export function useWorkspaceSelection({
     plans: frames,
     reading,
     record,
+    removedRow,
     selected,
     sourceOf,
   });
-  // A frame of a set selects in place on the wide canvas, and in the
-  // compact layout it is the frame that the picker shows.
-  const chooseFrame = useCallback(
-    (frame: CanvasFramePlan) => {
-      if (wide) picks.selectFrame(frame.key);
-      else onPick(frame);
-    },
-    [onPick, picks, wide],
+  // The frames that the Layers tree lists. A removed variant's page shows its
+  // state in place of the set, so no frame shows there.
+  const listed = useMemo(
+    () => (removedRow ? [] : frames.filter((frame) => !frame.hidden)),
+    [frames, removedRow],
   );
-  // The frame that the Layers tree lists.
-  const tree =
-    plan ?? frames.find((frame) => !frame.hidden && frame.view !== undefined);
+  const tree = plan ?? listed.find((frame) => frame.view !== undefined);
   const canvas: Pick<
     WorkspaceCanvas,
     "onEmptyClick" | "onEscape" | "onFrameSelect" | "onFrameSize" | "overlay"
@@ -224,7 +229,10 @@ export function useWorkspaceSelection({
     ),
     layers: {
       ...workspaceLayersInput({
+        chooseFrame,
+        edited,
         frame: tree,
+        frames: listed,
         onHover: setRow,
         picks,
         registry,
@@ -232,7 +240,7 @@ export function useWorkspaceSelection({
         store,
         titles,
       }),
-      // The view of the frame that the tree lists, which Props reads.
+      // The view of the current frame, which Props reads.
       view: tree
         ? framesViews(previewViews, [{ ...tree, hidden: false }])[0]
         : undefined,

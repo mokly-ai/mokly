@@ -30,13 +30,7 @@ function PathStep({
   return (
     <WelcomeElementStage
       design={element.page}
-      panel={
-        <WelcomeInspect
-          design={element.page}
-          element={element}
-          initial="selection"
-        />
-      }
+      panel={<WelcomeInspect design={element.page} element={element} initial />}
       selection={{ element }}
       sheet="panel"
       viewport={viewport}

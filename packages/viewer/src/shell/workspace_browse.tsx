@@ -31,12 +31,19 @@ export interface WorkspaceBrowseModel {
   variants: readonly InspectVariant[];
 }
 
-export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
+export function WorkspaceBrowse({
+  model,
+  shown,
+}: {
+  model: WorkspaceBrowseModel;
+  shown: boolean;
+}) {
   return (
     <InspectPanel>
       {model.head}
       <InspectVariants variants={model.variants} />
       <InspectFrames
+        browse={shown}
         highlight={model.highlight}
         model={model.frames}
         onToggle={model.onFrames}

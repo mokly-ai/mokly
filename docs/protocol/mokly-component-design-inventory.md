@@ -1,8 +1,8 @@
 # Component Design Inventory
 
 This continues the [component explorer design](./mokly-component-design.md).
-It lists the Component explorer, Props and controls, and Storybook stories
-folders of the [Canvas design inventory](./mokly-shell-canvas-inventory.md).
+It lists the Component explorer, Props and controls, Component on a page, and
+Storybook stories folders of the [Canvas design inventory](./mokly-shell-canvas-inventory.md).
 The columns of the
 [Canvas inventory](./mokly-shell-canvas-inventory.md#inventory) and its
 [family rules](./mokly-shell-canvas-inventory.md#family-rules) apply to every
@@ -11,65 +11,68 @@ entry here.
 ## Owning Catalogue
 
 The artboards are the entries under `app/viewer/components/`,
-`app/viewer/props/`, and `app/viewer/stories/` of the
+`app/viewer/props/`, `app/viewer/instances/`, and `app/viewer/stories/` of the
 [design mockups](./repository-layout.md#mockup-catalogues). Mokly renders each
 artboard as its path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The Component explorer
-and Props and controls folders each hold five screens, and the Storybook
-stories folder holds two. Saved variants stay under their screens in authored
+and Props and controls folders each hold five screens, the Component on a page
+folder holds one, and the Storybook stories folder holds two. Saved variants stay under their screens in authored
 order.
 
-| Entry                                                 | Folder                       | State                                                                    | Tab     | Phone sheet       |
-| ----------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ | ------- | ----------------- |
-| `app/viewer/components/compare`                       | Component explorer           | The changed Default in Overlay on every frame of its variant set         | Changes | None              |
-| `app/viewer/components/compare/current`               | Component explorer (variant) | Default's Changes tab in Current                                         | Changes | Changes           |
-| `app/viewer/components/compare/side-by-side`          | Component explorer (variant) | Default · Light's two versions side by side, a chip for each frame       | Changes | None              |
-| `app/viewer/components/compare/difference`            | Component explorer (variant) | Difference on every frame of the set                                     | Changes | None              |
-| `app/viewer/components/compare/props`                 | Component explorer (variant) | Inspect while Overlay stays chosen: the current frames                   | Inspect | Inspect           |
-| `app/viewer/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Browse  | Browse            |
-| `app/viewer/components/usage/long`                    | Component explorer (variant) | Ten consumers: the first five, and Show all 10                           | Browse  | Browse            |
-| `app/viewer/components/usage/all`                     | Component explorer (variant) | The ten consumers after Show all 10, and Show fewer                      | Browse  | Browse            |
-| `app/viewer/components/usage/loading`                 | Component explorer (variant) | The family file loads: the stage and Used by wait                        | Browse  | Browse            |
-| `app/viewer/components/usage/failed`                  | Component explorer (variant) | The family file failed: the stage and Used by say so                     | Browse  | Browse            |
-| `app/viewer/components/usage/inspect`                 | Component explorer (variant) | Default's frame selected on Inspect                                      | Inspect | Inspect           |
-| `app/viewer/components/affected`                      | Component explorer           | Unmodified Welcome, which the Action affects, in Side by side            | Changes | None              |
-| `app/viewer/components/affected/details`              | Component explorer (variant) | The same for Details                                                     | Changes | None              |
-| `app/viewer/components/affected/direct`               | Component explorer (variant) | Welcome's own prop change beside the Action, with paired props           | Changes | Changes           |
-| `app/viewer/components/inspection`                    | Component explorer           | Details while the usage of its view is pending                           | Inspect | Inspect, expanded |
-| `app/viewer/components/inspection/unavailable`        | Component explorer (variant) | Details without inspection metadata                                      | Inspect | Inspect, expanded |
-| `app/viewer/components/inspection/browse`             | Component explorer (variant) | Details while its usage is pending: Highlight components waits           | Browse  | Browse, expanded  |
-| `app/viewer/components/inspection/unavailable-browse` | Component explorer (variant) | Details without inspection metadata: Highlight components is unavailable | Browse  | Browse, expanded  |
-| `app/viewer/components/removed`                       | Component explorer           | The removed Compact on its parent's set, with no current version         | Inspect | None              |
-| `app/viewer/components/removed/browse`                | Component explorer (variant) | Compact's frame selected: Variants checks `Compact · Removed`            | Browse  | Browse            |
-| `app/viewer/components/removed/changes`               | Component explorer (variant) | Compact's version before beside its missing current version              | Changes | None              |
-| `app/viewer/components/removed/consumer`              | Component explorer (variant) | Farewell, a removed former consumer, in its Removed state                | Browse  | None              |
-| `app/viewer/components/removed/consumer-changes`      | Component explorer (variant) | Farewell's Changes tab, the first of the branch's two changes            | Changes | Changes           |
-| `app/viewer/props/editing`                            | Props and controls           | Default chosen: Props edits each control type, Reset off                 | Inspect | Inspect           |
-| `app/viewer/props/editing/edited`                     | Props and controls (variant) | Label, Corner radius and Emphasis edited on both Default frames          | Inspect | Inspect           |
-| `app/viewer/props/editing/unset`                      | Props and controls (variant) | The optional Hint unset, which differs from an empty hint                | Inspect | Inspect           |
-| `app/viewer/props/editing/reset`                      | Props and controls (variant) | Default's saved props restored, Reset off again                          | Inspect | Inspect           |
-| `app/viewer/props/states`                             | Props and controls           | `Updating preview`: each frame keeps its last valid preview              | Inspect | Inspect           |
-| `app/viewer/props/states/invalid`                     | Props and controls (variant) | Corner radius 40 rejected, with its field error                          | Inspect | Inspect           |
-| `app/viewer/props/states/invalid-together`            | Props and controls (variant) | Values not valid together: no field marked, Reset the one way back       | Inspect | Inspect           |
-| `app/viewer/props/states/error`                       | Props and controls (variant) | The first render failed: the edits stay, with Try again                  | Inspect | Inspect           |
-| `app/viewer/props/states/later-edit`                  | Props and controls (variant) | A later edit failed: the frames keep the edit that rendered              | Inspect | Inspect           |
-| `app/viewer/props/states/later-pending`               | Props and controls (variant) | Try again of the later edit: `Updating preview` on the earlier edit      | Inspect | Inspect           |
-| `app/viewer/props/states/expired`                     | Props and controls (variant) | The temporary preview expired: the edits stay, with Update preview       | Inspect | Inspect           |
-| `app/viewer/props/preparing`                          | Props and controls           | Read-only fields under `Preparing to edit props…`                        | Inspect | Inspect           |
-| `app/viewer/props/preparing/failed`                   | Props and controls (variant) | `Editing could not start.`, with Try again                               | Inspect | Inspect           |
-| `app/viewer/props/read-only`                          | Props and controls           | A static build: Default's saved props read-only                          | Inspect | Inspect           |
-| `app/viewer/props/read-only/disabled`                 | Props and controls (variant) | A static build with Disabled chosen, read-only                           | Inspect | Inspect           |
-| `app/viewer/props/read-only/browse`                   | Props and controls (variant) | A static build: Default's frame selected, and Variants checks it         | Browse  | Browse            |
-| `app/viewer/props/read-only/disabled-browse`          | Props and controls (variant) | A static build with Disabled chosen in Variants                          | Browse  | Browse            |
-| `app/viewer/props/read-only/no-props`                 | Props and controls (variant) | Details, a screen without props, with Props unfolded                     | Inspect | Inspect           |
-| `app/viewer/props/loading`                            | Props and controls           | `Loading props…` and no fields while the route's details load            | Inspect | Inspect           |
-| `app/viewer/props/loading/failed`                     | Props and controls (variant) | The route's details failed: the stage and Props say so                   | Inspect | Inspect           |
-| `app/viewer/stories/failed`                           | Storybook stories            | The failed Expanded story, with the error document in its frames         | Browse  | Browse            |
-| `app/viewer/stories/failed/inspect`                   | Storybook stories (variant)  | Expanded's Light frame selected on Inspect                               | Inspect | Inspect           |
-| `app/viewer/stories/failed/changes`                   | Storybook stories (variant)  | Side by side: Expanded's last render beside the error document           | Changes | None              |
-| `app/viewer/stories/storybook`                        | Storybook stories            | The Menu's own page from All: Story and Storybook rows in Details        | Browse  | Browse            |
-| `app/viewer/stories/storybook/changes-filter`         | Storybook stories (variant)  | The Menu's own page with the Changes filter active                       | Browse  | Browse            |
-| `app/viewer/stories/storybook/added`                  | Storybook stories (variant)  | The added Disabled from Changes: a Story row and no Storybook row        | Browse  | Browse            |
+| Entry                                                 | Folder                        | State                                                                     | Tab     | Phone sheet       |
+| ----------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- | ------- | ----------------- |
+| `app/viewer/components/compare`                       | Component explorer            | The changed Default in Overlay on every frame of its variant set          | Changes | None              |
+| `app/viewer/components/compare/current`               | Component explorer (variant)  | Default's Changes tab in Current                                          | Changes | Changes           |
+| `app/viewer/components/compare/side-by-side`          | Component explorer (variant)  | Default · Light's two versions side by side, a chip for each frame        | Changes | None              |
+| `app/viewer/components/compare/difference`            | Component explorer (variant)  | Difference on every frame of the set                                      | Changes | None              |
+| `app/viewer/components/compare/props`                 | Component explorer (variant)  | Inspect while Overlay stays chosen: the current frames                    | Inspect | Inspect           |
+| `app/viewer/components/usage`                         | Component explorer            | Default in Current: Used by and the affected screens                      | Browse  | Browse            |
+| `app/viewer/components/usage/long`                    | Component explorer (variant)  | Ten consumers: the first five, and Show all 10                            | Browse  | Browse            |
+| `app/viewer/components/usage/all`                     | Component explorer (variant)  | The ten consumers after Show all 10, and Show fewer                       | Browse  | Browse            |
+| `app/viewer/components/usage/loading`                 | Component explorer (variant)  | The family file loads: the stage and Used by wait                         | Browse  | Browse            |
+| `app/viewer/components/usage/failed`                  | Component explorer (variant)  | The family file failed: the stage and Used by say so                      | Browse  | Browse            |
+| `app/viewer/components/usage/inspect`                 | Component explorer (variant)  | Default's frame selected on Inspect                                       | Inspect | Inspect           |
+| `app/viewer/components/affected`                      | Component explorer            | Unmodified Welcome, which the Action affects, in Side by side             | Changes | None              |
+| `app/viewer/components/affected/details`              | Component explorer (variant)  | The same for Details                                                      | Changes | None              |
+| `app/viewer/components/affected/direct`               | Component explorer (variant)  | Welcome's own prop change beside the Action, with paired props            | Changes | Changes           |
+| `app/viewer/components/inspection`                    | Component explorer            | Details while the usage of its view is pending                            | Inspect | Inspect, expanded |
+| `app/viewer/components/inspection/unavailable`        | Component explorer (variant)  | Details without inspection metadata                                       | Inspect | Inspect, expanded |
+| `app/viewer/components/inspection/browse`             | Component explorer (variant)  | Details while its usage is pending: Highlight components waits            | Browse  | Browse, expanded  |
+| `app/viewer/components/inspection/unavailable-browse` | Component explorer (variant)  | Details without inspection metadata: Highlight components is unavailable  | Browse  | Browse, expanded  |
+| `app/viewer/components/removed`                       | Component explorer            | The removed Compact on its parent's set, with no current version          | Inspect | None              |
+| `app/viewer/components/removed/browse`                | Component explorer (variant)  | Compact's frame selected: Variants checks `Compact · Removed`             | Browse  | Browse            |
+| `app/viewer/components/removed/changes`               | Component explorer (variant)  | Compact's version before beside its missing current version               | Changes | None              |
+| `app/viewer/components/removed/consumer`              | Component explorer (variant)  | Farewell, a removed former consumer, in its Removed state                 | Browse  | None              |
+| `app/viewer/components/removed/consumer-changes`      | Component explorer (variant)  | Farewell's Changes tab, the first of the branch's two changes             | Changes | Changes           |
+| `app/viewer/props/editing`                            | Props and controls            | Default chosen: Props edits each control type, no edit yet                | Inspect | Inspect           |
+| `app/viewer/props/editing/edited`                     | Props and controls (variant)  | Label, Corner radius and Emphasis edited on both Default frames           | Inspect | Inspect           |
+| `app/viewer/props/editing/unset`                      | Props and controls (variant)  | The optional Hint unset, which differs from an empty hint                 | Inspect | Inspect           |
+| `app/viewer/props/editing/reset`                      | Props and controls (variant)  | Default's saved props restored, no edit left                              | Inspect | Inspect           |
+| `app/viewer/props/states`                             | Props and controls            | `Updating preview`: each frame keeps its last valid preview               | Inspect | Inspect           |
+| `app/viewer/props/states/invalid`                     | Props and controls (variant)  | Corner radius 40 rejected, with its field error                           | Inspect | Inspect           |
+| `app/viewer/props/states/invalid-together`            | Props and controls (variant)  | Values not valid together: no field marked, Reset the one way back        | Inspect | Inspect           |
+| `app/viewer/props/states/error`                       | Props and controls (variant)  | The first render failed: the edits stay, with Try again                   | Inspect | Inspect           |
+| `app/viewer/props/states/later-edit`                  | Props and controls (variant)  | A later edit failed: the frames keep the edit that rendered               | Inspect | Inspect           |
+| `app/viewer/props/states/later-pending`               | Props and controls (variant)  | Try again of the later edit: `Updating preview` on the earlier edit       | Inspect | Inspect           |
+| `app/viewer/props/states/expired`                     | Props and controls (variant)  | The temporary preview expired: the edits stay, with Update preview        | Inspect | Inspect           |
+| `app/viewer/props/preparing`                          | Props and controls            | Read-only fields under `Preparing to edit props…`                         | Inspect | Inspect           |
+| `app/viewer/props/preparing/failed`                   | Props and controls (variant)  | `Editing could not start.`, with Try again                                | Inspect | Inspect           |
+| `app/viewer/props/read-only`                          | Props and controls            | A static build: Default's saved props read-only                           | Inspect | Inspect           |
+| `app/viewer/props/read-only/disabled`                 | Props and controls (variant)  | A static build with Disabled chosen, read-only                            | Inspect | Inspect           |
+| `app/viewer/props/read-only/browse`                   | Props and controls (variant)  | A static build: Default's frame selected, and Variants checks it          | Browse  | Browse            |
+| `app/viewer/props/read-only/disabled-browse`          | Props and controls (variant)  | A static build with Disabled chosen in Variants                           | Browse  | Browse            |
+| `app/viewer/props/read-only/no-props`                 | Props and controls (variant)  | Details, a screen without props, on the Props tab                         | Inspect | Inspect           |
+| `app/viewer/props/loading`                            | Props and controls            | `Loading props…` and no fields while the route's details load             | Inspect | Inspect           |
+| `app/viewer/props/loading/failed`                     | Props and controls (variant)  | The route's details failed: the stage and Props say so                    | Inspect | Inspect           |
+| `app/viewer/instances/editing`                        | Component on a page           | Welcome's View details Action selected, its label and its emphasis edited | Inspect | Inspect           |
+| `app/viewer/instances/editing/several`                | Component on a page (variant) | The Toolbar's title edited after the Action: both edits show              | Inspect | Inspect           |
+| `app/viewer/instances/editing/reset`                  | Component on a page (variant) | After Reset to details: the props that Welcome gives the Action           | Inspect | Inspect           |
+| `app/viewer/stories/failed`                           | Storybook stories             | The failed Expanded story, with the error document in its frames          | Browse  | Browse            |
+| `app/viewer/stories/failed/inspect`                   | Storybook stories (variant)   | Expanded's Light frame selected on Inspect                                | Inspect | Inspect           |
+| `app/viewer/stories/failed/changes`                   | Storybook stories (variant)   | Side by side: Expanded's last render beside the error document            | Changes | None              |
+| `app/viewer/stories/storybook`                        | Storybook stories             | The Menu's own page from All: Story and Storybook rows in Details         | Browse  | Browse            |
+| `app/viewer/stories/storybook/changes-filter`         | Storybook stories (variant)   | The Menu's own page with the Changes filter active                        | Browse  | Browse            |
+| `app/viewer/stories/storybook/added`                  | Storybook stories (variant)   | The added Disabled from Changes: a Story row and no Storybook row         | Browse  | Browse            |
 
 ## Component Explorer
 
@@ -112,14 +115,23 @@ order.
 ## Props And Controls
 
 The [component controls design](./mokly-component-controls-design.md#owning-catalogue)
-owns the states of the [Props section](./mokly-component-inspector-sections.md#props-section),
-which Inspect does not show for now. Each Props state shows a saved
+owns the states of the [Props tab](./mokly-component-inspector-sections.md#props-tab). Each Props state shows a saved
 variant of the Action on its variant set, except
 `app/viewer/props/read-only/no-props`, which shows Details. The folder's
 Browse states, `app/viewer/props/read-only/browse` and
 `app/viewer/props/read-only/disabled-browse`, show the chosen variant of
 the static build on the Browse tab. Their Variants rows and their Inspect tab
 open only states of the static build.
+
+## Component On A Page
+
+The [instance edits contract](./mokly-component-instance-edits.md) owns these
+states. Each shows Welcome's four frames, which render the edits, and the
+Layers tree with a dot on each edited component. Welcome's emphasis and title
+edits are illustrative values of the example's Action and Toolbar. Reset of
+`app/viewer/instances/editing` opens its `reset` state, and the Toolbar row of
+its Layers tree opens `several`. No artboard shows an instance in a static
+build, because its links would reach the editable forms.
 
 ## Storybook Stories
 

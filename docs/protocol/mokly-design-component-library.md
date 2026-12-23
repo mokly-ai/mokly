@@ -17,7 +17,7 @@ Samples are light-only except the appearance selector and the top bar that
 composes it, whose own subject is the catalogue's appearance: those render in
 both schemes like the Canvas screens, and the outer viewer shows both
 renders under the [preview scheme
-rules](./mokly-shell-device-chrome.md#color-scheme). A dual-scheme sample
+rules](./mokly-shell-preview-scheme.md#color-scheme). A dual-scheme sample
 derives the props whose own subject is the scheme from its render context
 rather than pinning them in its fixture, so the top bar's samples name the
 scheme they rendered for; a fixture sets such a prop only to depict a different
@@ -34,7 +34,7 @@ setting, as the `auto-appearance` sample does.
 | controls / external-link      | `storybook`                                                                                                                                                                         |
 | inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                                                                    |
 | inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                                                                     |
-| inspector / layers-tree       | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                                                           |
+| inspector / layers-tree       | `default`, `frame`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                                                  |
 | preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                                                               |
 
 The [Canvas viewer parts](./mokly-design-component-library-canvas.md) page
@@ -130,24 +130,27 @@ below use text, boolean, number and primitive enum selections only.
 10. **External link:** label. Control: label. It renders the package link
     that leaves the catalogue in its form without an address, because a design
     link opens a design entry. It opens nothing and adds no keyboard stop.
-11. **Layers tree:** the frame that the tree lists, or each frame of a
-    phone's frame picker, each with an id and a label; the tree's state; a
+11. **Layers tree:** the frames that the canvas shows, each with an id, a
+    label, a kind `desktop/mobile/frame`, and an optional destination; the id
+    of the current frame; an optional flag that this frame is selected; an
+    optional flag that the compact canvas shows it alone; the optional frames
+    of a phone's frame picker; the state of the current frame's tree; a
     separator flag; and an optional share of the panel's height, from 20 to
     80 percent. The state is waiting, unavailable, or a list with its status
-    `elements/components/loading`, the instance and component counts, and the
-    rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
+    `elements/components/loading` and the rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
     name, an optional detail, an optional disclosure `open/closed`, an
     optional state `selected/hover`, and an optional destination. Control:
-    separator. The head names one frame and shows the lines that the
+    separator. The head counts the frames and shows the lines that the
     [Head](./mokly-viewer-layers.md#head) and
     [Frames Without Element Details](./mokly-viewer-layers.md#frames-without-element-details)
-    sections of the Layers page give. A row draws its disclosure, the glyph of
+    sections of the Layers page give. The current frame's row stands open over
+    its rows, and the other frame rows are closed. A row draws its disclosure, the glyph of
     its kind, and its name, which the
     [Rows](./mokly-viewer-layers.md#rows) section of that page gives. The rows
     indent, scroll, and fill as the
     [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
-    says. A row links to the artboard that shows its component or element
-    selected, or is a picture of itself. The separator is a picture of its
+    says. A row links to the artboard that shows its frame, component, or
+    element selected, or is a picture of itself. The separator is a picture of its
     grip under the tree. With a share, the tree takes up to that share of the
     panel's height. Its samples render light only, in the Canvas palette of
     `@mokly/ui`, as the

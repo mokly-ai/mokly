@@ -13,13 +13,8 @@ import { expect, type Page } from "@playwright/test";
 
 import { git } from "../helpers/static_changes.js";
 
-import { showProps } from "./live_props.js";
 import { test } from "./serve_comparison_test.js";
-import {
-  canvasFrame,
-  openVariant,
-  showPropsSection,
-} from "./workspace_actions.js";
+import { canvasFrame, openVariant, openPropsTab } from "./workspace_actions.js";
 
 /** The tag of a row of the variant set, in its Light frame on the canvas. */
 function tagOf(page: Page, row: string) {
@@ -39,14 +34,13 @@ test("desktop: temporary props and Reset keep an unchanged component Unmodified"
   const count = page.locator(
     'button[data-filter="changed"] .mbk-nav-filter-count',
   );
-  await showPropsSection(page);
   await page.goto(`/view/${changes.paths.quietParent}/?viewport=desktop`);
   await expect(status).toHaveText("Unmodified");
   const changed = (await count.textContent())!;
   const address = page.url();
   const { revision } = await changes.index();
   const tree = await git(changes.root, "status", "--porcelain");
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   const label = props.getByRole("textbox", { name: "label" });
   const tag = tagOf(page, changes.paths.quietParent);
   await expect(label).toBeEditable();
@@ -90,9 +84,8 @@ test("a temporary prop edit stays out of local storage, and a reload shows the s
   page,
   changes,
 }) => {
-  await showPropsSection(page);
   await page.goto(`/view/${changes.paths.quietParent}/?viewport=desktop`);
-  const label = (await showProps(page)).getByRole("textbox", {
+  const label = (await openPropsTab(page)).getByRole("textbox", {
     name: "label",
   });
   const tag = tagOf(page, changes.paths.quietParent);
@@ -106,7 +99,7 @@ test("a temporary prop edit stays out of local storage, and a reload shows the s
   await page.reload();
   await expect(tag).toHaveText("Tag content");
   await expect(
-    (await showProps(page)).getByRole("textbox", { name: "label" }),
+    (await openPropsTab(page)).getByRole("textbox", { name: "label" }),
   ).toHaveValue("Tag content");
   expect(JSON.stringify(await storedEntries(page))).not.toContain(
     "Temporary tag",

@@ -40,6 +40,7 @@ fn compose(result: Fragment) -> crate::error::Result<crate::composition::Compose
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
 }
 

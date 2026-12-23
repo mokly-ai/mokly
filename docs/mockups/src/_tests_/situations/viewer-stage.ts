@@ -49,6 +49,15 @@ export const viewerStageSituations = [
     name: "settings",
     states: ["default"],
   },
+  // The key sheet that `?` opens over the viewer, with the cloud's own keys
+  // in their own group.
+  {
+    path: "app/viewer/branch/keys",
+    family: "viewer",
+    screen: "branch",
+    name: "keys",
+    states: ["default"],
+  },
   {
     path: "app/viewer/branch/failed",
     family: "viewer",

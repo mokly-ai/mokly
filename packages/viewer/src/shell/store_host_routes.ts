@@ -179,6 +179,15 @@ export function hostClick(
   const route = routeFromUrl(catalogue, url);
   event.preventDefault();
   elements?.pressRoute(anchor, route);
+  requestHostLink(route, environment, request);
+}
+
+/** Request a link's route, or report a missing one, for a click or a key. */
+export function requestHostLink(
+  route: ShellRoute,
+  environment: EmbeddedShellEnvironment,
+  request: (route: ShellRoute) => void,
+): void {
   if (route.view.kind === "missing") {
     environment.events().onError?.({
       code: "selection",

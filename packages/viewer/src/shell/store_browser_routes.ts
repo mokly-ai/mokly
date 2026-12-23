@@ -18,13 +18,6 @@ export interface ShellClickEvent {
   preventDefault(): void;
 }
 
-/** The key fields the shell reads; React and native events both supply them. */
-export interface ShellKeyEvent {
-  readonly key: string;
-  readonly currentTarget: EventTarget | null;
-  preventDefault(): void;
-}
-
 /** Whether an anchor should stay inside the standalone shell router. */
 export function eligibleShellAnchor(
   event: ShellClickEvent,

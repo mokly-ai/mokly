@@ -155,6 +155,8 @@ that the Changes filter lists, in the filter's order. Previous change and Next
 change open the entry before and after it on the Changes tab. The first entry
 has no previous change and the last entry no next change, so those controls
 are disabled. An entry that the Changes filter does not list has no stepper.
+On the Changes tab, `n` and Shift+N act as Next change and Previous change,
+under the [key commands](./mokly-shell-key-commands.md#changes).
 
 The host slot follows the stepper. A host fills it through the `changesStart`
 key of the [viewer's slots](./mokly-viewer.md#rendered-features-and-slots),
@@ -174,16 +176,19 @@ so its rail holds the version before alone with the line
 The compare modes are tiles in the order of their keys: Current (1), Side by
 side (2), Overlay (3), Difference (4) and Swipe (5). Each tile shows its icon,
 its name and its key, and the tile of the shown mode is marked current. While
-Changes is the selected tab, each key selects an offered mode unless focus is
-in a text field. The frames of the canvas show the chosen mode only while
+Changes is the selected tab, each key selects an offered mode, under the
+[shell keys](./mokly-shell-keys.md) rules. While the
+[off switch](./mokly-shell-keys.md#off-switch) is off, the keys do not act,
+and the tiles dim their digits. The frames of the canvas show the chosen mode only while
 Changes is the selected tab; the Browse tab and Inspect show their current
 versions, and the chosen mode and its loaded comparison stay, so a return to
 Changes shows that mode without a new load. A comparison shows while Changes
 is the selected tab and its compare mode is not Current. Side by side adds a
 chip for each frame of a compared row, such as Desktop · Light, and the chosen
 chip names the compared frame.
-Every mode other than Current adds the Scroll together switch. In these modes,
-Refresh shows while a compared row holds a loaded comparison. So Refresh is
+Every mode other than Current adds the Scroll together switch, which `s`
+turns on and off. In these modes, Refresh shows while a compared row holds a
+loaded comparison, and `r` acts as Refresh while it shows. So Refresh is
 absent before the first comparison arrives and after every compared row
 [failed](./mokly-comparison-panes.md#lifecycle). The
 [comparison panes](./mokly-comparison-panes.md#layout) define what each mode

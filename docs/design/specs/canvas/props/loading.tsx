@@ -24,7 +24,7 @@ const FAILED: PendingDetails = { status: "failed", retry: P.propsLoading };
  * The Action's variant set with Default chosen while the route's details
  * load, or after their load failed: the stage and Props wait for all
  * route details. The stage holds the shipped state in place of the
- * frames, with no zoom controls, and Props waits without a count,
+ * frames, with no zoom controls, and Props waits,
  * because the details carry the declared order of the fields.
  * After a failure, the stage says that the component could not be shown,
  * and it and Props each offer Try again. No frame mounts, so the
@@ -52,7 +52,8 @@ function Loading({
           chosen="default"
           details={details}
           frame={frame}
-          props={{ body: <PendingProps details={details} /> }}
+          frames={frames}
+          props={<PendingProps details={details} />}
         />
       }
       viewport={viewport}
@@ -63,7 +64,7 @@ function Loading({
 export const canvasPropsLoadingScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields or count. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
+    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
   ...artboardStates(
     {
       state: "loading",

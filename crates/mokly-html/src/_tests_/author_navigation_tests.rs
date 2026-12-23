@@ -159,6 +159,7 @@ fn shared_explicit_instance_ids_accept_device_names_without_changing_paths() {
             viewport: Viewport::Mobile,
             color_scheme: ColorScheme::Light,
             stylesheets: Vec::new(),
+            instance_edits: None,
         });
         let ids = result
             .map(|document| match document.usage {

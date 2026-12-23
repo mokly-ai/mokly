@@ -10,7 +10,7 @@ import { expect, type Page, type Route } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { chooseRow } from "./live_props.js";
 import { networkFailure } from "./shell_error_allowances.js";
-import { openPropsFold, showPropsSection } from "./workspace_actions.js";
+import { openPropsTab } from "./workspace_actions.js";
 
 const ORIGIN = "example/components/toolbar";
 /** Its index lists `query, showToolbar`; its detail declares `showToolbar, query`. */
@@ -38,10 +38,9 @@ async function holdDetail(page: Page, fail = false) {
 
 /** Open Props on the origin, then move to the destination in the page. */
 async function openDestination(page: Page) {
-  await showPropsSection(page);
   await page.goto(`/view/${ORIGIN}/`);
   await expect(title(page)).toHaveText("Toolbar");
-  await openPropsFold(page);
+  await openPropsTab(page);
   // Record the order of every field list that the panel ever shows.
   await page.evaluate(() => {
     const orders: string[] = [];
@@ -64,7 +63,7 @@ async function moveToDestination(page: Page) {
   await expect(title(page)).toHaveText("Settings tools");
   // Props edits the row of the selected frame: the component's own row.
   await chooseRow(page, DESTINATION);
-  return openPropsFold(page);
+  return openPropsTab(page);
 }
 
 function fieldOrders(page: Page): Promise<string[]> {

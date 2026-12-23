@@ -164,3 +164,55 @@ test("Scroll together and Refresh report through their callbacks and keep the co
   fireEvent.click(refresh);
   assert.deepEqual(calls, [["together", false], ["refresh"]]);
 });
+
+test("while single-key shortcuts are off the tiles dim their digits, and no tile, Scroll together or Refresh names a key", () => {
+  const keys = { refresh: ["r"], scrollTogether: ["s"] };
+  const { rerender } = render(
+    <CompareModes
+      {...props("overlay")}
+      keyHints={{ keys, platform: "apple", singleKeys: true }}
+    />,
+  );
+  const dimmed = () =>
+    [...document.querySelectorAll(".mbk-compare-key")].map((key) =>
+      key.hasAttribute("data-key-off"),
+    );
+  const tileKeys = () =>
+    [...document.querySelectorAll(".mbk-compare-tile")].map((tile) =>
+      tile.getAttribute("aria-keyshortcuts"),
+    );
+  assert.deepEqual(dimmed(), [false, false, false, false, false]);
+  assert.deepEqual(tileKeys(), ["1", "2", "3", "4", "5"]);
+  assert.equal(
+    screen
+      .getByRole("switch", { name: "Scroll together" })
+      .getAttribute("aria-keyshortcuts"),
+    "s",
+  );
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Refresh comparison" })
+      .getAttribute("aria-keyshortcuts"),
+    "r",
+  );
+  rerender(
+    <CompareModes
+      {...props("overlay")}
+      keyHints={{ keys, platform: "apple", singleKeys: false }}
+    />,
+  );
+  assert.deepEqual(dimmed(), [true, true, true, true, true]);
+  assert.deepEqual(tileKeys(), [null, null, null, null, null]);
+  assert.equal(
+    screen
+      .getByRole("switch", { name: "Scroll together" })
+      .getAttribute("aria-keyshortcuts"),
+    null,
+  );
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Refresh comparison" })
+      .getAttribute("aria-keyshortcuts"),
+    null,
+  );
+});
