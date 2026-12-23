@@ -80,3 +80,26 @@ fn ignores_projected_fields_that_lack_their_object_shape() {
     assert!(index.entries()[1].views.is_empty());
     assert!(index.entries()[7].steps.is_empty());
 }
+
+#[test]
+fn omits_invalid_optional_entry_paths_without_rejecting_the_index() {
+    let mut document = valid();
+    document["components"][1]["variantOf"] = json!("a".repeat(1_025));
+    document["screens"][2]["variantOf"] = json!("../home");
+    document["removedEntries"][1]["entry"]["variantOf"] =
+        json!(std::iter::repeat_n("a", 65).collect::<Vec<_>>().join("/"));
+    document["useCases"][0]["steps"] = json!([
+        {"screenPath": "product/browse/home"},
+        {"screenPath": "../home"},
+        {"screenPath": "product/browse/details"}
+    ]);
+    let index = parse(&document).unwrap();
+    let entries = index.entries();
+    assert_eq!(entries[1].variant_of, None);
+    assert_eq!(entries[6].variant_of, None);
+    assert_eq!(entries[9].variant_of, None);
+    assert_eq!(
+        entries[7].steps,
+        ["product/browse/home", "product/browse/details"]
+    );
+}

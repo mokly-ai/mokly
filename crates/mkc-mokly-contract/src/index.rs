@@ -43,7 +43,7 @@ impl CatalogueIndex {
         }
         let document: Document = json::decode(bytes)?;
         index_validation::validate(&document, limits)?;
-        Ok(index_projection::project(document))
+        Ok(index_projection::project(document, limits))
     }
 
     /// Configured comparison ref, if the producer supplied one.
