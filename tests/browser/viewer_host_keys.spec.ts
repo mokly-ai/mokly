@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
-import { browseTab } from "./panel_parts.js";
+import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 import { canvasFrame } from "./workspace_actions.js";
 
@@ -65,8 +65,7 @@ test("a host shortcut that opens the compact panel moves focus from the dock to 
         responsive: true,
       });
     });
-    const dock = page.getByRole("group", { name: "Canvas controls" });
-    await dock.getByRole("button", { name: "Fit", exact: true }).press("a");
+    await dockButton(page, "Fit").press("a");
     const agent = page.getByRole("tab", { name: "Agent", exact: true });
     await expect(agent).toHaveAttribute("aria-selected", "true");
     await expect(agent).toBeFocused();

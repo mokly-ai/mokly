@@ -5,7 +5,7 @@ import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import { test as browserTest } from "./browser_test.js";
 import { changesTabPaths, test as changesTest } from "./changes_tab_test.js";
 import { changeCount } from "./changes_tab_ui.js";
-import { browseTab } from "./panel_parts.js";
+import { browseTab, dockButton } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 
 changesTest(
@@ -44,8 +44,7 @@ browserTest(
         document.body.prepend(button);
         window.viewerHarness.start("one", { responsive: true });
       });
-      const dock = page.getByRole("group", { name: "Canvas controls" });
-      const browse = dock.getByRole("button", { name: "Browse" });
+      const browse = dockButton(page, "Browse");
       await expect(browse).toBeVisible();
       const host = page.getByRole("button", { name: "Host action" });
       await host.focus();

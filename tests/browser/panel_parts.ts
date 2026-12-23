@@ -1,30 +1,15 @@
 /**
- * The locators of the right panel and of the compact layout's dock that the
- * Mokly browser specs share with the specs of the hosted viewer, which import
- * them through `packages/app/src/_tests_/viewer/panel-parts.ts`. The actions
- * on these parts are in `panel_actions.ts`.
+ * The locators of the right panel and of the compact layout's dock for the
+ * browser specs. The specs of the hosted viewer import the ones that they use
+ * through `packages/app/src/_tests_/viewer/panel-parts.ts`. The actions on
+ * these parts are in `panel_actions.ts`.
  */
 
 import type { Locator, Page } from "@playwright/test";
 
-/**
- * How a read treats a part that assistive technology does not see: a part in
- * a tab that is not selected, or beneath a dialog, which makes the page inert.
- */
-export interface PartOptions {
-  includeHidden?: boolean;
-}
-
 /** The body of the Browse tab, the first tab of the right panel. */
-export function browseTab(
-  scope: Page | Locator,
-  { includeHidden = false }: PartOptions = {},
-): Locator {
-  return scope.getByRole("tabpanel", {
-    name: "Browse",
-    exact: true,
-    includeHidden,
-  });
+export function browseTab(scope: Page | Locator): Locator {
+  return scope.getByRole("tabpanel", { name: "Browse", exact: true });
 }
 
 /** The body of the Changes tab. */
@@ -35,16 +20,21 @@ export function changesPanel(scope: Page | Locator): Locator {
 /** A toggle of the Frames filter in the Browse tab. */
 export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
 
-/** One toggle of the Frames filter, in a tab that is selected or not. */
+/**
+ * One toggle of the Frames filter, or each toggle when no name is given, in a
+ * tab that is selected or not.
+ */
 export function framesToggle(
   scope: Page | Locator,
-  name: FramesToggleName,
+  name?: FramesToggleName,
 ): Locator {
-  return scope.locator(`[data-frames-toggle="${name}"]`);
+  return scope.locator(
+    name ? `[data-frames-toggle="${name}"]` : "[data-frames-toggle]",
+  );
 }
 
 /**
- * A button of the compact layout's dock: Catalogue, or the right panel's
+ * A button of the compact layout's dock: Catalogue, Fit, or the right panel's
  * control, which has the name of the panel's current tab.
  */
 export function dockButton(
@@ -54,6 +44,26 @@ export function dockButton(
   return scope
     .getByRole("group", { name: "Canvas controls" })
     .getByRole("button", { name });
+}
+
+/**
+ * How a read treats a part that assistive technology does not see: a part in
+ * a tab that is not selected, or beneath a dialog, which makes the page inert.
+ */
+export interface PartOptions {
+  includeHidden?: boolean;
+}
+
+/** The Variants section of the Browse tab. */
+export function variantsSection(
+  scope: Page | Locator,
+  { includeHidden = false }: PartOptions = {},
+): Locator {
+  return scope.getByRole("region", {
+    name: "Variants",
+    exact: true,
+    includeHidden,
+  });
 }
 
 /** Which kind of Variants row to read, and how to treat a hidden one. */
@@ -73,9 +83,10 @@ export function variantRow(
 ): Locator {
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const name = new RegExp(`^${escaped}(?: · Removed| · Moved| Changed)?$`, "u");
-  return scope
-    .locator('[data-inspect-section="variants"]')
-    .getByRole(role, { name, includeHidden });
+  return variantsSection(scope, { includeHidden }).getByRole(role, {
+    name,
+    includeHidden,
+  });
 }
 
 /** The Used by section at the end of the Browse tab, shown or not. */

@@ -30,9 +30,8 @@ export async function chooseScheme(
 ): Promise<void> {
   await expect(
     page
-      .locator(
-        "[data-mokly-appearance-select], [data-workspace-scheme], [data-frames-toggle]",
-      )
+      .locator("[data-mokly-appearance-select], [data-workspace-scheme]")
+      .or(framesToggle(page))
       .first(),
   ).toBeAttached();
   const appearance = page.locator("[data-mokly-appearance-select]");
@@ -64,10 +63,10 @@ export async function chooseViewport(
   page: Page,
   value: "mobile" | "desktop" | "both",
 ): Promise<void> {
-  const toggles = page.locator(
-    '[data-frames-toggle="mobile"], [data-frames-toggle="desktop"]',
+  const toggles = framesToggle(page, "mobile").or(
+    framesToggle(page, "desktop"),
   );
-  await expect(page.locator("[data-frames-toggle]").first()).toBeAttached();
+  await expect(framesToggle(page).first()).toBeAttached();
   if (!(await toggles.count())) return;
   await setFrames(page, {
     desktop: value !== "mobile",
