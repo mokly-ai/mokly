@@ -1,7 +1,7 @@
 import type { DepictedView } from "../../parts/depicted_view.js";
 import { MiniProfile } from "../../parts/mini_account.js";
 import { MiniWelcome } from "../../parts/mini_screens.js";
-import { miniView } from "../../parts/mini_views.js";
+import { miniView, type MiniEdits } from "../../parts/mini_views.js";
 import { PaymentTerms } from "../../parts/spec_documents.js";
 
 import { readingFrame, screenFrames, type FrameScheme } from "./frames.js";
@@ -52,11 +52,11 @@ export const SET_FITS = {
  * revised Welcome with its introduction, in each viewport and scheme. On a
  * Browse artboard, its links open the artboards of the screens that they
  * name, as the catalogue's rows do; on Inspect and on the Changes tab, they
- * stay inert.
+ * stay inert. Edits of its components' props show on each frame.
  */
-export function welcomeFrames() {
+export function welcomeFrames(edits?: MiniEdits) {
   return screenFrames((viewport) => (
-    <MiniWelcome compact={viewport === "mobile"} revised />
+    <MiniWelcome compact={viewport === "mobile"} edits={edits} revised />
   ));
 }
 

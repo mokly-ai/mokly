@@ -3,8 +3,8 @@
  * panel's two widths: a path wider than the line breaks only between its
  * folders and its file name, so a hyphen in a name is no break, and a file
  * name wider than the line breaks inside itself and stays in the panel. The
- * frame label of each section head never breaks inside: beside a chip too
- * wide for both, it moves whole to the next line at the head's right edge.
+ * frame label at the end of each tab strip stays whole at the strip's right
+ * edge.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -55,35 +55,34 @@ function measureSourceLines(panel: Locator) {
 }
 
 /**
- * Each section head's count, such as the frame label `Desktop · Light`: its
- * text, its count of lines, whether it stays in the panel, and its distance
- * from the head's right edge.
+ * The frame label of each tab strip, such as `Desktop · Light`: its text, its
+ * count of lines, whether it stays in the panel, and its distance from the
+ * end of the strip's content.
  */
-function measureHeadCounts(panel: Locator) {
+function measureStripLabels(panel: Locator) {
   return panel.evaluate((element) => {
     const panelBounds = element.getBoundingClientRect();
-    return [...element.querySelectorAll(".mbk-inspect-section-head")].map(
-      (head) => {
-        const count = head.querySelector(".mbk-inspect-count");
-        if (!count) throw new Error("Each Selection head needs its count.");
-        const range = document.createRange();
-        range.selectNodeContents(count);
-        const tops = [...range.getClientRects()]
-          .filter(({ width }) => width > 0)
-          .map(({ top }) => Math.round(top));
-        const bounds = count.getBoundingClientRect();
-        return {
-          text: count.textContent ?? "",
-          lineCount: new Set(tops).size,
-          inside:
-            bounds.left >= panelBounds.left &&
-            bounds.right <= panelBounds.right,
-          rightGap: Math.round(
-            head.getBoundingClientRect().right - bounds.right,
-          ),
-        };
-      },
-    );
+    return [...element.querySelectorAll(".mbk-inspect-strip")].map((strip) => {
+      const count = strip.querySelector(".mbk-inspect-count");
+      if (!count) throw new Error("Each strip needs its frame label.");
+      const range = document.createRange();
+      range.selectNodeContents(count);
+      const tops = [...range.getClientRects()]
+        .filter(({ width }) => width > 0)
+        .map(({ top }) => Math.round(top));
+      const bounds = count.getBoundingClientRect();
+      return {
+        text: count.textContent ?? "",
+        lineCount: new Set(tops).size,
+        inside:
+          bounds.left >= panelBounds.left && bounds.right <= panelBounds.right,
+        rightGap: Math.round(
+          strip.getBoundingClientRect().right -
+            Number.parseFloat(getComputedStyle(strip).paddingRight) -
+            bounds.right,
+        ),
+      };
+    });
   });
 }
 
@@ -144,7 +143,7 @@ for (const { panel: width, viewport } of WIDTHS) {
     );
   });
 
-  test(`in the ${width}px right panel the frame label of a selection head stays whole at the right edge`, async ({
+  test(`in the ${width}px right panel the frame label of a selection's strip stays whole at the right edge`, async ({
     page,
   }) => {
     const panel = await renderPanel(page, viewport, width);
@@ -154,6 +153,6 @@ for (const { panel: width, viewport } of WIDTHS) {
       inside: true,
       rightGap: 0,
     };
-    expect(await measureHeadCounts(panel)).toEqual([label, label, label]);
+    expect(await measureStripLabels(panel)).toEqual([label, label, label]);
   });
 }

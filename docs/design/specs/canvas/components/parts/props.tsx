@@ -28,9 +28,6 @@ function savedValues(values: ActionValues): PropValue[] {
 /** The fields of the edit form of the Action's saved variant Default. */
 const DEFAULT_FIELDS = actionFields(ACTION_SAVED.default);
 
-/** The number of fields that Props counts while it edits Default. */
-export const DEFAULT_FIELD_COUNT = DEFAULT_FIELDS.length;
-
 /** The edit form of the Action's saved variant Default on Inspect. */
 export function DefaultControls() {
   return (

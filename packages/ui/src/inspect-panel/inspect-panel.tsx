@@ -53,6 +53,7 @@ export function InspectSection({
   label,
   name,
   sectionRef,
+  strip,
 }: {
   children?: ReactNode;
   /** The count beside the title, such as the number of shown frames. */
@@ -67,6 +68,11 @@ export function InspectSection({
   name?: string | undefined;
   /** Receives the section, which the host scrolls into view. */
   sectionRef?: Ref<HTMLElement> | undefined;
+  /**
+   * What the strip above the head holds, such as the tabs of the section,
+   * which stays at the top while the section scrolls under it.
+   */
+  strip?: ReactNode;
 }) {
   return (
     <section
@@ -75,6 +81,9 @@ export function InspectSection({
       data-inspect-section={name}
       ref={sectionRef}
     >
+      {strip === undefined ? null : (
+        <div className="mbk-inspect-strip mbk-reset">{strip}</div>
+      )}
       <h3
         className="mbk-inspect-section-head mbk-reset"
         ref={headingRef}

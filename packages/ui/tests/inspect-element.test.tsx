@@ -63,7 +63,7 @@ test("a selected element shows its holding instance's chip, which selects that i
   assert.equal(selected, 1);
   assert.equal(
     within(section).getByRole("heading", { level: 3 }).textContent,
-    "Action · primary Mobile · Light",
+    "Action · primary",
   );
   assert.deepEqual(rows(section), [
     ["Tag", "a"],
@@ -81,17 +81,20 @@ test("a selected element shows its holding instance's chip, which selects that i
     within(section).getByRole("img").getAttribute("aria-label"),
     "Padding 0 top and bottom, 10 left and right. Content 92 by 30.",
   );
-  // No path, no children, and no Elements row: the head, the rows, the box
-  // model's sides around its content, and the source line are the whole
-  // text, and the head's chip is the one control.
+  // No path, no children, and no Elements row: the frame's label in the
+  // strip, the head, the rows, the box model's sides around its content, and
+  // the source line are the whole text, and the head's chip is the one
+  // control beside the tabs.
   assert.equal(
     section.textContent,
-    "Action · primary Mobile · Light" +
-      "Tagaidview-detailsClassesfirna-view firna-linkSize112 × 30" +
+    "Mobile · Light" +
+      "Action · primary" +
+      "Tagaidview-detailsClassesfirna-view firna-link" +
+      "Size112 × 30" +
       "01092 × 30100" +
       "Action at src/components/toolbar/toolbar.mokly.tsx:27",
   );
-  assert.equal(section.querySelectorAll("a, button").length, 1);
+  assert.equal(section.querySelectorAll("a, button:not([role=tab])").length, 1);
 });
 
 test("an element that belongs to the entry names the entry in a picture of the chip, and shows only the rows that it has", () => {
@@ -109,9 +112,9 @@ test("an element that belongs to the entry names the entry in a picture of the c
     />,
   );
   const section = screen.getByRole("region", { name: "Selection" });
-  assertSameElement(section.querySelector("a, button"), null);
+  assertSameElement(section.querySelector("a, button:not([role=tab])"), null);
   const head = within(section).getByRole("heading", { level: 3 });
-  assert.equal(head.textContent, "Welcome Desktop · Dark");
+  assert.equal(head.textContent, "Welcome");
   assert.equal(head.querySelector("svg")?.outerHTML, glyph("screen", 12));
   assert.deepEqual(rows(section), [["Tag", "main"]]);
   assertSameElement(within(section).queryByRole("img"), null);

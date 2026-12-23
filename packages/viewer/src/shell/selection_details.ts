@@ -3,8 +3,8 @@
  * canvas selection: a selected instance's component, frame, supplied props
  * and slots, size, box model and source file; a selected element's holding
  * component or entry, frame, tag, `id`, classes, size, box model and source;
- * or a selected frame's size, variant and scheme. The sizes are whole CSS
- * pixels.
+ * or a selected frame's page or component, label, size and source. The sizes
+ * are whole CSS pixels.
  */
 
 import type { ComponentInstanceRecord } from "@mokly/model";
@@ -31,8 +31,7 @@ import {
 import type { CanvasSelected } from "./canvas_selection.js";
 import type { BoxReading } from "./frame_box_reader.js";
 import type { SelectedElementView } from "./use_selected_element.js";
-import { SCHEME_LABELS } from "./view_marks.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 import { propValues } from "./workspace_props.js";
 
 /** The selected instance's record and its frame's usage, if they are known. */
@@ -117,6 +116,54 @@ function elementState(
   };
 }
 
+/**
+ * What the Selection section shows of a frame: the page, or the component
+ * whose variant the frame shows, and the entry's source file. A removed
+ * variant has no frame on the canvas, so it has no size.
+ */
+function frameState(
+  data: WorkspaceData,
+  frame: string,
+  source: string | undefined,
+  size?: CanvasFrameSize,
+): InspectSelectionState {
+  const { entry } = data;
+  return {
+    kind: "frame",
+    entry: {
+      kind: entry.kind,
+      title: (data.component ?? entry).title,
+    },
+    frame,
+    ...(size
+      ? {
+          size: {
+            height: Math.round(size.height),
+            width: Math.round(size.width),
+          },
+        }
+      : {}),
+    ...(source ? { source } : {}),
+  };
+}
+
+/** The slots that an instance fills, each with who supplies it. */
+export function instanceSlots(
+  usage: ComponentViewRecord,
+  key: string,
+): readonly string[] {
+  return usage.slots
+    .filter((slot) => slot.instanceKey === key)
+    .map(
+      (slot) =>
+        `${slot.name} · ${
+          slot.owner.kind === "entry"
+            ? "Supplied by this page"
+            : "Supplied by a parent component"
+        }`,
+    );
+}
+
 /** What the Selection section shows. */
 export function selectionDetails({
   data,
@@ -125,6 +172,7 @@ export function selectionDetails({
   plans,
   reading,
   record,
+  removedRow,
   selected,
   sourceOf,
 }: {
@@ -138,21 +186,23 @@ export function selectionDetails({
   plans: readonly CanvasFramePlan[];
   reading: BoxReading | undefined;
   record: SelectedInstanceRecord | undefined;
+  /** The routed removed variant, whose saved props Inspect keeps. */
+  removedRow: WorkspaceVariant | undefined;
   selected: CanvasSelected | undefined;
 }): InspectSelectionState {
   if (selected?.kind === "frame") {
     const plan = plans.find((candidate) => candidate.key === selected.frame);
     if (!plan) return { kind: "none" };
-    const nominal = frameSize(plan.key);
-    return {
-      kind: "frame",
-      scheme: SCHEME_LABELS[plan.scheme],
-      size: {
-        height: Math.round(nominal.height),
-        width: Math.round(nominal.width),
-      },
-      variant: plan.entry.title,
-    };
+    return frameState(
+      data,
+      frameName(plan),
+      sourceOf(plan.entry.path),
+      frameSize(plan.key),
+    );
+  }
+  if (!selected && removedRow) {
+    const { details, title } = removedRow.value;
+    return frameState(data, `${title} · Removed`, details.sourcePath);
   }
   if (selected?.kind === "element") {
     const plan = plans.find((candidate) => candidate.key === selected.frame);
@@ -176,16 +226,7 @@ export function selectionDetails({
     },
     frame: frameName(plan),
     props: propValues(Object.keys(values), values),
-    slots: usage.slots
-      .filter((slot) => slot.instanceKey === instance.key)
-      .map(
-        (slot) =>
-          `${slot.name} · ${
-            slot.owner.kind === "entry"
-              ? "Supplied by this page"
-              : "Supplied by a parent component"
-          }`,
-      ),
+    slots: instanceSlots(usage, instance.key),
     ...(source ? { source } : {}),
   };
 }

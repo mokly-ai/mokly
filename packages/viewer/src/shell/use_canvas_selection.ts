@@ -58,6 +58,11 @@ export interface WorkspaceCanvasSelection {
    * drawn selection, return false.
    */
   escape(): boolean;
+  /**
+   * Tell whether the reader's prop edits replace the frames' documents, which
+   * keeps a selected instance through each replacement.
+   */
+  followEdits(editing: boolean): void;
   /** Ask Inspect to scroll to its Selection section again. */
   reveal(): void;
   /** The selection that the shown route names, which its installation makes. */
@@ -67,8 +72,15 @@ export interface WorkspaceCanvasSelection {
    * scrolls Inspect to Selection.
    */
   selectElement(frame: string, element: number, reveal: boolean): void;
-  /** Select a frame of a variant set. */
+  /** Select a frame. */
   selectFrame(frame: string): void;
+  /**
+   * Select a frame of the entry at `path` once the next route installs that
+   * entry. A route names no frame of a component's own example, so a choice
+   * that opens the entry's page keeps its frame here. The installation of any
+   * other route drops it.
+   */
+  selectFrameOnRoute(path: string, frame: string): void;
   /**
    * Select an instance on a frame, with `copy` as its chosen copy, else the
    * first copy of its key; `reveal` scrolls Inspect to Selection.
@@ -80,6 +92,16 @@ export interface WorkspaceCanvasSelection {
     copy?: string,
   ): void;
 }
+
+/**
+ * The selection that the workspace gives its canvas and Inspect. A frame is
+ * chosen through the workspace's one frame choice, which also picks it in the
+ * compact layout, so the selection of a frame is not here.
+ */
+export type WorkspacePicks = Omit<
+  WorkspaceCanvasSelection,
+  "selectFrame" | "selectFrameOnRoute"
+>;
 
 /**
  * The state of the canvas selection, which the workspace holds. `routed`
@@ -149,8 +171,13 @@ export function useCanvasSelection({
   latestPlans.current = plans;
   const latestRoute = useRef({ route: selectionRoute, routed });
   latestRoute.current = { route: selectionRoute, routed };
+  const kept = useRef<{ frame: string; path: string }>(undefined);
   useEffect(() => {
-    const named = routeSelection(selectionRoute, latestPlans.current, routed);
+    const chosen = kept.current;
+    kept.current = undefined;
+    const named =
+      routeSelection(selectionRoute, latestPlans.current, routed) ??
+      (chosen?.path === routed.path ? { frame: chosen.frame } : undefined);
     dispatch(
       named === undefined
         ? { type: "route" }
@@ -191,6 +218,7 @@ export function useCanvasSelection({
         dispatch(action);
         return action.type === "select";
       },
+      followEdits: (editing) => dispatch({ type: "editing", editing }),
       reveal: () => dispatch({ type: "reveal" }),
       routeNamed: () => {
         const { route, routed: shown } = latestRoute.current;
@@ -216,6 +244,9 @@ export function useCanvasSelection({
           selected: { kind: "frame", frame },
           reveal: true,
         }),
+      selectFrameOnRoute: (path, frame) => {
+        kept.current = { frame, path };
+      },
       selectInstance: (frame, key, reveal, copy) =>
         dispatch({
           type: "select",

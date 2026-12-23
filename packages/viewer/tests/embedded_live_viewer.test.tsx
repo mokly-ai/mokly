@@ -29,10 +29,9 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
-import { showPropsSection } from "./props_section_on.js";
+import { openPropsTab } from "./props_tab.js";
 
 test("the embedded viewer reads the live descriptor and sends edited props with the render token", async (t) => {
-  showPropsSection(t);
   const serve = editableEmbeddedServe(5);
   const { reads } = serve;
   const view = await renderEmbeddedServe(t, serve, {
@@ -54,6 +53,7 @@ test("the embedded viewer reads the live descriptor and sends edited props with 
       (read) => !("method" in read || "body" in read || "headers" in read),
     ),
   );
+  openPropsTab(view.container);
   const field = within(view.container).getByRole("checkbox", {
     name: "Active",
   });

@@ -28,6 +28,8 @@ import {
   routeDetailDelivery,
   routeDetailRequests,
   routeKey,
+  sameDetailKeys,
+  withExtraRequests,
   type DetailDelivery,
 } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
@@ -55,6 +57,16 @@ export interface ShellDataStore {
   live: ShellLiveState;
   /** Reload one held route detail, including its normal fence and failure state. */
   reloadDetail(request: DetailRequest): void;
+  extra: ExtraDetails;
+}
+
+/** The details that a part of the page needs beside the route's own. */
+export interface ExtraDetails {
+  /** The keys of the wanted details whose last load failed. */
+  failed: ReadonlySet<string>;
+  retry(keys: readonly string[]): void;
+  /** Load these details in place of the ones that were wanted before. */
+  want(requests: readonly DetailRequest[]): void;
 }
 
 interface Current<T> {
@@ -128,10 +140,11 @@ export function useShellDataStore(input: {
     [controller],
   );
 
+  const [extra, setExtra] = useState<readonly DetailRequest[]>([]);
   useEffect(() => {
-    if (!input.interactive) return;
-    controller.request(requests);
-  }, [controller, input.interactive, requests]);
+    if (input.interactive)
+      controller.request(withExtraRequests(requests, extra));
+  }, [controller, extra, input.interactive, requests]);
   useEffect(() => () => controller.abortLoads(), [controller]);
   useEffect(() => {
     if (input.interactive) return controller.connect();
@@ -183,7 +196,20 @@ export function useShellDataStore(input: {
     }),
     [controller, descriptor, editing, version],
   );
-  return { snapshot, routeDelivery, live, reloadDetail };
+  const extraDetails = useMemo<ExtraDetails>(
+    () => ({
+      failed,
+      retry: (keys) => controller.retry(keys),
+      want: (next) =>
+        setExtra((kept) =>
+          sameDetailKeys(kept.map(detailKey), next.map(detailKey))
+            ? kept
+            : next,
+        ),
+    }),
+    [controller, failed],
+  );
+  return { snapshot, routeDelivery, live, reloadDetail, extra: extraDetails };
 }
 
 function useStableDelivery(

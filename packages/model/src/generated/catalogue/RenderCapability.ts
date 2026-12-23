@@ -11,4 +11,9 @@ url: `/${typeof VIEWER_DIRECTORY}/components/render`,
 /**
  * Opaque secret render token.
  */
-token: string, };
+token: string,
+/**
+ * Whether a request takes edits of instances inside the view. An earlier Serve
+ * leaves the field out and rejects such a request.
+ */
+instances?: boolean, };

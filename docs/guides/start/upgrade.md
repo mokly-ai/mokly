@@ -206,6 +206,12 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `ControlsPanel` of `@mokly/ui/controls-panel` no longer takes `title`, and
+  its `wording` no longer takes `saved`. Its `edited` wording is the count of
+  the edited props, such as `2 props edited`.
+- The `wording` of `PropField` and `PropFieldFrame` of `@mokly/ui/prop-field`
+  no longer takes `optional`. It needs `setAction`, such as `Set`, and `undo`,
+  such as `Undo label`.
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
   takes `list`, because the catalogue tree lists no variants. The
   Browse tab's Variants list opens them.
@@ -333,6 +339,24 @@ describes an element without its place on the page.
   guess scores only the element's details and its path. An element whose own
   text changed can match no element among such siblings, and the state of its
   marker is then `unavailable`. An earlier release gave a guess in this case.
+
+## Update the Layers tree and the Selection section
+
+`LayersTree` of `@mokly/ui/layers-tree` lists the frames of the canvas, not
+the page of one frame. `InspectSelection` of `@mokly/ui/inspect-selection` has
+the icon tabs Detail and Props. Code that draws either component needs a change
+before it compiles.
+
+- Pass `count`, such as `4 frames`, to `LayersTree` in place of `frame`.
+- Give each frame a row of the new layer kind `frame` at depth 0, and give the
+  rows of its page from depth 1.
+- Write `usage` of a `LayersTreeHead` as `"waiting"` or `"unavailable"`, and
+  leave it out for a frame with ready usage. The type `LayersUsageLine` is
+  removed, because the head draws no count line and no empty line.
+- Give a selected frame of `InspectSelection` its `entry` and its `frame`
+  label, in place of its `variant` and its `scheme`.
+- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
+  and pass the content of Props for a selected frame as `frameProps`.
 
 ## Upgrade to frame wire version 7
 

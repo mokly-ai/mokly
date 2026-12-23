@@ -1,15 +1,23 @@
-/* The Props section's controls: the heading with the entry's title and Reset, the
-   notices and alerts, the reset status, and the fieldset of the fields. The
+/* The Props tab's controls: the notices and alerts, the fieldset of the
+   fields, and the foot with the count of the edited props and Reset. The
+   form's heading stays for assistive tools and for the host's focus. The
    Reset of a static depiction is a link with the button's look. */
 .mbk-component-controls {
+  position: relative;
   max-width: 680px;
 }
 
+.mbk-controls-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .mbk-controls-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
   margin-bottom: 8px;
 }
 
@@ -19,31 +27,40 @@
   font-size: 11px;
 }
 
+.mbk-controls-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--chrome-border);
+  font-size: 11.5px;
+}
+
+/* Without an edit and a reset, the foot holds an empty status alone. */
+.mbk-controls-foot:has(> .mbk-controls-restored:empty:last-child) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .mbk-controls-edited {
-  margin-left: 4px;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: var(--mbk-status-changed-bg);
-  color: var(--mbk-status-changed-ink);
+  color: var(--chrome-muted);
 }
 
 .mbk-controls-reset,
 a.mbk-controls-reset {
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--mbk-accent-deep);
   font: inherit;
-  font-size: 11px;
+  line-height: 24px;
   text-decoration: underline;
-  white-space: nowrap;
   cursor: pointer;
-}
-
-.mbk-controls-reset:disabled {
-  color: var(--chrome-muted);
-  text-decoration: none;
-  cursor: default;
 }
 
 .mbk-controls-notice {
@@ -73,13 +90,12 @@ a.mbk-controls-reset {
 }
 
 .mbk-controls-restored {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--mbk-accent-deep);
-  font-size: 11px;
 }
 
 .mbk-controls-restored:empty {
-  margin: 0;
+  position: absolute;
 }
 
 .mbk-control-fieldset {
@@ -87,4 +103,9 @@ a.mbk-controls-reset {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* The rows of props without a control continue the grid of the fields. */
+.mbk-control-fieldset + .mbk-control-rows {
+  margin-top: 4px;
 }

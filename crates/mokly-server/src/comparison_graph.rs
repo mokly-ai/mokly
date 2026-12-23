@@ -15,7 +15,7 @@ use mokly_graph::comparison_proof::{
     ComparisonRead, ContentIdentity, DocumentProof, ProofMode, content_identity,
 };
 use mokly_graph::comparison_stream::ComparisonConsumer;
-use mokly_graph::error::{GraphError, InternalError, Result};
+use mokly_graph::error::Result;
 use mokly_graph::head_validation::{DocumentChecks, HeadValidation, ValidationRead};
 
 use mokly_graph::resource_inputs::ResourceObserver;
@@ -25,11 +25,11 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::material::digest;
 use mokly_model::namespace::generated;
 
 use crate::comparison_collector::CheckedCollector;
-use crate::error::ServerError;
 
 /// Retain only hashes; the render graph still owns documents, resources, and leases.
 #[derive(Clone)]
@@ -44,41 +44,6 @@ impl FrozenResources {
             inner,
             digests: Arc::new(Mutex::new(BTreeMap::new())),
         }
-    }
-
-    pub(crate) fn check(&self, route: &str, observed: Option<String>) -> Result<()> {
-        let mut digests = self
-            .digests
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if let Some(expected) = digests.get(route) {
-            if expected != &observed {
-                return Err(GraphError::Internal(InternalError::Provider {
-                    source: Box::new(ServerError::ChangesReplaced),
-                }));
-            }
-        } else {
-            digests.insert(route.into(), observed);
-        }
-        Ok(())
-    }
-    pub(crate) fn document_identity(
-        &self,
-        route: &str,
-        mode: ProofMode,
-    ) -> Option<ContentIdentity> {
-        let digest = self
-            .digests
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .get(&generated(route))?
-            .clone();
-        let identity = self
-            .inner
-            .comparison_identity(ComparisonRead::Document, route, mode)?;
-        Some(content_identity(
-            &serde_json::to_vec(&(identity, digest)).ok()?,
-        ))
     }
 }
 impl GeneratedResources for FrozenResources {
@@ -239,8 +204,13 @@ impl RenderGeneration for FrozenResources {
         self.check(route, digest.clone())?;
         Ok(digest)
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        self.inner.render_props(route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        self.inner.render_props(route, props, instances)
     }
     fn closure(&self, route: &str) -> Result<Closure> {
         let closure = self.inner.closure(route)?;

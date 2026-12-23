@@ -143,8 +143,10 @@ test("an instance deep link selects its instance once the destination detail arr
   // Inspect's Selection names its props.
   await detail.release();
   await expect(
-    page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("View details");
+    page
+      .locator('[data-inspect-section="selection"]')
+      .getByLabel("Label", { exact: true }),
+  ).toHaveValue("View details");
   await expectMarkedLayer(page, "Action · details");
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
 });

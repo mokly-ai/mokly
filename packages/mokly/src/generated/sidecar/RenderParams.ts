@@ -2,6 +2,7 @@
 
 import type { ColorScheme } from "./ColorScheme.js";
 import type { EntryBinding } from "./EntryBinding.js";
+import type { InstanceEdit } from "./InstanceEdit.js";
 import type { JsonValue } from "./JsonValue.js";
 
 // prettier-ignore
@@ -29,4 +30,8 @@ viewport: string,
 /**
  * Effective colour scheme.
  */
-colorScheme: ColorScheme, };
+colorScheme: ColorScheme,
+/**
+ * Temporary prop edits by fragment-local instance key, absent for a saved view.
+ */
+instanceEdits?: { [key in string]: InstanceEdit }, };

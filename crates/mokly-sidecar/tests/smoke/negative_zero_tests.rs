@@ -98,6 +98,7 @@ fn negative_zero_survives_definitions_and_render_requests() {
             props: BTreeMap::from([("value".into(), json!(-0.0))]),
             viewport: "mobile".into(),
             color_scheme: ColorScheme::Light,
+            instance_edits: None,
         }))
         .unwrap()
     else {

@@ -128,7 +128,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Mokly Skills Installation](./mokly-skills-install.md)
-- [Component Control Requests](./mokly-component-control-requests.md)
+- [Component Control Requests](./mokly-component-control-requests.md) and [Component Instance Edits](./mokly-component-instance-edits.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
 - [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) with its [closes](./mokly-connect-link-closes.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md)

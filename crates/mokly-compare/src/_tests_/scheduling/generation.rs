@@ -16,6 +16,7 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use unimock::Unimock;
 
 pub(super) struct Generation {
@@ -97,7 +98,7 @@ impl RenderGeneration for Generation {
     fn render(&self, _: &str) -> Result<Arc<Artifact>> {
         unreachable!()
     }
-    fn render_props(&self, _: &str, _: &Props) -> Result<TemporaryDocument> {
+    fn render_props(&self, _: &str, _: &Props, _: &InstanceEdits) -> Result<TemporaryDocument> {
         unreachable!()
     }
     fn collect_comparison(&self, _: &mut dyn ComparisonCollector) -> Result<RenderSummary> {
