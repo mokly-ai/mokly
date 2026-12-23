@@ -10,6 +10,7 @@ import type {
 import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
 import type { ThreadAnchor } from "../../data/comments";
+import { decodedDetail } from "../catalogue-source.web";
 
 import { commentCopy } from "./copy";
 
@@ -93,8 +94,7 @@ export async function instancePart(
   const { key } = part.owner;
   const file = await detail(element.screenPath);
   if (typeof file === "string" || file instanceof URL) return undefined;
-  const { decodeEntryDetail } = await import("@mokly/viewer");
-  const found = findInstance(decodeEntryDetail(file), key);
+  const found = findInstance(await decodedDetail(file), key);
   const title = found && titles.get(found.componentId);
   if (found === undefined || title === undefined) return undefined;
   return {
