@@ -41,7 +41,7 @@ test("an exact view of a hidden desktop frame leaves the compact mobile stage in
   });
 });
 
-test("a view above the sheet places its point in the middle of the free canvas", async (t) => {
+test("a view above the sheet places its point in the middle of the free canvas, before the sheet opens", async (t) => {
   const { handle, nextFrame, views } = await stageViewer(t, HOME, false, true);
   const boxes: Record<string, { top: number; bottom: number }> = {
     "mbk-canvas-stage": { top: 48, bottom: 848 },
@@ -58,20 +58,14 @@ test("a view above the sheet places its point in the middle of the free canvas",
   );
   const frame = { ...DESKTOP, viewport: "mobile" } as const;
   const target = { frame, zoom: 1, x: 100, y: 200 };
-  const place = (y: number) => {
-    act(() =>
-      handle.current!.setStageView(
-        { ...target, y },
-        { exactFrame: true, aboveSheet: true },
-      ),
-    );
-    nextFrame();
-    return views.at(-1)?.view;
-  };
-  assert.deepEqual(place(200), target, "a closed sheet covers nothing");
-
-  // The sheet's area is not laid out here, so its own top stands at 334.
-  boxes["mbk-float"] = { top: 334, bottom: 848 };
-  // The free canvas spans y 100 to 334, 231px above the stage's centre.
-  assert.deepEqual(place(300), { ...target, y: 300 + 231 });
+  act(() =>
+    handle.current!.setStageView(target, {
+      exactFrame: true,
+      aboveSheet: true,
+    }),
+  );
+  nextFrame();
+  // The sheet is closed, and its place takes 64% of the stage, from y 336. The
+  // free canvas spans y 100 to 336, so its middle is 230px above the centre.
+  assert.deepEqual(views.at(-1)?.view, { ...target, y: 200 + 230 });
 });

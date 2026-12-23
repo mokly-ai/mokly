@@ -75,8 +75,8 @@ canvas then leaves Fit, and `onStageViewChange` reports the view with `reader`
 false. By default, a missing frame gives a zoom about the stage's centre.
 With `exactFrame: true`, the viewer applies the view only if the stage shows
 the frame at the time of the move. This preserves Fit when the requested
-frame is hidden. With `aboveSheet: true`, the point stands in the middle of the
-canvas between the entry bar and the compact height of an open panel sheet.
+frame is hidden. In the compact layout with `aboveSheet: true`, the point stands
+midway between the entry bar and the panel sheet's compact top, open or closed.
 A call while the canvas holds no section does nothing.
 While a reader move waits for its report, the viewer ignores host
 view commands and discards any queued host views. This keeps the reader's

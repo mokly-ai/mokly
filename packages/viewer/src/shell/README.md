@@ -611,7 +611,9 @@ layer marks the selected instance or element as the selection whose depth
 its labels show, also where the selected copy's own label gives way to its
 name tag, and never for a frame, with `canvasSelectionBoxes`,
 `labelLayerBoxes`, and `labelLayerDepth` of
-`@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
+`@mokly/ui` and the sheet's compact top from `compactSheetTop`,
+`sheetCentreOffset` gives the middle of the canvas above the sheet's place for
+a host's stage view with `aboveSheet`, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected

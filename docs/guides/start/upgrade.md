@@ -304,7 +304,7 @@ before it compiles.
   the right panel's sheet on a narrow screen.
 - Add `showFrame()` to the same objects, in the same way. The method shows one
   frame of the shown entry that the reader's Frames filter hides.
-- Pass `aboveSheet: true` to `setStageView()` to keep its point above an open
+- Pass `aboveSheet: true` to `setStageView()` to keep its point above the
   panel sheet on a narrow screen. This option is optional.
 
 ## Update element references

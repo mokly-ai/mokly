@@ -575,7 +575,9 @@ keeps a width only when it changed the width, and a separator that unmounts
 or turns static during a drag ends it.
 `compactSheetTop` gives where a sheet's top
 stands at its compact height, also while it is expanded or on its way
-between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
+between its heights, so a host can place the canvas above it.
+`compactSheetTopIn` gives the same place from the area that the sheet covers,
+also while the sheet is closed. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
@@ -1172,7 +1174,7 @@ override the desktop layout rules.
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
   the close control, or their pictures in a static depiction, the resize
   separator of `panel-resize.tsx`, which the catalogue's separator also
-  draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
+  draws, and `compactSheetTop` and `compactSheetTopIn`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
   frame picker, the external link, an element and the entry that a

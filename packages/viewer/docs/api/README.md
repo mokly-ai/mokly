@@ -164,9 +164,9 @@ changes nothing when the shown entry does not have the frame.
 
 The default when a frame is absent is to take the zoom about the stage's
 centre. With `{ exactFrame: true }`, the viewer applies the view only when
-its frame is displayed. With `{ aboveSheet: true }`, an open panel sheet of the
+its frame is displayed. With `{ aboveSheet: true }`, the panel sheet of the
 compact layout does not cover the point: it stands in the middle of the canvas
-above the sheet. A reader move takes priority until its report.
+above the sheet, also when the sheet opens after the call. A reader move takes priority until its report.
 [Stage view](../../../../docs/protocol/mokly-viewer-presence.md#stage-view)
 
 Highlighting, scrolling, and picking are asynchronous because preview frames

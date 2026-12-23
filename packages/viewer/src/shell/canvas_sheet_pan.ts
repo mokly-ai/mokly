@@ -9,7 +9,7 @@
  */
 
 import { canvasSelectionBoxes } from "@mokly/ui/canvas-selection";
-import { compactSheetTop } from "@mokly/ui/floating-panel";
+import { compactSheetTop, compactSheetTopIn } from "@mokly/ui/floating-panel";
 import { labelLayerBoxes, labelLayerDepth } from "@mokly/ui/highlight-label";
 
 import type { CanvasSelected } from "./canvas_selection.js";
@@ -145,19 +145,17 @@ export function measureSheetPan(
 }
 
 /**
- * How far the middle of the canvas that shows between the entry bar and the
- * panel sheet, at its compact height, stands below the centre of the stage:
- * a distance below 0 while the sheet covers the centre. None while the sheet
- * is closed or leaves no canvas free.
+ * How far the middle of the canvas between the entry bar and the place of the
+ * panel sheet, at its compact height, stands below the centre of the stage: a
+ * distance below 0, because the sheet covers the centre. The stage fills the
+ * area that the sheet covers, so the place is known before the sheet opens.
  */
 export function sheetCentreOffset(
-  parts: Pick<SheetPanParts, "entryBar" | "panel">,
-  stage: Element,
+  entryBar: Element | null,
+  stage: HTMLElement,
 ): number {
-  if (!parts.panel || !shownBox(parts.panel)) return 0;
   const room = stage.getBoundingClientRect();
-  const top = shownBox(parts.entryBar)?.bottom ?? room.top;
-  const bottom = compactSheetTop(parts.panel);
-  if (bottom <= top) return 0;
+  const top = shownBox(entryBar)?.bottom ?? room.top;
+  const bottom = Math.max(top, compactSheetTopIn(stage));
   return (top + bottom) / 2 - (room.top + room.height / 2);
 }

@@ -90,15 +90,7 @@ export function useStagePresence(
       presence.reportsView,
       latestView.current,
       () =>
-        wide || !elements
-          ? 0
-          : sheetCentreOffset(
-              {
-                entryBar: elements.entryBar.current,
-                panel: elements.panel.current,
-              },
-              room,
-            ),
+        wide ? 0 : sheetCentreOffset(elements?.entryBar.current ?? null, room),
     );
     tracker.current = current;
     const pointer = bindStagePointer(

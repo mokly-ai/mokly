@@ -32,8 +32,8 @@ export interface StageViewOptions {
   /** Keep the current view if the stage does not show the requested frame. */
   exactFrame?: boolean | undefined;
   /**
-   * In the compact layout with the panel sheet open, place the point in the
-   * middle of the canvas that shows above the sheet, not at the stage's centre.
+   * In the compact layout, place the point in the middle of the canvas above
+   * the place of the panel sheet, open or closed, not at the stage's centre.
    */
   aboveSheet?: boolean | undefined;
 }
