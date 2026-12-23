@@ -19,8 +19,8 @@ fn duplicate_stylesheet_warnings_name_the_first_authored_path() {
     fs::write(consumer.root().join("first.css"), "button {color:red}").unwrap();
     consumer.replace(
         "library/chip.tsx",
-        "relatedDocs: [],",
-        "relatedDocs: [], stylesheets: ['first.css', 'alias.css'],",
+        "propSchema:",
+        "stylesheets: ['first.css', 'alias.css'], propSchema:",
     );
     let prepared = consumer.prepare().unwrap();
     let mut runtime = consumer.runtime.as_ref().clone();

@@ -20,12 +20,6 @@ export default defineScreen({
   description:
     "Standalone — two people: Maya Chen has the same screen open, so the bar draws her avatar before History, in her colour. Her avatar opens her menu with Go to and Follow. Alone, the bar draws no people, as Standalone shows, and a reader who is not signed in sees none. A phone draws the people as one control before More, and its touch sends no cursor.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-mockups-viewer-presence.md",
-    "docs/protocol/cloud/live-presence.md",
-    "docs/protocol/cloud/live-channel.md",
-  ],
   tags: ["product", "canvas", "viewer", "presence"],
   propSchema: {
     type: "object",

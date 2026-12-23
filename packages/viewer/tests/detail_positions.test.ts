@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import { DetailPositionError } from "../src/catalogue/detail_positions.js";
 import {
@@ -38,7 +38,7 @@ function numberPaths(value: unknown, path: string): string[] {
  * The path of each position of a written file: each number of its record
  * table outside `props`, and each number in the usage of a ready view.
  */
-function positionPaths(file: EntryDetailV5): string[] {
+function positionPaths(file: EntryDetailV6): string[] {
   return [
     ...numberPaths(file.records, "records"),
     ...file.entries.flatMap(({ views }, member) =>

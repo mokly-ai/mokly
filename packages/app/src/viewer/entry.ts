@@ -1,4 +1,3 @@
-import { asApiError } from "../api/errors";
 import type { ApiError } from "../api/errors";
 import type {
   AgentBranch,
@@ -19,7 +18,11 @@ import type {
 } from "../data/publications";
 
 import { agentStageSource } from "./agent-stage";
-import { publicationReference, withoutReady } from "./entry-parts";
+import {
+  missingOrError,
+  publicationReference,
+  withoutReady,
+} from "./entry-parts";
 import type { ReferenceRow } from "./reference-stage";
 import { standaloneBranch } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
@@ -28,24 +31,35 @@ import type { ViewSandboxStage } from "./view-sandbox";
 /** The branch that a project address shows. Another address gives none. */
 type ProjectBranch = { reference?: PublicationRef };
 
-type PublicationEntry = ProjectBranch & {
-  kind: "publication";
-  publication: Publication;
+/**
+ * The stage of a reference with no ready publication, resolved while no
+ * configuration answer said whether the deployment runs branch sandboxes.
+ */
+type UndecidedStage = {
+  /** What the stage shows instead once an answer says that it does. */
+  viewSandbox?: ViewSandboxEntry;
 };
 
+type PublicationEntry = ProjectBranch &
+  UndecidedStage & {
+    kind: "publication";
+    publication: Publication;
+  };
+
 /** The stage shows the card of a reference with nothing to show. */
-type UnpublishedEntry = {
+type UnpublishedEntry = UndecidedStage & {
   kind: "unpublished";
   reference?: PublicationRef;
   closed: ClosedPullRequestState | undefined;
   fork: boolean;
 };
 
-type BuildEntry = ProjectBranch & {
-  kind: "build";
-  buildId: string;
-  route: boolean;
-};
+type BuildEntry = ProjectBranch &
+  UndecidedStage & {
+    kind: "build";
+    buildId: string;
+    route: boolean;
+  };
 
 /**
  * A project reader's view sandbox of a reference, or of one commit of it,
@@ -106,9 +120,10 @@ export interface ViewerAddress {
   publishingAllowed: boolean;
   /**
    * Whether a reference with nothing ready shows the reader its view sandbox:
-   * every project reader, where the deployment runs branch sandboxes.
+   * every project reader, where the deployment runs branch sandboxes. It is
+   * undefined while no configuration answer says so, also after a failed read.
    */
-  viewSandbox: boolean;
+  viewSandbox: boolean | undefined;
 }
 
 /**
@@ -133,21 +148,6 @@ export interface EntryReads extends ReferenceReads, AgentBranchReads {
 export type RoutePullRequests = () => Promise<
   PagedItems<PullRequest> | undefined
 >;
-
-/**
- * A publication the reader cannot open is the same answer as one that never
- * existed, so the address ends at the switcher rather than disclosing which.
- */
-function missingOrError(caught: unknown): ViewerEntry {
-  const error = asApiError(caught);
-  if (
-    error &&
-    (error.reason === "not-found" || error.reason === "permission-denied")
-  ) {
-    return { kind: "missing" };
-  }
-  return error ? { kind: "error", error } : { kind: "missing" };
-}
 
 /**
  * The row one reference alias names, from the list that carries its state. A

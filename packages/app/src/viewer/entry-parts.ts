@@ -1,3 +1,4 @@
+import { asApiError } from "../api/errors";
 import type { Publication } from "../api/types";
 import type { PublicationRef } from "../data/publications";
 
@@ -15,8 +16,9 @@ const starting: ViewSandboxStage = { kind: "starting" };
 
 /*
  * The parts of an address's resolution, as `viewer-address-state.md` gives
- * it: the reference a publication belongs to, and the stage of a reference
- * with no ready publication.
+ * it: the reference a publication belongs to, the answer for a publication that
+ * the reader cannot open, and the stage of a reference with no ready
+ * publication.
  */
 
 /** The reference a publication belongs to: its pull request, else its branch. */
@@ -28,6 +30,21 @@ export function publicationReference(
   return publication.branch
     ? { kind: "branch", name: publication.branch }
     : undefined;
+}
+
+/**
+ * A publication the reader cannot open is the same answer as one that never
+ * existed, so the address ends at the switcher rather than disclosing which.
+ */
+export function missingOrError(caught: unknown): ViewerEntry {
+  const error = asApiError(caught);
+  if (
+    error &&
+    (error.reason === "not-found" || error.reason === "permission-denied")
+  ) {
+    return { kind: "missing" };
+  }
+  return error ? { kind: "error", error } : { kind: "missing" };
 }
 
 /**
@@ -71,7 +88,9 @@ export function ownReference(
  * The stage of a reference with no ready publication, in the order
  * `referenceStage` gives it: a build, a failed newest publication's details,
  * or a card, which says how a pull request closed or that it comes from a
- * fork when either holds.
+ * fork when either holds. While no configuration answer decides the view
+ * sandbox, the stage goes without one and carries it, so a late answer needs
+ * no second read.
  */
 export async function withoutReady(
   address: ViewerAddress,
@@ -79,16 +98,28 @@ export async function withoutReady(
   row: ReferenceRow | undefined,
   reads: EntryReads,
 ): Promise<ReferenceEntry> {
+  const { viewSandbox } = address;
   const stage = referenceStage(
     row,
     address.publishingAllowed,
-    address.viewSandbox && reference !== undefined,
+    viewSandbox !== false && reference !== undefined,
   );
   if (stage.kind === "view-sandbox") {
     // The stage chooses a view sandbox only for a reference.
     if (!reference) throw new Error("A view sandbox needs its reference.");
     const commit = address.commit ?? null;
-    return { kind: "view-sandbox", reference, commit, sandbox: starting };
+    const live = {
+      kind: "view-sandbox",
+      reference,
+      commit,
+      sandbox: starting,
+    } as const;
+    if (viewSandbox) return live;
+    const decided = { ...address, viewSandbox: false };
+    const shown = await withoutReady(decided, reference, row, reads);
+    return shown.kind === "view-sandbox"
+      ? shown
+      : { ...shown, viewSandbox: live };
   }
   // A build and a failed publication name no commit, so an address at one
   // commit skips them.

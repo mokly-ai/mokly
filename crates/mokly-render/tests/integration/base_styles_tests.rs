@@ -22,7 +22,7 @@ use unimock::Unimock;
 
 use super::support::{Consumer, workspace};
 
-const CARD: &str = "import {defineComponent} from '@mokly/mokly'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],element:'ui-card',propSchema:{type:'object',additionalProperties:false,required:['label'],properties:{label:{type:'string'}}},props:{label:'Own'},variants:[{slug:'other',title:'Other',props:{label:'Other'}}],render:(props)=><><style>{`.card-${props.label}{color:${COLOR}}`}</style><p className={'card-'+props.label}>Card</p></>});";
+const CARD: &str = "import {defineComponent} from '@mokly/mokly'; export const card=defineComponent({title:'Card',description:'',element:'ui-card',propSchema:{type:'object',additionalProperties:false,required:['label'],properties:{label:{type:'string'}}},props:{label:'Own'},variants:[{slug:'other',title:'Other',props:{label:'Other'}}],render:(props)=><><style>{`.card-${props.label}{color:${COLOR}}`}</style><p className={'card-'+props.label}>Card</p></>});";
 const HOME: &str = "---\ntitle: Home\n---\n<ui-card label=\"Instance\"></ui-card>";
 
 pub(super) fn consumer(color: &str) -> Consumer {

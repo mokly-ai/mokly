@@ -7,10 +7,6 @@ export default defineScreen({
   description:
     "The shared email, preview and desktop landing while sign-in completes.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/auth-callbacks.md",
-    "docs/protocol/cloud/product-mockups.md",
-  ],
   tags: ["product", "folio", "account", "callback", "pending"],
   useCasePaths: ["app/flows/desktop-sign-in"],
   render: (_props, { viewport }) => (

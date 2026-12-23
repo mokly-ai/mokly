@@ -19,11 +19,6 @@ export default defineScreen({
   title: "History",
   description:
     "Command palette · History — the publications and builds of the open branch, newest first, under the branch's name. The open publication says Current, and the keys start on it. History in the bar opens the palette on this tab.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-    "docs/protocol/cloud/viewer-chrome-switcher.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",

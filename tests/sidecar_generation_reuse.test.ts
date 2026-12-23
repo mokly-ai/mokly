@@ -24,7 +24,7 @@ test("evaluation-only bundles share compilation and fresh workers restore captur
   );
   await fs.writeFile(
     path.join(root, "page.mjs"),
-    `import {definePage} from '@mokly/mokly'; import map from './card.module.css'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<main class="'+map.card+'">Saved</main>'});`,
+    `import {definePage} from '@mokly/mokly'; import map from './card.module.css'; export default definePage({title:'Page',description:'',render:()=>'<main class="'+map.card+'">Saved</main>'});`,
   );
   const first = startSidecar(context);
   const second = startSidecar(context);

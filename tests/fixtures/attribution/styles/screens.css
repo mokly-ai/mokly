@@ -1,3 +1,7 @@
 main {
   margin: var(--fixture-spacing);
 }
+
+h1 {
+  margin: var(--fixture-spacing);
+}

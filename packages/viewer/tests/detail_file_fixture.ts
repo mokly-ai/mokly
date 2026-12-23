@@ -4,7 +4,7 @@ import type {
   CatalogueReadModel,
   DetailFileEntry,
   EntryDetail,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import {
@@ -14,13 +14,13 @@ import {
 
 import { RecordTableWriter } from "./detail_table_fixture.js";
 
-export type DetailPair = readonly [DetailRequest, EntryDetailV5];
+export type DetailPair = readonly [DetailRequest, EntryDetailV6];
 
 /** A current family's members, or the one member of a historical file. */
 export function detailFile(
   parent: EntryDetail,
   variants: readonly EntryDetail[] = [],
-): EntryDetailV5 {
+): EntryDetailV6 {
   const {
     entry,
     schemaVersion,

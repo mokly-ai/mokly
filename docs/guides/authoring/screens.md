@@ -17,7 +17,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Invoice",
   description: "One paid invoice.",
-  relatedDocs: [],
   props: { state: "paid", lines: 3 },
   render: (props, context) => (
     <main data-viewport={context.viewport}>
@@ -71,7 +70,6 @@ import { defineScreen } from "@mokly/mokly";
 export const invoice = defineScreen({
   title: "Invoice",
   description: "An invoice state.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -94,22 +92,22 @@ keys of the parent's props. Nested objects do not merge.
 The example's overdue state has path `account/invoice/overdue` and keeps
 `lines: 3`. It is a full screen entry with its own views and links.
 
-A screen variant can override `description`, `tags`, `colorSchemes`,
-`address`, `relatedDocs`, `useCasePaths`, and `movedFrom`.
-An omitted list inherits from the parent, except `useCasePaths`, which defaults
-to an empty list. A variant has no `path`, no render, and no nested variants.
-The helper returns one definition that carries the saved states.
+A screen variant can override `description`, `tags`, `colorSchemes`, `address`,
+`useCasePaths`, and `movedFrom`. An omitted list inherits from the parent,
+except `useCasePaths`, which defaults to an empty list. A variant has no `path`,
+no render, and no nested variants. The helper returns one definition that
+carries the saved states.
 
 ## Metadata
 
-| Field                                 | Purpose                                             |
-| ------------------------------------- | --------------------------------------------------- |
-| `title`, `description`, `relatedDocs` | Explain the screen.                                 |
-| `tags`                                | Classify it with unique lowercase kebab-case names. |
-| `address`                             | Show an address in the Browse tab's Address row.    |
-| `useCasePaths`                        | Name flows that include this screen.                |
-| `colorSchemes`                        | Restrict the enabled schemes; include `light`.      |
-| `controls`                            | Replace the controls derived from the schema.       |
+| Field                  | Purpose                                             |
+| ---------------------- | --------------------------------------------------- |
+| `title`, `description` | Explain the screen.                                 |
+| `tags`                 | Classify it with unique lowercase kebab-case names. |
+| `address`              | Show an address in the Browse tab's Address row.    |
+| `useCasePaths`         | Name flows that include this screen.                |
+| `colorSchemes`         | Restrict the enabled schemes; include `light`.      |
+| `controls`             | Replace the controls derived from the schema.       |
 
 Use `ScreenInput` or `satisfies ScreenInput` to check extra top-level fields
 in your own wrappers. Fresh variant literals receive excess-key checks.
@@ -183,7 +181,6 @@ matter can also contain these fields:
 | `tags`                            | Unique lowercase kebab-case tags                        |
 | `path`                            | A complete path that replaces the file-derived path     |
 | `movedFrom`                       | The complete path before a move                         |
-| `relatedDocs`                     | Related document paths or labels                        |
 | `address`                         | The address shown in the Browse tab's Address row       |
 | `useCasePaths`                    | Flows whose steps use this screen                       |
 | `colorSchemes`                    | A subset of the catalogue schemes that includes `light` |

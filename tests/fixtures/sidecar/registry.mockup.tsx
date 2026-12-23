@@ -8,7 +8,6 @@ const styles = StyleSheet.create({
 export default defineScreen({
   title: "Registry",
   description: "",
-  relatedDocs: [],
   props: { useSecond: false },
   render: (props) => (
     <View style={props.useSecond ? styles.second : styles.first}>Registry</View>

@@ -6,7 +6,6 @@ export const chip = defineComponent({
   element: "app-chip",
   title: "Chip",
   description: "A component with data and a slot.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,

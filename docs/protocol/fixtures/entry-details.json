@@ -9,7 +9,7 @@
           "label": "Label"
         }
       },
-      "detailId": "57311d26854f59d04c70c6feb6054b2a9a248dc6d66bd006c2284ddf33ccfe70",
+      "detailId": "f43c3425a4857d0aef88c1a9e10d5d3fa7e7496212d11fff96ce3d9e00432e9f",
       "entries": [
         {
           "before": {
@@ -21,8 +21,7 @@
             "title": "Action"
           },
           "details": {
-            "description": "The primary action.",
-            "relatedDocs": []
+            "description": "The primary action."
           },
           "path": "components/action",
           "props": {
@@ -81,8 +80,7 @@
             "title": "Default"
           },
           "details": {
-            "description": "The primary action.",
-            "relatedDocs": []
+            "description": "The primary action."
           },
           "path": "components/action/default",
           "props": {
@@ -179,16 +177,15 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5,
+      "schemaVersion": 6,
       "usedBy": []
     },
     "guide": {
-      "detailId": "ce8a9b8e5efdcefce3c5bfb01ede2ff19b8128e8704575ec094e73b9ed263795",
+      "detailId": "d2752cbab318f7050199c094316945cce03333cf93937ab51193e322090dbfb3",
       "entries": [
         {
           "details": {
-            "description": "The printable guide.",
-            "relatedDocs": []
+            "description": "The printable guide."
           },
           "documentKey": "f85711f64c9215b6c902667ef6625c787d84a7334d826c219f4ef16dd716f219",
           "path": "guide",
@@ -220,15 +217,14 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5
+      "schemaVersion": 6
     },
     "product": {
-      "detailId": "760478000ca930999ebe42d3456b7969ee364d51a7572d313b9a363d1c92dc61",
+      "detailId": "29b6ba9a4ddca844d2f559dc23edcc85dc0e6778bf1429e7b3630ef4c00354da",
       "entries": [
         {
           "details": {
-            "description": "",
-            "relatedDocs": []
+            "description": ""
           },
           "documentKeys": [
             {
@@ -257,13 +253,13 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5
+      "schemaVersion": 6
     },
     "product/browse/details": {
       "affected": [],
       "controlOrder": [],
       "controls": {},
-      "detailId": "0f6d487aa003ecd6f4317827035fc170f12a13cc5341708cb52709ebbd4d991f",
+      "detailId": "997a77d8afd9f36d6058439ccb918755a57b209bf0661f557a9083db4d1447c5",
       "entries": [
         {
           "before": {
@@ -272,8 +268,7 @@
             "title": "Details"
           },
           "details": {
-            "description": "Details for one item.",
-            "relatedDocs": []
+            "description": "Details for one item."
           },
           "path": "product/browse/details",
           "props": {},
@@ -346,14 +341,14 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5,
+      "schemaVersion": 6,
       "usedBy": []
     },
     "product/browse/home": {
       "affected": [],
       "controlOrder": [],
       "controls": {},
-      "detailId": "dc87abfe48fc40defb14481644af96d0122ebb2da1c723b39cac92b832549453",
+      "detailId": "c247019801fa142d9f75ae9ff2414d9e5fefbd671dba9985eb48f98528b8ba0b",
       "entries": [
         {
           "before": {
@@ -362,8 +357,7 @@
             "title": "Home"
           },
           "details": {
-            "description": "The landing screen.",
-            "relatedDocs": []
+            "description": "The landing screen."
           },
           "path": "product/browse/home",
           "props": {},
@@ -421,8 +415,7 @@
             "title": "Empty"
           },
           "details": {
-            "description": "The landing screen with no items.",
-            "relatedDocs": []
+            "description": "The landing screen with no items."
           },
           "path": "product/browse/home/empty",
           "props": {},
@@ -485,16 +478,15 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5,
+      "schemaVersion": 6,
       "usedBy": []
     },
     "tour": {
-      "detailId": "a55e5bd15e106ec4cd93804c1b0f9fdb8c4690846133bb276e023daf3e32a14a",
+      "detailId": "0a3777019cb7836cf6b8768f8c04d2c08aa88994a1de1ee71d5ea4c556121782",
       "entries": [
         {
           "details": {
-            "description": "A walk through the product.",
-            "relatedDocs": []
+            "description": "A walk through the product."
           },
           "path": "tour",
           "views": []
@@ -512,7 +504,7 @@
         "slots": []
       },
       "revision": 0,
-      "schemaVersion": 5
+      "schemaVersion": 6
     }
   },
   "removed": {
@@ -520,12 +512,11 @@
       "affected": [],
       "controlOrder": [],
       "controls": {},
-      "detailId": "760b49e0eb95c9635c025a590433c4d31ad752334b1151f1b4595253554ee6ba",
+      "detailId": "35494c3968a5dd827ba1892e38eac2a3af99715bb6ae549cc4d86b22959a0970",
       "entries": [
         {
           "details": {
-            "description": "A screen that no longer exists.",
-            "relatedDocs": []
+            "description": "A screen that no longer exists."
           },
           "path": "product/browse/home/retired",
           "props": {},
@@ -592,17 +583,16 @@
         "ranges": [],
         "slots": []
       },
-      "schemaVersion": 5,
+      "schemaVersion": 6,
       "snapshotId": "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e",
       "usedBy": []
     },
     "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c": {
-      "detailId": "2fbac89cf12514b554efe069dd983807f8b3d10789a948c2d0060d5430d3ae2e",
+      "detailId": "e6533d81112c02a93a453ced91c47e082697dc10e00911ddd0b769f584206314",
       "entries": [
         {
           "details": {
-            "description": "A page that no longer exists.",
-            "relatedDocs": []
+            "description": "A page that no longer exists."
           },
           "documentKey": "4aac84d78b2cfbb2655a9714f3c17a3a0eaae8691e4e0ce58bdf57468dc9e4af",
           "path": "product/removed-page",
@@ -629,7 +619,7 @@
         "ranges": [],
         "slots": []
       },
-      "schemaVersion": 5,
+      "schemaVersion": 6,
       "snapshotId": "ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c"
     }
   }

@@ -15,6 +15,7 @@ import type { CanvasDestination } from "../parts/destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "../parts/entries.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
 import type { CanvasFrameSpec } from "../parts/frames.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell, type CanvasSheet } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -27,7 +28,7 @@ import {
 import { AffectedChanges, useAffectedFrame } from "./parts/changes.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import { DirectChanges, directFrames } from "./parts/direct.js";
-import { explorerChangesMetadata, explorerState } from "./parts/metadata.js";
+import { explorerState } from "./parts/metadata.js";
 import {
   affectedFrames,
   screenFramePicks,
@@ -159,7 +160,7 @@ function DirectChange({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasExplorerAffectedScreen = defineScreen({
-  ...explorerChangesMetadata,
+  ...canvasDesignMetadata,
   description:
     "A screen that a changed component affects: Welcome, opened from the Action's Affected screens, compares in Side by side on its Changes tab, with no stepper, while it stays unmodified and outside Changes. Its comparison details name the changed Action.",
   ...artboardStates(

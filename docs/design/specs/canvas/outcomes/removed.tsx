@@ -5,11 +5,12 @@ import {
   type ArtboardViewport,
 } from "../../parts/artboards.js";
 import { screenFrames } from "../parts/frames.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import type { PanelTab } from "../parts/panel.js";
 import { FITS } from "../parts/sketches.js";
 
 import { OUTCOME_PAGES as O } from "./parts/destinations.js";
-import { removedMetadata, removedState } from "./parts/metadata.js";
+import { removedState } from "./parts/metadata.js";
 import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
 import { CANONICAL_STEPS, canonicalRemoved } from "./parts/removed_branches.js";
 import { REMOVED_SCREEN_RECORDS as R } from "./parts/removed_entries.js";
@@ -143,7 +144,7 @@ function NoView({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasRemovedScreen = defineScreen({
-  ...removedMetadata,
+  ...canvasDesignMetadata,
   description:
     "Farewell, which the branch removed, opens as a section of its historical views: one frame for each view, with the Removed status and Showing previous version in the section head. Its Changes tab holds the version before alone and the comparison details, and offers no compare mode.",
   ...artboardStates(

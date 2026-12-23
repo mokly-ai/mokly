@@ -23,7 +23,7 @@ import {stack} from './stack.mockup';
 import {card} from './card.mockup';
 const LayoutStyles=createGlobalStyle`.layout{border:1px solid {layout_color}}`;
 const LayoutEmotion=css`.layout-emotion{padding:1px}`;
-export const layout=defineComponent({title:'Layout',description:'',relatedDocs:[],element:'ui-layout',propSchema:{type:'object',properties:{},additionalProperties:false},props:{},render:()=> <><LayoutStyles/><Global styles={LayoutEmotion}/><section className="layout layout-emotion"><stack.Component><card.Component/><card.Component moklyInstance="second"/></stack.Component></section></>});
+export const layout=defineComponent({title:'Layout',description:'',element:'ui-layout',propSchema:{type:'object',properties:{},additionalProperties:false},props:{},render:()=> <><LayoutStyles/><Global styles={LayoutEmotion}/><section className="layout layout-emotion"><stack.Component><card.Component/><card.Component moklyInstance="second"/></stack.Component></section></>});
 "#
                 .replace("{layout_color}", layout_color),
         ),
@@ -36,7 +36,7 @@ import {{createGlobalStyle}} from 'styled-components';
 import {{Global,css}} from '@emotion/react';
 const StackStyles=createGlobalStyle`.stack > * + *{{margin-top:8px;color:{stack_color}}}`;
 const StackEmotion=css`.stack-emotion > * + *{{padding-top:9px;color:{stack_color}}}`;
-export const stack=defineComponent({{title:'Stack',description:'',relatedDocs:[],element:'ui-stack',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:['children'],render:props=> <><StackStyles/><Global styles={{StackEmotion}}/><div className="stack stack-emotion">{{props.children}}</div></>}});
+export const stack=defineComponent({{title:'Stack',description:'',element:'ui-stack',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:['children'],render:props=> <><StackStyles/><Global styles={{StackEmotion}}/><div className="stack stack-emotion">{{props.children}}</div></>}});
 "#
             ),
         ),
@@ -44,7 +44,7 @@ export const stack=defineComponent({{title:'Stack',description:'',relatedDocs:[]
             "card.mockup.tsx".into(),
             r#"
 import {defineComponent} from '@mokly/mokly';
-export const card=defineComponent({title:'Card',description:'',relatedDocs:[],element:'ui-card',propSchema:{type:'object',properties:{},additionalProperties:false},props:{},render:()=> <article className="card">Card</article>});
+export const card=defineComponent({title:'Card',description:'',element:'ui-card',propSchema:{type:'object',properties:{},additionalProperties:false},props:{},render:()=> <article className="card">Card</article>});
 "#
             .into(),
         ),

@@ -9,7 +9,7 @@ import type {
   DetailFileView,
   DetailView,
   EntryDetail,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import { memberControls } from "./member_controls.js";
@@ -19,7 +19,7 @@ type DecodeUsage = (usage: DetailFileUsage) => CatalogueUsage;
 
 /** The members in file order, each view's usage from `decodeUsage`. */
 export function decodeMembers(
-  file: EntryDetailV5,
+  file: EntryDetailV6,
   decodeUsage: DecodeUsage,
 ): EntryDetail[] {
   const { schemaVersion, identity, detailId, kind, usedBy, affected } = file;

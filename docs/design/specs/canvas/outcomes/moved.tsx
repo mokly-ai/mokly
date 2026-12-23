@@ -8,7 +8,7 @@ import { REMOVED_SCREENS } from "../../parts/nav_data.js";
 import { COMPARISON_VIEW } from "../parts/changes_sketches.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
-import { canvasChangesMetadata } from "../parts/metadata.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useOpeningFrame } from "../parts/picked_frames.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
@@ -90,11 +90,7 @@ function Moved({
 }
 
 export const canvasMovedScreen = defineScreen({
-  ...canvasChangesMetadata,
-  relatedDocs: [
-    ...canvasChangesMetadata.relatedDocs,
-    "docs/protocol/mokly-moves.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "Invoice, which the branch moved under Account with edits: its Changes row reads Moved, and Overlay compares its Light frames with the version at its previous path. On a phone, the one frame shows the overlay. Its variant and the document beside it move with it, each with one Changes row at its new place.",
   ...artboardStates(
@@ -106,9 +102,9 @@ export const canvasMovedScreen = defineScreen({
     },
     [
       {
-        colorSchemes: canvasChangesMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Browse of the moved Invoice: its Details add the Moved from row with its previous path, and its related Payment terms opens the document. On a phone, the panel sheet is open.",
+          "Browse of the moved Invoice: its Details add the Moved from row with its previous path. On a phone, the panel sheet is open.",
         desktop: <Moved state="browse" viewport="desktop" />,
         mobile: <Moved state="browse" viewport="mobile" />,
         slug: "inspect",

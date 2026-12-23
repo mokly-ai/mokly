@@ -105,7 +105,7 @@ test("Vite collects styles when a setup alias selects a style library file", asy
     `import styled from "styled-components";
      import { defineScreen } from "@mokly/mokly";
      const Button = styled.button\`color:purple;\`;
-     export const screen = defineScreen({path: "style", title: "Style", description: "", relatedDocs: [],
+     export const screen = defineScreen({path: "style", title: "Style", description: "",
        render: () => <Button>Aliased style</Button>,
      });`,
   );

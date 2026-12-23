@@ -34,7 +34,7 @@ test.beforeAll(async () => {
       "specs/module.mockup.tsx": `import React from "react";
 import {defineScreen} from "@mokly/mokly";
 import styles from "./theme.module.css";
-export default defineScreen({title: "Module", description: "", relatedDocs: [], props: {}, render: () => <main>
+export default defineScreen({title: "Module", description: "", props: {}, render: () => <main>
 <div dir="rtl"><div id="probe" className={styles.x}><span className={styles.child}>Child</span></div></div><button className={styles.button}>Button</button><section className={styles.scope}><p className={styles.target}>Inside</p><div className={styles.limit}><p className={styles.target}>Limited</p></div></section><p className={styles.target}>Outside</p>
 <div className={styles["a+b"]}>Plus</div><div className={styles["hover:state"]}>Colon</div><div className={styles["café"]}>Unicode</div>
 </main>});`,

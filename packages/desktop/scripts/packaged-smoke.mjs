@@ -101,6 +101,14 @@ try {
     ],
     timeout: 60_000,
   });
+  const page = await electron.firstWindow();
+  const session = page.locator('[data-mkc-screen="app-session"]');
+  await expect(
+    session.getByRole("button", { name: "Try again", exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
+  assert.equal(page.url(), "mokly-app://desktop/dashboard");
+  // The first evaluation in the main process waits for the page. During the
+  // launch it can interrupt Node's load of fetch, and then no page can load.
   const packaged = await electron.evaluate(({ app }) => ({
     packaged: app.isPackaged,
     path: app.getAppPath(),
@@ -109,12 +117,6 @@ try {
   assert.equal(packaged.packaged, true);
   assert.ok(packaged.path.endsWith("/app.asar"), packaged.path);
   if (mac) assert.equal(packaged.arch, "arm64");
-  const page = await electron.firstWindow();
-  const session = page.locator('[data-mkc-screen="app-session"]');
-  await expect(
-    session.getByRole("button", { name: "Try again", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
-  assert.equal(page.url(), "mokly-app://desktop/dashboard");
   await page.screenshot({
     path: resolve(evidence, `packaged-smoke-${process.platform}.png`),
   });

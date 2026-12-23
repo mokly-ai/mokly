@@ -3,7 +3,7 @@
 mod changes_support;
 use changes_support::{base, git, run, write};
 
-const PAGE: &str = "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head><title>Page</title></head><body><p>'+VALUE+'</p></body></html>'});";
+const PAGE: &str = "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render:()=>'<!doctype html><html><head><title>Page</title></head><body><p>'+VALUE+'</p></body></html>'});";
 
 #[test]
 fn tier_one_keeps_a_tracked_javascript_dependency_in_the_base_tree() {

@@ -40,7 +40,7 @@ fn two_parts() -> Consumer {
         consumer.write(
             &format!("{part}/specs/{screen}.mockup.tsx"),
             &format!(
-                "import './{screen}.css'; import {{defineScreen}} from '@mokly/mokly'; export default defineScreen({{title:'{title}',description:'',relatedDocs:[],props:{{}},render:()=> <p>{title}</p>}});"
+                "import './{screen}.css'; import {{defineScreen}} from '@mokly/mokly'; export default defineScreen({{title:'{title}',description:'',props:{{}},render:()=> <p>{title}</p>}});"
             ),
         );
         consumer.write(

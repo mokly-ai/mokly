@@ -4,10 +4,8 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
-import {
-  explorerMetadata,
-  explorerState,
-} from "../components/parts/metadata.js";
+import { explorerState } from "../components/parts/metadata.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useChosenFrame } from "../parts/picked_frames.js";
 
 import { StoryArtboard } from "./parts/artboard.js";
@@ -72,11 +70,7 @@ function AddedStory({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const canvasStorybookLinkScreen = defineScreen({
-  ...explorerMetadata,
-  relatedDocs: [
-    ...explorerMetadata.relatedDocs,
-    "docs/protocol/mokly-storybook.md",
-  ],
+  ...canvasDesignMetadata,
   description:
     "The Menu's own page, which its first story, Collapsed, renders. Details name that story directly below the stories file. The configuration gives the URL of the published Storybook, so the next row links the same story there. The link opens in a new tab, and its icon and its screen-reader label say so. A new tab keeps the reader's place and prop edits. Without the URL, Details show no Storybook row.",
   ...artboardStates(

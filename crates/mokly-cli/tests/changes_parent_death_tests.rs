@@ -18,7 +18,7 @@ use tokio::process::Command;
 mod changes_support;
 use changes_support::{base, write};
 
-const PAGE: &str = "import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',relatedDocs:[],render(){ BODY }});";
+const PAGE: &str = "import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',render(){ BODY }});";
 const MARKER: &str = "fixture-base-processes:";
 
 struct Children(Vec<i32>);

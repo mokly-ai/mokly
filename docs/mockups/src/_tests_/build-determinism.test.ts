@@ -131,7 +131,7 @@ test("a real renderer with process-dependent output fails independent compilatio
   t.after(fixture.cleanup);
   await fixture.write(
     "entries/screen.mockup.tsx",
-    "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',relatedDocs:[],render:()=><main>{process.pid}</main>});\n",
+    "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',render:()=><main>{process.pid}</main>});\n",
   );
   await fixture.cli("build", "--strict", "--no-changes");
   await assert.rejects(

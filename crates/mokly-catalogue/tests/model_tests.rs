@@ -51,7 +51,6 @@ title: Home
 description: Parent description
 tags: [parent]
 address: /home
-relatedDocs: [notes.md]
 movedFrom: old-home
 colorSchemes: [light]
 useCasePaths: [tour]
@@ -90,7 +89,6 @@ variants:
     let dark = &prepared.model.entries[2];
     assert_eq!(child.metadata.description, parent.metadata.description);
     assert_eq!(child.metadata.tags, parent.metadata.tags);
-    assert_eq!(child.metadata.related_docs, parent.metadata.related_docs);
     assert_eq!(child.metadata.moved_from, None);
     assert_eq!(dark.metadata.description, "");
     assert!(dark.metadata.tags.is_empty());

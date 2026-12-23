@@ -19,7 +19,6 @@ pub(crate) fn page_index(paths: &[&str]) -> CatalogueReadModel {
                         "title": path,
                         "description": "",
                         "tags": [],
-                        "relatedDocs": [],
                         "isIndex": false,
                         "source": {"path": format!("specs/{path}.page.html"), "line": 1, "column": 1},
                         "rootIndex": 0
@@ -46,7 +45,7 @@ pub(crate) fn page_index(paths: &[&str]) -> CatalogueReadModel {
 
 pub(crate) fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
     EntryDetail {
-        schema_version: 5,
+        schema_version: 6,
         identity: index.identity.clone(),
         detail_id: String::new(),
         revision: Some(0),

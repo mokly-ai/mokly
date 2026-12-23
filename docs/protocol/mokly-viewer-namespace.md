@@ -14,8 +14,8 @@ fixed.
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
 | `index.json`                                                 | the catalogue index v11                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
-| `entries/<family path>.json`                                 | one family file, entry detail v5, per current family            | Serve, output |
-| `diffs/generations/<generation>/entries/<entry path>.json`   | the historical file, entry detail v5, of a removed entry        | Serve, output |
+| `entries/<family path>.json`                                 | one family file, entry detail v6, per current family            | Serve, output |
+| `diffs/generations/<generation>/entries/<entry path>.json`   | the historical file, entry detail v6, of a removed entry        | Serve, output |
 | `diffs/generations/<generation>/snapshots/**`, `previews/**` | snapshot documents and resources, removed page preview metadata | Serve, output |
 | `diffs/generations/<generation>/`                            | the generation root, which renews a retained generation         | Serve only    |
 | `client/**`, `shell.css`, `fonts/**`                         | the shell bundle, the frame probe, styles, and fonts            | Serve, output |

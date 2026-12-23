@@ -22,11 +22,6 @@ export default defineScreen({
   description:
     "The install step with nothing bound, read by an owner or admin: one action, Install on GitHub, no fact rows, and the line to the CLI form beneath. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   useCasePaths: ["app/flows/onboarding"],
   tags: ["product", "folio", "account", "default"],
   propSchema: {

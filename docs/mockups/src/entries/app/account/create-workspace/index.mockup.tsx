@@ -22,11 +22,6 @@ export default defineScreen({
   description:
     "Create workspace \u2014 default scenario. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   useCasePaths: ["app/flows/onboarding"],
   tags: ["product", "folio", "account", "default"],
   propSchema: {

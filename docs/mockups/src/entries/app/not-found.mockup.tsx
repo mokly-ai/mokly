@@ -20,11 +20,6 @@ export default defineScreen({
   description:
     "An unmatched product path offers one action to open the dashboard.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/web-app.md",
-  ],
   tags: ["product", "folio", "recovery", "default"],
   propSchema: {
     type: "object",

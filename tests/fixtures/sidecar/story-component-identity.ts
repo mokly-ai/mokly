@@ -182,7 +182,7 @@ function KeepFactories({ children }) {
   return <section>{Children.toArray(children).filter((child) => factoryTypes.has(child.type))}</section>;
 }
 export default defineScreen({
-  title: "Identity", description: "", relatedDocs: [],
+  title: "Identity", description: "",
   render() {
     const shared = [${identityNames
       .map(
@@ -233,7 +233,7 @@ export const factoryClassScreen = `
 import { defineScreen } from "@mokly/mokly";
 import { FactoryBase, FactorySubclass, classBindingChecks } from "./components.js";
 export default defineScreen({
-  title: "Factory class", description: "", relatedDocs: [],
+  title: "Factory class", description: "",
   render({ derived }) {
     return derived
       ? <FactorySubclass />

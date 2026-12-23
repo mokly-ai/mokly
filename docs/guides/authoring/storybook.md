@@ -362,7 +362,6 @@ import { Button } from "../components/button.js";
 export const edit = defineScreen({
   title: "Edit profile",
   description: "Save or cancel profile edits.",
-  relatedDocs: [],
   render: () => (
     <>
       <Button key="save" label="Save" />

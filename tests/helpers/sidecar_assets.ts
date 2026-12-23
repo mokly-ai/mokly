@@ -29,7 +29,7 @@ export async function compile(
     path.join(root, "entry.mjs"),
     `import {definePage} from "@mokly/mokly";
 ${imports}
-export default definePage({title:"Assets",description:"",relatedDocs:[],render:()=>${expression}});`,
+export default definePage({title:"Assets",description:"",render:()=>${expression}});`,
   );
   const params = bundleParams({
     sourceRoot: root,

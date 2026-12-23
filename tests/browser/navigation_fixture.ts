@@ -17,7 +17,6 @@ export function startNavigationFixture(): Promise<NavigationFixture> {
     {
       "specs/index.mockup.tsx": `import {defineScreen, defineUseCase, definePage, MockLink} from "@mokly/mokly";
 import React from "react";
-const metadata = {relatedDocs: []};
 function Home({ compact, note }) {
   const nestedGenerated = compact ? "../details/index.mobile.html" : "../details/index.desktop.html";
   return <main id="home">
@@ -49,11 +48,11 @@ function Details() {
   return <main id="section"><h1>Details destination</h1><a href="mock:fixture/nested/home" id="return-link">Return home</a><a href="mock:other/extra" id="extra-link">Extra</a></main>;
 }
 
-export const home = defineScreen({...metadata, description: "Home", path: "fixture/nested/home", title: "Home", props: {state: "home", note: ""}, render: (props, context) => props.state === "home" ? <Home compact={context.viewport === "mobile"} note={props.note}/> : <main id={"home-"+props.state}>{props.state === "empty" ? "Empty workspace" : "Save failed"}</main>, useCasePaths: ["fixture/nested/tour"], variants: [{slug: "empty", title: "Empty workspace", props: {state: "empty"}}, {slug: "error", title: "Save failed", props: {state: "error"}}]});
-export const details = defineScreen({...metadata, description: "Details", path: "fixture/nested/details", title: "Details", props: {}, render: () => <Details/>, useCasePaths: ["fixture/nested/tour"]});
-export const extra = defineScreen({...metadata, description: "Extra", path: "other/extra", title: "Extra", props: {}, render: () => <main>Extra</main>});
-export const tour = defineUseCase({...metadata, description: "Tour", path: "fixture/nested/tour", title: "Tour", steps: [{screenPath: "fixture/nested/home"}, {screenPath: "fixture/nested/details"}]});
-export const guide = definePage({...metadata, description: "Guide", path: "guide", title: "Guide", render: () => '<!doctype html><html><head><title>Guide</title></head><body><a id="legacy-link" href="mock:fixture/nested/details#section">Details</a></body></html>'});
+export const home = defineScreen({description: "Home", path: "fixture/nested/home", title: "Home", props: {state: "home", note: ""}, render: (props, context) => props.state === "home" ? <Home compact={context.viewport === "mobile"} note={props.note}/> : <main id={"home-"+props.state}>{props.state === "empty" ? "Empty workspace" : "Save failed"}</main>, useCasePaths: ["fixture/nested/tour"], variants: [{slug: "empty", title: "Empty workspace", props: {state: "empty"}}, {slug: "error", title: "Save failed", props: {state: "error"}}]});
+export const details = defineScreen({description: "Details", path: "fixture/nested/details", title: "Details", props: {}, render: () => <Details/>, useCasePaths: ["fixture/nested/tour"]});
+export const extra = defineScreen({description: "Extra", path: "other/extra", title: "Extra", props: {}, render: () => <main>Extra</main>});
+export const tour = defineUseCase({description: "Tour", path: "fixture/nested/tour", title: "Tour", steps: [{screenPath: "fixture/nested/home"}, {screenPath: "fixture/nested/details"}]});
+export const guide = definePage({description: "Guide", path: "guide", title: "Guide", render: () => '<!doctype html><html><head><title>Guide</title></head><body><a id="legacy-link" href="mock:fixture/nested/details#section">Details</a></body></html>'});
 `,
       "fixture/nested/home/nested.html":
         '<!doctype html><html><head><base target="_top"></head><body><div id="local"></div><a id="local-base" href="#local">Base-targeted</a><a id="local-unmarked" href="#local" target="_top">Local</a><a data-mokly-link="fixture/nested/details" href="../../../mokly-generated/fixture/nested/details/index.mobile.html" id="local-marked" target="_top">Marked-looking</a></body></html>',

@@ -21,11 +21,6 @@ export default defineScreen({
   title: "GitHub accounts",
   description:
     "GitHub accounts read by an owner: the workspace's two connected accounts, each Personal or Organization behind its own three-dot menu, and Add GitHub account. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/github-app.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

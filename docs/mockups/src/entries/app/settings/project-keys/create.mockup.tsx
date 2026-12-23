@@ -22,10 +22,6 @@ export default defineScreen({
   description:
     "Create a project key — the modal the pane opens: the key's name, Expires with 90 days chosen from 30, 90 or 365 days or Never, and one choice for each area a project key may reach. Publications offers Publish without Read, and the form starts there, as the key that CI needs. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

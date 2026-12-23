@@ -18,7 +18,7 @@ test(
         '{"review":{"base":"fixture-base"}}',
       );
       const source = (mutation: string) =>
-        `import fs from 'node:fs'; import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},render(){${mutation}return React.createElement('p',null,'Home');}});`;
+        `import fs from 'node:fs'; import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Home',description:'',props:{},render(){${mutation}return React.createElement('p',null,'Home');}});`;
       await write(root, "specs/home.mockup.ts", source(""));
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "base screen");

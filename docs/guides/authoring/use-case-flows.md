@@ -21,7 +21,6 @@ export default defineUseCase({
     { screenPath: "./account-home" },
     { screenPath: "account/billing/invoice", title: "Open an invoice" },
   ],
-  relatedDocs: ["docs/account.md"],
 });
 ```
 
@@ -48,7 +47,6 @@ export default defineScreen({
   description: "The start of the account tour.",
   render: () => <main>Account</main>,
 
-  relatedDocs: [],
   useCasePaths: ["./account-tour"],
 });
 ```
