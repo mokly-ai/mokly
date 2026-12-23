@@ -1,7 +1,5 @@
 # View Sandboxes
 
-Status: Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the end of a view sandbox 14 days after its pause.
-
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project
 reader sees its screens without a publish first. It is a branch sandbox that

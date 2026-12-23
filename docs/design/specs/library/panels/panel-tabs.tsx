@@ -5,6 +5,7 @@ import { libraryMetadata } from "../metadata.js";
 import {
   destination,
   enumOptions,
+  keyChord,
   text,
   type LibraryProps,
 } from "../schemas.js";
@@ -30,24 +31,37 @@ const propSchema = {
         type: "object",
         additionalProperties: false,
         required: ["id", "label"],
-        properties: { id: text, label: text, destination },
+        properties: { id: text, label: text, destination, keys: keyChord },
       },
     },
     /** The `id` of the selected tab. */
     selected: text,
     step,
+    /** The `id` of the tab whose tooltip the pointer's hover shows. */
+    hint: text,
   },
 } as const;
 export type PanelTabsProps = LibraryProps<typeof propSchema>;
 
 const all = {
   tabs: [
-    { id: "browse", label: "Browse", destination: CANVAS_PAGES.overview },
-    { id: "inspect", label: "Inspect", destination: CANVAS_PAGES.selection },
+    {
+      id: "browse",
+      label: "Browse",
+      destination: CANVAS_PAGES.overview,
+      keys: ["B"],
+    },
+    {
+      id: "inspect",
+      label: "Inspect",
+      destination: CANVAS_PAGES.selection,
+      keys: ["I"],
+    },
     {
       id: "changes",
       label: "Changes",
       destination: CANVAS_PAGES.changesCurrent,
+      keys: ["C"],
     },
   ],
   selected: "browse",
@@ -59,7 +73,7 @@ const all = {
  */
 const hostTabs = [
   ...all.tabs,
-  { id: "agent", label: "Agent" },
+  { id: "agent", label: "Agent", keys: ["A"] },
   { id: "review", label: "Review" },
 ] as const;
 
@@ -87,6 +101,11 @@ export const panelTabs = defineComponent({
   render: PanelTabsView,
   variants: [
     { slug: "changed", title: "Changed entry", props: all },
+    {
+      slug: "hover",
+      title: "Inspect hovered",
+      props: { ...all, hint: "inspect" },
+    },
     {
       slug: "unchanged",
       title: "Unchanged entry",

@@ -98,8 +98,10 @@ holds it and its padding, such as `a.firna-view in Action padding 10`.
 Press Escape to step up one level: from an element to its parent element, from
 a component's top element to that component, and from a nested component to
 the component that holds it. On an outermost component, a selected frame or an
-element at the top of the page, Escape clears the selection. Click the empty
-canvas to clear the selection at once. In Inspect, a click on a link or a
+element at the top of the page, Escape clears the selection. Press Enter to
+step down to the first child of the selection, and Shift+2 to zoom to the
+selection. [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) lists
+every key. Click the empty canvas to clear the selection at once. In Inspect, a click on a link or a
 control in the page selects too: the link does not follow, and the control
 does not change. A ⌘ or Ctrl click or a middle click on a link to another entry
 selects nothing and opens the link in a new browser tab. A click selects

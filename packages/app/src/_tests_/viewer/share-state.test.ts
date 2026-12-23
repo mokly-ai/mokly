@@ -29,7 +29,7 @@ const failure = new ApiError({
   status: 503,
 });
 const commit = "76d15b689ce73bad1e39aa6323368134c7785b1e";
-const target = `/acme/shop/branches?branch=topic&commit=${commit}`;
+const target = `/acme/shop/branches/topic?commit=${commit}`;
 const origin = "https://app.example";
 const input = {
   target,
@@ -41,8 +41,11 @@ const input = {
   defaults: { scheme: "light" as const, publication: true },
 };
 
-function link(query: string) {
-  return `${origin}/acme/shop/branches?branch=topic&commit=${commit}${query}`;
+/** The end of the address of the one listed screen. */
+const start = "/screens/product/start";
+
+function link(query: string, screenEnd = "") {
+  return `${origin}/acme/shop/branches/topic${screenEnd}?commit=${commit}${query}`;
 }
 
 test("Share waits while selected-screen membership loads", () => {
@@ -62,8 +65,8 @@ test("Share waits while the address resolves", () => {
 
 test("a loaded screen adds its screen and its view to the reference at its commit", () => {
   for (const { scheme, query } of [
-    { scheme: "light", query: "&catalogueScreen=product%2Fstart" },
-    { scheme: "dark", query: "&catalogueScreen=product%2Fstart&scheme=light" },
+    { scheme: "light", query: "" },
+    { scheme: "dark", query: "&scheme=light" },
   ] as const) {
     const result = shareLinkState({
       ...input,
@@ -71,7 +74,10 @@ test("a loaded screen adds its screen and its view to the reference at its commi
       walk: { status: "ready", value: { items: [screen], truncated: false } },
     });
     assert.equal(result.screen, "product/start");
-    assert.deepEqual(result.link, { url: link(query), access: "public" });
+    assert.deepEqual(result.link, {
+      url: link(query, start),
+      access: "public",
+    });
   }
 });
 
@@ -80,12 +86,14 @@ test("failed or capped screen membership links only the supported selection", ()
     name: string;
     walk: Resource<PagedItems<Screen>>;
     query: string;
+    path?: string;
   }[] = [
     { name: "failed", walk: { status: "error", error: failure }, query: "" },
     {
       name: "capped with selection",
       walk: { status: "ready", value: { items: [screen], truncated: true } },
-      query: "&catalogueScreen=product%2Fstart",
+      query: "",
+      path: start,
     },
     {
       name: "capped without selection",
@@ -93,10 +101,10 @@ test("failed or capped screen membership links only the supported selection", ()
       query: "",
     },
   ];
-  for (const { name, walk, query } of cases) {
+  for (const { name, walk, query, path } of cases) {
     const before = structuredClone(selection);
     const result = shareLinkState({ ...input, walk });
-    assert.equal(result.link?.url, link(query), name);
+    assert.equal(result.link?.url, link(query, path), name);
     assert.deepEqual(selection, before, name);
   }
 });
@@ -118,7 +126,7 @@ test("sharing a whole catalogue does not wait for screen membership", () => {
 test("live screens link the screen that the address names without a screen list", () => {
   const result = shareLinkState({
     ...input,
-    target: "/acme/shop/branches?branch=topic",
+    target: "/acme/shop/branches/topic",
     live: true,
     comparable: false,
     visibility: "private",
@@ -126,7 +134,7 @@ test("live screens link the screen that the address names without a screen list"
   });
   assert.equal(result.screen, "product/start");
   assert.deepEqual(result.link, {
-    url: `${origin}/acme/shop/branches?branch=topic&catalogueScreen=product%2Fstart`,
+    url: `${origin}/acme/shop/branches/topic/screens/product/start`,
     access: "members",
   });
 });
@@ -139,8 +147,6 @@ test("while a thread is open, the link names it beside the screen", () => {
   });
   assert.equal(
     result.link?.url,
-    link(
-      "&catalogueScreen=product%2Fstart&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b",
-    ),
+    link("&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b", start),
   );
 });

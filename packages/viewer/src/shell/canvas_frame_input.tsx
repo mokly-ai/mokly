@@ -3,8 +3,8 @@
  * entry, whose adapter forwards the input, and for a previous version's
  * frames and a comparison's panes, which forward it with
  * `listenForCanvasInput`. The input moves the canvas of
- * `CanvasControlContext` that holds the frame, and the keys of the shell go
- * to the shell. While a document of the frame reports keyboard focus, the
+ * `CanvasControlContext` that holds the frame, and keys use the shell's key
+ * table. While a document of the frame reports keyboard focus, the
  * frame shows the focus glow. A press in a document of the frame, or a move
  * into it by Tab, makes the frame the canvas's active frame, and a frame that
  * is not active forwards its plain wheel, which pans the canvas. While
@@ -17,11 +17,29 @@ import type { CanvasInputEvent } from "@mokly/frame/internal";
 
 import { CanvasActiveFrameContext } from "./canvas_active_frame.js";
 import { CanvasFrameShownContext } from "./canvas_frame_shown.js";
-import { isShellKey, routeFrameInput, sendShellKey } from "./canvas_input.js";
+import { routeFrameInput } from "./canvas_input.js";
 import { CanvasControlContext } from "./canvas_stage.js";
+import { useShellRoot } from "./root_context.js";
+import { routeCanvasFrameKey } from "./shell_key_bindings.js";
+import { useOptionalShellStore } from "./store_context.js";
 
 /** The documents that show keyboard focus, by the frame element of each. */
 type Focused = ReadonlySet<HTMLIFrameElement | null>;
+
+/**
+ * Whether keyboard focus is in the frame, in the document or shadow root that
+ * holds it. The root keeps its active element while another tab or window has
+ * keyboard focus, so the page must have it too. A script in a frame can report
+ * a key while the reader is elsewhere.
+ */
+function hasFocus(frame: HTMLIFrameElement): boolean {
+  const root = frame.getRootNode();
+  return (
+    frame.ownerDocument.hasFocus() &&
+    "activeElement" in root &&
+    root.activeElement === frame
+  );
+}
 
 /** The focused documents after a focus event of the document in `frame`. */
 function focusChange(
@@ -41,9 +59,8 @@ function focusChange(
  * keyboard focus, and whether they forward the plain wheel. Their wheel,
  * pinch and zoom keys move the canvas that holds the frame: a wheel or a
  * pinch zooms about its point in `frame`, and about the stage's centre when
- * the caller names no frame. Escape and the search keys go to the shell from
- * `frame`, or from the canvas when the caller names no frame, as if they
- * were pressed there; the shell needs no canvas for them. `canvas-focus`
+ * the caller names no frame. A forwarded key goes through the shell's key
+ * table while focus is in `frame`. `canvas-focus`
  * with `visible` lights the glow for the document in `frame`, and
  * `canvas-blur` or a focus without `visible` puts it out for that document,
  * so a frame whose two layers each hold a document keeps the glow while
@@ -68,6 +85,8 @@ export function useCanvasFrameInput(
   listener: (event: CanvasInputEvent, frame?: HTMLIFrameElement) => void;
 } {
   const control = useContext(CanvasControlContext);
+  const elements = useShellRoot()?.elements;
+  const store = useOptionalShellStore();
   const active = useContext(CanvasActiveFrameContext);
   const activate = active?.activate;
   const [focused, setFocused] = useState<Focused>(() => new Set());
@@ -91,15 +110,18 @@ export function useCanvasFrameInput(
         setFocused((current) => focusChange(current, element, event.visible));
       else if (event.type === "canvas-blur")
         setFocused((current) => focusChange(current, element, false));
-      else if (event.type !== "canvas-key") {
-        if (control) routeFrameInput(control, event, element);
-      } else if (isShellKey(event.key)) {
-        const from = frame ?? control?.canvas.current;
-        if (from) sendShellKey(from, event.key);
-      } else if (control)
-        routeFrameInput(control, { type: event.type, key: event.key }, element);
+      else if (event.type === "canvas-key") {
+        if (!frame || !hasFocus(frame)) return;
+        routeCanvasFrameKey(
+          event,
+          elements,
+          frame,
+          control?.fixed ? null : control?.handle.current,
+          store,
+        );
+      } else if (control) routeFrameInput(control, event, element);
     },
-    [activate, control, key],
+    [activate, control, elements, key, store],
   );
   return {
     dimmed: active?.dimmed(key) ?? false,

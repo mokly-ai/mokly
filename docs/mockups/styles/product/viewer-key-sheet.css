@@ -1,0 +1,29 @@
+/* The place of the key sheet that `?` opens over the cloud viewer. The sheet
+   is the package's own part, `@mokly/ui/key-sheet`, in its own look: the
+   application's viewer opens it as a modal dialog in the top layer, and the
+   drawing stands its static form where that dialog stands. On a pointer
+   window it stands in the centre, as wide as the package's modal sheet, and
+   below the package's layout breakpoint it is a bottom sheet of 88% of the
+   window, with the package's square foot. Only the drawing's module imports
+   this sheet. Every rule is scoped to the element that carries
+   `data-color-scheme` and places cloud elements, never a registered control. */
+[data-color-scheme] .fo-key-sheet-place {
+  display: flex;
+  width: min(760px, 100%);
+  max-height: calc(100vh - 112px);
+  min-height: 0;
+}
+@media (width < 56.25rem) {
+  [data-color-scheme] .fo-viewer-surface.fo-key-sheet {
+    align-items: flex-end;
+    padding: 0;
+  }
+  [data-color-scheme] .fo-key-sheet-place {
+    width: 100%;
+    height: 88vh;
+    max-height: none;
+  }
+  [data-color-scheme] .fo-key-sheet-place > .mbk-keys {
+    border-radius: 16px 16px 0 0;
+  }
+}

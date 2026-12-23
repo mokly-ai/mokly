@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { pagePath } from "../../navigation/viewer-path";
 import { readViewerState, viewerHref } from "../../viewer/selection";
 import { shareSelection } from "../../viewer/share-selection";
 
@@ -23,11 +24,9 @@ test("valid entry paths keep their case and share identity", () => {
       }).screen,
       catalogueScreen,
     );
-    const url = new URL(
-      viewerHref("/org/project", state, defaults),
-      "https://app.example",
-    );
-    assert.equal(url.searchParams.get("catalogueScreen"), catalogueScreen);
+    const href = viewerHref("/org/project", state, defaults);
+    assert.equal(href, "/org/project/screens/" + catalogueScreen);
+    assert.equal(pagePath(href), "/org/project");
   }
 });
 

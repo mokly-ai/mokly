@@ -1,7 +1,7 @@
 /** React lifecycle ownership for the public viewer host bridge. */
 
 import { useEffect, useLayoutEffect } from "react";
-import type { MutableRefObject, RefObject } from "react";
+import type { MutableRefObject } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 
@@ -13,6 +13,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { useShellKeyAction } from "../shell/shell_key_bindings.js";
 
 import { deferHostBridgeFailure } from "./host_bridge_failure.js";
 import type { Picking } from "./picking.js";
@@ -29,7 +30,6 @@ interface HostBridgeLifecycleInput {
   receive(session: ShellFrameSession, event: FrameEvent): void;
   registry: ShellFrameRegistry | undefined;
   replaced(): boolean;
-  root: RefObject<HTMLElement | null>;
 }
 
 /** Own host subscriptions and drain them before forwarding cleanup failures. */
@@ -45,7 +45,6 @@ export function useHostBridgeLifecycle({
   receive,
   registry,
   replaced,
-  root,
 }: HostBridgeLifecycleInput): void {
   const mode = useShellComparisonMode();
   useLayoutEffect(() => {
@@ -102,28 +101,13 @@ export function useHostBridgeLifecycle({
     receive,
     registry,
     replaced,
-    root,
   ]);
 
-  useEffect(() => {
-    if (!registry) return;
-    const shell = root.current;
-    if (!shell) return;
-    const escape = (event: KeyboardEvent) => {
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        (!picking.active && !picking.activating)
-      )
-        return;
-      event.preventDefault();
-      clearInspection({ reason: "escape" });
-    };
-    shell.addEventListener("keydown", escape);
-    return () => {
-      shell.removeEventListener("keydown", escape);
-    };
-  }, [clearInspection, picking, registry, root]);
+  useShellKeyAction("endPick", () => {
+    if (!registry || (!picking.active && !picking.activating)) return false;
+    clearInspection({ reason: "escape" });
+    return true;
+  });
 
   useEffect(() => {
     if (mode !== "current") clearInspection({ reason: "navigation" });

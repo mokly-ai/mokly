@@ -19,8 +19,10 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
+import { CatalogueNav } from "../src/shell/nav.js";
 import { useShellRoot } from "../src/shell/root_context.js";
-import { useSearchKeys } from "../src/shell/search_keys.js";
+import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
+import { useShellStore } from "../src/shell/store_context.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
@@ -45,9 +47,10 @@ export function Root({
   children: ReactNode;
   plan: CanvasFramePlan;
 }) {
-  const root = useShellRoot();
+  const root = useShellRoot()!;
+  const keydown = useShellKeyDown(root.elements.root, useShellStore());
   return (
-    <div ref={root?.ref}>
+    <div onKeyDown={(event) => keydown(event.nativeEvent)} ref={root.ref}>
       <CanvasLiveFrame
         hasDarkFragments={false}
         plan={plan}
@@ -96,10 +99,9 @@ export function Selection({
   return null;
 }
 
-/** The catalogue's search keys, for a focus request that the test gives. */
-export function SearchKeys({ focusSearch }: { focusSearch: () => void }) {
-  useSearchKeys(focusSearch);
-  return null;
+/** The catalogue registers Search with the shell's key table. */
+export function SearchCatalogue() {
+  return <CatalogueNav context={useShellStore().context} />;
 }
 
 /**

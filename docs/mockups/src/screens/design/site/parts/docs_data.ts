@@ -49,6 +49,7 @@ export const DOCS_SECTIONS: readonly DocsSection[] = [
       "Search and filters",
       "Changes",
       "Details",
+      "Keyboard shortcuts",
       "Build and host",
     ],
     title: "Catalogue",

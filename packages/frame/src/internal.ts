@@ -1,5 +1,6 @@
 import { FrameError } from "./adapters/frame_error.js";
 import type { Box, FrameEvent } from "./frame_adapter.js";
+import { normalizeCanvasKeys } from "./keyboard.js";
 import { contentBox } from "./probe/content_box.js";
 import { unavailableMetadata } from "./probe/metadata.js";
 import { probeRuntime } from "./probe/runtime.js";
@@ -27,7 +28,16 @@ export {
   temporaryPreviewAdapter,
 } from "./adapters/same_origin_adapter.js";
 export type { LinkActivation } from "./navigation/activation.js";
-export { canvasKey } from "./probe/canvas_input.js";
+export type { EarlierCanvasKeyEvent } from "./frame_adapter.js";
+export {
+  frameKeyStroke,
+  inTextField,
+  isActivationKeyName,
+  isShiftedDigitKey,
+  matchesShellKey,
+  ownsActivationKey,
+  shellKeyCollisionName,
+} from "./keyboard.js";
 export { clipNode } from "./probe/clipping.js";
 
 export type CanvasInputEvent = Extract<
@@ -44,6 +54,8 @@ export interface CanvasInputForwarding {
    * place of the document's own scroll.
    */
   scroll(forward: boolean): void;
+  /** Replace the key names that the document forwards. */
+  keys(names: readonly string[]): void;
 }
 
 const isCanvasEvent = (event: ProbeRuntimeEvent): event is CanvasInputEvent =>
@@ -58,7 +70,8 @@ export function listenForCanvasInput(
   listener: (event: CanvasInputEvent) => void,
   environment: ProbeEnvironment = window,
 ): CanvasInputForwarding {
-  if (!doc.defaultView) return { dispose: () => {}, scroll: () => {} };
+  if (!doc.defaultView)
+    return { dispose: () => {}, scroll: () => {}, keys: () => {} };
   const runtime = probeRuntime(
     doc.defaultView,
     unavailableMetadata("unavailable"),
@@ -73,7 +86,11 @@ export function listenForCanvasInput(
       CANVAS_EVENTS.filter((type) => forward || type !== "canvas-scroll"),
     );
   subscribe(false);
-  return { dispose: runtime.__dispose, scroll: subscribe };
+  return {
+    dispose: runtime.__dispose,
+    scroll: subscribe,
+    keys: (names) => runtime.__canvasKeys(normalizeCanvasKeys(names)),
+  };
 }
 
 export function measureContentBox(doc: Document): Box | null {

@@ -10,6 +10,7 @@ one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [presence inventory](./mokly-shell-canvas-inventory-presence.md), the
+[keyboard shortcuts inventory](./mokly-shell-canvas-inventory-keys.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 and the [component design inventory](./mokly-component-design-inventory.md)
 list that family. Together the pages define the complete set of Mokly shell
@@ -21,7 +22,7 @@ destination without a standalone screen stays in its feature contract.
 Every Canvas screen renders in both schemes, under the Canvas
 [family rules](./mokly-shell-canvas-inventory.md#family-rules). The outer
 viewer shows both renders of an entry under the
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme).
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme).
 
 Every artboard that draws a top bar draws exactly one scheme control in it,
 the depicted Appearance selector, because the standalone shell always offers

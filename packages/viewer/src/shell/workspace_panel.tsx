@@ -125,6 +125,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
     <EntryRightPanel
       browse={
         <WorkspaceBrowse
+          shown={tab === "browse"}
           model={{
             frames: input.frames,
             head: (
