@@ -90,7 +90,7 @@ test("a modified or a middle click on a marked link opens a new tab and selects 
     await expect(anyDrawnSelection(page)).toHaveCount(0);
   }
   await expect(selection(page)).toContainText(
-    "Click an element on a frame to inspect it.",
+    "Click an element on a frame, or select a row in Layers.",
   );
 });
 

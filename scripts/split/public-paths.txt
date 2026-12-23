@@ -252,6 +252,7 @@ docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md
+docs/protocol/cloud/viewer-paths.md
 docs/protocol/cloud/viewer-read-model.md
 docs/protocol/cloud/web-api-client.md
 docs/protocol/cloud/web-app.md

@@ -9,17 +9,21 @@ import {
 } from "../src/components/render_types.js";
 import {
   draftNotice,
-  initialComponentEditorState,
-  shownEditorState,
-  withExpiredPreview,
   withRenderFailure,
-  type ComponentEditorState,
 } from "../src/shell/component_controls_state.js";
 import {
-  controlDraft,
+  editorState,
+  noEdits,
+  withField,
+  withoutPreviews,
+  withReset,
+  type ComponentEdits,
+} from "../src/shell/component_edits.js";
+import {
   WHOLE_PROPS_ERROR,
   type ControlTarget,
 } from "../src/shell/control_values.js";
+import { ENTRY_EDIT } from "../src/shell/edit_overrides.js";
 
 const preview: ComponentRenderSuccess = {
   renderId: "r-1",
@@ -28,19 +32,43 @@ const preview: ComponentRenderSuccess = {
   props: {},
   usage: { status: "ready", instances: [], slots: [], ranges: [] },
 };
+/** The component as its saved props give it at one render of the viewer. */
+const saved = (label: string): ControlTarget => ({
+  path: "components/action",
+  title: "Action",
+  kind: "component",
+  propSchema: {
+    type: "object",
+    additionalProperties: false,
+    properties: { label: { type: "string" } },
+  } as ControlTarget["propSchema"],
+  props: encodeProps({ label }),
+  controls: { label: { kind: "text" } },
+  controlOrder: ["label"],
+  suppliedSlots: [],
+  removed: false,
+});
 const draft = { label: { supplied: true, value: "Get started" } };
-const edited: ComponentEditorState = {
-  ...initialComponentEditorState(undefined, "s", {}),
-  draft,
-  dirty: true,
+const edited: ComponentEdits = {
+  ...withField(
+    noEdits("s"),
+    ENTRY_EDIT,
+    saved("Continue"),
+    "label",
+    draft.label,
+  ),
   notice: "pending",
   previews: new Map([["mobile/light", preview]]),
 };
+/** The fields that the form shows of the edits. */
+const shownDraft = (state: ComponentEdits, label = "Continue") =>
+  editorState(state, ENTRY_EDIT, saved(label)).draft;
 
 test("saved props start without a notice or edits", () => {
-  const state = initialComponentEditorState(undefined, "s", draft);
-  assert.equal(state.notice, undefined);
-  assert.equal(state.dirty, false);
+  const state = noEdits("s");
+  const form = editorState(state, ENTRY_EDIT, saved("Continue"));
+  assert.equal(form.notice, undefined);
+  assert.equal(form.edited.size, 0);
   assert.equal(state.previews.size, 0);
 });
 
@@ -64,7 +92,7 @@ test("a 409 stays pending until the render after the new revision", () => {
   );
   assert.equal(state.notice, "pending");
   assert.equal(state.previews, edited.previews);
-  assert.equal(state.draft, draft);
+  assert.deepEqual(shownDraft(state), draft);
 });
 
 test("other failures keep the edits and the preview and offer Try again", () => {
@@ -83,7 +111,7 @@ test("other failures keep the edits and the preview and offer Try again", () => 
     const state = failed(code);
     assert.equal(state.notice, "failed", code);
     assert.equal(state.previews, edited.previews, code);
-    assert.equal(state.draft, draft, code);
+    assert.deepEqual(shownDraft(state), draft, code);
   }
   assert.equal(
     withRenderFailure(edited, new TypeError("offline")).notice,
@@ -92,11 +120,12 @@ test("other failures keep the edits and the preview and offer Try again", () => 
 });
 
 test("an expired preview shows the saved props and keeps the edits", () => {
-  const state = withExpiredPreview(edited);
-  assert.equal(state.notice, "expired");
+  const state = { ...withoutPreviews(edited), notice: "expired" as const };
   assert.equal(state.previews.size, 0);
-  assert.equal(state.dirty, true);
-  assert.equal(state.draft, draft);
+  const form = editorState(state, ENTRY_EDIT, saved("Continue"));
+  assert.equal(form.notice, "expired");
+  assert.deepEqual([...form.edited], ["label"]);
+  assert.deepEqual(form.draft, draft);
 });
 
 test("a rejected draft highlights its fields, or says its values fail together", () => {
@@ -110,31 +139,10 @@ test("a rejected draft highlights its fields, or says its values fail together",
 });
 
 test("edits and a reset confirmation outlive the target built on each render", () => {
-  const saved = (label: string) => {
-    const target: ControlTarget = {
-      path: "components/action",
-      title: "Action",
-      kind: "component",
-      propSchema: { type: "object", additionalProperties: false },
-      props: encodeProps({ label }),
-      controls: { label: { kind: "text" } },
-      controlOrder: ["label"],
-      suppliedSlots: [],
-      removed: false,
-    };
-    return initialComponentEditorState(target, "s", controlDraft(target));
-  };
-  const first = saved("Continue");
-  const next = saved("Next");
-  assert.notDeepEqual(first.draft, next.draft);
-  assert.equal(shownEditorState(edited, next), edited);
-  const restored = { ...first, notice: "restored" as const };
-  const shown = shownEditorState(restored, next);
-  assert.deepEqual(shown, { ...next, notice: "restored" });
-  assert.deepEqual(shown.draft, {
-    label: { supplied: true, value: "Next" },
-  });
-  assert.equal(shownEditorState(first, next), next);
-  assert.equal(shownEditorState({ ...edited, scope: "other" }, next), next);
-  assert.equal(shownEditorState({ ...restored, scope: "other" }, next), next);
+  assert.deepEqual(shownDraft(edited, "Next"), draft);
+  const restored = withReset(edited, ENTRY_EDIT);
+  const form = editorState(restored, ENTRY_EDIT, saved("Next"));
+  assert.equal(form.notice, "restored");
+  assert.equal(form.edited.size, 0);
+  assert.deepEqual(form.draft, { label: { supplied: true, value: "Next" } });
 });

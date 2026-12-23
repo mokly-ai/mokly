@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { StageViewEvent } from "@mokly/viewer";
 
@@ -12,6 +12,7 @@ import type {
   ViewerPresence,
   ViewerSelection,
 } from "../../viewer/host";
+import { viewerHostKeys } from "../../viewer/host-keys";
 import { ViewerHost } from "../../viewer/published";
 import type { StageView } from "../../viewer/stage-view";
 
@@ -23,7 +24,8 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
  * The stage: the hosted viewer with the cloud's slots, or the card that the
  * stage's view draws in its place. The slots hold the bar's controls, the
  * Comments tab, the Agent tab, and what an agent branch's stage adds: the
- * cover over the start branch's dimmed screens.
+ * cover over the start branch's dimmed screens. The cloud's keys run the
+ * actions of the bar's controls and the Agent tab.
  */
 export function ViewerStage({
   entry,
@@ -54,6 +56,14 @@ export function ViewerStage({
   // The package draws its own chrome around the cloud's slots, so it takes
   // the scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
+  const { showTab } = agent;
+  const { onPanel } = slots;
+  // The pill offers the switcher once it names the reference.
+  const switcher = slots.subject.label !== undefined;
+  const hostKeys = useMemo(
+    () => viewerHostKeys({ showAgent: showTab, switcher, onPanel }),
+    [showTab, switcher, onPanel],
+  );
   const commentsView = comments.onStageView;
   const contextView = agent.context.onStageView;
   const onStageView = useCallback(
@@ -87,6 +97,7 @@ export function ViewerStage({
       onStageSelection={agent.context.onStageSelection}
       panel={panel.panel}
       viewerRef={panel.viewerRef}
+      hostKeys={hostKeys}
       presence={presence}
       onSearchKey={() => slots.onPanel("search")}
     />

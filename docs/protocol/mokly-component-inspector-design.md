@@ -129,10 +129,10 @@ frame.
 Inspect shows the layers of the page and the selection. It holds these parts
 in this order:
 
-1. The [Layers tree](./mokly-viewer-layers.md) of one frame's page, at the top
-   of Inspect, in its own scroll region.
-2. Selection: the selected frame, instance, or element, as
-   [Selection](#selection) describes it.
+1. The [Layers tree](./mokly-viewer-layers.md) of the frames that the canvas
+   shows, at the top of Inspect, in its own scroll region.
+2. Selection: the selected frame, instance, or element, with its Detail and
+   Props tabs, as [Selection](#selection) describes it.
 
 Selection takes all the height below the tree. A separator that the reader
 drags splits Inspect's height between the tree and Selection, as the
@@ -141,23 +141,37 @@ Selection scrolls apart from the tree, and a new selection scrolls it to its
 start. In Inspect, the section head on the canvas and the compact entry bar
 still name the entry.
 
-Inspect shows no [Props section](./mokly-component-inspector-sections.md#props-section)
-for now, by decision of Cal on 2026-12-22.
-
 ## Selection
 
 While nothing is selected, the Selection section reads
-`Click an element on a frame to inspect it.` Decision: one hint that is true
-for every click, because a click can select an element, and an element has no
-props.
+`Click an element on a frame, or select a row in Layers.` It has no tabs.
+
+With a selection, a strip stands at the top of the section, directly under the
+separator, and stays in place while the section scrolls. It holds two icon tabs
+at its left, and the label of the frame that holds the selection, such as
+`Desktop · Light`, at its right end. A chip below the strip names the selection:
+
+- Detail, an info glyph, shows the facts of the selection: its size, its box
+  model, and its source.
+- Props, a sliders glyph, shows its
+  [props](./mokly-component-inspector-sections.md#props-tab). It is off for an
+  element, and Detail then shows.
+
+The strip is 36px high, and 44px in the compact layout. The selected tab has an
+ink glyph over the 2px signal rule of the panel's tabs, and a tab that is off
+is dim. Each tab has its label as its accessible name and its tooltip. The tabs
+are a tab list with the keys of the [right panel](#right-panel)'s strip, which
+pass a tab that is off. Detail is the first tab, and the tab that the reader
+chooses stays from one selection to the next. Decision by Cal on 2026-12-23:
+the tabs stand in a strip under the separator, at the left, with the frame's
+label at the right.
 
 Whenever the [head of the Layers tree](./mokly-viewer-layers.md#head) shows
-the line `Loading element details…`, the section shows the same line directly
-below its own head: with nothing selected, with an instance selected, and with
-a frame of a variant set selected. Both lines then describe the frame that the
-tree lists. With nothing selected, the line stands above the hint, which
-stays. The line is a plain note, not a status, so that a screen reader
-announces the loading once, from the head of the Layers tree.
+the line `Loading element details…`, the section shows the same line: below
+the chip of a selected instance or frame, and above the hint with nothing
+selected. Both lines then describe the current frame of the tree. The line is a
+plain note, not a status, so that a screen reader announces the loading once,
+from the head of the Layers tree.
 
 Decision of the element inspection orchestrator on 2026-12-04: the line shows
 in every state of the section, not only with an instance selected or with
@@ -174,29 +188,23 @@ and what it holds. Decision of the element inspection orchestrator on
 section would repeat the tree's open rows in the same panel, also in the
 Inspect sheet of a phone.
 
-With an instance selected, the section's head holds a chip with the
-instance's component, which opens the component's page, and the label of the
-frame where the reader selected it. The section then lists the props and
-slots that the instance's owner supplies, each value as code, as the
-[explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. The instance's size, its box model, and its component's source file
-follow. The box model draws the padding of each side around the content size,
-as one image whose accessible name gives the same numbers in words. An
-instance without a box model shows its size alone. The
+With an instance selected, the chip names the instance's component and opens
+the component's page. Detail shows the instance's size, its box model, and its
+component's source file. The box model draws the padding of each side around the
+content size, as one image whose accessible name gives the same numbers in
+words. An instance without a box model shows its size alone. The
 [canvas selection presentation](./mokly-viewer-selection-presentation.md#sizes)
-defines the sizes. On a frame whose element details are not available, a line below
-the head reads `Element details aren’t available for this frame.`
+defines the sizes. On a frame whose element details are not available, a line
+below the chip reads `Element details aren’t available for this frame.`
 
-With an element selected, the section's head holds a chip with the element's
-[holding component](./mokly-viewer-element-selection.md#terms), or with the
-entry when the element belongs to the entry, and the label of the frame where
-the reader selected it. The chip of a holding component names the component
-and its instance id, such as `Action · primary`, and selects that instance.
-For slot content, the chip names the holding component too, such as the
-Toolbar for the paragraph that Welcome passes into the Toolbar's slot. The
-chip of an element that belongs to the entry names the entry. The section then
-shows the element's tag, its `id` and its classes when it has them, its size
-and its box model, and its source.
+With an element selected, the chip names the element's
+[holding component](./mokly-viewer-element-selection.md#terms), or the entry
+when the element belongs to the entry. The chip of a holding component names
+the component and its instance id, such as `Action · primary`, and selects that
+instance. For slot content, the chip names the holding component too, such as
+the Toolbar for the paragraph that Welcome passes into the Toolbar's slot.
+Detail shows the element's tag, its `id` and its classes when it has them, its
+size and its box model, and its source.
 
 The source of an element is the line where its holding component is used,
 after the component's name, such as
@@ -209,16 +217,14 @@ Decision by Cal on 2026-12-11: no element shows its own source line, because
 only elements that an HTML file wrote have one, and each way to carry it
 without element maps adds data to every page or family file.
 
-With a frame of a variant set selected, the section's head holds a Frame chip
-with the frame's size, and its rows name the variant and the scheme that the
-frame shows.
+With a frame selected, the chip names the page, or the component of a variant
+set, and opens nothing. Detail shows the frame's size, a Components row, its
+box model, and the entry's source file. The Components row counts the
+registered components of the frame and their instances, such as
+`2 in 4 instances`, or it says `None`. It leaves out while the frame's usage is
+pending or unavailable. The box model of a frame has no padding.
 
-The count of a section head never breaks inside, such as the frame label
-`Desktop · Light` in the head of Selection. When the chip and the count do
-not fit on one line, the count moves whole to the next line and stays at the
-right edge. Decision of the element inspection orchestrator on 2026-12-08: the
-count stays whole, because a count that breaks inside reads as two values. An
-ellipsis on the chip was rejected, because it hides the component's name.
+The frame's label in the strip never breaks inside.
 
 ## Changes And Evidence
 

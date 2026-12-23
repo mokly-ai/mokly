@@ -6,6 +6,7 @@ import type {
   InstanceBoxModel,
   Box,
 } from "../frame_adapter.js";
+import { validCanvasKeyList } from "../keyboard.js";
 
 import {
   ADDED_EVENTS,
@@ -52,6 +53,10 @@ export type ElementRequest =
   | { type: "measure-element" | "scroll-to-element"; element: number }
   | { type: "pick-elements"; active: boolean };
 export type InspectRequest = { type: "inspect"; on: boolean };
+export type CanvasKeysRequest = {
+  type: "canvas-keys";
+  keys: readonly string[];
+};
 export type MessageBody =
   | {
       type: "hello";
@@ -82,7 +87,9 @@ export type MessageBody =
       boundaries: readonly InstanceBoundary[];
       more?: true;
     }
-  | ((ElementRequest | InspectRequest) & { requestId: number })
+  | ((ElementRequest | InspectRequest | CanvasKeysRequest) & {
+      requestId: number;
+    })
   | {
       type: "element-boundaries";
       requestId: number;
@@ -150,15 +157,16 @@ export type HostMessage = Message & {
     | "measure"
     | "measure-content"
     | "subscribe"
+    | CanvasKeysRequest["type"]
     | InspectRequest["type"]
     | ElementRequest["type"];
 };
 /** The current and earlier wire versions supported in a mounted session. */
-export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9;
+export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9 | 10;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 9;
-/** The version of earlier viewers that this probe also answers. */
-export const PREVIOUS_WIRE_VERSION = 8;
+export const WIRE_VERSION = 10;
+/** Every version of a viewer that this probe answers. */
+export const ANSWERED_WIRE_VERSIONS = [WIRE_VERSION, 9, 8] as const;
 /** The event names that a `subscribe` of wire `version` may hold. */
 export function subscriptionNames(
   version: WireVersion,
@@ -191,7 +199,7 @@ export const validHostMessage = (
 ): value is HostMessage =>
   envelope(value, nonce, version) &&
   validHostFields(value, version, subscriptionNames(version));
-/** The in-frame script reads two wire versions, which share one event list. */
+/** The wire versions that the in-frame script reads share one event list. */
 export const validProbeHostMessage = (
   value: unknown,
   nonce: string | undefined,
@@ -224,6 +232,7 @@ const validHostFields = (
     );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
+  if (type === "canvas-keys") return validCanvasKeyList(value.keys, version);
   if (version >= 7) {
     if (type === "list-elements")
       return uniqueList(value.elements, 1024, sessionId);

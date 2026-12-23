@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { packageRoot } from "../layout/drag-covers";
 import { removeQueryKeys } from "../navigation/query";
+import { pagePath, viewerPage } from "../navigation/viewer-path";
 import { splitDialogQuery } from "../settings/routes";
 
 import type { ViewerAction } from "./bar";
@@ -97,10 +98,11 @@ const panelKeys = new Set(["panel"]);
  * place as it was, and a choice in one leads to another place.
  */
 export function addressPlace(pathname: string, search: string): string {
-  const query = removeQueryKeys(splitDialogQuery(search).page, panelKeys);
+  const page = viewerPage(pathname, search);
+  const query = removeQueryKeys(splitDialogQuery(page.query).page, panelKeys);
   const parameters = new URLSearchParams(query);
   parameters.sort();
-  return `${pathname}?${parameters.toString()}`;
+  return `${page.path}?${parameters.toString()}`;
 }
 
 // A package load can temporarily remove every slot while replacing the cloud
@@ -109,7 +111,9 @@ export function addressPlace(pathname: string, search: string): string {
 const restoreWindowMs = 5_000;
 
 function here(): string {
-  return typeof window === "undefined" ? "" : window.location.pathname;
+  return typeof window === "undefined"
+    ? ""
+    : pagePath(window.location.pathname);
 }
 
 /** Name the action a press is opening an overlay for, on the page it is on. */

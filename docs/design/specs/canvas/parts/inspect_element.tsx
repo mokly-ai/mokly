@@ -7,8 +7,9 @@ import { MetaRow } from "../../parts/metadata_row.js";
 
 import type { CanvasElement, ElementOwner, ElementSource } from "./elements.js";
 import { WrappingPath } from "./inspect.js";
-import { sectionClass } from "./inspect_selection.js";
+import { SizeRow } from "./inspect_selection.js";
 import { contentSize, instanceLabel, instanceSize } from "./instances.js";
+import { SelectionSection } from "./selection_section.js";
 
 /**
  * The chip that names the element's owner and selects it: the component
@@ -65,11 +66,12 @@ function SourceLine({
 }
 
 /**
- * The Selection section with an element selected: the chip of its owner and
- * the frame it was picked on, its tag, `id` and classes, its size and box
- * model, and where the source has it. The Layers tree above the section
- * shows the element's path and its children, and the owner's chip stays the
- * quick way to the component.
+ * The Selection section with an element selected: the chip of its owner,
+ * and in Detail its tag, `id` and classes, its
+ * size and box model, and where the source has it. An element has no props,
+ * so Props is off. The Layers tree above the section shows the element's path
+ * and its children, and the owner's chip stays the quick way to the
+ * component.
  */
 export function InspectElementSelected({
   element,
@@ -79,42 +81,45 @@ export function InspectElementSelected({
   /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
 }) {
-  const size = instanceSize(element);
+  const box = useDesignInstance("box-model");
   return (
-    <section aria-label="Selection" className={sectionClass(initial)}>
-      <h3 className="cv-sec-head">
-        <OwnerChip owner={element.owner} />{" "}
-        <span className="cv-sec-count">{element.frame.label}</span>
-      </h3>
-      <dl className="cv-props">
-        <MetaRow label="Tag" name="element-tag" presentation="props">
-          <code className="cv-value">{element.tag}</code>
-        </MetaRow>
-        {element.idAttribute === undefined ? null : (
-          <MetaRow label="id" name="element-id" presentation="props">
-            <code className="cv-value">{element.idAttribute}</code>
-          </MetaRow>
-        )}
-        {element.classes.length === 0 ? null : (
-          <MetaRow label="Classes" name="element-classes" presentation="props">
-            <code className="cv-value">{element.classes.join(" ")}</code>
-          </MetaRow>
-        )}
-        <MetaRow label="Size" name="size" presentation="props">
-          <code className="cv-value">
-            {size.width} × {size.height}
-          </code>
-        </MetaRow>
-      </dl>
-      <boxModel.Component
-        moklyInstance={useDesignInstance("box-model")}
-        top={element.padding.top}
-        right={element.padding.right}
-        bottom={element.padding.bottom}
-        left={element.padding.left}
-        {...contentSize(element)}
-      />
-      <SourceLine owner={element.owner} source={element.source} />
-    </section>
+    <SelectionSection
+      chip={<OwnerChip owner={element.owner} />}
+      detail={
+        <>
+          <dl className="cv-props">
+            <MetaRow label="Tag" name="element-tag" presentation="props">
+              <code className="cv-value">{element.tag}</code>
+            </MetaRow>
+            {element.idAttribute === undefined ? null : (
+              <MetaRow label="id" name="element-id" presentation="props">
+                <code className="cv-value">{element.idAttribute}</code>
+              </MetaRow>
+            )}
+            {element.classes.length === 0 ? null : (
+              <MetaRow
+                label="Classes"
+                name="element-classes"
+                presentation="props"
+              >
+                <code className="cv-value">{element.classes.join(" ")}</code>
+              </MetaRow>
+            )}
+            <SizeRow {...instanceSize(element)} />
+          </dl>
+          <boxModel.Component
+            moklyInstance={box}
+            top={element.padding.top}
+            right={element.padding.right}
+            bottom={element.padding.bottom}
+            left={element.padding.left}
+            {...contentSize(element)}
+          />
+          <SourceLine owner={element.owner} source={element.source} />
+        </>
+      }
+      frame={element.frame.label}
+      initial={initial}
+    />
   );
 }

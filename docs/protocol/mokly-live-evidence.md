@@ -1,7 +1,5 @@
 # Live catalogue evidence updates
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 ## Revisions and publication
 
 Serve has one update model: the publications and the event stream of the

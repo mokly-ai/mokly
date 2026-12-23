@@ -20,6 +20,7 @@ import { enforcePreviewReadOnly } from "../previews/read_only.js";
 import { useDocumentScroll } from "./canvas_document_scroll.js";
 import type { CanvasInputListener } from "./canvas_input.js";
 import { useRetryContent } from "./retry_focus.js";
+import { useCanvasKeys } from "./shell_key_sheet.js";
 
 /** What a comparison pane adds to the shared read-only frame. */
 export interface ComparisonFrameOptions {
@@ -46,6 +47,9 @@ function useCanvasInput(
   const input = useRef<FrameCanvasInput | undefined>(undefined);
   const scroll = useRef(forwardScroll);
   scroll.current = forwardScroll;
+  const canvasKeys = useCanvasKeys();
+  const keys = useRef(canvasKeys);
+  keys.current = canvasKeys;
   useEffect(() => {
     const element = frame.current;
     if (!element || !forwards) return;
@@ -53,6 +57,7 @@ function useCanvasInput(
       latest.current?.(event, element),
     );
     forwarding.scroll(scroll.current);
+    forwarding.keys(keys.current);
     input.current = forwarding;
     return () => {
       input.current = undefined;
@@ -62,6 +67,9 @@ function useCanvasInput(
   useEffect(() => {
     input.current?.scroll(forwardScroll);
   }, [forwardScroll]);
+  useEffect(() => {
+    input.current?.keys(canvasKeys);
+  }, [canvasKeys]);
 }
 
 /**

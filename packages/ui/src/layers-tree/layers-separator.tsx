@@ -20,10 +20,10 @@ const ROW_HEIGHT = 24;
 /** The rows region's bottom padding and the tree's hairline, in pixels. */
 const TREE_END = 9;
 /**
- * The height of the Selection section's head with its top padding, in
- * pixels, which the separator keeps below itself.
+ * The height of the strip at the top of the Selection section, in pixels,
+ * which the separator keeps below itself.
  */
-const DETAILS_HEAD = 32;
+const DETAILS_HEAD = 36;
 
 /** The separator's bounds and the split's height, in pixels. */
 interface SplitBounds {
@@ -31,7 +31,7 @@ interface SplitBounds {
   split: number;
   /** The least tree height: the head and three rows. */
   minimum: number;
-  /** The greatest tree height: the split less the Selection head. */
+  /** The greatest tree height: the split less the Selection strip. */
   maximum: number;
 }
 

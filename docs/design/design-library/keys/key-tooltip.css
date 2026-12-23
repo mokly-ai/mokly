@@ -1,0 +1,11 @@
+/* The tooltip of a control that has a key: the @mokly/ui stylesheets of the
+   key caps and the key tooltip, the control's name and its key caps on the
+   ink fill, centred above or below the control that places it. */
+@import "../../../../packages/ui/src/key-cap/key-cap.css";
+@import "../../../../packages/ui/src/key-tooltip/key-tooltip.css";
+
+/* The standalone sample draws the tooltip in place. */
+[data-library-component="key-tooltip"] .mbk-key-tip {
+  position: static;
+  transform: none;
+}

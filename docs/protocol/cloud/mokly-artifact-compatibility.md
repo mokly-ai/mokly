@@ -205,8 +205,9 @@ so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
 wire version. A frame in a version 7 or later session reports its own
 [element layers](../mokly-frame-elements.md#element-layers). Version 8 adds
 the pointer report, and version 9 adds `scroll-by`. The adapter also runs
-[earlier sessions](../mokly-frame-probe-wire-earlier.md). The
-page data that the probe reads has no version of its own. A change to it
+[earlier sessions](../mokly-frame-probe-wire-earlier.md). Version 10 adds
+the [key list](../mokly-frame-probe-wire-v10.md#key-list) and keydown fields.
+The version 10 probe answers a version 9 or 8 viewer in that viewer's version. The page data that the probe reads has no version of its own. A change to it
 raises a catalogue format version. Stored publications keep their original format.
 
 The public index and detail readers gate versions and return copies.

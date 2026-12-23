@@ -109,7 +109,11 @@ fn version_errors_print_the_number_without_rust_debug_wrapping() {
 #[test]
 fn live_descriptor_accepts_only_the_typed_current_capability() {
     let text = r#"{"schemaVersion":3,"generation":"abc","render":{"url":"/mokly-viewer/components/render","token":"private"}}"#;
-    assert_eq!(live(text).unwrap().generation, "abc");
+    let earlier = live(text).unwrap();
+    assert_eq!(earlier.generation, "abc");
+    assert_eq!(earlier.render.instances, None);
+    let current = text.replace("\"private\"", "\"private\",\"instances\":true");
+    assert_eq!(live(&current).unwrap().render.instances, Some(true));
     assert!(live(&text.replace("/mokly-viewer/components/render", "https://example.com")).is_err());
     assert!(live(&text.replace("\"private\"", "\"\"")).is_err());
     assert!(live(&text.replace("\"generation\"", "\"revision\"")).is_err());

@@ -1,6 +1,6 @@
 /**
  * The Props and controls artboards of the Canvas viewer family: the edit
- * states of Inspect's Props section, and a static build's chosen variants
+ * states of Inspect's Props tab, and a static build's chosen variants
  * on Browse. `../../parts/destinations.ts` spreads them into
  * `CANVAS_PAGES`, so Canvas links reach them.
  */

@@ -13,7 +13,7 @@ The [package README](./README.md) describes the public entry points and usage.
   bar and the catalogue navigation, and the title and the folder crumbs of a
   view; `nav_rows.ts` and `nav_leaf_rows.ts` build the navigation's records
   from the shell state
-- [`src/shell/search_keys.ts`](./src/shell/search_keys.ts) and
+- [`src/shell/shell_key_table.ts`](./src/shell/shell_key_table.ts) and
   [`src/shell/search_key_host.ts`](./src/shell/search_key_host.ts) — the
   search keys, which open the catalogue's search on its field, or go to a host
   that passes `onSearchKey`

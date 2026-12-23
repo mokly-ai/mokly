@@ -2,8 +2,9 @@ import { defineScreen } from "@mokly/mokly";
 
 import { artboards } from "../../parts/artboards.js";
 import { TopBarHostScope } from "../../parts/top_bar.js";
-import { Overview } from "../overview.js";
+import { CANVAS_PAGES } from "../parts/destinations.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
+import { WelcomeOverview } from "../parts/welcome_overview.js";
 
 /**
  * The Overview as the npm package's Serve draws it: the package's own top
@@ -17,12 +18,12 @@ export const serveOverviewScreen = defineScreen({
   ...artboards({
     desktop: (
       <TopBarHostScope host="serve">
-        <Overview viewport="desktop" />
+        <WelcomeOverview design={CANVAS_PAGES.overview} viewport="desktop" />
       </TopBarHostScope>
     ),
     mobile: (
       <TopBarHostScope host="serve">
-        <Overview viewport="mobile" />
+        <WelcomeOverview design={CANVAS_PAGES.overview} viewport="mobile" />
       </TopBarHostScope>
     ),
   }),

@@ -66,6 +66,7 @@ fn stored_roots_keep_variant_props_axes_slots_and_current_handles_without_render
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Dark,
         stylesheets: vec![],
+        instance_edits: None,
     });
     assert_eq!(
         *recorded.lock().unwrap(),
@@ -83,6 +84,7 @@ fn stored_roots_keep_variant_props_axes_slots_and_current_handles_without_render
                 "3f54b23236a5261b5b78bf12d75241f13220ce9c25873cc6bf1fd129a974cc0d".into()
             )]),
             saved_slots: BTreeMap::from([("footer".into(), "current:footer".into())]),
+            instance_edits: Default::default(),
         }]
     );
 }
@@ -131,6 +133,7 @@ fn stored_root_kind_selection_records_screens_stories_and_pages_but_no_html_body
             viewport: Viewport::Mobile,
             color_scheme: ColorScheme::Light,
             stylesheets: vec![],
+            instance_edits: None,
         });
     }
     catalogue.javascript.entries.insert(
@@ -147,6 +150,7 @@ fn stored_root_kind_selection_records_screens_stories_and_pages_but_no_html_body
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     });
     catalogue.javascript.entries.remove(&screen.metadata.path);
     screen.content = EntryContent::Page;
@@ -156,6 +160,7 @@ fn stored_root_kind_selection_records_screens_stories_and_pages_but_no_html_body
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     });
     let actual = recorded.lock().unwrap();
     assert_eq!(

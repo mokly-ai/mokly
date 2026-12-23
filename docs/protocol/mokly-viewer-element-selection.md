@@ -147,12 +147,11 @@ selects nothing, and the selection stays.
 ## Layers Tree
 
 The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect is the
-keyboard way to an element. Its rows select components and elements, and its
-keys move between the rows. The tree opens the selection's path and its own
+keyboard way to an element. Its rows select frames, components, and elements,
+and its keys move between the rows. The tree opens the selection's path and its own
 row, so it shows a selected component's top elements and a selected element's
 children. The [Selection](./mokly-component-inspector-design.md#selection)
-section shows no path and no children, and a component's Selection section has
-no Elements row.
+section shows no path and no children.
 
 ## Compact Layout
 

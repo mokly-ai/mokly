@@ -1,13 +1,17 @@
 import { useLocalSearchParams } from "expo-router";
 
+import { useQueryBranch } from "../../../src/navigation/use-routed-branch";
 import { ProjectViewerRoute } from "../../../src/screens/app/viewer-route";
 
-/** A branch alias; its name stays in the query because it may contain `/`. */
+/**
+ * A branch alias whose query names the branch: a name that no path holds, or an
+ * earlier link, which the viewer then moves to the path form.
+ */
 export default function BranchViewer() {
-  const { workspace, project, branch, commit } = useLocalSearchParams<{
+  const branch = useQueryBranch();
+  const { workspace, project, commit } = useLocalSearchParams<{
     workspace: string;
     project: string;
-    branch?: string;
     commit?: string;
   }>();
   return (

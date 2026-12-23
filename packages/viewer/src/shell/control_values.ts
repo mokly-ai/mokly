@@ -44,6 +44,8 @@ export const WHOLE_PROPS_ERROR = "";
 
 /** Validated overrides and field-specific product errors. */
 export interface ValidatedControlDraft {
+  /** The props whose value differs from the saved one, or is not valid. */
+  edited: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   overrides?: Readonly<Record<string, ComponentOverride>>;
 }
@@ -129,9 +131,13 @@ export function validateControlDraft(
     try {
       validatePropValues(target.propSchema, merged, target.path);
     } catch {
-      return { errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether } };
+      return {
+        edited: new Set(Object.keys(overrides)),
+        errors: { [WHOLE_PROPS_ERROR]: CONTROLS_COPY.invalidTogether },
+      };
     }
   return {
+    edited: new Set([...Object.keys(overrides), ...Object.keys(errors)]),
     errors,
     ...(Object.keys(errors).length ? {} : { overrides }),
   };

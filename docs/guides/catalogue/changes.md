@@ -143,7 +143,10 @@ Next change, then Compared, which names the versions: the branch point on your
 base, such as `origin/main`, and This branch. The compare modes and the
 comparison details follow. The modes are Current (1), Side by side (2),
 Overlay (3), Difference (4) and Swipe (5), and while the tab is selected a
-mode's number key chooses it.
+mode's number key chooses it. On the tab, `n` and Shift+N open the next and
+the previous change, `s` turns Scroll together on or off, and `r` refreshes
+the comparison. [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/)
+lists every key.
 
 A screen offers all five modes when a shown view can compare. You can compare
 a Changed view. An unchanged view reads Unmodified. You can compare it when

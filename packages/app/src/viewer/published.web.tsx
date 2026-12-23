@@ -29,6 +29,7 @@ import {
 import type { ViewerHostProps, ViewerPresence } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
+import { useSingleKeySwitch } from "./single-key-switch";
 import { CatalogueSourceContext } from "./source-context";
 
 const noChanges = () => () => undefined;
@@ -46,6 +47,8 @@ const noOne = () => nobody;
  * screens use the session host's URLs and Serve source. The adapter follows
  * the origin. The stage receives version errors from both sources.
  * Presence supplies remote cursors and selections and receives local stage updates.
+ * The cloud's keys join the package's, and this device keeps the package's
+ * Single-key shortcuts switch.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -59,8 +62,11 @@ export function ViewerHost(props: ViewerHostProps) {
     presence,
     panel,
     viewerRef,
+    hostKeys,
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
+  // The switch lives above the package, so it survives a remount of it.
+  const singleKeys = useSingleKeySwitch();
   const sources = useContext(CatalogueSourceContext);
   if (status !== "ready") {
     fallback.current = { status, stageMessage: props.stageMessage };
@@ -200,6 +206,8 @@ export function ViewerHost(props: ViewerHostProps) {
         onPickStart={props.onPickStart}
         onPickEnd={props.onPickEnd}
         onStageSelectionChange={stageSelectionChange}
+        hostKeys={hostKeys}
+        {...singleKeys}
         onSearchKey={props.onSearchKey}
         {...(panel?.tab === undefined
           ? { onPanelTabChange: panel?.onChange }

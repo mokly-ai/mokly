@@ -108,7 +108,7 @@ fn a_failed_story_rejects_live_props_with_a_render_failure() {
     for open in [false, true] {
         let props = serde_json::from_value(json!({"open":open})).unwrap();
         let failure = session
-            .render_props(ROUTE, &props)
+            .render_props(ROUTE, &props, &Default::default())
             .err()
             .and_then(|error| match error {
                 GraphError::Html {
@@ -152,12 +152,14 @@ fn identical_live_props_render_again_after_a_story_failure() {
     );
     let props = serde_json::from_value(json!({"open":true})).unwrap();
     assert!(matches!(
-        session.render_props(ROUTE, &props),
+        session.render_props(ROUTE, &props, &Default::default()),
         Err(GraphError::Html {
             source: HtmlError::Runtime { source },
         }) if source.code == RuntimeCode::Render && source.message == WARNING
     ));
-    let preview = session.render_props(ROUTE, &props).unwrap();
+    let preview = session
+        .render_props(ROUTE, &props, &Default::default())
+        .unwrap();
     assert!(String::from_utf8_lossy(&preview.artifact.bytes).contains("<button>Ready</button>"));
 }
 
@@ -178,7 +180,9 @@ fn live_saved_props_render_again_but_the_saved_view_keeps_its_warning() {
         }]
     );
     let props = serde_json::from_value(json!({"open":false})).unwrap();
-    let preview = session.render_props(ROUTE, &props).unwrap();
+    let preview = session
+        .render_props(ROUTE, &props, &Default::default())
+        .unwrap();
     assert!(String::from_utf8_lossy(&preview.artifact.bytes).contains("<button>Ready</button>"));
     let reused = session.render(ROUTE).unwrap();
     assert_eq!(

@@ -25,7 +25,7 @@ import type {
 } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
-import { ORIGIN, registerDom } from "./canvas_frame_fixture.js";
+import { ORIGIN, readerEvents, registerDom } from "./canvas_frame_fixture.js";
 import {
   decodedDetailFixtures,
   rawIndexFixture,
@@ -142,7 +142,7 @@ export async function elementHost(
   const adapter: FrameAdapter = {
     async mount(frame, options) {
       const axis = frame.dataset["workspaceFrame"]!;
-      mounts.set(axis, options.onEvent!);
+      mounts.set(axis, readerEvents(frame, options));
       return axis === "desktop" ? mounted : mobileMounted;
     },
   };

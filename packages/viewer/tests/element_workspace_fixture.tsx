@@ -40,6 +40,7 @@ import {
   type ElementShellOptions,
   type Seen,
 } from "./element_canvas_fixture.js";
+import { NO_EDITS } from "./layers_input_fixture.js";
 import { TITLES } from "./layers_pages_fixture.js";
 
 /** The size that the workspace's canvas gives the frame. */
@@ -114,8 +115,9 @@ function Workspace({
   const views = useWorkspaceSelection({
     data,
     frames: plans,
-    onPick: () => undefined,
+    chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
+    edited: NO_EDITS,
     previewViews: [],
     tab: mode,
     wide,
@@ -136,7 +138,7 @@ function Workspace({
         model={{
           layers: views.layers,
           onSelectHolder: views.selectHolder,
-          props: { body: null },
+          props: null,
           reveal: picks.state.reveal,
           selection: views.details,
           shown: mode === "inspect",

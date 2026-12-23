@@ -37,6 +37,7 @@ fn template_nested_javascript_never_prepares_the_owning_root() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     };
     assert!(!composer.can_prepare_root(&catalogue, request.entry));
     assert!(composer.prepare_root(&request).unwrap().is_none());
@@ -67,6 +68,7 @@ fn saved_slot_tree_never_prepares_or_yields_after_its_root_fragment() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     };
     assert!(!composer.can_prepare_root(&catalogue, request.entry));
     assert!(composer.prepare_root(&request).unwrap().is_none());
@@ -94,6 +96,7 @@ fn custom_composer_default_never_prepares_a_root_or_bypasses_its_composition() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     };
     assert!(!custom.can_prepare_root(&catalogue, request.entry));
     assert!(custom.prepare_root(&request).unwrap().is_none());
@@ -153,6 +156,7 @@ fn variant_with_a_parent_template_never_prepares_a_root() {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     };
     assert!(composer.prepare_root(&request).unwrap().is_none());
 }

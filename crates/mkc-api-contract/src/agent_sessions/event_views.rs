@@ -149,13 +149,17 @@ pub enum EventFields {
     },
 }
 
-/// Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+/// Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,
+/// or the cause of a failed start.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Clone, Copy, Debug, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 #[schema(as = AgentSandboxCause)]
 pub enum SandboxCause {
     Lost,
+    Idle,
+    BranchMerged,
+    BranchDeleted,
     StartBranchMissing,
     CloneFailed,
     StartFailed,

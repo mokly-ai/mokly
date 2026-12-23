@@ -5,9 +5,11 @@
  * or in the view that the host keeps for a section of the same layout, and
  * the reader pans and zooms with the pointer, the wheel, a pinch and the
  * pill. A `fixed` canvas holds its section where Fit places it and passes
- * the wheel to its host, which scrolls the document. A host reaches Fit and
- * the zoom steps through the handle that `ref` receives, such as from its
- * keys, and hears of each change of the view. A host that runs no script, such as a static mockup, cannot measure the
+ * the wheel to its host, which scrolls the document. A host reaches Fit,
+ * the zoom steps, the zoom to a box and the hand through the handle that
+ * `ref` receives, such as from its keys, and hears of each change of the
+ * view. While the host holds the hand, a drag pans the canvas also over a
+ * frame. A host that runs no script, such as a static mockup, cannot measure the
  * stage, so it gives the view that the canvas draws, and its zoom pill's
  * controls are pictures of themselves.
  */
@@ -26,22 +28,24 @@ import {
   type CanvasSectionFrame,
 } from "../canvas-section/canvas-section.js";
 import { CanvasZoomPill } from "../canvas-zoom-pill/canvas-zoom-pill.js";
+import { KeysButton } from "../keys-button/keys-button.js";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
 import { bindFixedCanvas } from "./canvas-fixed-input.js";
-import { bindCanvasGestures } from "./canvas-gestures.js";
+import { bindCanvasGestures, type CanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
+import type { CanvasStageHandle } from "./canvas-view-command.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
 import { onShieldedFrame, useWheelShield } from "./canvas-wheel-shield.js";
+import { onControl, useCanvasEmptyClick } from "./use-canvas-empty-click.js";
+import { useCanvasHand } from "./use-canvas-hand.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
 export {
   bindGestureScale,
   type GestureScaleHandlers,
 } from "./canvas-gesture-pinch.js";
-export { canvasKeyCommand, type CanvasCommand } from "./canvas-keys.js";
 export { wheelPixels } from "./canvas-gestures.js";
-export type { CanvasKeyEvent } from "./canvas-keys.js";
 export {
   fitView,
   wheelZoom,
@@ -56,6 +60,7 @@ export {
 } from "./canvas-view.js";
 export type { CanvasStageSection } from "./canvas-stage-props.js";
 export type {
+  CanvasCommand,
   CanvasFitFilter,
   CanvasHostViewChange,
   CanvasStageHandle,
@@ -83,17 +88,6 @@ export function canvasTagsShown(scale: number): boolean {
   return Math.round(scale * 100) >= Math.round(CANVAS_TAG_ZOOM * 100);
 }
 
-/** Whether a press on a target belongs to a control, not to the canvas. */
-function onControl(target: EventTarget | null): boolean {
-  return (
-    target !== null &&
-    "closest" in target &&
-    (target as Element).closest(
-      "a, button, input, label, select, summary, textarea, [contenteditable]",
-    ) !== null
-  );
-}
-
 /**
  * Whether a press lands on the box of a frame whose page takes no input,
  * which `CanvasFrame` marks while it is `held`.
@@ -106,16 +100,6 @@ function onHeldFrame(target: EventTarget | null): boolean {
   );
 }
 
-/** Whether a click lands on the empty canvas: on no frame and no control. */
-function onEmptyCanvas(target: EventTarget | null): boolean {
-  return (
-    target !== null &&
-    "closest" in target &&
-    !onControl(target) &&
-    (target as Element).closest(".mbk-canvas-frame, .mbk-canvas-pill") === null
-  );
-}
-
 export function CanvasStage<
   Frame extends CanvasSectionFrame = CanvasSectionFrame,
 >({
@@ -125,7 +109,9 @@ export function CanvasStage<
   fixed = false,
   interactive = true,
   keptView,
+  keyHints,
   onEmptyClick,
+  onKeys,
   onScroll,
   onViewChange,
   onViewCommit,
@@ -139,11 +125,19 @@ export function CanvasStage<
   const canvas = useRef<HTMLDivElement>(null);
   const stageBox = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
+  const handLayer = useRef<HTMLDivElement>(null);
+  const gestures = useRef<CanvasGestures>(undefined);
   const [panning, setPanning] = useState(false);
   const { change, extent, handle, reading, readerRevision, stage, view } =
     useCanvasView(stageBox, section, fitKey, keptView, fitFilter, fixed);
   const shown = given ?? view;
-  const shield = useWheelShield(canvas, handle);
+  const holds = section !== undefined;
+  const hand = useCanvasHand(canvas, holds && !fixed, gestures);
+  const stageHandle = useMemo<CanvasStageHandle<Frame>>(
+    () => ({ ...handle, holdHand: hand.hold, releaseHand: hand.release }),
+    [hand.hold, hand.release, handle],
+  );
+  const shield = useWheelShield(canvas, stageHandle);
   useImperativeHandle(ref, () => shield.handle, [shield.handle]);
 
   const viewChange = useRef(onViewChange);
@@ -158,34 +152,22 @@ export function CanvasStage<
       viewCommit.current?.({ view, extent, stage, readerRevision });
   }, [extent, readerRevision, stage, view]);
 
-  // A drag swallows the click that its release makes, so a click that
-  // reaches the canvas is a press without movement.
-  const emptyClick = useRef(onEmptyClick);
-  emptyClick.current = onEmptyClick;
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    const click = (event: MouseEvent) => {
-      if (!event.defaultPrevented && onEmptyCanvas(event.target))
-        emptyClick.current?.();
-    };
-    element.addEventListener("click", click);
-    return () => element.removeEventListener("click", click);
-  }, []);
+  useCanvasEmptyClick(canvas, onEmptyClick);
 
   const scroll = useRef(onScroll);
   scroll.current = onScroll;
-  const holds = section !== undefined;
   useEffect(() => {
     const element = canvas.current;
     if (!element || !holds) return;
     if (fixed)
       return bindFixedCanvas(element, (deltaY) => scroll.current?.(deltaY));
-    return bindCanvasGestures(element, () => ({
+    const bound = bindCanvasGestures(element, () => ({
       holds: (target) => onHeldFrame(target) || onShieldedFrame(target),
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
+      onHand: (target) =>
+        target instanceof Node && handLayer.current?.contains(target) === true,
       pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
       wheeled: shield.raise,
@@ -198,6 +180,11 @@ export function CanvasStage<
           zoomAbout(current, extent, wheelZoom(current.zoom, deltaY), point),
         ),
     }));
+    gestures.current = bound;
+    return () => {
+      gestures.current = undefined;
+      bound.unbind();
+    };
   }, [change, fixed, holds]);
 
   // A pan or a zoom changes no prop of the section, so it does not render
@@ -209,6 +196,10 @@ export function CanvasStage<
   const canvasElement = useMergedRef(canvas, canvasRef);
   const stageElement = useMergedRef(stageBox, stageRef);
   const drawn = drawnPosition(shown);
+  const keysButton =
+    interactive && onKeys !== undefined ? (
+      <KeysButton keyHints={keyHints} onPress={onKeys} presentation="pill" />
+    ) : null;
   return (
     <div
       className="mbk-canvas mbk-reset"
@@ -242,17 +233,36 @@ export function CanvasStage<
           {overlay === undefined ? null : (
             <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
           )}
-          {fixed ? null : (
-            <div className="mbk-canvas-pill mbk-reset" ref={pill}>
-              <CanvasZoomPill
-                interactive={interactive}
-                onFit={handle.fit}
-                onZoomIn={handle.zoomIn}
-                onZoomOut={handle.zoomOut}
-                zoom={shown.zoom}
-              />
+          {hand.held ? (
+            <div
+              aria-hidden="true"
+              className="mbk-canvas-hand mbk-reset"
+              ref={handLayer}
+            />
+          ) : null}
+          {!fixed || keysButton ? (
+            <div
+              className={
+                fixed
+                  ? "mbk-canvas-keys mbk-reset"
+                  : "mbk-canvas-pill mbk-reset"
+              }
+              ref={pill}
+            >
+              {fixed ? null : (
+                <CanvasZoomPill
+                  interactive={interactive}
+                  keyHints={keyHints}
+                  onActualSize={() => handle.run("actual-size")}
+                  onFit={handle.fit}
+                  onZoomIn={handle.zoomIn}
+                  onZoomOut={handle.zoomOut}
+                  zoom={shown.zoom}
+                />
+              )}
+              {keysButton}
             </div>
-          )}
+          ) : null}
         </>
       ) : null}
     </div>

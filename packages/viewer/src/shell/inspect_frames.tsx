@@ -26,6 +26,9 @@ import {
   useShellIdentifier,
   useShellIdentifierScope,
 } from "./identifier_context.js";
+import { useShownCanvas } from "./root_context.js";
+import { useShellKeyAction } from "./shell_key_bindings.js";
+import { useShellKeyHints } from "./shell_key_sheet.js";
 import { VIEW_CHANGED_TEXT, type ChangedView } from "./view_marks.js";
 
 /** A size as a toggle's note, such as `390 × 844`. */
@@ -47,6 +50,13 @@ export interface FramesSectionModel {
 }
 
 /** The toggles of a screen's or a variant set's filter, with their marks. */
+/** The commands of the Frames filter's controls that name their keys. */
+const FRAMES_KEYS = {
+  desktop: "desktopFrames",
+  highlight: "highlight",
+  mobile: "mobileFrames",
+} as const;
+
 function useToggles(model: FramesSectionModel): FramesToggle[] {
   const identifier = useShellIdentifierScope();
   const toggle = (
@@ -97,26 +107,74 @@ export interface FramesHighlightControl {
 /** The id of the Highlight components switch's description. */
 const HIGHLIGHT_DESCRIPTION_ID = "mb-frames-highlight";
 
+/** Route the Frames keys through the same toggle handler as the filter. */
+function useFramesKeyActions(
+  toggles: readonly FramesToggle[],
+  onToggle: (name: FramesToggleName, checked: boolean) => void,
+  single = false,
+): boolean {
+  const section = useShownCanvas()?.handle !== undefined;
+  const toggleViewport = (name: "mobile" | "desktop"): boolean => {
+    const toggle = toggles.find((item) => item.name === name);
+    if (!section || !toggle || toggle.disabled) return false;
+    if (!single || !toggle.checked) onToggle(name, !toggle.checked);
+    return true;
+  };
+  useShellKeyAction("mobileFrames", () => toggleViewport("mobile"));
+  useShellKeyAction("desktopFrames", () => toggleViewport("desktop"));
+  useShellKeyAction("schemes", () => {
+    const light = toggles.find((toggle) => toggle.name === "light");
+    const dark = toggles.find((toggle) => toggle.name === "dark");
+    if (!section || !light || !dark || dark.disabled) return false;
+    if (single) onToggle(light.checked ? "dark" : "light", true);
+    else if (!light.checked) onToggle("light", true);
+    else if (dark.checked) onToggle("dark", false);
+    else {
+      onToggle("dark", true);
+      onToggle("light", false);
+    }
+    return true;
+  });
+  return section;
+}
+
 /** The Frames section of a screen or of a variant set. */
 export function InspectFrames({
+  browse,
   highlight,
   model,
   onToggle,
 }: {
+  browse?: boolean;
   highlight: FramesHighlightControl;
   model: FramesSectionModel;
   onToggle(name: FramesToggleName, checked: boolean): void;
 }) {
   const descriptionId = useShellIdentifier(HIGHLIGHT_DESCRIPTION_ID);
+  const toggles = useToggles(model);
+  const section = useFramesKeyActions(toggles, onToggle);
+  const keyHints = useShellKeyHints(FRAMES_KEYS);
+  useShellKeyAction("highlight", () => {
+    if (
+      !section ||
+      !browse ||
+      !highlight.state?.available ||
+      !highlight.onHighlight
+    )
+      return false;
+    highlight.onHighlight();
+    return true;
+  });
   return (
     <InspectSection count={model.count} label="Frames" name="frames">
       <FramesFilter
         descriptionId={descriptionId}
         highlight={highlight.state}
         highlightRef={highlight.ref}
+        keyHints={keyHints}
         onHighlight={highlight.onHighlight}
         onToggle={onToggle}
-        toggles={useToggles(model)}
+        toggles={toggles}
       />
     </InspectSection>
   );
@@ -137,25 +195,30 @@ export function UseCaseFrames({
   onChoose(name: FramesToggleName): void;
 }) {
   const descriptionId = useShellIdentifier(HIGHLIGHT_DESCRIPTION_ID);
+  const toggles: FramesToggle[] = [
+    { checked: choice.viewport === "mobile", name: "mobile" },
+    { checked: choice.viewport === "desktop", name: "desktop" },
+    { checked: choice.scheme === "light" || !hasDark, name: "light" },
+    {
+      checked: hasDark && choice.scheme === "dark",
+      name: "dark",
+      ...(hasDark ? {} : { disabled: true, note: "Light only" }),
+    },
+  ];
+  const onToggle = (name: FramesToggleName, checked: boolean) => {
+    if (checked) onChoose(name);
+  };
+  useFramesKeyActions(toggles, onToggle, true);
+  const keyHints = useShellKeyHints(FRAMES_KEYS);
   return (
     <InspectSection count={count} label="Frames" name="frames">
       <FramesFilter
         descriptionId={descriptionId}
         highlight={highlight}
-        onToggle={(name, checked) => {
-          if (checked) onChoose(name);
-        }}
+        keyHints={keyHints}
+        onToggle={onToggle}
         single
-        toggles={[
-          { checked: choice.viewport === "mobile", name: "mobile" },
-          { checked: choice.viewport === "desktop", name: "desktop" },
-          { checked: choice.scheme === "light" || !hasDark, name: "light" },
-          {
-            checked: hasDark && choice.scheme === "dark",
-            name: "dark",
-            ...(hasDark ? {} : { disabled: true, note: "Light only" }),
-          },
-        ]}
+        toggles={toggles}
       />
     </InspectSection>
   );

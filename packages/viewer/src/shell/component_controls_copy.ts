@@ -22,7 +22,7 @@ function characters(count: number): string {
 }
 
 /**
- * The settled copy of the Props section's controls. It equals the design
+ * The settled copy of the Props tab's controls. It equals the design
  * catalogue's controls copy, which a tooling test compares with it. The alert
  * of a failed render and the notice of an invalid value each name the props
  * that the preview shows: the last valid props of an edit that rendered, or
@@ -32,8 +32,9 @@ export const CONTROLS_COPY = {
   tab: "Props",
   heading: "Edit props",
   readonlyHeading: "Saved props",
-  saved: "Saved props",
-  edited: "Edited props",
+  /** The count of the edited props in the form's foot. */
+  edited: (count: number) =>
+    count === 1 ? "1 prop edited" : `${count} props edited`,
   reset: (title: string) => `Reset to ${title}`,
   restored: "Saved props restored.",
   updating: "Updating preview…",
@@ -61,8 +62,13 @@ export const CONTROLS_COPY = {
   expiredTitle: "The preview of your edits expired",
   expiredBody: "Your edits are kept. The preview shows the saved props.",
   expiredAction: "Update preview",
-  optional: "Optional",
   set: (name: string) => `Set ${name}`,
+  /** The visible label of the control that sets an unset prop. */
+  setAction: "Set",
+  undo: (name: string) => `Undo ${name}`,
+  /** The name of the list of props that no control edits. */
+  uncontrolled: "Read-only props",
+  slots: "Slots",
   notSet: "Not set",
   /** A number field's help; a field without bounds or a step has none. */
   range: (minimum?: number, maximum?: number, step?: number) => {

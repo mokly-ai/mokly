@@ -47,7 +47,7 @@ test("once a cross-origin frame lists its layers, a press on an element row sele
   const viewer = page.locator("#one");
   await viewer.getByRole("tab", { name: "Inspect", exact: true }).click();
   await expectElementDetails(viewer);
-  await expect(layersHead(viewer)).toContainText("4 instances · 1 component");
+  await expect(layersHead(viewer)).toHaveText("Layers 2 frames");
   await chooseLayer(viewer, "button", ["Action · action"]);
   await expect(
     viewer.getByRole("img", {
