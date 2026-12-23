@@ -6,8 +6,8 @@
 
    The heading and the lead are set in rem, so they grow with the reader's
    text size. The heading stops where the window cannot hold its line: at
-   13.5vw on the desktop steps, where a 768px window holds its line and
-   Maya's cursor after it, and at 194.4px from 1440px, where the layout
+   28vw on the desktop steps, where a 768px window holds its line and
+   Maya's cursor after it, and at 403.2px from 1440px, where the layout
    stops growing. */
 
 .site-hero {
@@ -30,7 +30,7 @@
 }
 
 .site-hero h1 {
-  font-size: min(10.125rem, 194.4px);
+  font-size: min(10.125rem, 403.2px);
   letter-spacing: -0.058em;
   line-height: 0.96;
   white-space: nowrap;
@@ -42,7 +42,7 @@
   inset: -2px -14px -16px;
 }
 
-.site-home-hero-maya {
+.site-home-title-layer .site-home-hero-maya {
   left: calc(100% - 6px);
   top: calc(100% - 14px);
 }
@@ -95,12 +95,11 @@
   }
 
   [data-site-viewport="desktop"] .site-hero h1 {
-    font-size: min(clamp(5.4rem, 11.25vw, 10.125rem), 13.5vw);
+    font-size: min(clamp(5.4rem, 11.25vw, 10.125rem), 28vw);
   }
 
   [data-site-viewport="desktop"] .site-home-title-layer .site-home-title-sel {
-    inset: -2px -14px
-      calc(min(clamp(5.4rem, 11.25vw, 10.125rem), 13.5vw) * -0.1);
+    inset: -2px -14px calc(min(clamp(5.4rem, 11.25vw, 10.125rem), 28vw) * -0.1);
   }
 
   [data-site-viewport="desktop"] .site-hero-lead {
