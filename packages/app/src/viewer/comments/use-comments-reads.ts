@@ -41,7 +41,8 @@ export interface CommentsReads {
  * gives the thread its screen.
  */
 export function useCommentsReads(input: {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session: Session | undefined;
   project: Project;
   publication: Publication | undefined;
   agentStage: boolean;

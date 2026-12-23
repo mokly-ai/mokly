@@ -260,6 +260,10 @@ export function SettingsDialogHost() {
             leaveTo,
             leaveBy,
             leaveConfirmed,
+            // It replaces the entry: undoing it ends only after the page
+            // beneath has read the address.
+            onSignedOut: () =>
+              writeAddress(pageBeneath(pathname, search), true),
             href,
             goToPane,
             // The dialog is drawn over a page, so a Checkout started from it

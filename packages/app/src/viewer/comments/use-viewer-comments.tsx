@@ -70,7 +70,8 @@ export interface ViewerComments {
  * Agent.
  */
 export function useViewerComments(input: {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session: Session | undefined;
   project: Project;
   /** The publication that the stage shows, which is not live screens. */
   publication: Publication | undefined;
@@ -112,7 +113,7 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
-  const scope = [session.user.id, publication?.id, screen].join("\n");
+  const scope = [session?.user.id, publication?.id, screen].join("\n");
   const drafts = useDrafts(scope);
   const commands = useCommands(scope);
   const titles = useMemo(
@@ -159,7 +160,7 @@ export function useViewerComments(input: {
     pullRequest: input.pullRequest,
     shown,
   });
-  const reader = commentPerson(session.user.id, session.user.name);
+  const reader = session && commentPerson(session.user.id, session.user.name);
 
   const markers =
     shown && current && watch.state?.status === "ready"
@@ -170,7 +171,9 @@ export function useViewerComments(input: {
           selected: thread?.id,
           onOpen: address.open,
           draft:
-            pick.anchor === undefined || thread !== undefined
+            reader === undefined ||
+            pick.anchor === undefined ||
+            thread !== undefined
               ? undefined
               : { anchor: pick.anchor, reader },
         })

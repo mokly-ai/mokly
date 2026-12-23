@@ -73,6 +73,18 @@ test("comments need a ready publication outside an agent branch's stage", () => 
   assert.equal(access({ project: member, agentStage: true }), "hidden");
 });
 
+test("a reader who is not signed in sees no comments, and no probe runs", () => {
+  assert.equal(access({ session: undefined }), "hidden");
+  assert.equal(access({ session: undefined, probe: "member" }), "hidden");
+  assert.equal(
+    access({
+      session: undefined,
+      project: { ...reviewed, canStartAgents: true },
+    }),
+    "hidden",
+  );
+});
+
 test("the probe reads member from a list, and none only from not-found or scope-missing", () => {
   assert.equal(probeAnswer(undefined), undefined);
   assert.equal(probeAnswer({ status: "loading" }), undefined);

@@ -8,6 +8,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
+import type { DrawnAccount } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { BarPresence } from "./presence-person";
 
@@ -79,6 +80,7 @@ export function ViewerPanelScreen({
   search,
   keys,
   presence,
+  account,
   children,
 }: {
   id: string;
@@ -86,7 +88,8 @@ export function ViewerPanelScreen({
   viewport: Viewport;
   title: string;
   subtitle?: string;
-  close: string;
+  /** Where Close leads, or nowhere where no drawing shows it. */
+  close?: string;
   /** An entry drawing one of the panel's own situations names itself. */
   screen?: string;
   /** The search that leads the panel, in the bar in place of the title. */
@@ -95,6 +98,8 @@ export function ViewerPanelScreen({
   keys?: PanelKeys;
   /** The people in the bar of the viewer beneath. */
   presence?: BarPresence;
+  /** Who the bar of the viewer beneath calls the reader. */
+  account?: DrawnAccount;
   children: ReactNode;
 }) {
   return (
@@ -107,6 +112,7 @@ export function ViewerPanelScreen({
           viewport={viewport}
           published
           layered
+          account={account}
           {...(presence === undefined ? {} : { presence })}
         />
       </LayerBeneath>

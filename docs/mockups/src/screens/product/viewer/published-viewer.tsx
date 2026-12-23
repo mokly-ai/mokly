@@ -21,8 +21,8 @@ import { useMockupRenderContext } from "../../../render-context";
 import { AgentGlyph } from "../agent-icons";
 import { CommentGlyph } from "../comment-icons";
 
-import { defaultReader } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { defaultReader, signedOut } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import type { BarPresence } from "./presence-person";
 import type { ScreenFrame } from "./published-frames";
@@ -142,7 +142,8 @@ const ids = {
  * `agent` opens the panel on that tab: the right panel over the canvas's
  * edge on desktop, at the width that every tab shares, and its sheet on a
  * phone, whose dock then names the Agent tab with its glyph. The stage then
- * shows what the tab's branch gives it.
+ * shows what the tab's branch gives it. A reader who is not signed in has
+ * neither the + nor these two tabs.
  *
  * `commentsTab` gives a member the Comments tab before Agent; by default a
  * reader with the Agent tab has it. `comments` opens the panel on that tab
@@ -158,14 +159,14 @@ export function PublishedViewer({
   view = "all",
   layered = false,
   presence,
-  access = "start",
+  access = account === signedOut ? "none" : "start",
   agent,
   comments,
   commentsTab = access !== "none",
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
-  account?: AccountLabel;
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   view?: CatalogueView;
@@ -258,6 +259,7 @@ export function PublishedViewer({
               viewport={viewport}
               workspace={workspace}
               project={project}
+              signedIn={account !== signedOut}
             />
           ),
           topBarCenter: (

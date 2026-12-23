@@ -18,7 +18,9 @@ a readable private project. On a public project, for a reader whose access
 neither proves, the first list read is the probe. Its `not-found` or
 `scope-missing` hides the comments. Until the probe answers, the app shows no
 comments. On the catalogue's home, only an address with a `thread` starts the
-probe.
+probe. For a [signed-out reader](./viewer.md) of a public project, the app
+starts no probe and reads no comments. It keeps the `thread` key of the address,
+so the thread opens after Sign in.
 
 ## The Comments Tab
 

@@ -9,17 +9,15 @@
  *
  * The heading's selection has its eight handles, the name tag `Heading`, the
  * measured size tag and, on the desktop composition, the type badge with the
- * measured font size; Maya's cursor rests on its resize handle. The redline
- * under it measures the gap from the heading to the lead. The selection, the
- * cursor and the redline are depictions; the heading, the lead and the
- * actions stay readable. When motion is allowed, the selection draws on load
- * and the spread's artboards settle, once. The rules, the load motion
- * included, are in `src/styles/home-hero.css`.
+ * measured font size; Maya's cursor rests on its resize handle. The selection
+ * and the cursor are depictions; the heading, the lead and the actions stay
+ * readable. When motion is allowed, the selection draws on load and the
+ * spread's artboards settle, once. The rules, the load motion included, are in
+ * `src/styles/home-hero.css`.
  */
 import { HOME_HERO } from "../../home.js";
 import Actions from "../Actions.astro";
 import Cursor from "../Cursor.astro";
-import Redline from "../Redline.astro";
 import Selection from "../Selection.astro";
 
 import Spread from "./Spread.astro";
@@ -41,16 +39,7 @@ import "../../styles/home-hero.css";
       <Cursor class="site-home-hero-maya" person="maya" />
     </div>
     <div class="site-home-hero-group">
-      <div class="site-home-hero-copy">
-        <Redline
-          class="site-home-hero-redline"
-          from="home-title"
-          to="home-lead"
-        />
-        <p class="site-hero-lead" id="home-lead">
-          {HOME_HERO.lead}
-        </p>
-      </div>
+      <p class="site-hero-lead">{HOME_HERO.lead}</p>
       <Actions secondary="download" />
     </div>
   </div>

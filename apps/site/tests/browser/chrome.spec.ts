@@ -10,9 +10,8 @@ const DESTINATIONS = ["Docs", "Changelog", "Pricing", "GitHub"];
 
 /**
  * The banner of a documentation page as assistive technology reads it in
- * each composition. The desktop bar also draws the file title and the
- * people in the file, but they are depictions, so the banner holds nothing
- * else.
+ * each composition. The desktop bar also draws the file title, but it is a
+ * depiction, so the banner holds nothing else.
  */
 const BANNER = {
   narrow: `
@@ -56,9 +55,8 @@ test("the header composition follows the viewport", async ({ page }) => {
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Mokly home" })).toBeVisible();
   await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
-  // The desktop bar draws the file title of the page with its branch chip,
-  // and the people in the file.
-  for (const depiction of [/^mokly\.ai\s*—\s*Home$/, "main", "M"]) {
+  // The desktop bar draws the file title of the page with its branch chip.
+  for (const depiction of [/^mokly\.ai\s*—\s*Home$/, "main"]) {
     await expect(header.getByText(depiction, { exact: true })).toBeVisible({
       visible: wide,
     });

@@ -2,19 +2,17 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { discoveryAnswer } from "../../data/agent-discovery";
-import { useConfiguration } from "../../data/configuration-provider";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
-import { writeLastProject } from "../../navigation/last-opened";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { useDraftGuard } from "../../viewer/comments/discard";
 import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
-import { memberAccess } from "../../viewer/member-access";
+import { memberAccess, provesAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
@@ -54,7 +52,8 @@ export function ViewerScreen({
   pullRequests,
   buildId,
 }: {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session: Session | undefined;
   project: Project;
   /** The project read's own answers, which a spent refusal writes into. */
   projectRead: ProjectRead;
@@ -79,20 +78,19 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const configuration = useConfiguration();
-  const discovery = discoveryAnswer(configuration);
+  const sandboxes = useBranchSandboxes(session !== undefined);
   const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
       projectId: project.id,
       publishingAllowed: project.publishingAllowed,
-      viewSandbox:
-        configuration.status === "ready" ? discovery.kind === "on" : undefined,
+      viewSandbox: sandboxes.viewSandbox,
     },
-    discovery,
+    sandboxes.discovery,
     pullRequests,
     project.repositoryConnected,
+    provesAccess(session, project),
   );
   const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
@@ -102,13 +100,18 @@ export function ViewerScreen({
   const build = useViewerBuild(project.id, entry, reload, member);
   const shown = { entry, project, address: named, build: build.read };
   const share = shareTarget(shown);
-  const address = useViewerAddressState(entry, publication, share, build);
+  const address = useViewerAddressState(
+    entry,
+    publication,
+    share,
+    build,
+    session !== undefined,
+  );
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const guard = useDraftGuard(router);
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
-  useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
   const overlaid = useViewerOverlay(address, refs, placement);
@@ -128,12 +131,9 @@ export function ViewerScreen({
   const seen = { ref: publicationRef, commit };
   const latest = useViewLatest(project, entry, seen, actions);
 
+  const viewed = { session, project, entry, publication, publicationRef };
   const presence = useViewerPresence({
-    session,
-    project,
-    entry,
-    publication,
-    publicationRef,
+    ...viewed,
     pullRequest,
     address,
     placement,
@@ -180,15 +180,11 @@ export function ViewerScreen({
     },
   });
   const tabs = useViewerTabs({
-    session,
-    project,
+    ...viewed,
     projectRead,
     workspace,
-    publicationRef,
-    publication,
     onRetryWorkspace,
     openSettings,
-    entry,
     catalogue,
     pullRequest,
     address,
@@ -200,6 +196,7 @@ export function ViewerScreen({
   const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
 
+  const reader = session && accountLabel(session.user);
   const slots: SlotInput = {
     session,
     project,
@@ -253,7 +250,7 @@ export function ViewerScreen({
       <CompactBarProvider compact={bar.compact} labels={bar.labels}>
         <ViewerBody beneath={beneath} heading={heading} stage={stage} />
       </CompactBarProvider>
-      {sheet && <MoreSheet input={slots} reader={accountLabel(session.user)} />}
+      {sheet && <MoreSheet input={slots} reader={reader} />}
       {presence.sheet}
       {beneath && panel && (
         <ViewerPanelHost
@@ -280,7 +277,8 @@ export function ViewerScreen({
           onSelectScreen={pick}
         />
       )}
-      {overlaid.beneath &&
+      {session &&
+        overlaid.beneath &&
         !address.settingsRequested &&
         panel === undefined && (
           <NewBranchHost

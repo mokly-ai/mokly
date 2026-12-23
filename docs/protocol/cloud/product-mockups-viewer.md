@@ -95,6 +95,14 @@ and truncates it first when the bar runs short, while its complete accessible
 name and tooltip remain, and the avatar shows the address's initials, with the
 whole address as its accessible name and tooltip.
 
+`app/viewer/branch/signed-out`, another screen beside `app/viewer/branch`,
+draws the bar of a [reader who is not signed
+in](./viewer-chrome-account.md#signed-out-readers): the project as text, Sign
+in in the avatar's place, and neither New branch's + nor the Agent tab. A
+desktop drawing whose bar is too narrow for the full composition opens **More**
+under its trigger, and a phone opens it as the bottom sheet: History, Share,
+Theme, Sign in, Docs and Changelog.
+
 The account menu has its own screen beside `app/viewer/branch`:
 `app/viewer/menus/account-menu` draws it open under the avatar, with
 who is signed in, Theme with Light and Dark, Settings, Docs, Changelog and Sign

@@ -4,13 +4,13 @@ import { SITE_PATHS } from "../../src/navigation.js";
 
 /**
  * The home hero's selected heading layer and the spread under it, in a real
- * browser: the layer's size tag, type badge and redline show the rendered
- * values of docs/protocol/cloud/site-design-pages.md and follow the layout,
- * the heading takes one line on the desktop and on a phone, the spread
- * stays out of the accessibility tree and the focus order, and without
- * script no measured value shows. The load motion moves only decorations,
- * and reduced motion shows the finished hero at once. The measured parts are
- * depictions with no role, so the spec finds them by their classes.
+ * browser: the layer's size tag and type badge show the rendered values of
+ * docs/protocol/cloud/site-design-pages.md and follow the layout, the heading
+ * takes one line on the desktop and on a phone, the spread stays out of the
+ * accessibility tree and the focus order, and without script no measured
+ * value shows. The load motion moves only decorations, and reduced motion
+ * shows the finished hero at once. The measured parts are depictions with no
+ * role, so the spec finds them by their classes.
  */
 
 /** Runs a test in the desktop projects only. */
@@ -25,11 +25,10 @@ function heading(page: Page): Locator {
 }
 
 /** The measured parts of the heading layer. */
-function layer(page: Page): Record<"badge" | "gap" | "size", Locator> {
+function layer(page: Page): Record<"badge" | "size", Locator> {
   const selection = page.locator(".site-home-title-sel");
   return {
     badge: selection.locator(".site-sel-badge"),
-    gap: page.locator(".site-home-hero-redline .site-redline-value"),
     size: selection.locator(".site-sel-size"),
   };
 }
@@ -55,6 +54,14 @@ async function renderedSize(page: Page): Promise<string> {
   return `${Math.round(box.width)} × ${Math.round(box.height)}`;
 }
 
+/** The space between the foot of the heading and the top of the lead. */
+async function gapToLead(page: Page): Promise<number> {
+  const title = await heading(page).boundingBox();
+  const lead = await page.locator(".site-hero-lead").boundingBox();
+  if (title === null || lead === null) throw new Error("a part has no box");
+  return Math.round(lead.y - title.y - title.height);
+}
+
 /**
  * The number of lines that the heading's text takes. Playwright counts no
  * lines, so the spec reads the line boxes of the heading's text.
@@ -69,15 +76,15 @@ async function lines(page: Page): Promise<number> {
 }
 
 test(
-  "the heading layer reads its rendered size, its type and its gap to the lead",
+  "the heading layer reads its rendered size and its type, 60px above the lead",
   DESKTOP,
   async ({ page }) => {
     await openHome(page);
-    const { badge, gap, size } = layer(page);
+    const { badge, size } = layer(page);
     await expect.poll(() => lines(page)).toBe(1);
     await expect(size).toHaveText(await renderedSize(page));
     await expect(badge).toHaveText("Geist Semibold 162");
-    await expect(gap).toHaveText("60");
+    expect(await gapToLead(page)).toBe(60);
   },
 );
 
@@ -97,13 +104,13 @@ test(
 );
 
 test(
-  "a phone sets the heading on one line, with its gap and no type badge",
+  "a phone sets the heading on one line, 52px above the lead, with no type badge",
   MOBILE,
   async ({ page }) => {
     await openHome(page);
-    const { badge, gap } = layer(page);
+    const { badge } = layer(page);
     await expect.poll(() => lines(page)).toBe(1);
-    await expect(gap).toHaveText("52");
+    expect(await gapToLead(page)).toBe(52);
     await expect(badge).toHaveCount(1);
     await expect(badge).toBeHidden();
   },
@@ -167,9 +174,7 @@ test.describe("under reduced motion", DESKTOP, () => {
 test.describe("without script", DESKTOP, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the heading layer shows no measured size, type or gap", async ({
-    page,
-  }) => {
+  test("the heading layer shows no measured size or type", async ({ page }) => {
     await page.goto(SITE_PATHS.home);
     await expect(heading(page)).toBeVisible();
     for (const [name, part] of Object.entries(layer(page))) {

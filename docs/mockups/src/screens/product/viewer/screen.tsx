@@ -6,7 +6,7 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
 import { MacWindowControls, macWindowClass } from "../mac-window";
 
-import type { AccountLabel } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
@@ -32,8 +32,8 @@ type ViewerScreenProps = {
   id: string;
   state: ScreenState;
   viewport: Viewport;
-  /** Who the bar calls the reader, when it is not Cal. */
-  account?: AccountLabel;
+  /** Who the bar calls the reader, or nobody signed in, when it is not Cal. */
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   /** An entry drawing one of the stage's own situations names itself. */
