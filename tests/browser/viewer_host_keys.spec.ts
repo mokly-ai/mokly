@@ -227,14 +227,17 @@ test("a cross-origin page keeps an unmarked host key, and runs a marked one only
     await button.press("w");
     await expect(button).toHaveAttribute("data-prevented-w", "false");
     // Messages arrive in order, so this key answers for those before it.
-    await button.press("m");
+    await button.press("Control+Shift+Slash");
     await expect(
-      page
-        .getByRole("tabpanel", { name: "Browse" })
-        .getByRole("checkbox", { name: /^Mobile/u }),
-    ).not.toBeChecked();
+      page.getByRole("dialog", { name: "Keyboard shortcuts" }),
+    ).toBeVisible();
     await expect(browse).toHaveAttribute("aria-selected", "true");
     await expect(inspect).toHaveAttribute("aria-selected", "false");
+    await page.keyboard.press("Escape");
+    await button.press("a");
+    await expect(
+      page.getByRole("tab", { name: "Agent", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
   } finally {
     await fixture.close();
   }
