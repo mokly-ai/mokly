@@ -6,6 +6,10 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { usageSection } from "./panel_parts.js";
+
+export { usageRow, usageTitles } from "./panel_parts.js";
+
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
  * while a sheet is open, and a sheet covers the canvas below it.
@@ -81,22 +85,10 @@ export async function openPropsTab(scope: Page | Locator): Promise<Locator> {
 
 /** Show the Used by section at the end of the Browse tab, and return it. */
 export async function openUsage(scope: Page | Locator): Promise<Locator> {
-  const usage = scope.locator('[data-inspect-section="usage"]');
+  const usage = usageSection(scope);
   await revealInPanel(scope, usage);
   await expect(usage).toBeVisible();
   return usage;
-}
-
-/** The titles of the rows that link their consumers, in one list or in both. */
-export function usageTitles(list: Locator): Locator {
-  return list.locator("a .mbk-usage-title");
-}
-
-/** The row that links the consumer of this title, whatever its use says. */
-export function usageRow(list: Locator, title: string): Locator {
-  return list.getByRole("link", {
-    name: new RegExp(`^${title}(?: (?:Nested use, )?\\d+ instances?)?$`, "u"),
-  });
 }
 
 /**

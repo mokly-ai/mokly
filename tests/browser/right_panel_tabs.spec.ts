@@ -10,6 +10,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { revealNavRow } from "./nav_reveal.js";
+import { browseTab } from "./panel_parts.js";
 import {
   closeReadOnlyCatalogue,
   test,
@@ -51,7 +52,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await page.goto(`/view/${changes.paths.changed}/`);
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Browse");
   // Browse shows the entry, and Inspect the selection.
-  const browse = page.getByRole("tabpanel", { name: "Browse" });
+  const browse = browseTab(page);
   const inspect = page.getByRole("tabpanel", { name: "Inspect" });
   await expect(
     browse.getByRole("switch", { name: "Highlight components" }),

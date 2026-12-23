@@ -7,6 +7,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { comparedRail } from "./changes_tab_ui.js";
 import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import { awaitRoutedDetail } from "./comparison_ui.js";
+import { browseTab } from "./panel_parts.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The base that the copies name. */
@@ -124,9 +125,7 @@ export async function expectNoEvidence(
   await expect(
     page.locator("[data-workspace-evidence], [data-page-evidence]"),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("tabpanel", { name: "Browse", exact: true }),
-  ).not.toContainText("Comparison details");
+  await expect(browseTab(page)).not.toContainText("Comparison details");
 }
 
 /**

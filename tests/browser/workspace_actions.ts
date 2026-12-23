@@ -1,6 +1,7 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
 import { revealInPanel } from "./panel_actions.js";
+import { variantRow } from "./panel_parts.js";
 
 export {
   closeOpenSheet,
@@ -99,12 +100,6 @@ export async function setFrames(
       await toggle(name).uncheck();
 }
 
-/** A Variants row's accessible name: its title, with its state or its mark. */
-function variantName(title: string): RegExp {
-  const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  return new RegExp(`^${escaped}(?: · Removed| · Moved| Changed)?$`, "u");
-}
-
 /**
  * Open a saved variant, or a removed row, through its link in the Browse
  * tab's Variants list, which another selected tab hides until it shows. It
@@ -112,9 +107,7 @@ function variantName(title: string): RegExp {
  * expects.
  */
 export async function openVariant(page: Page, title: string): Promise<void> {
-  const row = page
-    .locator('[data-inspect-section="variants"]')
-    .getByRole("link", { name: variantName(title), includeHidden: true });
+  const row = variantRow(page, title, { includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }
@@ -128,9 +121,7 @@ export async function chooseOwnExample(
   page: Page,
   title: string,
 ): Promise<void> {
-  const row = page
-    .locator('[data-inspect-section="variants"]')
-    .getByRole("button", { name: variantName(title), includeHidden: true });
+  const row = variantRow(page, title, { role: "button", includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }
