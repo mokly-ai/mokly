@@ -253,34 +253,41 @@ fn a_document_that_an_object_or_embed_loads_supplies_rules_despite_an_unused_src
 }
 
 #[test]
-fn an_ignored_element_leaves_the_pairing_of_later_srcdoc_frames_unchanged() {
-    let home = |clock: &str| {
+fn only_visible_frames_move_the_pairing_of_later_srcdoc_frames() {
+    let home = |before: &str| {
         format!(
-            "---\ntitle: Home\n---\n<mokly-ignore id=\"clock\">{clock}</mokly-ignore><iframe srcdoc=\"&lt;link rel=stylesheet href=../../theme.css&gt;&lt;p class=linked&gt;A&lt;/p&gt;\"></iframe><iframe srcdoc=\"&lt;p class=target&gt;B&lt;/p&gt;\"></iframe>"
+            "---\ntitle: Home\n---\n{before}<iframe srcdoc=\"&lt;link rel=stylesheet href=../../theme.css&gt;&lt;p class=linked&gt;A&lt;/p&gt;\"></iframe><iframe srcdoc=\"&lt;p class=target&gt;B&lt;/p&gt;\"></iframe>"
         )
     };
     let theme = ".linked { color: red } .target { color: red }";
     let fixture = Fixture::new(&[
         ("theme.css", theme),
-        ("specs/home.screen.html", &home("<i>1</i>")),
+        (
+            "specs/home.screen.html",
+            &home("<mokly-ignore id=\"clock\"></mokly-ignore>"),
+        ),
     ]);
-    fixture.edit("specs/home.screen.html", &home("<i>1</i><i>2</i>"));
     fixture.edit(
         "theme.css",
-        &theme.replace(".target { color: red }", ".target { color: blue }"),
+        ".linked { color: red } .target { color: blue }",
     );
-    let result = fixture.compare().unwrap();
-    let rules = &entry(&result, "home").views[0].rules;
-    assert_eq!(rules.len(), 1, "{rules:?}");
-    assert_eq!(rules[0].status, RuleStatus::Excluded, "{rules:?}");
-    assert!(result.snapshot.changed_entries.is_empty());
+    for before in [
+        "<mokly-ignore id=\"clock\"><iframe></iframe></mokly-ignore>",
+        "<mokly-ignore id=\"clock\"></mokly-ignore><p>Added</p>",
+    ] {
+        fixture.edit("specs/home.screen.html", &home(before));
+        let result = fixture.compare().unwrap();
+        let rules = &entry(&result, "home").views[0].rules;
+        assert_eq!(rules.len(), 1, "{before}: {rules:?}");
+        assert_eq!(rules[0].status, RuleStatus::Excluded, "{before}");
+    }
 
     fixture.edit(
         "theme.css",
-        &theme.replace(".linked { color: red }", ".linked { color: blue }"),
+        ".linked { color: blue } .target { color: red }",
     );
-    assert_eq!(
-        fixture.compare().unwrap().snapshot.changed_entries,
-        ["home"]
-    );
+    let result = fixture.compare().unwrap();
+    let rules = &entry(&result, "home").views[0].rules;
+    assert_eq!(rules[0].selector, ".linked");
+    assert_eq!(rules[0].status, RuleStatus::Matched);
 }
