@@ -1,7 +1,5 @@
 # Route Scopes
 
-Status: The routes `POST /v1/oauth/register`, `GET /v1/oauth/client` and `GET /.well-known/oauth-protected-resource/mcp` do not exist yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`).
-
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names

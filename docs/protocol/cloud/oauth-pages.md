@@ -100,6 +100,10 @@ While the request runs, screen readers hear `Allowing {name}`. A redirect that
 the [redirect rules](./oauth-outside-apps.md#redirects) refuse is never opened,
 also when the server gave it.
 
+**Allow** sends the name that the page shows. When the app has changed its name
+since, the server refuses, and **Try again** reads the app again. Decision: the
+reader approves the name on the screen, so a new name never gets access unseen.
+
 ## Clients
 
 For `mokly-cli`, **Allow** and **Cancel** carry no glyph. After either press

@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: The routes for outside apps do not exist yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`). Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 

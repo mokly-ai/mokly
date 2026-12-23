@@ -1,7 +1,5 @@
 # Scopes
 
-Status: No access token is limited to the MCP endpoint yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds that limit in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`).
-
 Every request that carries a credential acts as one identity with scopes. A
 browser session, an [OAuth login](./oauth-server.md#logins) and an
 [API key](./api-keys.md) pass the same [check point](#the-check-point). The check point

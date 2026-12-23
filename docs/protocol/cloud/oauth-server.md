@@ -1,6 +1,6 @@
 # OAuth Server
 
-Status: The server still refuses every outside app, and no authorization answer carries `iss`. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds outside apps, the three discovery fields for them, `iss` and `resource` in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`).
+Status: The approval page serves no outside app yet, and it sends no `iss` to a redirect. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds both in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
 
 Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients
 and for the apps that a person connects. A login acts as its user, limited by
@@ -145,12 +145,15 @@ one stays valid until it expires. OAuth token storage
 makes and stores the tokens.
 
 A request error answers 400 with the error shape of RFC 6749: `error`, and an
-optional `error_description`. An unknown `client_id` gets `invalid_client`.
-An unknown, used or expired code, a verifier that does not match, a redirect
-or a client that the code does not bind, and an unusable refresh token each
-get `invalid_grant`. A refused `resource` gets `invalid_target`. Another grant
-type gets `unsupported_grant_type`. Every
-other request error gets `invalid_request`.
+optional `error_description`. A `client_id` that is malformed or names no known
+client and no registration gets `invalid_client`. The server does not read the
+document of a [client address](./oauth-outside-apps.md#client-documents) here,
+so an address that the code or the login does not bind gets `invalid_grant`. An
+unknown, used or expired code, a verifier that does not match, a redirect or a
+client that the code does not bind, and an unusable refresh token each get
+`invalid_grant`. A refused `resource` gets `invalid_target`. Another grant type
+gets `unsupported_grant_type`. Every other request error gets
+`invalid_request`.
 
 ## Logins
 
@@ -174,7 +177,7 @@ end 30 days after **Allow**.
 `GET /v1/account/logins` lists each login of the user that is not revoked
 and has not ended: its client, its device label, its scopes and its last use.
 For an outside app it gives the name, the host and whether Mokly has checked
-the app, in place of a device label.
+the app, and its `deviceLabel` is null.
 The list orders logins by last use, newest first, with unused logins last.
 It breaks ties by approval time and then by login ID, both descending.
 Its opaque cursor keeps that order across pages for the same user.
