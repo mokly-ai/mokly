@@ -2,14 +2,13 @@
    its type badge and its size tag, the green redline that measures the gap
    to the lead, Maya's cursor on the resize handle, then the lead and the
    actions as one left-aligned group. A phone sets the heading at 5.125rem,
-   82px at the 16px base, on two lines, stacks the actions and draws no type
+   82px at the 16px base, on one line, stacks the actions and draws no type
    badge. The desktop composition sets the heading at 10.125rem, 162px, on
    one line, and below 1440px the heading scales with the window.
 
    The heading and the lead are set in rem, so they grow with the reader's
-   text size. The heading stops where the window cannot hold its longest
-   line: at 27vw on a phone, where a 320px window holds its longer line, and
-   at 13.5vw on the desktop steps, where a 768px window holds its line and
+   text size. The heading stops where the window cannot hold its line:
+   at 27vw on a phone, where a 320px window holds its line, and at 13.5vw on the desktop steps, where a 768px window holds its line and
    Maya's cursor after it. From 1440px, where the layout stops growing, the
    heading stops at 194.4px, which is 13.5vw at 1440px.
 
@@ -63,8 +62,8 @@
    outweigh the cursor's own place. */
 
 .site-home-title-layer .site-home-hero-maya {
-  left: 84%;
-  top: 78%;
+  left: calc(100% - 6px);
+  top: calc(100% - 14px);
 }
 
 .site-home-hero-group {
@@ -120,11 +119,6 @@
 
   .site-home-title-sel .site-sel-badge {
     display: inline-flex;
-  }
-
-  .site-home-title-layer .site-home-hero-maya {
-    left: calc(100% - 6px);
-    top: calc(100% - 14px);
   }
 
   .site-home-hero-group {

@@ -8,6 +8,6 @@
 
 /** The approved home hero: its heading and lead. */
 export const HOME_HERO = {
-  heading: "Design in code.",
-  lead: "Generate an interactive mockup of your entire app using your existing React, HTML and CSS components.",
+  heading: "Design",
+  lead: "Generate design mockups of your entire app, product or website, using your existing code.",
 } as const;

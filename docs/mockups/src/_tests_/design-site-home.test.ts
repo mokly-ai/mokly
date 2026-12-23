@@ -19,12 +19,12 @@ import {
 } from "./design-site-test-helpers";
 import { siteStylesheets } from "./site-stylesheets";
 
-/** Cal's hero heading, with the non-breaking space that keeps "in code." together. */
-const HEADING = "Design in\u00a0code.";
+/** Cal's hero heading, word for word. */
+const HEADING = "Design";
 
 /** Cal's hero lead, word for word. */
 const LEAD =
-  "Generate an interactive mockup of your entire app using your existing React, HTML and CSS components.";
+  "Generate design mockups of your entire app, product or website, using your existing code.";
 
 /** Cal's Review body, word for word. */
 const REVIEW_BODY =
