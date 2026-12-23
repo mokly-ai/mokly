@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it. The server has no `entry_details` and no `describe_element` yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds both in Milestone 5 (`plans/agent-selection-context.md#milestone-5-mokly-mcp-tools`).
+Status: The server still refuses an index whose prop schema holds an unknown keyword. Unknown prop schema keyword fails MCP index reads (`plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md`) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the

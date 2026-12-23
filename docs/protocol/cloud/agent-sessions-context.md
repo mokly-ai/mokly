@@ -1,6 +1,6 @@
 # Agent Sessions: Context
 
-Status: Not built yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds this page: the tools in Milestone 5 (`plans/agent-selection-context.md#milestone-5-mokly-mcp-tools`), the `context` of the routes and of the `message` event in Milestone 6 (`plans/agent-selection-context.md#milestone-6-public-api-contract`) and Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
+Status: Only the Mokly MCP tools are built. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds the rest of this page: the `context` of the routes and of the `message` event in Milestone 6 (`plans/agent-selection-context.md#milestone-6-public-api-contract`) and Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
 
 This is the context sub-contract of [Agent sessions](./agent-sessions.md).
 The context of a message is what the starter looked at when they sent it: the

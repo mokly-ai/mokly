@@ -1,7 +1,5 @@
 # Mokly MCP Entries
 
-Status: The server has no `entry_details` and no `describe_element` yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds both in Milestone 5 (`plans/agent-selection-context.md#milestone-5-mokly-mcp-tools`).
-
 This page gives the rules of the tools of the
 [Mokly MCP server](./mokly-mcp.md) that read the entries of the catalogue:
 `list_entries`, `entry_details` and `describe_element`. Each reads serve as
@@ -137,7 +135,8 @@ most of them defaults.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | No current entry has the path | The catalogue has no current entry at {path}. Call list_entries for the paths.                                 |
 | No view matches               | {path} has no {viewport} {colorScheme} view. Its views: {views}.                                               |
-| No step has the index         | {path} has no step {stepIndex}. Its steps: {steps}.                                                            |
+| No step has the index         | {path} has no step {stepIndex}. Its steps by stepIndex from 0: {steps}.                                        |
+| A use case without stepIndex  | {path} is a use case, so give the stepIndex of one of its steps. Its steps by stepIndex from 0: {steps}.       |
 | No element matches            | No element of {path} matches this description now. The page changed since it was described. Call render_entry. |
 
 A failed read of the document or of the browser gives the text of
