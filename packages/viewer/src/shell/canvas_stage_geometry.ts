@@ -55,7 +55,7 @@ export interface StageLayout {
   view: CanvasView;
 }
 
-function stageCentre(room: CanvasRect): Point {
+export function stageCentre(room: CanvasRect): Point {
   return { x: room.left + room.width / 2, y: room.top + room.height / 2 };
 }
 
@@ -143,16 +143,20 @@ export function readStageView(layout: StageLayout): StageView | null {
   };
 }
 
+/**
+ * The canvas view that a host's view asks for: its point of its frame stands
+ * at `centre`, which is the stage's centre unless a sheet covers it.
+ */
 export function stageMove(
   layout: StageLayout,
   target: StageView,
   exactFrame: boolean,
+  centre: Point = stageCentre(layout.room),
 ): CanvasView {
-  const { extent, room, view } = layout;
+  const { extent, view } = layout;
   const zoom = Number.isNaN(target.zoom)
     ? ZOOM_MIN
     : Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, target.zoom));
-  const centre = stageCentre(room);
   const drawn = drawnOrigin(view);
   const shown = frameAreas(layout, view.zoom);
   const candidates = shown.filter((area) =>

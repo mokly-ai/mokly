@@ -101,8 +101,8 @@ export interface ViewerSlots {
   pick?: ReactNode;
   /**
    * The Agent tab, which the package's right panel lists after Browse,
-   * Inspect, Changes and Comments. The cloud's own bar has no right panel, so it never
-   * draws it.
+   * Inspect, Changes and Comments. The cloud's own bar has no right panel, so
+   * it never draws it.
    */
   agent?: ViewerHostTab;
   /**

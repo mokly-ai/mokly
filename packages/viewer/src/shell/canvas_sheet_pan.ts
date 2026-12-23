@@ -143,3 +143,21 @@ export function measureSheetPan(
     sheetTop: compactSheetTop(parts.panel),
   };
 }
+
+/**
+ * How far the middle of the canvas that shows between the entry bar and the
+ * panel sheet, at its compact height, stands below the centre of the stage:
+ * a distance below 0 while the sheet covers the centre. None while the sheet
+ * is closed or leaves no canvas free.
+ */
+export function sheetCentreOffset(
+  parts: Pick<SheetPanParts, "entryBar" | "panel">,
+  stage: Element,
+): number {
+  if (!parts.panel || !shownBox(parts.panel)) return 0;
+  const room = stage.getBoundingClientRect();
+  const top = shownBox(parts.entryBar)?.bottom ?? room.top;
+  const bottom = compactSheetTop(parts.panel);
+  if (bottom <= top) return 0;
+  return (top + bottom) / 2 - (room.top + room.height / 2);
+}

@@ -1,10 +1,5 @@
 # Product API Contract
 
-Status: The comment routes still answer 503 `operation-unavailable`, until
-Milestone 6
-(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan.
-
 The public Rust crate `mkc-api-contract` defines the product-facing REST
 boundary for accounts, workspaces and projects, API keys, GitHub
 integration, publication uploads and viewing, catalogue access and billing.

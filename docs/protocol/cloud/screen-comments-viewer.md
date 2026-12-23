@@ -121,8 +121,9 @@ can still post.
 
 A row or a pin opens its thread in place of the list. When the stage shows the
 view of the thread and the shown publication places the part, opening the thread
-moves the stage to the frame of the part, with `setStageView`. Otherwise the
-stage keeps its view.
+moves the stage to the frame of the part, with `setStageView`. In the compact
+layout the part stands above the open panel sheet, with `aboveSheet`. Otherwise
+the stage keeps its view.
 
 The head of an open thread holds a way back to the list, named Comments, and
 Resolve or Reopen when `canResolve` is true. Then come the part name with its

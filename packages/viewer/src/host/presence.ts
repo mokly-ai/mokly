@@ -31,6 +31,11 @@ export interface StageView {
 export interface StageViewOptions {
   /** Keep the current view if the stage does not show the requested frame. */
   exactFrame?: boolean | undefined;
+  /**
+   * In the compact layout with the panel sheet open, place the point in the
+   * middle of the canvas that shows above the sheet, not at the stage's centre.
+   */
+  aboveSheet?: boolean | undefined;
 }
 export interface StageViewEvent {
   /** Null while the canvas holds no section or when the viewer ends its reports. */

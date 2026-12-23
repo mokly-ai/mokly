@@ -107,7 +107,7 @@ export function useCommentStage(input: {
       x: last.current?.x ?? 0,
       y: last.current?.y ?? 0,
     };
-    handle()?.setStageView(view, { exactFrame: true });
+    handle()?.setStageView(view, { exactFrame: true, aboveSheet: true });
   }, [open, placed, handle]);
 
   const showView = useCallback(

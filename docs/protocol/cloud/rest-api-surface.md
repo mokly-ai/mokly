@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. The comment routes still answer 503 `operation-unavailable`, until Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of the screen comments plan.
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 

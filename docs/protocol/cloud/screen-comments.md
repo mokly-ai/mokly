@@ -1,10 +1,5 @@
 # Screen Comments
 
-Status: The comment routes still answer 503 `operation-unavailable`, until
-Milestone 6
-(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan builds them.
-
 Members of a project comment on the screens of its publications. A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud
 stores the threads and checks who reads and writes them. The app places each

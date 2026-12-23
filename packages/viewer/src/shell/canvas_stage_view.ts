@@ -11,6 +11,7 @@ import type {
 
 import {
   readStageView,
+  stageCentre,
   stageMove,
   type StageFrame,
   type StageFrameGeometry,
@@ -27,6 +28,8 @@ export class CanvasStageView {
     private readonly handle: CanvasStageHandle<StageFrame>,
     private readonly reportsView: () => boolean,
     initial: CanvasViewCommit | undefined,
+    /** How far the middle of the canvas above the sheet stands below the stage's centre. */
+    private readonly sheetOffset: () => number,
   ) {
     this.commit = initial;
     this.reportedReaderRevision = initial?.readerRevision ?? 0;
@@ -57,9 +60,18 @@ export class CanvasStageView {
 
   setView(target: StageView, options?: StageViewOptions): void {
     const exactFrame = options?.exactFrame === true;
+    const offset = options?.aboveSheet === true ? this.sheetOffset() : 0;
     this.handle.applyHostView?.(
-      (view, extent, room, frames) =>
-        stageMove({ view, extent, room, frames }, target, exactFrame),
+      (view, extent, room, frames) => {
+        const { x, y } = stageCentre(room);
+        const centre = { x, y: y + offset };
+        return stageMove(
+          { view, extent, room, frames },
+          target,
+          exactFrame,
+          centre,
+        );
+      },
       this.reportsView() ? this.reportedReaderRevision : undefined,
     );
   }

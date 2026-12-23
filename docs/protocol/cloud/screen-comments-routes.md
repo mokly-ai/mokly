@@ -1,10 +1,5 @@
 # Screen Comments: Routes
 
-Status: The seven comment routes still answer 503 `operation-unavailable`, until
-Milestone 6
-(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan.
-
 This is the API sub-contract of [Screen comments](./screen-comments.md): the
 operations, their shapes and their refusals.
 [Screen comments: notices](./screen-comments-notices.md) gives the live

@@ -21,12 +21,12 @@ export interface StartOpen {
 
 /**
  * The request to show a host tab, such as the Agent tab after a start. The
- * package mounts the
- * tab's content only in the right panel beside an entry, so the request waits
- * until the panel's owner has the package's handle and the content mounts: a screen that
- * the new catalogue lacks, or the catalogue's home, keeps it until the reader
- * opens an entry. Then the host names the tab and the handle opens the right
- * panel's sheet on a phone, once. The request lives in the app, so it
+ * package mounts the tab's content only in the right panel beside an entry,
+ * so the request waits until the panel's owner has the package's handle and
+ * the content mounts: a screen that the new catalogue lacks, or the
+ * catalogue's home, keeps it until the reader opens an entry. Then the host
+ * names the tab and the handle opens the right panel's sheet on a phone,
+ * once. The request lives in the app, so it
  * survives a remount of the viewer, and it belongs to the branch that the
  * start made, or to another key that the caller gives: once the viewer shows
  * another, the request is gone.

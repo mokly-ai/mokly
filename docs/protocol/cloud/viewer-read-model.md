@@ -1,7 +1,5 @@
 # Viewer Read Model
 
-Status: `canComment` is always false, and `getShareLink` refuses `thread`, until Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of the screen comments plan.
-
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,

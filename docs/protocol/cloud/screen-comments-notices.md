@@ -1,9 +1,5 @@
 # Screen Comments: Notices
 
-Status: No write sends a `thread` notice, until Milestone 6
-(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan.
-
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
 the live notices of threads and comments, and the reads of the app that
 follow them. [Screen comments: routes](./screen-comments-routes.md) gives the

@@ -18,8 +18,8 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
 /**
  * The stage: the hosted viewer with the cloud's slots, or the card that the
  * stage's view draws in its place. The slots hold the bar's controls, the
- * Comments tab, the Agent tab, and what an agent branch's stage adds: the cover over the start
- * branch's dimmed screens.
+ * Comments tab, the Agent tab, and what an agent branch's stage adds: the
+ * cover over the start branch's dimmed screens.
  */
 export function ViewerStage({
   entry,

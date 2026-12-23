@@ -1,9 +1,5 @@
 # Live Channel
 
-Status: No write sends a `thread` notice yet, until Milestone 6
-(`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan.
-
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two
 kinds of traffic. A notice tells the socket that a stored record of its
