@@ -171,19 +171,24 @@ owns the GitHub token of a turn.
 
 ## The Commit Count
 
-- The branch line counts the commits of the agent branch that its start branch
-  lacks, from the runner's changes report. A push does not lower the count.
+- The branch line counts the commits of the agent branch that its start
+  branch lacks. The branch read gives this count as `commits`.
+- While the branch has a sandbox that has not ended, the newest changes
+  report of the runner gives the count. A push does not lower it. The count
+  is 0 until the first changes report of the sandbox. Reason: a new branch
+  has no commit of its own, and the first report of a new sandbox comes
+  within seconds.
 - Reason: the runner counts the commits that no remote branch holds, and a
   push from such a checkout makes no remote branch of the agent branch.
 - The accepted cost: a fetch of the agent branch into a remote branch lowers
-  the count until the next sandbox. A new sandbox whose start branch is gone
-  counts only the commits since its start.
-- While the branch has no sandbox that has not ended, the branch line counts
-  the commits of the agent branch as pushed that its start branch lacks, as
-  GitHub compared them at the newest push of the agent branch. A push to the
-  start branch, a merge and a deletion of the agent branch do not change
-  this count. So a merged or deleted branch keeps the count of its newest
-  push.
+  the count until that sandbox ends. A new sandbox whose start branch is
+  gone counts only the commits since its start.
+- While the branch has no sandbox that has not ended, the count is the
+  pushed count: the commits of the agent branch that its start branch lacks,
+  as GitHub's compare of the two branches gave them at the newest push that
+  left a commit on the agent branch. A push to the start branch, a merge and
+  a deletion of the agent branch do not change the pushed count. So a merged
+  or deleted branch keeps the count of its newest such push.
 - A branch that was never pushed then counts 0, and the line says "No
   commits yet". This is true, because the edits that were not pushed ended
   with the sandbox.

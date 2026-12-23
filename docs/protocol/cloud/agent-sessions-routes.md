@@ -136,17 +136,8 @@ A supplied invalid or expired credential gets the refusal that
   defines them. `step` is null outside the setup steps of a start. `link`
   holds `id`, `online` and `serve`, or is null while the sandbox has no link.
 - The branch read gives `commits`, the number of commits of the agent branch
-  that its start branch lacks.
-  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) says
-  which count it gives.
-- While the branch has a sandbox that has not ended, the newest changes
-  report of that sandbox gives `commits`. `commits` is 0 until the first
-  changes report of the sandbox. Reason: a new branch has no commit of its
-  own, and the first report of a new sandbox comes within seconds.
-- While the branch has no sandbox that has not ended, `commits` is the count
-  of the agent branch as pushed: the commits that GitHub's compare of the
-  start branch and the agent branch gave at the newest push of the agent
-  branch. A branch that was never pushed has 0.
+  that its start branch lacks, as
+  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) gives it.
 - `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
   project, newest first, by `createdAt` and then by `id`. Each row is the
   branch as the branch read gives it.
