@@ -1,7 +1,5 @@
 # OAuth For Outside Apps
 
-Status: The approval page does not serve outside apps yet, so no outside app can sign in. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds that page in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
-
 This is the sub-contract of the [OAuth server](./oauth-server.md) for apps that
 Mokly did not make. An outside app is any client that is not a
 [known client](./oauth-server.md#known-clients), such as Claude, ChatGPT,

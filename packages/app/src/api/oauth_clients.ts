@@ -1,8 +1,9 @@
 import clients from "../../../../crates/mkc-domain/data/oauth-clients.json";
 
 import type { components } from "./generated/schema";
+import { outsideLogin } from "./outside_clients";
 import { isScope } from "./scopes";
-import type { Scope } from "./types";
+import type { OAuthLogin, Scope } from "./types";
 
 type AuthorizationReturn = Pick<
   components["schemas"]["AuthorizationInput"],
@@ -16,6 +17,7 @@ type AuthorizationResult =
         | "access_denied"
         | "invalid_request"
         | "invalid_scope"
+        | "invalid_target"
         | "unsupported_response_type";
     };
 
@@ -79,19 +81,21 @@ export function knownClient(id: string): KnownClient | undefined {
 
 /**
  * What Signed-in apps calls the client of one login: its known name and
- * words, or, for a client the list no longer has, its ID.
+ * words, the name that an outside app gave, or, for a client the list no
+ * longer has, its ID.
  */
 export function loginClient(
-  id: string,
+  login: OAuthLogin,
 ): Pick<KnownClient, "name"> & Pick<ClientWords, "revoke" | "revoking"> {
-  const client = knownClient(id);
+  const client = knownClient(login.clientId);
   if (client !== undefined)
     return {
       name: client.name,
       revoke: client.words.revoke,
       revoking: client.words.revoking,
     };
-  return { name: id, revoke: "Revoke " + id, revoking: "Revoking " + id };
+  const name = outsideLogin(login)?.name ?? login.clientId;
+  return { name, revoke: "Revoke " + name, revoking: "Revoking " + name };
 }
 
 export function knownOAuthClient(id: string) {

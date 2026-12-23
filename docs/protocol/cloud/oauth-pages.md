@@ -1,7 +1,5 @@
 # OAuth Pages
 
-Status: The approval page shows no outside app yet, and its invalid state still names the Mokly CLI and app. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds both changes in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
-
 This is the screen sub-contract of [OAuth server](./oauth-server.md): the
 approval page `/oauth/authorize` and the code page `/oauth/code`. Both are
 account-shell pages on the public app origin.

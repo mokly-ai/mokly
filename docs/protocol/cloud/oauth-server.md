@@ -1,7 +1,5 @@
 # OAuth Server
 
-Status: The approval page serves no outside app yet, and it sends no `iss` to a redirect. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds both in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
-
 Mokly Cloud runs an OAuth 2.1 authorization server for its own known clients
 and for the apps that a person connects. A login acts as its user, limited by
 its [scopes](./scopes.md). [OAuth for outside apps](./oauth-outside-apps.md)
@@ -81,9 +79,11 @@ error to the redirect, with `error` and the `state` of the request:
 The [outside app rules](./oauth-outside-apps.md#authorization-of-an-outside-app)
 change the scope rule for an outside app.
 
-Each answer that the page sends to a redirect carries `iss`, the issuer, as
-[RFC 9207](https://www.rfc-editor.org/rfc/rfc9207) defines, so that a client of
-many servers can tell which one answered.
+Each answer to an [outside app](./oauth-outside-apps.md) carries `iss`, the
+issuer, as [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207) defines, so that a
+client of many servers can tell which one answered. Decision: an answer to a
+known client carries none, because the installed versions of the desktop app
+refuse an address with an unknown parameter.
 
 Decision: each refusal reaches the client. Reason: a waiting CLI then stops at
 once and can say why.
@@ -105,8 +105,8 @@ the session, its CSRF token and an admitted Origin, as
 [CSRF, origins and redirects](./auth-sessions.md#csrf-origins-and-redirects)
 defines. It takes the request, the device label included, and checks it
 again under the rules above. A request that breaks them returns
-`validation-failed`. The page then opens the redirect with `code`, `iss` and
-the `state` of the request.
+`validation-failed`. The page then opens the redirect with `code`, the `state`
+of the request and, for an outside app, `iss`.
 
 A code is 64 lowercase hex digits. It is single use and
 expires five minutes after issue. It binds the user, the client, the redirect

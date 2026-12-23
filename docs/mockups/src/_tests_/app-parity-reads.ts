@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { outsideApps } from "../fixtures/api-keys";
 import { referenceHistory } from "../fixtures/build-history";
 import {
   footerThread,
@@ -159,6 +160,8 @@ const interpolated = [
   "Alex",
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
+  // The outside app that the drawings connect and revoke.
+  outsideApps.capy.name,
   // The model that the composer's model menu names, which the reader picks.
   "Opus",
   "sydney-v1",

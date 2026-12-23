@@ -1,40 +1,23 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { afterEach, beforeEach, test } from "node:test";
+import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createElement } from "react";
+import { act, screen } from "@testing-library/react";
 
-import { boundary, settle } from "./oauth-authorize-doubles";
+import type { AuthorizationCode } from "../../../api/types";
 
-/**
- * The approval page in a DOM, signed in: where each answer sends the
- * browser. Expo Router resolves to the press doubles, and the session and the
- * authorization request to `oauth-authorize-doubles.ts`. The page's own
- * `window.location` records each address it is sent to. The hooks belong to
- * this file's own test process.
- */
-const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
-const doubles = new URL("./oauth-authorize-doubles.ts", import.meta.url).href;
-const doubled = ["/src/session/context.tsx", "/src/data/oauth.ts"];
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "expo-router")
-      return { url: pressDoubles, shortCircuit: true };
-    const resolved = next(specifier, context);
-    if (
-      context.parentURL !== doubles &&
-      doubled.some((path) => resolved.url.endsWith(path))
-    )
-      return { url: doubles, shortCircuit: true };
-    return resolved;
-  },
-});
+import { boundary } from "./oauth-authorize-doubles";
+import { drawPage, heading, press, sent } from "./oauth-authorize-page";
+
+/** The approval page of a known client: where each answer sends the browser. */
+
+/** The code that the API issues. */
+const issued: AuthorizationCode = {
+  code: "c0de",
+  iss: "https://api.example.test",
+};
 
 const loopback = "http://127.0.0.1:41926/callback";
 
@@ -52,78 +35,8 @@ function request(client: "mokly-cli" | "mokly-desktop", scope: string) {
   return "?" + query.toString();
 }
 
-/** Every address the page assigned itself, and every one it replaced itself with. */
-const sent = { assigned: [] as string[], replaced: [] as string[] };
-
-/**
- * A reader who prefers reduced motion, so a busy control's spinner holds
- * still: a spinning one schedules frames for as long as its write runs, and
- * React would never settle while a test holds a write in flight.
- */
-function preferReducedMotion(): void {
-  Object.defineProperty(window, "matchMedia", {
-    configurable: true,
-    value: (query: string) => ({
-      matches: query === "(prefers-reduced-motion: reduce)",
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }),
-  });
-}
-
-beforeEach(() => {
-  preferReducedMotion();
-  sent.assigned.length = 0;
-  sent.replaced.length = 0;
-  for (const [method, list] of [
-    ["assign", sent.assigned],
-    ["replace", sent.replaced],
-  ] as const)
-    Object.defineProperty(window.location, method, {
-      configurable: true,
-      value: (address: string) => list.push(address),
-    });
-  // A page still leaving when its screen goes calls the trip off; the test's
-  // page never leaves, so the call has nothing to stop.
-  Object.defineProperty(window, "stop", {
-    configurable: true,
-    value: () => undefined,
-  });
-});
-
-afterEach(settle);
-
-/** The page for one address, drawn in the DOM. */
-async function drawPage(search: string): Promise<void> {
-  const { OAuthAuthorizeScreen } =
-    await import("../../../screens/account/oauth-authorize-screen");
-  await act(async () => {
-    render(
-      createElement(SharedUiThemeProvider, {
-        theme: paletteUiTheme("light"),
-        children: createElement(OAuthAuthorizeScreen, { search }),
-      }),
-    );
-    await setImmediate();
-  });
-}
-
-/** Press one control, and let what it started settle. */
-async function press(control: string): Promise<void> {
-  await act(async () => {
-    fireEvent.click(screen.getByTestId(control));
-    await setImmediate();
-  });
-}
-
-/** The page's one heading. */
-function heading(): string | null {
-  return screen.getByRole("heading", { level: 1 }).textContent;
-}
-
 test("Allow sends a CLI's browser to its loopback with the code, and stays busy", async () => {
-  boundary.issueAuthorization = () => Promise.resolve("c0de");
+  boundary.issueAuthorization = () => Promise.resolve(issued);
   await drawPage(request("mokly-cli", "projects:read publish"));
   await press("allow");
   assert.equal(boundary.sent.length, 1);
@@ -134,7 +47,7 @@ test("Allow sends a CLI's browser to its loopback with the code, and stays busy"
 });
 
 test("the desktop app gets its code, and Open Mokly hands it over again", async () => {
-  boundary.issueAuthorization = () => Promise.resolve("c0de");
+  boundary.issueAuthorization = () => Promise.resolve(issued);
   await drawPage(request("mokly-desktop", "account:read keys:write"));
   assert.equal(heading(), "Sign in to the Mokly app");
   await press("allow");
@@ -146,7 +59,7 @@ test("the desktop app gets its code, and Open Mokly hands it over again", async 
 });
 
 test("Cancel hands the desktop app its refusal and keeps the page, so a later Allow still signs it in", async () => {
-  boundary.issueAuthorization = () => Promise.resolve("c0de");
+  boundary.issueAuthorization = () => Promise.resolve(issued);
   await drawPage(request("mokly-desktop", "account:read keys:write"));
   await press("cancel");
   const refused = "mokly://auth/desktop/callback?error=access_denied&state=xyz";
@@ -162,15 +75,15 @@ test("Cancel hands the desktop app its refusal and keeps the page, so a later Al
 });
 
 test("a code issued after Cancel is never handed on", async () => {
-  const issued = Promise.withResolvers<string>();
-  boundary.issueAuthorization = () => issued.promise;
+  const pending = Promise.withResolvers<AuthorizationCode>();
+  boundary.issueAuthorization = () => pending.promise;
   await drawPage(request("mokly-cli", "publish"));
   await press("allow");
   await press("cancel");
   const refused = loopback + "?error=access_denied&state=xyz";
   assert.deepEqual(sent.assigned, [refused]);
   await act(async () => {
-    issued.resolve("c0de");
+    pending.resolve(issued);
     await setImmediate();
   });
   assert.deepEqual(sent.assigned, [refused]);
@@ -185,14 +98,12 @@ test("a refused request goes back to its redirect at once, asking for nothing", 
   assert.deepEqual(boundary.sent, []);
 });
 
-test("a request from an unknown client sends nothing anywhere", async () => {
-  await drawPage(
-    request("mokly-cli", "publish").replace("mokly-cli", "other-cli"),
-  );
+test("a redirect that the client does not own sends nothing anywhere", async () => {
+  await drawPage(request("mokly-cli", "publish").replace("callback", "other"));
   assert.equal(heading(), "This link isn’t valid");
   assert.equal(
     screen.getByRole("alert").textContent,
-    "Start again from the Mokly CLI or app.",
+    "Start again from the app that sent you here.",
   );
   assert.deepEqual(sent, { assigned: [], replaced: [] });
   assert.deepEqual(boundary.sent, []);

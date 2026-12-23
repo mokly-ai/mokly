@@ -1,7 +1,5 @@
 # MCP Endpoint
 
-Status: No outside app can sign in yet, so an app that connects only through OAuth, such as ChatGPT, cannot use the endpoint. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds the approval page in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
-
 An AI agent outside Mokly reads the published catalogues of a person through
 one MCP server, the endpoint `/mcp` on the API origin. MCP is the
 [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28/),

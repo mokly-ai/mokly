@@ -192,6 +192,9 @@ export const sentences: Partial<
   // its one choice.
   "app/settings/signed-in-apps/desktop": ["This app"],
   "app/settings/signed-in-apps/revoke/menu": ["Revoke"],
+  // The page that the browser keeps once Allow has opened an outside app draws
+  // nothing to press, so its title, up to the app's own name, is its subject.
+  "app/account/oauth-authorize/outside/local/done": ["Continue in "],
   // Sign up while new accounts are closed draws no control in its panel: the
   // notice in the place of the form is its subject.
   "app/account/sign-up/closed": ["New accounts are closed for now."],
