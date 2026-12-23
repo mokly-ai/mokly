@@ -36,7 +36,8 @@ pub struct JavaScriptGeneration {
     pub imported_assets: BTreeSet<String>,
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
-    /// Files that plugins of a Vite setup read into modules, outside the module graph.
+    /// Files that plugins of a Vite setup loaded or reported while Vite transformed a module.
+    /// The list can name a module of the graph too.
     pub plugin_sources: Vec<String>,
     /// Per-folder module and stylesheet inputs when Vite compiles several folders.
     pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
