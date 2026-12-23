@@ -109,8 +109,7 @@ The Canvas screens use the layout of the
 canvas, and in their compact form the sheets and the dock. The right panel's
 Browse tab holds the descriptions, the metadata and the tags. Inspect holds
 the Layers tree and the selection with its props. Changes holds the
-comparison evidence. An entry without Changes keeps its evidence in the Browse
-tab.
+comparison evidence.
 
 When a Canvas screen depicts a screen or a component, its Browse tab holds the
 Frames filter. The filter holds the Highlight components switch, in the state

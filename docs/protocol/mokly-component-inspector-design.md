@@ -92,17 +92,15 @@ when the entry has it:
    status, its description, and the Details rows that the
    [shell design](./mokly-shell-design.md#layout) lists, with its path and its
    source first. The folder segments of the path are the entry's breadcrumbs.
-2. The comparison evidence of an entry without Changes, under
-   [Changes And Evidence](#changes-and-evidence).
-3. Variants: a radio list that names the entry itself first and then its saved
+2. Variants: a radio list that names the entry itself first and then its saved
    variants, with their count. Each changed row carries the
    [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
    catalogue tree lists no variants.
-4. Frames: the count of the shown frames, the
+3. Frames: the count of the shown frames, the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
-5. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the entry, and, for a changed component, the
+4. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the entry, and, for a changed component, the
    screens and components that its change affects.
 
 The Browse tab's head shows the title, the change status and the Details rows
@@ -232,12 +230,13 @@ The frame's label in the strip never breaks inside.
 
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
 stepper, the host slot, the compared versions, the compare modes and the
-comparison details. An entry without Changes shows its comparison evidence in
-the Browse tab, after the head. Decision: that evidence sits
-in the Browse tab, not in a Changes tab of its own, because the entry has no
-change and no comparison to show there. Evidence availability,
-comparison-mode eligibility, and the tab and the section that a state opens
-are independent authored states.
+comparison details. An entry without Changes shows no comparison evidence.
+Decision: its Browse tab leaves the evidence out in every case, because for
+most such entries the evidence says only that nothing changed. The cost is
+that two facts show nowhere: that an excluded change does not affect the
+entry, and which changed styles apply to a page outside Changes.
+Evidence availability, comparison-mode eligibility, and the tab and the
+section that a state opens are independent authored states.
 
 ## Design Mockups
 

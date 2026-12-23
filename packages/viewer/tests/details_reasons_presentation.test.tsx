@@ -34,8 +34,7 @@ const ACTION = "components/action";
 const MATERIAL = '<p class="mbk-reset">Rendered content changed.</p>';
 const IMPLEMENTATION =
   '<p class="mbk-reset">Rendered content changed where this component is used.</p>';
-const BRANCH_POINT =
-  '<p class="mbk-reset">Compared with the branch point on main.</p>';
+const HEADING = '<h3 class="mbk-reset">Comparison details</h3>';
 const RETIRED_PATH = "product/browse/home/retired";
 const RETIRED =
   "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e";
@@ -69,7 +68,7 @@ function workspace(
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
   assert.ok(entry?.kind === "screen" || entry?.kind === "component");
-  return publicWorkspace(catalogue, model, entry, true, undefined, "main");
+  return publicWorkspace(catalogue, model, entry, true);
 }
 
 /** How often one complete fragment appears in the markup. */
@@ -83,19 +82,19 @@ test("Details show the detail's reasons before a comparison loads", () => {
   const markup = renderToStaticMarkup(<WorkspaceEvidence data={data} />);
   assert.match(
     markup,
-    /^<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence=""><h3 class="mbk-reset">Comparison details<\/h3><p class="mbk-reset">Compared with the branch point on main\.<\/p><p class="mbk-reset">Rendered content changed\.<\/p>/,
+    /^<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence=""><h3 class="mbk-reset">Comparison details<\/h3><p class="mbk-reset">Rendered content changed\.<\/p>/,
   );
   assert.equal(count(markup, MATERIAL), 1);
 });
 
-test("each reason reads as its one sentence after the branch point", () => {
+test("each reason reads as its one sentence after the heading", () => {
   const data = workspace(HOME);
   for (const [reason, sentence] of SENTENCES) {
     const markup = renderToStaticMarkup(
       <WorkspaceEvidence data={{ ...data, reasons: [reason] }} />,
     );
     assert.ok(
-      markup.includes(`${BRANCH_POINT}<p class="mbk-reset">${sentence}</p>`),
+      markup.includes(`${HEADING}<p class="mbk-reset">${sentence}</p>`),
       sentence,
     );
     for (const [, other] of SENTENCES)
@@ -133,14 +132,14 @@ test("a removed snapshot's Details read its removed reason once", () => {
   const entry =
     route.view.kind === "target" ? route.view.target.entry : undefined;
   assert.ok(entry?.kind === "screen");
-  const data = publicWorkspace(catalogue, model, entry, true, RETIRED, "main");
+  const data = publicWorkspace(catalogue, model, entry, true, RETIRED);
   assert.equal(data.removed, true);
   assert.equal(data.status, "Removed");
   assert.deepEqual(data.reasons, [{ kind: "removed" }]);
   const markup = renderToStaticMarkup(<WorkspaceEvidence data={data} />);
   assert.ok(
     markup.includes(
-      `${BRANCH_POINT}<p class="mbk-reset">Removed on this branch.</p>`,
+      `${HEADING}<p class="mbk-reset">Removed on this branch.</p>`,
     ),
   );
   assert.equal(count(markup, "Removed on this branch."), 1);

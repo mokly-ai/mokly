@@ -5,11 +5,12 @@ use std::io;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::error::{Error, InternalError};
 use crate::processes::ProcessGroup;
 use crate::unix_process_table::{ChildrenMock, IdentityMock, ProcessIdentity, SignalMock};
+use crate::unix_process_tree::Survivors;
 
 use super::super::group::{GroupSignalMock, UnixGroup};
 use super::GroupOutcome;
@@ -25,7 +26,10 @@ type Signals = Arc<Mutex<Vec<(ProcessIdentity, i32)>>>;
 /// no member of the group, and the walk does not see the children yet. A new
 /// read of a member's ID finds a replacement process, which must get nothing.
 /// Each member refuses its own signal when its flag is set.
-fn refused_group(members: &[(ProcessIdentity, bool)]) -> (UnixGroup, Signals) {
+fn refused_group(
+    members: &[(ProcessIdentity, bool)],
+    survivors: impl Clause,
+) -> (UnixGroup, Signals) {
     let signals = Arc::new(Mutex::new(Vec::new()));
     let captured = Arc::clone(&signals);
     let refusing: Vec<_> = members
@@ -56,13 +60,14 @@ fn refused_group(members: &[(ProcessIdentity, bool)]) -> (UnixGroup, Signals) {
                 }
             })),
     ));
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .each_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, _| {
                 Ok(GroupOutcome::Refused(refused.clone()))
             })),
-    );
+        survivors,
+    ));
     (
         UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups)),
         signals,
@@ -71,7 +76,7 @@ fn refused_group(members: &[(ProcessIdentity, bool)]) -> (UnixGroup, Signals) {
 
 #[test]
 fn a_refused_group_signal_reaches_each_live_member_by_its_identity() {
-    let (group, signals) = refused_group(&[(FORKED, false)]);
+    let (group, signals) = refused_group(&[(FORKED, false)], ());
     let result = ProcessGroup::terminate(&group);
     assert!(matches!(result, Ok(())), "terminate returned {result:?}");
     assert_eq!(
@@ -86,7 +91,12 @@ fn a_refused_group_signal_reaches_each_live_member_by_its_identity() {
 
 #[test]
 fn a_member_that_refuses_its_own_signal_keeps_the_error() {
-    let (group, signals) = refused_group(&[(FORKED, true), (SECOND, false)]);
+    let (group, signals) = refused_group(
+        &[(FORKED, true), (SECOND, false)],
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    );
     let result = ProcessGroup::kill(&group);
     assert!(
         matches!(
