@@ -4,6 +4,7 @@ import {
   encodeMessage,
   envelope,
   WIRE_VERSION,
+  type CanvasKeysRequest,
   type ElementRequest,
   type InspectRequest,
   type Message,
@@ -38,6 +39,7 @@ interface Pending {
 export type Request =
   | ElementRequest
   | InspectRequest
+  | CanvasKeysRequest
   | { type: "list" | "measure-content" }
   | {
       type: "highlight";

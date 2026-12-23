@@ -20,7 +20,7 @@ for the section that holds a use case's steps.
   reader's screen filter as they set it.
 - When no step's screen has a dark view, the Dark toggle is disabled and reads
   `Light only`. A step whose screen has no dark view follows the
-  [light-only rule](./mokly-shell-device-chrome.md#color-scheme).
+  [light-only rule](./mokly-shell-preview-scheme.md#color-scheme).
 - Below the layout breakpoint, the
   [compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one
   step at a time.

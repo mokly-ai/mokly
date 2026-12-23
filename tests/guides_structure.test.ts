@@ -35,6 +35,7 @@ const EXPECTED = [
   "catalogue/search-and-filters",
   "catalogue/changes",
   "catalogue/details",
+  "catalogue/keyboard-shortcuts",
   "catalogue/export-and-host",
   "ci/github-action",
   "ci/publish-from-ci",
@@ -92,7 +93,7 @@ test("the guide tree contains the exact guide reading order", () => {
     readdirSync(guidesRoot, { recursive: true, withFileTypes: true }).filter(
       (entry) => entry.isFile(),
     ).length,
-    38,
+    39,
   );
 });
 

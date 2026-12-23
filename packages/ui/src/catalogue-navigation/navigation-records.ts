@@ -20,6 +20,8 @@ export interface NavigationSearch {
   id: string;
   /** Receives the search field, for a host that moves focus to it. */
   inputRef?: Ref<HTMLInputElement> | undefined;
+  /** Lets a host take Escape before the row closes. */
+  onEscape?: ((event: KeyboardEvent) => boolean) | undefined;
   /**
    * Receives the open state that the toggle, Close search or Escape asks
    * for. The host clears the query of a search that closes, so that no
@@ -39,6 +41,8 @@ export interface NavigationSearch {
    * command palette.
    */
   shortcut?: SearchShortcut | undefined;
+  /** Whether the slash shortcut acts. The default is true. */
+  singleKeys?: boolean | undefined;
   /** The control at the end of the field, such as a tag picker. */
   tagPicker?: ReactNode;
   /**

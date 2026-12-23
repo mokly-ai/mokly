@@ -7,6 +7,8 @@
 
 import { useRef, type KeyboardEvent, type Ref } from "react";
 
+import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
+
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
 import { useStripScroll } from "./strip-scroll.js";
 import { keyedTab } from "./tab-keys.js";
@@ -57,10 +59,77 @@ export function StaticTabs({
 }
 
 /**
+ * The hints of one tab: the part's, or for a tab with its own `keyNames`,
+ * such as a host's tab, those names with the part's platform and switch.
+ */
+function tabHints(
+  keyHints: KeyHints<PanelStripTab> | undefined,
+  tab: PanelTabItem<PanelStripTab>,
+): KeyHints<PanelStripTab> | undefined {
+  if (tab.keyNames === undefined) return keyHints;
+  const keys: Partial<Record<PanelStripTab, readonly string[]>> = {};
+  keys[tab.id] = tab.keyNames;
+  return {
+    keys,
+    platform: keyHints?.platform ?? "apple",
+    singleKeys: keyHints?.singleKeys ?? true,
+  };
+}
+
+/** One tab button, with its key tooltip below it. */
+function TabButton({
+  chosen,
+  keyHints,
+  onSelect,
+  panelId,
+  selectedRef,
+  tab,
+  tabId,
+}: {
+  chosen: boolean;
+  keyHints: KeyHints<PanelStripTab> | undefined;
+  onSelect(tab: PanelStripTab): void;
+  panelId(tab: PanelStripTab): string;
+  selectedRef: Ref<HTMLButtonElement> | undefined;
+  tab: PanelTabItem<PanelStripTab>;
+  tabId(tab: PanelStripTab): string;
+}) {
+  const hint = useKeyTooltip({
+    control: tab.id,
+    keyHints: tabHints(keyHints, tab),
+    label: tab.label,
+    named: true,
+    side: "below",
+  });
+  return (
+    <>
+      <button
+        {...hint.anchor}
+        aria-controls={panelId(tab.id)}
+        aria-keyshortcuts={hint.keyShortcuts}
+        aria-selected={chosen}
+        className="mbk-panel-tab mbk-reset"
+        data-panel-tab={tab.id}
+        id={tabId(tab.id)}
+        onClick={() => onSelect(tab.id)}
+        ref={chosen ? selectedRef : undefined}
+        role="tab"
+        tabIndex={chosen ? 0 : -1}
+        type="button"
+      >
+        <TabLabel label={tab.label} />
+      </button>
+      {hint.tooltip}
+    </>
+  );
+}
+
+/**
  * The strip of a page that runs script: a tab list of tab buttons, which
  * scrolls sideways to show the selected tab whole.
  */
 export function InteractiveTabs({
+  keyHints,
   label,
   onSelect,
   panelId,
@@ -69,6 +138,7 @@ export function InteractiveTabs({
   tabId,
   tabs,
 }: {
+  keyHints?: KeyHints<PanelStripTab> | undefined;
   label: string;
   onSelect(tab: PanelStripTab): void;
   panelId(tab: PanelStripTab): string;
@@ -104,26 +174,18 @@ export function InteractiveTabs({
       ref={strip}
       role="tablist"
     >
-      {tabs.map((tab) => {
-        const chosen = tab.id === selected;
-        return (
-          <button
-            aria-controls={panelId(tab.id)}
-            aria-selected={chosen}
-            className="mbk-panel-tab mbk-reset"
-            data-panel-tab={tab.id}
-            id={tabId(tab.id)}
-            key={tab.id}
-            onClick={() => onSelect(tab.id)}
-            ref={chosen ? selectedRef : undefined}
-            role="tab"
-            tabIndex={chosen ? 0 : -1}
-            type="button"
-          >
-            <TabLabel label={tab.label} />
-          </button>
-        );
-      })}
+      {tabs.map((tab) => (
+        <TabButton
+          chosen={tab.id === selected}
+          key={tab.id}
+          keyHints={keyHints}
+          onSelect={onSelect}
+          panelId={panelId}
+          selectedRef={selectedRef}
+          tab={tab}
+          tabId={tabId}
+        />
+      ))}
     </div>
   );
 }

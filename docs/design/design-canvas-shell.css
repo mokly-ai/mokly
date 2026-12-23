@@ -6,8 +6,10 @@
    so they place the Canvas parts and restyle the package parts that a Canvas
    root renders. Below the shell's breakpoint, and in every mobile render,
    the Canvas root draws its compact form, from design-canvas-compact.css,
-   which follows this sheet. */
+   which follows this sheet. The zoom place and the key sheet's layer come
+   from design-canvas-keys.css. */
 @import "../../packages/ui/src/shell-layout/shell-layout.css";
+@import "./design-canvas-keys.css";
 
 /* The main region scrolls its view, as on every design artboard. */
 .cv-root .mbk-main {

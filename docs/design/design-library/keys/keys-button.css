@@ -1,0 +1,9 @@
+/* The button that opens the key sheet: the @mokly/ui stylesheet of the
+   Keyboard shortcuts button, beside the zoom pill or in the dock. Its place
+   holds the tooltip that a hover draws over it. */
+@import "../../../../packages/ui/src/keys-button/keys-button.css";
+
+.cv-keys-button-place {
+  display: inline-flex;
+  position: relative;
+}

@@ -40,6 +40,7 @@ import { useWorkspaceSelection } from "../src/shell/workspace_selection_view.js"
 
 import {
   canvasPlans,
+  readerEvents,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
@@ -206,8 +207,8 @@ export async function renderCopies(
   const scrolls: string[] = [];
   let mount: FrameMount | undefined;
   const adapter: FrameAdapter = {
-    async mount(_frame, view) {
-      mount = view;
+    async mount(frame, view) {
+      mount = { ...view, onEvent: readerEvents(frame, view) };
       const mounted = elementMount(async () => {
         if (layers) return layers;
         throw new FrameError("unavailable");

@@ -4,7 +4,7 @@
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
 tab replaces the viewport choice and holds the Highlight components switch. The
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) give the
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme) give the
 standalone Appearance selector, the Dark preview control of an embedded host,
 and the scheme of each frame and its label. Highlighting has no separate
 horizontal band. Icons have accessible names, hover tooltips, selected states,

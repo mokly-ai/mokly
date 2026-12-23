@@ -1,25 +1,11 @@
 /** Input rules shared by standalone and embedded shell roots. */
 
 import { useEffect, useRef } from "react";
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { RefObject } from "react";
 
 import { useShellRoot, type ShellElements } from "./root_context.js";
-import type { ShellKeyEvent } from "./store_browser_routes.js";
+import { useShellKeyDown } from "./shell_key_bindings.js";
 import type { ShellStore } from "./store_context.js";
-import type { ShellState } from "./store_state.js";
-
-/** Escape closes the tag picker and returns focus to its toggle. */
-export function shellKeyDown(
-  event: ShellKeyEvent,
-  setState: Dispatch<SetStateAction<ShellState>>,
-  state: ShellState,
-  elements?: ShellElements,
-): void {
-  if (event.key !== "Escape" || !state.tagPickerOpen) return;
-  event.preventDefault();
-  setState((current) => ({ ...current, tagPickerOpen: false }));
-  elements?.tagToggle.current?.focus();
-}
 
 /** Dismiss the tag picker on any outside click, including outside an embedded root. */
 function dismissOverlays(
@@ -38,8 +24,9 @@ function dismissOverlays(
 export function useShellBindings(
   root: RefObject<HTMLElement | null>,
   store: ShellStore,
-): void {
+): (event: KeyboardEvent) => void {
   const elements = useShellRoot()?.elements;
+  const keydown = useShellKeyDown(root, store);
   const latest = useRef(store);
   latest.current = store;
   useEffect(() => {
@@ -52,21 +39,8 @@ export function useShellBindings(
       if (elements) dismissOverlays(event.target, elements, current);
       if (!current.context.embedded) current.onShellClick(event);
     };
-    const keydown = (event: KeyboardEvent) => {
-      const current = latest.current;
-      if (!current.interactive) return;
-      if (!current.context.embedded)
-        current.onShellKeyDown({
-          currentTarget: element,
-          key: event.key,
-          preventDefault: () => event.preventDefault(),
-        });
-    };
     doc.addEventListener("click", click);
-    doc.addEventListener("keydown", keydown);
-    return () => {
-      doc.removeEventListener("click", click);
-      doc.removeEventListener("keydown", keydown);
-    };
+    return () => doc.removeEventListener("click", click);
   }, [elements, root]);
+  return keydown;
 }
