@@ -25,8 +25,10 @@ Comments and approvals are deferred; their drafts remain in
 [Comments](./screen-comments.md) and [Approvals](./approvals.md).
 
 A signed-out reader of a public project reads its publications, its history
-and its share link. That reader gets no presence, no Agent tab, no New branch +
-and no build actions. Public visibility grants reads and never mutations, as
+and its share link, and the bar offers that reader
+[Sign in](./viewer-chrome-account.md#signed-out-readers). That reader gets no
+presence, no Agent tab, no New branch + and no build actions. Public
+visibility grants reads and never mutations, as
 [Projects and visibility](./platform-model.md#projects-and-visibility) says.
 The [live channel](./live-channel.md#authentication-and-access),
 [Live presence](./live-presence.md), the

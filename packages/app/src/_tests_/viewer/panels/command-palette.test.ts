@@ -113,6 +113,19 @@ test("the actions show only the controls that the viewer offers", async () => {
       scheme: "dark",
     }),
   );
+  const signedOut = paletteActions(
+    actionInput({
+      newBranch: undefined,
+      projects: undefined,
+      settings: undefined,
+      signOut: undefined,
+      signIn: () => undefined,
+    }),
+  );
+  assert.deepEqual(titles(signedOut).slice(1), [
+    ["Project", []],
+    ["Account", ["Switch to dark theme", "Docs", "Changelog", "Sign in"]],
+  ]);
   // Copy link copies Share's link, so it shows only where Share does.
   assert.deepEqual(titles(offered).slice(0, 1), [["This branch", []]]);
   assert.equal(offered[2]?.rows[0]?.title, "Switch to light theme");

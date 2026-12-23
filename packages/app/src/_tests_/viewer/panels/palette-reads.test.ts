@@ -16,6 +16,7 @@ import { api } from "../../../api/client";
 import type { Branch } from "../../../api/types";
 import { appOrigin } from "../../../config";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { SessionProvider } from "../../../session/context";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
@@ -134,12 +135,14 @@ function input(
   };
 }
 
-/** The providers that the viewer screen gives the palette. */
+/** The providers of the viewer screen, with nobody signed in. */
 function provided(children: ReactNode) {
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(ConfigurationProvider, {
-      children: createElement(ToastProvider, { children }),
+      children: createElement(SessionProvider, {
+        children: createElement(ToastProvider, { children }),
+      }),
     }),
   });
 }

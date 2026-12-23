@@ -148,8 +148,12 @@ async function load() {
     madeOf: (projectId: string) =>
       made.filter((entry) => entry.projectId === projectId),
     /** The project's layout over one page, at an address of a project. */
-    pages: (address: string, page: ReactNode) =>
-      createElement(ProjectPresenceScope, { project: address, children: page }),
+    pages: (address: string, page: ReactNode, signedInReader?: string) =>
+      createElement(ProjectPresenceScope, {
+        project: address,
+        reader: signedInReader,
+        children: page,
+      }),
     viewerPage: (projectId: string, viewer: string, member = true) =>
       createElement(ViewerPage, { projectId, viewer, member }),
     openingPage: (projectId: string, opened: PresenceLocation[]) =>

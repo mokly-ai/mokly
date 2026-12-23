@@ -20,10 +20,11 @@ import {
 } from "../../navigation/address";
 import { canonicalProjectPermalink } from "../../navigation/canonical";
 import { dashboardPath, workspacePath } from "../../navigation/paths";
-import { RequireSession } from "../../session/guard";
+import { RequireSession, ToSignIn, WithReader } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
 import type { WaitingIdentity } from "../account/account-shell";
 
+import { closesProject, readerIdentity } from "./project-access";
 import { ResolverWait } from "./resolver-wait";
 
 /** The permalink's wait, for the identity the header draws while it runs. */
@@ -42,20 +43,18 @@ function RedirectState({
   error,
   retry,
 }: {
-  session: Session;
+  session: Session | undefined;
   error?: ApiError;
   retry: () => void;
 }) {
   if (!error) {
-    return (
-      <PermalinkWait identity={{ kind: "signed-in", user: session.user }} />
-    );
+    return <PermalinkWait identity={readerIdentity(session)} />;
   }
   return (
     <AccountShell
       screen="app-permalink"
       title="This link couldn’t open"
-      identity={{ kind: "signed-in", user: session.user }}
+      identity={readerIdentity(session)}
     >
       <StateMessage
         title="Try the link again"
@@ -135,7 +134,7 @@ function ProjectRedirect({
   session,
 }: {
   projectId: string;
-  session: Session;
+  session: Session | undefined;
 }) {
   const router = useRouter();
   const pathname = useAddressPathname();
@@ -149,24 +148,25 @@ function ProjectRedirect({
       projectResourceScope(value.id),
     ],
   );
-  const missing =
+  const closed =
     project.state.status === "error" &&
-    (project.state.error.reason === "not-found" ||
-      project.state.error.reason === "permission-denied");
+    closesProject(project.state.error, session);
+  const signedIn = session !== undefined;
   useEffect(() => {
-    if (missing) router.replace(dashboardPath);
+    if (closed && signedIn) router.replace(dashboardPath);
     if (project.state.status === "ready") {
       replaceAddress(
         router,
         canonicalProjectPermalink(pathname, search, project.state.value),
       );
     }
-  }, [missing, pathname, project.state, router, search]);
+  }, [closed, signedIn, pathname, project.state, router, search]);
+  if (closed && !signedIn) return <ToSignIn />;
   return (
     <RedirectState
       session={session}
       error={
-        project.state.status === "error" && !missing
+        project.state.status === "error" && !closed
           ? project.state.error
           : undefined
       }
@@ -175,11 +175,21 @@ function ProjectRedirect({
   );
 }
 
-/** Resolve a project UUID and any legacy tail to the current slug address. */
+/**
+ * Resolve a project UUID and any legacy tail to the current slug address, for
+ * any reader of the project. An answer that closes the project to a signed-out
+ * reader sends them to sign in, as the project's own address does.
+ */
 export function ProjectPermalinkRoute({ projectId }: { projectId: string }) {
   return (
-    <RequireSession waiting={<PermalinkWait identity={{ kind: "waiting" }} />}>
-      {(session) => <ProjectRedirect projectId={projectId} session={session} />}
-    </RequireSession>
+    <WithReader waiting={<PermalinkWait identity={{ kind: "waiting" }} />}>
+      {(session) => (
+        <ProjectRedirect
+          key={session?.user.id ?? "signed-out"}
+          projectId={projectId}
+          session={session}
+        />
+      )}
+    </WithReader>
   );
 }

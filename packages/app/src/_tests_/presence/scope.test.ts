@@ -70,6 +70,22 @@ test("a page that reports nothing keeps the presence, and another reader or anot
   view.unmount();
 });
 
+test("a reader who signs out on the project's pages leaves the presence after the grace", async () => {
+  const { clock, madeOf, pages, viewerPage } = await loaded;
+  const view = render(
+    pages("acme/public", viewerPage("public", reader), reader),
+  );
+  const [held] = madeOf("public");
+  if (!held) throw new Error("the viewer page holds no presence");
+  act(() => clock.tick(60_000));
+  assert.equal(held.socket.listened(), true);
+
+  view.rerender(pages("acme/public", null));
+  act(() => clock.tick(10_000));
+  assert.equal(held.socket.listened(), false);
+  view.unmount();
+});
+
 test("leaving the project's pages ends Follow, so a move of the person in the grace opens nothing when the reader comes back", async () => {
   const { clock, madeOf, openingPage, pages, presenceOf } = await loaded;
   const opened: PresenceLocation[] = [];

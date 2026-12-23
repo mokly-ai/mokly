@@ -31,16 +31,18 @@ export interface DrawnButton {
   onPress?: () => void;
 }
 
-/** Every Button drawn and every route pushed since the last `forget()`. */
+/** Every Button drawn and every route taken since the last `forget()`. */
 export const seen = {
   buttons: [] as DrawnButton[],
   pushed: [] as string[],
+  replaced: [] as string[],
 };
 
 /** Start again before the next render. */
 export function forget(): void {
   seen.buttons.length = 0;
   seen.pushed.length = 0;
+  seen.replaced.length = 0;
 }
 
 /**
@@ -79,7 +81,12 @@ export function useLocalSearchParams() {
   return { workspace: "acme", project: "catalogue" };
 }
 
-/** Expo Router's hook, reduced to the one operation `follow()` uses. */
-export function useRouter(): { push: (href: string) => void } {
-  return { push: (href) => void seen.pushed.push(href) };
+const router = {
+  push: (href: string) => void seen.pushed.push(href),
+  replace: (href: string) => void seen.replaced.push(href),
+};
+
+/** Expo Router's hook, reduced to the two operations that change the route. */
+export function useRouter(): typeof router {
+  return router;
 }
