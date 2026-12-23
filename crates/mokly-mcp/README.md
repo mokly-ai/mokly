@@ -4,8 +4,10 @@ Status: The server still refuses an index whose prop schema holds an unknown key
 
 `mokly-mcp` is the Mokly MCP server. An agent uses its tools to check its
 work against a running `mokly serve`. `list_entries` lists the entries of the
-catalogue. `render_entry` makes a PNG picture of one view. `build_errors`
-waits for serve to settle and reports build errors. The hidden
+catalogue. `entry_details` gives one entry with its components and the used
+instances of each view. `render_entry` makes a PNG picture of one view.
+`describe_element` finds one described element in a view and describes it.
+`build_errors` waits for serve to settle and reports build errors. The hidden
 `mokly mcp` command of `mokly-cli` composes the crate with the system services
 and serves standard input and output. `mokly connect` registers that command
 for each agent process. Depend on the crate only to run or to test the server.
@@ -19,8 +21,8 @@ not a command.
   the protocol errors, the lifecycle, and the cancellation of a call.
 - Run the tool calls at the same time, and stop each running call when
   standard input ends or the caller stops the server.
-- Read the catalogue index, build state and documents of serve at the origin
-  of `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
+- Read the catalogue index, build state, entry details and documents of serve
+  at the origin of `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
 - Choose the view of an entry, and make its picture with headless Chromium
   over a DevTools pipe, in the sandbox of Chromium wherever that sandbox
   starts, and with only the variables of the environment that the browser
@@ -55,6 +57,30 @@ only an index that breaks its contract holds, gives no `change`. The JSON
 text holds at most 50,000 characters. When the entries do not fit, it keeps
 the first entries that fit, whole, and adds `omitted`, the number of the
 others, and a `hint` to give `query`.
+
+`entry_details` reads the index and then the detail file of the entry's
+family through `ServeReader::detail`, with the lenient reader of
+`mokly-model`. It gives the fields of the entry, its description, its props,
+its steps, the registered components of its views, and the instances of each
+view with their keys, as
+[Entry Details](../../docs/protocol/mokly-mcp-entries.md#entry-details) says.
+A view without usage gives `pending` or `unavailable`. When the answer passes
+50,000 characters, it keeps as many instances as fit and adds `omitted` and a
+`hint`.
+
+`describe_element` takes an `ElementRef` of the viewer. It chooses the view of
+the description, or of the step of a use case, through the checks of
+`render_entry`, and reads the usage of that view from the detail file. It then
+asks `BrowserCapture::describe` to load the document as for a picture and to
+run the script of
+[`element_script.rs`](./src/browser/element_script.rs) in the page. That
+script lists the layers under `body` with the region of their innermost
+marker pair, and follows the viewer's
+[matching rules](../../docs/protocol/mokly-element-references.md#matching):
+the path from the owner's top elements first, and else the best scored
+element of the owner. The answer gives the match, the text and the outer HTML
+with their character bounds, the border box, 20 computed styles, and the
+instance region that holds the element with its component and props.
 
 `render_entry` chooses the view, reads its document from serve, and then asks
 `BrowserCapture` for the picture. A screen takes the first view of the index
@@ -198,7 +224,7 @@ MOKLY_SERVE_ORIGIN=http://127.0.0.1:4173 npx mokly mcp
 ```bash
 cargo nextest run -p mokly-mcp
 cargo clippy -p mokly-mcp --all-targets -- -D warnings
-npm run test:browser -- tests/browser/mokly_mcp.spec.ts
+npm run test:browser -- tests/browser/mokly_mcp.spec.ts tests/browser/mokly_mcp_elements.spec.ts
 ```
 
 The unit tests use unimock doubles and in-memory streams, with no disk,
@@ -216,6 +242,14 @@ The picture limit of 120 seconds also runs on the paused clock. The fence tests
 under `src/tools/_tests_/render_fence/` change the index of serve while a
 picture waits, and check which changes take the picture again, the status of
 a load of the browser, and the end of the retries at the limit.
+
+The `entry_details` and `describe_element` tests read the detail file under
+`src/tools/_tests_/fixtures/`, which the lenient detail reader of
+`mokly-model` accepts, and a double of `BrowserCapture::describe`. They check
+the fields and the instances of each view, the file of a variant's family,
+each failed read of the file, the bound of the answer, the holding instance
+of a found element, an element outside every region, a missing element, a
+missing step, and an unknown argument.
 
 The integration tests under `tests/` run the real boundaries. `HttpServe`
 reads local listeners. The build state read gives the body or HTTP status.
@@ -244,7 +278,11 @@ the call gives the document error, not a picture. A wrapper script that
 refuses each start without `--no-sandbox` makes the server fall back, and as
 root the server starts it without the sandbox at once. The spec checks that
 the frame from another site does not load, the line of the picture, and the
-warning on standard error with the cause of its host. Use the `mock` feature
+warning on standard error with the cause of its host. The element spec
+`tests/browser/mokly_mcp_elements.spec.ts` reads the key of an instance with
+`entry_details`, and checks with `describe_element` an exact match, a guess
+after a changed path, no match, and an element outside every instance region
+in a use case step. Use the `mock` feature
 to mock the traits of the crate in the tests of another crate.
 
 ### Key Code
@@ -261,6 +299,11 @@ to mock the traits of the crate in the tests of another crate.
   `render_entry` with the picture limits and the read of the index after each
   picture, and
   [`view.rs`](./src/tools/view.rs) chooses the view.
+  [`entry_details.rs`](./src/tools/entry_details.rs) is `entry_details`, and
+  [`component_lines.rs`](./src/tools/component_lines.rs) writes the
+  components and instances of its answer.
+  [`describe_element.rs`](./src/tools/describe_element.rs) is
+  `describe_element`.
   [`build_errors.rs`](./src/tools/build_errors.rs) waits for serve to settle.
   [`build_error_answer.rs`](./src/tools/build_error_answer.rs) writes its
   bounded JSON text. The entry list and build errors use
@@ -271,8 +314,8 @@ to mock the traits of the crate in the tests of another crate.
   [`schema.rs`](./src/tools/schema.rs) describes the tools for `tools/list`,
   and [`errors.rs`](./src/tools/errors.rs) gives the text of each tool error.
 - [`src/serve/`](./src/serve/) holds `ServeOrigin`, the rules of
-  `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the index and
-  build state decoders.
+  `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the index, build
+  state and entry detail decoders.
 - [`src/browser/capture.rs`](./src/browser/capture.rs) defines
   `BrowserCapture`, `ChromiumCapture` and `ServerProcess`.
   [`lookup.rs`](./src/browser/lookup.rs) finds the browser through
@@ -288,6 +331,10 @@ to mock the traits of the crate in the tests of another crate.
   connection, [`frames.rs`](./src/browser/frames.rs) reads its NUL-ended
   messages, and [`picture.rs`](./src/browser/picture.rs) holds the steps of a
   picture, the content box script and the frame of a component.
+  [`describe.rs`](./src/browser/describe.rs) holds the request and the answer
+  of a description, and
+  [`element_script.rs`](./src/browser/element_script.rs) the script that
+  finds and describes the element.
 - [`tests/boundaries/`](./tests/boundaries/) holds the integration tests, the
   local listeners and the fake browser.
 
@@ -295,5 +342,6 @@ to mock the traits of the crate in the tests of another crate.
 
 - [Mokly MCP server](../../docs/protocol/mokly-mcp.md)
 - [Mokly MCP pictures](../../docs/protocol/mokly-mcp-pictures.md)
+- [Mokly MCP entries](../../docs/protocol/mokly-mcp-entries.md)
 - [Mokly Connect agents](../../docs/protocol/mokly-connect-agents.md)
 - [Frame content box](../../docs/protocol/mokly-frame-content-box.md)

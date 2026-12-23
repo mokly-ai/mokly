@@ -131,7 +131,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [Component Control Requests](./mokly-component-control-requests.md) and [Component Instance Edits](./mokly-component-instance-edits.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md) and its [program lookup](./mokly-program-lookup.md)
-- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) with its [closes](./mokly-connect-link-closes.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md)
+- [Mokly Connect](./mokly-connect.md), its [link protocol](./mokly-connect-link.md) with its [closes](./mokly-connect-link-closes.md), its [agents](./mokly-connect-agents.md), its [output](./mokly-connect-output.md) and its [MCP server](./mokly-mcp.md) with its [pictures](./mokly-mcp-pictures.md) and its [entries](./mokly-mcp-entries.md)
 - [On-demand Serve](./mokly-on-demand.md), its [background pass](./mokly-on-demand-background.md), its [host origin](./mokly-serve-host.md) and its [build state](./mokly-serve-build-state.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)

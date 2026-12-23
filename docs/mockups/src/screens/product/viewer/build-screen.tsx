@@ -14,7 +14,7 @@ import {
   BuildUnavailable,
   BuildUnreadable,
 } from "./build-stage";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess } from "./published-viewer-types";
 import { PullRequestPage } from "./pull-request-page";
 import type { SlotMeta } from "./slots";
 import { StandalonePage } from "./standalone-page";

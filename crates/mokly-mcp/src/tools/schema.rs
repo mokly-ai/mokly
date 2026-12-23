@@ -7,15 +7,25 @@ use serde::Serialize;
 pub enum ToolName {
     /// `list_entries`.
     ListEntries,
+    /// `entry_details`.
+    EntryDetails,
     /// `render_entry`.
     RenderEntry,
+    /// `describe_element`.
+    DescribeElement,
     /// `build_errors`.
     BuildErrors,
 }
 
 impl ToolName {
     /// Every tool, in the order of `tools/list`.
-    pub const ALL: [Self; 3] = [Self::ListEntries, Self::RenderEntry, Self::BuildErrors];
+    pub const ALL: [Self; 5] = [
+        Self::ListEntries,
+        Self::EntryDetails,
+        Self::RenderEntry,
+        Self::DescribeElement,
+        Self::BuildErrors,
+    ];
 
     /// The tool with this name.
     pub fn parse(name: &str) -> Option<Self> {
@@ -26,7 +36,9 @@ impl ToolName {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::ListEntries => "list_entries",
+            Self::EntryDetails => "entry_details",
             Self::RenderEntry => "render_entry",
+            Self::DescribeElement => "describe_element",
             Self::BuildErrors => "build_errors",
         }
     }
@@ -35,6 +47,16 @@ impl ToolName {
     pub fn descriptor(self) -> ToolDescriptor {
         let (description, properties, required) = match self {
             Self::ListEntries => (LIST_ENTRIES, Properties::List(LIST_PROPERTIES), &[][..]),
+            Self::EntryDetails => (
+                ENTRY_DETAILS,
+                Properties::Details(DETAILS_PROPERTIES),
+                &["path"][..],
+            ),
+            Self::DescribeElement => (
+                DESCRIBE_ELEMENT,
+                Properties::Element(ELEMENT_PROPERTIES),
+                &["element"][..],
+            ),
             Self::RenderEntry => (
                 RENDER_ENTRY,
                 Properties::Render(RENDER_PROPERTIES),
@@ -61,6 +83,22 @@ impl ToolName {
 const LIST_ENTRIES: &str = "List the current entries of the catalogue that serve shows: screens, components, pages, documents and use cases. Each entry has its path, kind, title and source file, and the views that render_entry takes. Give query to keep the entries whose path or title holds it.";
 
 const RENDER_ENTRY: &str = "Make a PNG picture of one entry as serve renders it now, in its frame in the viewer: desktop 1280 × 800, mobile 390 × 844, or the reading frame 760 × 800 of a page or a document without a viewport. A component shows its desktop view in a frame that fits its content. Give the path from list_entries. After you change a screen, a component or a style, render each changed entry and check it.";
+
+const ENTRY_DETAILS: &str = "Give the details of one entry: its source file, its description and props, the components that its views use with the source file of each, and the instances of each view with their keys, components and props. Give the path from list_entries or from the note of the member's view.";
+
+const DESCRIBE_ELEMENT: &str = "Find one element in a view as serve renders it now, and describe it: its tag, text, outer HTML, box, main computed styles, and the component instance that holds it with its source file and props. Give the ElementRef from the note of the member's view.";
+
+const DETAILS_PROPERTIES: DetailsProperties = DetailsProperties {
+    path: Property::text("The path of the entry, from list_entries."),
+};
+
+const ELEMENT_PROPERTIES: ElementProperties = ElementProperties {
+    element: Property {
+        kind: "object",
+        description: "The ElementRef of the element, as the note of the member's view gives it: screenPath, viewport, colorScheme, owner, path, tag, id, className and text.",
+        values: None,
+    },
+};
 
 const BUILD_ERRORS: &str = "Wait for serve to settle and report its failed rebuild and failed views. Call this after you change a screen, a component or a style. The answer also shows any views that still wait for their first render.";
 
@@ -112,7 +150,9 @@ struct InputSchema {
 #[serde(untagged)]
 enum Properties {
     List(ListProperties),
+    Details(DetailsProperties),
     Render(RenderProperties),
+    Element(ElementProperties),
     Empty(EmptyProperties),
 }
 
@@ -122,6 +162,16 @@ struct EmptyProperties {}
 #[derive(Clone, Debug, Serialize)]
 struct ListProperties {
     query: Property,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct DetailsProperties {
+    path: Property,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct ElementProperties {
+    element: Property,
 }
 
 #[derive(Clone, Debug, Serialize)]

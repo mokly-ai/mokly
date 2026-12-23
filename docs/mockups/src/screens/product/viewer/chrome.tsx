@@ -14,7 +14,11 @@ import { ViewerBar } from "./bar";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
-import type { AgentAccess, AgentTab, CommentsView } from "./published-viewer";
+import type {
+  AgentAccess,
+  AgentTab,
+  CommentsView,
+} from "./published-viewer-types";
 import { StageCard } from "./stage-card";
 
 /**

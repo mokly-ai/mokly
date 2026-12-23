@@ -1,13 +1,11 @@
 import { chromium, expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { ownExampleServerUrl } from "./example_servers.js";
 import {
   BEACON,
   SCRIPTED_SCREEN,
   ScriptedFramesServe,
 } from "./mokly_mcp_frames.js";
-import { McpProcess } from "./mokly_mcp_process.js";
 import {
   entries,
   lineEnd,
@@ -15,6 +13,7 @@ import {
   SERVE_ONLY,
   text,
 } from "./mokly_mcp_results.js";
+import { withServer } from "./mokly_mcp_server.js";
 import {
   NO_SANDBOX_LINE,
   UnsandboxedBrowser,
@@ -25,30 +24,6 @@ const WELCOME = "example/screens/welcome";
 const ACTION = "example/components/action";
 const MEMBER = "example/components/workspace-member";
 const TOUR = "example/tour";
-
-/**
- * Run the steps with a `mokly mcp` process that reads the serve at `origin`,
- * by default the example serve of this worker, and makes its pictures with
- * `browser`, by default Playwright's Chromium. The process must exit 0 when
- * its input ends, and write only answers. Give its error output.
- */
-async function withServer(
-  steps: (server: McpProcess) => Promise<void>,
-  origin = ownExampleServerUrl(),
-  browser = chromium.executablePath(),
-): Promise<string> {
-  if (!origin)
-    throw new Error("The browser suite gives this worker no example serve");
-  const server = new McpProcess(origin, browser);
-  try {
-    await steps(server);
-    expect(await server.close(), server.stderr).toBe(0);
-    expect(server.noise).toEqual([]);
-    return server.stderr;
-  } finally {
-    server.kill();
-  }
-}
 
 test("mokly mcp initializes and lists its read-only tools", async () => {
   await withServer(async (server) => {
@@ -62,7 +37,9 @@ test("mokly mcp initializes and lists its read-only tools", async () => {
       result: {
         tools: [
           { name: "list_entries", annotations: { readOnlyHint: true } },
+          { name: "entry_details", annotations: { readOnlyHint: true } },
           { name: "render_entry", annotations: { readOnlyHint: true } },
+          { name: "describe_element", annotations: { readOnlyHint: true } },
           { name: "build_errors", annotations: { readOnlyHint: true } },
         ],
       },

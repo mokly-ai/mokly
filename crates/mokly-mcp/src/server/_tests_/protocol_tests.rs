@@ -141,7 +141,7 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "mokly", "version": "1.2.3"},
-            "instructions": "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, call build_errors and fix each error that it gives, then render each changed entry and check it before you end your turn."
+            "instructions": "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, call build_errors and fix each error that it gives, then render each changed entry and check it before you end your turn. When a message names an entry or an element, call entry_details for the entry and describe_element for the element."
         }})
     );
     client
@@ -162,7 +162,9 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
         names,
         [
             json!("list_entries"),
+            json!("entry_details"),
             json!("render_entry"),
+            json!("describe_element"),
             json!("build_errors")
         ]
     );
@@ -176,7 +178,13 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
                 .is_some_and(|text| !text.is_empty())
         );
     }
-    let render = &tools[1]["inputSchema"];
+    assert_eq!(tools[1]["inputSchema"]["required"], json!(["path"]));
+    assert_eq!(tools[3]["inputSchema"]["required"], json!(["element"]));
+    assert_eq!(
+        tools[3]["inputSchema"]["properties"]["element"]["type"],
+        "object"
+    );
+    let render = &tools[2]["inputSchema"];
     assert_eq!(render["required"], json!(["path"]));
     assert_eq!(
         render["properties"]["viewport"]["enum"],
@@ -192,7 +200,7 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
         "string"
     );
     assert_eq!(
-        tools[2],
+        tools[4],
         json!({
             "name": "build_errors",
             "description": "Wait for serve to settle and report its failed rebuild and failed views. Call this after you change a screen, a component or a style. The answer also shows any views that still wait for their first render.",

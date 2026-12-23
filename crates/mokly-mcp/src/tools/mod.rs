@@ -1,10 +1,14 @@
-//! The `list_entries`, `render_entry` and `build_errors` tools.
+//! The `list_entries`, `entry_details`, `render_entry`, `describe_element`
+//! and `build_errors` tools.
 
 mod answer_size;
 mod build_error_answer;
 mod build_errors;
+mod component_lines;
+mod describe_element;
 mod diagnostic_text;
 mod entries;
+mod entry_details;
 mod entry_list;
 mod errors;
 mod output;

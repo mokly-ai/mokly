@@ -30,6 +30,15 @@ pub trait ServeReader: Send + Sync {
     /// An answer other than 200 carries its status in the error.
     fn build_state(&self, origin: &ServeOrigin) -> BoxFuture<'static, Result<Vec<u8>, ServeError>>;
 
+    /// Read the detail file of the family whose parent is `family`, for the
+    /// call about `path`. An answer other than 200 is an error.
+    async fn detail(
+        &self,
+        origin: &ServeOrigin,
+        family: &str,
+        path: &str,
+    ) -> Result<Vec<u8>, ServeError>;
+
     /// Read one document of serve, and give the status of its answer.
     async fn document(&self, origin: &ServeOrigin, url: &Url) -> Result<u16, ServeError>;
 }
@@ -51,6 +60,14 @@ pub enum ServeError {
         /// The status of the answer.
         status: u16,
     },
+    /// Serve answered a detail file with a status other than 200.
+    #[error("[mokly-mcp/serve] serve answered {status} for the details of {path}")]
+    DetailStatus {
+        /// The entry path of the call.
+        path: String,
+        /// The status of the answer.
+        status: u16,
+    },
     /// Serve answered the build state with a status other than 200.
     #[error("[mokly-mcp/serve] serve answered {status} for its build state")]
     BuildStateStatus {
@@ -69,6 +86,12 @@ impl ServeError {
             ),
             Self::IndexStatus { status } => {
                 format!("Serve answered {status} for its catalogue index.")
+            }
+            Self::DetailStatus { path, status: 404 } => {
+                format!("Serve has no details for {path} now. The catalogue changed. Try again.")
+            }
+            Self::DetailStatus { path, status } => {
+                format!("Serve answered {status} for the details of {path}.")
             }
             Self::BuildStateStatus { status: 404 } => {
                 "This serve cannot report build errors, because it has no build state. To check the catalogue, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores.".into()
@@ -149,6 +172,30 @@ impl ServeReader for HttpServe {
                 })
                 .await
         })
+    }
+
+    async fn detail(
+        &self,
+        origin: &ServeOrigin,
+        family: &str,
+        path: &str,
+    ) -> Result<Vec<u8>, ServeError> {
+        let request = self.client.get(origin.detail(family)).timeout(JSON_LIMIT);
+        let response = match request.send().await {
+            Ok(response) => response,
+            Err(source) => return Err(unreachable(origin, source)),
+        };
+        let status = response.status().as_u16();
+        if status != 200 {
+            return Err(ServeError::DetailStatus {
+                path: path.to_owned(),
+                status,
+            });
+        }
+        match response.bytes().await {
+            Ok(body) => Ok(body.to_vec()),
+            Err(source) => Err(unreachable(origin, source)),
+        }
     }
 
     async fn document(&self, origin: &ServeOrigin, url: &Url) -> Result<u16, ServeError> {
