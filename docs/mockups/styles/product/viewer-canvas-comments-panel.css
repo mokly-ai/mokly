@@ -45,7 +45,9 @@
 }
 
 /* The filter: Open, Resolved and All in one segmented track, the shown
-   choice raised on the surface, each count in muted mono. */
+   choice raised on the surface, each count in muted mono. A drawing's
+   choice is a link and the app's is a radio button, so the rules undo the
+   button's own frame. */
 [data-color-scheme] .fo-comments-filter {
   display: grid;
   grid-template-columns: 1fr 1.2fr 0.8fr;
@@ -61,14 +63,20 @@
   gap: 6px;
   min-width: 0;
   height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
+  background: none;
   color: var(--mk-color-text-muted);
+  font-family: inherit;
   font-size: var(--mk-type-ui-small-size);
   font-weight: var(--mk-font-medium);
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
-[data-color-scheme] a.fo-comments-choice:hover {
+[data-color-scheme] .fo-comments-choice:hover {
   color: var(--mk-color-text);
 }
 [data-color-scheme] .fo-comments-choice[aria-current] {
