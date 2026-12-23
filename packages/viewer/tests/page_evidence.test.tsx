@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { renderToStaticMarkup } from "react-dom/server";
-
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
 import { holdDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
-import { PageEvidence } from "../src/shell/page_evidence.js";
-import { pageComparisonEvidence } from "../src/shell/page_evidence_data.js";
 import { ShellMain } from "../src/shell/views.js";
 
+import { registerDom } from "./canvas_frame_fixture.js";
 import {
   detailFileFixture,
   indexFixture,
@@ -22,6 +19,7 @@ import {
   CHANGED,
   CHANGED_REASONS,
   CHANGED_SECTION,
+  changesSection,
   published,
   publishedDetails,
   publishedIndex,
@@ -61,13 +59,17 @@ test("an unchanged document shows its status and no comparison details", () => {
   assert.equal(section(markup), undefined);
 });
 
-test("the evidence of an unmodified document lists examined stylesheets, then its terminal line", () => {
+test("an unmodified document that moved keeps its evidence in the Changes tab, with its terminal line", (t) => {
+  registerDom(t);
+  const html = standaloneMarkup({
+    index: publishedIndex({
+      changes: { status: "ready", kind: "unmodified", included: true },
+    }),
+    path: "/view/guide/",
+  });
+  assert.deepEqual(status(html), ["Unmodified", "Unmodified", "Unmodified"]);
   assert.equal(
-    renderToStaticMarkup(
-      <PageEvidence
-        evidence={pageComparisonEvidence(createCatalogue(fixture), "guide")}
-      />,
-    ),
+    changesSection(html),
     '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
       '<h3 class="mbk-reset">Comparison details</h3>' +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
@@ -148,13 +150,14 @@ test("a removed document keeps its Removed badge and no comparison details", () 
   assert.equal(section(markup), undefined);
 });
 
-test("the standalone shell renders the page evidence of the held detail in the Changes tab", () => {
+test("the standalone shell renders the page evidence of the held detail in the Changes tab", (t) => {
+  registerDom(t);
   const html = standaloneMarkup({
     index: publishedIndex(CHANGED_PAGE),
     details: publishedDetails(CHANGED, CHANGED_REASONS),
     path: "/view/guide/",
   });
   assert.deepEqual(status(html), ["Changed", "Changed", "Changed"]);
-  // The Changes filter lists the page, so its Changes tab holds the evidence.
   assert.equal(html.split(CHANGED_SECTION).length, 2);
+  assert.equal(changesSection(html), CHANGED_SECTION);
 });

@@ -75,10 +75,9 @@ presentation rules fix, and the entries that show none:
 - An excluded resource leads with the outcome, "This stylesheet changed, but
   none of the changed styles apply to this screen", and lists the stylesheet
   under an "Examined and excluded" heading. An excluded-only screen is not in
-  Changes, offers no comparison, and shows no evidence. The evidence of an
-  unmodified screen that keeps a Changes tab ends with the terminal status
-  line "No changes to this screen." A component variant's terminal line reads
-  "No changes to this variant." The wording follows the entry kind.
+  Changes, offers no comparison, and shows no evidence. The
+  [status lines](./mokly-css-evidence-presentation.md#status-lines) say how
+  the evidence of an unmodified entry with a Changes tab ends.
 - The linked Excluded and Matched styles,
   `app/viewer/evidence/styles/excluded` and `app/viewer/evidence/styles`,
   show the same changed Welcome in All and in Changes. They show the same

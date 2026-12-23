@@ -23,6 +23,7 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
+import { awaitRoutedDetail } from "./comparison_ui.js";
 import {
   comparisonViewerHost,
   type ComparisonViewerHost,
@@ -66,6 +67,7 @@ test.describe("desktop embedded Details", () => {
     await expect(inspectTitle(page.locator("#viewer"))).toHaveText(
       "Stable screen",
     );
+    await awaitRoutedDetail(page.locator("#viewer"), comparisonPaths.unchanged);
     await expectNoEvidence(page);
   });
 });

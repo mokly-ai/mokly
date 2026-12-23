@@ -98,17 +98,12 @@ export const CHANGED_SECTION =
   ) +
   "</section>";
 
-/**
- * The published index with its one page record edited and `base` as its
- * branch name; `null` publishes no branch name.
- */
+/** The published index with its one page record edited. */
 export function publishedIndex(
   page: Partial<CataloguePage>,
-  base: string | null = BASE,
 ): CatalogueReadModel {
   return indexFixture((index) => {
-    if (base === null) delete index.base;
-    else index.base = base;
+    index.base = BASE;
     index.pages = index.pages.map((guide) => ({ ...guide, ...page }));
   });
 }
@@ -178,3 +173,13 @@ export const section = (markup: string) =>
   /<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">.*?<\/section>/.exec(
     markup,
   )?.[0];
+
+/** The page's comparison details in its Changes tab; it needs a registered DOM. */
+export function changesSection(markup: string): string | undefined {
+  document.body.innerHTML = markup;
+  const tab = document.querySelector(
+    '[role="tabpanel"][id$="mb-panel-body-changes"]',
+  );
+  assert.ok(tab, "the page has a Changes tab");
+  return tab.querySelector("[data-page-evidence]")?.outerHTML;
+}
