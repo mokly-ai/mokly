@@ -48,7 +48,8 @@ import {
 import { inspectHead, inspectStatus, inspectTitle } from "./inspect_head.js";
 import {
   DOCUMENT_FRAME,
-  openInspectFold,
+  openUsage,
+  usageTitles,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -157,11 +158,11 @@ test.describe("desktop whole-page evidence", () => {
     expect((await evidenceSpacing(evidence)).afterList).toBe("14px");
     await expect(evidence).not.toContainText(/Changed component/u);
     await expect(evidence).not.toContainText(SHARED);
-    // Card's Usage lists its consumers, and a page is none of them.
+    // Card's Used by lists its consumers, and a page is none of them.
     await page.goto(`/view/${comparisonPaths.component}/`);
-    const usage = await openInspectFold(page, "usage");
+    const usage = await openUsage(page);
     await expect(
-      usage.locator('[data-usage-section="used-by"]').getByRole("link"),
+      usageTitles(usage.locator('[data-inspect-section="used-by"]')),
     ).toHaveText(["Toolbar", "Changed screen", "Consumer screen"]);
     await expect(usage).not.toContainText("Catalog");
   });

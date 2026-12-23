@@ -33,7 +33,7 @@ import {
   awaitSelectedComparison,
   selectedRequests,
 } from "./serve_comparison_ui.js";
-import { openInspectFold, viewportFrame } from "./workspace_actions.js";
+import { openUsage, viewportFrame } from "./workspace_actions.js";
 
 /** Badge keeps each current destination, including the consumer's own variant. */
 export function expectBadgeAffected(affected: readonly UsageRow[]) {
@@ -73,7 +73,7 @@ export function expectBadgeAffected(affected: readonly UsageRow[]) {
 }
 
 /**
- * Open a changed component's Usage and return its Affected links. Its head
+ * Show a changed component's Used by section and return its Affected links. Its head
  * names it in its folders, which a press reveals in the catalogue.
  */
 async function affectedLinks(
@@ -89,18 +89,18 @@ async function affectedLinks(
     `${folder} [button]`,
     `${slug} [text]`,
   ]);
-  const usage = await openInspectFold(page, "usage");
-  await expect(usage.locator("[data-usage-section='used-by']")).toBeVisible();
-  return usage.locator("[data-usage-section='affected'] a");
+  const usage = await openUsage(page);
+  await expect(usage.locator("[data-inspect-section='used-by']")).toBeVisible();
+  return usage.locator("[data-inspect-section='affected'] a");
 }
 
-/** Each link as its text, path, comparison intent, and named viewport. */
+/** Each link as its title, path, comparison intent, and named viewport. */
 function linkFacts(links: Locator) {
   return links.evaluateAll((elements) =>
     elements.map((link) => {
       const url = new URL(link.getAttribute("href")!, location.href);
       return {
-        text: link.textContent,
+        text: link.querySelector(".mbk-usage-title")!.textContent,
         path: url.pathname,
         comparison: url.searchParams.get("comparison"),
         viewport: url.searchParams.get("viewport"),

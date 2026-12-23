@@ -13,13 +13,12 @@ import { CANVAS_PAGES } from "../../parts/destinations.js";
 import type { CanvasElement } from "../../parts/elements.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import {
-  InspectFold,
   InspectFrames,
   InspectHead,
+  InspectProps,
   WrappingPath,
 } from "../../parts/inspect.js";
 import { InspectElementSelected } from "../../parts/inspect_element.js";
-import { ScreenUsage } from "../../parts/inspect_folds.js";
 import {
   InspectBody,
   InspectLayers,
@@ -101,8 +100,8 @@ export function InvoiceBrowse() {
 /**
  * Inspect for the moved Invoice with an element selected: the Layers tree of
  * the frame that holds it, whose rows are elements alone, as Invoice renders
- * no registered component; the Selection section with the element; and the
- * folded sections of a screen with no props.
+ * no registered component; the Selection section with the element; and,
+ * where Inspect draws it, the Props section of a screen with no props.
  */
 export function InvoiceInspect({ element }: { element: CanvasElement }) {
   return (
@@ -116,12 +115,9 @@ export function InvoiceInspect({ element }: { element: CanvasElement }) {
       }
     >
       <InspectElementSelected element={element} initial />
-      <InspectFold name="props" title="Props">
+      <InspectProps>
         <NoPropsPanel />
-      </InspectFold>
-      <InspectFold name="usage" title="Usage">
-        <ScreenUsage />
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }

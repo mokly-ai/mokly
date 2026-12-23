@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { MetadataCode } from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
+import { PROPS_SECTION_SHOWN } from "../../../../../packages/viewer/src/shell/props_section.js";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
@@ -83,10 +84,10 @@ export function InspectSection({
 }
 
 /**
- * A folded section of Inspect: a native disclosure whose head names the
+ * A folded section of a panel tab: a native disclosure whose head names the
  * section and its count where one is known. An unfolded section starts open.
  */
-export function InspectFold({
+function InspectFold({
   children,
   count,
   initial,
@@ -125,6 +126,41 @@ export function InspectFold({
         <div className="cv-fold-body">{children}</div>
       )}
     </details>
+  );
+}
+
+/**
+ * Inspect's folded Props section, under Selection. The artboards that own
+ * the section's design draw it with `designed` while the product leaves it
+ * out; the other artboards then draw nothing.
+ */
+export function InspectProps({
+  children,
+  count,
+  designed = false,
+  initial,
+  open,
+}: {
+  children: ReactNode;
+  count?: number | undefined;
+  /** The artboard owns the design of the section. */
+  designed?: boolean | undefined;
+  /** The details open scrolled to the section. */
+  initial?: boolean | undefined;
+  /** The section starts unfolded. */
+  open?: boolean | undefined;
+}) {
+  if (!designed && !PROPS_SECTION_SHOWN) return null;
+  return (
+    <InspectFold
+      count={count}
+      initial={initial}
+      name="props"
+      open={open}
+      title="Props"
+    >
+      {children}
+    </InspectFold>
   );
 }
 

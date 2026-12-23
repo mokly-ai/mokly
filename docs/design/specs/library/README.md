@@ -132,7 +132,7 @@ field's Set check box, its control, and its Not set line. The package's rule for
 a static field reads the check box, so the control and Not set swap in place.
 The panels of the artboards render the shipped components as well: the
 comparison evidence, the supplied props and the selected instance's props
-panel, the Usage lists and their loading states, the controls' form with its
+panel, the Used by lists and their loading states, the controls' form with its
 alerts, and the edit status over the preview. The panels' actions link to the
 artboards that show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.

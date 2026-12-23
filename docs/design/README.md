@@ -83,8 +83,8 @@ npm run mockups:typecheck
 ignored directory under `.context/`. It renders every library sample and every
 design screen, and it fails on any error or warning. Then open the changed
 pages through `npm run mockups:serve` in both viewports. Check the saved
-variants and the local edit, unset, and reset in Serve. Check the read-only
-inspection in the static build. Never commit an output directory.
+variants. Check the inspection in the static build. Never commit an output
+directory.
 
 The design mockups have no tests. A test checks a component that a mockup
 renders, with its package: the `@mokly/ui` tests under `packages/ui/tests`, or
@@ -116,9 +116,9 @@ viewport. `artboardStates()` makes one screen whose variants show other
 states: a `state` prop names the state, and each variant sets it. The helper
 adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
-holds the settled copy of the controls in Inspect's Props section.
+holds the settled copy of the controls in the Props section, which Inspect does not show for now.
 
-`specs/canvas/` holds the Canvas viewer family: 61 screens and 112 saved
+`specs/canvas/` holds the Canvas viewer family: 61 screens and 114 saved
 variants in sixteen folders, which the
 [Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
 screen opens as four frames on a dot-grid canvas, between the floating

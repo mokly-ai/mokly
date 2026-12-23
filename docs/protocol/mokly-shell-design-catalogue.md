@@ -166,7 +166,7 @@ itself:
   opens `app/viewer/overview` and Details `app/viewer/outcomes/added`.
   On its Changes tab, the title in a `Changed step:` line opens that screen's
   Changes: Welcome `app/viewer/changes/current` and Details
-  `app/viewer/outcomes/added/changes`. The `Used by` chips of Welcome and
+  `app/viewer/outcomes/added/changes`. The Used by rows of Welcome and
   Details open `app/viewer/flows/tour`.
 - Zoom in on the overview opens `app/viewer/stage/zoomed`, whose Fit
   returns to the overview. Every other Fit follows the Fit rows of the

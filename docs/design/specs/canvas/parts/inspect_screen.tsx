@@ -5,9 +5,8 @@ import { DesignInstances } from "../../library/composition.js";
 import type { CanvasDestination } from "./destinations.js";
 import type { ElementDetailsStatus } from "./element_details.js";
 import type { CanvasElement } from "./elements.js";
-import { InspectFold, InspectSelection } from "./inspect.js";
+import { InspectProps, InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
-import { ScreenUsage } from "./inspect_folds.js";
 import {
   InspectBody,
   InspectLayers,
@@ -17,9 +16,6 @@ import {
 import { InspectSelected } from "./inspect_selection.js";
 import type { InstanceRecords, SelectionFrame } from "./instances.js";
 import type { LayerNode, LayersStatus } from "./layers.js";
-
-/** A folded section of Inspect, by its name. */
-type InspectFoldName = "props" | "usage";
 
 /** The state of a screen's Inspect that an artboard depicts. */
 export interface ScreenInspectState<Id extends string> {
@@ -54,10 +50,8 @@ export interface ScreenInspectState<Id extends string> {
   rowLinks?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
   /** The share of Inspect's height where the reader dragged the separator. */
   share?: number | undefined;
-  /** The folded sections that start unfolded. */
-  open?: readonly InspectFoldName[] | undefined;
-  /** The section that the details open scrolled to. */
-  initial?: InspectFoldName | "selection" | undefined;
+  /** The section that the details open scrolled to; Props opens unfolded. */
+  initial?: "props" | "selection" | undefined;
 }
 
 /** What a screen's Inspect shows of the screen itself. */
@@ -68,8 +62,6 @@ interface ScreenInspectSubject<Id extends string> {
   instances: InstanceRecords<Id>;
   /** The screen's Layers tree, the same on each of its frames. */
   layers: readonly LayerNode[];
-  /** The Usage section's body; a screen has no recorded consumer. */
-  usage?: ReactNode;
 }
 
 /**
@@ -110,8 +102,8 @@ function SelectionSection<Id extends string>({
 /**
  * Inspect for a depicted screen: the Layers tree of the frame that holds the
  * selection, else of the shown frame, with the selection's path open; then
- * the Selection section with the selected instance or element, and the
- * folded sections that hold its props and its usage. With a selection, it
+ * the Selection section with the selected instance or element, and Props
+ * where Inspect draws it. With a selection, it
  * also holds a copy of itself with the selection cleared, as the product
  * clears it once the compact frame picker shows another frame: the Layers
  * tree of the picked frame at its default depth, and the Selection hint.
@@ -148,7 +140,6 @@ export function ScreenInspect<Id extends string>(
             layers={state.layers}
             props={state.props}
             records={state.records}
-            usage={state.usage}
           />
         </div>
       </DesignInstances>
@@ -177,7 +168,7 @@ function detailsStatus({
 function ScreenInspectBody<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
 ) {
-  const { design, element, initial, instances, layers, open = [] } = state;
+  const { design, element, initial, instances, layers } = state;
   const instance =
     state.selected === undefined ? undefined : instances[state.selected];
   const selected = instance?.frame ?? element?.frame;
@@ -210,23 +201,14 @@ function ScreenInspectBody<Id extends string>(
         instances={instances}
         selected={state.selected}
       />
-      <InspectFold
+      <InspectProps
         count={state.props.count}
+        designed={initial === "props"}
         initial={initial === "props"}
-        name="props"
-        open={open.includes("props")}
-        title="Props"
+        open={initial === "props"}
       >
         {state.props.body}
-      </InspectFold>
-      <InspectFold
-        initial={initial === "usage"}
-        name="usage"
-        open={open.includes("usage")}
-        title="Usage"
-      >
-        {state.usage === undefined ? <ScreenUsage /> : state.usage}
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }

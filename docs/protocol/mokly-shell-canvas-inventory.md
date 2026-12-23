@@ -39,10 +39,10 @@ compact height unless the column says expanded.
 | `app/viewer/overview`                                      | Canvas viewer                | Welcome as four frames, nothing selected                               | Browse  | None              |
 | `app/viewer/stage/zoomed`                                  | Canvas stage                 | Welcome at 100%, panned onto Desktop · Light                           | Browse  | None              |
 | `app/viewer/stage/component-set`                           | Canvas stage                 | The Action opened as its variant set                                   | Browse  | None              |
-| `app/viewer/stage/component-set/inspect`                   | Canvas stage (variant)       | The Action's set with nothing selected: Props asks for a variant       | Inspect | Inspect           |
+| `app/viewer/stage/component-set/inspect`                   | Canvas stage (variant)       | The Action's set on Inspect with nothing selected                      | Inspect | Inspect           |
 | `app/viewer/stage/component-set/default`                   | Canvas stage (variant)       | Default chosen in Variants: its Light frame selected                   | Browse  | Browse            |
 | `app/viewer/stage/component-set/disabled`                  | Canvas stage (variant)       | Disabled chosen in Variants: its Light frame selected                  | Browse  | Browse            |
-| `app/viewer/stage/component-set/disabled-inspect`          | Canvas stage (variant)       | Disabled's frame selected: Props edits the Disabled variant            | Inspect | Inspect           |
+| `app/viewer/stage/component-set/disabled-inspect`          | Canvas stage (variant)       | Disabled's frame selected on Inspect                                   | Inspect | Inspect           |
 | `app/viewer/stage/component-set/toolbar`                   | Canvas stage (variant)       | The Toolbar's variant set, with Highlight components available         | Browse  | None              |
 | `app/viewer/stage/component-set/toolbar-inspect`           | Canvas stage (variant)       | The Toolbar's set: the Layers tree open down to its two Actions        | Inspect | Inspect           |
 | `app/viewer/stage/component-set/toolbar-primary`           | Canvas stage (variant)       | The Toolbar's first Action selected on Toolbar · Light                 | Inspect | None              |
@@ -65,8 +65,8 @@ compact height unless the column says expanded.
 | `app/viewer/inspect/selection/toolbar`                     | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
 | `app/viewer/inspect/selection/primary`                     | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
 | `app/viewer/inspect/selection/secondary`                   | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
-| `app/viewer/inspect/sections`                              | Browse and Inspect           | Usage unfolded below the selected View details Action                  | Inspect | Inspect           |
-| `app/viewer/inspect/props`                                 | Browse and Inspect           | Props unfolded with Welcome's one prop, below the Layers tree          | Inspect | Inspect           |
+| `app/viewer/inspect/sections`                              | Browse and Inspect           | Selection in all the height below the Layers tree                      | Inspect | Inspect           |
+| `app/viewer/inspect/props`                                 | Browse and Inspect           | The Props section, not shown for now, with Welcome's one prop          | Inspect | Inspect           |
 | `app/viewer/inspect/frames`                                | Browse and Inspect           | Frames filter with Dark off and the highlight on                       | Browse  | None              |
 | `app/viewer/layers/default`                                | Layers                       | Nothing selected: the Layers tree at its default depth                 | Inspect | Inspect, expanded |
 | `app/viewer/layers/default/closed`                         | Layers (variant)             | Nothing selected, with the phone's Inspect sheet closed                | Inspect | None              |
@@ -131,7 +131,7 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 61 screens and 111
+order rather than becoming folder members. The family holds 61 screens and 114
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 

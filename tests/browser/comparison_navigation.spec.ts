@@ -16,7 +16,8 @@ import { mainHeading } from "./main_heading.js";
 import {
   chooseViewport,
   openCatalogueSheet,
-  openInspectFold,
+  openUsage,
+  usageTitles,
 } from "./workspace_actions.js";
 
 /** Visible catalogue rows, by entry path. */
@@ -136,12 +137,12 @@ test("an affected consumer stays out of Changes while its changed component list
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  const affected = usage.locator('[data-usage-section="affected"]');
+  const usage = await openUsage(page);
+  const affected = usage.locator('[data-inspect-section="affected"]');
   await expect(affected.getByRole("heading")).toHaveText(
-    "Affected screens and components",
+    "Affected screens and components 4",
   );
-  await expect(affected.getByRole("link")).toHaveText([
+  await expect(usageTitles(affected)).toHaveText([
     "Toolbar",
     "Changed screen",
     "Consumer screen",

@@ -14,7 +14,7 @@ export function InspectSplit({
   detailsRef,
   layers,
 }: {
-  /** The details: Selection, Props, and Usage, such as an `InspectPanel`. */
+  /** The details, such as an `InspectPanel` with Selection. */
   children?: ReactNode;
   /** Receives the details' scroll region. */
   detailsRef?: Ref<HTMLDivElement> | undefined;

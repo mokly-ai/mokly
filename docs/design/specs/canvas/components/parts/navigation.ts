@@ -12,6 +12,12 @@ const fitted = (
   canvas: NonNullable<NavigationState["canvas"]> = {},
 ): NavigationState => ({ canvas: { ...canvas, fit } });
 
+/** The tabs of the Browse artboards that show the Action's consumers. */
+const usageTabs = {
+  inspectTab: E.explorerUsageInspect,
+  changesTab: E.explorerCompareCurrent,
+} as const satisfies NavigationState["canvas"];
+
 /**
  * The authored transitions of the Component explorer artboards.
  * `../../parts/navigation_states.ts` spreads them into the family's states.
@@ -35,43 +41,36 @@ const fitted = (
  */
 export const EXPLORER_NAVIGATION_STATES = {
   [E.explorerCompare]: fitted(E.explorerCompare, {
-    browseTab: E.explorerUsageBrowse,
+    browseTab: E.explorerUsage,
     inspectTab: E.explorerCompareProps,
   }),
   [E.explorerCompareCurrent]: fitted(E.explorerCompareCurrent, {
-    browseTab: E.explorerUsageBrowse,
-    inspectTab: E.explorerUsage,
+    browseTab: E.explorerUsage,
+    inspectTab: E.explorerUsageInspect,
   }),
   [E.explorerCompareSide]: fitted(E.explorerCompareSide, {
-    browseTab: E.explorerUsageBrowse,
+    browseTab: E.explorerUsage,
   }),
   [E.explorerCompareDifference]: fitted(E.explorerCompareDifference, {
-    browseTab: E.explorerUsageBrowse,
+    browseTab: E.explorerUsage,
   }),
   [E.explorerCompareProps]: fitted(E.explorerCompareProps, {
-    browseTab: E.explorerUsageBrowse,
+    browseTab: E.explorerUsage,
     changesTab: E.explorerCompare,
   }),
-  [E.explorerUsage]: fitted(E.explorerUsage, {
-    browseTab: E.explorerUsageBrowse,
-    changesTab: E.explorerCompareCurrent,
-  }),
+  [E.explorerUsage]: fitted(E.explorerUsage, usageTabs),
+  [E.explorerUsageAll]: fitted(E.explorerUsageAll, usageTabs),
+  [E.explorerUsageLong]: fitted(E.explorerUsageLong, usageTabs),
   // While the usage loads or failed, the canvas holds no section, so it has
   // no Fit.
   [E.explorerUsageLoading]: {
-    canvas: {
-      browseTab: E.explorerUsageBrowse,
-      changesTab: E.explorerCompareCurrent,
-    },
+    canvas: usageTabs,
   },
   [E.explorerUsageFailed]: {
-    canvas: {
-      browseTab: E.explorerUsageBrowse,
-      changesTab: E.explorerCompareCurrent,
-    },
+    canvas: usageTabs,
   },
-  [E.explorerUsageBrowse]: fitted(E.explorerUsageBrowse, {
-    inspectTab: E.explorerUsage,
+  [E.explorerUsageInspect]: fitted(E.explorerUsageInspect, {
+    browseTab: E.explorerUsage,
     changesTab: E.explorerCompareCurrent,
   }),
   [E.explorerAffected]: fitted(E.explorerAffected),
