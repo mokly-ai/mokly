@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
+Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` takes `commits` from GitHub while the branch has no sandbox that has not ended. Until then, `commits` is 0 while the branch has no such sandbox. The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -136,13 +136,17 @@ A supplied invalid or expired credential gets the refusal that
   defines them. `step` is null outside the setup steps of a start. `link`
   holds `id`, `online` and `serve`, or is null while the sandbox has no link.
 - The branch read gives `commits`, the number of commits of the agent branch
-  that its start branch lacks. The newest changes report of the branch's
-  current sandbox counts them, as
-  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) says.
-- `commits` is 0 until the first changes report of the branch's current
-  sandbox, and while the branch has no sandbox that has not ended. Reason: a
-  new branch has no commit of its own, and the first report of a new sandbox
-  comes within seconds.
+  that its start branch lacks.
+  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) says
+  which count it gives.
+- While the branch has a sandbox that has not ended, the newest changes
+  report of that sandbox gives `commits`. `commits` is 0 until the first
+  changes report of the sandbox. Reason: a new branch has no commit of its
+  own, and the first report of a new sandbox comes within seconds.
+- While the branch has no sandbox that has not ended, `commits` is the count
+  of the agent branch as pushed: the commits that GitHub's compare of the
+  start branch and the agent branch gave at the newest push of the agent
+  branch. A branch that was never pushed has 0.
 - `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
   project, newest first, by `createdAt` and then by `id`. Each row is the
   branch as the branch read gives it.

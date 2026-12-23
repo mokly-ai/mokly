@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the removal of a paused sandbox. Until then, a paused sandbox stays until it is lost.
+Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the removal of a paused sandbox and the count of the agent branch as pushed while the branch has no sandbox. Until then, a paused sandbox stays until it is lost, and the count is 0 while the branch has no sandbox.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 states of the Mokly sandbox of each agent branch, its start, its pause, its
@@ -178,6 +178,18 @@ owns the GitHub token of a turn.
 - The accepted cost: a fetch of the agent branch into a remote branch lowers
   the count until the next sandbox. A new sandbox whose start branch is gone
   counts only the commits since its start.
+- While the branch has no sandbox that has not ended, the branch line counts
+  the commits of the agent branch as pushed that its start branch lacks, as
+  GitHub compared them at the newest push of the agent branch. A push to the
+  start branch, a merge and a deletion of the agent branch do not change
+  this count. So a merged or deleted branch keeps the count of its newest
+  push.
+- A branch that was never pushed then counts 0, and the line says "No
+  commits yet". This is true, because the edits that were not pushed ended
+  with the sandbox.
+- Decision: the count comes from GitHub while no sandbox counts, rather than
+  0, or no count while the sandbox is `lost`, so that a branch whose sandbox
+  ended still shows the commits that it keeps (user, 2026-12-23).
 
 ## The End Of A Sandbox
 

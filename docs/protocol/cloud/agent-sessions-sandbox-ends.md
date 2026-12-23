@@ -36,6 +36,11 @@ section owns a failed start.
   or a deletion wins over `idle`. Reason: GitHub can delete the branch at
   its merge, and the merge tells the member that the work is on the base
   branch.
+- A deletion waits while Mokly holds an open pull request from the agent
+  branch. GitHub closes that pull request when it deletes the branch. When
+  GitHub reports the close, the sandbox ends with `branch-merged` if the
+  pull request merged, and with `branch-deleted` if not. Reason: GitHub can
+  report the deletion of a merged branch before the merge.
 - Mokly removes only a paused sandbox that no start, resume or turn uses.
   When GitHub reports the merge or the deletion while the sandbox runs, the
   sandbox ends after its [idle pause](./agent-sessions-sandbox.md#pause-and-resume).
