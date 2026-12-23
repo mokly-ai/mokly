@@ -74,6 +74,7 @@ export function actionInput(
     settings: nothing,
     scheme: "light" as ViewerScheme,
     onTheme: nothing,
+    feedback: nothing,
     signOut: nothing,
     ...over,
   };

@@ -1,18 +1,29 @@
 //! Build the publication facts once, preserving producer record and view order.
 
-use crate::index::CatalogueIndex;
+use crate::index::{CatalogueIndex, EntryViews};
 use crate::index_document::{Changes, Document};
 use crate::index_records::{ChangesCount, CountedRecord, Screen};
 use crate::index_values::ChangeKind;
 
 pub(crate) fn project(document: Document) -> CatalogueIndex {
     let mut records = Vec::new();
-    for record in document
-        .components
-        .into_iter()
-        .chain(document.documents)
-        .chain(document.pages)
-    {
+    let mut components = Vec::with_capacity(document.components.len());
+    let mut whole_entries = Vec::new();
+    for record in document.components {
+        components.push(EntryViews {
+            path: record.path.clone(),
+            views: record.views,
+        });
+        counted(
+            &mut records,
+            record.path,
+            record.title,
+            record.previous_path,
+            record.changes,
+        );
+    }
+    for record in document.documents.into_iter().chain(document.pages) {
+        whole_entries.push(record.path.clone());
         counted(
             &mut records,
             record.path,
@@ -37,6 +48,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
         });
     }
     for record in document.use_cases {
+        whole_entries.push(record.path.clone());
         counted(
             &mut records,
             record.path,
@@ -70,6 +82,8 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
         comparison_generation: document.comparison_url,
         counted_records: records,
         current_screens: screens,
+        components,
+        whole_entries,
         counts,
     }
 }

@@ -14,6 +14,7 @@ personal workspace creation/read/edit/deletion, members and
 invitations (including acceptance), projects, additive project grants,
 personal and project [API key](./api-keys.md) creation/list/revocation and
 the publish-target lookup. The account project list is `GET /v1/account/projects`.
+[Feedback](./feedback.md#the-route) is `POST /v1/feedback`.
 
 `GET /v1/health` has explicit OpenAPI `security: []`; it needs no session or
 token and never sets a session cookie. Its 200 JSON contains `status: "ok"`,
@@ -26,7 +27,7 @@ rollout checks (`docs/protocol/cloud/deployment-smoke-checks.md`).
 
 Every documented operation has a registered method, path and operation ID,
 including publication, comment and approval operations. Deferred operations,
-including every comment and approval route, return HTTP 503 `unavailable` /
+including every approval route, return HTTP 503 `unavailable` /
 `operation-unavailable`; no fake provider or publication data is returned.
 GitHub App and sign-in operations follow [GitHub App](./github-app.md) and
 [GitHub sign-in](./github-sign-in.md); GitHub configuration is optional, and
@@ -142,7 +143,7 @@ Reject empty segments, dots, controls, case-insensitive Windows device names
 case-insensitive first-segment `mokly-generated`. Invalid values return
 `validation-failed`.
 
-`Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the deferred
+`Screen.path`, `catalogueScreen`, `Anchor.screenPath` and the
 `listThreads` `screenPath` filter reference one shared OpenAPI `EntryPath`
 schema, whose length bounds and pattern are in the
 [OpenAPI document](../../api/openapi.json). Share handlers also check device

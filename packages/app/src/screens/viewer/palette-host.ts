@@ -80,8 +80,8 @@ export function paletteScreens(
  * choice ends the palette: a choice that changes the selection replaces the
  * palette's entry with the new selection, another overlay takes the
  * palette's entry, and an action in place closes the palette first. A reader
- * who is not signed in has Sign in in place of the projects, Settings and Sign
- * out.
+ * who is not signed in has Sign in in place of the projects, Settings, Send
+ * feedback and Sign out.
  */
 export function usePaletteHost(
   address: ViewerAddressState,
@@ -126,6 +126,7 @@ export function usePaletteHost(
       ...(slots.session
         ? {
             projects: () => input.openPanel("projects"),
+            feedback: () => input.openPanel("feedback"),
             settings: () => {
               // Settings takes the palette's entry, as another panel does.
               overlayOpening("account");

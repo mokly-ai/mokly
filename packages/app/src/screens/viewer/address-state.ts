@@ -47,7 +47,7 @@ function shareable(
  * Read the viewer's state from the address it is at, validated against what
  * the route resolved and the link Share would copy. A build address carries
  * no selection, so only its panel and settings are read there. A reader who
- * is not signed in has no projects panel.
+ * is not signed in has no projects panel and no Send feedback.
  *
  * The viewer's own state is the query of that address, which the application
  * owns because the history stack it builds is its own. See
@@ -80,7 +80,7 @@ export function useViewerAddressState(
     () => ({
       scheme: preferred,
       publication: ready,
-      projects: signedIn,
+      account: signedIn,
     }),
     [preferred, ready, signedIn],
   );

@@ -8,20 +8,20 @@ use super::session_cookie::SessionCookie;
 use super::{
     account, agent_attachments, agent_branch_list, agent_branch_readers, agent_file_diffs,
     agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
-    billing, builds, catalogue_access, comments, configuration, connect, github, grants, health,
-    live, members, oauth, projects, publications, publish_targets, screen_grants, start_branches,
-    uploads, view_sandboxes, workspaces,
+    billing, builds, catalogue_access, comments, configuration, connect, feedback, github, grants,
+    health, live, members, oauth, projects, publications, publish_targets, screen_grants,
+    start_branches, uploads, view_sandboxes, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "Mokly Cloud product API", version = "0.1.0", description = "Platform API with explicit 503 responses for deferred publication and review operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback or /auth/github/install; the /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar."),
+    info(title = "Mokly Cloud product API", version = "0.1.0", description = "Platform API with explicit 503 responses for deferred approval operations. Browser credentials land at /auth/email/callback, /auth/desktop/callback, /auth/github/callback or /auth/github/install. The /v1 callback operations below remain on the API origin. See the REST and authentication protocols. Screen selections use entry paths with the Mokly segment grammar."),
     servers((url = "/")),
     tags(
         (name = "Health", description = "Public process identity and database readiness."),
         (name = "Configuration", description = "Public configuration of optional operations."),
-        (name = "Account", description = "Sessions, identity and installation selection."),
+        (name = "Account", description = "Sessions, identity, installation selection and feedback."),
         (name = "Connect", description = "Code exchange for mokly connect."),
         (name = "Workspace", description = "Workspaces, projects, settings, billing and publications."),
         (name = "Review", description = "Screen threads and publication approvals."),
@@ -42,6 +42,7 @@ impl OpenApi for ApiDoc {
             health::Doc::openapi(),
             configuration::Doc::openapi(),
             account::Doc::openapi(),
+            feedback::Doc::openapi(),
             agent_logins::Doc::openapi(),
             oauth::Doc::openapi(),
             connect::Doc::openapi(),

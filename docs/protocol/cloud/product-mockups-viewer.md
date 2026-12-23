@@ -44,6 +44,12 @@ Screens also draw a search. History's empty drawing has no earlier
 publication, and Actions draws no loading and no failure, because it reads
 nothing.
 
+`app/viewer/menus/send-feedback` draws the [Send feedback](./feedback.md)
+dialog that the palette's row opens, with a message and two files. Its
+variants are the blank dialog, a refused file, the running send and the daily
+limit. `app/viewer/menus/send-feedback/drop` is a screen beside it, with the
+drop zone over the whole dialog.
+
 The ready drawing is a static depiction composed of workspace `@mokly/ui` parts.
 Its embedded layout holds the cloud chrome in the `topBarStart`, `topBarCenter`
 and `topBarEnd` host slots of the package top bar, which takes no end control,
@@ -228,6 +234,11 @@ The build drawings and the stage cards around them are in
 The drawings of the people who have the project open, of following and of the
 menus that the people open are in
 [Product mockups: viewer presence](./product-mockups-viewer-presence.md).
+
+## Comments
+
+The drawings of the Comments tab, its pins and its writes are in
+[Product mockups: viewer comments](./product-mockups-viewer-comments.md).
 
 ## Agents Panel
 

@@ -73,6 +73,21 @@ to each found descendant, also one in a new session. After `SIGTERM`, it sends
 so a later `SIGKILL` reaches a descendant whose parent died after the
 `SIGTERM`.
 
+macOS can accept a `SIGKILL` directly after the `SIGSTOP` of a process that
+just started, and leave the process alive with the signal pending. So each
+`SIGKILL` stop on macOS, also the one of `kill_unattached`, then reads the
+group members and the found descendants. While one of them lives, the stop
+pauses and sends `SIGKILL` to it again by its identity. The first pause lasts
+0.1 ms, and each later pause is twice as long. A process that has begun to
+exit, a zombie, and a process with a reused PID do not count as alive. After
+14 pauses, 1.6 seconds in total, a process that still lives makes the stop
+return an error. macOS hides the start time of a process with another
+effective user, such as a setuid program. The stop waits for the end of such a
+group member, but it cannot repeat the signal to it. The check reaps no
+process. Linux ends each process that accepts a `SIGKILL`, so a stop there
+makes no check. A `SIGTERM` stop makes no check on any platform, because a
+process can handle that signal and run on.
+
 `attach` is the only way to get a host guard, and it never gives the child
 back with one. So no caller can reap the root while its guard can still
 signal. Callers keep the `ProcessTree` until their last signal. Its `wait` blocks until the child exits and leaves the child
@@ -256,6 +271,9 @@ dev-dependency on the crate itself.
 - [`src/unix_process_tree/group.rs`](./src/unix_process_tree/group.rs)
   defines `UnixGroup`, the Unix `ProcessGroup`. It stops the group, finds the
   descendants, signals them, and keeps their identities for the next stop.
+- [`src/unix_process_tree/confirm.rs`](./src/unix_process_tree/confirm.rs)
+  defines `confirm_kill`, which repeats a `SIGKILL` while a process lives.
+  `FIRST_PAUSE` and `MAX_PAUSES` bound its time.
 - [`src/unix_process_tree/walk.rs`](./src/unix_process_tree/walk.rs) defines
   `descendants`, the queue walk. Each pass scans every new descendant in the
   same pass, and `MAX_PASSES` bounds the complete passes at 64.
@@ -271,7 +289,8 @@ dev-dependency on the crate itself.
   member left, the group counts as stopped. Members that are only exiting need
   no signal. Each other live member is reported with the identity from the
   same process-table read that showed its membership. `classify` turns a failed
-  group signal into a `GroupOutcome` from that read.
+  group signal into a `GroupOutcome` from that read. `survivors` reads the
+  processes that a `SIGKILL` left alive.
 - [`src/unix_process_tree/outcome.rs`](./src/unix_process_tree/outcome.rs)
   defines `GroupOutcome` and `send`, which every group signal goes through.
   macOS refuses a group signal while each member is exiting or still in a

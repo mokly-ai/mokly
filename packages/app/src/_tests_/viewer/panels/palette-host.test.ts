@@ -111,6 +111,7 @@ test("a change of the palette's tab keeps the control that opened the palette", 
     ["search", "switcher", undefined],
     ["switcher", "share", "share"],
     ["share", "switcher", "switcher"],
+    ["search", "feedback", undefined],
   ];
   for (const [open, next, opener] of cases)
     assert.equal(openingOpener(open, next), opener, `${open} to ${next}`);
@@ -204,14 +205,19 @@ test("the palette offers the projects, Settings and Sign out to a signed-in read
     ).result.current.actions;
   const signedIn = host(session(false));
   assert.equal(signedIn.signIn, undefined);
-  assert.ok(signedIn.projects && signedIn.settings);
+  assert.ok(signedIn.projects && signedIn.settings && signedIn.feedback);
   signedIn.signOut?.();
   assert.deepEqual(done, ["close", "sign out"]);
 
   const signedOut = host();
   assert.deepEqual(
-    [signedOut.projects, signedOut.settings, signedOut.signOut],
-    [undefined, undefined, undefined],
+    [
+      signedOut.projects,
+      signedOut.settings,
+      signedOut.feedback,
+      signedOut.signOut,
+    ],
+    [undefined, undefined, undefined, undefined],
   );
   forget();
   signedOut.signIn?.();

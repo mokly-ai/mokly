@@ -179,10 +179,9 @@ A workspace has owner, admin, member and reviewer roles. Owners/admins
 manage projects and invitations; only owners manage owner roles or delete a
 workspace. Last-owner removal/demotion is rejected atomically. Members may
 create projects and open accessible publications. Reviewers may read but
-cannot administer projects. Commenting and approving, and the reviewer and
-approval permissions with them, are the draft contracts in
-[Screen comments](./screen-comments.md) and [Approvals](./approvals.md), whose
-routes answer 503. Project grants use admin, member,
+cannot administer projects. Each role with member access comments, as
+[Screen comments](./screen-comments.md#access-and-writes) says. Approving
+stays the draft contract of [Approvals](./approvals.md), whose routes answer 503. Project grants use admin, member,
 reviewer; workspace owners/admins inherit project administration. Project
 grants may add access but never reduce inherited rights. A workspace member
 can see its projects; a project-only guest sees only explicitly granted projects.

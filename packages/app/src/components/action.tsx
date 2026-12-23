@@ -13,13 +13,15 @@ import type { Write } from "../settings/write";
 
 import { LeadLabel } from "./action-label";
 import { agentIcons } from "./agent-icons";
+import { commentIcons } from "./comment-icons";
 import { Icon, icons } from "./icons";
 import type { IconName } from "./icons";
 import { PendingName } from "./pending-name";
 
 /**
  * The glyphs an action may carry before its label, or instead of it: product
- * icons, and the Agent tab's own glyphs, as the catalogue's Button draws them.
+ * icons, and the Agent tab's and the comments' own glyphs, as the catalogue's
+ * Button draws them.
  */
 export type ActionIcon =
   | Extract<
@@ -32,11 +34,13 @@ export type ActionIcon =
       | "history"
       | "settings"
       | "close"
+      | "back"
     >
-  | keyof typeof agentIcons;
+  | keyof typeof agentIcons
+  | keyof typeof commentIcons;
 
 /** Every glyph an action can draw, by its name. */
-const actionGlyphs = { ...icons, ...agentIcons } as const;
+const actionGlyphs = { ...icons, ...agentIcons, ...commentIcons } as const;
 
 /** One tone vocabulary covers every surface, as the control contract requires. */
 export type ActionTone = "primary" | "secondary" | "quiet" | "danger";
