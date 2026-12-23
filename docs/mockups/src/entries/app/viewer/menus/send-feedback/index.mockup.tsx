@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Send feedback",
   description:
     "Send feedback — the command palette's row opened the dialog over the viewer. Cal wrote a message and attached a screenshot and a console log. Send emails the message with its files to the Mokly team.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/feedback.md",
-    "docs/protocol/cloud/viewer-chrome-palette.md",
-  ],
   tags: ["product", "canvas", "viewer", "feedback"],
   propSchema: {
     type: "object",
