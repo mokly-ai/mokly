@@ -29,6 +29,8 @@ import {
 } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
+import { noContext } from "./context-fixture";
+
 /*
  * The reader's own composer while the operator pauses agent messages, in a
  * DOM: the quiet warning line over it with no action, and Send off whatever
@@ -95,6 +97,7 @@ function tabState(error: ApiError | undefined): AgentTabState {
     sendFrom: nothing,
     sendAgain: nothing,
     again: undefined,
+    context: noContext,
     refusal: refused && { key: "own", refusal: refused },
     sentKey: error ? "own" : undefined,
   };

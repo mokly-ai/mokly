@@ -1,3 +1,7 @@
+import { useCallback } from "react";
+
+import type { StageViewEvent } from "@mokly/viewer";
+
 import { useReaderScheme } from "../../theme/scheme";
 import { liveStageSlots } from "../../viewer/agent/live-stage";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
@@ -50,6 +54,15 @@ export function ViewerStage({
   // The package draws its own chrome around the cloud's slots, so it takes
   // the scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
+  const commentsView = comments.onStageView;
+  const contextView = agent.context.onStageView;
+  const onStageView = useCallback(
+    (event: StageViewEvent) => {
+      commentsView(event);
+      contextView(event);
+    },
+    [commentsView, contextView],
+  );
   return (
     <ViewerHost
       selection={selection}
@@ -70,7 +83,8 @@ export function ViewerStage({
       onMarkerChange={comments.onMarkerChange}
       onPickStart={comments.onPickStart}
       onPickEnd={comments.onPickEnd}
-      onStageView={comments.onStageView}
+      onStageView={onStageView}
+      onStageSelection={agent.context.onStageSelection}
       panel={panel.panel}
       viewerRef={panel.viewerRef}
       presence={presence}

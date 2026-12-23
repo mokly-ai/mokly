@@ -38,6 +38,8 @@ import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
+import { useMessageContext } from "./use-message-context";
+import type { MessageContextState } from "./use-message-context";
 import { useSkippedLogin } from "./use-skipped-login";
 
 /** The Agent tab's name in the right panel's strip. */
@@ -81,6 +83,8 @@ export interface ViewerAgent {
   onFollowAgent: ((branch: string) => void) | undefined;
   /** The tab that a start's request names to the package for one render. */
   named: string | undefined;
+  /** The context of the stage, also of a pull request's, for each message. */
+  context: MessageContextState;
 }
 
 /**
@@ -163,6 +167,8 @@ export function useViewerAgent(input: {
     enabled: tabAccess?.kind === "can-start" && notMade,
   });
   const onSpent = projectRead.writeSpent;
+  const viewed = branch ?? input.publication?.branch ?? undefined;
+  const context = useMessageContext(viewed);
 
   const onStarted = useCallback(
     (created: AgentBranchCreated) => {
@@ -187,6 +193,7 @@ export function useViewerAgent(input: {
     apply: watch.apply,
     onStarted,
     onSpent,
+    context,
   });
   const choose = tab.select;
   useEffect(() => {
@@ -288,5 +295,6 @@ export function useViewerAgent(input: {
         ? (chosen) => carryAgentTab(project.id, chosen)
         : undefined,
     named: opening.named,
+    context,
   };
 }

@@ -21,6 +21,7 @@ import { api, setCsrfToken } from "../../../api/client";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { apiFailure } from "../../api-responses";
 import { configuration } from "../../data/agent-fixtures";
+import { noContext } from "../agent/context-fixture";
 import { reduceMotion } from "../agent/own-session";
 import { building } from "../stage-view-fixtures";
 
@@ -122,6 +123,7 @@ async function drawDialog(paused = false): Promise<void> {
       recheckSpent: nothing,
     },
     paused,
+    context: noContext,
   });
   render(
     createElement(SharedUiThemeProvider, {

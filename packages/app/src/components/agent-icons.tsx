@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Circle,
   Coins,
+  Component,
   CornerDownLeft,
   Eye,
   File,
@@ -17,10 +18,12 @@ import {
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
+  PanelsTopLeft,
   Paperclip,
   Search,
   Sparkles,
   Square,
+  SquareDashedMousePointer,
   SquareTerminal,
   Upload,
   Wrench,
@@ -79,6 +82,10 @@ const glyphs = {
   /** An attachment chip's Remove, and the drop zone. */
   remove: X,
   drop: Upload,
+  /** What the context chip of a message names: an element, an instance or a screen. */
+  element: SquareDashedMousePointer,
+  instance: Component,
+  screen: PanelsTopLeft,
   arrow: ArrowRight,
   enter: CornerDownLeft,
 } as const satisfies Record<string, LucideIcon>;

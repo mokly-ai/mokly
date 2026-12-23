@@ -157,6 +157,20 @@ export const composerCopy = {
   } satisfies Record<AgentEffort, string>,
 } as const;
 
+/** The words of a message's context chip, as `agent-sessions-context.md` gives them. */
+export const contextCopy = {
+  /** The name of the row of chips over the field and under a message. */
+  list: "Attachments",
+  remove: (name: string) => "Remove " + name,
+  /** The place of a selected part: its screen. */
+  in: (screen: string) => "in " + screen,
+  /** The place of a screen alone: its frame and its scheme. */
+  frame: (frame: string, scheme: string) => `${frame} · ${scheme}`,
+  /** Each frame by its viewport. A reading frame has none. */
+  frames: { desktop: "Desktop", mobile: "Mobile", reading: "Reading" },
+  schemes: { light: "Light", dark: "Dark" },
+} as const;
+
 /** The words of the notices and the lines under the log. */
 export const noticeCopy = {
   signIn: {

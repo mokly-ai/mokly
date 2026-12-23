@@ -50,19 +50,13 @@ const dialogAttachments = {
   pending: "viewer/agent/attachments.tsx",
 } as const;
 /**
- * The drawings of a message's context, which the app does not draw yet, as
- * the plan `plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`
- * says: the chip of the composer and of the log will come in
- * `viewer/agent/context.tsx`.
+ * The drawings of a message's context: `viewer/agent/context.tsx` draws the
+ * chip of the composer and of the log, with the words of
+ * `viewer/agent/copy.ts`, which answers for them, as for the panel and the
+ * dialog.
  */
-const context = {
-  region: "agent",
-  pending: "viewer/agent/context.tsx",
-} as const;
-const dialogContext = {
-  region: "dialog",
-  pending: "viewer/agent/context.tsx",
-} as const;
+const context = panel;
+const dialogContext = dialog;
 const pictureView = {
   region: "dialog",
   pending: "viewer/agent/attachment-view.tsx",
@@ -118,7 +112,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/context": context,
   "app/viewer/branch/agent/context/instance": context,
   "app/viewer/branch/agent/context/screen": context,
-  "app/viewer/branch/agent/context/files": context,
+  "app/viewer/branch/agent/context/files": attachments,
   "app/viewer/branch/agent/context/removed": context,
   "app/viewer/branch/agent/context/sent": context,
   "app/viewer/branch/agent/draft/spent": panel,

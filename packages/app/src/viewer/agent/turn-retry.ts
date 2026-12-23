@@ -1,5 +1,7 @@
 import type { AgentTurnError } from "../../data/agent-sessions";
 
+import type { SentMessage } from "./message-context";
+
 /**
  * What Try again under a failed turn offers and sends: it stands only where
  * a new message can help, and it sends the messages that started the turn.
@@ -23,19 +25,19 @@ export function offersRetry(end: { error: AgentTurnError | null }): boolean {
 }
 
 /**
- * The bodies of the messages that started a turn, in the order of its `turn`
- * event, which is oldest first, or nothing when the event names no message
- * or a message that the log does not hold.
+ * The messages that started a turn, each with its context, in the order of
+ * its `turn` event, which is oldest first, or nothing when the event names no
+ * message or a message that the log does not hold.
  */
 export function turnMessages(
   ids: readonly string[],
-  bodies: ReadonlyMap<string, string>,
-): readonly string[] | undefined {
-  const messages: string[] = [];
+  bodies: ReadonlyMap<string, SentMessage>,
+): readonly SentMessage[] | undefined {
+  const messages: SentMessage[] = [];
   for (const id of ids) {
-    const body = bodies.get(id);
-    if (body === undefined) return undefined;
-    messages.push(body);
+    const message = bodies.get(id);
+    if (message === undefined) return undefined;
+    messages.push({ body: message.body, context: message.context });
   }
   return messages.length > 0 ? messages : undefined;
 }
