@@ -432,7 +432,10 @@ of an upload as a progress bar while the upload runs, and after a failure the
 cause in place of the size, with its own Try again where the host names one,
 and every chip ends with its own Remove; each press reports the chip's key
 through `onRetry` or `onRemove`. `AgentDropZone` draws the drop zone's glyph
-and words.
+and words. Both lists take a host's `lead` chip before the files,
+such as `AgentContextChip`, the chip of the message's context: the host's
+glyph of what it names, the name, its place, and Remove in the composer. Its
+`look` draws a compact pill or the face of an attachment chip.
 `AgentModelFace` draws the model, its effort and a chevron inside the host's
 menu control, and `AgentPopoverStatus` the popover's one line as a status.
 
@@ -995,6 +998,9 @@ override the desktop layout rules.
   composer's frame in its three frames, the model menu's face, and the
   popover's status line, with `AgentComposerAttachments` and `AgentDropZone`
   of `agent-composer-attachments.tsx`
+- [`src/agent-context/agent-context.tsx`](./src/agent-context/agent-context.tsx)
+  — `AgentContextChip`, the chip of a message's context in the composer and
+  under a sent message
 - [`src/agent-attachment/agent-attachment.tsx`](./src/agent-attachment/agent-attachment.tsx)
   — the internal face of every attachment chip: its tile, its upload ring,
   its name and its detail line

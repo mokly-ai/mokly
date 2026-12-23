@@ -20,6 +20,7 @@ import {
 } from "./published-frames";
 import { PublishedChanges, PublishedPanel } from "./published-panel";
 import type { DrawnPanelTab } from "./published-panel";
+import type { SampleSelection } from "./sample-screen";
 
 /**
  * The right panel's shown tab, which the drawing's dock names too: the tab
@@ -63,6 +64,7 @@ export function PublishedWorkspace({
   tab = "browse",
   changesStart,
   edited = false,
+  selected,
   agentPanel,
   agentTab,
 }: {
@@ -74,6 +76,8 @@ export function PublishedWorkspace({
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   edited?: boolean;
+  /** The part of the first frame that the reader selected. */
+  selected?: SampleSelection | undefined;
   agentPanel?: ReactNode;
   agentTab: boolean;
 }) {
@@ -121,7 +125,7 @@ export function PublishedWorkspace({
           routed
           section={{
             compact,
-            frames: sectionFrames(frames, edited),
+            frames: sectionFrames(frames, edited, selected),
             interactive: false,
             kind: "screen",
             path: currentScreen.path,

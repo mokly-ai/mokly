@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 
 import { AttachmentFace } from "../agent-attachment/agent-attachment.js";
 import type { AgentUploadProgress } from "../agent-attachment/agent-attachment.js";
-import { AgentGlyph } from "../agent-shared/agent-shared.js";
+import { AgentGlyph, filled } from "../agent-shared/agent-shared.js";
 
 export type { AgentUploadProgress } from "../agent-attachment/agent-attachment.js";
 
@@ -80,6 +80,7 @@ function ChipControl({
 export function AgentComposerAttachments({
   attachments,
   label,
+  lead,
   onRemove,
   onRetry,
   removeGlyph,
@@ -88,6 +89,8 @@ export function AgentComposerAttachments({
   attachments: readonly AgentDraftAttachment[];
   /** The list's accessible name, such as "Attachments". */
   label: string;
+  /** The host's chip before the files, such as the message's context. */
+  lead?: ReactNode;
   /** Receives the key of the attachment whose Remove the reader pressed. */
   onRemove?: ((key: string) => void) | undefined;
   /** Receives the key of the attachment whose Try again the reader pressed. */
@@ -99,6 +102,9 @@ export function AgentComposerAttachments({
 }) {
   return (
     <ul aria-label={label} className="mbk-agent-attachments mbk-reset">
+      {filled(lead) && (
+        <li className="mbk-agent-attachment-item mbk-reset">{lead}</li>
+      )}
       {attachments.map((attachment) => {
         const { state } = attachment;
         return (

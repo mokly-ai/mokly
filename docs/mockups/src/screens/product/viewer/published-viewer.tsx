@@ -34,6 +34,7 @@ import {
 } from "./published-slots";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedWorkspace, shownTab } from "./published-workspace";
+import type { SampleSelection } from "./sample-screen";
 
 /**
  * The catalogue's sheet of the compact layout, which every drawing leaves
@@ -65,6 +66,8 @@ export type AgentAccess = "start" | "read" | "none";
 export interface AgentTab {
   panel: ReactNode;
   edited?: boolean;
+  /** The part of the first frame that the reader selected. */
+  selected?: SampleSelection;
   cover?: ReactNode;
 }
 
@@ -181,6 +184,7 @@ export function PublishedViewer({
                 : {
                     agentPanel: agent.panel,
                     edited: agent.edited ?? false,
+                    selected: agent.selected,
                   })}
             />
           </MainRegion>

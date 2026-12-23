@@ -145,6 +145,18 @@ const agentSessionSituations = [
   variantOf("attached", "reader"),
   variantOf("attached", "unloaded"),
   variantOf("attached", "dropped"),
+  // The context of a message: the chip of a selected element over Cal's
+  // message, of a component's instance, of the screen alone, beside files,
+  // and after Remove. Then the sent message with its chip while Claude
+  // works, and the chip in the attachment chip's look, beside them.
+  besideAgent("context"),
+  variantOf("context", "instance"),
+  variantOf("context", "screen"),
+  variantOf("context", "files"),
+  variantOf("context", "removed"),
+  screenIn("context", "sent"),
+  screenIn("context", "face"),
+  variantOf("context/face", "sent"),
   // The session history, the home of hidden tabs, a hide that Mokly refused
   // around the tab row, and the history that the clock opens for Cal and for
   // Sam, a reviewer, after each hid every tab.
@@ -238,6 +250,7 @@ export const agentBarSituations = [
   { ...variantOf("new-branch/attachments", "no-text"), gated: "Create" },
   screenIn("new-branch/attachments", "paste"),
   screenIn("new-branch/attachments", "drop"),
+  screenIn("new-branch", "context"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];
 

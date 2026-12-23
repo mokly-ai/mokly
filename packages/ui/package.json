@@ -16,6 +16,10 @@
       "types": "./dist/agent-composer/agent-composer.d.ts",
       "import": "./dist/agent-composer/agent-composer.js"
     },
+    "./agent-context": {
+      "types": "./dist/agent-context/agent-context.d.ts",
+      "import": "./dist/agent-context/agent-context.js"
+    },
     "./agent-files": {
       "types": "./dist/agent-files/agent-files.d.ts",
       "import": "./dist/agent-files/agent-files.js"

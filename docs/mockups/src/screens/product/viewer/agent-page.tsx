@@ -12,6 +12,7 @@ import { StartCover } from "./agent-stage";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
 import type { AgentAccess, AgentTab } from "./published-viewer";
+import type { SampleSelection } from "./sample-screen";
 import { ViewerScreen } from "./screen";
 
 /**
@@ -34,7 +35,7 @@ export interface ShownBranch extends StagePublication {
  * the short SHA of a publication that the stage shows:
  *
  * - `live`: the agent branch's live screens, as the session changed them or
- *   not.
+ *   not, with the part of the first frame that the reader selected.
  * - `starting`: the start branch's screens, dimmed under their note, while
  *   the sandbox starts.
  * - `paused`: the publication that a paused or lost sandbox leaves on the
@@ -45,7 +46,7 @@ export interface ShownBranch extends StagePublication {
  *   until the read answers.
  */
 export type AgentStage =
-  | { kind: "live"; edited: boolean }
+  | { kind: "live"; edited: boolean; selected?: SampleSelection }
   | { kind: "starting" }
   | { kind: "paused"; publication: StagePublication }
   | { kind: "published"; branch: ShownBranch };
@@ -100,6 +101,9 @@ function agentTab(stage: AgentStage, panel: ReactNode): AgentTab {
   return {
     panel,
     edited: stageEdited(stage),
+    ...(stage.kind === "live" && stage.selected !== undefined
+      ? { selected: stage.selected }
+      : {}),
     ...(stage.kind === "starting"
       ? { cover: <StartCover from={agentBranch.from} /> }
       : {}),
