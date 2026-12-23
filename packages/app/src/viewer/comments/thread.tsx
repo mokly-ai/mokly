@@ -38,7 +38,9 @@ export function ThreadTop({
       />
       <span className="fo-comments-line-end">
         {thread.state === "resolved" && (
-          <StatusBadge dot label={commentCopy.resolved} tone="success" />
+          <span className="fo-comments-state">
+            <StatusBadge dot label={commentCopy.resolved} tone="success" />
+          </span>
         )}
         {lifecycle}
       </span>

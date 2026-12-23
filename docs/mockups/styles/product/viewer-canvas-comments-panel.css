@@ -98,9 +98,9 @@
   align-items: center;
   gap: var(--mk-space-2);
 }
-/* A Badge keeps to the start of its line by itself. */
-[data-color-scheme] .fo-comments-line-end > * {
-  align-self: center;
+/* A Badge aligns itself to the start of its line, so this box centres it. */
+[data-color-scheme] .fo-comments-state {
+  display: flex;
 }
 [data-color-scheme] .fo-comments-line {
   justify-content: space-between;

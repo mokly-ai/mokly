@@ -90,12 +90,14 @@ export function ThreadTop({
       />
       <span className="fo-comments-line-end">
         {thread.resolved && (
-          <Badge
-            moklyInstance="comments-thread-state"
-            dot
-            label={commentCopy.resolved}
-            tone="success"
-          />
+          <span className="fo-comments-state">
+            <Badge
+              moklyInstance="comments-thread-state"
+              dot
+              label={commentCopy.resolved}
+              tone="success"
+            />
+          </span>
         )}
         {!readOnly && (
           <LifecycleAction
