@@ -27,7 +27,7 @@ function Untagged() { throw pending; }
 function BadgeOutput({ label, children }) { return <b>{label}{children}</b>; }
 
 export const Badge = defineComponent({
-  path: "badge", title: "Badge", description: "", relatedDocs: [],
+  path: "badge", title: "Badge", description: "",
   propSchema: { type: "object", additionalProperties: false,
     properties: { label: { type: "string" } }, required: ["label"] },
   props: { label: "Saved" }, slots: ["children"],
@@ -97,7 +97,7 @@ import { defineScreen } from "@mokly/mokly";
 import { cases } from "./suspense.js";
 export { Badge } from "./suspense.js";
 export default defineScreen({
-  path: "screen", title: "Suspense", description: "", relatedDocs: [],
+  path: "screen", title: "Suspense", description: "",
   props: { scenario: "pendingUse" },
   propSchema: { type: "object", additionalProperties: false,
     properties: { scenario: { type: "string" } }, required: ["scenario"] },

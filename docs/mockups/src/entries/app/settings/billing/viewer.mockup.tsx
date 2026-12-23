@@ -19,13 +19,6 @@ export default defineScreen({
   title: "Billing · Confirming over the viewer",
   description:
     "The Checkout landing that the Upgrade of a branch's Team card returns to, for an owner of a private project on the free plan: Billing confirms the subscription, with Confirming your subscription… in the plan's place and nothing to press. On a wide surface the settings dialog lies over the viewer, and Close returns to the branch; on a compact surface the full-screen Billing route lies in the branch's place, and its back control, the project's name, returns to the branch. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/billing-subscriptions.md",
-    "docs/protocol/cloud/viewer-builds.md",
-  ],
   tags: ["product", "folio", "settings", "billing", "confirming"],
   propSchema: {
     type: "object",
@@ -62,13 +55,6 @@ export default defineScreen({
       title: "Billing · Confirming over the viewer · Agent tab",
       description:
         "The same landing after the Upgrade of the Agent tab's Team card, which says that agent sessions on private projects are on Team: Close and the compact back control return to the branch with the Agent tab open. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/billing.md",
-        "docs/protocol/cloud/billing-subscriptions.md",
-        "docs/protocol/cloud/viewer-chrome-agent.md",
-      ],
       tags: ["product", "folio", "settings", "billing", "confirming"],
       props: { state: "agent" },
     },

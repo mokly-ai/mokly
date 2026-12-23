@@ -131,7 +131,7 @@ fn javascript_diagnostics_keep_module_exports_and_exact_variant_text() {
             root.path(),
             "specs/item.mockup.ts",
             &format!(
-                "import {{defineComponent}} from '@mokly/mokly'; export const widget=defineComponent({{path:'final',title:'Widget',description:'',relatedDocs:[],propSchema:{{type:'object',additionalProperties:false,properties:{{}}}},props:{{}},render:()=>null,variants:[{{slug:'one',title:'One',props:{{}},{field}}}]}});"
+                "import {{defineComponent}} from '@mokly/mokly'; export const widget=defineComponent({{path:'final',title:'Widget',description:'',propSchema:{{type:'object',additionalProperties:false,properties:{{}}}},props:{{}},render:()=>null,variants:[{{slug:'one',title:'One',props:{{}},{field}}}]}});"
             ),
         );
         failure(&root, expected);
@@ -139,7 +139,7 @@ fn javascript_diagnostics_keep_module_exports_and_exact_variant_text() {
     write(
         root.path(),
         "specs/item.mockup.ts",
-        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=> '<!doctype html><html><head><title>Page</title></head><body><main>{{name}}</main></body></html>'});",
+        "import {definePage} from '@mokly/mokly'; export default definePage({title:'Page',description:'',render:()=> '<!doctype html><html><head><title>Page</title></head><body><main>{{name}}</main></body></html>'});",
     );
     failure(
         &root,
@@ -148,7 +148,7 @@ fn javascript_diagnostics_keep_module_exports_and_exact_variant_text() {
     write(
         root.path(),
         "specs/item.mockup.ts",
-        "import {defineScreen} from '@mokly/mokly'; export const values=[defineScreen({title:'A',description:'',relatedDocs:[],props:{},render:()=> 'A'})];",
+        "import {defineScreen} from '@mokly/mokly'; export const values=[defineScreen({title:'A',description:'',props:{},render:()=> 'A'})];",
     );
     failure(
         &root,
@@ -171,7 +171,7 @@ fn bundle_and_render_failures_have_no_internal_wrapper_text() {
     write(
         root.path(),
         "specs/item.mockup.ts",
-        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'A',description:'',relatedDocs:[],props:{},render:()=> {throw new Error('render exploded')}});",
+        "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'A',description:'',props:{},render:()=> {throw new Error('render exploded')}});",
     );
     failure(
         &root,
@@ -188,7 +188,7 @@ fn sidecars_start_in_the_resolved_repository_from_a_nested_invocation() {
         root.path(),
         "specs/item.mockup.ts",
         &format!(
-            "import {{definePage}} from '@mokly/mokly'; export default definePage({{title:'Page',description:'',relatedDocs:[],render:()=> {{if(process.cwd()!=={expected}) throw new Error('wrong working directory'); return '<!doctype html><html><head><title>Page</title></head><body>Page</body></html>';}}}});"
+            "import {{definePage}} from '@mokly/mokly'; export default definePage({{title:'Page',description:'',render:()=> {{if(process.cwd()!=={expected}) throw new Error('wrong working directory'); return '<!doctype html><html><head><title>Page</title></head><body>Page</body></html>';}}}});"
         ),
     );
     let output = run(&root, &root.path().join("nested"));
@@ -247,7 +247,7 @@ fn reexported_definitions_with_a_colon_source_report_one_exact_issue() {
     write(
         root.path(),
         "specs/helper:page.ts",
-        "import {defineScreen} from '@mokly/mokly'; export const one=defineScreen({slug:'one',title:'One',description:'',relatedDocs:[],props:{},render:()=> 'One'}); export const two=defineScreen({slug:'two',title:'Two',description:'',relatedDocs:[],props:{},render:()=> 'Two'});",
+        "import {defineScreen} from '@mokly/mokly'; export const one=defineScreen({slug:'one',title:'One',description:'',props:{},render:()=> 'One'}); export const two=defineScreen({slug:'two',title:'Two',description:'',props:{},render:()=> 'Two'});",
     );
     failure(
         &root,

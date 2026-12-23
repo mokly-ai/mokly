@@ -25,6 +25,12 @@ links, rule and resource records, changed entries, and affected consumers. Indep
 head edits reuse the pinned base generation. Four distinct CSS delivery rules
 share one registered base and one head. Excluded, unresolved, and matched
 shared rules use separate selectors in one head, with exact per-rule evidence.
+One `:root` token has readers. Its change lists the two components, with their
+variants, and the one screen whose own elements the readers match. It marks the
+consumers of the components as affected. A `:root` token without a reader lists
+nothing and leaves one excluded record on each view that links it. The
+[token tracing contract](../../../docs/protocol/mokly-css-token-tracing.md)
+gives the general rule.
 The matrix runs with the `design-matrix` feature. A separate optional workflow
 runs it nightly, on manual dispatch, and on the pull requests that the
 [CI workflow contract](../../../docs/protocol/ci-workflow.md#design-attribution-matrix)

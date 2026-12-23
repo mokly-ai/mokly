@@ -18,10 +18,6 @@ export default defineScreen({
   description:
     "Standalone — the browser keeps the publication host\u2019s cookie out of this page, so the catalogue is offered in its own tab, where the same credential works.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "catalogue"],
   propSchema: {
     type: "object",

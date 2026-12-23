@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Sign in — default scenario. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/marketing-site.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   propSchema: {
     type: "object",

@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Members — everyone in the workspace, then each pending invitation, in one list. Invite opens the invite modal, and each row's three-dot menu holds its actions. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

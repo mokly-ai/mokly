@@ -13,7 +13,7 @@ test.beforeAll(async () => {
     {
       "specs/action.mockup.tsx": `import React from "react";
 import {defineComponent} from "@mokly/mokly";
-export default defineComponent({title: "Action", description: "", relatedDocs: [], propSchema: {type: "object", properties: {}, additionalProperties: false}, props: {}, stylesheets: ["action.css"], render: () => <><svg><link rel="stylesheet" href="../styles/action.css" /></svg><button className="action">Continue</button></>});`,
+export default defineComponent({title: "Action", description: "", propSchema: {type: "object", properties: {}, additionalProperties: false}, props: {}, stylesheets: ["action.css"], render: () => <><svg><link rel="stylesheet" href="../styles/action.css" /></svg><button className="action">Continue</button></>});`,
       "action.css": ".action {color: rgb(10, 20, 30)}",
     },
     {

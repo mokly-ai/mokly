@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Projects — workspaces, their projects, Create project and Create workspace. The project the reader is in says Current.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",

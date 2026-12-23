@@ -21,7 +21,7 @@ fn fixture(color: &str, case: &str) -> Consumer {
         "import {{defineComponent}} from '@mokly/mokly';
         import {{createGlobalStyle}} from 'styled-components';
         const Styles=createGlobalStyle`.child{{color:{color}}}`;
-        export const child=defineComponent({{title:'Child',description:'',relatedDocs:[],element:'ui-child',
+        export const child=defineComponent({{title:'Child',description:'',element:'ui-child',
         {SCHEMA} slots:['children'],render:props=><><STYLE/><section className='child'>{{props.children}}</section></>}});"
     )
     .replace("<STYLE/>", if case == "child" { "<Styles/>" } else { "" });
@@ -54,7 +54,7 @@ fn fixture(color: &str, case: &str) -> Consumer {
         import {{createGlobalStyle}} from 'styled-components';
         import {{child}} from './child.mockup';
         const Styles=createGlobalStyle`{selector}{{color:{own_color}}}`;
-        export const card=defineComponent({{title:'Card',description:'',relatedDocs:[],element:'ui-card',{schema}render:{render}}});"
+        export const card=defineComponent({{title:'Card',description:'',element:'ui-card',{schema}render:{render}}});"
     ));
     let html_props = if case == "self" {
         " outer=\"true\""
@@ -69,7 +69,7 @@ fn fixture(color: &str, case: &str) -> Consumer {
     );
     write(&consumer, "whole.mockup.tsx", &format!(
         "import {{defineScreen}} from '@mokly/mokly'; import {{card}} from './card.mockup';
-        export const whole=defineScreen({{title:'Whole',description:'',relatedDocs:[],render:()=> <card.Component{react_props}/>}});"
+        export const whole=defineScreen({{title:'Whole',description:'',render:()=> <card.Component{react_props}/>}});"
     ));
     consumer
 }
@@ -170,16 +170,22 @@ fn forwarded_slots_keep_the_exact_supplier_through_a_repeated_component() {
         );
         write(consumer, "parent.mockup.tsx", "import {defineComponent} from '@mokly/mokly';
             import {child} from './child.mockup'; import {Styles} from './styles';
-            export const parent=defineComponent({title:'Parent',description:'',relatedDocs:[],element:'ui-parent',
+            export const parent=defineComponent({title:'Parent',description:'',element:'ui-parent',
             propSchema:{type:'object',additionalProperties:false,required:['outer'],properties:{outer:{type:'boolean'}}},
             props:{outer:false},slots:['children'],render:props=>props.outer ?
             <><Styles/><child.Component><span className='slot'>Supplier</span></child.Component></> :
             <section>{props.children ?? <p>Empty</p>}</section>});");
-        write(consumer, "child.mockup.tsx", &format!("import {{defineComponent}} from '@mokly/mokly';
+        write(
+            consumer,
+            "child.mockup.tsx",
+            &format!(
+                "import {{defineComponent}} from '@mokly/mokly';
             import {{parent}} from './parent.mockup'; import {{Styles}} from './styles';
-            export const child=defineComponent({{title:'Child',description:'',relatedDocs:[],element:'ui-child',
+            export const child=defineComponent({{title:'Child',description:'',element:'ui-child',
             {SCHEMA}slots:['children'],render:props=><><Styles/><p className='slot'>Child own</p>
-            <parent.Component outer={{false}}>{{props.children}}</parent.Component></>}});"));
+            <parent.Component outer={{false}}>{{props.children}}</parent.Component></>}});"
+            ),
+        );
         write(
             consumer,
             "home.screen.html",
@@ -187,7 +193,7 @@ fn forwarded_slots_keep_the_exact_supplier_through_a_repeated_component() {
         );
         write(consumer, "whole.mockup.tsx", "import {defineScreen} from '@mokly/mokly';
             import {parent} from './parent.mockup';
-            export const whole=defineScreen({title:'Whole',description:'',relatedDocs:[],render:()=> <parent.Component outer={true}/>});");
+            export const whole=defineScreen({title:'Whole',description:'',render:()=> <parent.Component outer={true}/>});");
     }
     let result = compare(&base, &head);
     assert_eq!(result.snapshot.changed_entries, ["child", "parent"]);

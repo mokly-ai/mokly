@@ -5,11 +5,6 @@ export default defineUseCase({
   description:
     "Cal creates a Mokly account and connects the Mokly Cloud repository.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     { screenPath: "app/account/sign-up", title: "Create an account" },

@@ -37,10 +37,9 @@ const ACTION_VARIANTS = [
  * Browse for Welcome while its stage waits for the entry's detail, or after
  * that detail failed. The catalogue index gives the title, the status, the
  * Details rows, the variants, the frames, and the use case that shows
- * Welcome, so they show at once. The
- * detail carries the description and the related docs. The head shows the
- * detail's status in place of the description. The Related docs row waits
- * for the detail. After a failure, Try again opens the loading stage.
+ * Welcome, so they show at once. The detail carries the description. The head
+ * shows the detail's status in place of the description. After a failure, Try
+ * again opens the loading stage.
  * The view's usage comes with the detail and no frame
  * mounts without it, so Highlight components waits for the component
  * preview in both states, as the shell's does.
@@ -53,7 +52,7 @@ export function StageStateBrowse({ details }: { details: PendingDetails }) {
         description={subject.description}
         details={details}
         entry={CANVAS_ENTRIES.welcome}
-        rows={<SubjectRows details={details} subject="welcome" />}
+        rows={<SubjectRows subject="welcome" />}
         source={subject.source}
       />
       <InspectVariants variants={WELCOME_VARIANTS} />

@@ -13,7 +13,7 @@ if (process.platform !== "win32")
           "process.stderr.write('sidecar-ready:'+process.pid+'\\n');while(true){}";
         const source =
           stage === "render"
-            ? `import {defineScreen} from '@mokly/mokly';export default defineScreen({title:'Hang',description:'',relatedDocs:[],props:{},render(){${hung}}});`
+            ? `import {defineScreen} from '@mokly/mokly';export default defineScreen({title:'Hang',description:'',props:{},render(){${hung}}});`
             : `${hung}; export const unused=1;`;
         const root = await consumer(context, {
           "specs/hang.mockup.ts": source,

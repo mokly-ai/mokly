@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Actions",
   description:
     "Command palette · Actions — the viewer's actions in three groups: this branch, the project and the account. Each one does what the same control of the viewer does, and shows only where the viewer offers that control. Theme names the scheme that it switches to.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-    "docs/protocol/cloud/viewer-chrome-switcher.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",

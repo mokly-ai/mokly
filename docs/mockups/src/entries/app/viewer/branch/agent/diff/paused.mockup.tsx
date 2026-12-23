@@ -13,17 +13,10 @@ const screens = {
   failed: AgentDiffFailedScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent-diffs.md",
-  "docs/protocol/cloud/agent-sessions-diffs.md",
-];
-
 export default defineScreen({
   title: "Agent · Diff · Sandbox paused",
   description:
     "Agent — the turn's sandbox is paused, so Mokly refused the diff's read. The diff says that the next message resumes the sandbox, in place of its lines, with no control.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "diff", "paused"],
   propSchema: {
     type: "object",

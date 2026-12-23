@@ -1,7 +1,4 @@
-import {
-  MetadataChips,
-  MetadataCode,
-} from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
+import { MetadataCode } from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
 import { PREVIOUS_PATHS } from "../../parts/entry_paths.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
@@ -16,19 +13,13 @@ import { InspectVariants } from "./inspect_variants.js";
 /**
  * The Details rows of today's inspector that a depicted screen has, after
  * its path and source: the address that the screen declares comes first, in
- * the mono face. A related doc that no Canvas artboard shows is named as
- * text, because Canvas links stay inside the Canvas family. The chip of the tag that the search
- * enters reads active. The related docs come with the route's details, so
- * their row shows only once the details arrive.
+ * the mono face. The chip of the tag that the search enters reads active.
  */
 export function SubjectRows({
   activeTag,
-  details,
   subject,
 }: {
   activeTag?: CatalogueTag | undefined;
-  /** The route's details while they load or failed; they arrived by default. */
-  details?: PendingDetails | undefined;
   subject: ScreenSubject;
 }) {
   const metadata = SUBJECTS[subject];
@@ -49,13 +40,6 @@ export function SubjectRows({
       {metadata.tags.length > 0 ? (
         <MetaRow name="tags" label="Tags">
           <TagChips activeTag={activeTag} tags={metadata.tags} />
-        </MetaRow>
-      ) : null}
-      {metadata.relatedDocs && details === undefined ? (
-        <MetaRow name="related-docs" label="Related docs">
-          <MetadataChips>
-            <MetadataCode>Example notes</MetadataCode>
-          </MetadataChips>
         </MetaRow>
       ) : null}
     </>

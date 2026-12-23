@@ -6,7 +6,7 @@ import { postMessageAdapter, sameOriginAdapter } from "@mokly/frame";
 import type {
   CatalogueReadModel,
   CatalogueUsage,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import {
@@ -76,7 +76,7 @@ export interface EvidenceRuntimeProbe extends EvidenceProbe {
 /** Mount the new registry owners with the same observable fixture controls. */
 export function startEvidenceHarness(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV5])[],
+  details: readonly (readonly [DetailRequest, EntryDetailV6])[],
   origin: string,
   cross: boolean,
   sibling: "ready" | "pending" | "unavailable",

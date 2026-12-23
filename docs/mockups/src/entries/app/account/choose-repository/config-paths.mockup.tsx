@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Choose repository · Several config paths",
   description:
     "The chosen repository holds several configurations: the Config path select holds the shallowest, and lists every path found in the order of the read, then Custom path. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-    "docs/protocol/cloud/platform-model.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   propSchema: {
     type: "object",

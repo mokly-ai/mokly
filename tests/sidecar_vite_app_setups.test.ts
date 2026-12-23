@@ -110,7 +110,7 @@ test("the setup of the first part whose files compile selects the React of every
       replacement: new URL('./selected/node_modules/react/index.js', import.meta.url).pathname }] } };`,
     [home]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
       function Hook() { const [value] = React.useState('hook'); return <output>{value}</output>; }
-      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <Hook/> });`,
+      export default defineScreen({ title: 'Screen', description: '', render: () => <Hook/> });`,
   });
   const copy = path.join(await fs.realpath(fixture.root), site, "selected");
   const selected = path.join(copy, "node_modules/react");

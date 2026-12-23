@@ -21,7 +21,7 @@ fn ignored_story_parameters_use_the_final_entry_path_and_quote_the_parameter() {
         serde_json::from_value::<ModelEntry>(json!({
             "metadata": {
                 "path": path, "title": "Button", "description": "", "tags": [],
-                "relatedDocs": [], "isIndex": false, "rootIndex": 0, "variantOf": parent,
+                "isIndex": false, "rootIndex": 0, "variantOf": parent,
                 "source": {"path": "button.stories.tsx", "line": 1, "column": 1},
             },
             "content": {

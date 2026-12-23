@@ -7,11 +7,6 @@ export default defineScreen({
   description:
     "Sign up — the connect Mokly refused, reported beside Continue with GitHub while the email form stays at rest. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/folio-chrome.md",
-    "docs/protocol/cloud/folio-chrome-account.md",
-  ],
   tags: ["product", "folio", "account", "github-refused"],
   render: (_props, { viewport }) => (
     <SignUpGitHubRefusedScreen viewport={viewport} />

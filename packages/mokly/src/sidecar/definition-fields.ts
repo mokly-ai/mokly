@@ -1,20 +1,12 @@
 import { copyData } from "../authoring/data.js";
-import { removedRationaleField } from "../authoring/runtime.js";
+import { isRemovedField } from "../authoring/runtime.js";
 import type { DefinitionData } from "../authoring/runtime.js";
 import type { DefinitionDiagnostic } from "../generated/sidecar/DefinitionDiagnostic.js";
 
 import { definitionShapes } from "./definition-shapes.js";
 import { SidecarError, detail } from "./errors.js";
 
-const common = [
-  "title",
-  "description",
-  "relatedDocs",
-  "slug",
-  "path",
-  "movedFrom",
-  "tags",
-];
+const common = ["title", "description", "slug", "path", "movedFrom", "tags"];
 const fields: Record<string, string[]> = {
   screen: [
     ...common,
@@ -46,7 +38,6 @@ const fields: Record<string, string[]> = {
 export const metadataFields = [
   "title",
   "description",
-  "relatedDocs",
   "slug",
   "path",
   "movedFrom",
@@ -84,7 +75,7 @@ export function validateFields(
           : message,
     });
   for (const key of Object.keys(input)) {
-    if (key === removedRationaleField && data.kind !== "folder") continue;
+    if (isRemovedField(key) && data.kind !== "folder") continue;
     if (!fields[data.kind]!.includes(key))
       add(
         data.kind === "folder" ? "invalid-folder" : "invalid-field",
@@ -111,7 +102,7 @@ export function validateFields(
         ...definitionShapes(variant, data.kind, module, exportName, true),
       );
       for (const key of Object.keys(variant)) {
-        if (key === removedRationaleField && data.kind === "screen") continue;
+        if (isRemovedField(key) && data.kind === "screen") continue;
         if (key === "variants")
           add(
             "invalid-variants",
@@ -130,7 +121,6 @@ export function validateFields(
                   "movedFrom",
                   "colorSchemes",
                   "address",
-                  "relatedDocs",
                   "useCasePaths",
                 ]
               : [

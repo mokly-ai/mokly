@@ -67,11 +67,11 @@ Every invoice is due 30 days after it is issued.
 /** Write every group's sources for one commit. */
 export async function writeGroups(root: string, side: Side): Promise<void> {
   // Documents: a screen index whose folder holds a changed and an unmodified
-  // member, and the current document that the index names as related.
+  // member, and a current document.
   await write(
     root,
     "specs/account/index.screen.html",
-    "---\ntitle: Account\nrelatedDocs: [specs/guides/terms.md]\n---\n<h1>Account</h1>",
+    "---\ntitle: Account\n---\n<h1>Account</h1>",
   );
   await write(
     root,

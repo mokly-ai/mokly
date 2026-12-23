@@ -17,7 +17,7 @@ import { installBindings } from "./helpers/sidecar.js";
 
 const component = `import React from 'react'; import { defineComponent } from '@mokly/mokly';
   function button(title) {
-    return defineComponent({ title, description: '', relatedDocs: [],
+    return defineComponent({ title, description: '',
       propSchema: { type: 'object', properties: {}, additionalProperties: false },
       render: () => <button>{title}</button> });
   }`;
@@ -102,7 +102,7 @@ test("query variants keep distinct definitions and the same physical source in o
     [screen]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
       import { Button as Full } from '../../../${source}';
       import { Button as Compact } from '../../../${source}?compact';
-      export default defineScreen({ title: 'Query variants', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Query variants', description: '',
         render: () => <><Full.Component/><Compact.Component/></> });`,
   });
   for (const screenFolder of [central, app]) {

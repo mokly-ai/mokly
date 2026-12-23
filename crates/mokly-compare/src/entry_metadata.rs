@@ -7,7 +7,6 @@ use mokly_model::canonical;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, UseCaseStep, VisualEntry};
 use mokly_model::controls::ComponentControl;
 use mokly_model::data::Props;
-use mokly_model::projection;
 use mokly_model::prop_schema::PropSchema;
 use serde::Serialize;
 
@@ -19,7 +18,6 @@ struct Metadata<'a> {
     title: &'a str,
     description: &'a str,
     tags: &'a [String],
-    related_docs: Vec<String>,
     variant_of: Option<String>,
     parent_title: Option<&'a str>,
     content: Content<'a>,
@@ -111,9 +109,6 @@ pub(crate) fn projection(
         title: &metadata.title,
         description: &metadata.description,
         tags: &metadata.tags,
-        related_docs: projection::related_docs(catalogue, &metadata.related_docs, |path| {
-            mapped(path, paths)
-        }),
         variant_of: metadata.variant_of.as_ref().map(|path| mapped(path, paths)),
         parent_title: parent.map(|entry| entry.metadata.title.as_str()),
         content,

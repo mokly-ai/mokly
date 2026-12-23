@@ -154,10 +154,10 @@ fn readers_reject_private_fields_bad_props_and_invalid_tree_relationships() {
 }
 
 fn current_detail() -> Value {
-    json!({"schemaVersion":5,"kind":"screen","path":"home","controls":{},"controlOrder":[],
+    json!({"schemaVersion":6,"kind":"screen","path":"home","controls":{},"controlOrder":[],
         "propSchema":{"type":"object","additionalProperties":false},"identity":{"id":"a".repeat(64),"title":"Mokly"},
         "detailId":"c".repeat(64),"revision":0,"records":{"instances":[],"slots":[],"ranges":[]},
-        "entries":[{"path":"home","details":{"description":"","relatedDocs":[]},"props":{},"views":[]}]})
+        "entries":[{"path":"home","details":{"description":""},"props":{},"views":[]}]})
 }
 
 /// The revision that the reader decodes, or the contract rule that it reports.

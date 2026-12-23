@@ -25,12 +25,12 @@ test("a React graph uses its configured renderer despite an absolute alias and o
   const ready = "shared/ready-renderer.tsx";
   const missingLabel = /shared\/renderer\.tsx.*#renderer-only/s;
   const screenCode = `import React from 'react'; import { defineScreen } from '@mokly/mokly';
-    export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <p>Screen</p> });`;
+    export default defineScreen({ title: 'Screen', description: '', render: () => <p>Screen</p> });`;
   const fixture = await folderGraphSidecar(context, {
     [screen]: screenCode,
     [required]: screenCode,
     [page]: `import { definePage } from '@mokly/mokly';
-      export default definePage({ title: 'Page', description: '', relatedDocs: [], render: () => '<p>Page</p>' });`,
+      export default definePage({ title: 'Page', description: '', render: () => '<p>Page</p>' });`,
     [renderer]: `import React from 'react'; import suffix from './renderer-suffix'; import label from '#renderer-only';
       export default ({ node }) => <section data-renderer={label + suffix}>{node}</section>;`,
     [dependency]: `export default '';`,
@@ -166,7 +166,7 @@ test("the folder recipe replays a renderer and its shared provider with one reco
   const fixture = await folderGraphSidecar(context, {
     [screen]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
       import { theme } from '../../../${provider}';
-      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <p>{theme}</p> });`,
+      export default defineScreen({ title: 'Screen', description: '', render: () => <p>{theme}</p> });`,
     [renderer]: `import React from 'react'; import { theme } from './provider';
       export default ({ node }) => <section data-theme={theme}>{node}</section>;`,
     [provider]: `export { theme } from './theme';`,

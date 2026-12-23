@@ -56,7 +56,6 @@ export function libraryMetadata(
     title,
     description,
     stylesheets: [libraryStyleFiles[style]],
-    relatedDocs: ["docs/protocol/mokly-design-component-library.md"],
     colorSchemes: DUAL_SCHEME_SAMPLES.has(style)
       ? (["light", "dark"] as const)
       : (["light"] as const),

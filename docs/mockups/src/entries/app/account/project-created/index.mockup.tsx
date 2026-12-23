@@ -21,12 +21,6 @@ export default defineScreen({
   title: "Project created",
   description:
     "Project created \u2014 creation scheduled the default branch's first build, so the panel says it is publishing, Open project leads to the viewer where it runs and the CI setup guide stays the other way. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-    "docs/protocol/cloud/viewer-builds.md",
-  ],
   useCasePaths: ["app/flows/onboarding"],
   tags: ["product", "folio", "account", "default"],
   propSchema: {

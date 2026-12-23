@@ -12,7 +12,8 @@ status: "ahead"
 
 Share copies the address of the branch or pull request you have open, with the
 screen, the viewport and the color scheme you selected. The link follows the
-branch: it opens the latest ready publication.
+branch: it opens the latest ready publication. From the project's own address,
+Share copies that address, which opens the default branch.
 
 To share one commit, open that commit from History first. The address and the
 share link then stay on that commit.

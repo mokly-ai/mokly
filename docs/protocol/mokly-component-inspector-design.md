@@ -104,17 +104,14 @@ when the entry has it:
    screens and components that its change affects.
 
 The Browse tab's head shows the title, the change status and the Details rows
-that the catalogue index gives at once. The description and the related docs
-come with the routed entry's
-[detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
-one line stands where the description goes: `Loading description…`. After
+that the catalogue index gives at once. The description comes with the routed
+entry's [detail](./mokly-entry-details.md#entries-and-views). While the detail
+loads, one line stands where the description goes: `Loading description…`. After
 the detail failed to load, the line reads `Description couldn’t be loaded.`,
-with an action that loads the route's details again. The Related docs row
-shows only when the detail arrives and has related docs. Decision: one line
-in the head shows the detail status, because the index cannot say whether
-the entry has related docs. A description of more than three lines shows its
-first three, which fade out, and a down arrow, Show more, shows the rest. The
-arrow then points up, as Show less, and folds the text again.
+with an action that loads the route's details again. A description of more than
+three lines shows its first three, which fade out, and a down arrow, Show more,
+shows the rest. The arrow then points up, as Show less, and folds the text
+again.
 
 A document's Browse tab holds its head alone, and a use case's Browse tab has
 no Used by.

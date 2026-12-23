@@ -6,13 +6,15 @@ and which probe rules a page of an earlier release keeps.
 
 ## Session Version
 
-After the first load of a mount, the adapter sends `hello` for versions 8,
-7, 6, 5, 4, and 3 in that order, followed by the version 3 `dispose`. All use the
+After the first load of a mount, the adapter sends `hello` for versions 9,
+8, 7, 6, 5, 4, and 3 in that order, followed by the version 3 `dispose`. All use the
 same nonce. A probe ignores messages of another version. Only a `ready` with
 the mount's nonce, from the exact frame and origin, counts.
 
+- A version 9 `ready` starts a session with every message, also
+  [`scroll-by`](./mokly-frame-probe-wire-v9.md#scroll-by).
 - A version 8 `ready` starts a session with element inspection and the
-  [pointer report](./mokly-frame-probe-wire-v8.md#pointer).
+  [pointer report](./mokly-frame-probe-wire-v8.md#pointer), without `scrollBy`.
 - A version 7 `ready` starts a session with element inspection.
 - A version 6 `ready` starts a version 6 session with the Inspect state and
   external links, and without element inspection.
@@ -42,7 +44,8 @@ messages name elements by build numbers, which only an element map gives, and
 Mokly writes no element maps. Component inspection goes on in such a frame.
 
 The adapter omits the pointer report from subscriptions in versions 7, 6,
-5, and 4. A version 4 session also omits plain-wheel pan. The adapter
+5, and 4. Every session before version 9 has no `scrollBy`. A version 4 session
+also omits plain-wheel pan. The adapter
 rejects a version 3 page and names it as built by an earlier Mokly,
 because a version 3 session would lose measurement and canvas input.
 

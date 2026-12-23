@@ -48,11 +48,10 @@ export const metadataRow = defineComponent({
       slots: { children: <code>Continue</code> },
     },
     {
-      // A related document opens its reading frame, as the Related
-      // docs row does in the Canvas artboards.
+      // A link in a value opens the document's reading frame.
       slug: "linked",
       title: "Linked",
-      props: { label: "Related docs", presentation: "metadata" },
+      props: { label: "Document", presentation: "metadata" },
       slots: {
         children: (
           <MetadataChips>

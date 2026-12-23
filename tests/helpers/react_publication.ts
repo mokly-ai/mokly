@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   currentDocumentPath,
   type EntryDetail,
-  type EntryDetailV5,
+  type EntryDetailV6,
 } from "../../packages/model/dist/index.js";
 import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import {
@@ -57,7 +57,7 @@ export async function publication(url: string, signal: AbortSignal) {
   );
   assert.equal(index.changesStatus, "ready");
   assert.ok(index.comparisonUrl);
-  const details: Record<string, EntryDetailV5> = {};
+  const details: Record<string, EntryDetailV6> = {};
   const currentEntries = new Map<string, EntryDetail>();
   const bodies: Record<string, [string, string]> = {};
   const selectedRoots: Record<string, string> = {};

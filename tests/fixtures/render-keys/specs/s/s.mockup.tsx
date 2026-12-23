@@ -7,7 +7,6 @@ import { target } from "../t/t.mockup.js";
 export const screen = defineScreen({
   title: "S",
   description: "Screen S.",
-  relatedDocs: [],
   props: {},
   render: () => (
     <main>

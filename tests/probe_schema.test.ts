@@ -61,7 +61,7 @@ const messages: MessageBody[] = [
   { type: "error", requestId: null, code: "limit" },
   { type: "dispose" },
 ];
-const wire = (body: object, version: WireVersion = 8) => ({
+const wire = (body: object, version: WireVersion = 9) => ({
   channel: "mokly-frame-probe",
   version,
   nonce,
@@ -77,7 +77,7 @@ for (const body of messages) {
         : body.type;
   test(`probe schema: ${name} accepts only its exact envelope`, () => {
     assert.ok(validMessage(boundedJson(encodeMessage(nonce, body)), nonce));
-    for (const version of [4, 5, 6, 7, 8] as const) {
+    for (const version of [4, 5, 6, 7, 8, 9] as const) {
       const message = wire(body, version);
       const valid = (value: unknown) => validMessage(value, nonce, version);
       assert.ok(valid(boundedJson(encodeMessage(nonce, body, version))));

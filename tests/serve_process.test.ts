@@ -15,7 +15,7 @@ import { fileFixture } from "./helpers/file_fixture.js";
 import { consumer, shim } from "./helpers/mokly_serve.js";
 
 const entries = `import React from 'react'; import {defineScreen} from '@mokly/mokly';
-export const home=defineScreen({path:'home',title:'Home',description:'',relatedDocs:[],render:()=>React.createElement('main',null,'Home')});`;
+export const home=defineScreen({path:'home',title:'Home',description:'',render:()=>React.createElement('main',null,'Home')});`;
 
 const posixOnly = {
   skip: process.platform === "win32" ? "process groups are POSIX" : false,

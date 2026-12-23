@@ -18,7 +18,7 @@ test("listElements lists the layers by session id and gives each as an object", 
   const listed = fake.mounted.listElements!();
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 8,
+    version: 9,
     nonce: fake.sessionNonce,
     type: "list-layers",
     requestId: 1,

@@ -503,6 +503,12 @@ currently shows. Pass the revision last reported to the host to give a reader
 move priority until its report. A host can pass `fitFilter` to count a refit
 from its reader's filter as a reader move.
 
+With `fixed`, the canvas holds its section where Fit places it, such as one
+document to read. It draws no zoom pill and gives the section the pill's room.
+No drag, pinch, zoom wheel, or handle command moves it, and it asks for no
+`keptView`. `onScroll` hears of each vertical wheel distance over the canvas in
+CSS pixels, so that the host scrolls the document.
+
 A host that keeps the reader's view across sections gives `keptView`: as a section
 opens, the canvas asks it for a `CanvasKeptView`, a view and its section's
 tracks, and keeps that view when the tracks are the same and the reader
@@ -515,6 +521,12 @@ pinches around the frames, Safari's `gesturestart`, `gesturechange` and
 `gestureend` included, and cancels the page's own zoom for each gesture; a
 frame's document keeps its own. Over a `held` frame's box, the wheel pans and
 a pinch zooms the canvas, and a press, a drag, or a swipe that starts there
+moves nothing. While the wheel or a pinch moves the canvas, through its own
+listener or a reader's `panBy`, `zoomAt` or `zoomBy`, the canvas marks itself
+`data-canvas-wheeling`, and the documents of the frames whose `wheelPans` is
+true take no pointer input, so the next swipe over one of them starts on the
+canvas. The mark goes at the first move of the pointer with no button down,
+or at the release of a press; a press on such a frame's box while it shows
 moves nothing. Below the layout breakpoint the canvas has no
 zoom pill and no pill room, and a section with `compact` draws no box and no
 head, leaves only its frames' labels' room, and Fit stands it at the stage's
@@ -1122,6 +1134,8 @@ override the desktop layout rules.
 - [`src/canvas-stage/canvas-gesture-pinch.ts`](./src/canvas-stage/canvas-gesture-pinch.ts)
   — Safari's pinch: `bindGestureScale`, which reads the zoom factor of the
   gesture events on any target, and the canvas's pinch about their point
+- [`src/canvas-stage/canvas-fixed-input.ts`](./src/canvas-stage/canvas-fixed-input.ts)
+  — the wheel of a `fixed` canvas, and the zoom gestures that it cancels
 - [`src/canvas-stage/canvas-keys.ts`](./src/canvas-stage/canvas-keys.ts) —
   `canvasKeyCommand`: the keys of the canvas and the rules of a text field and
   the modifiers
@@ -1137,7 +1151,9 @@ override the desktop layout rules.
   document at the frame's size, such as Swipe's divider, and its marks, such
   as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
   the canvas colour over the document, under the overlay and the marks, and
-  keeps the label and the description clear; the veil takes no input. Its rules
+  keeps the label and the description clear; the veil takes no input.
+  `wheelPans` marks a frame whose wheel pans the canvas, which the canvas's
+  wheel shield reads. Its rules
   are in
   [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
 - [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the
