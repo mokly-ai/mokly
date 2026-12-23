@@ -74,6 +74,7 @@ fn start_github_sign_in() {}
         reasons::PERMISSION_DENIED,
         reasons::RATE_LIMITED,
         reasons::SESSION_EXPIRED,
+        reasons::SIGN_UPS_CLOSED,
         reasons::UNAUTHENTICATED,
         reasons::UNAVAILABLE,
         reasons::VALIDATION_FAILED,

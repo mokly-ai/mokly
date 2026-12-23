@@ -105,9 +105,8 @@ native controls that the Canvas stylesheets read in place.
 ## Tabs of the right panel
 
 The right panel's tabs split today's inspector. Browse draws the entry: the
-head with its Details rows, the comparison evidence of an entry without
-Changes, Variants, the Frames filter with Highlight components, and Used by,
-which draws the shipped usage list. While the
+head with its Details rows, Variants, the Frames filter with Highlight
+components, and Used by, which draws the shipped usage list. While the
 route's details load, Browse's head shows `Loading description…` in place of
 the description. After a failed load, it shows `Description couldn’t be loaded.`
 with Try again. Inspect draws the selection: the Layers tree at its top, and

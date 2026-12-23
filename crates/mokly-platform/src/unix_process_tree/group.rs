@@ -3,19 +3,28 @@
 use std::io;
 use std::process::Child;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::error::{Error, IoResult, Result};
 use crate::processes::ProcessGroup;
 use crate::unix_process_table::{ProcessIdentity, ProcessTable, SystemTable};
 
+use super::confirm::{Survivors, confirm_kill};
 use super::outcome::{GroupOutcome, send};
 use super::walk;
 
-/// Group-level signal boundary kept separate from process-table inspection.
+/// Group-level boundary of a stop, kept separate from the descendant walk.
 #[cfg_attr(test, unimock::unimock(api = GroupSignalMock))]
 pub(crate) trait GroupSignal: Send + Sync {
     /// Send one signal to the owned process group.
     fn signal(&self, pid: i32, signal: i32) -> io::Result<GroupOutcome>;
+    /// Return the group members and the `found` processes that a delivered
+    /// `SIGKILL` left alive. A process that has begun to exit, a zombie, and
+    /// a process with a reused PID are not alive. Only macOS can leave a
+    /// process alive, so other hosts read nothing and return none.
+    fn survivors(&self, pid: i32, found: &[ProcessIdentity]) -> io::Result<Survivors>;
+    /// Let the killed processes run before the next read of the survivors.
+    fn pause(&self, duration: Duration);
 }
 
 /// Unix process-tree ownership guard.
@@ -84,6 +93,18 @@ impl UnixGroup {
                     signal_process(self.table.as_ref(), *identity, libc::SIGCONT),
                 );
             }
+        }
+        if requested == libc::SIGKILL {
+            remember_result(
+                &mut first_error,
+                confirm_kill(
+                    self.group.as_ref(),
+                    self.table.as_ref(),
+                    self.root.pid,
+                    Some(self.root),
+                    &retained,
+                ),
+            );
         }
         first_error.map_or(Ok(()), |source| Err(Error::io(source)))
     }

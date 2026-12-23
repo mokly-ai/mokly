@@ -56,7 +56,7 @@ tab, each changed step's title opens that screen on its Changes tab: Welcome
 `app/viewer/changes/current` and Details
 `app/viewer/outcomes/added/changes`. The ignored-only Welcome, in All, and
 the empty Changes filter show the current version without compare modes. The
-ignored-only Welcome keeps its evidence in the Browse tab, and the All filter
+ignored-only Welcome has no Changes tab, and the All filter
 of the empty Changes filter opens `app/viewer/overview`.
 
 Each comparison evidence design depicts a branch of its own. On the branch
@@ -71,7 +71,7 @@ row, tab and mode of these branches is a depiction.
 | -------------------------------------- | --------------------------------------------------------- |
 | Matched styles: All filter             | Excluded styles, `app/viewer/evidence/styles/excluded`    |
 | Excluded styles: Changes filter        | Matched styles, `app/viewer/evidence/styles`              |
-| Excluded styles: Details row           | Evidence in Browse, `app/viewer/evidence/unchanged`       |
+| Excluded styles: Details row           | Outside Changes, `app/viewer/evidence/unchanged`          |
 | Changed page: Browse tab               | The page's Browse tab, `app/viewer/evidence/page/inspect` |
 | Changed page's Browse tab: Changes tab | The changed page, `app/viewer/evidence/page`              |
 

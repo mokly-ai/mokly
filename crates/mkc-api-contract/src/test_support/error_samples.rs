@@ -131,6 +131,7 @@ pub fn samples() -> Vec<Sample> {
         plain(ApiError::AgentSession(
             AgentSessionError::StartBranchMissing,
         )),
+        plain(ApiError::AgentSession(AgentSessionError::MessagesPaused)),
         plain(ApiError::AgentSession(AgentSessionError::SandboxPaused)),
         plain(ApiError::AgentSession(AgentSessionError::SandboxLost)),
         plain(ApiError::AgentSession(AgentSessionError::RunnerUnavailable)),
@@ -145,6 +146,7 @@ pub fn samples() -> Vec<Sample> {
         plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),
         plain(ApiError::SignIn(SignInError::MagicLinkExpired)),
         plain(ApiError::SignIn(SignInError::MagicLinkUsed)),
+        plain(ApiError::SignIn(SignInError::SignUpsClosed)),
         plain(ApiError::SessionExpired),
         plain(ApiError::TokenRevoked),
         plain(ApiError::InvitationExpired),

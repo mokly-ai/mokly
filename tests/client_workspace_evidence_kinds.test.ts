@@ -175,7 +175,6 @@ function renderKindEvidence(
   );
   return renderEvidence(
     {
-      base: "origin/main",
       status: "Changed",
       ...(kind === "component" ? { component: { path, title, kind } } : {}),
       components: [],

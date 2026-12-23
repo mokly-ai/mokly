@@ -8,7 +8,8 @@ import type { SendRefusal, Spent } from "./state";
  * shows the spent notice, whose fact the refusal writes into the viewer's
  * project read through `noteSpent`, the limit of two its
  * refusal with the rows of the running branches, and a message that no login
- * can run the no-login notice, with the facts of what is spent. Every other
+ * can run the no-login notice, with the facts of what is spent, and a pause
+ * of agent messages the line over the composer. Every other
  * refusal is the composer's own write failure, with the shared copy of its
  * reason.
  */
@@ -17,6 +18,7 @@ export function sendRefusal(error: ApiError): SendRefusal | undefined {
   if (spent) return { kind: "spent", spent };
   const limit = error.dataFor("agent-sandbox-limit");
   if (limit) return { kind: "limit", error, branches: limit.branches };
+  if (error.reason === "agent-messages-paused") return { kind: "paused" };
   if (error.reason === "agent-login-required")
     return { kind: "no-login", data: error.dataFor("agent-login-required") };
   return undefined;

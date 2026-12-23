@@ -1,8 +1,7 @@
 /**
  * The Browse tab of a screen's or a component's workspace, in the section
- * order of the inspector design: the head with its Details rows, the
- * comparison evidence of an entry without a Changes tab, Variants, Frames
- * with the Highlight components switch, and Used by.
+ * order of the inspector design: the head with its Details rows, Variants,
+ * Frames with the Highlight components switch, and Used by.
  */
 
 import type { ReactNode } from "react";
@@ -22,8 +21,6 @@ import {
 
 /** What the workspace's Browse tab shows. */
 export interface WorkspaceBrowseModel {
-  /** The comparison evidence of an entry without a Changes tab. */
-  evidence?: ReactNode;
   frames: FramesSectionModel;
   /** The head with its Details rows. */
   head: ReactNode;
@@ -38,7 +35,6 @@ export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
   return (
     <InspectPanel>
       {model.head}
-      {model.evidence}
       <InspectVariants variants={model.variants} />
       <InspectFrames
         highlight={model.highlight}

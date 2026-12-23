@@ -602,6 +602,7 @@
           "magic-link-invalid",
           "magic-link-used",
           "payload-too-large",
+          "sign-ups-closed",
           "validation-failed"
         ]
       }
@@ -1932,6 +1933,7 @@
           "permission-denied",
           "rate-limited",
           "session-expired",
+          "sign-ups-closed",
           "unauthenticated",
           "unavailable",
           "validation-failed"
@@ -5506,6 +5508,7 @@
         ],
         "x-reasons": [
           "agent-login-required",
+          "agent-messages-paused",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -5609,6 +5612,7 @@
         ],
         "x-reasons": [
           "agent-login-required",
+          "agent-messages-paused",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -6022,6 +6026,7 @@
         ],
         "x-reasons": [
           "agent-login-required",
+          "agent-messages-paused",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -12401,13 +12406,16 @@
       },
       "Configuration": {
         "type": "object",
-        "description": "The public configuration of optional API operations.",
+        "description": "The public configuration of optional API operations, and the switches and\nthe notice that the operator sets while the service runs.",
         "required": [
           "github",
           "billing",
           "agentLogins",
           "branchSandboxes",
-          "previewPassword"
+          "previewPassword",
+          "signUps",
+          "agentMessages",
+          "notice"
         ],
         "properties": {
           "github": {
@@ -12437,6 +12445,25 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signUps": {
+            "type": "boolean",
+            "description": "Whether a person without an account can make one."
+          },
+          "agentMessages": {
+            "type": "boolean",
+            "description": "Whether a person can send a message to an agent or start a session with one."
+          },
+          "notice": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OperatorNotice",
+                "description": "The operator's notice to every signed-in person, or null."
               },
               {
                 "type": "null"
@@ -13762,6 +13789,7 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-messages-paused",
                       "agent-runner-unavailable",
                       "agent-sandbox-lost",
                       "agent-sandbox-paused",
@@ -13795,6 +13823,7 @@
                       "review-closed",
                       "scope-missing",
                       "session-expired",
+                      "sign-ups-closed",
                       "start-branch-missing",
                       "subscription-active",
                       "token-revoked",
@@ -13834,6 +13863,7 @@
         "additionalProperties": false,
         "x-reasons": [
           "agent-login-required",
+          "agent-messages-paused",
           "agent-minutes-spent",
           "agent-runner-unavailable",
           "agent-sandbox-limit",
@@ -13874,6 +13904,7 @@
           "review-closed",
           "scope-missing",
           "session-expired",
+          "sign-ups-closed",
           "slug-reserved",
           "slug-taken",
           "start-branch-missing",
@@ -14441,6 +14472,27 @@
             "format": "date-time"
           }
         }
+      },
+      "OperatorNotice": {
+        "type": "object",
+        "description": "A short notice of the operator to every signed-in person.",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Changes with each new notice. The app keeps the closed notice closed until it changes."
+          },
+          "text": {
+            "type": "string",
+            "description": "Plain text, never HTML.",
+            "maxLength": 280,
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
       },
       "OverageUnavailable": {
         "type": "string",

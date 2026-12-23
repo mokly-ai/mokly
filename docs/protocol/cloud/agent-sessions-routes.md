@@ -80,6 +80,9 @@ A supplied invalid or expired credential gets the refusal that
   rather than with a reason of their own, as builds have
   `builds-unavailable`, because no sandbox can start there and the
   configuration answer lets the app leave out the start.
+- While the operator pauses agent messages, both starts and the message route
+  answer `agent-messages-paused`, as
+  [Operator switches](./operator-switches.md#refusals) says.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255

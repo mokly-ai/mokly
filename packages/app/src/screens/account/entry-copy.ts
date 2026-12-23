@@ -31,3 +31,6 @@ export const entryCopy = {
     switchTo: string;
   }
 >;
+
+/** Sign up's notice in the form's place while new accounts are closed. */
+export const entryClosedCopy = "New accounts are closed for now.";
