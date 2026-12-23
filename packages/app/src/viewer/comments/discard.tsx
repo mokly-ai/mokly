@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 
 import { keepQueryKeys } from "../../navigation/query";
 import { useBackGuard } from "../../settings/back-guard";
@@ -7,7 +6,6 @@ import type { HeldDrafts } from "../../settings/back-guard";
 import { useStartOpen } from "../agent/start-open";
 import type { PanelOwner } from "../panel-owner";
 
-import { DiscardQuestion } from "./composer";
 import type { Drafts } from "./drafts";
 
 /**
@@ -120,6 +118,12 @@ function useHeldDrafts(unsent: boolean): HeldDrafts {
   );
 }
 
+/** The question while it waits for the reader, with its two answers. */
+export interface AskedDiscard {
+  onKeep: () => void;
+  onDiscard: () => void;
+}
+
 /**
  * The question before a change of the screen or of the publication while a
  * draft is unsent, also by Back and Forward: "Discard this draft?" above the composer, with the
@@ -136,7 +140,7 @@ export function useDiscardQuestion(input: {
   panel: PanelOwner;
   clearPick: () => void;
 }): {
-  above: ReactNode;
+  asked: AskedDiscard | undefined;
   named: string | undefined;
   onContentMounted: (mounted: boolean) => void;
 } {
@@ -175,13 +179,10 @@ export function useDiscardQuestion(input: {
     asking.change();
   }, [asking, drafts, clearPick]);
   return {
-    above:
-      asking === undefined ? undefined : (
-        <DiscardQuestion
-          onKeep={() => setAsking(undefined)}
-          onDiscard={discard}
-        />
-      ),
+    asked:
+      asking === undefined
+        ? undefined
+        : { onKeep: () => setAsking(undefined), onDiscard: discard },
     named: asker.named,
     onContentMounted: asker.onContentMounted,
   };

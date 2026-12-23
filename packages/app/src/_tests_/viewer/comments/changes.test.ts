@@ -49,7 +49,10 @@ async function drawChanges() {
   let answer: Thread | undefined = undefined;
   const watch: CommentsContentProps["watch"] = {
     put: () => undefined,
-    putComment: async (id, { body }) => did.push("put " + id + " " + body),
+    startComment:
+      (id) =>
+      async ({ body }) =>
+        did.push("put " + id + " " + body),
     refreshThread: async (id) => {
       did.push("read " + id);
       return answer;
@@ -100,6 +103,23 @@ test("a version conflict reads the thread, keeps the reader's text, and a second
   await act(async () => edit.answer().ok(own({ version: 3, body: "Wider" })));
   assert.deepEqual(did, ["read t", "put t Wider"]);
   assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+});
+
+test("a conflicted edit says so again after the reader left the thread", async () => {
+  const { edit, reads, leave, enter } = await drawChanges();
+  reads(thread({ id: "t", version: 2, comments: [newer] }));
+  await choose("Edit");
+  fireEvent.change(field("Edit comment"), { target: { value: "Wider" } });
+  press("Save");
+  leave();
+  await act(async () => edit.answer().fail(refusal("version-conflict", 409)));
+  enter();
+  assert.equal(field("Edit comment").value, "Wider");
+  assert.ok(
+    screen.getByText("This thread changed. Check your text, then save again."),
+  );
+  press("Save");
+  assert.deepEqual(edit.sent[1], ["own", { body: "Wider", version: 2 }]);
 });
 
 test("a conflict whose read fails keeps the version, so the next Save conflicts again", async () => {

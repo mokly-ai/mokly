@@ -225,14 +225,14 @@ function stripFits(root: Locator) {
   });
 }
 
-for (const width of [1280, 1100, 390, 360])
+for (const width of [1280, 1100, 390, 360, 320])
   test(`at ${width}px the five tabs of a strip with three host tabs fit the right panel with no scroll and no fade`, async ({
     page,
   }) => {
     await start(page, width, [
       { id: "comments", label: "Comments", content: "fill" },
       agent(),
-      review(),
+      review({ label: "Changes" }),
     ]);
     const root = page.locator("#one");
     if (width < 900)

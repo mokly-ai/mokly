@@ -54,7 +54,9 @@ succeeds, also with an open socket.
 The answers of reads and writes can arrive in any order. A thread never goes
 back to an older `version`. A comment that a write confirmed stays until a read
 that started after that write answers. A read that started before the write
-never takes the comment back.
+never takes the comment back. When a read started and answered during a write
+and lacks its comment, the next read of the thread decides whether the comment
+shows, because a member can have deleted it since.
 
 ## The Thread Address
 
@@ -66,7 +68,8 @@ removes it. An address that names a thread opens the viewer on the Comments tab.
 When the address names a thread that the list of the shown screen does not hold,
 the app reads the list of the whole publication. Only when that list holds the
 thread does the app select its screen, or the use case that has the step of the
-thread. When the list does not hold it, or when the API refuses the reader the
+thread. The answer moves nothing once the reader left the viewer or the
+publication. When the list does not hold it, or when the API refuses the reader the
 comments, the app removes `thread` with a correction that keeps every other
 key. While a thread shows open, Share adds its `thread` to the
 [link](./viewer-address-state.md#sharing) that the app copies.

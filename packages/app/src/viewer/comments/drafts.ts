@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import type { ApiError } from "../../api/errors";
 import type { Comment } from "../../data/comments";
 
 import { scopedStore } from "./scoped-store";
@@ -10,6 +11,21 @@ export interface EditDraft {
   /** The text and the version that the reader started from. */
   original: string;
   version: number;
+  /**
+   * Whether a Save found a newer version, which this edit then took as its
+   * start. The field says so until the edit is saved or dropped.
+   */
+  conflict?: boolean;
+}
+
+/** A command that the server did not confirm yet. */
+export interface SentCommand {
+  intent: string;
+  key: string;
+  /** The first request, which each retry sends again. */
+  work: (key: string) => Promise<unknown>;
+  working: boolean;
+  error: ApiError | undefined;
 }
 
 /** The drafts of the shown screen: one for each target, by its key. */
@@ -34,13 +50,15 @@ export function editOf({ body, version }: Comment): EditDraft {
   return { text: body, original: body, version };
 }
 
-interface HeldDrafts {
+/** The drafts of one screen, and the composers' commands that send them. */
+export interface HeldDrafts {
   texts: Readonly<Record<string, string>>;
   edits: Readonly<Record<string, EditDraft | undefined>>;
+  sent: Readonly<Record<string, SentCommand | undefined>>;
 }
 
-const none: HeldDrafts = { texts: {}, edits: {} };
-const useHeldDrafts = scopedStore(none);
+const none: HeldDrafts = { texts: {}, edits: {}, sent: {} };
+export const useHeldDrafts = scopedStore(none);
 
 /** The drafts of the screen that `scope` names. */
 export function useDrafts(scope: string): Drafts {

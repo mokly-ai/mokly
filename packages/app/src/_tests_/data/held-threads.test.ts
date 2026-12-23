@@ -58,10 +58,10 @@ test("a deleted thread stays away from an answer that still holds it", () => {
 test("a new comment joins its thread, and an edit replaces its older form only", () => {
   const held = heldThreads();
   held.put(thread());
-  held.putComment("thread-1", comment({ id: "comment-2" }));
-  held.putComment("thread-1", comment({ version: 2, body: "Edited" }));
-  held.putComment("thread-1", comment({ version: 1, body: "Older" }));
-  held.putComment("elsewhere", comment());
+  held.startComment("thread-1")(comment({ id: "comment-2" }));
+  held.startComment("thread-1")(comment({ version: 2, body: "Edited" }));
+  held.startComment("thread-1")(comment({ version: 1, body: "Older" }));
+  held.startComment("elsewhere")(comment());
   assert.deepEqual(
     held.threads().map(({ comments }) => comments.map(({ body }) => body)),
     [["Edited", "Could it fill the width?"]],
@@ -91,8 +91,8 @@ test("a read that started before a confirmed write keeps the write", () => {
   held.put(thread());
   const takeList = held.startList();
   const takeThread = held.startThread();
-  held.putComment("thread-1", saved);
-  held.putComment("thread-1", reply);
+  held.startComment("thread-1")(saved);
+  held.startComment("thread-1")(reply);
   takeList([thread()]);
   assert.deepEqual(bodies(held), [["Saved", "A reply"]]);
   takeThread(thread());
@@ -102,8 +102,8 @@ test("a read that started before a confirmed write keeps the write", () => {
 test("a read that started after a confirmed write decides alone, also on a reply that is gone by then", () => {
   const held = heldThreads();
   held.put(thread());
-  held.putComment("thread-1", saved);
-  held.putComment("thread-1", reply);
+  held.startComment("thread-1")(saved);
+  held.startComment("thread-1")(reply);
   held.startThread()(thread({ version: 4, comments: [saved] }));
   assert.deepEqual(bodies(held), [["Saved"]]);
 });
@@ -112,8 +112,21 @@ test("a late older read never brings back a reply that a newer thread lacks", ()
   const held = heldThreads();
   held.put(thread());
   const late = held.startThread();
-  held.putComment("thread-1", reply);
+  held.startComment("thread-1")(reply);
   held.startThread()(thread({ version: 3 }));
   late(thread({ version: 2, comments: [comment(), reply] }));
   assert.deepEqual(bodies(held), [["Could it fill the width?"]]);
+});
+
+test("a write that answers after a newer read never brings back a reply that the read lacks", () => {
+  const held = heldThreads();
+  held.put(thread());
+  const takeReply = held.startComment("thread-1");
+  const takeEdit = held.startComment("thread-1");
+  held.startThread()(thread({ version: 3 }));
+  takeReply(reply);
+  takeEdit(saved);
+  assert.deepEqual(bodies(held), [["Saved"]]);
+  held.startComment("thread-1")(reply);
+  assert.deepEqual(bodies(held), [["Saved", "A reply"]]);
 });

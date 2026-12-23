@@ -56,6 +56,7 @@ test("without a question, the guard makes each change at once, and the same scre
 async function drawQuestion(unsent: boolean) {
   const { useDiscardQuestion, useDraftGuard } =
     await import("../../../viewer/comments/discard");
+  const { DiscardQuestion } = await import("../../../viewer/comments/composer");
   const did: string[] = [];
   const drafts: Drafts = {
     text: () => "",
@@ -75,7 +76,9 @@ async function drawQuestion(unsent: boolean) {
       panel,
       clearPick: () => did.push("clear pick"),
     });
-    return createElement("div", null, question.above);
+    return question.asked
+      ? createElement(DiscardQuestion, question.asked)
+      : null;
   }
   render(
     createElement(SharedUiThemeProvider, {

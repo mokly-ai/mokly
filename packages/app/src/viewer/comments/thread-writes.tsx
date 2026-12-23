@@ -34,8 +34,7 @@ function conflicted(caught: unknown): boolean {
 }
 
 type Change =
-  | { kind: "edit"; comment: Comment; conflict: boolean }
-  | { kind: "delete"; comment: Comment };
+  { kind: "edit"; comment: Comment } | { kind: "delete"; comment: Comment };
 
 /** Whether the comment of an open edit was deleted, which ends the edit. */
 function editGone(thread: Thread, change: Change | undefined): boolean {
@@ -49,7 +48,8 @@ function editGone(thread: Thread, change: Change | undefined): boolean {
  * of a comment. An edit and a delete send the version of the comment that the
  * reader saw when they started, so a newer text is a conflict. On
  * `version-conflict` the thread is read again. An edit then keeps the reader's
- * text and says so, and a second Save changes the text that the read gave. A
+ * text and says so, also when the reader leaves the thread and comes back, and
+ * a second Save changes the text that the read gave. A
  * resolve, a reopen or a delete shows the thread as it now is and does not
  * write again. A changed edit is a draft like the composers' text, so the edit
  * is there again when the reader comes back to the thread, and the reader is
@@ -57,7 +57,7 @@ function editGone(thread: Thread, change: Change | undefined): boolean {
  */
 export function useThreadWrites(input: {
   thread: Thread;
-  watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">;
+  watch: Pick<ThreadWatchRead, "put" | "startComment" | "refreshThread">;
   drafts: Pick<Drafts, "edit" | "setEdit">;
   calls?: ThreadCalls;
   /** The tab's column, whose controls take a focus that a press lost. */
@@ -68,7 +68,7 @@ export function useThreadWrites(input: {
     const comment = thread.comments.find(({ id }) =>
       changedEdit(drafts.edit(id)),
     );
-    return comment && { kind: "edit", comment, conflict: false };
+    return comment && { kind: "edit", comment };
   });
   const changing = change?.comment.id;
   const focusOn = useFocusHandoff(
@@ -114,20 +114,24 @@ export function useThreadWrites(input: {
     });
   const save = (comment: Comment, sent: NonNullable<typeof draft>) =>
     void edit.run(async () => {
+      const take = watch.startComment(thread.id);
       try {
         const saved = await calls.editComment(comment.id, {
           body: sent.text,
           version: sent.version,
         });
         drafts.setEdit(comment.id, undefined);
-        void watch.putComment(thread.id, saved);
+        void take(saved);
       } catch (caught) {
         if (conflicted(caught)) {
           const now = await watch.refreshThread(thread.id);
           const known = now?.comments.find(({ id }) => id === comment.id);
-          if (known !== undefined && !known.deleted)
-            drafts.setEdit(comment.id, { ...editOf(known), text: sent.text });
-          setChange({ kind: "edit", comment, conflict: true });
+          if (known?.deleted !== true)
+            drafts.setEdit(comment.id, {
+              ...(known === undefined ? sent : editOf(known)),
+              text: sent.text,
+              conflict: true,
+            });
         }
         throw caught;
       }
@@ -144,12 +148,12 @@ export function useThreadWrites(input: {
 
   let editor: ReactNode = undefined;
   if (change?.kind === "edit" && draft !== undefined) {
-    const { comment, conflict } = change;
+    const { comment } = change;
     editor = (
       <EditField
         text={draft.text}
         onText={(text) => drafts.setEdit(comment.id, { ...draft, text })}
-        conflict={conflict}
+        conflict={draft.conflict === true}
         write={edit}
         onCancel={() => {
           drafts.setEdit(comment.id, undefined);
@@ -197,7 +201,7 @@ export function useThreadWrites(input: {
         focusOn(".fo-comments-edit textarea");
         if (!changedEdit(drafts.edit(comment.id)))
           drafts.setEdit(comment.id, editOf(comment));
-        setChange({ kind: "edit", comment, conflict: false });
+        setChange({ kind: "edit", comment });
       },
       onDelete: (comment) => {
         remove.clearError();

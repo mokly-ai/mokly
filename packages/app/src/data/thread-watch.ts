@@ -35,8 +35,11 @@ export interface ThreadWatch {
   refreshThread: (threadId: string) => Promise<Thread | undefined>;
   /** Show the thread that a write answered. */
   put: (thread: Thread) => void;
-  /** Show the comment that a write answered, and read its thread again. */
-  putComment: (threadId: string, comment: Comment) => Promise<unknown>;
+  /**
+   * Note the start of a post or an edit of a comment. The answer shows the
+   * comment that the write gave, and reads its thread again.
+   */
+  startComment: (threadId: string) => (comment: Comment) => Promise<unknown>;
   stop: () => void;
 }
 
@@ -168,10 +171,13 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
       if (ready) showHeld();
       else void readList();
     },
-    putComment(threadId, comment) {
-      held.putComment(threadId, comment);
-      showHeld();
-      return refreshThread(threadId);
+    startComment(threadId) {
+      const take = held.startComment(threadId);
+      return (comment) => {
+        take(comment);
+        showHeld();
+        return refreshThread(threadId);
+      };
     },
     stop() {
       stopped = true;

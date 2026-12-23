@@ -243,7 +243,7 @@ test("a new comment shows before the read of its thread answers", async (t) => {
     "thread-1",
     thread({ version: 2, comments: [comment(), reply] }),
   );
-  const read = page.watch.putComment("thread-1", reply);
+  const read = page.watch.startComment("thread-1")(reply);
   const before = page.shown();
   assert.equal(before.status === "ready" && before.value[0].comments.length, 2);
   await read;

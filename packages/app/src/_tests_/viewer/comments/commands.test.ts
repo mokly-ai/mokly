@@ -116,21 +116,59 @@ test("a post still runs for the composer that comes back, and sends once", async
   assert.equal(result.current.write("new", true).working, false);
 });
 
-test("another screen forgets a refused command", async () => {
+const refused = {
+  intent: "text",
+  work: async () => {
+    throw refusal("unavailable");
+  },
+  done: () => undefined,
+};
+
+async function drawScopes() {
   const { useCommands } = await import("../../../viewer/comments/commands");
-  const refused = {
-    intent: "text",
-    work: async () => {
-      throw refusal("unavailable");
-    },
-    done: () => undefined,
-  };
-  const { result, rerender } = renderHook(({ scope }) => useCommands(scope), {
-    initialProps: { scope: "one" },
-  });
-  await act(async () => result.current.send("new", refused));
-  assert.ok(result.current.write("new", true).error);
-  rerender({ scope: "two" });
-  rerender({ scope: "one" });
-  assert.equal(result.current.write("new", true).error, undefined);
+  const { useDrafts } = await import("../../../viewer/comments/drafts");
+  return renderHook(
+    ({ scope }) => ({ commands: useCommands(scope), drafts: useDrafts(scope) }),
+    { initialProps: { scope: "first" } },
+  );
+}
+
+test("a refused command stays with its draft while the viewer loads, and goes with it", async () => {
+  const { result, rerender } = await drawScopes();
+  const error = () => result.current.commands.write("new", true).error;
+  act(() => result.current.drafts.set("new", "text"));
+  await act(async () => result.current.commands.send("new", refused));
+  rerender({ scope: "loading" });
+  rerender({ scope: "first" });
+  assert.equal(result.current.drafts.text("new"), "text");
+  assert.ok(error());
+  act(() => result.current.drafts.clear());
+  assert.equal(error(), undefined);
+  await act(async () => result.current.commands.send("new", refused));
+  rerender({ scope: "second" });
+  act(() => result.current.drafts.set("new", "other"));
+  rerender({ scope: "first" });
+  assert.equal(error(), undefined);
+});
+
+test("a post that ends while the viewer loads clears its draft, and never a later one", async () => {
+  const { result, rerender } = await drawScopes();
+  const post = held<void>();
+  const send = () =>
+    result.current.commands.send("new", {
+      intent: "text",
+      work: () => post.call(),
+      done: () => result.current.drafts.set("new", ""),
+    });
+  act(() => result.current.drafts.set("new", "text"));
+  act(send);
+  rerender({ scope: "loading" });
+  await act(async () => post.answer().ok());
+  rerender({ scope: "first" });
+  assert.equal(result.current.commands.write("new", true).working, false);
+  act(send);
+  act(() => result.current.drafts.clear());
+  act(() => result.current.drafts.set("new", "later"));
+  await act(async () => post.answer().ok());
+  assert.equal(result.current.drafts.text("new"), "later");
 });

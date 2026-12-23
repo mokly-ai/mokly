@@ -139,16 +139,17 @@ and the button Reply.
 
 A read-only thread offers no Resolve, Reopen, Reply or Edit. Delete stays on
 each comment with `canDelete`. On a read-only thread, and on the list of a
-publication whose pull request is closed or merged, one line replaces the
-composer:
+publication without `canComment` whose pull request is closed or merged, one
+line replaces the composer:
 
 - "This pull request was merged. It takes no new comments."
 - "This pull request is closed. It takes no new comments.", when the pull
   request closed without a merge.
 
-A thread takes the line from its `readOnly`. The list takes it from the
-`state` of the publication's row in
-[`listPullRequests`](./viewer-read-model.md#pull-requests--listpullrequests).
+A thread takes the line from its `readOnly`. The list takes it from the row in
+[`listPullRequests`](./viewer-read-model.md#pull-requests--listpullrequests)
+of the pull request that the publication names. The address can name another
+pull request, whose state closes nothing here.
 The list and the pins of a read-only pull request stay. Pick a part does not
 show there.
 
@@ -200,7 +201,8 @@ failure](./folio-chrome.md#compositions) rules:
   "Mokly is busy. Try again in a moment.", with Try again and Details with
   Mokly's reference. Try again sends the same command again, with the same
   `Idempotency-Key` and the same anchor, also when the stage shows another view
-  by then. A changed text or another chosen part is a new command.
+  by then, and after the viewer went and came back. A changed text or another
+  chosen part is a new command.
 
 Edit puts the text of the comment in a field named "Edit comment" in its place,
 with Cancel and Save. An empty text saves nothing. Save sends the `version` of
@@ -211,7 +213,8 @@ with Cancel and Delete.
 On `version-conflict`, the app reads the thread again. An edit keeps the
 reader's text in its field and says "This thread changed. Check your text,
 then save again.", with Cancel and Save, and Details with Mokly's reference.
-Only that second Save sends the new `version`.
+Only that second Save sends the new `version`. The words stay with the edit
+until the reader saves or cancels it, also over a visit to the list.
 A resolve, a reopen or a delete that conflicts shows the thread as it now is,
 and does not write again.
 
@@ -235,5 +238,6 @@ name of the words that it shows, as
 A press that replaces the focused control moves the focus with the task. A send
 control keeps it through its write, and the field takes it once the text
 clears. A thread that opens from its row gives it to the way back, and the way
-back gives it to the row. Edit gives it to its field. A change that the reader
+back gives it to the row. Edit gives it to its field, and Keep writing gives it
+to the field of the draft. A change that the reader
 did not make moves no focus.

@@ -36,6 +36,8 @@ const gone: readonly string[] = ["not-found", "scope-missing"];
 /** How far the search for a thread that the screen's list lacks came. */
 interface Search {
   id: string;
+  /** The publication whose threads the search reads. */
+  publicationId: string;
   /** The list that did not hold the thread when the search went on. */
   past: OpenThreadInput["list"];
   /** The read of the publication runs, or the next list decides. */
@@ -73,8 +75,18 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
     if (address.corrected) drop();
   }, [address.corrected, drop]);
 
+  // A search ends with its viewer, whose address its answer would correct.
+  useEffect(
+    () => () => {
+      search.current = undefined;
+    },
+    [],
+  );
+
   useEffect(() => {
-    if (search.current?.id !== id) search.current = undefined;
+    const running = search.current;
+    if (running?.id !== id || running?.publicationId !== scope?.publicationId)
+      search.current = undefined;
     if (id === undefined || held !== undefined) {
       opened.current = held?.id;
       search.current = undefined;
@@ -85,13 +97,14 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
       return;
     }
     if (!ready || scope === undefined) return;
+    const { projectId, publicationId } = scope;
     const show = (thread: Thread | undefined) => {
       const now = latest.current;
       if (thread === undefined) {
         now.address.drop();
         return;
       }
-      search.current = { id, past: now.list, step: "deciding" };
+      search.current = { id, publicationId, past: now.list, step: "deciding" };
       const home = now.home(thread);
       if (home === now.screen) now.refresh();
       else now.selectScreen(home);
@@ -109,10 +122,10 @@ export function useOpenThread(input: OpenThreadInput): Thread | undefined {
       if (search.current.past !== list) drop();
       return;
     }
-    const mine: Search = { id, past: list, step: "reading" };
+    const mine: Search = { id, publicationId, past: list, step: "reading" };
     search.current = mine;
     latest.current
-      .read(scope.projectId, scope.publicationId, undefined)
+      .read(projectId, publicationId, undefined)
       .then((threads) => {
         if (search.current !== mine) return;
         show(threads.find((thread) => thread.id === id));

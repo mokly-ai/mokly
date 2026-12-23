@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { Project, Publication, Session } from "../../api/types";
+import type {
+  Project,
+  Publication,
+  PullRequest,
+  Session,
+} from "../../api/types";
 import { listScreenThreads } from "../../data/comments";
 import type { Thread } from "../../data/comments";
 import { everyPullRequest } from "../../data/publications";
@@ -106,31 +111,36 @@ export function useCommentsReads(input: {
 }
 
 /**
- * The state that closes the composer of the list: of the pull request that
- * the address names, or of the one that the shown publication names, which is
- * read only when the reader cannot comment.
+ * The state that closes the composer of the list, for a reader who cannot
+ * comment on the shown publication: of the pull request that this publication
+ * names. The address can name another one, whose state says nothing here, so
+ * the viewer then reads the state.
  */
 export function useReadOnlyState(input: {
   project: Project;
   publication: Publication | undefined;
-  /** The state of the pull request that the address names. */
-  state: string | undefined;
+  /** The pull request that the address names. */
+  pullRequest: Pick<PullRequest, "number" | "state"> | undefined;
   shown: boolean;
 }): "merged" | "closed" | null {
   const { project, publication } = input;
-  const number = publication?.pullRequest?.number;
+  const number =
+    publication?.canComment === false
+      ? publication.pullRequest?.number
+      : undefined;
+  const addressed =
+    input.pullRequest?.number === number ? input.pullRequest : undefined;
   const pulls = useResource(
     () => everyPullRequest(project.id),
     "comments-pulls:" + project.id,
-    input.shown &&
-      input.state === undefined &&
-      number !== undefined &&
-      publication?.canComment === false,
+    input.shown && number !== undefined && addressed === undefined,
   );
-  const state =
-    input.state ??
+  if (number === undefined) return null;
+  const pull =
+    addressed ??
     (pulls.state.status === "ready"
-      ? pulls.state.value.items.find((pull) => pull.number === number)?.state
+      ? pulls.state.value.items.find((pull) => pull.number === number)
       : undefined);
+  const state = pull?.state;
   return state === "merged" || state === "closed" ? state : null;
 }

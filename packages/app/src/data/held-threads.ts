@@ -11,8 +11,11 @@ export interface HeldThreads {
   startThread: () => (thread: Thread) => void;
   /** Take one thread that a write answered. */
   put: (thread: Thread) => void;
-  /** Take one new or edited comment, before the next read of its thread. */
-  putComment: (threadId: string, comment: Comment) => void;
+  /**
+   * Note the start of a post or an edit of a comment, and take the comment
+   * that answers it, before the next read of its thread.
+   */
+  startComment: (threadId: string) => (comment: Comment) => void;
   /** Drop a deleted thread, also from the answers that still hold it. */
   remove: (threadId: string) => void;
 }
@@ -39,6 +42,8 @@ function newestFirst(a: Thread, b: Thread): number {
 interface Entry {
   thread: Thread;
   arrived: number;
+  /** The start of the read that gave the thread, or 0 for a write. */
+  read: number;
   /** The comments that a write confirmed and that no later read covers. */
   confirmed: readonly { comment: Comment; at: number }[];
 }
@@ -64,7 +69,9 @@ const formOf = ({ thread, confirmed }: Entry): Thread =>
  * version, a deleted thread never returns, and a thread that arrived during a
  * list read outlives the answer of that read. A comment that a write confirmed
  * stays until a read that started after the write answers, so an older read
- * never undoes the write, and a later one can take the comment away.
+ * never undoes the write, and a later one can take the comment away. A write
+ * during which a later read answered adds no comment that the read lacks,
+ * because someone else can have deleted it since.
  */
 export function heldThreads(): HeldThreads {
   let held = new Map<string, Entry>();
@@ -74,10 +81,11 @@ export function heldThreads(): HeldThreads {
   /** The entry of an answer whose read started at `started`. */
   function newest(thread: Thread, started: number, arrived: number): Entry {
     const known = held.get(thread.id);
-    if (known === undefined) return { thread, arrived, confirmed: [] };
+    const read = Math.max(started, known?.read ?? 0);
+    if (known === undefined) return { thread, arrived, read, confirmed: [] };
     if (known.thread.version > thread.version) return { ...known, arrived };
     const confirmed = known.confirmed.filter(({ at }) => at > started);
-    return { thread, arrived, confirmed };
+    return { thread, arrived, read, confirmed };
   }
 
   return {
@@ -106,15 +114,20 @@ export function heldThreads(): HeldThreads {
       if (!removed.has(thread.id))
         held.set(thread.id, newest(thread, 0, ++clock));
     },
-    putComment(threadId, comment) {
-      const entry = held.get(threadId);
-      if (entry === undefined) return;
-      const others = entry.confirmed.filter(
-        ({ comment: { id, version } }) =>
-          id !== comment.id || version > comment.version,
-      );
-      const confirmed = [...others, { comment, at: ++clock }];
-      held.set(threadId, { ...entry, confirmed });
+    startComment(threadId) {
+      const started = ++clock;
+      return (comment) => {
+        const entry = held.get(threadId);
+        if (entry === undefined) return;
+        const known = entry.thread.comments.some(({ id }) => id === comment.id);
+        if (!known && entry.read > started) return;
+        const others = entry.confirmed.filter(
+          ({ comment: { id, version } }) =>
+            id !== comment.id || version > comment.version,
+        );
+        const confirmed = [...others, { comment, at: ++clock }];
+        held.set(threadId, { ...entry, confirmed });
+      };
     },
     remove(threadId) {
       removed.add(threadId);

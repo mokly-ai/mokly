@@ -156,7 +156,7 @@ export function useViewerComments(input: {
   const readOnly = useReadOnlyState({
     project,
     publication,
-    state: input.pullRequest?.state,
+    pullRequest: input.pullRequest,
     shown,
   });
   const reader = commentPerson(session.user.id, session.user.name);
@@ -225,7 +225,7 @@ export function useViewerComments(input: {
                   ),
               })}
               calls={apiCalls}
-              above={question.above}
+              asked={question.asked}
             />
           </MountSignal>
         ),

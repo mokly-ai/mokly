@@ -77,7 +77,7 @@ export async function drawContent(
       list: { status: "ready", value: [] },
       watch: {
         put: (made: Thread) => did.push("put " + made.id),
-        putComment: async (id) => {
+        startComment: (id) => async () => {
           did.push("put comment " + id);
         },
         refreshThread: async (id) => {

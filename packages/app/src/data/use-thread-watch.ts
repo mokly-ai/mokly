@@ -21,7 +21,7 @@ export interface ThreadWatchRead {
   refresh: () => void;
   refreshThread: (threadId: string) => Promise<Thread | undefined>;
   put: (thread: Thread) => void;
-  putComment: (threadId: string, comment: Comment) => Promise<unknown>;
+  startComment: (threadId: string) => (comment: Comment) => Promise<unknown>;
 }
 
 /** The parts of the watch that the hook passes in, which a test replaces. */
@@ -85,9 +85,9 @@ export function useThreadWatch(
     [own],
   );
   const put = useCallback((thread: Thread) => own()?.put(thread), [own]);
-  const putComment = useCallback(
-    (threadId: string, comment: Comment) =>
-      own()?.putComment(threadId, comment) ?? Promise.resolve(),
+  const startComment = useCallback(
+    (threadId: string) =>
+      own()?.startComment(threadId) ?? (() => Promise.resolve()),
     [own],
   );
 
@@ -97,5 +97,5 @@ export function useThreadWatch(
       : held?.key === key
         ? held.state
         : { status: "loading" as const };
-  return { state, refresh, refreshThread, put, putComment };
+  return { state, refresh, refreshThread, put, startComment };
 }

@@ -10,8 +10,9 @@ import type {
 import type { ThreadWatchRead } from "../../data/use-thread-watch";
 
 import type { Command, Commands } from "./commands";
-import { NewComposer, ReplyComposer } from "./composer";
+import { DiscardQuestion, NewComposer, ReplyComposer } from "./composer";
 import type { ComposerWrite } from "./composer";
+import type { AskedDiscard } from "./discard";
 import type { Drafts } from "./drafts";
 import { useFocusHandoff } from "./focus";
 import type { CommentsTabProps } from "./tab";
@@ -50,7 +51,7 @@ export interface CommentsContentProps extends Omit<
   "foot" | "open" | "column"
 > {
   projectId: string;
-  watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">;
+  watch: Pick<ThreadWatchRead, "put" | "startComment" | "refreshThread">;
   /** The open thread, with its way back and its note. */
   open: { thread: Thread; onBack: () => void; note?: ReactNode } | undefined;
   drafts: Drafts;
@@ -61,17 +62,28 @@ export interface CommentsContentProps extends Omit<
   /** Whether the reader can start a thread, from `canComment`. */
   canComment: boolean;
   newThread: NewThreadInput;
-  /** What stands above the composer, such as the question before a discard. */
-  above?: ReactNode;
+  /** The question before a discard, which stands above the composer. */
+  asked?: AskedDiscard | undefined;
   calls: CommentCalls;
 }
 
 /** The content with the column that it draws. */
 type ColumnProps = CommentsContentProps &
-  Required<Pick<CommentsTabProps, "column">>;
+  Required<Pick<CommentsTabProps, "column">> & {
+    /** What stands above the composer, such as the question. */
+    above: ReactNode;
+  };
 
 /** The way back to the list, the first control of an open thread. */
 const wayBack = ".fo-comments-line button";
+
+/** The field of a draft, or the first control where no field stands. */
+const draftFields = [
+  ".fo-comments-edit textarea",
+  ".fo-comments-composer textarea",
+  wayBack,
+  ".fo-comments-choice",
+];
 
 /** What one composer writes to its target, from the target's draft. */
 function composerWrite(
@@ -120,8 +132,8 @@ function OpenThreadContent(
         composer={composerWrite(props, thread.id, (body) => ({
           intent: body,
           work: async (key) => {
-            const made = await calls.replyToThread(thread.id, { body }, key);
-            await watch.putComment(thread.id, made);
+            const take = watch.startComment(thread.id);
+            await take(await calls.replyToThread(thread.id, { body }, key));
           },
         }))}
       />
@@ -183,16 +195,27 @@ function ListContent(props: ColumnProps) {
  * field clears only after the server confirms the write, and a refused write
  * keeps the draft. A row that opens its thread hands the focus to the way
  * back, and the way back hands it to the thread's row, or to the filter when
- * the list does not show the thread.
+ * the list does not show the thread. Keep writing hands it to the draft.
  */
 export function CommentsContent(props: CommentsContentProps) {
-  const { open, row } = props;
+  const { open, row, asked } = props;
   const column = useRef<HTMLDivElement>(null);
+  const keepFocus = useFocusHandoff(asked ? "asked" : "", column);
+  const above = asked && (
+    <DiscardQuestion
+      onKeep={() => {
+        keepFocus(...draftFields);
+        asked.onKeep();
+      }}
+      onDiscard={asked.onDiscard}
+    />
+  );
   const focusOn = useFocusHandoff(open?.thread.id ?? "", column);
   if (open === undefined)
     return (
       <ListContent
         {...props}
+        above={above}
         column={column}
         row={{
           ...row,
@@ -212,6 +235,7 @@ export function CommentsContent(props: CommentsContentProps) {
     <OpenThreadContent
       key={id}
       {...props}
+      above={above}
       column={column}
       open={{ ...open, onBack }}
     />

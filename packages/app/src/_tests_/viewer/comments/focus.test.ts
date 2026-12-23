@@ -70,6 +70,20 @@ test("a thread that the reader did not open from the list takes no focus", async
   assert.equal(focused(), document.body);
 });
 
+test("Keep writing gives the focus to the field of the draft", async () => {
+  const page = await drawContent({}, {});
+  page.change({
+    asked: {
+      onKeep: () => page.change({ asked: undefined }),
+      onDiscard: () => undefined,
+    },
+  });
+  const keep = button("Keep writing");
+  act(() => keep.focus());
+  fireEvent.click(keep);
+  assert.equal(focused(), field("Comment on Home"));
+});
+
 test("Edit focuses its field, and Cancel gives the focus to the comment's menu", async () => {
   const own = comment({ id: "own", canEdit: true });
   await drawContent(

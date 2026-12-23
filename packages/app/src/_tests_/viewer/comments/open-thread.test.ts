@@ -15,6 +15,11 @@ import { shownScreen, thread, threadScope } from "../../data/comment-fixtures";
 
 const id = "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
 
+/** What the viewer shows: its screen, its list and its publication. */
+interface Shown extends Pick<OpenThreadInput, "screen" | "list"> {
+  publicationId?: string;
+}
+
 /** The open thread of an address that names `id`, and what it asked for. */
 function opened(over: {
   list?: Resource<readonly Thread[]>;
@@ -33,20 +38,21 @@ function opened(over: {
   const input = (
     screen: string | undefined,
     list: OpenThreadInput["list"],
+    publicationId = threadScope.publicationId,
   ) => ({
     address,
     refused: over.refused === true,
     list,
-    scope: threadScope,
+    scope: { ...threadScope, publicationId },
     screen,
     home: (found: Thread) => found.anchor.screenPath,
     selectScreen: (path: string) => did.push("select " + path),
     refresh: () => did.push("refresh"),
     read: over.read ?? (async () => []),
   });
-  const hook = renderHook(
-    ({ screen, list }: Pick<OpenThreadInput, "screen" | "list">) =>
-      useOpenThread(input(screen, list)),
+  const hook = renderHook<Thread | undefined, Shown>(
+    ({ screen, list, publicationId }) =>
+      useOpenThread(input(screen, list, publicationId)),
     {
       initialProps: {
         screen: "screen" in over ? over.screen : shownScreen,
@@ -170,4 +176,26 @@ test("the catalogue's home selects the thread's screen from the list of the publ
 test("a reader whom the API refused the comments loses the key, also without a list", () => {
   assert.deepEqual(opened({ refused: true }).did, ["drop"]);
   assert.deepEqual(opened({}).did, []);
+});
+
+test("a search changes no address after its viewer went, and moves no screen of another publication", async () => {
+  const answers: ((threads: Thread[]) => void)[] = [];
+  const read: OpenThreadInput["read"] = () =>
+    new Promise((done) => {
+      answers.push((threads) => done(threads));
+    });
+  const gone = opened({ list: empty, read });
+  gone.hook.unmount();
+  answers[0]([]);
+  const next = opened({ list: empty, read, screen: "app/settings" });
+  next.hook.rerender({
+    screen: "app/settings",
+    list: empty,
+    publicationId: "another",
+  });
+  answers[1]([thread({ id })]);
+  await new Promise((done) => setTimeout(done, 0));
+  assert.deepEqual([gone.did, next.did], [[], []]);
+  answers[2]([thread({ id })]);
+  await waitFor(() => assert.deepEqual(next.did, ["select app/home"]));
 });
