@@ -101,15 +101,17 @@ panels, the selected entry's section, pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame, the
 preview scheme and the compact layout.
 
-- **Top bar** — one 48px row with the Mokly mark, the host slots, the search
-  field and its keys, and the end control, under the
-  [top bar design](./mokly-shell-design-top-bar.md).
-- **Tag picker** — the tag-icon control at the trailing edge of the search
-  field and the panel of tag chips that it opens, under the
-  [tag picker design](./mokly-shell-design-tag-picker.md).
-- **Catalogue** — the floating catalogue panel with its All/Changes filter and
-  its tree, under the
+- **Top bar** — one 48px row with the Mokly mark, the host slots, and the end
+  control, under the [top bar design](./mokly-shell-design-top-bar.md).
+- **Catalogue** — the floating catalogue panel with its search, its
+  All/Changes filter and its tree, under the
   [navigation design](./mokly-shell-design-navigation.md).
+- **Search** — the toggle in the catalogue's head, the field that it opens and
+  the search keys, under the
+  [catalogue search design](./mokly-shell-design-search.md).
+- **Tag picker** — the tag-icon control in the search field and the panel of
+  tag chips that it opens, under the
+  [tag picker design](./mokly-shell-design-tag-picker.md).
 - **Canvas** — the selected entry's section and its frames on the dot grid,
   with the zoom pill at the bottom centre, under the
   [canvas stage](./mokly-shell-canvas-stage.md).
@@ -221,5 +223,6 @@ mode. See [Changes](./mokly-changes.md),
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell focus design](./mokly-shell-design-focus.md)
 - [Shell top bar design](./mokly-shell-design-top-bar.md)
+- [Shell catalogue search design](./mokly-shell-design-search.md)
 - [Shell tag picker design](./mokly-shell-design-tag-picker.md)
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)

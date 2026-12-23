@@ -8,6 +8,7 @@
 
 import { expect } from "@playwright/test";
 
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import { navRow } from "./comparison_ui.js";
 import {
   consumerSource,
@@ -35,7 +36,7 @@ test("Changes loading and preparing keep the navigation layout, All, and the Cha
   const filter = page.locator("[data-mokly-filter]");
   const tree = page.locator("[data-mokly-nav-scroll]");
   const status = page.locator("[data-nav-status]");
-  const search = page.locator("[data-mokly-search]");
+  const search = searchField(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // A first load while detection is pending.
@@ -120,7 +121,8 @@ test("Changes loading and preparing keep the navigation layout, All, and the Cha
 
   // Preparing again keeps the search, its focus, and the document. Reduced
   // motion stops the spinner of each state that works.
-  await search.fill("Consumer");
+  await searchCatalogue(page, "Consumer");
+  const searchedFilter = await filter.boundingBox();
   await page.emulateMedia({ reducedMotion: "reduce" });
   emulation.set("preparing");
   await publish("Consumer prepared");
@@ -136,7 +138,7 @@ test("Changes loading and preparing keep the navigation layout, All, and the Cha
     "data-test-retained",
     "true",
   );
-  expect(await filter.boundingBox()).toEqual(initialFilter);
+  expect(await filter.boundingBox()).toEqual(searchedFilter);
   await expect(spinner).toHaveCSS("animation-name", "none");
 
   // Unavailable.
@@ -149,11 +151,18 @@ test("Changes loading and preparing keep the navigation layout, All, and the Cha
   await expect(changesFilter).toHaveAttribute("aria-pressed", "true");
   await all.click();
   await expect(status).toBeHidden();
-  expect(await filter.boundingBox()).toEqual(initialFilter);
-  expect(await tree.boundingBox()).toEqual(initialTree);
+  expect(await filter.boundingBox()).toEqual(searchedFilter);
+  // The tree gives the open search its row, and takes nothing else.
+  const row = (searchedFilter?.y ?? 0) - (initialFilter?.y ?? 0);
+  expect(row).toBeGreaterThan(0);
+  expect(await tree.boundingBox()).toEqual({
+    ...initialTree,
+    y: (initialTree?.y ?? 0) + row,
+    height: (initialTree?.height ?? 0) - row,
+  });
   await search.fill("");
   await expect(navRow(page, changes.paths.changed)).toBeVisible();
-  expect(await filter.boundingBox()).toEqual(initialFilter);
+  expect(await filter.boundingBox()).toEqual(searchedFilter);
 
   // Pending again: the keyboard selects Changes, and the document stays.
   emulation.set("pending");

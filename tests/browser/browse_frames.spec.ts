@@ -8,6 +8,7 @@ import {
   tourRow,
 } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
+import { searchCatalogue } from "./catalogue_search.js";
 import {
   useCaseStep,
   useCaseStepFrame,
@@ -171,7 +172,7 @@ test("use-case steps keep the use case's own Light frames under Dark, each label
 }) => {
   await page.goto(WELCOME);
   await chooseScheme(page, "dark");
-  await page.fill("[data-mokly-search]", "tour");
+  await searchCatalogue(page, "tour");
   await page.click(tourRow);
   await expect(page.locator("#mb-main h2")).toHaveText("Example tour");
 

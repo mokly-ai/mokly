@@ -128,7 +128,7 @@ variant. Icons, decorative primitives and miniature subject screen
 implementations remain internal helpers unless separately specified.
 
 Components instantiate other registered components where the child is part of
-their implementation: Top bar → Tag picker → Tag chip is a required example.
+their implementation: Catalogue navigation → Tag picker → Tag chip is a required example.
 Screen-provided actions, metadata content and preview documents are slots owned
 by the calling screen. Repeated siblings use stable semantic `moklyInstance`
 ids (such as a field key or tag id), never array positions or displayed labels.
@@ -206,7 +206,7 @@ transient prop renders; see
 An unused child's stylesheet must not be linked merely because another saved
 variant uses that child: an absent component cannot justify suppressing that
 resource in the current view. A nested CSS edit never becomes a parent or
-screen change through an unused stylesheet link, as in a closed Top bar picker
+screen change through an unused stylesheet link, as in a closed picker
 or an empty Tag picker. No shared global sheet is filtered out as a substitute
 for matching changed rules to component output. Standalone stories and screen
 stylesheets never hold copies of the same rules.

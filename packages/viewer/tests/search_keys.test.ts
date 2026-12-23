@@ -120,7 +120,7 @@ test("/ stays a text field's own", () => {
     );
 });
 
-test("the key hint names ⌘K on Apple's platforms and Ctrl K on the others", () => {
+test("the search's tooltip names ⌘K on Apple's platforms and Ctrl K on the others", () => {
   const cases: readonly [string, string][] = [
     [
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",

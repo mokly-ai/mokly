@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { searchCatalogue } from "./catalogue_search.js";
 import { nestedScriptNotice } from "./navigation_error_allowances.js";
 import {
   routeNavigationNestedFrame,
@@ -64,16 +65,16 @@ test("search through a variant title keeps its parent row visible", async ({
 }) => {
   await page.goto(`${navigation.url}/view/fixture/nested/details/`);
 
-  await page.fill("[data-mokly-search]", "Empty workspace");
+  await searchCatalogue(page, "Empty workspace");
   await expect(page.locator(HOME_ROW)).toBeVisible();
   await expect(page.locator(VARIANT_ROWS)).toHaveCount(0);
   await expect(
     page.locator('a[data-nav-row][data-route="other/extra/index.html"]'),
   ).toBeHidden();
 
-  await page.fill("[data-mokly-search]", "extra");
+  await searchCatalogue(page, "extra");
   await expect(page.locator(HOME_ROW)).toBeHidden();
 
-  await page.fill("[data-mokly-search]", "");
+  await searchCatalogue(page, "");
   await expect(page.locator(HOME_ROW)).toBeVisible();
 });

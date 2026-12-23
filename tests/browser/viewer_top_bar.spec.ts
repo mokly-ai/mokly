@@ -30,9 +30,6 @@ const PARTS = {
   start: '#one [data-mokly-slot="topBarStart"]',
   centre: '#one [data-mokly-slot="topBarCenter"]',
   centreContent: '#one [data-mokly-slot="topBarCenter"] > *',
-  toggle: "#one .mbk-search-toggle",
-  search: "#one .mbk-search",
-  close: "#one .mbk-search-close",
   end: '#one [data-mokly-slot="topBarEnd"]',
 } as const;
 
@@ -133,12 +130,11 @@ for (const width of [1440, 800]) {
     page,
   }) => {
     await startBar(page, width);
-    const { bar, mark, start, centre, search, end } = await shown(page, [
+    const { bar, mark, start, centre, end } = await shown(page, [
       "bar",
       "mark",
       "start",
       "centre",
-      "search",
       "end",
     ]);
     // The host's start and end differ in width, and the centre stays put.
@@ -151,7 +147,6 @@ for (const width of [1440, 800]) {
       ["mark", mark],
       ["start", start],
       ["centre", centre],
-      ["search", search],
       ["end", end],
     ]);
     expect(mark.left - bar.left).toBe(12);
@@ -161,9 +156,9 @@ for (const width of [1440, 800]) {
   });
 }
 
-for (const [width, gap, next] of [
-  [1024, 12, "search"],
-  [390, 8, "toggle"],
+for (const [width, gap] of [
+  [1024, 12],
+  [390, 8],
 ] as const) {
   test(`an empty start slot gives the centre slot the free room after the mark at ${width}px`, async ({
     page,
@@ -172,22 +167,22 @@ for (const [width, gap, next] of [
     await leaveStartEmpty(page);
     // An empty start slot takes no room.
     expect((await measure(page)).start).toBeUndefined();
-    const parts = await shown(page, ["mark", "centre", "centreContent", next]);
+    const parts = await shown(page, ["mark", "centre", "centreContent", "end"]);
     const { mark, centre } = parts;
     // The centre content starts right after the mark, and its slot takes the
     // free room up to the end column.
     expect(centre.left - mark.right).toBeCloseTo(gap, 0);
     expect(parts.centreContent.left).toBeCloseTo(centre.left, 0);
-    expect(parts[next].left - centre.right).toBeCloseTo(gap, 0);
+    expect(parts.end.left - centre.right).toBeCloseTo(gap, 0);
     // Content wider than the room overflows its slot, so that host text can
     // truncate, and the end column stays where it is.
-    const label = "Publication".repeat(12);
+    const label = "Publication".repeat(24);
     await leaveStartEmpty(page, label);
     await expect(page.locator(PARTS.centre)).toHaveText(label);
-    const wide = await shown(page, ["centre", next]);
+    const wide = await shown(page, ["centre", "end"]);
     const across = (box: Box) => [box.left, box.right];
     expect(across(wide.centre)).toEqual(across(centre));
-    expect(across(wide[next])).toEqual(across(parts[next]));
+    expect(across(wide.end)).toEqual(across(parts.end));
     expect(
       await page
         .locator(PARTS.centre)
@@ -200,21 +195,13 @@ test("the compact embedded bar holds its parts in one row, and its start slot ta
   page,
 }) => {
   await startBar(page, 390);
-  const parts = await shown(page, [
-    "bar",
-    "mark",
-    "start",
-    "centre",
-    "toggle",
-    "end",
-  ]);
+  const parts = await shown(page, ["bar", "mark", "start", "centre", "end"]);
   const { bar, mark, start, centre, end } = parts;
   expect((await measure(page)).menu).toBeUndefined();
   expectInOrder([
     ["mark", mark],
     ["start", start],
     ["centre", centre],
-    ["search button", parts.toggle],
     ["end", end],
   ]);
   for (const [name, box] of Object.entries(parts))
@@ -250,17 +237,3 @@ for (const [width, padding] of [
     expect(bar.right - end.right).toBe(padding);
   });
 }
-
-test("the open compact search keeps clear of the top-bar insets", async ({
-  page,
-}) => {
-  await startBar(page, 390);
-  await setInsets(page, "80px", "50px");
-  await page.getByRole("button", { name: "Search catalogue" }).click();
-  await expect(
-    page.getByRole("searchbox", { name: "Search catalogue" }),
-  ).toBeFocused();
-  const { bar, search, close } = await shown(page, ["bar", "search", "close"]);
-  expect(search.left - bar.left).toBe(80);
-  expect(bar.right - close.right).toBe(50);
-});

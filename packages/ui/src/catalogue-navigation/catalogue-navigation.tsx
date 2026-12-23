@@ -1,10 +1,11 @@
 /**
- * The catalogue navigation column: its head with Collapse all, the All and
- * Changes filter, the status line and the catalogue tree in one scrolling
- * pane, the foot that names the comparison base in Changes, and the
- * separator that resizes the column. The host builds the tree as plain
- * records and receives each choice through a callback, and the rows that it
- * moves focus or scroll to through the tree's refs.
+ * The catalogue navigation column: its head with Collapse all and the
+ * search's toggle, the row of the search field, the All and Changes filter,
+ * the status line and the catalogue tree in one scrolling pane, the foot that
+ * names the comparison base in Changes, and the separator that resizes the
+ * column. The host builds the tree as plain records and receives each choice
+ * through a callback, and the rows that it moves focus or scroll to through
+ * the tree's refs.
  */
 
 import type { CSSProperties, Ref } from "react";
@@ -19,9 +20,15 @@ import { CanvasIcon } from "../icons/canvas-icons.js";
 import { FilterGroup, StatusLine } from "./navigation-filter.js";
 import type {
   NavigationFilter,
+  NavigationSearch,
   NavigationStatus,
 } from "./navigation-records.js";
 import { ResizeHandle } from "./navigation-resize.js";
+import {
+  SearchRow,
+  SearchToggle,
+  useNavigationSearch,
+} from "./navigation-search.js";
 
 export { STARTING_WIDTH } from "./navigation-resize.js";
 
@@ -43,8 +50,10 @@ function ChangesBase({ base }: { base: string }) {
 export type {
   NavigationChangesStatus,
   NavigationFilter,
+  NavigationSearch,
   NavigationStatus,
   NavigationStatusMessage,
+  SearchShortcut,
 } from "./navigation-records.js";
 
 export function CatalogueNavigation({
@@ -68,6 +77,7 @@ export function CatalogueNavigation({
   ref,
   resizable,
   scrollRef,
+  search,
   sections,
   startingWidth,
   status,
@@ -124,10 +134,11 @@ export function CatalogueNavigation({
    */
   onWidthReset?: (() => void) | undefined;
   /**
-   * Whether Collapse all, the filters without an address, and the separator
-   * are controls, as they are by default. A static depiction that runs no
-   * script sets `false`, which draws Collapse all and such a filter as text
-   * and the separator as a picture of its grip.
+   * Whether Collapse all, the search's toggle and Close search, the filters
+   * without an address, and the separator are controls, as they are by
+   * default. A static depiction that runs no script sets `false`, which draws
+   * Collapse all and such a filter as text, and the separator and each search
+   * control without an address as a picture of itself.
    */
   operable?: boolean;
   /** The column element, for a host that acts around it. */
@@ -139,6 +150,8 @@ export function CatalogueNavigation({
   resizable: boolean;
   /** The scrolling tree element, for a host that restores and reveals rows. */
   scrollRef?: Ref<HTMLDivElement> | undefined;
+  /** The search of the catalogue; absent where the host has none. */
+  search?: NavigationSearch | undefined;
   sections: readonly NavigationSection[];
   /**
    * The width that a double click on the separator restores, in pixels:
@@ -153,6 +166,7 @@ export function CatalogueNavigation({
 }) {
   const style: (CSSProperties & { "--mbk-nav-width": string }) | undefined =
     resizable ? { "--mbk-nav-width": `${width}px` } : undefined;
+  const { input, onClose, onToggle, toggle } = useNavigationSearch(search);
   return (
     <nav
       aria-label="Catalogue"
@@ -165,21 +179,39 @@ export function CatalogueNavigation({
     >
       <div className="mbk-nav-head mbk-reset">
         Catalogue
-        {operable ? (
-          <button
-            className="mbk-nav-collapse mbk-reset"
-            data-mokly-collapse=""
-            onClick={() => onCollapseAll?.()}
-            type="button"
-          >
-            Collapse all
-          </button>
-        ) : (
-          <span className="mbk-nav-collapse mbk-reset" data-mokly-collapse="">
-            Collapse all
-          </span>
-        )}
+        <div className="mbk-nav-tools mbk-reset">
+          {operable ? (
+            <button
+              className="mbk-nav-collapse mbk-reset"
+              data-mokly-collapse=""
+              onClick={() => onCollapseAll?.()}
+              type="button"
+            >
+              Collapse all
+            </button>
+          ) : (
+            <span className="mbk-nav-collapse mbk-reset" data-mokly-collapse="">
+              Collapse all
+            </span>
+          )}
+          {search ? (
+            <SearchToggle
+              onToggle={onToggle}
+              operable={operable}
+              search={search}
+              toggle={toggle}
+            />
+          ) : null}
+        </div>
       </div>
+      {search ? (
+        <SearchRow
+          input={input}
+          onClose={onClose}
+          operable={operable}
+          search={search}
+        />
+      ) : null}
       {filter ? (
         <FilterGroup
           filter={filter}

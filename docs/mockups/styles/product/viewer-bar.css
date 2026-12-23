@@ -47,7 +47,7 @@
 /* The cloud's controls in the package top bar's three host slots: the start
    slot after the package's mark, the centre slot in the middle of the full bar
    and right after the mark on the compact bar, whose start slot is empty, and
-   the end slot after its search. The package bar draws the surface, the
+   the end slot at the bar's end. The package bar draws the surface, the
    hairline and the padding that clears the window's buttons, so a slot draws
    none, and the bar's columns give each slot its room: the start and centre
    slots give way, so their labels truncate, and the end slot keeps its width. */
@@ -80,13 +80,13 @@
   overflow: hidden;
 }
 /* The centre's cap. The bar's two outer columns are equal, so the centre
-   leaves each of them the end column's room: in the package bar the search
-   with its whole placeholder and its `⌘K` hint, 118px, and the end slot's
-   History, Share and avatar, and in the cloud's own bar the controls of its
-   last group. The room holds History's glyph alone, and History's label
-   where the label rule at the end of this sheet draws it. These are a
-   drawing's rooms; the App, whose search can also hold the tag picker and
-   `Ctrl K`, sets its own (`bar-width.tsx`). The rest is the bar's padding,
+   leaves each of them the same room. In the package bar the room holds the
+   end slot's History, Share and avatar and 7.875rem more, so that the start
+   column keeps a readable project switcher beside a long reference. In the
+   cloud's own bar the room is that of its last group. The room holds
+   History's glyph alone, and History's label where the label rule at the end
+   of this sheet draws it. The drawings and the App share these rooms. The
+   rest is the bar's padding,
    which clears the window's buttons, and its two column gaps. Inside the cap
    the state gives way first. The reference then truncates, down to the
    pill's floor, and the controls beside the pill keep their width, so they
@@ -136,8 +136,8 @@
     display: none;
   }
 }
-/* The cloud's own bar, before the package mounts: the package bar's order
-   with no search, in three groups. The compact bar holds the mark, the
+/* The cloud's own bar, before the package mounts: the package bar's order in
+   three groups. The compact bar holds the mark, the
    publication, which takes the room, and More; the full bar holds the mark
    and the project, the publication in the middle of the bar, and the actions.
    Its own padding clears the window's buttons. */
@@ -208,13 +208,14 @@
   white-space: nowrap;
 }
 /* The one switch width: a bar at least this wide keeps each control of the
-   full composition whole beside the package's mark, search and end control,
-   with the Mac window's buttons at one side. The widest centre is a pull
-   request's pill beside GitHub and View latest. It has 320px between the
-   App's two glyph rooms on an Apple platform. The width is in rem, like the
-   bar's type and spacing, so it grows with the reader's text size. A narrower bar keeps the compact composition that the rules
-   before this one draw. The cloud's own bar has no search, so its last group,
-   History's glyph or label, Share and the avatar, is its room. A bar that
+   full composition whole beside the package's mark, with the Mac window's
+   buttons at one side and a readable project switcher in the start column.
+   The widest centre is a pull request's pill beside GitHub and View latest,
+   which the cap above holds between two glyph rooms. The width is in rem,
+   like the bar's type and spacing, so it grows with the reader's text size. A
+   narrower bar keeps the compact composition that the rules before this one
+   draw. The cloud's own bar keeps only the room of its last group, History's
+   glyph or label, Share and the avatar. A bar that
    draws New branch's + joined to the pill switches 1.9375rem later, at
    65.8125rem, where the widest centre holds the + too. */
 @container fo-viewer-bar (min-width: 63.875rem) {

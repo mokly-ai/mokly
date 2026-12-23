@@ -75,8 +75,8 @@
   cursor: inherit;
 }
 
-/* Below the breakpoint the label collapses to its glyph, so search and the
-   menu keep their room while the control stays reachable. */
+/* Below the breakpoint the label collapses to its glyph, so the brand and a
+   host's slots keep their room while the control stays reachable. */
 @media (width < 56.25rem) {
   .mbk-appearance {
     padding: 0 7px;

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 const component = "example/components/action";
@@ -16,7 +17,7 @@ test("sequential search editing preserves spaces and typed tag terms", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
 
   await search.pressSequentially("welcome tag:forms");
 

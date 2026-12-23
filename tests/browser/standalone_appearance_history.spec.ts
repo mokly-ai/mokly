@@ -39,7 +39,7 @@ test("an address names the previews and never the appearance across navigation, 
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(`${welcome}?scheme=dark`);
-  await expect(page.locator("[data-mokly-search]")).toBeVisible();
+  await expect(page.getByRole("banner")).toBeVisible();
   await page.evaluate(() => {
     document.documentElement.dataset["historyProbe"] = "same";
   });
@@ -79,7 +79,7 @@ test("under Auto, a system change sets the previews after a scheme address", asy
   // that the address named.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(`${welcome}?scheme=dark`);
-  await expect(page.locator("[data-mokly-search]")).toBeVisible();
+  await expect(page.getByRole("banner")).toBeVisible();
   await expectAppearance(page, "auto", "dark");
   const historyLength = await page.evaluate(() => history.length);
   await page.emulateMedia({ colorScheme: "light" });

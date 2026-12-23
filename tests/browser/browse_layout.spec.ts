@@ -7,6 +7,7 @@ import {
   welcomeRow,
 } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
+import { openSearch, searchToggle } from "./catalogue_search.js";
 import { missingResourceNotice } from "./document_error_allowance.js";
 
 test("desktop catalogue navigation resizes and remembers its width", async ({
@@ -120,7 +121,7 @@ test("the catalogue floats at 900px and is a sheet behind the dock below it", as
   await expect(page.locator("[data-mokly-menu]")).toHaveCount(0);
 });
 
-test("the narrow search bar drops the name and fits its controls", async ({
+test("the narrow bar drops the name and fits its controls", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 844, width: 390 });
@@ -142,14 +143,10 @@ test("the narrow search bar drops the name and fits its controls", async ({
   await expect(page.getByRole("link", { name: "Mokly" })).toBeVisible();
   // The dock opens the catalogue, so the bar has no menu button.
   await expect(page.locator("[data-mokly-menu]")).toHaveCount(0);
-  await expect(page.locator("[data-mokly-search]")).toBeVisible();
+  // The search stands in the catalogue's sheet, which is closed.
+  await expect(searchToggle(page)).toBeHidden();
 
-  const modes = await page.locator(".mbk-search").boundingBox();
-  if (!modes) throw new Error("the search must be laid out");
-  expect(modes.x).toBeGreaterThanOrEqual(0);
-  expect(modes.x + modes.width).toBeLessThanOrEqual(390);
-
-  // Down to a 320px window the search keeps its room before Appearance.
+  // Down to a 320px window the bar keeps Appearance inside its edge.
   await page.setViewportSize({ height: 700, width: 320 });
   const narrow = await page.locator(".mbk-topbar").evaluate((element) => {
     const box = (selector: string) =>
@@ -161,13 +158,10 @@ test("the narrow search bar drops the name and fits its controls", async ({
     return {
       client: element.clientWidth,
       scroll: element.scrollWidth,
-      search: box(".mbk-search"),
       appearance: box(".mbk-appearance"),
     };
   });
   expect(narrow.scroll).toBeLessThanOrEqual(narrow.client);
-  expect(narrow.search.width).toBeGreaterThanOrEqual(150);
-  expect(narrow.search.right).toBeLessThanOrEqual(narrow.appearance.left);
   expect(narrow.appearance.right).toBeLessThanOrEqual(320);
 
   await page.setViewportSize({ height: 800, width: 1_280 });
@@ -180,8 +174,8 @@ test("the explicit not-found document keeps a usable shell", async ({
   await page.setViewportSize({ height: 844, width: 390 });
   const response = await page.goto("/404.html");
   expect(response?.status()).toBe(200);
-  await expect(page.locator("[data-mokly-search]")).toBeVisible();
   await expect(page.locator("#mb-main h2")).toHaveText("Item not found");
+  await openSearch(page);
 });
 
 test("missing routes keep the catalogue available", async ({

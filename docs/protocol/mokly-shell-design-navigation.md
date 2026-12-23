@@ -25,12 +25,14 @@ the mockups do not draw, because the resize is shipped behaviour and a deep
 tree needs the width.
 
 The panel's 44px head holds the `Catalogue` title, at 13px in the interface
-type, and a text button labelled `Collapse all`. An All/Changes segmented
-filter that spans the panel's width, with a monospace changed count, is always
-present in live Serve, followed by the scrollable tree. In Changes, the
-panel's foot names the comparison base: `Compared with` and the `base` ref of
-the catalogue index in the mono face, such as `origin/main`. An index without
-a known `base` shows no foot.
+type, a text button labelled `Collapse all`, and the search's toggle. The
+[catalogue search design](./mokly-shell-design-search.md) fixes the toggle and
+the field, which opens in a row of its own below the head. An All/Changes
+segmented filter that spans the panel's width, with a monospace changed count,
+is always present in live Serve, followed by the scrollable tree. In Changes,
+the panel's foot names the comparison base: `Compared with` and the `base` ref
+of the catalogue index in the mono face, such as `origin/main`. An index
+without a known `base` shows no foot.
 
 While a comparison is being prepared or detection is pending, an 11px spinner
 replaces the count in its fixed four-character-wide slot. Selected Changes
@@ -49,7 +51,8 @@ positions throughout, and All stays selectable in every state.
 Reduced-motion settings disable rotation.
 Below the
 [layout breakpoint](./mokly-shell-device-chrome.md#responsive-behavior), the
-catalogue opens as a bottom sheet with the same head, filter, tree and foot. A
+catalogue opens as a bottom sheet with the same head, search, filter, tree and
+foot. A
 static build without Changes keeps the filter-free layout.
 The catalogue-navigation component's `loading`, `preparing`, and
 `unavailable` variants are the mobile/desktop owning mockups for the three
@@ -126,6 +129,7 @@ while the base side renders from the base commit's sources; the
 ## Related Docs
 
 - [Shell design contract](./mokly-shell-design.md)
+- [Shell catalogue search design](./mokly-shell-design-search.md)
 - [Catalogue navigation](./mokly-navigation.md)
 - [Folders](./mokly-folders.md)
 - [Variant navigation](./mokly-variant-navigation.md)

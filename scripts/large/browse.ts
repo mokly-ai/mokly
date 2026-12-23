@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { searchCatalogue } from "../../tests/browser/catalogue_search.js";
 import {
   openPropsFold,
   showPropsSection,
@@ -37,7 +38,7 @@ export async function browse(
   await expect(
     page.locator('[data-entry-id="area-1/screens/activity-group-1/screen-1"]'),
   ).toBeVisible();
-  await page.getByRole("searchbox").fill("activity 2");
+  await searchCatalogue(page, "activity 2");
   await expect(
     page.locator('[data-entry-id="area-1/screens/activity-group-1/screen-2"]'),
   ).toBeVisible();
@@ -45,7 +46,7 @@ export async function browse(
     page.locator('[data-entry-id="area-1/screens/activity-group-1/screen-1"]'),
   ).toBeHidden();
   const usableMs = performance.now() - beginning;
-  await page.getByRole("searchbox").fill("");
+  await searchCatalogue(page, "");
   const comparison =
     scope === "serve" ? await changesReadiness(page, fixture, beginning) : {};
   // The canvas shows the view of each viewport in a frame of each scheme.

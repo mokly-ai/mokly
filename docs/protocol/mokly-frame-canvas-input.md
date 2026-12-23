@@ -225,7 +225,7 @@ forwards such an Escape, because no listener handled it.
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
 same key pressed in the shell, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
-[search keys](./mokly-shell-design-top-bar.md#search-keys).
+[search keys](./mokly-shell-design-search.md#search-keys).
 
 ## Related Docs
 
