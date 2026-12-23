@@ -1,5 +1,4 @@
 import { MetadataCode } from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
-import { NoPropsPanel } from "../../../components/controls/parts/limits.js";
 import type { FramesFilterProps } from "../../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { SUBJECTS } from "../../../parts/subjects.js";
@@ -7,7 +6,6 @@ import type { CanvasElement } from "../../parts/elements.js";
 import {
   InspectFrames,
   InspectHead,
-  InspectProps,
   WrappingPath,
 } from "../../parts/inspect.js";
 import { InspectElementSelected } from "../../parts/inspect_element.js";
@@ -15,11 +13,12 @@ import {
   InspectBody,
   InspectLayers,
   layerAt,
+  listedFrames,
 } from "../../parts/inspect_layers.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 import { INVOICE_LAYERS } from "../../parts/layer_screens.js";
 
-import { INVOICE } from "./invoice.js";
+import { INVOICE, invoiceFrames } from "./invoice.js";
 
 /**
  * Invoice's Frames filter: it renders in Light only, so the Dark toggle
@@ -78,25 +77,24 @@ export function InvoiceBrowse() {
 
 /**
  * Inspect for the moved Invoice with an element selected: the Layers tree of
- * the frame that holds it, whose rows are elements alone, as Invoice renders
- * no registered component; the Selection section with the element; and,
- * where Inspect draws it, the Props section of a screen with no props.
+ * its two Light frames, open on the frame that holds the element, whose
+ * rows are elements alone, as Invoice renders no registered component; and
+ * the Selection section with the element.
  */
 export function InvoiceInspect({ element }: { element: CanvasElement }) {
   return (
     <InspectBody
       layers={
         <InspectLayers
-          frames={[element.frame]}
+          alone
+          current={element.frame.id}
+          frames={{ frames: listedFrames(invoiceFrames()) }}
           nodes={INVOICE_LAYERS.nodes}
           view={{ selected: layerAt(INVOICE_LAYERS.nodes, element.page) }}
         />
       }
     >
       <InspectElementSelected element={element} initial />
-      <InspectProps>
-        <NoPropsPanel />
-      </InspectProps>
     </InspectBody>
   );
 }

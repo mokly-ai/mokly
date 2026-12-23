@@ -9,8 +9,9 @@ import {
 } from "../src/layers-tree/layers-tree.js";
 
 /**
- * A small page: an open `main` with a closed Toolbar and an open section,
- * whose slot holds content and whose Action holds no rows, then a footer.
+ * The rows of a small page: an open `main` with a closed Toolbar and an open
+ * section, whose slot holds content and whose Action holds no rows, then a
+ * footer.
  */
 export const ROWS: readonly LayersTreeRow[] = [
   {
@@ -51,10 +52,30 @@ export const ROWS: readonly LayersTreeRow[] = [
   },
 ];
 
-/** A ready usage with element details. */
-export const READY: LayersTreeHead = {
-  usage: { kind: "count", instances: 2, components: 2 },
-};
+/** A ready usage with element details, which needs no line. */
+export const READY: LayersTreeHead = {};
+
+/** Two frames: an open one whose page holds one row, and a closed one. */
+export const FRAME_ROWS: readonly LayersTreeRow[] = [
+  {
+    id: "desktop-light",
+    depth: 0,
+    disclosure: "open",
+    layer: { kind: "frame", glyph: "desktop", name: "Desktop · Light" },
+  },
+  {
+    id: "desktop-light/main",
+    depth: 1,
+    disclosure: "none",
+    layer: { kind: "element", name: "main.welcome" },
+  },
+  {
+    id: "mobile-light",
+    depth: 0,
+    disclosure: "closed",
+    layer: { kind: "frame", glyph: "mobile", name: "Mobile · Light" },
+  },
+];
 
 /** The rows with the row of `id` marked as the selection's. */
 export function markedAt(id: string | undefined): LayersTreeRow[] {
@@ -84,7 +105,7 @@ export function renderTree(
 } {
   const tree = (next: readonly LayersTreeRow[]) => (
     <LayersTree
-      frame="Mobile · Light"
+      count="1 frame"
       head={READY}
       rows={next}
       {...recordedActions(calls)}

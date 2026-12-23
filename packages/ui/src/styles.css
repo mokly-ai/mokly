@@ -18,6 +18,7 @@
 @import "./catalogue-navigation/catalogue-navigation.css";
 @import "./tag-chip/tag-chip.css";
 @import "./icon-control/icon-control.css";
+@import "./icon-tabs/icon-tabs.css";
 @import "./change-status/change-status.css";
 @import "./metadata-row/metadata-row.css";
 @import "./external-link/external-link.css";

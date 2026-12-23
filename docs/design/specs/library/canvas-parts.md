@@ -93,11 +93,11 @@ Highlight components switch, which a use case draws as two pairs of radio
 buttons, one viewport and one scheme; and `inspector/box-model`, the
 selected instance's padding on each side around its content size inside the
 border and the padding; and `inspector/layers-tree`, the shipped `@mokly/ui`
-Layers tree of one frame's page, drawn as a static depiction: its head with
-the label `Layers`, the frame's label, and the count line, or the line of a
-view whose usage waits or cannot be inspected, and the line of a frame
-without element details, or the polite status of a frame whose element
-details load; then one row for each element, component, and slot under an
+Layers tree of the frames that the canvas shows, drawn as a static depiction:
+its head with the label `Layers`, the count of the frames, and one line at
+most, for a current frame whose usage waits or cannot be inspected, or whose
+element details load or are missing; then one row for each frame, and under
+the current frame's row one row for each element, component, and slot under an
 open row, in a region of its own that scrolls both ways, each row indented
 12px for each level from an 8px root inset with one faint guide for each
 ancestor level, a name that never wraps, and a hover or selected fill across
@@ -105,16 +105,15 @@ the region's whole scroll width; and under the tree the separator, a picture
 of its grip in the control edge, which a phone's panel sheet does not draw.
 The part wraps the tree in the tree's part of the mockups' own split of
 Inspect: where the reader dragged the separator, the tree takes up to that
-share of the panel's height. One prop holds the tree's state: waiting or
-unavailable with nothing to count, or listed, with the rows and the counts
-of the same tree: element rows, or component rows alone while the frame's
+share of the panel's height. One prop holds the state of the current frame's tree:
+waiting or unavailable with nothing to list, or listed, with the rows:
+element rows, or component rows alone while the frame's
 element details load or where it gives none. The view turns that state into
-the package tree's head and rows. With nothing selected, the head holds the
-label of each frame that the compact frame picker offers, also in a desktop
-render, which turns compact below the shell's breakpoint: the wide canvas
-names the first one, the first shown frame, and in the compact form the
-frame's own picker rule shows the picked frame's label with the frame. The
-part draws these labels itself, because the shipped head names one frame.
+the package tree's head and rows. The compact form shows one frame, so its
+tree lists one frame row and counts `1 frame`, also in a desktop render, which
+turns compact below the shell's breakpoint. With nothing selected, the part
+draws a row for each frame that the compact frame picker offers, and the
+frame's own picker rule shows the picked frame's row with the frame.
 The `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost`
 gives their sample root the Canvas palette scope that a Canvas artboard's
 root carries. A static artboard runs no script, so each control links to the
@@ -131,20 +130,23 @@ route's details load, Browse's head shows `Loading description…` in place of
 the description. After a failed load, it shows `Description couldn’t be loaded.`
 with Try again. Inspect draws the selection: the Layers tree at its top, and
 under the separator the details in a scroll region of their own, the Selection
-section, which draws the selected instance's props in metadata rows, its box
-model, and its source, with the line under its head that says the frame's
-element details load, or that the frame gives none, a selected element's
-owner chip, tag, `id`, classes, box model, and source, the selected frame's
-size, variant, and scheme, or, with nothing selected, the hint, with the
-loading line above it while the element details load.
-Only the artboards of the Props section draw it below Selection, with the
-entry's edit form, because Inspect does not show it for now. A page, a Markdown document, a use case,
+section. `../canvas/parts/selection_section.tsx` draws it: the shipped strip
+with the Detail and Props icon tabs and the label of the selection's frame, and
+under it the chip and the body of the tab that the artboard names. The other
+tab links to the artboard that shows it, where one exists. Detail holds a
+selected instance's size, box model, and source, a selected element's tag,
+`id`, classes, box model, and source, or a selected frame's size, components,
+box model, and source. Props holds a selected instance's props in metadata
+rows, or the edit form of the entry that a selected frame shows, and it is off
+for an element. The line under the chip says that the frame's element details
+load, or that the frame gives none. With nothing selected, the section draws
+the hint, with the loading line above it while the element details load.
+A page, a Markdown document, a use case,
 and a removed screen's previous version show Browse alone, with Changes where
 they have it. Each row of the Layers tree and the owner chip link to the
 artboard that shows their element or instance selected, where one exists, and
-are pictures otherwise. A component opens as its variant set, so the Props
-section edits the saved variant of the selected frame, or of the frame that holds the
-selected instance; choosing a variant in Browse selects its Light frame, and
+are pictures otherwise. A component opens as its variant set, so Props
+edits the saved variant of the selected frame; choosing a variant in Browse selects its Light frame, and
 on a phone its frame of the scheme that the artboard renders in.
 `../canvas/parts/instance_records.ts` holds each entry's instance records,
 with each instance's frame, outer box, border, and padding, from which the
@@ -160,7 +162,7 @@ static build. The failed story's tree, in
 `../canvas/stories/parts/inspect.tsx`, follows the error document that Mokly
 writes in place of a story that could not render. One builder of
 `../canvas/parts/layers.ts` turns a tree, its status, and the reader's state
-of it into the tree's prop, the rows with the counts of the same nodes: at
+of it into the tree's prop, the rows of its nodes: at
 the default depth only the element and slot rows that hold a component stand
 open, so the paths down to the outermost components show, every other row
 stands closed, and a selection opens each row on its path and its own row,
@@ -169,8 +171,7 @@ load, lists its component rows alone. `../canvas/parts/element_details.tsx`
 draws the Selection section's note from the package's two lines that say why,
 which the shipped Layers head and Selection section also read. A static
 artboard opens the panel, or Inspect's details,
-scrolled to the section that its state is about, the selection or an
-unfolded section, and the tree's region scrolled to the selected row. The
+scrolled to the selection, and the tree's region scrolled to the selected row. The
 Canvas family shows each component as the example defines it:
 `../canvas/parts/component_identity.ts` reads the title, the description, and
 the tags from the definitions under `examples/basic/src/components`, and every

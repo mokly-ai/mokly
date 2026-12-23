@@ -54,7 +54,7 @@ function Element({
           design={design}
           element={LINK}
           hover={hover && desktop ? WELCOME_LAYERS.nav : undefined}
-          initial="selection"
+          initial
         />
       }
       pill={hover ? undefined : <ElementPill element={LINK} />}

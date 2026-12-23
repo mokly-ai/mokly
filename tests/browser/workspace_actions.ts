@@ -5,8 +5,7 @@ import { revealInPanel } from "./panel_actions.js";
 export {
   closeOpenSheet,
   openCatalogueSheet,
-  openPropsFold,
-  showPropsSection,
+  openPropsTab,
   openUsage,
   openPanelSheet,
   openPanelTab,

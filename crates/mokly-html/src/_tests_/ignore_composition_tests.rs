@@ -35,6 +35,7 @@ fn compose_page(wrapper: &str) -> Result<Composed> {
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         stylesheets: Vec::new(),
+        instance_edits: None,
     })
 }
 

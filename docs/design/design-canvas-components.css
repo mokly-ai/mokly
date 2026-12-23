@@ -143,11 +143,11 @@
 
 /* Saved props that cannot be edited here: the notice, then Switch to
    Current in signal text, above the values. */
-.cv-fold-body .mbk-component-controls .mbk-controls-notice {
+.cv-tab-body .mbk-component-controls .mbk-controls-notice {
   margin: 0 0 8px;
 }
 
-.cv-fold-body .mbk-component-controls .mbk-text-button {
+.cv-tab-body .mbk-component-controls .mbk-text-button {
   color: var(--cv-signal-deep);
   display: inline-block;
   font-size: 12px;

@@ -116,15 +116,15 @@ viewport. `artboardStates()` makes one screen whose variants show other
 states: a `state` prop names the state, and each variant sets it. The helper
 adapts design artboards, each a different tree. A product screen derives its
 states from real props instead. `specs/components/controls/parts/copy.ts`
-holds the settled copy of the controls in the Props section, which Inspect does not show for now.
+holds the settled copy of the controls on the Props tab.
 
-`specs/canvas/` holds the Canvas viewer family: 63 screens and 122 saved
-variants in seventeen folders, which the
+`specs/canvas/` holds the Canvas viewer family: 64 screens and 126 saved
+variants in eighteen folders, which the
 [Canvas inventory](../protocol/mokly-shell-canvas-inventory.md) lists. A
 screen opens as four frames on a dot-grid canvas, between the floating
 catalogue and the right panel. The tabs of the right panel, Browse, Inspect,
 and Changes, set what a click on a frame does: Browse shows the entry, and
-Inspect shows the Layers tree above the selection's details. The `browse/`
+Inspect shows the Layers tree above the selection's Detail and Props tabs. The `browse/`
 folder draws what Browse alone shows, and the `layers/` folder draws the
 states of the Layers tree. A use case opens as one row of step frames, and a
 removed entry as the frames of its previous version. Each mobile view draws

@@ -157,6 +157,12 @@ test("a variant set shows its whole set until a saved variant picks its frame", 
   await expect(page.locator(".mbk-canvas-frame-name:visible")).toHaveText(
     "Secondary · Dark",
   );
+  // The component's own example shares the set's page, and its picked frame
+  // still shows alone there.
+  await picker(page).selectOption({ label: "Action · Light" });
+  await expect(page).toHaveURL(/\/view\/example\/components\/action\/$/);
+  await expect(picker(page)).toHaveValue("example/components/action:light");
+  await expect(shownFrames(page)).toHaveCount(1);
 });
 
 test("a use case opens on its first step, and the picker shows each step alone", async ({

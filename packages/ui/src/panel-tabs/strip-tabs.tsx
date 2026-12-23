@@ -11,16 +11,7 @@ import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
 
 import type { PanelStripTab, PanelTabItem } from "./panel-tabs.js";
 import { useStripScroll } from "./strip-scroll.js";
-
-/** The keys that move between the tabs. */
-const KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
-
-/** The index of the tab that a key names, from the index of the focused one. */
-function keyedIndex(key: string, index: number, count: number): number {
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
-  return (index + (key === "ArrowRight" ? 1 : count - 1)) % count;
-}
+import { keyedTab } from "./tab-keys.js";
 
 /** A tab's label, which keeps the width of its bold form. */
 function TabLabel({ label }: { label: string }) {
@@ -163,11 +154,10 @@ export function InteractiveTabs({
     JSON.stringify(tabs.map(({ id, label: name }) => [id, name])),
   );
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!KEYS.has(event.key)) return;
     const index = tabs.findIndex(({ id }) => id === selected);
-    const nextIndex = keyedIndex(event.key, Math.max(index, 0), tabs.length);
-    const next = tabs[nextIndex];
-    if (!next) return;
+    const nextIndex = keyedTab(event.key, index, tabs.length);
+    const next = nextIndex === undefined ? undefined : tabs[nextIndex];
+    if (nextIndex === undefined || !next) return;
     event.preventDefault();
     onSelect(next.id);
     // The next tab's button stands at its place in the tab list that heard

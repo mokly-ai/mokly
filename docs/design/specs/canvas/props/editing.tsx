@@ -46,7 +46,7 @@ const RESET: DefaultState = {
 export const canvasPropsEditingScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The Action's variant set with Default chosen: its Light frame is selected, and Inspect's Props section edits Default with each control type, text, a toggle, a number, a select, and optional props. Reset stays off until a prop changes. On a phone, the frame picker shows Default's frame of the appearance's scheme, Default · Light or, in a Dark appearance, Default · Dark, under the open Inspect sheet. Edits never change a source file or create a saved variant.",
+    "The Action's variant set with Default chosen: its Light frame is selected, and Inspect's Props tab edits Default with each control type, text, a toggle, a number, a select, and optional props. Reset stays off until a prop changes. On a phone, the frame picker shows Default's frame of the appearance's scheme, Default · Light or, in a Dark appearance, Default · Dark, under the open Inspect sheet. Edits never change a source file or create a saved variant.",
   ...artboardStates(
     {
       state: "default",

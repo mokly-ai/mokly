@@ -17,6 +17,8 @@ const ACTION = /\/view\/example\/components\/action\//;
 export function registerExampleNestedUsage(
   test = baseTest,
   origin = ownExampleServerUrl,
+  /** Serve edits the props of an instance, and a static build lists them. */
+  props: "form" | "list" = "form",
 ) {
   const running = {
     get url() {
@@ -62,7 +64,13 @@ export function registerExampleNestedUsage(
     await pressLayer(action, "Action · primary");
     await expect(action).toHaveAttribute("aria-selected", "true");
     const selection = page.locator('[data-inspect-section="selection"]');
-    await expect(selection).toContainText("Browse details");
+    if (props === "form") {
+      await expect(selection.getByLabel("Label", { exact: true })).toHaveValue(
+        "Browse details",
+      );
+    } else {
+      await expect(selection).toContainText("Browse details");
+    }
     await selection.getByRole("link", { name: "Action", exact: true }).click();
     await expect(page).toHaveURL(ACTION);
     const usage = await openUsage(page);

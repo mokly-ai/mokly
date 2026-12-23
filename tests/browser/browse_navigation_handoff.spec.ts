@@ -8,7 +8,6 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { showProps } from "./live_props.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
   nestedScriptNotice,
@@ -22,7 +21,7 @@ import {
 import {
   canvasFrame,
   openPanelTab,
-  showPropsSection,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
@@ -89,7 +88,6 @@ test("a Props reset that loads the exact resource the frame shows keeps the old 
     release = resolve;
   });
   let requests = 0;
-  await showPropsSection(page);
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   const element = page.locator(canvasFrame("mobile"));
   const frame = page.frameLocator(canvasFrame("mobile"));
@@ -99,7 +97,7 @@ test("a Props reset that loads the exact resource the frame shows keeps the old 
     );
   // An edit's render replaces the frame's document; Reset replaces the
   // render with the saved document again.
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   const note = props.getByRole("textbox", { name: "note" });
   await expect(note).toBeEditable();
   await note.fill("Edited");

@@ -69,8 +69,8 @@ current version.
 
 Inspect holds the sections of the
 [inspector design](./mokly-component-inspector-design.md#inspect). Selection
-lists the selected instance's props in a definition list with monospace
-values. The rows of Used by, at the end of the Browse tab, show screen or
+shows the facts of the selection on Detail and, on Props, the selected
+instance's props in a definition list with monospace values. The rows of Used by, at the end of the Browse tab, show screen or
 component titles, nested use, and instance counts derived from the synthetic
 usage fixture. Source paths are explicit fixture metadata, never derived from
 display titles. Design navigation belongs to the catalogue hierarchy; no
@@ -146,8 +146,8 @@ related changed components. It shows no visual-analysis prose and no separate ba
 ## Screen Inspection
 
 The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect lists the
-components and the elements of one frame's page as they nest on the page,
-after its count line, such as `4 instances · 2 components` for Welcome.
+frames of the canvas and, under the open frame, the components and the
+elements of its page as they nest there.
 Selecting an instance shows it in Selection with the contents that the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
 states. Selection takes all the height below the tree. Welcome has four instances: its own Action, the Toolbar,
@@ -172,8 +172,8 @@ Mask geometry is fixed to the synthetic artboard's layout and matches its
 actual DOM bounds. The runtime owns geometry collection, selection, Escape
 handling, and cleanup. Comparison artboards disable highlighting, as does
 a Removed screen because it has no current preview to inspect.
-For a view without a registered component, the head of the Layers tree says
-`No registered components are used in this view.` above its element rows.
+For a view without a registered component, the details of its selected frame
+say `None` in the Components row.
 Unavailable inspection never claims a zero count.
 
 Disabled highlight controls explain whether there are no registered components,
@@ -210,8 +210,7 @@ Around the document, the shell does not change. On
 Changed badge and its Changes tab. On its Inspect tab,
 `app/viewer/stories/failed/inspect`, Selection names its Light frame. The error document renders no registered
 component, and neither does the Menu, so Highlight components is unavailable.
-The Layers tree lists the error document's elements under the line
-`No registered components are used in this view.`
+The Layers tree lists the error document's elements under that frame.
 
 Changes shows a failed story as an ordinary changed variant. On Expanded's
 Changes tab, `app/viewer/stories/failed/changes`, Side by side shows

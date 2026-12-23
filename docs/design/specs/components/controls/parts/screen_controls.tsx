@@ -17,12 +17,10 @@ export function ScreenControls() {
   return (
     <ControlsPanel
       dirty={false}
-      title="Welcome"
       wording={{
-        edited: CONTROLS_COPY.edited,
+        edited: CONTROLS_COPY.edited(0),
         heading: CONTROLS_COPY.heading,
         reset: CONTROLS_COPY.reset("Welcome"),
-        saved: CONTROLS_COPY.saved,
       }}
     >
       <PropFields>

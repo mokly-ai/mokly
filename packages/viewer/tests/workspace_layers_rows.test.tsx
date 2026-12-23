@@ -1,8 +1,8 @@
 /**
- * The open rows of Inspect's Layers tree in a viewer with two frames: a
- * selection that clears on the tree's frame keeps each row as the reader
- * left it, and a tree whose frame changes opens at its default depth. The
- * page is `listedPage`, a Toolbar whose slot holds a paragraph and an
+ * The open rows of Inspect's Layers tree in a viewer with two frames: each
+ * frame has a row, only the current frame stands open at first, a selection
+ * opens its frame and its path, and a selection that clears keeps each row
+ * as the reader left it, on every frame. The page is `listedPage`, a Toolbar whose slot holds a paragraph and an
  * Action, on the desktop frame and on the mobile frame of the home screen.
  */
 
@@ -17,7 +17,7 @@ import { flush } from "./data_fakes.js";
 import { elementHost } from "./frame_element_host_fixture.js";
 import { listedPage } from "./layers_fixture.js";
 
-test("a selection that clears keeps each row as the reader left it, and a new frame opens at the default depth", async (t) => {
+test("a selection that clears keeps each row as the reader left it, and each frame keeps its own rows", async (t) => {
   const page = listedPage();
   const [, action] = page.usage.instances.map(({ key }) => key);
   const host = await elementHost(t, { page, tab: "Inspect", viewport: "both" });
@@ -43,10 +43,11 @@ test("a selection that clears keeps each row as the reader left it, and a new fr
     });
   };
   const toolbar = "components/toolbar · top";
-  const defaultDepth = ["main", toolbar];
+  const desktop = "Desktop · Light";
+  const mobile = "Mobile · Light";
   // The catalogue has no Toolbar entry, so its row names its path.
-  assert.equal(head(), "Layers Desktop · Light");
-  assert.deepEqual(rows(), defaultDepth);
+  assert.equal(head(), "Layers 2 frames");
+  assert.deepEqual(rows(), [desktop, "main", toolbar, mobile]);
 
   // On the desktop frame: the Action's `button`, session id 4, then the
   // reader closes its own row, and Escape steps up to the Toolbar and then
@@ -61,29 +62,28 @@ test("a selection that clears keeps each row as the reader left it, and a new fr
     "p",
     "Action · save",
   ];
-  assert.deepEqual(rows(), [...path, "button.action"]);
+  assert.deepEqual(rows(), [desktop, ...path, "button.action", mobile]);
   await toggle("Action · save");
   await escape();
   await escape();
-  assert.equal(head(), "Layers Desktop · Light");
-  assert.deepEqual(rows(), path);
+  assert.deepEqual(rows(), [desktop, ...path, mobile]);
 
-  // On the mobile frame, the tree lists that frame from its default depth
-  // and the selection's path. Back on the desktop frame after the clear, it
-  // opens at the default depth, not at the rows that the desktop kept.
+  // A selection on the mobile frame opens that frame and the path there.
+  // The desktop frame was open only as the current frame, so it closes.
   await step(click, "mobile");
-  assert.equal(head(), "Layers Mobile · Light");
+  assert.deepEqual(rows(), [desktop, mobile, ...path, "button.action"]);
+  // After the clear, the desktop frame is the current one again, and it
+  // keeps the rows that the reader left there.
+  await escape();
+  await escape();
+  assert.deepEqual(rows(), [desktop, ...path, mobile]);
+  // The mobile frame keeps its rows also while its own row is closed.
+  await toggle(mobile);
   assert.deepEqual(rows(), [
-    "main",
-    toolbar,
-    "div.toolbar",
-    "children · from Home",
-    "p",
-    "Action · save",
+    desktop,
+    ...path,
+    mobile,
+    ...path,
     "button.action",
   ]);
-  await escape();
-  await escape();
-  assert.equal(head(), "Layers Desktop · Light");
-  assert.deepEqual(rows(), defaultDepth);
 });

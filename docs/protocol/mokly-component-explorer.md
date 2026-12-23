@@ -88,15 +88,15 @@ ready detail with a complete workspace may show the zero-consumer state.
 ## Components In The Screen Inspector
 
 The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect shows the
-registered component instances of one frame's view, from the view's `usage` in
-the entry detail, where they sit among the page's elements. Its
-[head](./mokly-viewer-layers.md#head) holds the count of the instances and
-their components, and the waiting, empty, and unavailable states of that
-usage. A component row of the tree selects its instance on the tree's frame,
+registered component instances of each frame's view, from the view's `usage`
+in the entry detail, where they sit among the page's elements. Its
+[head](./mokly-viewer-layers.md#head) holds the waiting and unavailable states
+of that usage, and the details of a selected frame count its components. A
+component row of the tree selects its instance on the row's frame,
 as a click does under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab).
-Inspect's Selection section then shows the data and the slot references that
-the instance's owner supplies, with a link to its component page. Decision:
+The Props tab of Selection then shows the data and the slot references that
+the instance's owner supplies, and the chip links to its component page. Decision:
 Selection has no Highlight action of its own, because the canvas outlines the
 selected instance and the Highlight components switch highlights every
 registered instance. Unrendered conditional branches do not appear.
@@ -244,7 +244,6 @@ comparison on its variant set, its Used by and Affected lists, a removed
 variant, screen inspection while usage waits or is unavailable, and Used by
 that loads or failed. The
 [controls designs](./mokly-component-controls-design.md) under
-`app/viewer/props` belong to the inspector's
-[Props section](./mokly-component-inspector-sections.md#props-section), which
-Inspect does not show for now. The [shell design](./mokly-shell-design.md#design-mockups) names the
+`app/viewer/props` show the
+[Props tab](./mokly-component-inspector-sections.md#props-tab). The [shell design](./mokly-shell-design.md#design-mockups) names the
 states that the Canvas screens do not draw.

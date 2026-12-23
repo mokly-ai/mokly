@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import type * as React from "react";
 
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
+import type { InstanceEdit } from "../generated/sidecar/InstanceEdit.js";
 import type { RemovedField } from "../generated/sidecar/RemovedField.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 
@@ -63,6 +64,8 @@ export interface RenderSession {
   /** The invocation source path of each file name of this render. */
   sourcePaths: SourcePaths;
   location: string;
+  /** Temporary prop edits by instance key, absent for a saved view. */
+  instanceEdits?: Readonly<Record<string, InstanceEdit>> | undefined;
   inputOrders: Map<string, Map<string, number>>;
   instances: InstanceDraft[];
   slots: SlotDraft[];

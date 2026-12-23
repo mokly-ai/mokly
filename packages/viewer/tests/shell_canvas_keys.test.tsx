@@ -11,6 +11,7 @@ import { ShellMain } from "../src/shell/views.js";
 import { WorkspaceLayers } from "../src/shell/workspace_layers.js";
 
 import { canvasPlans } from "./canvas_frame_fixture.js";
+import { layersInput } from "./layers_input_fixture.js";
 import { listed, TITLES, WELCOME } from "./layers_pages_fixture.js";
 import { commandView, press } from "./shell_command_fixture.js";
 import { keyTarget } from "./shell_key_fixture.js";
@@ -63,15 +64,12 @@ test("Enter selects the first Layers child in Inspect and leaves native controls
   const select = (selected: CanvasSelected | undefined, shown = true) =>
     show(
       <WorkspaceLayers
-        input={{
-          frame,
+        input={layersInput(frame, {
           selected,
-          select: (layer) => selectedLayers.push(layer),
-          hover() {},
+          select: (_frame, layer) => layer && selectedLayers.push(layer),
           titles: TITLES,
-          separator: { share: 0.5 },
-        }}
-        model={model}
+        })}
+        layers={{ holds: () => true, model: () => model }}
         shown={shown}
       />,
     );

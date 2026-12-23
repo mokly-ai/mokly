@@ -59,10 +59,13 @@ impl FragmentRenderer for MemoFragments {
             .map(|(name, token)| format!("{name}:{token}"))
             .collect::<Vec<_>>()
             .join("\n");
-        let effective = format!(
+        let mut effective = format!(
             "{}\n{}\n{:?}",
             request.entry_path, request.entry_title, request.saved_slots
         );
+        if !request.instance_edits.is_empty() {
+            effective.push_str(&format!("\n{:?}", request.instance_edits));
+        }
         let inputs = self.keys.handle(&request.handle).0.as_bytes();
         let key = if matches!(&request.kind, RenderKind::Page) {
             key(

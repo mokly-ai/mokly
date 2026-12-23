@@ -29,7 +29,7 @@ function Selected({ viewport }: { viewport: ArtboardViewport }) {
         <WelcomeInspect
           design={CANVAS_PAGES.elementSelected}
           element={ELEMENT}
-          initial="selection"
+          initial
         />
       }
       pill={<ElementPill element={ELEMENT} />}

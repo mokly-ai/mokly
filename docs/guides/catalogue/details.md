@@ -48,23 +48,27 @@ A Markdown document's Browse tab holds its head alone.
 
 Inspect lists these parts from the top:
 
-- Layers: the components, elements and slots of one frame's page, nested as
-  they nest on the page. It lists the frame that holds your selection, else
-  the first frame on the canvas. Its head names that frame and counts the
-  component instances and the components of its view. Drag the separator
+- Layers: a row for each frame that the canvas shows, such as
+  `Mobile · Light`, and under each open frame the components, elements and
+  slots of its page, nested as they nest on the page. The frame that holds
+  your selection stands open, else the first frame on the canvas. Hide a frame
+  with the Frames filter of the Browse tab, and its row goes too. Drag the
+  separator
   below Layers to share the height between Layers and the parts below it;
   your split stays when you come back. On a narrow screen, Layers fills the
   top of the Inspect sheet.
-- Selection: the component, the element or the frame that you selected. While
+- Selection: the component, the element or the frame that you selected, with
+  two icon tabs. Detail shows its size, its box model and its source. Props
+  shows its props, and it is off for an element, which has none. While
   the details of a frame's elements load, it reads `Loading element details…`.
 
 ## Select on a frame
 
 While Inspect is the selected tab, click a frame to select the innermost
 component under the pointer. The canvas outlines it with handles and tags for
-its component and its size. Selection then lists the props and slots that it
-received, its size and box model, and its component's source file, and its
-component chip opens the component's page. A press on the component's row in
+its component and its size. Selection then shows its size and box model and
+its component's source file on Detail, and the props and slots that it
+received on Props. Its component chip opens the component's page. A press on the component's row in
 Layers selects it in the same way.
 
 Click again inside the selected component to select the element under the
@@ -86,7 +90,7 @@ such as on a component's own text, no outline shows. A narrow screen shows no
 outline. Elements become selectable when the frame's element details are
 ready, and component clicks work while they load. A frame without element
 details reads `Element details aren’t available for this frame.` under a
-selected component's head, and its clicks select components only. While
+selected component's chip, and its clicks select components only. While
 Highlight components is on, a click selects components only too. On a narrow
 screen, the pill above the dock names the selected element, the component that
 holds it and its padding, such as `a.firna-view in Action padding 10`.
@@ -107,12 +111,14 @@ return.
 
 ## Select in Layers
 
-Layers opens with the rows down to the outermost components open. A component
+Layers opens with the first frame open, down to its outermost components. A
+component
 row names its component and its instance, such as `Action · primary`, and an
 element row names the element's tag and first class, as its tag on the canvas
 does. A slot row names the slot and the entry or component that fills it.
 
-Press a component row or an element row to select its component or element.
+Press a frame row to select the frame, and a component row or an element row to
+select its component or element.
 The frame's page scrolls to it, and Selection shows it. A press on a slot row
 opens or closes it. Every selection, on the canvas or in Layers, opens its
 path and its own row in Layers and scrolls that row into view. While the
@@ -126,6 +132,22 @@ While Highlight components is on, selecting a nested component in Inspect
 focuses the highlight on that component and the other components inside the
 same component, and dims the rest. Opening or closing a row in Layers selects
 nothing, so it leaves the highlight as it is.
+
+## View and change props
+
+Select a frame in Layers, and then select Props under the separator. Props
+holds the props of the page, or of the component variant that the frame shows.
+With `mokly serve`, change a value to see it at once on each frame of that page
+or variant. An edited prop turns amber. Its undo button brings one saved value
+back, and Reset brings them all back. An edit is temporary: it changes no
+source file, and it goes when you open another entry or reload. A published
+catalogue shows the saved props to read.
+
+Select a component inside a page to change its props in place. The page renders
+with the new values, on each frame that it shows. You can edit several
+components on one page. An amber dot in Layers marks each of them, and Reset
+restores only the selected component. A prop without a
+[control](/docs/authoring/components/) shows its value to read.
 
 ## Stylesheet evidence
 

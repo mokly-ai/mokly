@@ -55,7 +55,7 @@ draws the same switch.
 
 `design-canvas-inspect.css` styles the right panel's sections.
 `design-canvas-sections.css` splits Inspect between the Layers tree and the
-details. It also lays out the selection and unfolded sections. The compact
+details. It also lays out the selection. The compact
 form uses its copy of Inspect with a cleared selection after a pick of
 another frame. The sheet imports the package stylesheets of the supplied
 props, the usage list, and the props form. It also imports
