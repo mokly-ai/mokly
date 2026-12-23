@@ -1,7 +1,12 @@
 import type { Publication } from "../api/types";
 import type { PublicationRef } from "../data/publications";
 
-import type { EntryReads, ReferenceEntry, ViewerAddress } from "./entry";
+import type {
+  EntryReads,
+  ReferenceEntry,
+  ViewerAddress,
+  ViewerEntry,
+} from "./entry";
 import { referenceStage } from "./reference-stage";
 import type { ReferenceRow } from "./reference-stage";
 import type { ViewSandboxStage } from "./view-sandbox";
@@ -23,6 +28,29 @@ export function publicationReference(
   return publication.branch
     ? { kind: "branch", name: publication.branch }
     : undefined;
+}
+
+/**
+ * The reference that the viewer shows: the one that the address names, or the
+ * branch that a project address resolved to. The address of a publication or
+ * a build names none, and its own record says which reference it belongs to.
+ */
+export function shownRef(
+  named: PublicationRef | undefined,
+  entry: ViewerEntry,
+): PublicationRef | undefined {
+  if (named) return named;
+  switch (entry.kind) {
+    case "publication":
+    case "build":
+    case "unpublished":
+    case "view-sandbox":
+      return entry.reference;
+    case "agent-branch":
+      return { kind: "branch", name: entry.branch.name };
+    default:
+      return undefined;
+  }
 }
 
 /**

@@ -39,15 +39,16 @@ const apiReads: EntryReads = {
 };
 
 /**
- * Whether the address resolves through its branch, the one kind of address
- * that can name an agent branch: a build or a publication that it names wins.
+ * Whether the address resolves through a branch, which can be an agent branch:
+ * a branch address, or a project address, which shows one of its branches. A
+ * build or a publication that the address names wins.
  */
-function namesBranch(address: ViewerAddress): boolean {
+function showsBranch(address: ViewerAddress): boolean {
   return (
     address.buildId === undefined &&
     address.publicationId === undefined &&
     address.commit === undefined &&
-    address.ref?.kind === "branch"
+    address.ref?.kind !== "pull-request"
   );
 }
 
@@ -61,22 +62,22 @@ function addressKey(
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
   const at = address.commit ? "@" + address.commit : "";
+  const agents = discovery.kind === "on" && !at ? "|agents" : "";
   if (address.ref?.kind === "branch") {
-    const agents = discovery.kind === "on" && !at ? "|agents" : "";
     return plan + "|branch:" + address.ref.name + at + agents;
   }
   if (address.ref?.kind === "pull-request") {
     return plan + "|pull:" + address.ref.number + at;
   }
-  return plan + "|standalone";
+  return plan + "|standalone" + agents;
 }
 
 /**
  * Resolve one viewer address with the API's reads. `discovery` is what the
- * page's configuration answer says of agent discovery: a branch address waits
- * while it is pending, because an agent branch has a stage of its own and an
- * ordinary branch shows its publication, and every other address resolves at
- * once. `pullRequests` is the pull request list the route read for
+ * page's configuration answer says of agent discovery: a project or branch
+ * address waits while it is pending, because an agent branch has a stage of its
+ * own and an ordinary branch shows its publication, and every other address
+ * resolves at once. `pullRequests` is the pull request list the route read for
  * the chrome, when it read one: the entry waits for that read rather than
  * listing the same rows again. A reference that shows its view sandbox starts
  * and follows it here, and `repositoryConnected` says whether it can start.
@@ -98,7 +99,7 @@ export function useViewerEntry(
     () =>
       resolveEntry(address, apiReads, routePulls, grantedDiscovery(discovery)),
     key,
-    !(namesBranch(address) && discovery.kind === "pending"),
+    !(showsBranch(address) && discovery.kind === "pending"),
   );
   const { reload: reloadEntry } = resource;
   const first: ViewerEntry =

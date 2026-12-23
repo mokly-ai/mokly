@@ -8,8 +8,8 @@ tab of the palette has the same search and keys.
 
 ## Current Row
 
-The Current row is the reference whose own address the reader is at. At one
-commit of a reference, or at a build of it, no row says Current, and the
+The Current row is the reference whose own address the reader is at, or the
+branch that a project address shows. At one commit of a reference, or at a build of it, no row says Current, and the
 reference's row is a link to its own address. Decision: the row leads back to
 the branch, because a row that only closed the panel would leave the reader on
 the commit.
