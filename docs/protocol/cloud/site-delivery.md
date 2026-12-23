@@ -91,6 +91,12 @@ declared site segments to Pages unchanged.
   and the documentation search under the deployed policy without a policy
   violation.
 
+- The [Markdown copies](./site-docs.md#markdown-copies) under `/docs/` are
+  served as `text/markdown; charset=utf-8`, and `/docs/llms.txt` and
+  `/docs/llms-full.txt` as `text/plain; charset=utf-8`. Every `/docs/*`
+  response carries `Vary: Accept`, because the edge can answer a docs route
+  with its Markdown copy.
+
 ## Home Demos
 
 The home draws its demo app and its product demos as static components at

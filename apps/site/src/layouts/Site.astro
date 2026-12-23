@@ -92,6 +92,7 @@ const headScript =
       title="Mokly CLI releases"
       type="application/atom+xml"
     />
+    <slot name="head" />
     {indexed && <link rel="canonical" href={canonical} />}
     {!indexed && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
