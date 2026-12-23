@@ -27,12 +27,18 @@ import { useOptionalShellStore } from "./store_context.js";
 type Focused = ReadonlySet<HTMLIFrameElement | null>;
 
 /**
- * Whether focus is in the frame, in the document or shadow root that holds
- * it. A script in a frame can report a key while the reader is elsewhere.
+ * Whether keyboard focus is in the frame, in the document or shadow root that
+ * holds it. The root keeps its active element while another tab or window has
+ * keyboard focus, so the page must have it too. A script in a frame can report
+ * a key while the reader is elsewhere.
  */
 function hasFocus(frame: HTMLIFrameElement): boolean {
   const root = frame.getRootNode();
-  return "activeElement" in root && root.activeElement === frame;
+  return (
+    frame.ownerDocument.hasFocus() &&
+    "activeElement" in root &&
+    root.activeElement === frame
+  );
 }
 
 /** The focused documents after a focus event of the document in `frame`. */
@@ -105,11 +111,11 @@ export function useCanvasFrameInput(
       else if (event.type === "canvas-blur")
         setFocused((current) => focusChange(current, element, false));
       else if (event.type === "canvas-key") {
-        if (frame && !hasFocus(frame)) return;
+        if (!frame || !hasFocus(frame)) return;
         routeCanvasFrameKey(
           event,
           elements,
-          frame ?? control?.canvas.current ?? null,
+          frame,
           control?.fixed ? null : control?.handle.current,
           store,
         );

@@ -96,7 +96,9 @@ In Mokly Cloud, the key sheet adds a Project group:
 | Shift+H | Open History in the command palette  | Everywhere                                   |
 
 An application that embeds the Mokly viewer can add its own keys to this
-group. Its keys never replace a key of the catalogue.
+group. Its keys never replace a key of the catalogue. While focus is in a frame
+on the canvas, a key of the application acts only when the application allows
+it there.
 
 ## Where keys act
 
@@ -118,7 +120,7 @@ Hold `+`, `=`, `-`, `n` or Shift+N to repeat the command. Other
 shortcuts act once per press in the viewer and in a frame with the
 current probe.
 
-A frame in a version 8 or earlier session passes on only Search, Escape and
+A frame in a version 9 or earlier session passes on only Search, Escape and
 the zoom keys. The viewer treats each report as a separate key press, so
 holding Escape can act more than once. See
 [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) for the
@@ -139,7 +141,7 @@ example with speech input, turn off Single-key shortcuts in the key sheet.
   are off, the tooltip dims the first key. The viewer exposes only active
   shortcuts to assistive technology.
 - The page of a frame keeps its own single-character keys. In a frame that
-  uses a version 8 or earlier session, `/` still runs Search.
+  uses a version 9 or earlier session, `/` still runs Search.
 
 The switch is on by default. A catalogue that `mokly serve` or a static build
 shows remembers your choice in the browser, also after a reload. Mokly Cloud

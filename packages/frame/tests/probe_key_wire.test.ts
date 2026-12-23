@@ -167,19 +167,20 @@ function keyProbe(bundle: string, version?: WireVersion) {
     probe.listeners.get("keydown")?.(event);
     return prevented;
   };
-  return { send, messages, press };
+  return { send, messages, press, scrolls: probe.scrolls };
 }
 
 for (const version of [9, 8] as const) {
-  test(`a version ${version} session keeps fixed canvas keys and ignores a key list`, async () => {
+  test(`a version ${version} session keeps its fixed canvas keys and its own scroll rule, and ignores a key list`, async () => {
     const bundle = await readFile(
       new URL("../dist/browser/frame-probe.js", import.meta.url),
       "utf8",
     );
-    const { send, messages, press } = keyProbe(bundle, version);
+    const { send, messages, press, scrolls } = keyProbe(bundle, version);
     send({ type: "hello" });
     send({ type: "canvas-keys", requestId: 1, keys: ["m"] });
-    if (version === 8) send({ type: "scroll-by", deltaY: 10 });
+    send({ type: "scroll-by", deltaY: 10 });
+    assert.deepEqual(scrolls, version === 9 ? [10] : []);
     send({ type: "subscribe", requestId: 1, events: ["canvas-key"] });
     assert.deepEqual(messages(), [
       wire({ type: "ready" }, version),

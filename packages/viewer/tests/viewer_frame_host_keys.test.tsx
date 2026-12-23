@@ -33,7 +33,10 @@ const report = (key: string): FrameEvent => ({
   repeat: false,
 });
 
-async function framedViewer(t: Parameters<typeof renderHostedViewer>[0]) {
+async function framedViewer(
+  t: Parameters<typeof renderHostedViewer>[0],
+  { active }: { active: boolean | undefined } = { active: true },
+) {
   const ran: string[] = [];
   const run = (id: string) => () => ran.push(id);
   const viewer = await renderHostedViewer(
@@ -48,6 +51,7 @@ async function framedViewer(t: Parameters<typeof renderHostedViewer>[0]) {
       slots: { hostTabs: [agentTab] },
     },
     "full",
+    () => readerActive(active),
   );
   const mount = viewer.mounts[0];
   assert.ok(mount);
@@ -65,7 +69,6 @@ async function framedViewer(t: Parameters<typeof renderHostedViewer>[0]) {
 
 test("a frame receives only the host keys that the host marks, and runs only those", async (t) => {
   const { frame, ran, send, view } = await framedViewer(t);
-  readerActive(true);
   assert.deepEqual(
     ["a", "w", "e", "b"].map((key) => view.canvasKeys?.includes(key)),
     [true, false, false, true],
@@ -97,7 +100,6 @@ test("a marked key from a frame needs a recent reader action, and a key of the s
 
 test("no key acts from a frame that does not have focus", async (t) => {
   const { browse, frame, ran, send, viewer } = await framedViewer(t);
-  readerActive(true);
   browse.focus();
   send("a");
   send("i");
@@ -119,4 +121,26 @@ test("no key acts from a frame that does not have focus", async (t) => {
   frame.focus();
   send("a");
   assert.deepEqual(ran, ["a"]);
+});
+
+test("no key acts while another window has keyboard focus", async (t) => {
+  const { browse, frame, ran, send } = await framedViewer(t);
+  frame.focus();
+  const focus = t.mock.method(document, "hasFocus", () => false);
+  send("a");
+  send("i");
+  assert.deepEqual(ran, []);
+  assert.equal(browse.getAttribute("aria-selected"), "true");
+  assert.equal(document.activeElement === frame, true);
+  focus.mock.restore();
+  send("a");
+  assert.deepEqual(ran, ["a"]);
+});
+
+test("a frame keeps each host key in a browser without the activation API", async (t) => {
+  const { view } = await framedViewer(t, { active: undefined });
+  assert.deepEqual(
+    ["a", "w", "e", "b"].map((key) => view.canvasKeys?.includes(key)),
+    [false, false, false, true],
+  );
 });

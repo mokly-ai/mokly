@@ -90,8 +90,10 @@ export async function renderHostedViewer(
   t: TestContext,
   props: HostProps,
   layout?: "compact" | "full",
+  prepareDocument?: () => void,
 ) {
   registerShellDocument(t, "/");
+  prepareDocument?.();
   if (layout !== undefined)
     t.mock.method(window, "matchMedia", (query: string) => ({
       matches: query === NARROW_SHELL && layout === "compact",

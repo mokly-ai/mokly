@@ -8,6 +8,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
   const documentListeners = new Map<string, EventListener>();
   let wheelOptions: AddEventListenerOptions | undefined;
   const frames = new Map<number, FrameRequestCallback>();
+  const scrolls: number[] = [];
   let frameId = 0;
   let time = 0;
   let inspected = 0,
@@ -103,6 +104,9 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     cancelAnimationFrame(handle: number) {
       frames.delete(handle);
     },
+    scrollBy({ top }: ScrollToOptions) {
+      scrolls.push(top!);
+    },
     AbortController,
     ResizeObserver: Observer,
     MutationObserver: Observer,
@@ -125,6 +129,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
   });
   return {
     messages,
+    scrolls,
     listeners,
     documentListeners,
     facts: () => ({ inspected, observed, trapped }),

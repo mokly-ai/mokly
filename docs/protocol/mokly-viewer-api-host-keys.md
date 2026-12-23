@@ -60,10 +60,10 @@ one that shows a tab.
 
 - A canvas frame forwards a marked host key as it forwards the keys of the
   shell, under the [canvas frames](./mokly-shell-keys.md#canvas-frames) rules.
-  Focus must be in that frame.
+  Focus must be in that frame, and the window must have keyboard focus.
 - `run` also needs a recent reader action: the browser says, through
   `navigator.userActivation`, that the reader acted on the page. Without that
-  API, no host key runs from a frame.
+  API, no host key runs from a frame, and the page keeps every host key.
 
 Decision: the host marks the keys that a frame may run,
 each frame key needs focus in its frame, and a marked key also needs a recent

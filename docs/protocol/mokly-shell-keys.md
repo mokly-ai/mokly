@@ -187,8 +187,10 @@ names from the newest key list.
   Space and Enter stay with the page, because a page presses its own buttons
   and links with them, and the shell cannot hear the release of a Space held
   in a frame.
-- A report acts only while focus is in its frame. The shell ignores every
-  other report, because a script in the page can send one at any time.
+- A report acts only while keyboard focus is in its frame. A frame does not
+  count while another window has keyboard focus, although it stays the active
+  element of its page. The shell ignores every other report, because a script
+  in the page can send one at any time.
 - So while the switch is off, the page of a frame keeps its single-character
   keys.
 - A page of an earlier Mokly release forwards only the six key values of
