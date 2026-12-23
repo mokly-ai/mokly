@@ -1,7 +1,6 @@
 /* The home hero: the selected heading layer with its handles, its name tag,
-   its type badge and its size tag, the green redline that measures the gap
-   to the lead, Maya's cursor on the resize handle, then the lead and the
-   actions as one left-aligned group. A phone sets the heading at 5.125rem,
+   its type badge and its size tag, Maya's cursor on the resize handle, then
+   the lead and the actions as one left-aligned group. A phone sets the heading at 5.125rem,
    82px at the 16px base, on two lines, stacks the actions and draws no type
    badge. The desktop composition sets the heading at 10.125rem, 162px, on
    one line, and below 1440px the heading scales with the window.
@@ -75,16 +74,6 @@
   margin-top: 52px;
 }
 
-.site-home-hero-copy {
-  position: relative;
-}
-
-.site-home-hero-redline {
-  bottom: 100%;
-  height: 52px;
-  left: 6px;
-}
-
 .site-hero-lead {
   color: var(--mk-color-text-secondary);
   font-size: 1.1875rem;
@@ -131,10 +120,6 @@
     align-items: flex-start;
     gap: 36px;
     margin-top: 60px;
-  }
-
-  .site-home-hero-redline {
-    height: 60px;
   }
 
   .site-hero-lead {
