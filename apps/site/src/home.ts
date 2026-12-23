@@ -9,5 +9,5 @@
 /** The approved home hero: its heading and lead. */
 export const HOME_HERO = {
   heading: "Design",
-  lead: "Move fast in the right direction. Work with your agents to create stunning designs, built from your existing code.",
+  lead: "Work with your agents to create stunning designs, built from your existing code.",
 } as const;
