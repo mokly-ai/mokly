@@ -135,6 +135,7 @@ export function useWorkspaceSelection({
     : element?.name;
   const remote = useWorkspacePresence({
     drawn,
+    element,
     frames,
     inspecting: tab === "inspect",
     picks,

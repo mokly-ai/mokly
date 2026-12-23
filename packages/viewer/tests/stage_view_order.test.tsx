@@ -5,7 +5,12 @@ import { act } from "@testing-library/react";
 
 import type { FrameMount } from "@mokly/frame";
 
-import { DESKTOP, HOME, stageViewer } from "./stage_presence_fixture.js";
+import {
+  DESKTOP,
+  HOME,
+  HOME_NAMES,
+  stageViewer,
+} from "./stage_presence_fixture.js";
 
 function pan(mount: FrameMount, deltaX: number): void {
   mount.onEvent!({ type: "canvas-scroll", deltaX, deltaY: 0, deltaMode: 0 });
@@ -13,7 +18,7 @@ function pan(mount: FrameMount, deltaX: number): void {
 
 test("a committed reader pan keeps its view when a host sets the view before the report", async (t) => {
   const { handle, mounts, nextFrame, views } = await stageViewer(t, HOME);
-  const initial = { frame: DESKTOP, zoom: 1, x: 857, y: 401 };
+  const initial = { frame: DESKTOP, zoom: 1, x: 857, y: 401, ...HOME_NAMES };
   const count = views.length;
   act(() => pan(mounts[0]!, 40));
   act(() => handle.current!.setStageView(initial));
@@ -38,7 +43,7 @@ test("a committed reader zoom drops the host views queued behind an earlier host
   });
   nextFrame();
   assert.deepEqual(views.at(-1), {
-    view: { ...host, zoom: 1.6 },
+    view: { ...host, zoom: 1.6, ...HOME_NAMES },
     reader: true,
   });
   const count = views.length;
@@ -53,7 +58,10 @@ test("opposite reader pans still report reader input when the view returns to it
   act(() => pan(mounts[0]!, -40));
   nextFrame();
   assert.deepEqual(views.slice(count), [
-    { view: { frame: DESKTOP, zoom: 1, x: 857, y: 401 }, reader: true },
+    {
+      view: { frame: DESKTOP, zoom: 1, x: 857, y: 401, ...HOME_NAMES },
+      reader: true,
+    },
   ]);
 });
 
@@ -66,7 +74,10 @@ test("a reader pan drops a later anchored host view in the same batch", async (t
   });
   nextFrame();
   assert.deepEqual(views.slice(count), [
-    { view: { frame: DESKTOP, zoom: 1, x: 897, y: 401 }, reader: true },
+    {
+      view: { frame: DESKTOP, zoom: 1, x: 897, y: 401, ...HOME_NAMES },
+      reader: true,
+    },
   ]);
 });
 
@@ -79,7 +90,10 @@ test("opposite reader pans in one batch still produce a reader report", async (t
   });
   nextFrame();
   assert.deepEqual(views.slice(count), [
-    { view: { frame: DESKTOP, zoom: 1, x: 857, y: 401 }, reader: true },
+    {
+      view: { frame: DESKTOP, zoom: 1, x: 857, y: 401, ...HOME_NAMES },
+      reader: true,
+    },
   ]);
 });
 
@@ -105,7 +119,10 @@ for (const { order, zoom, x } of [
     });
     nextFrame();
     assert.deepEqual(views.slice(count), [
-      { view: { frame: DESKTOP, zoom, x, y: 401 }, reader: true },
+      {
+        view: { frame: DESKTOP, zoom, x, y: 401, ...HOME_NAMES },
+        reader: true,
+      },
     ]);
   });
 }
@@ -135,5 +152,7 @@ test("zooming in at the zoom limit leaves the next host view available", async (
     handle.current!.setStageView(host);
   });
   nextFrame();
-  assert.deepEqual(views.slice(count), [{ view: host, reader: false }]);
+  assert.deepEqual(views.slice(count), [
+    { view: { ...host, ...HOME_NAMES }, reader: false },
+  ]);
 });

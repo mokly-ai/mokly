@@ -1,6 +1,6 @@
 # Agent Sessions: Context
 
-Status: Not built yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds this page: the names of the stage in Milestone 4 (`plans/agent-selection-context.md#milestone-4-the-selected-element-in-the-viewer-api`), the tools in Milestone 5 (`plans/agent-selection-context.md#milestone-5-mokly-mcp-tools`), the `context` of the routes and of the `message` event in Milestone 6 (`plans/agent-selection-context.md#milestone-6-public-api-contract`) and Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
+Status: Not built yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) builds this page: the tools in Milestone 5 (`plans/agent-selection-context.md#milestone-5-mokly-mcp-tools`), the `context` of the routes and of the `message` event in Milestone 6 (`plans/agent-selection-context.md#milestone-6-public-api-contract`) and Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`), the delivery in Milestone 8, and the chips in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
 
 This is the context sub-contract of [Agent sessions](./agent-sessions.md).
 The context of a message is what the starter looked at when they sent it: the
@@ -94,9 +94,8 @@ These rules hold for the composer of the Agent tab and for the field of the
   | Instance  | `component.title`   | "in {screenTitle}"   |
   | None      | `screenTitle`       | "{Frame} · {Scheme}" |
 
-- The element's label is its tag, then `#` and its `id` when it has one,
-  else `.` and the first name of its `class` when it has one, such as
-  `button.hero-action`.
+- The element's label is its tag, then `.` and the first name of its `class`
+  when it has one, such as `button.hero-action`, as the canvas names it.
 - `{Frame}` is Desktop, Mobile or Reading, and `{Scheme}` is Light or Dark.
 - The chip gives the glyph of what it names, an element, a component or a
   screen, then the name, then the place. It ends with Remove, named

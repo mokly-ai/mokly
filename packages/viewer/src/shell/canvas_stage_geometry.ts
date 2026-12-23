@@ -14,6 +14,8 @@ import type { CanvasFramePlan } from "./canvas_frames.js";
 
 export interface StageFrame extends CanvasSectionFrame {
   frame: FrameRef;
+  /** The title of the frame's entry, which the reports of the stage name. */
+  title?: string;
   /** A current document can take part when its session reports its pointer. */
   current?: true;
 }
@@ -46,6 +48,7 @@ export interface Point {
 export interface FrameArea extends CanvasRect {
   frame: FrameRef;
   current: boolean;
+  title?: string;
 }
 
 export interface StageLayout {
@@ -92,6 +95,7 @@ export function frameAreas(
       {
         frame: cell.frame,
         current: cell.current === true,
+        ...(cell.title === undefined ? {} : { title: cell.title }),
         left: column.start,
         top: row.start,
         width,
@@ -134,12 +138,13 @@ export function readStageView(layout: StageLayout): StageView | null {
   const point = { x: centre.x - origin.x, y: centre.y - origin.y };
   const nearest = nearestArea(frameAreas(layout, view.zoom), point);
   if (!nearest) return null;
-  const { frame, left, top } = nearest.area;
+  const { frame, left, title, top } = nearest.area;
   return {
     frame,
     zoom: view.zoom,
     x: (point.x - left) / view.zoom,
     y: (point.y - top) / view.zoom,
+    ...(title === undefined ? {} : { names: { screen: title } }),
   };
 }
 

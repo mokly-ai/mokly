@@ -177,7 +177,9 @@ configuration.
 ### Read and set the stage
 
 Use `onStagePointer` to read the pointer's position relative to a frame. Use
-`onStageSelectionChange` to read the selected frame or instance. Use
+`onStageSelectionChange` to read the selected frame, instance or element,
+with the element's `ElementRef`. Each view and selection report gives
+`names`: the title of the frame's entry and of the selected component. Use
 `onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
 identifies changes from reader input. Call `setStageView` on the viewer ref
 to apply a view from the host. Pass `{ exactFrame: true }` to restore a view

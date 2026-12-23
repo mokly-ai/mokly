@@ -1,7 +1,5 @@
 # Viewer Presence
 
-Status: The stage selection does not give `element` yet, and no report gives `names`. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds both in Milestone 4 (`plans/agent-selection-context.md#milestone-4-the-selected-element-in-the-viewer-api`).
-
 This continues the [embeddable viewer contract](./mokly-viewer.md). The
 [viewer API](./mokly-viewer-api.md) lists the props and callbacks. These props and
 callbacks let a host show the other readers of the same catalogue: their

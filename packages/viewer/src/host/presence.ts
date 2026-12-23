@@ -1,6 +1,6 @@
 import type { PersonColorIndex } from "@mokly/ui/palette";
 
-import type { InstanceRef } from "./types.js";
+import type { ElementRef, InstanceRef } from "./types.js";
 
 export type { PersonColorIndex } from "@mokly/ui/palette";
 
@@ -21,12 +21,20 @@ export interface StagePointer {
   dx: number;
   dy: number;
 }
+/** The titles of a stage report: its frame's entry, and the selected component. */
+export interface StageNames {
+  screen: string;
+  /** The registered component of the selected instance, or of the instance that holds the selected element. */
+  component?: { path: string; title: string };
+}
 export interface StageView {
   zoom: number;
   frame: FrameRef;
   /** The point at the stage's centre, in CSS pixels from the frame's top left. */
   x: number;
   y: number;
+  /** The viewer gives them in each report, and ignores them in a host's view. */
+  names?: StageNames;
 }
 export interface StageViewOptions {
   /** Keep the current view if the stage does not show the requested frame. */
@@ -40,6 +48,10 @@ export interface StageViewEvent {
 export interface StageSelection {
   frame: FrameRef;
   key?: string;
+  /** The selected element, which the viewer describes when the reader selects it. */
+  element?: ElementRef;
+  /** The viewer gives them in each report, and ignores them in a host's selection. */
+  names?: StageNames;
 }
 /** Another reader of the same catalogue. */
 export interface ViewerPerson {
