@@ -73,3 +73,36 @@ export function AgentRefusedWorkspaceScreen({
     />
   );
 }
+
+/** The drawing of agent messages that the operator paused. */
+const pausedPath = agentPath + "/messages-paused";
+
+/**
+ * Cal's own session while the operator pauses agent messages: the line over
+ * the composer says so, with no action, and Send is off whatever the field
+ * holds. The field keeps his draft for when messages open again.
+ */
+export function AgentMessagesPausedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={pausedPath}
+      stage={{ kind: "live", edited: true }}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={pausedPath}
+          under={{
+            kind: "composer",
+            paused: true,
+            composer: { held: true },
+          }}
+        />
+      }
+    />
+  );
+}

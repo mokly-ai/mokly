@@ -203,6 +203,9 @@ const agentSessionSituations = [
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),
   variantOf("refused", "workspace"),
+  // The operator paused agent messages: the line over the composer, and Send
+  // off whatever the field holds.
+  { ...besideAgent("messages-paused"), gated: "Send" },
 ] as const satisfies readonly ProductSituation[];
 
 /**

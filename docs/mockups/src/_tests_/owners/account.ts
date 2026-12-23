@@ -68,6 +68,15 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/entry-screen.tsx"],
   },
+  // Sign up while new accounts are closed: the notice is the page's subject,
+  // and the switch under the panel is the one way on.
+  "app/account/sign-up/closed": {
+    region: "panelled",
+    files: [
+      "screens/account/entry-screen.tsx",
+      "screens/account/entry-copy.ts",
+    ],
+  },
   "app/account/sign-in/preview-password": passwordSection,
   "app/account/sign-in/preview-password/password-refused": passwordSection,
   "app/account/sign-in/preview-password/failure": passwordSection,

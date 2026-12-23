@@ -162,6 +162,8 @@ export const agentCopy = {
    * starter's own, or the workspace's. Replace ends the line of the
    * starter's own login only.
    */
+  /** The line over the composer while the operator pauses agent messages. */
+  paused: "Agent messages are paused for now",
   skipped: {
     login: {
       personal: "Your " + agentName + " login stopped working",
