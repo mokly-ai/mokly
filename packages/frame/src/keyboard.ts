@@ -106,7 +106,7 @@ function canvasKeyCount(version: WireVersion): number {
   const keys = CHARACTER_KEYS.length + NAMED_KEYS.length;
   // A key can have no modifier, Ctrl or Mod. Shift adds a separate
   // binding only for keys whose matching depends on Shift.
-  return version >= 9 ? 3 * (2 * keys - SHIFT_INSENSITIVE.size) : 0;
+  return version >= 10 ? 3 * (2 * keys - SHIFT_INSENSITIVE.size) : 0;
 }
 
 /** Validate the complete wire list before replacing the current list. */
@@ -115,7 +115,7 @@ export function validCanvasKeyList(
   version: WireVersion,
 ): value is string[] {
   if (
-    version < 9 ||
+    version < 10 ||
     !Array.isArray(value) ||
     value.length > canvasKeyCount(version)
   )

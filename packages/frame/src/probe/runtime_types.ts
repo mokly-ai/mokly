@@ -29,6 +29,6 @@ export interface ProbeRuntimeOptions {
   onDispose?: () => void;
   /** Keeps the pointer across the runtimes of one mounted document. */
   pointerState?: CanvasPointerState;
-  /** Keep the fixed key reports for a version 8 session. */
+  /** Keep the fixed key reports for a session before version 10. */
   earlierCanvasKeys?: boolean;
 }

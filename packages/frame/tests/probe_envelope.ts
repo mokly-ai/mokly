@@ -5,10 +5,10 @@ import type { WireVersion } from "../src/probe/schema.js";
  * its expected version from the production `WIRE_VERSION`, so a bump of that
  * constant must also move this line and the tests whose messages change.
  */
-export const CURRENT_WIRE_VERSION = 9;
+export const CURRENT_WIRE_VERSION = 10;
 
 /** Every wire version that a mounted session supports, the current one last. */
-export const WIRE_VERSIONS = [4, 5, 6, 7, 8, 9] as const;
+export const WIRE_VERSIONS = [4, 5, 6, 7, 8, 9, 10] as const;
 
 /**
  * One probe message as an object. It has the current version unless a test of

@@ -10,7 +10,7 @@ import { keyReport } from "./canvas_key_report.js";
 
 async function mount(
   t: TestContext,
-  version: 8 | 9,
+  version: 8 | 9 | 10,
   canvasKeys?: readonly string[],
 ) {
   const fake = fakeFrame();
@@ -38,8 +38,8 @@ async function mount(
   return { frame, events, nonce, requests, send, ack };
 }
 
-test("version 9 installs the list before subscribing and sends only the newest waiting replacement", async (t) => {
-  const { frame, events, nonce, requests, send, ack } = await mount(t, 9, [
+test("version 10 installs the list before subscribing and sends only the newest waiting replacement", async (t) => {
+  const { frame, events, nonce, requests, send, ack } = await mount(t, 10, [
     "m",
     "Mod+k",
     "Ctrl+k",
@@ -48,7 +48,7 @@ test("version 9 installs the list before subscribing and sends only the newest w
   ]);
   const request = (requestId: number, fields: object) => ({
     channel: "mokly-frame-probe",
-    version: 9,
+    version: 10,
     nonce,
     requestId,
     ...fields,
@@ -93,24 +93,27 @@ test("version 9 installs the list before subscribing and sends only the newest w
   assert.deepEqual(events, [digit]);
 });
 
-test("version 8 retains its six values and filters them without a wire key list", async (t) => {
-  const { frame, events, requests, send, ack } = await mount(t, 8);
-  const fixed = [
-    { type: "canvas-key", key: "zoom-in" },
-    { type: "canvas-key", key: "zoom-out" },
-    { type: "canvas-key", key: "zoom-100" },
-    { type: "canvas-key", key: "fit" },
-    { type: "canvas-key", key: "escape" },
-    { type: "canvas-key", key: "search" },
-  ] as const;
-  ack(1);
-  for (const event of fixed) send(event);
-  assert.deepEqual(events.splice(0), fixed);
-  await frame.canvasKeys!(["Mod+k", "Escape"]);
-  assert.deepEqual(
-    requests().map(({ type, version }) => [type, version]),
-    [["subscribe", 8]],
-  );
-  for (const event of [...fixed, fixed[4]]) send(event);
-  assert.deepEqual(events, [fixed[4], fixed[5], fixed[4]]);
-});
+for (const version of [9, 8] as const) {
+  test(`version ${version} retains its six values and filters them without a wire key list`, async (t) => {
+    const { frame, events, requests, send, ack } = await mount(t, version);
+    assert.equal(frame.scrollBy !== undefined, version === 9);
+    const fixed = [
+      { type: "canvas-key", key: "zoom-in" },
+      { type: "canvas-key", key: "zoom-out" },
+      { type: "canvas-key", key: "zoom-100" },
+      { type: "canvas-key", key: "fit" },
+      { type: "canvas-key", key: "escape" },
+      { type: "canvas-key", key: "search" },
+    ] as const;
+    ack(1);
+    for (const event of fixed) send(event);
+    assert.deepEqual(events.splice(0), fixed);
+    await frame.canvasKeys!(["Mod+k", "Escape"]);
+    assert.deepEqual(
+      requests().map(({ type, version }) => [type, version]),
+      [["subscribe", version]],
+    );
+    for (const event of [...fixed, fixed[4]]) send(event);
+    assert.deepEqual(events, [fixed[4], fixed[5], fixed[4]]);
+  });
+}

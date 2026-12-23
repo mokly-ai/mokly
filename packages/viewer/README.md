@@ -248,8 +248,11 @@ requires authentication.
 Pass `hostKeys` to add commands to the Project group of the Keyboard
 shortcuts sheet. Each `ViewerHostKey` gives an `id`, a `key`, a `label` and a
 `run` callback. If the callback opens a host tab, set `tab` to its ID to show
-the shortcut in that tab's hint and `aria-keyshortcuts`. Host shortcuts
-also act from canvas frames that use the current frame runtime. The viewer
+the shortcut in that tab's hint and `aria-keyshortcuts`. Set `frames: true`
+to let the shortcut act also while focus is in a canvas frame. A script in the
+page can send such a shortcut, so set it only for a command that is safe to
+run without the reader, such as one that shows a tab. The shortcut also needs
+focus in that frame and a recent action of the reader. The viewer
 skips invalid and colliding keys and warns about each one in development.
 
 Pass `singleKeyShortcuts` to supply the switch's value. Use

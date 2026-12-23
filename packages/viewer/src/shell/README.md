@@ -694,7 +694,10 @@ input: the mount hook's
 `canvas_input.ts` maps a point of the frame's viewport to the page through
 the frame's box and scale. ⌘ or Ctrl with the wheel and a pinch zoom the
 canvas about that point with the handle's `zoomAt`. `useCanvasFrameInput`
-routes forwarded zoom, Escape, and search keys through the shell key table.
+routes forwarded zoom, Escape, and search keys through the shell key table,
+only while focus is in the frame that reports them. A host key also needs the
+host's `frames` mark, and a recent reader action, which
+`reader_activation.ts` reads for the keys and for the links of a frame.
 While the document reports keyboard focus, the frame's
 `focusVisible` draws its focus glow; `canvas-blur`, a focus without
 `visible`, and the end of the document's mount put the glow out, since the

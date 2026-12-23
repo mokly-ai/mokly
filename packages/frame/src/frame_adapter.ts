@@ -98,7 +98,7 @@ export type CanvasKeyEvent = {
   mod: "ctrl" | "meta" | null;
   repeat: boolean;
 };
-/** The fixed values that a probe of wire version 8 or earlier forwards. */
+/** The fixed values that a probe of wire version 9 or earlier forwards. */
 export type EarlierCanvasKeyEvent = {
   type: "canvas-key";
   key: "zoom-in" | "zoom-out" | "zoom-100" | "fit" | "escape" | "search";

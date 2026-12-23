@@ -195,7 +195,7 @@ export const validFrameMessage = (
         coordinate(value.y, -1000000)
       );
     case "canvas-key":
-      return version >= 9
+      return version >= 10
         ? messageFields(value, 5) &&
             typeof value.key === "string" &&
             typeof value.code === "string" &&

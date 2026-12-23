@@ -17,7 +17,7 @@ const ZOOM_KEYS: ReadonlySet<string> = new Set([
   "Shift+1",
 ]);
 
-/** The fixed commands that version 8 reports on capture or after bubbling. */
+/** The fixed commands that versions 9 and 8 report on capture or after bubbling. */
 function earlierKey(
   event: KeyboardEvent,
   capture: boolean,

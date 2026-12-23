@@ -40,8 +40,8 @@ A state request waits for a free slot under the
 so a state change never rejects with `limit`. States that wait for a slot go
 out in the order of their calls. While the mount has no listener, a
 `canvasScroll` call sends no request and resolves at once. A `canvasKeys` call
-on a session of version 8 or earlier updates the host's key filter and
-resolves at once. The adapter sends the version 9 mount's initial key list
+on a session of version 9 or earlier updates the host's key filter and
+resolves at once. The adapter sends the version 10 mount's initial key list
 before it subscribes to events. A subscription
 request carries the newest event set when it goes out. That set follows the
 newest listeners, usage, and `canvasScroll` choice. When the mount is disposed

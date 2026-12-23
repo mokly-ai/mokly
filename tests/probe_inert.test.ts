@@ -65,12 +65,14 @@ test("before a valid handshake only the bounded message listener exists", () => 
   assert.equal(fixture.facts().trapped, 0);
 });
 
-test("the first hello sets the session to version 9, or to version 8 for an earlier viewer", () => {
+test("the first hello sets the session to version 10, or to version 9 or 8 for an earlier viewer", () => {
   const clear = (requestId: number) =>
     ({ type: "highlight", keys: [], mode: "off", requestId }) as const;
   for (const [version, other] of [
+    [10, 9],
+    [9, 10],
     [9, 8],
-    [8, 9],
+    [8, 10],
   ] as const) {
     const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
     const versions = () =>

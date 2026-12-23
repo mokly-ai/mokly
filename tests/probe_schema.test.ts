@@ -66,8 +66,8 @@ const messages: MessageBody[] = [
   { type: "error", requestId: null, code: "limit" },
   { type: "dispose" },
 ];
-const earlier: readonly WireVersion[] = [4, 5, 6, 7, 8];
-// Version 9 gave `canvas-key` the keydown fields and added `canvas-keys`.
+const earlier: readonly WireVersion[] = [4, 5, 6, 7, 8, 9];
+// Version 10 gave `canvas-key` the keydown fields and added `canvas-keys`.
 const earlierKey: MessageBody = { type: "canvas-key", key: "fit" };
 const currentKey: MessageBody = keyReport("!", { code: "Digit1", shift: true });
 const keyList: MessageBody = {
@@ -86,10 +86,10 @@ const cases: Case[] = [
     body,
     WIRE_VERSIONS,
   ]),
-  ["canvas-key of version 8 and earlier", earlierKey, earlier],
+  ["canvas-key of version 9 and earlier", earlierKey, earlier],
   ["canvas-key", currentKey, [CURRENT_WIRE_VERSION]],
   ["canvas-keys", keyList, [CURRENT_WIRE_VERSION]],
-  ["scroll-by", { type: "scroll-by", deltaY: -20 }, [CURRENT_WIRE_VERSION]],
+  ["scroll-by", { type: "scroll-by", deltaY: -20 }, [9, CURRENT_WIRE_VERSION]],
 ];
 const wire = (body: object) => envelope(nonce, body);
 

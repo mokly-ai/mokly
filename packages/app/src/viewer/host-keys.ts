@@ -18,7 +18,8 @@ export interface HostKeyActions {
  * The cloud's keys, which the viewer's key sheet lists in its Project group
  * in this order: `a` makes the Agent tab current, Shift+B opens Branches in
  * the command palette, and Shift+H opens History in the palette. Each key
- * runs the action of the control that offers it.
+ * runs the action of the control that offers it. Each only shows a part of
+ * the viewer, so each also acts from a canvas frame.
  */
 export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
   const { showAgent, onPanel } = actions;
@@ -29,6 +30,7 @@ export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
       key: "a",
       label: agentCopy.tab,
       tab: agentTabId,
+      frames: true,
       run: showAgent,
     });
   }
@@ -37,6 +39,7 @@ export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
       id: "switcher",
       key: "Shift+b",
       label: "Switch branch",
+      frames: true,
       run: () => onPanel("switcher"),
     });
   }
@@ -44,6 +47,7 @@ export function viewerHostKeys(actions: HostKeyActions): ViewerHostKey[] {
     id: "history",
     key: "Shift+h",
     label: "History",
+    frames: true,
     run: () => onPanel("history"),
   });
   return keys;

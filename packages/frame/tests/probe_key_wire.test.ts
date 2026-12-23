@@ -27,12 +27,16 @@ const fullList = ["", "Mod+", "Ctrl+"].flatMap((mod) => [
   ...shifted.map((key) => mod + "Shift+" + key),
 ]);
 
-test("version 9 accepts the full key set and rejects invalid or equivalent names", () => {
+test("version 10 accepts the full key set and rejects invalid or equivalent names", () => {
   const request = (keys: unknown, version?: WireVersion) =>
     wire({ type: "canvas-keys", requestId: 1, keys }, version);
-  assert.equal(validHostMessage(request(fullList), nonce, 9), true);
-  assert.equal(validHostMessage(request([]), nonce, 9), true);
-  assert.equal(validHostMessage(request(["m"], 8), nonce, 8), false);
+  assert.equal(validHostMessage(request(fullList), nonce, 10), true);
+  assert.equal(validHostMessage(request([]), nonce, 10), true);
+  for (const version of [9, 8] as const)
+    assert.equal(
+      validHostMessage(request(["m"], version), nonce, version),
+      false,
+    );
   for (const keys of [
     [...fullList, "Mod+k"],
     ["Ctrl+k", "Ctrl+k"],
@@ -41,14 +45,14 @@ test("version 9 accepts the full key set and rejects invalid or equivalent names
     ["not-a-key"],
     [1],
   ])
-    assert.equal(validHostMessage(request(keys), nonce, 9), false);
+    assert.equal(validHostMessage(request(keys), nonce, 10), false);
   assert.equal(
-    validHostMessage({ ...request(["m"]), extra: true }, nonce, 9),
+    validHostMessage({ ...request(["m"]), extra: true }, nonce, 10),
     false,
   );
 });
 
-test("version 9 key reports require the exact keydown fields and their types", () => {
+test("version 10 key reports require the exact keydown fields and their types", () => {
   const key = {
     type: "canvas-key",
     key: "2",
@@ -57,7 +61,7 @@ test("version 9 key reports require the exact keydown fields and their types", (
     mod: null,
     repeat: true,
   };
-  assert.equal(validFrameMessage(wire(key), nonce, 9), true);
+  assert.equal(validFrameMessage(wire(key), nonce, 10), true);
   for (const fields of [
     { key: 2 },
     { code: null },
@@ -67,19 +71,20 @@ test("version 9 key reports require the exact keydown fields and their types", (
     { extra: true },
   ])
     assert.equal(
-      validFrameMessage(wire({ ...key, ...fields }), nonce, 9),
+      validFrameMessage(wire({ ...key, ...fields }), nonce, 10),
       false,
     );
   for (const field of ["code", "shift", "mod", "repeat"]) {
     const missing: Record<string, unknown> = wire(key);
     delete missing[field];
-    assert.equal(validFrameMessage(missing, nonce, 9), false, field);
+    assert.equal(validFrameMessage(missing, nonce, 10), false, field);
   }
   assert.equal(
-    validFrameMessage(wire({ type: "canvas-key", key: "escape" }), nonce, 9),
+    validFrameMessage(wire({ type: "canvas-key", key: "escape" }), nonce, 10),
     false,
   );
-  assert.equal(validFrameMessage(wire(key, 8), nonce, 8), false);
+  for (const version of [9, 8] as const)
+    assert.equal(validFrameMessage(wire(key, version), nonce, version), false);
 });
 
 test("the built probe accepts a long key list without a published map and reports the newest matches", async () => {
@@ -165,33 +170,36 @@ function keyProbe(bundle: string, version?: WireVersion) {
   return { send, messages, press };
 }
 
-test("a version 8 session keeps fixed canvas keys and ignores both version 9 requests", async () => {
-  const bundle = await readFile(
-    new URL("../dist/browser/frame-probe.js", import.meta.url),
-    "utf8",
-  );
-  const version = 8;
-  const { send, messages, press } = keyProbe(bundle, version);
-  send({ type: "hello" });
-  send({ type: "canvas-keys", requestId: 1, keys: ["m"] });
-  send({ type: "scroll-by", deltaY: 10 });
-  send({ type: "subscribe", requestId: 1, events: ["canvas-key"] });
-  assert.deepEqual(messages(), [
-    wire({ type: "ready" }, version),
-    wire({ type: "ack", requestId: 1 }, version),
-  ]);
+for (const version of [9, 8] as const) {
+  test(`a version ${version} session keeps fixed canvas keys and ignores a key list`, async () => {
+    const bundle = await readFile(
+      new URL("../dist/browser/frame-probe.js", import.meta.url),
+      "utf8",
+    );
+    const { send, messages, press } = keyProbe(bundle, version);
+    send({ type: "hello" });
+    send({ type: "canvas-keys", requestId: 1, keys: ["m"] });
+    if (version === 8) send({ type: "scroll-by", deltaY: 10 });
+    send({ type: "subscribe", requestId: 1, events: ["canvas-key"] });
+    assert.deepEqual(messages(), [
+      wire({ type: "ready" }, version),
+      wire({ type: "ack", requestId: 1 }, version),
+    ]);
 
-  for (const [input, key] of [
-    [{ key: "=" }, "zoom-in"],
-    [{ key: "-" }, "zoom-out"],
-    [{ key: ")", code: "Digit0", shiftKey: true }, "zoom-100"],
-    [{ key: "!", code: "Digit1", shiftKey: true }, "fit"],
-    [{ key: "Escape" }, "escape"],
-    [{ key: "/", code: "Slash" }, "search"],
-  ] as const) {
-    assert.equal(press(input), key === "search");
-    assert.deepEqual(messages(), [wire({ type: "canvas-key", key }, version)]);
-  }
-  assert.equal(press({ key: "m", code: "KeyM" }), false);
-  assert.deepEqual(messages(), []);
-});
+    for (const [input, key] of [
+      [{ key: "=" }, "zoom-in"],
+      [{ key: "-" }, "zoom-out"],
+      [{ key: ")", code: "Digit0", shiftKey: true }, "zoom-100"],
+      [{ key: "!", code: "Digit1", shiftKey: true }, "fit"],
+      [{ key: "Escape" }, "escape"],
+      [{ key: "/", code: "Slash" }, "search"],
+    ] as const) {
+      assert.equal(press(input), key === "search");
+      assert.deepEqual(messages(), [
+        wire({ type: "canvas-key", key }, version),
+      ]);
+    }
+    assert.equal(press({ key: "m", code: "KeyM" }), false);
+    assert.deepEqual(messages(), []);
+  });
+}

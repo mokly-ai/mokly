@@ -8,6 +8,12 @@ export interface ViewerHostKey {
   label: string;
   /** The `id` of the host tab that `run` opens, if it opens one. */
   tab?: string;
+  /**
+   * Whether the key also acts while focus is in a canvas frame. A page's
+   * script can report a key that the reader did not press, so set it only
+   * for a command that is safe to run without one. Defaults to false.
+   */
+  frames?: boolean;
   /** Runs the host's command. */
   run: () => void;
 }

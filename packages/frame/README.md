@@ -106,11 +106,12 @@ instance usage is pending or unavailable. A cross-origin mount needs a
 probe of version 8 or later for `canvas-pointer`. The canvas keys are the keys that the
 mount's `canvasKeys` lists, under the
 [shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
-needs a version 9 probe to apply that list in the frame. Call
+needs a version 10 probe to apply that list in the frame. Call
 `MountedFrame.canvasKeys(keys)` to replace it. The current runtime forwards
-the typed key, key position, modifiers and repeat flag. A version 9 probe
-also answers a version 8 `hello`. That session keeps fixed values for zoom,
-Escape and search and has no `canvas-keys` or `scroll-by`. With
+the typed key, key position, modifiers and repeat flag. A version 10
+probe also answers a version 9 or 8 `hello`. Those sessions keep fixed values
+for zoom, Escape and search and have no `canvas-keys`. A version 8 session also
+has no `scroll-by`. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with

@@ -29,7 +29,7 @@ interface CommandKeys {
   group: ShellKeyGroup;
   repeat: boolean;
   standaloneOnly?: true;
-  /** The command value that wire version 8 sends in place of a key name. */
+  /** The command value that wire version 9 and earlier send in place of a key name. */
   frameKey?: FrameCanvasKey;
   /**
    * Whether a keydown for which it runs nothing can still match a later key

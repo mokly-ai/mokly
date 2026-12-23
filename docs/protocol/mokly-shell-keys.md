@@ -180,11 +180,15 @@ A canvas frame forwards matching keydowns under the
 the report under the same key rules as a keydown in the shell. It uses only
 names from the newest key list.
 
-- The list holds each key of the table and each host key that can act while
-  the off switch has its current state, except Space and Enter. Decision:
+- The list holds each key of the table, and each host key that the host
+  [marks for frames](./mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame),
+  that can act while the off switch has its current state, except Space and
+  Enter. Decision:
   Space and Enter stay with the page, because a page presses its own buttons
   and links with them, and the shell cannot hear the release of a Space held
   in a frame.
+- A report acts only while focus is in its frame. The shell ignores every
+  other report, because a script in the page can send one at any time.
 - So while the switch is off, the page of a frame keeps its single-character
   keys.
 - A page of an earlier Mokly release forwards only the six key values of

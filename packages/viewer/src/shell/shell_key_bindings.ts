@@ -5,6 +5,7 @@ import { frameKeyStroke, type CanvasInputEvent } from "@mokly/frame/internal";
 import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
 import { hideKeyTooltips } from "@mokly/ui/key-tooltip";
 
+import { readerActivation } from "./reader_activation.js";
 import { useShellRoot, type ShellElements } from "./root_context.js";
 import { DEFAULT_SHELL_FRAME_KEYS } from "./shell_frame_keys.js";
 import {
@@ -107,7 +108,11 @@ export function useShellKeyDown(
   return keydown;
 }
 
-/** Frames already handled their keydown and keep their own canvas handle. */
+/**
+ * Frames already handled their keydown and keep their own canvas handle. A
+ * script in a frame can send the event without a keydown, so a host key also
+ * needs a recent reader action.
+ */
 export function routeCanvasFrameKey(
   event: Extract<CanvasInputEvent, { type: "canvas-key" }>,
   elements: ShellElements | undefined,
@@ -143,7 +148,9 @@ export function routeCanvasFrameKey(
     },
     actions,
     state?.singleKeys,
-    state?.commands,
+    readerActivation()
+      ? state?.commands
+      : state?.commands.filter(({ place }) => place !== "host"),
     state?.frameKeys ?? DEFAULT_SHELL_FRAME_KEYS,
   );
 }

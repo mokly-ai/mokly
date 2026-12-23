@@ -14,6 +14,8 @@ interface ViewerHostKey {
   label: string;
   /** The `id` of the host tab that `run` opens, if it opens one. */
   tab?: string;
+  /** Whether the key also acts from a canvas frame. Defaults to false. */
+  frames?: boolean;
   /** Runs the host's command. */
   run: () => void;
 }
@@ -31,11 +33,11 @@ key.
   [key matching](./mokly-shell-keys.md#key-matching), the
   [text-field rule](./mokly-shell-keys.md#text-fields) and the
   [off switch](./mokly-shell-keys.md#off-switch) of the shell keys. So a host
-  key acts while focus is in the viewer's root or in one of its canvas frames.
-  The off switch turns off a single-character host key.
-- A canvas frame forwards each host key that can act, as it forwards the keys
-  of the shell, under the [canvas frames](./mokly-shell-keys.md#canvas-frames)
-  rules.
+  key acts while focus is in the viewer's root. The off switch turns off a
+  single-character host key.
+- A key with `frames: true` acts also while focus is in a canvas frame, under
+  the [frame rules](#keys-from-a-canvas-frame). The page of a frame keeps
+  every other host key.
 - A key that runs a host key cancels its default action.
 - The [key sheet](./mokly-shell-key-sheet.md#key-sheet) lists the host keys in
   the Project group, after the groups of the shell, in the list's order, each
@@ -49,6 +51,24 @@ key.
   default action.
 - The viewer reads the newest list at each keydown, so a change of the list
   takes effect at once.
+
+## Keys From A Canvas Frame
+
+A script in a page can report a key that the reader did not press. So a host
+sets `frames` only on a command that is safe to run without a reader, such as
+one that shows a tab.
+
+- A canvas frame forwards a marked host key as it forwards the keys of the
+  shell, under the [canvas frames](./mokly-shell-keys.md#canvas-frames) rules.
+  Focus must be in that frame.
+- `run` also needs a recent reader action: the browser says, through
+  `navigator.userActivation`, that the reader acted on the page. Without that
+  API, no host key runs from a frame.
+
+Decision: the host marks the keys that a frame may run,
+each frame key needs focus in its frame, and a marked key also needs a recent
+reader action. The viewer cannot tell a real report from a false one, because
+each comes from a script in the page's own document.
 
 ## Collisions
 

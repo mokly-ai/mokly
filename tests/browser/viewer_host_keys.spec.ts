@@ -89,7 +89,15 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
       const host = window.viewerHarness.start("one", {
         cross: true,
         hostTabs: [{ id: "agent", label: "Agent", content: "fill" }],
-        hostKeys: [{ id: "agent", key: "a", label: "Agent", tab: "agent" }],
+        hostKeys: [
+          {
+            id: "agent",
+            key: "a",
+            label: "Agent",
+            tab: "agent",
+            frames: true,
+          },
+        ],
         responsive: true,
       });
       // This host controls the panel tab and accepts requests from the viewer.
@@ -151,6 +159,82 @@ test("a cross-origin frame follows the viewer switch for host shortcuts", async 
     await button.press("a");
     await expect(agent).toHaveAttribute("aria-selected", "true");
     await expect(button).toHaveAttribute("data-letter-prevented", "true");
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("a cross-origin page keeps an unmarked host key, and runs a marked one only with focus in its frame", async ({
+  page,
+}) => {
+  const fixture = await viewerFixture({
+    body: "<button>Frame action</button>",
+  });
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(fixture.host.url);
+    await page.waitForFunction(() => Boolean(window.viewerHarness));
+    await page.evaluate(() => {
+      window.viewerHarness.start("one", {
+        cross: true,
+        hostTabs: [
+          { id: "agent", label: "Agent", content: "fill" },
+          { id: "notes", label: "Notes", content: "fill" },
+        ],
+        hostKeys: [
+          {
+            id: "agent",
+            key: "a",
+            label: "Agent",
+            tab: "agent",
+            frames: true,
+          },
+          { id: "notes", key: "w", label: "Notes", tab: "notes" },
+        ],
+        responsive: true,
+      });
+    });
+    const frame = page.locator(canvasFrame("mobile"));
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
+    const button = frame
+      .contentFrame()
+      .getByRole("button", { name: "Frame action" });
+    await button.evaluate((element) => {
+      const win = element.ownerDocument.defaultView!;
+      win.addEventListener("keydown", (event) => {
+        element.setAttribute(
+          `data-prevented-${event.key}`,
+          String(event.defaultPrevented),
+        );
+      });
+    });
+    const browse = page.getByRole("tab", { name: "Browse", exact: true });
+    const inspect = page.getByRole("tab", { name: "Inspect", exact: true });
+    // The page's own script presses keys while focus is in the shell.
+    await browse.click();
+    await button.evaluate((element) => {
+      for (const key of ["a", "i"])
+        element.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            bubbles: true,
+            cancelable: true,
+            code: `Key${key.toUpperCase()}`,
+            key,
+          }),
+        );
+    });
+    await expect(button).toHaveAttribute("data-prevented-i", "true");
+    await button.press("w");
+    await expect(button).toHaveAttribute("data-prevented-w", "false");
+    // Messages arrive in order, so this key answers for those before it.
+    await button.press("m");
+    await expect(
+      page
+        .getByRole("tabpanel", { name: "Browse" })
+        .getByRole("checkbox", { name: /^Mobile/u }),
+    ).not.toBeChecked();
+    await expect(browse).toHaveAttribute("aria-selected", "true");
+    await expect(inspect).toHaveAttribute("aria-selected", "false");
   } finally {
     await fixture.close();
   }

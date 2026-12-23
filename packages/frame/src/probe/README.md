@@ -79,12 +79,13 @@ the capture phase, serves both the zoom wheel and, while the subscription
 names `canvas-scroll`, the plain wheel. The gesture listeners are on the
 document. The press listener reports only while the subscription names
 `canvas-press`. A `scroll-by` message scrolls the document's viewport and gets
-no reply. The first `hello` sets the session to wire version 9 or 8. The runtime batches pointer and focus reports on the same
+no reply. The first `hello` sets the session to wire version 10, 9 or 8. The runtime batches pointer and focus reports on the same
 animation-frame tick as geometry. The pointer report includes the document's
 scroll position, also when there is no pointer over the document. The runtime
 flushes wheel, pinch and scroll on every animation frame. It sends canvas
-key events immediately for the key list that the shell gives it. A version 8
-session uses the six fixed values and ignores `canvas-keys` and `scroll-by`.
+key events immediately for the key list that the shell gives it. A version 9
+or 8 session uses the six fixed values and ignores `canvas-keys`. A version 8
+session also ignores `scroll-by`.
 See the
 [canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md)
 and its

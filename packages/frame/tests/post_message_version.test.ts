@@ -84,7 +84,7 @@ test("a page whose probe answers only the version 3 handshake rejects the mount 
   assert.deepEqual(
     fake.posts.map(({ data, origin }) => [JSON.parse(data), origin]),
     [
-      ...[9, 8, 7, 6, 5, 4, 3].map((version) => [
+      ...[10, 9, 8, 7, 6, 5, 4, 3].map((version) => [
         { channel: "mokly-frame-probe", version, nonce, type: "hello" },
         "https://frames.test",
       ]),

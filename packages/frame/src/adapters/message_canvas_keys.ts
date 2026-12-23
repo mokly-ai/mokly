@@ -17,7 +17,7 @@ export function messageCanvasKeys(
   const replace = channel.kind();
   const send = async () => {
     await replace(() =>
-      canvasInput && version() >= 9
+      canvasInput && version() >= 10
         ? { body: { type: "canvas-keys", keys } }
         : undefined,
     );

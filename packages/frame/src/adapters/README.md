@@ -62,12 +62,12 @@ gives their requirements.
   replaced call of a usage update, and gives a waiting state the next free
   request slot
 - [`message_canvas_keys.ts`](./message_canvas_keys.ts) keeps the host's newest
-  key list and sends it through the state channel in wire version 9.
-  The postMessage mount also offers `scrollBy` in version 9. In a version 8
-  session, the adapter uses the earlier key reports and sends neither request.
+  key list and sends it through the state channel in wire version 10.
+  The postMessage mount also offers `scrollBy` from version 9 on. In an
+  earlier session, the adapter uses the earlier key reports and sends no list.
 - [`earlier_probe.ts`](./earlier_probe.ts) — the
-  version 8, 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
-  which `postMessageAdapter` runs a session of version 8, 7, 6, 5, or 4 and
+  version 9, 8, 7, 6, 5, 4, and 3 handshakes and the check of their replies, through
+  which `postMessageAdapter` runs a session of version 9, 8, 7, 6, 5, or 4 and
   rejects a version 3 page with `version`.
 - [`message_elements.ts`](./message_elements.ts) —
   the element methods in wire version 7 and later and the check that a boundary

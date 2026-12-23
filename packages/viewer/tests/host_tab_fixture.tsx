@@ -10,7 +10,7 @@ import type { TestContext } from "node:test";
 
 import { act, fireEvent, render, within } from "@testing-library/react";
 
-import type { FrameAdapter, FrameEvent } from "@mokly/frame";
+import type { FrameAdapter, FrameEvent, FrameMount } from "@mokly/frame";
 import type { EntryDetailV6 } from "@mokly/model";
 
 import type { MoklyViewerProps, ViewerHostTab } from "../src/host/types.js";
@@ -62,11 +62,13 @@ export type HostProps = OmitEach<
   "baseUrl" | "detail" | "frameAdapter" | "index" | "live"
 >;
 
-/** An adapter that records how each mounted frame receives its events. */
+/** An adapter that records each mounted frame and how it receives its events. */
 function recordingAdapter() {
   const receivers: ((event: FrameEvent) => void)[] = [];
+  const mounts: { frame: HTMLIFrameElement; view: FrameMount }[] = [];
   const adapter: FrameAdapter = {
-    async mount(_frame, view) {
+    async mount(frame, view) {
+      mounts.push({ frame, view });
       if (view.onEvent) receivers.push(view.onEvent);
       return {
         dispose: () => undefined,
@@ -77,7 +79,7 @@ function recordingAdapter() {
       };
     },
   };
-  return { adapter, receivers };
+  return { adapter, mounts, receivers };
 }
 
 /**
@@ -99,7 +101,7 @@ export async function renderHostedViewer(
   const details = new Map<string, EntryDetailV6>(
     richDetails().map((detail) => [detail.path, detail]),
   );
-  const { adapter, receivers } = recordingAdapter();
+  const { adapter, mounts, receivers } = recordingAdapter();
   const index = rawIndexFixture();
   // One detail source for every render, so that a rerender keeps the shell.
   const detail = (path: string) => {
@@ -121,6 +123,8 @@ export async function renderHostedViewer(
   await act(flush);
   return {
     container: view.container,
+    /** The mounted frames, in the order of their mounts. */
+    mounts,
     /** Send a click on the home screen's instance from the first frame. */
     clickInstance: async () => {
       const receive = receivers[0];

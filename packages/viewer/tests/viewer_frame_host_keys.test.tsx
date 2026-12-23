@@ -1,0 +1,122 @@
+/**
+ * The host keys from inside a canvas frame. A script in a page can report a
+ * key that the reader did not press, so a host marks the keys that a frame
+ * may run, every key needs focus in its frame, and a host key also needs a
+ * recent reader action.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { act, within } from "@testing-library/react";
+
+import type { FrameEvent } from "@mokly/frame";
+
+import { agentTab, HOME, renderHostedViewer, tab } from "./host_tab_fixture.js";
+
+const defaultSelection = { screenPath: HOME };
+
+/** Set whether the reader acted on the page within the activation window. */
+function readerActive(isActive: boolean | undefined): void {
+  Object.defineProperty(navigator, "userActivation", {
+    configurable: true,
+    value:
+      isActive === undefined ? undefined : { hasBeenActive: true, isActive },
+  });
+}
+
+const report = (key: string): FrameEvent => ({
+  type: "canvas-key",
+  key,
+  code: `Key${key.toUpperCase()}`,
+  shift: false,
+  mod: null,
+  repeat: false,
+});
+
+async function framedViewer(t: Parameters<typeof renderHostedViewer>[0]) {
+  const ran: string[] = [];
+  const run = (id: string) => () => ran.push(id);
+  const viewer = await renderHostedViewer(
+    t,
+    {
+      defaultSelection,
+      hostKeys: [
+        { id: "marked", key: "a", label: "A", frames: true, run: run("a") },
+        { id: "unmarked", key: "w", label: "W", run: run("w") },
+        { id: "refused", key: "e", label: "E", frames: false, run: run("e") },
+      ],
+      slots: { hostTabs: [agentTab] },
+    },
+    "full",
+  );
+  const mount = viewer.mounts[0];
+  assert.ok(mount);
+  const { frame, view } = mount;
+  const send = (key: string) => act(() => view.onEvent!(report(key)));
+  return {
+    browse: tab(viewer.container, "Browse"),
+    frame,
+    ran,
+    send,
+    view,
+    viewer,
+  };
+}
+
+test("a frame receives only the host keys that the host marks, and runs only those", async (t) => {
+  const { frame, ran, send, view } = await framedViewer(t);
+  readerActive(true);
+  assert.deepEqual(
+    ["a", "w", "e", "b"].map((key) => view.canvasKeys?.includes(key)),
+    [true, false, false, true],
+  );
+  frame.focus();
+  for (const key of ["a", "w", "e"]) send(key);
+  assert.deepEqual(ran, ["a"]);
+});
+
+test("a marked key from a frame needs a recent reader action, and a key of the shell does not", async (t) => {
+  const { browse, frame, ran, send, viewer } = await framedViewer(t);
+  frame.focus();
+  for (const active of [false, undefined]) {
+    readerActive(active);
+    send("a");
+  }
+  assert.deepEqual(ran, []);
+  send("i");
+  assert.equal(
+    tab(viewer.container, "Inspect").getAttribute("aria-selected"),
+    "true",
+  );
+  assert.equal(browse.getAttribute("aria-selected"), "false");
+  readerActive(true);
+  frame.focus();
+  send("a");
+  assert.deepEqual(ran, ["a"]);
+});
+
+test("no key acts from a frame that does not have focus", async (t) => {
+  const { browse, frame, ran, send, viewer } = await framedViewer(t);
+  readerActive(true);
+  browse.focus();
+  send("a");
+  send("i");
+  act(() =>
+    viewer.mounts[0]!.view.onEvent!({
+      ...report("/"),
+      code: "Slash",
+    } as FrameEvent),
+  );
+  assert.deepEqual(ran, []);
+  assert.equal(browse.getAttribute("aria-selected"), "true");
+  assert.equal(document.activeElement === browse, true);
+  assert.equal(
+    within(viewer.container).queryByRole("dialog", {
+      name: "Keyboard shortcuts",
+    }),
+    null,
+  );
+  frame.focus();
+  send("a");
+  assert.deepEqual(ran, ["a"]);
+});

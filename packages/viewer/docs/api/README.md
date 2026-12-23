@@ -66,7 +66,8 @@ compact layout.
 `{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
 `emptyState` replaces only the home body when no entry is selected.
 
-Pass `hostKeys` to add `ViewerHostKey` commands to the key sheet. Pass
+Pass `hostKeys` to add `ViewerHostKey` commands to the key sheet. Set `frames`
+on a command that may also run from a canvas frame. Pass
 `singleKeyShortcuts` to give the switch a value and
 `onSingleKeyShortcutsChange` to hear each change.
 [Viewer host keys](../../../../docs/protocol/mokly-viewer-api-host-keys.md)

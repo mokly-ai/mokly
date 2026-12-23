@@ -170,7 +170,11 @@ its Project group:
   in the bar does.
 
 Each key follows the package's key rules, the off switch included, so the
-cloud binds no key listener of its own.
+cloud binds no key listener of its own. The host marks all three with
+`frames`, so they act also from a
+[canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
+Decision: all three, because each only shows a part of the viewer and changes
+no data.
 
 The host keeps the package's
 [single-key switch](../mokly-viewer-api-host-keys.md#single-key-switch) on

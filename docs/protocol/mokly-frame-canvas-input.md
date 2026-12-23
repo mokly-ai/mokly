@@ -191,7 +191,7 @@ forwards, each a [key name](./mokly-shell-keys.md#key-names).
 `postMessageAdapter`, a call settles under the rules of its
 [state channel](./mokly-frame-adapter-cross-origin.md#state-channel).
 Without `canvasInput`, both are ignored. A cross-origin session needs
-[wire version 9](./mokly-frame-probe-wire-v9.md#key-list) to apply the list in the probe.
+[wire version 10](./mokly-frame-probe-wire-v10.md#key-list) to apply the list in the probe.
 
 The default list holds `+`, `=`, `-`, `Shift+0`, `Shift+1`, `Escape`, `/`
 and `Mod+k`. An empty list forwards no key. The adapter keeps the first valid name of each key. Its host can change the list with the [off switch](./mokly-shell-keys.md#off-switch).
@@ -230,7 +230,7 @@ all keys then keep their default action.
 The viewer treats a forwarded key from any canvas frame as the same key
 pressed in the shell, under the
 [canvas frames](./mokly-shell-keys.md#canvas-frames) rules of the shell keys.
-An earlier session, including version 8 on a version 9 probe, uses the
+An earlier session, also on a version 10 probe, uses the
 [earlier keys](./mokly-frame-probe-wire-earlier.md#earlier-keys).
 
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
@@ -243,7 +243,7 @@ same key pressed in the shell, under the
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
-- [Frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
+- [Frame probe wire protocol v10](./mokly-frame-probe-wire-v10.md)
 - [Shell keys](./mokly-shell-keys.md)
 - [Frame canvas pointer and focus](./mokly-frame-canvas-pointer-focus.md)
 - [Frame Inspect state](./mokly-frame-inspect-state.md)

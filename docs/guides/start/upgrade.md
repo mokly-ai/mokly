@@ -336,7 +336,7 @@ describes an element without its place on the page.
 
 ## Update keyboard integrations
 
-Use these steps when upgrading to frame wire version 9. The viewer can
+Use these steps when upgrading to frame wire version 10. The viewer can
 then choose which shortcuts a frame forwards.
 
 - Remove imports of `canvasKeyCommand` and `CanvasKeyEvent` from
@@ -350,13 +350,13 @@ then choose which shortcuts a frame forwards.
 - Update listeners for the `canvas-key` event of `@mokly/frame`. Check for
   `"code" in event` before you read the keydown fields. A current frame gives
   the typed `key`, the physical `code`, the `shift` and `repeat` flags,
-  and `mod` with value `"ctrl"`, `"meta"` or `null`. A session in version 8
+  and `mod` with value `"ctrl"`, `"meta"` or `null`. A session in version 9
   or earlier gives one of the six fixed values in `key`.
-- A version 9 probe also answers a version 8 `hello`. A custom adapter can
-  keep sending version 8 and get the six fixed key values. Use version 9
-  to set the forwarded keys with `canvas-keys` and to scroll the document
-  with `scroll-by`. To support both probes, send the version 9 `hello` first
-  and a version 8 `hello` with the same nonce. Use the version of the
+- A version 10 probe also answers a version 9 and a version 8 `hello`. A
+  custom adapter can keep sending its version and get the six fixed key
+  values. Use version 10 to set the forwarded keys with `canvas-keys`. To
+  support earlier probes too, send the version 10 `hello` first, and then the
+  version 9 and version 8 `hello` with the same nonce. Use the version of the
   `ready` for every later message, as `postMessageAdapter` does.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.

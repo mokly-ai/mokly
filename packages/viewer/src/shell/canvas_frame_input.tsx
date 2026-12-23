@@ -26,6 +26,15 @@ import { useOptionalShellStore } from "./store_context.js";
 /** The documents that show keyboard focus, by the frame element of each. */
 type Focused = ReadonlySet<HTMLIFrameElement | null>;
 
+/**
+ * Whether focus is in the frame, in the document or shadow root that holds
+ * it. A script in a frame can report a key while the reader is elsewhere.
+ */
+function hasFocus(frame: HTMLIFrameElement): boolean {
+  const root = frame.getRootNode();
+  return "activeElement" in root && root.activeElement === frame;
+}
+
 /** The focused documents after a focus event of the document in `frame`. */
 function focusChange(
   current: Focused,
@@ -45,7 +54,7 @@ function focusChange(
  * pinch and zoom keys move the canvas that holds the frame: a wheel or a
  * pinch zooms about its point in `frame`, and about the stage's centre when
  * the caller names no frame. A forwarded key goes through the shell's key
- * table. `canvas-focus`
+ * table while focus is in `frame`. `canvas-focus`
  * with `visible` lights the glow for the document in `frame`, and
  * `canvas-blur` or a focus without `visible` puts it out for that document,
  * so a frame whose two layers each hold a document keeps the glow while
@@ -95,7 +104,8 @@ export function useCanvasFrameInput(
         setFocused((current) => focusChange(current, element, event.visible));
       else if (event.type === "canvas-blur")
         setFocused((current) => focusChange(current, element, false));
-      else if (event.type === "canvas-key")
+      else if (event.type === "canvas-key") {
+        if (frame && !hasFocus(frame)) return;
         routeCanvasFrameKey(
           event,
           elements,
@@ -103,7 +113,7 @@ export function useCanvasFrameInput(
           control?.fixed ? null : control?.handle.current,
           store,
         );
-      else if (control) routeFrameInput(control, event, element);
+      } else if (control) routeFrameInput(control, event, element);
     },
     [activate, control, elements, key, store],
   );

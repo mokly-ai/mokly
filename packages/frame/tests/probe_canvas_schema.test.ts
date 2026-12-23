@@ -172,6 +172,7 @@ test("probe subscribe accepts the full list of names for its version and rejects
     [7, version7],
     [8, version8],
     [9, version8],
+    [10, version8],
   ] as const) {
     const request = (names: readonly string[]) =>
       wire({ type: "subscribe", requestId: 1, events: names }, version);
@@ -202,8 +203,16 @@ test("a scroll-by request takes one bounded distance, from version 9", () => {
     validHostMessage(wire({ type: "scroll-by", deltaY: 1, requestId: 1 })),
     false,
   );
-  assert.equal(
-    validHostMessage(wire({ type: "scroll-by", deltaY: 1 }, 8), undefined, 8),
-    false,
-  );
+  for (const [version, accepted] of [
+    [9, true],
+    [8, false],
+  ] as const)
+    assert.equal(
+      validHostMessage(
+        wire({ type: "scroll-by", deltaY: 1 }, version),
+        undefined,
+        version,
+      ),
+      accepted,
+    );
 });
