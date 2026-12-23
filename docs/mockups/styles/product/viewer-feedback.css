@@ -29,6 +29,13 @@
 [data-color-scheme] .fo-feedback .fo-viewer-panel-body {
   overflow: auto;
 }
+/* On a phone the package's sheet lets its content grow past its own height, so
+   the live panel takes the sheet's 84vh, less the grip above the bar. */
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-viewer-panel-live.fo-feedback {
+    max-height: calc(84vh - 14px);
+  }
+}
 
 /* The drop zone covers the dialog's frame, its bar included. It takes no
    pointer event, so a drag over it is still a drag over the dialog. */
