@@ -1,6 +1,6 @@
 # MCP Endpoint
 
-Status: The endpoint does not exist yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) builds it and its tools in Milestone 3 (`plans/remote-mcp-server.md#milestone-3-the-endpoint-with-personal-api-keys`), and accepts OAuth access tokens in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`).
+Status: The endpoint refuses every OAuth access token yet, until Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`) of the private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) accepts the tokens of outside apps.
 
 An AI agent outside Mokly reads the published catalogues of a person through
 one MCP server, the endpoint `/mcp` on the API origin. MCP is the
@@ -83,15 +83,16 @@ The server's name is `mokly`, and it offers the tools capability only. Its
 instructions tell the agent to find a project first, then a publication, then
 its entries.
 
-| Code     | Case                                                              | Status in `2026-07-28` | Status in earlier versions |
-| -------- | ----------------------------------------------------------------- | ---------------------- | -------------------------- |
-| `-32700` | The body is not JSON                                              | 400                    | 400                        |
-| `-32600` | The body is not one JSON-RPC 2.0 request or notification          | 400                    | 400                        |
-| `-32020` | A header is missing or does not match the body                    | 400                    | None                       |
-| `-32022` | A protocol version that the endpoint does not speak               | 400                    | 400                        |
-| `-32601` | An unknown method                                                 | 404                    | 200                        |
-| `-32602` | Invalid parameters of a method, or an unknown tool                | 200                    | 200                        |
-| `-32603` | A failure of Mokly. The message holds the request ID and no cause | 200                    | 200                        |
+| Code     | Case                                                                                          | Status in `2026-07-28` | Status in earlier versions |
+| -------- | --------------------------------------------------------------------------------------------- | ---------------------- | -------------------------- |
+| `-32700` | The body is not JSON                                                                          | 400                    | 400                        |
+| `-32600` | The body is not one JSON-RPC 2.0 request or notification                                      | 400                    | 400                        |
+| `-32020` | A header is missing or does not match the body                                                | 400                    | None                       |
+| `-32022` | A protocol version that the endpoint does not speak                                           | 400                    | 400                        |
+| `-32601` | An unknown method                                                                             | 404                    | 200                        |
+| `-32602` | A request of `2026-07-28` whose `_meta` lacks the protocol version or the client capabilities | 400                    | None                       |
+| `-32602` | Other invalid parameters of a method, or an unknown tool                                      | 200                    | 200                        |
+| `-32603` | A failure of Mokly. The message holds the request ID and no cause                             | 200                    | 200                        |
 
 ## Tools
 
@@ -174,7 +175,8 @@ page has one view. A document has one view for each of its colour schemes.
 
 The answer is two texts. The first is a JSON object with `path`, `kind`,
 `title`, the `viewport` and `colorScheme` of the view, `url`, `length` and a
-nullable `nextOffset`. `url` opens the entry in the viewer, under the access
+nullable `nextOffset`. A title that leaves no room
+for HTML is cut, and the object then adds `titleTruncated: true`. `url` opens the entry in the viewer, under the access
 rules of the project. `length` counts the characters of the whole document. The
 second text is the HTML from `offset`. A document that does not fit continues
 at `nextOffset`. An `offset` past the end is an invalid argument.
