@@ -6,7 +6,7 @@ import { NARROW_WIDTH, openLargeText } from "./large-text.js";
 import { narrow, openMenu } from "./menu.js";
 
 /** What the navigation lists above the breakpoint and the menu below it. */
-const DESTINATIONS = ["Docs", "Changelog", "Pricing", "GitHub"];
+const DESTINATIONS = ["Docs", "Changelog", "Gallery", "Pricing", "GitHub"];
 
 /**
  * The banner of a documentation page as assistive technology reads it in
@@ -28,6 +28,7 @@ const BANNER = {
       - navigation "Main":
         - link "Docs"
         - link "Changelog"
+        - link "Gallery"
         - link "Pricing"
         - link "GitHub"
       - link "Get started"

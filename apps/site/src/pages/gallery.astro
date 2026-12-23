@@ -1,0 +1,30 @@
+---
+/**
+ * The gallery page, one more file in the depicted design file: the hero,
+ * the listed projects as frames on the canvas, each one link that opens the
+ * project in the application with no account, and the closing with the
+ * address that an owner writes to. `gallery/projects.json` lists the
+ * projects.
+ */
+import AddProject from "../components/gallery/AddProject.astro";
+import Hero from "../components/gallery/Hero.astro";
+import Projects from "../components/gallery/Projects.astro";
+import Site from "../layouts/Site.astro";
+import { PAGE_METADATA } from "../metadata.js";
+import { SITE_PATHS } from "../navigation.js";
+
+import "../styles/gallery.css";
+
+const { description, title } = PAGE_METADATA[SITE_PATHS.gallery];
+---
+
+<Site
+  description={description}
+  main="site-gallery"
+  route={SITE_PATHS.gallery}
+  title={title}
+>
+  <Hero />
+  <Projects />
+  <AddProject />
+</Site>

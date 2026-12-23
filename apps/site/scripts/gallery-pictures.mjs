@@ -4,7 +4,9 @@
  * The script reads the public project and branch routes of the API with no
  * credential, opens the published static views at 1280 × 800 and writes one
  * WebP for each scheme under `gallery/`, sized for a card about 600 CSS
- * pixels wide at 2x. The site mockups draw the same files.
+ * pixels wide at 2x. The list of projects and the screen of each come from
+ * `gallery/projects.json`, through `src/gallery.ts`. The site page and the
+ * site mockups show the same files.
  *
  * Usage: node scripts/gallery-pictures.mjs
  */
@@ -16,6 +18,13 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
+import {
+  GALLERY_PROJECTS,
+  GALLERY_SCHEMES,
+  PICTURE_SIZE,
+  pictureName,
+} from "../src/gallery.ts";
+
 /** The public API, and the origin that its public reads accept. */
 const API = "https://api.mokly.ai/v1";
 const SITE_ORIGIN = "https://mokly.ai";
@@ -26,9 +35,6 @@ const BRANCH = "main";
 /** The size of the window that the screen draws in. */
 export const CAPTURE = { height: 800, width: 1280 };
 
-/** The size of a picture: a 600px card at 2x, at the window's ratio. */
-export const PICTURE = { height: 750, width: 1200 };
-
 /** The WebP quality, which keeps a picture below about 120 KB. */
 const QUALITY = 88;
 
@@ -36,29 +42,6 @@ const QUALITY = 88;
 export const PICTURE_DIRECTORY = fileURLToPath(
   new URL("../gallery/", import.meta.url),
 );
-
-/**
- * The listed projects and the catalogue screen that each picture shows.
- * @type {readonly { project: string; screen: string; workspace: string }[]}
- */
-export const GALLERY_SOURCES = [
-  { project: "mokly", screen: "marketing-site/home", workspace: "firna" },
-  { project: "conductive", screen: "app", workspace: "firna" },
-];
-
-/** @typedef {"light" | "dark"} Scheme */
-
-/** @type {readonly Scheme[]} */
-const SCHEMES = ["light", "dark"];
-
-/**
- * The file name of one picture, such as `firna-mokly-dark.webp`.
- * @param {{ project: string; workspace: string }} source
- * @param {Scheme} scheme
- */
-export function pictureName(source, scheme) {
-  return `${source.workspace}-${source.project}-${scheme}.webp`;
-}
 
 /**
  * The publication that the pictures show: the ready target of `main`, which
@@ -76,7 +59,7 @@ export function mainPublication(branches) {
  * The published static view of one screen on the desktop, in one scheme.
  * @param {string} publication
  * @param {string} screen
- * @param {Scheme} scheme
+ * @param {import("../src/gallery.ts").GalleryScheme} scheme
  */
 export function screenAddress(publication, screen, scheme) {
   const file =
@@ -111,9 +94,9 @@ async function main() {
   await mkdir(PICTURE_DIRECTORY, { recursive: true });
   const browser = await chromium.launch();
   try {
-    for (const source of GALLERY_SOURCES) {
+    for (const source of GALLERY_PROJECTS) {
       const publication = await publicationOf(source);
-      for (const scheme of SCHEMES) {
+      for (const scheme of GALLERY_SCHEMES) {
         const page = await browser.newPage({
           colorScheme: scheme,
           reducedMotion: "reduce",
@@ -125,7 +108,7 @@ async function main() {
           throw new Error(`${address}: HTTP ${response?.status()}`);
         await page.evaluate(() => globalThis.document.fonts.ready);
         const picture = await sharp(await page.screenshot())
-          .resize(PICTURE.width, PICTURE.height)
+          .resize(PICTURE_SIZE.width, PICTURE_SIZE.height)
           .webp({ effort: 6, quality: QUALITY })
           .toBuffer();
         const file = path.join(PICTURE_DIRECTORY, pictureName(source, scheme));

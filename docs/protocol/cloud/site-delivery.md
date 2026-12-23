@@ -60,6 +60,13 @@ declared site segments to Pages unchanged.
   `SITE_ORIGIN`, so a deployment publishes its own absolute URLs; the sitemap
   omits the 404 document. Small stylesheets are inlined to avoid a
   render-blocking request.
+- `apps/site/gallery/` holds the [gallery](./site-gallery.md) list,
+  `projects.json`, and the committed pictures
+  `{workspace}-{project}-{light|dark}.webp` of each listed project. The build
+  serves the pictures as hashed assets on the site origin. A person runs the
+  capture script `apps/site/scripts/gallery-pictures.mjs` to take them again,
+  never the build. The script opens the entry's screen in each scheme, with no
+  credential, from the ready publication of the project's `main` branch.
 - Per-page metadata for every published document, including each
   documentation page: `title`, `description`, canonical URL, Open Graph
   (`title`, `description`, `type`, `url`, `image`) and Twitter card
@@ -131,9 +138,10 @@ Lighthouse's colour contrast audit, because it holds the filled button to
 4.5:1, while [Site design](./site-design.md) keeps that one pair at 3:1. The
 unit tests measure the contrast pairs instead. Pages audited: `/`,
 `/docs`, `/docs/authoring/config`, `/docs/cli/serve`, `/changelog`,
-`/pricing`, `/terms`, which covers every composition the site publishes. The
-390px audit keeps Lighthouse's simulated slow-4G connection; the 1440px audit
-declares Lighthouse's desktop profile (40ms round trip, 10Mbps). Both
+`/gallery`, `/pricing`, `/terms`, which covers every composition the site
+publishes. The 390px audit keeps Lighthouse's simulated slow-4G connection;
+the 1440px audit declares Lighthouse's desktop profile (40ms round trip,
+10Mbps). Both
 viewports use an explicit `1` CPU slowdown multiplier, so shared-runner
 calibration cannot silently change the budget. A route and viewport that miss
 any threshold run once more, and the second result must satisfy every
@@ -160,8 +168,10 @@ than skips.
   derived brand asset drifts.
 - The link check walks the built HTML and CSS: every internal href, anchor,
   asset (including responsive images and CSS URLs) and frame source resolves
-  in the output. The relative `/sign-up` link is the only internal path
-  accepted without a site file, because the app router owns it. External
+  in the output. The relative `/sign-up` and the `/{workspace}/{project}` of
+  each entry of the gallery list are the only internal paths accepted without
+  a site file, because the app owns them. A pattern of project addresses was
+  rejected, because it also accepts a typing error. External
   URLs are not fetched. Missing output, an output tree without HTML, and a
   search index that is missing or one build behind the pages all fail.
 - The Node tests check the built HTML for every route, including `404.html`.

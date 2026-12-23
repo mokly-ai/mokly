@@ -1,13 +1,13 @@
 # Mokly Site
 
-`@mokly-cloud/site` builds Mokly's public marketing, documentation, changelog
-and legal website as static Astro output. Work here for public-site pages,
+`@mokly-cloud/site` builds Mokly's public marketing, documentation, changelog,
+gallery and legal website as static Astro output. Work here for public-site pages,
 chrome and delivery. Product and account routes remain in `packages/app`.
 
 ## Responsibilities
 
-- Build `/`, `/docs/…`, `/changelog/`, `/pricing/`, `/terms/`, `/privacy/`,
-  `/complaints/`, `/security/`, the 404 page, feeds, sitemap, robots file,
+- Build `/`, `/docs/…`, `/changelog/`, `/gallery/`, `/pricing/`, `/terms/`,
+  `/privacy/`, `/complaints/`, `/security/`, the 404 page, feeds, sitemap, robots file,
   favicon, public logo assets and per-page social cards.
 - Draw every page in the Canvas look that
   [Site design](../../docs/protocol/cloud/site-design.md) defines, from the
@@ -18,6 +18,10 @@ chrome and delivery. Product and account routes remain in `packages/app`.
 - Render Mokly Cloud and Review documentation from this repository's Markdown.
 - Draw the home page's spread and demos of a fictional demo app as static
   components at build time.
+- Build the gallery from the one list `gallery/projects.json` and the
+  committed pictures beside it. Each card links the relative app path
+  `/{workspace}/{project}` of its project, as
+  [Site gallery](../../docs/protocol/cloud/site-gallery.md) says.
 - Link every page's shared header to the public Mokly GitHub repository.
   Link Get started in the header, the menu and the home hero, and the
   Pricing page's cloud plan actions, to the app's `/sign-up`.
@@ -128,8 +132,9 @@ environment and are read once:
 The origin must be an absolute HTTP(S) origin without credentials, path, query or
 fragment. Explicit empty values fail the build. Get started in the header,
 the menu and the home hero uses the app's relative path `/sign-up`, as do the
-Pricing page's Create an account and Start a 7-day trial. The link check
-accepts that app path. Docs in the home's open foundation and the Pricing
+Pricing page's Create an account and Start a 7-day trial. Each gallery card
+uses the app's relative path `/{workspace}/{project}` of its project. The link
+check accepts these app paths. Docs in the home's open foundation and the Pricing
 page's Open source plan uses the relative path `/docs/`, as the header's Docs
 does.
 [Marketing site](../../docs/protocol/cloud/marketing-site.md) names every link
@@ -199,7 +204,8 @@ secret references to stay in step environments.
 
 [Site content boundaries](./docs/content.md) gives the rules for the
 documentation sections and the package guides, the fiction and the ahead
-marks of the home and the pricing page, and the legal documents.
+marks of the home and the pricing page, the gallery list, and the legal
+documents.
 
 ### Deployment
 
@@ -208,7 +214,7 @@ pull request previews and their removal, and their settings.
 
 ### Key Code
 
-- `src/navigation.ts` — `SITE_PATHS`, the root asset segments, `GET_STARTED_PATH` (the app's `/sign-up`, which Get started opens), `APP_PATHS` (the app's `/sign-up`, the one application route that the site links) and `currentPage`; the header, menu, footer, sitemap, route generator, link check and browser walk all read this one table.
+- `src/navigation.ts` — `SITE_PATHS`, the root asset segments, `GET_STARTED_PATH` (the app's `/sign-up`, which Get started opens), `APP_PATHS` (the app's `/sign-up`, the fixed application route that the site links) and `currentPage`; the header, menu, footer, sitemap, route generator, link check and browser walk all read this one table.
 - `scripts/generate-site-segments.ts` — derives the site's first segments from `src/navigation.ts` and writes or checks the committed list `crates/mkc-domain/data/site-first-segments.json`, formatted as Prettier formats it (`site:routes` and `routes:check`).
 - `src/settings.ts` — reads `SITE_ORIGIN` once from the process environment and validates it.
 - `src/mokly-package.ts` — locates the installed `@mokly/mokly`, verifies its name and version, and keeps every package file read inside that root.
@@ -243,6 +249,8 @@ pull request previews and their removal, and their settings.
 - `src/pages/index.astro` and `src/components/home/` — the home: `Hero.astro` with `Spread.astro`, `SpreadSets.astro` and `StorybookMark.astro`; `Workspace.astro` with `SpecsPanel.astro`; the modules `BrowseModule.astro` (with `CheckCard.astro`, `Viewer.astro`, `ViewerTree.astro`, `ViewerCompare.astro` and `FitConnector.astro`), `ReviewModule.astro` (with `Thread.astro`), `EditModule.astro` (with `AgentChat.astro`) and `Foundation.astro` (with `Steps.astro`, `Terminal.astro` and `FitWire.astro`), built on `ModuleText.astro`, `ModuleFrame.astro` and `ViewerBarParts.astro`; and the demo app under `home/acme/`, which `Artboard.astro` frames and `CardSelection.astro` selects. Their sheets are `src/styles/home*.css`.
 - `src/components/home/home-island.ts`, `specs-spy.ts` and `demos.ts` — the home demos island: the Specs scroll spy, and the demo states that each frame's sheet animates. `tests/home_island.test.ts` drives it against a stub page, and `tests/browser/home*.spec.ts` check the home in a browser.
 - `src/pages/pricing.astro` and `src/components/pricing/` — the pricing page: `Hero.astro` with the two measured redlines under the heading, `Plans.astro` with the two section boxes and the three `PlanFrame.astro` frames (Team selected, with its measured size tag and Maya's cursor), `Compare.astro` with the props table, and `Questions.astro` with the resolved threads of `Thread.astro`. `hero-copy.ts` holds the approved hero copy, which the page description repeats. `plan-facts.ts` keeps Team's seat prices in USD cents, the trial length, the currency, the agent pools in minutes and USD cents and which plans permit private projects, and derives the shown amounts; `compare-rows.ts` and `questions.ts` hold the compare rows, which derive each cell of the private-project gate from that one fact, and the threads. `publishedGroups` in `compare-rows.ts` leaves out each group with an ahead mark, and `Compare.astro` draws the rest. The page and its parts load `src/styles/pricing*.css`.
+- `gallery/`, `src/gallery.ts`, `src/pages/gallery.astro` and `src/components/gallery/` — the gallery page. `gallery/projects.json` is the one list of the projects, beside their light and dark WebP pictures; `src/gallery.ts` types it and gives each project's app address and picture names, and imports nothing else of the site, so that the capture script runs in Node. `Hero.astro` with the copy of `hero-copy.ts`, which the page description repeats, `Projects.astro` with one `Project.astro` frame for each project, and `AddProject.astro` with the address that an owner writes to. The page and its parts load `src/styles/gallery*.css`.
+- `scripts/gallery-pictures.mjs` — captures the gallery pictures again from the ready publication of each listed project, through the public API with no credential. A person runs it by hand, never the build; `tests/gallery_pictures.test.ts` checks its choice of publication and its screen addresses.
 - `src/legal.ts` and `src/content/legal/` — the legal documents' schema, labels and routes, and their four Markdown sources.
 - `src/components/Policy.astro` and `src/styles/document.css` — one legal document in its page frame, and the sheet of the legal pages, which `src/pages/404.astro` shares.
 - `src/changelog/` — the changelog model and the Atom feed. `parse.ts` reads each release of the installed package's `CHANGELOG.md` with its note groups, whose kind `groups.ts` names from the heading (a heading that names no kind keeps its notes under its own words), and its upgrade notes, which `upgrade.ts` reads in full as topics with their subtopics, paragraphs and lists. `items.ts` splits each note into its scope, its text, its issue and commit links and its nested items, and `notes.ts` splits text into typed segments and keeps only the link destinations that the site publishes. `anchors.ts` gives each release, group, upgrade topic and subtopic an id unique on the page and points a note's fragment for an upgrade heading of the same release at that id. `releases.ts` reads the file, points a relative link to a published guide's Markdown at the guide's page, and adds the readable date. `feed.ts` writes one entry per release, with a line for each note group and one that names the upgrade topics.
@@ -251,7 +259,7 @@ pull request previews and their removal, and their settings.
 - `scripts/brand-assets.mjs` and `public/brand/` — the canonical brand SVGs and the script that derives their PNGs and light-variant aliases (`brand:build` and `brand:check`).
 - `src/fonts/` — the self-hosted Geist, Geist Mono and Instrument Serif 400 faces, each beside its SIL Open Font License, and `fonts.css`, the `@font-face` rules that the site layout imports, so the build emits each face as a content-hashed file under `/_astro/`.
 - `scripts/externalize-inline-scripts.ts` and `scripts/script-elements.ts` — move every executable inline script into a content-hashed asset under `/_astro/` after the Astro build.
-- `scripts/check-links.mjs` and `scripts/links/` — the built-output link, anchor, asset, frame and search-index check. It accepts the paths of `APP_PATHS` without a site file, and no other path.
+- `scripts/check-links.mjs` and `scripts/links/` — the built-output link, anchor, asset, frame and search-index check. It accepts the paths of `APP_PATHS` and the address of each project that `src/gallery.ts` lists without a site file, and no other path.
 - `scripts/preview.mjs`, `scripts/chromium-path.mjs`, `scripts/lighthouse.mjs` and `src/lighthouse.ts` — the foreground preview server for Playwright, the Chromium path CI reads, and the report-only Lighthouse runner with its audited pages, viewports, thresholds and one retry.
 - `src/styles/token-styles.ts` and `src/styles/` — `SITE_TOKEN_CSS`, the `responsiveTokenCss` output scoped per color scheme, and the stylesheets. `src/layouts/Site.astro` loads the shared sheets on every page: `base.css` with the dot-grid canvas and the focus glow of every control, the shared parts (`controls.css`, `buttons.css`, `canvas.css`, `canvas-tags.css`, `labels.css` and `people.css`), the chrome (`chrome.css`, `menu.css`, `footer.css` and `scheme.css`) and `layout.css`, which holds the document type that the legal pages, the docs and the changelog share and the location trail above a page title. A page, a layout or a part loads its own sheet, such as `page-frame.css` for `PageFrame.astro`. The built page puts such a sheet before the shared sheets, so a rule in it that overrides a shared rule needs a more specific selector. Their class names and rules match the site mockups' sheets under `docs/mockups/styles/site/`, which `docs/mockups/src/_tests_/design-site-parity.test.ts` compares, and `design-site-containers.test.ts` compares their container queries.
 - `tests/docs_samples.test.ts` — the HTML sample fence: the rendered views, the line map, the built band with lines that hold their newlines, the frame labels, the size tags and the controls, and the build errors.

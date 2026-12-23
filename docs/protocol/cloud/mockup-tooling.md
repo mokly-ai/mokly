@@ -99,7 +99,7 @@ Each site screen imports the site sheets that it draws with. Mokly bundles
 them into the stylesheet of the screen's entry and links it after the font
 sheets of the site rule. A screen imports the sheets that every site page
 shares first, then the sheets of its own area: the home, the documentation,
-the changelog, pricing or the legal pages. No site document loads a sheet of
+the changelog, the gallery, pricing or the legal pages. No site document loads a sheet of
 another area. The Changes view names a changed site sheet by the bundle of
 each site entry that imports it, as
 [CSS evidence presentation](../mokly-css-evidence-presentation.md#page-evidence-copy-and-grouping)

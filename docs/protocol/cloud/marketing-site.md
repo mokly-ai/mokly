@@ -13,11 +13,11 @@ implementation contract.
 
 ## Ownership
 
-| Public surface                | Owner          | Routes                                                                                     |
-| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
-| Shared app/site origin        | `apps/site`    | `/`, `/docs/…`, `/changelog`, `/pricing`, `/terms`, `/privacy`, `/complaints`, `/security` |
-| Shared app/site origin        | `packages/app` | `/dashboard`, `/sign-in`, `/sign-up`, `/auth/…`, `/:workspace/:project`                    |
-| Catalogue publication origins | Rust workload  | per-publication sandbox subdomains, see [Viewer](./viewer.md)                              |
+| Public surface                | Owner          | Routes                                                                                                 |
+| ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| Shared app/site origin        | `apps/site`    | `/`, `/docs/…`, `/changelog`, `/gallery`, `/pricing`, `/terms`, `/privacy`, `/complaints`, `/security` |
+| Shared app/site origin        | `packages/app` | `/dashboard`, `/sign-in`, `/sign-up`, `/auth/…`, `/:workspace/:project`                                |
+| Catalogue publication origins | Rust workload  | per-publication sandbox subdomains, see [Viewer](./viewer.md)                                          |
 
 The site is static, makes no API calls and sets no cookies. The app serves no
 marketing content and no documentation; `packages/app` has no static marketing
@@ -36,11 +36,14 @@ and the built output fails the checks.
 
 ## Links From The Site To The App
 
-The site links one application route, `/sign-up`. **Get started** in the
+The site links two kinds of application route. **Get started** in the
 header, the menu and the home hero, and **Create an account** and **Start a
-7-day trial** on the pricing page open it. The site has no **Sign in** link.
-[Site](./site.md#get-started) owns these rules and the link check's exception
-for application routes.
+7-day trial** on the pricing page open `/sign-up`. Each card of the
+[gallery](./site-gallery.md) opens `/:workspace/:project` of one listed public
+project, which a reader with no account can read. The site has no **Sign in**
+link. [Site](./site.md#get-started) owns these rules, and
+[Site delivery](./site-delivery.md#checks) owns the link check's exception for
+application routes.
 
 ## Signed-In Readers
 
@@ -144,11 +147,13 @@ the site.
 
 ## Mockups
 
-The home, docs, changelog, pricing, Terms, Privacy, Complaints and Security
-screens live in the dogfood catalogue's `Marketing site` folder with stable
-`marketing-site/*` paths. An eight-step site tour reuses those owning screen
-components. Each screen renders mobile/desktop and light/dark, and the site
-and the mockups share selectors as [Site mockups](./site-mockups.md#mockups)
-requires. Sign-in and sign-up remain product screens under the
+The home, docs, changelog, gallery, pricing, download, Terms, Privacy,
+Complaints and Security screens live in the dogfood catalogue's
+`Marketing site` folder with stable `marketing-site/*` paths. A ten-step site
+tour reuses those owning screen components. Each screen renders mobile/desktop
+and light/dark, and the site and the mockups share selectors as
+[Site mockups](./site-mockups.md#mockups) requires. Sign-in and sign-up remain product screens under the
 `Product › Account` folder, and the pricing screen's plan actions link the
-sign-up screen; see [Product mockups](./product-mockups.md).
+sign-up screen; see [Product mockups](./product-mockups.md). Each card of the
+gallery screen links the viewer's drawing of a signed-out reader,
+`app/viewer/branch/signed-out`.
