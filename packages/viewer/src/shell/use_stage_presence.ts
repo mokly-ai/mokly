@@ -6,6 +6,8 @@ import type {
   CanvasViewCommit,
 } from "@mokly/ui/canvas-stage";
 
+import { useCanvasLayout } from "./canvas_layout.js";
+import { sheetCentreOffset } from "./canvas_sheet_pan.js";
 import {
   frameAreas,
   type StageFrame,
@@ -17,6 +19,7 @@ import {
 } from "./canvas_stage_pointer.js";
 import { CanvasStageView } from "./canvas_stage_view.js";
 import type { ShellFrameRegistry } from "./frame_registry.js";
+import { useShellRoot } from "./root_context.js";
 import type { StageCursorFeed } from "./stage_cursor_feed.js";
 import { StagePresenceContext } from "./stage_presence.js";
 
@@ -64,6 +67,8 @@ export function useStagePresence(
   cursors: StageCursorFeed,
 ) {
   const presence = useContext(StagePresenceContext);
+  const wide = useCanvasLayout();
+  const elements = useShellRoot()?.elements;
   const tracker = useRef<CanvasStageView | undefined>(undefined);
   const latestFrames = useRef(frames);
   const latestView = useRef<CanvasViewCommit | undefined>(undefined);
@@ -84,6 +89,8 @@ export function useStagePresence(
       control,
       presence.reportsView,
       latestView.current,
+      () =>
+        wide ? 0 : sheetCentreOffset(elements?.entryBar.current ?? null, room),
     );
     tracker.current = current;
     const pointer = bindStagePointer(
@@ -101,6 +108,7 @@ export function useStagePresence(
       readPointer: () => pointer.read(current.layout()),
       readView: () => current.readView(),
       setView: (target, options) => current.setView(target, options),
+      showPoint: (frame, point) => current.showPoint(frame, point),
     });
     const stopCursors = feedCursors(cursors, current, stage, registry);
     return () => {
@@ -110,7 +118,17 @@ export function useStagePresence(
       resize.disconnect();
       pointer.dispose();
     };
-  }, [canvas, cursors, handle, presence, registry, stage, visible]);
+  }, [
+    canvas,
+    cursors,
+    elements,
+    handle,
+    presence,
+    registry,
+    stage,
+    visible,
+    wide,
+  ]);
   return useCallback(
     (commit: CanvasViewCommit) => {
       if (!presence) return;

@@ -1,7 +1,7 @@
 //! Build the publication facts once, preserving producer record and view order.
 
 use crate::index::CatalogueIndex;
-use crate::index_document::{CurrentRecord, Document, Step};
+use crate::index_document::{CurrentRecord, Document, Step, ViewedRecord};
 use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen};
 use crate::index_validation::path;
 use crate::index_values::{ChangeBucket, ChangeKind, EntryKind};
@@ -10,7 +10,12 @@ use crate::limits::Limits;
 pub(crate) fn project(document: Document, limits: Limits) -> CatalogueIndex {
     let mut records = Vec::new();
     let mut entries = Vec::new();
-    entries.extend(current(document.components, EntryKind::Component, limits));
+    entries.extend(
+        document
+            .components
+            .into_iter()
+            .map(|record| viewed(record, EntryKind::Component, limits)),
+    );
     entries.extend(current(document.documents, EntryKind::Document, limits));
     entries.extend(current(document.pages, EntryKind::Page, limits));
     let mut screens = Vec::with_capacity(document.screens.len());
@@ -20,18 +25,7 @@ pub(crate) fn project(document: Document, limits: Limits) -> CatalogueIndex {
             title: record.title.clone(),
             views: record.views.clone(),
         });
-        entries.push(Entry {
-            path: record.path,
-            title: record.title,
-            kind: EntryKind::Screen,
-            variant_of: variant_path(record.variant_of, limits),
-            previous_path: record.previous_path,
-            views: record.views,
-            color_schemes: Vec::new(),
-            steps: Vec::new(),
-            removed: false,
-            counted_kind: record.changes.counted_kind(),
-        });
+        entries.push(viewed(record, EntryKind::Screen, limits));
     }
     entries.extend(current(document.use_cases, EntryKind::UseCase, limits));
     records.extend(entries.iter().filter_map(|entry| {
@@ -86,6 +80,21 @@ pub(crate) fn project(document: Document, limits: Limits) -> CatalogueIndex {
     }
 }
 
+fn viewed(record: ViewedRecord, kind: EntryKind, limits: Limits) -> Entry {
+    Entry {
+        path: record.path,
+        title: record.title,
+        kind,
+        variant_of: variant_path(record.variant_of, limits),
+        previous_path: record.previous_path,
+        views: record.views,
+        color_schemes: Vec::new(),
+        steps: Vec::new(),
+        removed: false,
+        counted_kind: record.changes.counted_kind(),
+    }
+}
+
 fn current(
     records: Vec<CurrentRecord>,
     kind: EntryKind,
@@ -97,7 +106,7 @@ fn current(
         kind,
         variant_of: variant_path(record.variant_of, limits),
         previous_path: record.previous_path,
-        views: record.views.unwrap_or_default(),
+        views: Vec::new(),
         color_schemes: record.color_schemes.unwrap_or_default(),
         steps: step_paths(record.steps, limits),
         removed: false,

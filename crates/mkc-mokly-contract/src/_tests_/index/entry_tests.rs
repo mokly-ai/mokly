@@ -74,10 +74,10 @@ fn projects_the_color_schemes_of_removed_documents() {
 #[test]
 fn ignores_projected_fields_that_lack_their_object_shape() {
     let mut document = valid();
-    document["components"][1]["views"] = json!([["desktop", "light"]]);
+    document["removedEntries"][1]["entry"]["views"] = json!([["desktop", "light"]]);
     document["useCases"][0]["steps"] = json!([["product/browse/home"]]);
     let index = parse(&document).unwrap();
-    assert!(index.entries()[1].views.is_empty());
+    assert!(index.entries()[9].views.is_empty());
     assert!(index.entries()[7].steps.is_empty());
 }
 

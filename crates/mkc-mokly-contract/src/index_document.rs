@@ -20,10 +20,10 @@ pub(crate) struct Document {
     pub(crate) changes_status: ChangesStatus,
     #[serde(deserialize_with = "json::nullable")]
     pub(crate) comparison_url: Option<String>,
-    pub(crate) components: Vec<CurrentRecord>,
+    pub(crate) components: Vec<ViewedRecord>,
     pub(crate) documents: Vec<CurrentRecord>,
     pub(crate) pages: Vec<CurrentRecord>,
-    pub(crate) screens: Vec<ScreenRecord>,
+    pub(crate) screens: Vec<ViewedRecord>,
     pub(crate) use_cases: Vec<CurrentRecord>,
     pub(crate) removed_entries: Vec<RemovedRecord>,
 }
@@ -39,16 +39,15 @@ pub(crate) struct CurrentRecord {
     #[serde(default, deserialize_with = "projected")]
     pub(crate) variant_of: Option<String>,
     #[serde(default, deserialize_with = "projected")]
-    pub(crate) views: Option<Vec<ViewAxes>>,
-    #[serde(default, deserialize_with = "projected")]
     pub(crate) color_schemes: Option<Vec<ColorScheme>>,
     #[serde(default, deserialize_with = "projected")]
     pub(crate) steps: Option<Vec<Step>>,
 }
 
+/// A screen or a component, whose stage draws the views that the record names.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ScreenRecord {
+pub(crate) struct ViewedRecord {
     pub(crate) path: String,
     pub(crate) title: String,
     #[serde(default, deserialize_with = "json::optional")]

@@ -7,10 +7,11 @@ import {
 import { APP_PATHS, SITE_PATHS } from "../../src/navigation.js";
 
 import { NARROW_WIDTH, openLargeText, scrollWidth } from "./large-text.js";
+import { narrow } from "./menu.js";
 
 /**
- * The pricing page in a browser: navigation, the compare table's semantics,
- * hidden depictions, target sizes and the responsive plan table.
+ * The pricing page in a browser: navigation, the heading's redline, the
+ * compare table's semantics, hidden depictions, target sizes and the responsive plan table.
  */
 
 /** The compare table, named by its caption. */
@@ -47,6 +48,17 @@ for (const name of ["Create an account", "Start a 7-day trial"]) {
     },
   );
 }
+
+test("the redline under the heading reads the rendered gap", async ({
+  page,
+}) => {
+  await page.goto(SITE_PATHS.pricing);
+  // The redline is a depiction with no role. Each layout shows one of two.
+  const gap = page
+    .locator(".site-pricing-redline .site-redline-value")
+    .filter({ visible: true });
+  await expect(gap).toHaveText([narrow(page) ? "44" : "64"]);
+});
 
 test("the compare table keeps its table roles and reads each check and dash", async ({
   page,

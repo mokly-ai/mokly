@@ -1,20 +1,18 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { discoveryAnswer } from "../../data/agent-discovery";
-import { useConfiguration } from "../../data/configuration-provider";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
-import { writeLastProject } from "../../navigation/last-opened";
-import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
+import { useDraftGuard } from "../../viewer/comments/discard";
 import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
-import { memberAccess } from "../../viewer/member-access";
+import { memberAccess, provesAccess } from "../../viewer/member-access";
 import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
@@ -38,6 +36,7 @@ import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
+import { useViewerTabs } from "./viewer-tabs";
 
 /** The hosted viewer route: catalogue navigation, cloud actions and presence, selected by the URL. */
 export function ViewerScreen({
@@ -53,7 +52,8 @@ export function ViewerScreen({
   pullRequests,
   buildId,
 }: {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session: Session | undefined;
   project: Project;
   /** The project read's own answers, which a spent refusal writes into. */
   projectRead: ProjectRead;
@@ -78,20 +78,19 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const configuration = useConfiguration();
-  const discovery = discoveryAnswer(configuration);
+  const sandboxes = useBranchSandboxes(session !== undefined);
   const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
       projectId: project.id,
       publishingAllowed: project.publishingAllowed,
-      viewSandbox:
-        configuration.status === "ready" ? discovery.kind === "on" : undefined,
+      viewSandbox: sandboxes.viewSandbox,
     },
-    discovery,
+    sandboxes.discovery,
     pullRequests,
     project.repositoryConnected,
+    provesAccess(session, project),
   );
   const publicationRef = shownRef(addressRef, entry);
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
@@ -101,15 +100,18 @@ export function ViewerScreen({
   const build = useViewerBuild(project.id, entry, reload, member);
   const shown = { entry, project, address: named, build: build.read };
   const share = shareTarget(shown);
-  const address = useViewerAddressState(entry, publication, share, build);
+  const address = useViewerAddressState(
+    entry,
+    publication,
+    share,
+    build,
+    session !== undefined,
+  );
   const { pathname, search, state, corrected, defaults, panel } = address;
 
-  const follow = useCallback((href: string) => router.push(href), [router]);
-
+  const guard = useDraftGuard(router);
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
-
-  useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
   const overlaid = useViewerOverlay(address, refs, placement);
@@ -122,32 +124,24 @@ export function ViewerScreen({
     if (corrected && !redirect) go(state, false);
   }, [corrected, go, redirect, state]);
 
-  const inPlace = (show: () => void) => () => {
-    leaveSnapshot();
-    show();
-  };
-  const actions = { follow, reload: inPlace(reload) };
-  const latest = useViewLatest(
-    project,
-    entry,
-    { ref: publicationRef, commit },
-    actions,
-  );
+  const inPlace = guard.inPlace(leaveSnapshot);
+  const screenGo = guard.screenGo(go, state.selection.screen);
+  const pick = guard.screenSelect(selectScreen, state.selection.screen);
+  const actions = { follow: guard.follow, reload: inPlace(reload) };
+  const seen = { ref: publicationRef, commit };
+  const latest = useViewLatest(project, entry, seen, actions);
 
+  const viewed = { session, project, entry, publication, publicationRef };
   const presence = useViewerPresence({
-    session,
-    project,
-    entry,
-    publication,
-    publicationRef,
+    ...viewed,
     pullRequest,
     address,
     placement,
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
     catalogue: catalogue.hosted,
-    go,
-    open: follow,
+    go: screenGo,
+    open: guard.follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
   const { openSettings, account } = useViewerSettings(closeMenus, {
@@ -185,20 +179,24 @@ export function ViewerScreen({
       onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
-  const agent = useViewerAgent({
-    session,
-    project,
+  const tabs = useViewerTabs({
+    ...viewed,
     projectRead,
     workspace,
-    publicationRef,
-    publication,
     onRetryWorkspace,
     openSettings,
+    catalogue,
+    pullRequest,
+    address,
+    selectScreen,
+    compact: placement.compact,
+    guard,
   });
-  const shared = publication?.id ?? build.publicationId;
+  const { agent, comments } = tabs;
   const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
 
+  const reader = session && accountLabel(session.user);
   const slots: SlotInput = {
     session,
     project,
@@ -208,6 +206,7 @@ export function ViewerScreen({
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
+    commentsCurrent: comments.current,
     placement,
     ...menus.slots,
     shareable: share !== undefined,
@@ -219,7 +218,7 @@ export function ViewerScreen({
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
     account,
-    go,
+    go: screenGo,
     openPanel,
     closePanel,
   });
@@ -231,9 +230,11 @@ export function ViewerScreen({
       catalogue={catalogue}
       holdReady={handoff.holdReady}
       selection={state.selection}
-      onSelectionChange={(selection) => go({ selection, panel }, false)}
+      onSelectionChange={(selection) => screenGo({ selection, panel }, false)}
       slots={slots}
       agent={agent}
+      comments={comments}
+      panel={tabs.panel}
       presence={catalogue.hosted?.kind === "live" ? undefined : presence.store}
     />
   );
@@ -249,14 +250,14 @@ export function ViewerScreen({
       <CompactBarProvider compact={bar.compact} labels={bar.labels}>
         <ViewerBody beneath={beneath} heading={heading} stage={stage} />
       </CompactBarProvider>
-      {sheet && <MoreSheet input={slots} reader={accountLabel(session.user)} />}
+      {sheet && <MoreSheet input={slots} reader={reader} />}
       {presence.sheet}
       {beneath && panel && (
         <ViewerPanelHost
           panel={panel}
           project={project}
           workspaceId={project.workspaceId}
-          publicationId={shared}
+          publicationId={publication?.id ?? build.publicationId}
           shareTarget={share}
           live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
@@ -268,14 +269,16 @@ export function ViewerScreen({
           selection={state.selection}
           defaults={defaults}
           comparable={address.comparable}
+          thread={comments.thread}
           onClose={closePanel}
-          onFollow={follow}
+          onFollow={guard.follow}
           onFollowAgent={agent.onFollowAgent}
           palette={palette}
-          onSelectScreen={selectScreen}
+          onSelectScreen={pick}
         />
       )}
-      {overlaid.beneath &&
+      {session &&
+        overlaid.beneath &&
         !address.settingsRequested &&
         panel === undefined && (
           <NewBranchHost

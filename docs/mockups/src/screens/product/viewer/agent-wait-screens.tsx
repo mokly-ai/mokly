@@ -173,7 +173,8 @@ export function AgentSignInDefaultBranchScreen({
 
 /**
  * The ready viewer of a member with no connected GitHub account: the bar
- * has no + beside the branch selector, and the right panel no Agent tab.
+ * has no + beside the branch selector, and the right panel no Agent tab. A
+ * member has the Comments tab.
  */
 export function AgentNoGitHubScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -183,6 +184,7 @@ export function AgentNoGitHubScreen({ viewport }: { viewport: Viewport }) {
       screen={agentPath + "/no-github"}
       account={addressReader(unnamedMember.email, viewport === "mobile")}
       access="none"
+      commentsTab
     />
   );
 }

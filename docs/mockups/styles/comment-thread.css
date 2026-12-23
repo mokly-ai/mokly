@@ -1,0 +1,113 @@
+/* The registered comment thread, `content/comment-thread`: a card that holds
+   its status pill and its action, then each comment with its author's
+   avatar beside its name, its age and its text. `components.css` imports
+   this sheet. A flat thread is the conversation alone, which the Comments
+   tab lays out, as `viewer-canvas-comments-panel.css` draws it. */
+.comment-thread {
+  width: 100%;
+  min-width: 0;
+  background: var(--mk-color-surface);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-large);
+  padding: var(--mk-space-5);
+  font-size: var(--mk-type-small-size);
+}
+.comment-thread-flat {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+/* The thread's head: the one status pill, and the thread's own action at
+   its end. */
+.comment-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-3);
+  min-height: 30px;
+  margin-bottom: var(--mk-space-4);
+}
+.thread-status-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+}
+/* The comments in the order they were written: the avatar in its own
+   column, and the name, the age, the menu and the text beside it. */
+.comment-list {
+  display: grid;
+  gap: var(--mk-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comment {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.comment-body {
+  flex: 1;
+  min-width: 0;
+}
+.comment-heading {
+  display: flex;
+  gap: var(--mk-space-2);
+  align-items: center;
+  min-height: 24px;
+}
+.comment-time {
+  flex: none;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+/* The menu's quiet trigger stands at the heading's end, and its open menu
+   drops from it. */
+.comment-menu {
+  position: relative;
+  display: flex;
+  margin-inline-start: auto;
+  margin-block: -4px;
+  color: var(--mk-color-text-muted);
+}
+.comment-menu .fo-row-menu {
+  position: relative;
+}
+/* The text keeps the reader's line breaks and wraps a long link. */
+.comment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A flat thread's names and texts take the type of the surface that holds
+   it, at its text size. */
+.comment-thread-flat .comment-text {
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+.comment-thread-flat .comment-author {
+  font-weight: var(--mk-font-semibold);
+}
+/* In a flat thread, the open menu of a comment stands under the comment's
+   text, with its end edge under the button, so the text stays readable:
+   the comment's body holds the menu's popover in place of the button. */
+.comment-thread-flat .comment-body {
+  position: relative;
+}
+.comment-thread-flat .comment-menu,
+.comment-thread-flat .comment-menu .fo-row-menu {
+  position: static;
+}
+/* A flat thread's deleted comment starts at the text column, after the
+   avatar's 24px and the 10px gap, in line with the comments under it. */
+.comment-thread-flat .comment-deleted {
+  padding-inline-start: 34px;
+}
+/* A deleted comment that replies answer: one muted line in its place. */
+.comment-deleted {
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-style: italic;
+}

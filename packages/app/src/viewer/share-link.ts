@@ -24,6 +24,8 @@ export interface ShareLinkInput {
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
+  /** The ID of the thread that the Comments tab shows open. */
+  thread?: string;
 }
 
 /** The screen list and the decision that shows the link. */
@@ -37,7 +39,7 @@ export interface ShareLinkRead {
  * The one link to what the reader is looking at, which Share shows and the
  * palette's Copy link copies: `shareLinkState` composes it from the target
  * address and the selection, after the publication's screen list when it has
- * a comparison. With `enabled` false nothing is read.
+ * a comparison. While a thread is open, the link names it too. With `enabled` false nothing is read.
  */
 export function useShareLink(
   input: ShareLinkInput,
@@ -64,6 +66,7 @@ export function useShareLink(
       live: input.live,
       origin: appOrigin,
       visibility: input.visibility,
+      thread: input.thread,
     }),
   };
 }

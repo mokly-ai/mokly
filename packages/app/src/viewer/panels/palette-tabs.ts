@@ -78,14 +78,15 @@ export const paletteNoMatch: Readonly<
 
 /**
  * The control whose overlay a panel is, which focus returns to when it
- * closes. All, Screens and Actions have no control of their own in the bar,
- * so no control takes the focus back from them.
+ * closes. All, Screens, Actions and Send feedback have no control of their own
+ * in the bar, so no control takes the focus back from them.
  */
 export function panelOpener(panel: PanelId): OverlayOpener | undefined {
   switch (panel) {
     case "search":
     case "screens":
     case "actions":
+    case "feedback":
       return undefined;
     default:
       return panel;

@@ -50,42 +50,6 @@ pub(super) enum ColorScheme {
     Dark,
 }
 
-#[derive(ToSchema)]
-#[serde(rename_all = "kebab-case")]
-#[expect(
-    dead_code,
-    reason = "Variants describe the accepted header or query values."
-)]
-pub(super) enum ThreadState {
-    Open,
-    Resolved,
-    All,
-}
-
-#[derive(ToSchema)]
-#[serde(rename_all = "kebab-case")]
-#[expect(
-    dead_code,
-    reason = "Variants describe the accepted header or query values."
-)]
-pub(super) enum ThreadCurrency {
-    Current,
-    Outdated,
-    Unverified,
-    All,
-}
-
-#[derive(ToSchema)]
-#[serde(rename_all = "kebab-case")]
-#[expect(
-    dead_code,
-    reason = "Variants describe the accepted header or query values."
-)]
-pub(super) enum ThreadViewport {
-    Mobile,
-    Desktop,
-}
-
 /// A valid repository-relative TypeScript config path.
 #[derive(ToSchema)]
 #[expect(

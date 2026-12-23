@@ -2,8 +2,8 @@
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
-use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen};
-use crate::index_values::ChangesStatus;
+use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen, ViewAxes};
+use crate::index_values::{ChangesStatus, ColorScheme, EntryKind, Viewport};
 use crate::json::{self, SchemaVersion};
 use crate::limits::Limits;
 use crate::{index_projection, index_validation};
@@ -84,6 +84,30 @@ impl CatalogueIndex {
     /// Current and removed entries, in index order within each entry kind.
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    /// Whether a comment can start on this view of a current entry. A screen or a component
+    /// takes it on each view that the index names, on the whole or on a part. A page, a document
+    /// or a use case names no view and takes it on the whole alone, because a part of a use case
+    /// belongs to the screen of its step.
+    pub fn takes_comment(
+        &self,
+        path: &str,
+        viewport: Viewport,
+        color_scheme: ColorScheme,
+        on_part: bool,
+    ) -> bool {
+        let view = ViewAxes {
+            viewport,
+            color_scheme,
+        };
+        self.entries
+            .iter()
+            .filter(|entry| !entry.removed && entry.path == path)
+            .any(|entry| match entry.kind {
+                EntryKind::Screen | EntryKind::Component => entry.views.contains(&view),
+                EntryKind::Page | EntryKind::Document | EntryKind::UseCase => !on_part,
+            })
     }
 }
 

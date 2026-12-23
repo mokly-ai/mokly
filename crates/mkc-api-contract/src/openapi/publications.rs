@@ -188,7 +188,7 @@ fn list_screens() {}
         ("catalogueScreen" = Option<EntryPath>, Query, nullable = false, description = "Current entry path, at most 2048 UTF-8 bytes after one URL decode. Preserve case. Refuse device names and a first segment of mokly-generated."),
         ("viewport" = inline(Option<ShareViewport>), Query, nullable = false),
         ("scheme" = inline(Option<ColorScheme>), Query, nullable = false),
-        ("thread" = Option<String>, Query, nullable = false, description = "Reserved; returns `validation-failed` until comments ship."),
+        ("thread" = Option<String>, Query, nullable = false, format = "uuid", description = "A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`."),
     ),
     responses(
         (status = 200, description = "Successful operation.", body = ShareLink, content_type = "application/json"),

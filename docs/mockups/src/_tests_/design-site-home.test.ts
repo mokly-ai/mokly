@@ -19,12 +19,12 @@ import {
 } from "./design-site-test-helpers";
 import { siteStylesheets } from "./site-stylesheets";
 
-/** Cal's hero heading, with the non-breaking space that keeps "in code." together. */
-const HEADING = "Design in\u00a0code.";
+/** Cal's hero heading, word for word. */
+const HEADING = "Design";
 
 /** Cal's hero lead, word for word. */
 const LEAD =
-  "Generate an interactive mockup of your entire app using your existing React, HTML and CSS components.";
+  "Move fast in the right direction. Work with your agents to create stunning designs, built from your existing code.";
 
 /** Cal's Review body, word for word. */
 const REVIEW_BODY =
@@ -82,6 +82,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
       ["Get started →", "app/account/sign-up"],
       ["Download for Mac", "marketing-site/download"],
     ]);
+    const copy = only(hero, "site-home-hero-inner");
+    assert.equal(byClass(copy, "site-redline").length, 0, "hero redlines");
   });
 
   test(`${viewport}: the open foundation closes with Docs, View on GitHub and the steps`, () => {

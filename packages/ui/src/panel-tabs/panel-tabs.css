@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 0 10px;
+  padding: 0 var(--mbk-panel-tab-space, 10px);
   border: 0;
   background: transparent;
   color: var(--cv-text-muted);
@@ -75,9 +75,9 @@ span.mbk-panel-tab {
 /* The rule lies on the head's hairline, under the selected tab's label. */
 .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
   position: absolute;
-  right: 10px;
+  right: var(--mbk-panel-tab-space, 10px);
   bottom: 0;
-  left: 10px;
+  left: var(--mbk-panel-tab-space, 10px);
   height: 2px;
   border-radius: 2px 2px 0 0;
   background: var(--cv-signal);
@@ -134,27 +134,47 @@ span.mbk-panel-tab {
   overscroll-behavior: contain;
 }
 
-/* A narrowed panel takes narrower tabs, and a sheet larger ones. */
+/* A narrowed panel takes narrower tabs, and a sheet larger ones. A strip of
+   five tabs takes tighter space round each label, and a smaller label in a
+   narrowed panel, so all five fit with no scroll. In a sheet, the space and
+   the label shrink with the screen from 390px to 320px, by almost as much as
+   the strip loses there. */
+.mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+  --mbk-panel-tab-space: 5px;
+}
+
 @media (width < 73.75rem) {
+  .mbk-panel-tabs {
+    --mbk-panel-tab-space: 8px;
+  }
+
   .mbk-panel-tab {
-    padding: 0 8px;
     font-size: 12.5px;
   }
 
-  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
-    right: 8px;
-    left: 8px;
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+    --mbk-panel-tab-space: 4px;
+  }
+
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) > .mbk-panel-tab {
+    font-size: 12px;
   }
 }
 
 @media (width < 56.25rem) {
+  .mbk-panel-tabs {
+    --mbk-panel-tab-space: 12px;
+  }
+
   .mbk-panel-tab {
-    padding: 0 12px;
     font-size: 14px;
   }
 
-  .mbk-panel-tab:is([aria-selected="true"], [aria-current="true"])::after {
-    right: 12px;
-    left: 12px;
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) {
+    --mbk-panel-tab-space: clamp(3px, 6px - (390px - 100vw) * 3 / 70, 6px);
+  }
+
+  .mbk-panel-tabs:has(> .mbk-panel-tab:nth-child(5)) > .mbk-panel-tab {
+    font-size: clamp(12px, 14px - (390px - 100vw) / 35, 14px);
   }
 }

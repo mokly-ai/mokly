@@ -3,7 +3,7 @@
 /// Each schema pointer and the property that its serialized values omit when it is absent.
 pub const OMITTED: [(&str, &str); 9] = [
     ("/components/schemas/AgentPool", "overageUnavailable"),
-    ("/components/schemas/Anchor", "elementPath"),
+    ("/components/schemas/Anchor", "stepIndex"),
     ("/components/schemas/OAuthLoginView", "host"),
     ("/components/schemas/OAuthLoginView", "name"),
     ("/components/schemas/OAuthLoginView", "verified"),

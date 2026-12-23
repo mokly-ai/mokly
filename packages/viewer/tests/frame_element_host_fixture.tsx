@@ -12,6 +12,7 @@ import type {
   MountedFrame,
 } from "@mokly/frame";
 
+import type { StageViewEvent } from "../src/host/presence.js";
 import type {
   ElementRef,
   InstanceEvent,
@@ -105,12 +106,14 @@ export async function elementHost(
     mobileMounted = hostMount(page.list),
     tab = "Changes",
     viewport = "desktop",
+    onStageViewChange,
   }: {
     page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
     tab?: "Changes" | "Inspect";
     viewport?: "desktop" | "both";
+    onStageViewChange?: (event: StageViewEvent) => void;
   } = {},
 ) {
   let unmount = () => {};
@@ -162,6 +165,7 @@ export async function elementHost(
       onPickEnd={(end) => picks.push(end)}
       onPickStart={() => picks.push("start")}
       ref={ref}
+      {...(onStageViewChange ? { onStageViewChange } : {})}
       {...(markers ? { markers } : {})}
       {...(listens
         ? {

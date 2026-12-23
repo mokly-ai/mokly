@@ -62,8 +62,10 @@ the axes of each view in index order. `entries()` projects current entries
 of every kind and removed entries with a known kind. It keeps variant and
 move paths, responsive views, document schemes and use-case step paths.
 It ignores unrelated index fields, including prop schemas. Missing or
-unrecognized entry metadata does not change the receiver's acceptance rules.
-The reader has no review types or derived snapshot list.
+unrecognized optional metadata does not change the receiver's acceptance
+rules. `takes_comment()` says whether a comment can start on a view of a
+current entry, on its whole or on a part. No consumer needs to validate these
+facts again. The reader has no review types or derived snapshot list.
 
 `error::Error` maps invalid bundles to 400, limits to 413, unsupported
 envelope, marker or index versions to 426, upload-memory exhaustion to 503

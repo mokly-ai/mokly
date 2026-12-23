@@ -1,0 +1,116 @@
+/* The pins of screen comments in the viewer's `markers` slot, and the
+   pick's prompt in the bar's centre slot. `viewer.css` imports this sheet
+   after `viewer-canvas-comments-panel.css`. Every rule is scoped to the
+   element that carries `data-color-scheme` and styles cloud elements only. */
+
+/* The pick's prompt where the publication pill stands at rest: the
+   pointer, what to do, and Cancel, in one pill of the soft accent. The
+   compact bar's More leaves its room to the pill. It keeps one line and
+   ends in an ellipsis where the bar is narrower still. */
+[data-color-scheme] .fo-comments-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 2px 0 10px;
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-accent-soft);
+  color: var(--mk-color-accent);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-comments-pick > svg {
+  flex: none;
+}
+/* The compact bar gives the words and Cancel the room of the pointer. */
+[data-color-scheme] .fo-package-slot-compact .fo-comments-pick > svg {
+  display: none;
+}
+[data-color-scheme] .fo-comments-pick-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text);
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-comments-pick > :last-child {
+  flex: none;
+}
+
+/* A pin: a bubble with the author's initials in their people colour over
+   the top end corner of its part, whose point marks the corner, laid over
+   the quiet Button that opens the thread, as a person's avatar lies over
+   theirs. The Button's box is 32px wide, a 3px edge on each side of the
+   bubble, so its label stays under the bubble. The open thread's pin draws
+   an outline round its part and a ring of the accent round its bubble. A
+   guessed place draws a dashed outline and the warning mark at the
+   bubble's corner. */
+[data-color-scheme] .fo-comment-mark {
+  position: absolute;
+  inset: 0;
+}
+[data-color-scheme] .fo-comment-mark-outline {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--mk-color-accent);
+  border-radius: var(--mk-radius-tight);
+}
+[data-color-scheme] .fo-comment-mark[data-guess] .fo-comment-mark-outline {
+  border-style: dashed;
+}
+[data-color-scheme] .fo-comment-pin {
+  position: absolute;
+  bottom: 100%;
+  left: 100%;
+  display: flex;
+  width: 32px;
+  margin-bottom: -4px;
+  margin-left: -7px;
+  pointer-events: auto;
+}
+/* A phone's Button keeps its 44px touch box, so the pin widens to it, with
+   the bubble in the same place. */
+[data-color-scheme][data-viewport="mobile"] .fo-comment-pin {
+  width: 44px;
+  margin-left: -13px;
+}
+[data-color-scheme] .fo-comment-pin-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  border: 2px solid var(--mk-color-surface);
+  border-radius: 50% 50% 50% 0;
+  box-sizing: border-box;
+  background: var(--fo-person-fill);
+  box-shadow: var(--mk-shadow-small);
+  color: var(--fo-person-ink);
+  font-family: var(--mk-font-sans);
+  font-size: 9.5px;
+  font-weight: var(--mk-font-semibold);
+  line-height: 1;
+  pointer-events: none;
+}
+[data-color-scheme] .fo-comment-mark[data-selected] .fo-comment-pin-face {
+  box-shadow:
+    0 0 0 2px var(--mk-color-accent),
+    var(--mk-shadow-small);
+}
+[data-color-scheme] .fo-comment-pin-guess {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: flex;
+  padding: 1px;
+  border-radius: 50%;
+  background: var(--mk-color-surface);
+  color: var(--mk-color-warning);
+  pointer-events: none;
+}

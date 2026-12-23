@@ -17,6 +17,10 @@ import { onboardingSituations } from "./situations/onboarding";
 import { projectSettingsSituations } from "./situations/project-settings";
 import { publishingSituations } from "./situations/publishing";
 import { pullRequestSituations } from "./situations/pull-request";
+import {
+  pullRequestCommentsSituations,
+  viewerCommentsSituations,
+} from "./situations/viewer-comments";
 import { viewerPanelSituations } from "./situations/viewer-panels";
 import { viewerPresenceSituations } from "./situations/viewer-presence";
 import { viewerStageSituations } from "./situations/viewer-stage";
@@ -33,9 +37,11 @@ export const productSituations = [
   ...projectSettingsSituations,
   ...viewerStageSituations,
   ...viewerPresenceSituations,
+  ...viewerCommentsSituations,
   ...buildSituations,
   ...publishingSituations,
   ...pullRequestSituations,
+  ...pullRequestCommentsSituations,
   ...viewerPanelSituations,
   ...agentPanelSituations,
   ...agentBarSituations,

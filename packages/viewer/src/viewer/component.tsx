@@ -23,6 +23,7 @@ import {
   useHostProps,
 } from "../shell/catalogue_boundary.js";
 import { memoryScrollTogether } from "../shell/comparison_scroll_preference.js";
+import { FrameChooser, FrameChooserContext } from "../shell/frame_chooser.js";
 import {
   HostContentProvider,
   useHostSlotLayout,
@@ -80,6 +81,7 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
   const [presence] = useState(
     () => new StagePresence(() => hosted.callbacks.current),
   );
+  const [frames] = useState(() => new FrameChooser());
   useLayoutEffect(() => presence.start(), [presence]);
   const pointerEvents = Boolean(props.onStagePointer);
   const viewEvents = Boolean(props.onStageViewChange);
@@ -230,42 +232,44 @@ export function MoklyViewer(props: MoklyLiveViewerProps | MoklyViewerProps) {
           >
             <CatalogueReadersContext value={props.readers ?? NO_READERS}>
               <RetryContent value={focus}>
-                <HostContentProvider
-                  handleRef={hosted.ref}
-                  markers={hosted.markers}
-                  slots={hosted.slots}
-                >
-                  <ReadyViewer
-                    adapter={selectedAdapter}
-                    bridgeOwner={bridgeOwner.current}
-                    callbacks={hosted.callbacks}
-                    defaultSelection={defaultSelection.current}
-                    detail={props.detail}
-                    identifierPrefix={identifierPrefix}
-                    index={
-                      props.index instanceof URL
-                        ? props.index.href
-                        : props.index
-                    }
-                    hostTabs={hosted.tabs}
-                    liveSource={liveSource}
-                    loaded={source.loaded}
-                    onLiveDeploymentChanged={onLiveDeploymentChanged}
-                    onVersionError={onVersionError}
-                    panelTab={props.panelTab}
-                    replaced={replaced}
-                    retained={source.resume}
-                    scrollTogether={scrollTogether}
-                    selection={selection.current}
-                    slotLayout={slotLayout}
-                    theme={root.theme}
-                    sourceProps={callbacks}
-                    hostListens={Boolean(
-                      props.onInstanceHover || props.onInstanceClick,
-                    )}
-                    hostSearches={props.onSearchKey !== undefined}
-                  />
-                </HostContentProvider>
+                <FrameChooserContext value={frames}>
+                  <HostContentProvider
+                    handleRef={hosted.ref}
+                    markers={hosted.markers}
+                    slots={hosted.slots}
+                  >
+                    <ReadyViewer
+                      adapter={selectedAdapter}
+                      bridgeOwner={bridgeOwner.current}
+                      callbacks={hosted.callbacks}
+                      defaultSelection={defaultSelection.current}
+                      detail={props.detail}
+                      identifierPrefix={identifierPrefix}
+                      index={
+                        props.index instanceof URL
+                          ? props.index.href
+                          : props.index
+                      }
+                      hostTabs={hosted.tabs}
+                      liveSource={liveSource}
+                      loaded={source.loaded}
+                      onLiveDeploymentChanged={onLiveDeploymentChanged}
+                      onVersionError={onVersionError}
+                      panelTab={props.panelTab}
+                      replaced={replaced}
+                      retained={source.resume}
+                      scrollTogether={scrollTogether}
+                      selection={selection.current}
+                      slotLayout={slotLayout}
+                      theme={root.theme}
+                      sourceProps={callbacks}
+                      hostListens={Boolean(
+                        props.onInstanceHover || props.onInstanceClick,
+                      )}
+                      hostSearches={props.onSearchKey !== undefined}
+                    />
+                  </HostContentProvider>
+                </FrameChooserContext>
               </RetryContent>
             </CatalogueReadersContext>
           </RemoteSelectionsContext>
