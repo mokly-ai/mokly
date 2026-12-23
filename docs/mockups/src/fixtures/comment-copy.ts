@@ -12,7 +12,7 @@ export const commentCopy = {
   resolved: "Resolved",
   all: "All",
   /** The list's wait, its empty states and its failed read. */
-  reading: "Reading comments…",
+  reading: "Reading comments",
   empty: "No comments yet",
   emptyOpen: "No open comments",
   emptyResolved: "No resolved comments",

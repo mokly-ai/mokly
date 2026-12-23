@@ -8,14 +8,12 @@ import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";
 import { writeLastProject } from "../../navigation/last-opened";
-import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { ownReference } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
-import { panelProps, usePanelOwner } from "../../viewer/panel-owner";
 import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
@@ -39,6 +37,7 @@ import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 import { ViewerStage } from "./viewer-stage";
+import { useViewerTabs } from "./viewer-tabs";
 
 /** The hosted viewer route: catalogue navigation, cloud actions and presence, selected by the URL. */
 export function ViewerScreen({
@@ -177,18 +176,20 @@ export function ViewerScreen({
       onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
-  const rightPanel = usePanelOwner();
-  const agent = useViewerAgent({
+  const tabs = useViewerTabs({
     session,
     project,
-    projectRead,
-    workspace,
-    publicationRef,
-    publication,
-    onRetryWorkspace,
-    panel: rightPanel,
-    openSettings,
+    agent: {
+      projectRead,
+      workspace,
+      publicationRef,
+      publication,
+      onRetryWorkspace,
+      openSettings,
+    },
+    comments: { entry, catalogue, pullRequest, address, selectScreen },
   });
+  const { agent, comments } = tabs;
   const shared = publication?.id ?? build.publicationId;
   const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
@@ -202,6 +203,7 @@ export function ViewerScreen({
     panel,
     overlayOpen: overlay !== undefined,
     agentCurrent: agent.current,
+    commentsCurrent: comments.current,
     placement,
     ...menus.slots,
     shareable: share !== undefined,
@@ -228,7 +230,8 @@ export function ViewerScreen({
       onSelectionChange={(selection) => go({ selection, panel }, false)}
       slots={slots}
       agent={agent}
-      panel={panelProps(rightPanel, [agent.named])}
+      comments={comments}
+      panel={tabs.panel}
       presence={catalogue.hosted?.kind === "live" ? undefined : presence.store}
     />
   );

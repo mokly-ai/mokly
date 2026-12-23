@@ -58,7 +58,7 @@ export interface ThreadAddress {
    */
   open: (thread: string) => void;
   /** The way back to the list, which undoes the entry that `open` pushed. */
-  back: () => void;
+  toList: () => void;
   /** Remove the key with a correction that keeps every other key. */
   drop: () => void;
 }
@@ -84,11 +84,11 @@ export function useThreadAddress(pathname: string): ThreadAddress {
     },
     [write],
   );
-  const back = useCallback(() => {
+  const toList = useCallback(() => {
     if (readThreadKey(currentSearch()).thread === undefined) return;
     if (undoAddress()) return;
     write(undefined, true);
   }, [write]);
   const drop = useCallback(() => write(undefined, true), [write]);
-  return { thread, corrected, open, back, drop };
+  return { thread, corrected, open, toList, drop };
 }

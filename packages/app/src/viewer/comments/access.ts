@@ -28,8 +28,8 @@ export function probeAnswer(
 /**
  * Decide whether the viewer shows comments, as `screen-comments-viewer.md`
  * gives it. Comments need a ready publication, because a thread needs an
- * origin publication, so a live view sandbox and the stage of an agent
- * branch, which shows the screens of its start branch, have none. Member
+ * origin publication on a branch, so a live view sandbox and the stage of an
+ * agent branch, which shows the screens of its start branch, have none. Member
  * access shows them: the project and the session reads prove it, and so does
  * a readable private project. On a public project where neither proves it,
  * the first list read is the probe, and `probe` gives its answer.
@@ -44,7 +44,9 @@ export function commentsAccess(input: {
   probe: "member" | "none" | undefined;
 }): CommentsAccess {
   const { publication, probe } = input;
-  if (publication?.state !== "ready" || input.agentStage) return "hidden";
+  if (publication?.state !== "ready" || publication.branch === null)
+    return "hidden";
+  if (input.agentStage) return "hidden";
   if (!needsProbe(input.session, input.project)) return "shown";
   if (probe === "member") return "shown";
   return probe === "none" ? "hidden" : "probing";

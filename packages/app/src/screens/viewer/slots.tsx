@@ -73,6 +73,8 @@ export interface SlotInput {
   overlayOpen: boolean;
   /** Whether the Agent tab is the right panel's current tab. */
   agentCurrent: boolean;
+  /** Whether the Comments tab is the right panel's current tab. */
+  commentsCurrent?: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
   /**
@@ -203,7 +205,9 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         label="Share"
         testID="viewer-share"
         tone="secondary"
-        filled={!input.overlayOpen && !input.agentCurrent}
+        filled={
+          !input.overlayOpen && !input.agentCurrent && !input.commentsCurrent
+        }
         open={input.panel === "share"}
         disabled={!input.shareable}
         onPress={() => input.onPanel("share")}
