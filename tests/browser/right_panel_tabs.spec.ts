@@ -16,7 +16,8 @@ import {
 } from "./serve_comparison_read_only_test.js";
 import {
   canvasFrame,
-  openInspectFold,
+  openUsage,
+  usageRow,
   openPanelSheet,
   openPanelTab,
 } from "./workspace_actions.js";
@@ -115,11 +116,8 @@ test("a route that names an instance opens Inspect, at a full page load and on a
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/view/${changes.paths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  await usage
-    .getByRole("link", { name: "Consumer screen", exact: true })
-    .first()
-    .click();
+  const usage = await openUsage(page);
+  await usageRow(usage, "Consumer screen").first().click();
   await expect(page).toHaveURL(/[?&]instance=[a-f0-9]{64}/u);
   const named = page.url();
   // A changed component renders in the consumer, so it also has Changes.

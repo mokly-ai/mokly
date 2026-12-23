@@ -33,7 +33,8 @@ import {
 import { chooseFilter, navRow } from "./comparison_ui.js";
 import { layersHead } from "./layers_actions.js";
 import {
-  openInspectFold,
+  openUsage,
+  usageTitles,
   openPanelTab,
   zoomToTags,
 } from "./workspace_actions.js";
@@ -51,12 +52,14 @@ async function expectUsersNotAffected(
   page: Page,
   usedBy: readonly string[],
 ): Promise<void> {
-  const usage = await openInspectFold(page, "usage");
+  const usage = await openUsage(page);
   await expect(usage).toBeVisible();
   await expect(
-    usage.locator('[data-usage-section="used-by"]').getByRole("link"),
+    usageTitles(usage.locator('[data-inspect-section="used-by"]')),
   ).toHaveText([...usedBy]);
-  await expect(usage.locator('[data-usage-section="affected"]')).toHaveCount(0);
+  await expect(usage.locator('[data-inspect-section="affected"]')).toHaveCount(
+    0,
+  );
   await expect(usage).not.toContainText("Affected screens");
 }
 

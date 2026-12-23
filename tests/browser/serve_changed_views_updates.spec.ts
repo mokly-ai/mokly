@@ -1,8 +1,8 @@
 /**
  * Changed-view marks in Serve follow real background classifications: the
- * theme and viewport marks, the `Changed views` Details row, and the shown
- * status move without reloading frames and follow the selected saved
- * variant, and a click under Changes keeps the shown view.
+ * theme and viewport marks and the shown status move without reloading
+ * frames and follow the selected saved variant, and a click under Changes
+ * keeps the shown view.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -31,8 +31,6 @@ import {
 } from "./workspace_actions.js";
 
 test.use({ comparisonSources: { add: addViewerStateSources } });
-
-const DARK_VIEWS = "Changed viewsMobile · Dark, Desktop · Dark";
 
 /**
  * The change dots of the Frames filter that show, on the toggles of one
@@ -84,9 +82,7 @@ test("a background classification moves the marks without reloading the frames",
   // The Frames filter hides the Dark frames, so its Dark toggle marks the
   // change that the base move finds in them.
   await setFrames(page, { light: true, dark: false });
-  const row = page.locator("[data-workspace-changed-views]");
   await expect(await shownMarks(page, "scheme")).toHaveCount(0);
-  await expect(row).toBeHidden();
   const frame = page.frameLocator(canvasFrame("mobile"));
   await expect(frame.locator("h1")).toHaveText("Dusk screen");
   await frame
@@ -97,7 +93,6 @@ test("a background classification moves the marks without reloading the frames",
 
   await expect(await shownMarks(page, "scheme")).toHaveCount(1);
   await expectDarkMarked(page);
-  await expect(row).toHaveText(DARK_VIEWS);
   await expect(frame.locator("body")).toHaveAttribute(
     "data-test-retained",
     "true",
@@ -111,9 +106,7 @@ test("component view evidence follows the selected saved variant", async ({
   // The set shows its Light frames alone; the filter keeps that choice
   // through the in-shell navigation to the variant.
   await setFrames(page, { light: true, dark: false });
-  const row = page.locator("[data-workspace-changed-views]");
   await expect(await shownMarks(page, "scheme")).toHaveCount(0);
-  await expect(row).toBeHidden();
   await expectShownStatus(page, viewerStatePaths.chip, "Unmodified", false);
 
   // A set's Variants row opens the variant as its own entry.
@@ -124,8 +117,6 @@ test("component view evidence follows the selected saved variant", async ({
   );
   await expect(await shownMarks(page, "scheme")).toHaveCount(1);
   await expectDarkMarked(page);
-  await expect(row).toBeVisible();
-  await expect(row).toHaveText(DARK_VIEWS);
   await expectShownStatus(
     page,
     viewerStatePaths.nightChip,
@@ -179,8 +170,5 @@ test("a click under Changes keeps the Browse selection, as a click under All doe
   await expect(page.locator("html")).toHaveAttribute(
     "data-mokly-theme",
     "auto",
-  );
-  await expect(page.locator("[data-workspace-changed-views]")).toHaveText(
-    DARK_VIEWS,
   );
 });

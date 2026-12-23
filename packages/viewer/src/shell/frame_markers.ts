@@ -22,6 +22,7 @@ import type {
   ShellFrameSession,
 } from "./frame_registry.js";
 import type { MarkerTarget, MarkerTargets } from "./host_targets.js";
+import { markerCause, type MissingViewCause } from "./marker_cause.js";
 import { markerRect, markerStatus } from "./marker_geometry.js";
 import type { MarkerPlacement, MarkerStore } from "./marker_store.js";
 
@@ -46,6 +47,7 @@ export class ShellFrameMarkers {
     private events: () => ViewerEvents,
     private report: (error: unknown) => Error,
     private layer: () => HTMLElement | null,
+    private missingView: MissingViewCause,
   ) {}
 
   update({ list: targets, uniqueIds }: MarkerTargets): void {
@@ -152,6 +154,16 @@ export class ShellFrameMarkers {
       placements.push({
         id: target.id,
         status,
+        ...(status === "unavailable"
+          ? {
+              cause: markerCause(
+                target,
+                this.registry.values(),
+                measurement?.cause,
+                this.missingView,
+              ),
+            }
+          : {}),
         ...(measurement?.match && status !== "unavailable"
           ? { match: measurement.match }
           : {}),
@@ -191,6 +203,7 @@ export class ShellFrameMarkers {
           : undefined;
     return {
       present,
+      ...(present ? {} : { cause: "absent" }),
       pending: snapshot.pending,
       ...(boundary
         ? { boxes: boundary.ranges.flatMap(({ boxes }) => boxes) }
@@ -232,9 +245,10 @@ export class ShellFrameMarkers {
   private publish(placements: readonly MarkerPlacement[]): void {
     this.placed = placements;
     this.store.set(placements);
-    const states = placements.map(({ id, status, match }) => ({
+    const states = placements.map(({ id, status, cause, match }) => ({
       id,
       status,
+      ...(cause ? { cause } : {}),
       ...(match ? { match } : {}),
     }));
     if (sameStates(this.lastStates, states)) return;
@@ -279,6 +293,7 @@ function sameStates(
       (state, index) =>
         state.id === next[index]?.id &&
         state.status === next[index]?.status &&
+        state.cause === next[index]?.cause &&
         state.match === next[index]?.match,
     ),
   );

@@ -24,11 +24,12 @@ import {
 import {
   canvasFrame,
   closeOpenSheet,
-  openInspectFold,
+  openPropsFold,
   openPanelTab,
   setFrames,
   viewportFrame,
   zoomToTags,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 test("a click in Inspect selects the Toolbar, and Escape or the empty canvas clears it", async ({
@@ -155,8 +156,9 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await showPropsSection(page);
   await page.goto("/view/example/components/action/");
-  const props = await openInspectFold(page, "props");
+  const props = await openPropsFold(page);
   await expect(props).toContainText("Choose a variant to edit its props.");
   await page
     .getByRole("button", { name: "Disabled · Light", exact: true })

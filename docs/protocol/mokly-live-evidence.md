@@ -1,5 +1,7 @@
 # Live catalogue evidence updates
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 ## Revisions and publication
 
 Serve has one update model: the publications and the event stream of the
@@ -101,8 +103,8 @@ unavailable Changes result. The
 long the usage of a view stays `unavailable`.
 
 Decision: Serve gives the lists back in the same render generation. Keeping
-them absent until the next render generation was rejected, because the Usage
-tab would then show "Usage is unavailable until the catalogue has been
+them absent until the next render generation was rejected, because Used
+by would then show "Usage is unavailable until the catalogue has been
 checked." after every view is `ready`. Decision: a recovery that cannot
 project the comparison fields makes Changes `unavailable`. Publishing the lists
 without those fields while Changes stays ready was rejected, because a reader
@@ -113,7 +115,7 @@ The route details update comparison eligibility, the inspector's evidence,
 and the complete Used by and Affected lists in place. A current component
 variant reads its parent's lists from its family file. Only that file proves
 that its lists are complete. While any route detail is in
-flight Usage shows `Loading usage…` of the
+flight Used by shows `Loading usage…` of the
 [component pages contract](./mokly-component-explorer.md#catalogue-and-component-pages)
 without counts,
 an empty state, or rows. A failed or rejected read shows its failure copy with
@@ -121,7 +123,7 @@ retry after all route details settle. The shell never derives a list from an
 incomplete record or shows a zero-consumer result it has not received.
 Temporary props, the current instance selection, inspector
 disclosure, highlight state, and authenticated preview documents stay intact
-across an update. Usage updates keep matching link elements and change only
+across an update. Updates of Used by keep matching link elements and change only
 the affected sections and rows, so an update cannot interrupt a keyboard
 interaction with an unchanged link. An update invalidates loaded and pending
 comparisons and returns an active comparison to Current; the next explicit

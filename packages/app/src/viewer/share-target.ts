@@ -12,14 +12,25 @@ function buildReference(build: Build): PublicationRef {
     : { kind: "branch", name: build.branch };
 }
 
+/** Whether the entry shows a project or a reference, and no record's own page. */
+function showsReference(entry: ViewerEntry): boolean {
+  return (
+    entry.kind === "publication" ||
+    entry.kind === "unpublished" ||
+    entry.kind === "view-sandbox" ||
+    entry.kind === "agent-branch" ||
+    (entry.kind === "build" && !entry.route)
+  );
+}
+
 /**
  * The address that Share copies, without the viewer's keys, as
- * `viewer-address-state.md` gives it: the reference alone, which follows the
- * reference as it moves, or the reference at one commit when the address
- * names that commit, a publication or a build, and the project for a
- * standalone address with no reference. It never names a publication. Nothing
- * while the address resolves, and nothing for a build address whose build has
- * not published.
+ * `viewer-address-state.md` gives it: the project for a project address, and
+ * else the reference alone, both of which follow what they name as it moves,
+ * or the reference at one commit when the address names that commit, a
+ * publication or a build. It never names a publication. Nothing while the
+ * address resolves, and nothing for a build address whose build has not
+ * published.
  */
 export function shareTarget(input: {
   entry: ViewerEntry;
@@ -33,10 +44,12 @@ export function shareTarget(input: {
   const { ref: addressRef, commit } = address;
   const at = (ref: PublicationRef, sha?: string | null) =>
     referencePath(project.workspaceSlug, project.slug, ref, sha);
+  const named = address.publicationId !== undefined;
+  if (!addressRef && !named && showsReference(entry))
+    return projectPath(project.workspaceSlug, project.slug);
   switch (entry.kind) {
     case "publication": {
       const ref = addressRef ?? publicationReference(entry.publication);
-      const named = address.publicationId !== undefined;
       return ref
         ? at(ref, named ? entry.publication.headSha : commit)
         : undefined;
@@ -47,9 +60,7 @@ export function shareTarget(input: {
       return at({ kind: "branch", name: entry.branch.name });
     case "unpublished": {
       const ref = entry.reference ?? addressRef;
-      return ref
-        ? at(ref, commit)
-        : projectPath(project.workspaceSlug, project.slug);
+      return ref ? at(ref, commit) : undefined;
     }
     case "build": {
       if (!entry.route) return addressRef ? at(addressRef, commit) : undefined;

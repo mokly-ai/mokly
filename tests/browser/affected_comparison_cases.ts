@@ -20,7 +20,7 @@ import {
   modeButton,
   navRow,
 } from "./comparison_ui.js";
-import { openInspectFold, openPanelTab } from "./panel_actions.js";
+import { openPanelTab, openUsage, usageRow } from "./panel_actions.js";
 import { awaitSelectedComparison } from "./serve_comparison_ui.js";
 
 /** Where the catalogue comes from: Serve, or a static build. */
@@ -59,7 +59,7 @@ async function comparing(
 /**
  * Wait until the shell shows `path` and has applied its entry detail: the
  * Path row names the routed entry in the render that starts the
- * detail load, and the stage and the Usage fold show that load until it
+ * detail load, and the stage and the Used by section show that load until it
  * settles. The detail can still make an affected-only entry eligible, so a
  * check that an entry offers no comparison waits for this first.
  */
@@ -170,11 +170,11 @@ export function registerAffectedComparisons(
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/view/${comparisonPaths.component}/`);
-    // Usage is a fold of Inspect.
-    const usage = await openInspectFold(page, "usage");
-    const link = usage
-      .locator('[data-usage-section="affected"]')
-      .getByRole("link", { name: "Consumer screen", exact: true });
+    const usage = await openUsage(page);
+    const link = usageRow(
+      usage.locator('[data-inspect-section="affected"]'),
+      "Consumer screen",
+    );
     await expect(link).toHaveAttribute("href", /[?&]comparison=side(?:&|$)/u);
     await comparing(page, host, () => link.click());
     await expect(page).toHaveURL(

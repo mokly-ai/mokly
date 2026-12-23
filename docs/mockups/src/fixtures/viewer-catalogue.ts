@@ -62,13 +62,6 @@ export const viewerCatalogue = {
   screens,
   /** The screen the reader is on, which Share's link pins. */
   current: shareSelection.screen,
-  /**
-   * Whether any screen has a dark view. Then a frame whose viewport has no
-   * dark view keeps its light view under Dark and names it Light only.
-   */
-  hasDarkViews: screens.some(({ views }) =>
-    views.some(({ scheme }) => scheme === "dark"),
-  ),
 } as const;
 
 /** The screen the reader is on, which the header and the frames show. */

@@ -21,7 +21,7 @@ import {
   awaitSelectedComparison,
   selectedRequests,
 } from "./serve_comparison_ui.js";
-import { openInspectFold, openPanelTab } from "./workspace_actions.js";
+import { openPanelTab, openUsage, usageRow } from "./workspace_actions.js";
 
 /** A source outside Card and Consumer, so the update leaves both unchanged. */
 const STABLE_SOURCE = "specs/screens/stable.screen.html";
@@ -35,9 +35,10 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   const changesTab = page.getByRole("tab", { name: "Changes", exact: true });
   const browseTab = page.getByRole("tab", { name: "Browse", exact: true });
   await page.goto(`/view/${changes.paths.component}/`);
-  const link = (await openInspectFold(page, "usage"))
-    .locator('[data-usage-section="affected"]')
-    .getByRole("link", { name: "Consumer screen", exact: true });
+  const link = usageRow(
+    (await openUsage(page)).locator('[data-inspect-section="affected"]'),
+    "Consumer screen",
+  );
   await expect(link).toHaveAttribute("href", /[?&]comparison=side(?:&|$)/u);
   await awaitSelectedComparison(page, () => link.click());
   await expect(page).toHaveURL(/[?&]comparison=side(?:&|$)/u);

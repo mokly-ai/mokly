@@ -5,7 +5,7 @@ import type { ViewerSelection } from "@mokly/viewer";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
-
+import { searchField } from "./catalogue_search.js";
 import type {} from "./viewer_harness.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
@@ -84,9 +84,7 @@ test("a controlled reveal clears a tag-only query and focuses the folder once th
   await commit(page, proposal!);
   await expect(tools(page)).toBeVisible();
   await expect(tools(page).locator(":scope > summary")).toBeFocused();
-  await expect(
-    page.locator("#one").getByRole("searchbox", { name: "Search catalogue" }),
-  ).toHaveValue("");
+  await expect(searchField(page.locator("#one"))).toHaveValue("");
 });
 
 test("a controlled reveal waits for a cleared search before it focuses the folder", async ({

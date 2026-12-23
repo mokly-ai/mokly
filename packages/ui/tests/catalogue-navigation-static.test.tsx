@@ -119,6 +119,58 @@ test("a column that is not operable draws Collapse all, the shown filter, and th
   assert.deepEqual(calls, []);
 });
 
+test("a search in a column that is not operable draws its controls as pictures, or as links to their addresses", () => {
+  const { rerender } = render(
+    <CatalogueNavigation
+      {...column({
+        operable: false,
+        search: {
+          id: "root-mb-search",
+          open: true,
+          query: "tag:forms",
+          shortcut: "command",
+          tagPicker: <span data-picker="" />,
+        },
+      })}
+    />,
+  );
+  const nav = screen.getByRole("navigation", { name: "Catalogue" });
+  assert.deepEqual(within(nav).queryAllByRole("button"), []);
+  for (const name of ["Search catalogue", "Close search"]) {
+    const picture = within(nav).getByRole("img", { name });
+    assert.equal(picture.tagName, "SPAN", name);
+    assert.equal(picture.hasAttribute("tabindex"), false, name);
+  }
+  const field = within(nav).getByRole("searchbox", {
+    name: "Search catalogue",
+  });
+  assert.ok(field instanceof HTMLInputElement);
+  assert.equal(field.value, "tag:forms");
+  // No key opens the search without a script, so the field names none.
+  assert.equal(field.getAttribute("aria-keyshortcuts"), null);
+  assert.ok(nav.querySelector(".mbk-search > [data-picker]"));
+
+  rerender(
+    <CatalogueNavigation
+      {...column({
+        operable: false,
+        search: {
+          closeHref: "../closed/index.html",
+          id: "root-mb-search",
+          open: true,
+          toggleHref: "../open/index.html",
+        },
+      })}
+    />,
+  );
+  assert.deepEqual(
+    ["Search catalogue", "Close search"].map((name) =>
+      within(nav).getByRole("link", { name }).getAttribute("href"),
+    ),
+    ["../open/index.html", "../closed/index.html"],
+  );
+});
+
 test("a filter without an address in a column that is not operable is text", () => {
   render(
     <CatalogueNavigation

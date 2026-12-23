@@ -88,7 +88,6 @@ function renderInspect(
           reveal: 0,
           selection,
           shown: true,
-          usage: { body: null },
         }}
       />
     </ShellFrameRegistryProvider>,

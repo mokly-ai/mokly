@@ -19,6 +19,7 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
+import { showPropsSection } from "./props_section_on.js";
 
 test("the transport follows Serve's selection redirect and renews the live generation", async (t) => {
   const serve = fakeEmbeddedServe();
@@ -115,7 +116,8 @@ test("the transport carries historical documents and renews the live removed det
   );
 });
 
-test("a URL viewer without a live source keeps Props read-only and comparisons pinned", async (t) => {
+test("a URL viewer without a live source keeps Props read-only", async (t) => {
+  showPropsSection(t);
   const serve = fakeEmbeddedServe();
   serve.goLive();
   const view = await renderEmbeddedServe(t, serve, {
@@ -127,6 +129,14 @@ test("a URL viewer without a live source keeps Props read-only and comparisons p
     /Open this catalogue locally to edit props/,
   );
   assert.equal(props?.querySelector("input"), null);
+});
+
+test("a URL viewer without a live source keeps comparisons pinned", async (t) => {
+  const serve = fakeEmbeddedServe();
+  serve.goLive();
+  const view = await renderEmbeddedServe(t, serve, {
+    defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
+  });
   await view.select({ screenPath: HOME_PATH });
   const buttons = within(view.container);
   act(() => fireEvent.click(buttons.getByRole("tab", { name: "Changes" })));

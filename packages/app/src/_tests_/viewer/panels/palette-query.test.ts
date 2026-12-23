@@ -1,6 +1,8 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { after, before, test } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
@@ -15,13 +17,15 @@ import { ConfigurationProvider } from "../../../data/configuration-provider";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
+import { repositoryRoot } from "../../root";
 
 import { actionInput, index } from "./palette-fixtures";
 
 /**
  * The command palette mounted in a DOM, on the tabs that read nothing: the
  * text typed in one tab's field stays in the next tab's field, because the
- * search is the palette's, not the tab's.
+ * search is the palette's, not the tab's, and a row that chooses draws and
+ * takes its press as a control.
  */
 
 /**
@@ -41,7 +45,7 @@ before(() => api.use(busy));
 after(() => api.eject(busy));
 
 /** The palette's input on `tab`, over a ready catalogue. */
-function input(tab: PaletteTab): PaletteInput {
+function input(tab: PaletteTab, actions = actionInput()): PaletteInput {
   const nothing = () => undefined;
   return {
     tab,
@@ -58,19 +62,19 @@ function input(tab: PaletteTab): PaletteInput {
     screens: { status: "ready", index },
     selected: undefined,
     onSelectScreen: nothing,
-    actions: actionInput(),
+    actions,
   };
 }
 
 /** The palette in the providers that the viewer screen gives it. */
-async function drawn(tab: PaletteTab) {
+async function drawn(tab: PaletteTab, actions = actionInput()) {
   const { CommandPalette } =
     await import("../../../viewer/panels/command-palette");
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(ConfigurationProvider, {
       children: createElement(ToastProvider, {
-        children: createElement(CommandPalette, { input: input(tab) }),
+        children: createElement(CommandPalette, { input: input(tab, actions) }),
       }),
     }),
   });
@@ -91,4 +95,28 @@ test("a change of the palette's tab keeps the typed text", async () => {
   assert.equal(field().value, "browse");
   rerender(await drawn("screens"));
   assert.equal(field().value, "browse");
+});
+
+// Catches a row that chooses drawn as plain text, which shows the text cursor
+// over its label, where a row that leads somewhere shows its link's pointer.
+test("an action's row that chooses shows the pointer over its label, and a press on it chooses", async (t) => {
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync(
+    resolve(repositoryRoot, "docs/mockups/styles/controls.css"),
+    "utf8",
+  );
+  document.head.append(sheet);
+  t.after(() => sheet.remove());
+  const schemes: string[] = [];
+  render(
+    await drawn(
+      "actions",
+      actionInput({ onTheme: (scheme) => schemes.push(scheme) }),
+    ),
+  );
+  await act(async () => undefined);
+  const label = screen.getByText("Switch to dark theme");
+  assert.equal(getComputedStyle(label).cursor, "pointer");
+  fireEvent.click(label);
+  assert.deepEqual(schemes, ["dark"]);
 });

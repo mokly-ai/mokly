@@ -189,7 +189,7 @@ test("a branch alias reads its row for every plan from its own branch list", asy
   }
 });
 
-test("standalone entry leads to its default branch, at no commit", async () => {
+test("a project address shows its default branch's ready target in place", async () => {
   const { double, calls } = reads({
     branches: [
       branchRow("main", { latestPublicationId: "ready" }),
@@ -203,9 +203,57 @@ test("standalone entry leads to its default branch, at no commit", async () => {
       noRouteList,
       undefined,
     ),
-    { kind: "redirect", ref: { kind: "branch", name: "main" } },
+    {
+      kind: "publication",
+      publication: readTarget,
+      reference: { kind: "branch", name: "main" },
+    },
   );
-  assert.deepEqual(calls, ["everyBranch"]);
+  assert.deepEqual(calls, ["everyBranch", "getPublication"]);
+});
+
+test("a project address shows the newest ready branch while its default branch has none", async () => {
+  const running = summary({ state: "running" });
+  const { double } = reads({
+    branches: [
+      branchRow("main", { newestBuild: running }),
+      branchRow("topic", { latestPublicationId: "ready" }),
+    ],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    {
+      kind: "publication",
+      publication: readTarget,
+      reference: { kind: "branch", name: "topic" },
+    },
+  );
+});
+
+test("a project address with nothing ready names the branch whose build it shows", async () => {
+  const running = summary({ state: "running" });
+  const { double } = reads({
+    branches: [branchRow("main", { newestBuild: running })],
+  });
+  assert.deepEqual(
+    await resolveEntry(
+      { projectId: "project", publishingAllowed: true, viewSandbox: false },
+      double,
+      noRouteList,
+      undefined,
+    ),
+    {
+      kind: "build",
+      buildId: running.id,
+      route: false,
+      reference: { kind: "branch", name: "main" },
+    },
+  );
 });
 
 test("standalone entry reads the branch list once and offers its default branch", async () => {

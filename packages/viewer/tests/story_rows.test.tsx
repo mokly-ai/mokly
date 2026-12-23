@@ -65,19 +65,14 @@ function storybookLink(id: string): string {
 
 test("Details name the shown story below Source, and link it in a new tab only when it has a story URL", () => {
   const menu = detailRows("menu");
-  assert.deepEqual(storyLabels(menu), [
-    "Source",
-    "Story",
-    "Storybook",
-    "Changed views",
-  ]);
+  assert.deepEqual(storyLabels(menu), ["Source", "Story", "Storybook"]);
   assert.equal(value(menu, "Story"), "Collapsed");
   assert.deepEqual(link(value(menu, "Storybook")), {
     open: storybookLink("example-menu--collapsed"),
     text: "Open in Storybook (opens in a new tab)",
   });
   const plain = detailRows("plain");
-  assert.deepEqual(storyLabels(plain), ["Source", "Story", "Changed views"]);
+  assert.deepEqual(storyLabels(plain), ["Source", "Story"]);
   assert.equal(value(plain, "Story"), "First Item");
 });
 
@@ -119,7 +114,7 @@ test("a story URL that is not an absolute web address gives the page no Storyboo
         : component,
     ),
   });
-  assert.deepEqual(storyLabels(mailto), ["Source", "Story", "Changed views"]);
+  assert.deepEqual(storyLabels(mailto), ["Source", "Story"]);
   assert.equal(value(mailto, "Story"), "Collapsed");
 });
 

@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
+import { searchCatalogue } from "./catalogue_search.js";
 import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -15,7 +16,8 @@ import { mainHeading } from "./main_heading.js";
 import {
   chooseViewport,
   openCatalogueSheet,
-  openInspectFold,
+  openUsage,
+  usageTitles,
 } from "./workspace_actions.js";
 
 /** Visible catalogue rows, by entry path. */
@@ -135,12 +137,12 @@ test("an affected consumer stays out of Changes while its changed component list
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
-  const usage = await openInspectFold(page, "usage");
-  const affected = usage.locator('[data-usage-section="affected"]');
+  const usage = await openUsage(page);
+  const affected = usage.locator('[data-inspect-section="affected"]');
   await expect(affected.getByRole("heading")).toHaveText(
-    "Affected screens and components",
+    "Affected screens and components 4",
   );
-  await expect(affected.getByRole("link")).toHaveText([
+  await expect(usageTitles(affected)).toHaveText([
     "Toolbar",
     "Changed screen",
     "Consumer screen",
@@ -187,7 +189,7 @@ test("editing an active filter reveals newly matching groups", async ({
   await components.locator(":scope > summary").click();
   await expect(components).not.toHaveAttribute("open", "");
 
-  await page.fill("[data-mokly-search]", "bold");
+  await searchCatalogue(page, "bold");
 
   await expect(components).toHaveAttribute("open", "");
   // The tree lists no variants, so the bold variant's parent row matches.

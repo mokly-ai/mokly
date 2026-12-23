@@ -58,8 +58,8 @@ a screenshot to the next message and reads its result.
 | ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------- |
 | `app/viewer/branch/agent` | An agent branch with two session tabs after a finished turn: 1 commit, Open pull request, live screens on stage | The draft on main, a branch with no sessions: its starting line | The turn failed; Try again, Details |
 
-The loading state of `app/viewer/branch/agent` is the start: Starting
-the sandbox with its steps and the start branch's screens dimmed. Every other situation is a variant or a screen beside it, as the
+The loading state of `app/viewer/branch/agent` is the start: the message
+with Working, and the start branch's screens dimmed. Every other situation is a variant or a screen beside it, as the
 [hierarchy rule](./product-mockups.md#hierarchy-and-composition) decides:
 
 | Path                                                        | Belongs to                                       | Drawn as | What it draws                                                                                                                                                                                                                                            |

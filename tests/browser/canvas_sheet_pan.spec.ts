@@ -4,7 +4,8 @@ import { test } from "./browser_test.js";
 import { anyDrawnSelection } from "./canvas_selection_actions.js";
 import { chooseLayer, expectMarkedRowRoom } from "./layers_actions.js";
 import {
-  openInspectFold,
+  openUsage,
+  usageRow,
   openPanelTab,
   revealInPanel,
 } from "./panel_actions.js";
@@ -123,16 +124,12 @@ test("a tap on the canvas above the open sheet selects in place and does not pan
   expect((await marks(page)).own).toBe(tapped.own);
 });
 
-test("a Used by link in the open Inspect sheet pans the instance that its route selects above the sheet", async ({
+test("a Used by link in the open Browse sheet pans the instance that its route selects above the sheet", async ({
   page,
 }) => {
   await page.goto("/view/example/components/workspace-member/");
-  await openPanelTab(page, "Inspect");
-  const usage = await openInspectFold(page, "usage");
-  await usage
-    .getByRole("link", { name: "Team members", exact: true })
-    .first()
-    .click();
+  const usage = await openUsage(page);
+  await usageRow(usage, "Team members").first().click();
   await expect(page).toHaveURL(
     /\/view\/example\/team\/members\/\?.*instance=/u,
   );

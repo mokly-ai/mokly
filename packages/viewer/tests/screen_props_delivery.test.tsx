@@ -7,6 +7,7 @@ import type { EntryDetailV5 } from "@mokly/model";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
+import { showPropsSection } from "./props_section_on.js";
 import { HOME } from "./refresh_publication_fixtures.js";
 import {
   registerShellDocument,
@@ -14,6 +15,7 @@ import {
 } from "./refresh_shell_fixture.js";
 
 test("one screen detail request delivers the complete Props in declaration order", async (t) => {
+  showPropsSection(t);
   registerShellDocument(t);
   const { view, source } = await renderPublicationShell(indexFixture(), []);
   const requests = () => source.details.map(({ input }) => input);

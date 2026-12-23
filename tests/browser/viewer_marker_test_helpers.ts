@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import type { InstanceRef } from "@mokly/viewer";
+import type { InstanceRef, MarkerCause, MarkerState } from "@mokly/viewer";
 
 import { readDetailEntry } from "../helpers/detail_files.js";
 
@@ -110,20 +110,33 @@ export async function expectMarkerState(
   hostId = "one",
 ) {
   await expect
-    .poll(() =>
-      page.evaluate(
-        ({ markerId, hostId }) => {
-          const events = window.viewerHarness
-            .get(hostId)
-            .events.filter((event) => event.name === "markers");
-          const states = events.at(-1)?.value as
-            { id: string; status: string }[] | undefined;
-          return states?.find((state) => state.id === markerId)?.status;
-        },
-        { markerId, hostId },
-      ),
-    )
+    .poll(async () => (await markerState(page, markerId, hostId))?.status)
     .toBe(status);
+}
+
+/** Wait until a marker is unavailable for one cause. */
+export async function expectMarkerUnavailable(
+  page: Page,
+  markerId: string,
+  cause: MarkerCause,
+) {
+  await expect
+    .poll(() => markerState(page, markerId, "one"))
+    .toEqual({ id: markerId, status: "unavailable", cause });
+}
+
+/** The last state that a host received for one marker. */
+function markerState(page: Page, markerId: string, hostId: string) {
+  return page.evaluate(
+    ({ markerId, hostId }) => {
+      const events = window.viewerHarness
+        .get(hostId)
+        .events.filter((event) => event.name === "markers");
+      const states = events.at(-1)?.value as MarkerState[] | undefined;
+      return states?.find((state) => state.id === markerId);
+    },
+    { markerId, hostId },
+  );
 }
 
 /**

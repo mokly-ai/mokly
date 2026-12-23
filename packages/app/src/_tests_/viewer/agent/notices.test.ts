@@ -11,8 +11,7 @@ import {
   takeAgentTab,
   takeStart,
 } from "../../../viewer/agent/start-handoff";
-import { startSteps } from "../../../viewer/agent/start-steps";
-import { agentBranch, agentStart } from "../../data/agent-fixtures";
+import { agentStart } from "../../data/agent-fixtures";
 
 // A Team pool names its day in the reader's time zone.
 process.env.TZ = "UTC";
@@ -138,44 +137,6 @@ test("the no-login notice's line says what is spent, and only an owner at Team's
   ];
   for (const [name, words, expected] of cases)
     assert.deepEqual(words, expected, name);
-});
-
-test("Starting the sandbox draws each step done up to the step that the branch read reports", () => {
-  const steps = (step: "cloning" | "installing" | "starting-screens" | null) =>
-    startSteps(
-      agentBranch({ sandbox: { state: "starting", step, link: null } }),
-      "jo/project",
-    )?.map((one) => one.label + ": " + one.state);
-  assert.deepEqual(steps("installing"), [
-    "Created the branch jo/london-1234: done",
-    "Cloning jo/project: done",
-    "Installing dependencies: running",
-    "Starting live screens: waiting",
-  ]);
-  assert.deepEqual(steps("cloning")?.slice(1, 2), [
-    "Cloning jo/project: running",
-  ]);
-  assert.equal(steps(null), undefined);
-  // Mokly made no branch for an adopted branch.
-  assert.deepEqual(
-    startSteps(
-      agentBranch({
-        adopted: true,
-        sandbox: { state: "starting", step: "cloning", link: null },
-      }),
-      "jo/project",
-    )?.map((one) => one.label),
-    ["Cloning jo/project", "Installing dependencies", "Starting live screens"],
-  );
-  assert.equal(
-    startSteps(
-      agentBranch({
-        sandbox: { state: "running", step: "cloning", link: null },
-      }),
-      "jo/project",
-    ),
-    undefined,
-  );
 });
 
 test("a start's answer goes once to the viewer of its own branch", () => {

@@ -1,7 +1,7 @@
 import type { Box } from "@mokly/frame";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
-import type { ElementMatch, ElementRef } from "../host/types.js";
+import type { ElementMatch, ElementRef, MarkerCause } from "../host/types.js";
 
 import { matchElement, type ElementMatchResult } from "./element_match.js";
 import type { ElementGeometryDemand } from "./frame_element_geometry.js";
@@ -107,6 +107,8 @@ export function markerElementDemand(
 
 export interface MarkerMeasurement {
   present: boolean;
+  /** Why the target is not present. */
+  cause?: MarkerCause;
   pending: boolean;
   boxes?: readonly Box[];
   failure?: { cycle: number; error: unknown };
@@ -120,10 +122,19 @@ export function elementMarkerMeasurement(
 ): MarkerMeasurement {
   const state = registry.elements.getState(session);
   const snapshot = registry.elementGeometry.snapshot(session);
-  if (state.kind !== "ready") return { present: false, pending: false };
+  if (state.kind !== "ready")
+    return {
+      present: false,
+      pending: false,
+      cause:
+        state.kind === "idle" || state.kind === "pending"
+          ? "pending"
+          : "unknown",
+    };
   const { pending, result } = snapshot;
   const match = markerMatch(state, reference);
-  if (match.kind === "unavailable") return { present: false, pending };
+  if (match.kind === "unavailable")
+    return { present: false, pending, cause: "absent" };
   const boxes =
     result?.kind === "ready"
       ? result.boundaries.find((boundary) => boundary.element === match.element)
