@@ -16,24 +16,25 @@ import {
   type ControlsFocus,
 } from "@mokly/ui/controls-panel";
 import { EditStatus as EditStatusView } from "@mokly/ui/edit-status";
+import { ReadOnlyRows, type ReadOnlyRow } from "@mokly/ui/prop-field";
 import { PropSlots, PropValues, PropsMessage } from "@mokly/ui/props-panel";
 
-import { decodeProps, encodeProps } from "../components/codec.js";
+import { decodeProps } from "../components/codec.js";
 
 import { ComponentControlFields } from "./component_control_fields.js";
 import { CONTROLS_COPY } from "./component_controls_copy.js";
 import type {
-  ComponentEditorState,
   ControlsMode,
   ControlsNotice,
   ShownProps,
 } from "./component_controls_state.js";
+import type { ComponentEditorState } from "./component_edits.js";
 import {
   controlEntries,
   type ControlDraftField,
   type ControlTarget,
 } from "./control_values.js";
-import { propValues, UncontrolledProps } from "./workspace_props.js";
+import { propValues } from "./workspace_props.js";
 
 export type { ControlsFocus } from "@mokly/ui/controls-panel";
 
@@ -72,6 +73,20 @@ function controlsAlert(
   return undefined;
 }
 
+/** The rows of the props that no control edits, and of the supplied slots. */
+function readOnlyRows(target: ControlTarget): readonly ReadOnlyRow[] {
+  const values = decodeProps(target.props);
+  const names = Object.keys(values).filter(
+    (name) => !Object.hasOwn(target.controls, name),
+  );
+  return [
+    ...propValues(names, values),
+    ...(target.suppliedSlots.length
+      ? [{ name: CONTROLS_COPY.slots, value: target.suppliedSlots }]
+      : []),
+  ];
+}
+
 /** Render the fields with their state, or the saved props with the reason. */
 export function ComponentControlsPanel({
   focus,
@@ -80,6 +95,7 @@ export function ComponentControlsPanel({
   onReset,
   onRetry,
   onStart,
+  onUndo,
   preview,
   state,
   target,
@@ -92,6 +108,8 @@ export function ComponentControlsPanel({
   onRetry(): void;
   /** Load the live descriptor again after editing could not start. */
   onStart?: (() => void) | undefined;
+  /** Take the edit of one prop back. */
+  onUndo(key: string): void;
   /** The props that the entry's shown frames show, which the alerts name. */
   preview: ShownProps;
   state: ComponentEditorState;
@@ -121,22 +139,15 @@ export function ComponentControlsPanel({
     );
   }
   const preparing = mode === "preparing" || mode === "preparing-failed";
-  const uncontrolled = Object.fromEntries(
-    Object.entries(decodeProps(state.props)).filter(
-      ([name]) => !Object.hasOwn(target.controls, name),
-    ),
-  );
   return (
     <ControlsPanel
       alert={controlsAlert(state.notice, preview)}
-      dirty={state.dirty}
+      dirty={state.edited.size > 0}
       extra={
-        Object.keys(uncontrolled).length || target.suppliedSlots.length ? (
-          <UncontrolledProps
-            props={encodeProps(uncontrolled)}
-            slots={target.suppliedSlots}
-          />
-        ) : null
+        <ReadOnlyRows
+          label={CONTROLS_COPY.uncontrolled}
+          rows={readOnlyRows(target)}
+        />
       }
       focus={focus}
       onReset={onReset}
@@ -156,19 +167,19 @@ export function ComponentControlsPanel({
               }
             : undefined
       }
-      title={target.title}
       wording={{
-        edited: CONTROLS_COPY.edited,
+        edited: CONTROLS_COPY.edited(state.edited.size),
         heading: CONTROLS_COPY.heading,
         reset: CONTROLS_COPY.reset(target.title),
-        saved: CONTROLS_COPY.saved,
       }}
     >
       <ComponentControlFields
         disabled={preparing}
         draft={state.draft}
+        edited={state.edited}
         errors={state.errors}
         onChange={onChange}
+        onUndo={onUndo}
         target={target}
       />
     </ControlsPanel>

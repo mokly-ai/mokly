@@ -24,7 +24,7 @@ function Components({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={L.layersComponents}
-          initial="selection"
+          initial
           selected="primary"
           elementDetails="unavailable"
         />

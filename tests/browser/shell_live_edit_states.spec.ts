@@ -9,7 +9,7 @@
 import { expect, type Route } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { frameTexts, openProps, showProps } from "./live_props.js";
+import { frameTexts, openProps } from "./live_props.js";
 import {
   closeServe,
   forwardServe,
@@ -18,6 +18,7 @@ import {
   serveLiveCatalogue,
 } from "./live_shell_fixture.js";
 import { responseFailure } from "./shell_error_allowances.js";
+import { openPropsTab } from "./workspace_actions.js";
 
 for (const hostname of ["127.0.0.1", "localhost"])
   test(`${hostname}: an edit through a forwarded port renders, and Reset restores the saved props`, async ({
@@ -75,7 +76,7 @@ test("navigation cancels a pending edit, and returning shows the saved props", a
 
     await page.goBack();
     await expect(page.locator("#mb-main h2")).toHaveText("Card");
-    await showProps(page);
+    await openPropsTab(page);
     await expect(props.getByRole("textbox", { name: "label" })).toHaveValue(
       "Hello",
     );

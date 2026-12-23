@@ -20,6 +20,7 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::CatalogueUsage;
 
 /// The base form declines optimization; an optional head edit supplies metadata-only cases.
@@ -144,8 +145,13 @@ impl RenderGeneration for CompleteGeneration {
     fn resource_digest(&self, route: &str) -> Result<Option<String>> {
         self.0.resource_digest(route)
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        self.0.render_props(route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        self.0.render_props(route, props, instances)
     }
     fn closure(&self, route: &str) -> Result<Closure> {
         self.0.closure(route)

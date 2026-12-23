@@ -1,7 +1,5 @@
 # Viewer Appearance
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 ## Interface Appearance And Frame Schemes
 
 The model has two inputs: the interface appearance around the frames, and the

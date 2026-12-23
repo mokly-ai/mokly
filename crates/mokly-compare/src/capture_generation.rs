@@ -25,6 +25,7 @@ use mokly_graph::types::{
 };
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::capture_fallback::RestoreFallback;
@@ -222,8 +223,13 @@ impl RenderGeneration for CapturedGeneration {
     fn render_all(&self) -> Result<RenderSummary> {
         Ok(self.summary.clone())
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        self.source.render_props(route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        self.source.render_props(route, props, instances)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         if let Some(style) = route

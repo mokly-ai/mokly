@@ -36,7 +36,7 @@ function Heading({ viewport }: { viewport: ArtboardViewport }) {
         <WelcomeInspect
           design={CANVAS_PAGES.elementOutside}
           element={HEADING}
-          initial="selection"
+          initial
         />
       }
       pill={<ElementPill element={HEADING} />}

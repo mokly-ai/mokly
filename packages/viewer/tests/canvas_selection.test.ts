@@ -115,6 +115,34 @@ test("a frame's replacement or an instance that leaves its ready usage clears it
   assert.equal(after(toolbar, { type: "clear" }).selected, undefined);
 });
 
+test("an edit of props keeps a selected instance through each render, and through the return to the saved view", () => {
+  const usage = { toolbar: ["r-1"] };
+  const editing: CanvasSelectionAction = { type: "editing", editing: true };
+  const settled: CanvasSelectionAction = { type: "editing", editing: false };
+  const gap = new Map([
+    ["mobile-light", { generation: undefined, shown: true, usage: undefined }],
+  ]);
+  const edited = [toolbar, editing, reconcile(gap), reconcile(frame(usage, 2))];
+  const kept = { ...toolbar.selected, copy: "r-1" };
+  assert.deepEqual(after(...edited).selected, kept);
+  // The saved view replaces the last render after the edits went.
+  const reset = [
+    ...edited,
+    settled,
+    reconcile(gap),
+    reconcile(frame(usage, 3)),
+  ];
+  assert.deepEqual(after(...reset).selected, kept);
+  // Any later replacement clears it, as without edits.
+  assert.equal(after(...reset, reconcile(frame(usage, 4))).selected, undefined);
+  // A render without the instance clears it too, and a set keeps the frame.
+  const without = reconcile(frame({ other: ["r-1"] }, 2), true);
+  assert.deepEqual(after(toolbar, editing, without).selected, {
+    kind: "frame",
+    frame: "mobile-light",
+  });
+});
+
 test("a frame that follows the selection's scheme moves only from the frame that it followed", () => {
   const light = { kind: "frame", frame: "set/row:light" } as const;
   const chosen: CanvasSelectionAction = {

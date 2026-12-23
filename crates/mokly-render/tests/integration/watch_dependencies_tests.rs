@@ -143,7 +143,7 @@ fn temporary_resources_do_not_join_the_catalogue_watch_set() {
     assert!(before.contains("assets/banner.svg"));
     let props = serde_json::from_str(r#"{"image":"../../assets/temporary.svg"}"#).unwrap();
     let temporary = generation
-        .render_props("plain/index.mobile.html", &props)
+        .render_props("plain/index.mobile.html", &props, &Default::default())
         .unwrap();
     assert!(temporary.closure.files.contains("assets/temporary.svg"));
     assert_eq!(generation.watch_files(), before);

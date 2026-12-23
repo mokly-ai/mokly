@@ -1,0 +1,73 @@
+/* Icon tabs that stand on their strip's lower hairline: the selected tab's
+   glyph is ink over a 2px signal rule, as a text tab of the panel's strip,
+   and a tab that is off is dimmed. The tabs reach 1px down over the
+   hairline, so the rule lies on it. */
+.mbk-icon-tabs {
+  display: flex;
+  flex: none;
+  margin-bottom: -1px;
+}
+
+.mbk-icon-tab {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cv-text-muted);
+  cursor: pointer;
+}
+
+:is(a, button).mbk-icon-tab:not([data-icon-tab-off]):hover {
+  color: var(--cv-text);
+}
+
+/* The picture of a tab in a static depiction acts on nothing. */
+span.mbk-icon-tab {
+  cursor: default;
+}
+
+.mbk-icon-tab:is([aria-selected="true"], [aria-current="true"]) {
+  color: var(--cv-text);
+}
+
+.mbk-icon-tab:is([aria-selected="true"], [aria-current="true"])::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--cv-signal);
+  content: "";
+}
+
+.mbk-icon-tab[data-icon-tab-off] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mbk-icon-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+@media (forced-colors: active) {
+  .mbk-icon-tab:is([aria-selected="true"], [aria-current="true"])::after {
+    background: CanvasText;
+  }
+
+  .mbk-icon-tab:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* A sheet takes wider tabs, which a finger can press. */
+@media (width < 56.25rem) {
+  .mbk-icon-tab {
+    width: 48px;
+  }
+}

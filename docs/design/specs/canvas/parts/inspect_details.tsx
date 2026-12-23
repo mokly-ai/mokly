@@ -1,8 +1,11 @@
 import { NoPropsPanel } from "../../components/controls/parts/limits.js";
+import { SUBJECTS } from "../../parts/subjects.js";
 
 import { ScreenBrowse, type ScreenBrowseState } from "./browse_screen.js";
+import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
 import { ScreenInspect, type ScreenInspectState } from "./inspect_screen.js";
+import type { FrameSubject } from "./inspect_selection.js";
 import {
   DETAILS_INSTANCES,
   type DetailsInstanceId,
@@ -25,6 +28,13 @@ export function DetailsBrowse(state: ScreenBrowseState) {
   );
 }
 
+/** Details, as the details of a selected frame name it. */
+export const DETAILS_SUBJECT: FrameSubject = {
+  kind: "screen",
+  source: SUBJECTS.details.source,
+  title: CANVAS_ENTRIES.details.title,
+};
+
 /**
  * Inspect for Details: a screen with no props, whose Layers tree selects
  * each of its instances, as Welcome's does.
@@ -35,7 +45,9 @@ export function DetailsInspect(state: ScreenInspectState<DetailsInstanceId>) {
       {...state}
       instances={DETAILS_INSTANCES}
       layers={DETAILS_LAYERS.nodes}
-      props={{ body: <NoPropsPanel /> }}
+      framePage={CANVAS_PAGES.propsNoProps}
+      props={<NoPropsPanel />}
+      subject={DETAILS_SUBJECT}
     />
   );
 }

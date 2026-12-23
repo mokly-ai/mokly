@@ -126,6 +126,7 @@ fn child_checks_environment() {
                 props: BTreeMap::new(),
                 viewport: "mobile".into(),
                 color_scheme: ColorScheme::Light,
+                instance_edits: None,
             },
             slots: BTreeMap::new(),
             ignore_scope: IgnoreScope::Enabled,

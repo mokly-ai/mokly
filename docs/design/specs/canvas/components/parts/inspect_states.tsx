@@ -1,13 +1,17 @@
-import { PropsMessage } from "../../../../../../packages/ui/src/props-panel/props-panel.js";
-import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
+import { NoPropsPanel } from "../../../components/controls/parts/limits.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectProps } from "../../parts/inspect.js";
-import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
+import { DETAILS_SUBJECT } from "../../parts/inspect_details.js";
+import {
+  InspectBody,
+  InspectLayers,
+  listedFrames,
+  type ListedFrames,
+} from "../../parts/inspect_layers.js";
 import { ScreenInspect } from "../../parts/inspect_screen.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
 import { DETAILS_INSTANCES } from "../../parts/instance_records.js";
-import type { SelectionFrame } from "../../parts/instances.js";
 import { DETAILS_LAYERS } from "../../parts/layer_screens.js";
+import { ACTION_SUBJECT } from "../../parts/set_inspect.js";
 
 import { CompactSavedProps } from "./props.js";
 
@@ -15,31 +19,40 @@ import { CompactSavedProps } from "./props.js";
  * Inspect for the removed Compact on its parent's variant set, with its
  * frame selected: the frame holds the message of its missing current
  * version, so the Layers tree names that the view cannot be inspected, and
- * the Selection section holds the selected frame. Where Inspect draws Props,
- * it shows Compact's saved props read-only.
+ * the Props tab of the selected frame shows Compact's saved props read-only.
  */
 export function RemovedInspect({
   frame,
+  frames,
 }: {
   /** Compact's selected frame. */
   frame: CanvasFrameSpec;
+  /** The set's frames. */
+  frames: readonly CanvasFrameSpec[];
 }) {
   return (
     <InspectBody
       layers={
-        <InspectLayers frames={[frame]} nodes={[]} status="unavailable" />
+        <InspectLayers
+          alone
+          current={frame.id}
+          frames={{ frames: listedFrames(frames) }}
+          nodes={[]}
+          selected
+          status="unavailable"
+        />
       }
     >
-      <InspectFrameSelected frame={frame} initial variant="Compact" />
-      <InspectProps>
-        <CompactSavedProps />
-      </InspectProps>
+      <InspectFrameSelected
+        frame={frame}
+        initial
+        props={<CompactSavedProps />}
+        subject={ACTION_SUBJECT}
+        tab="props"
+      />
     </InspectBody>
   );
 }
-
-/** The shell's line while a view's component preview loads. */
-const WAITING = "Waiting for the component preview.";
 
 /** A state of Details' screen inspection. */
 export type InspectionState = "unavailable" | "waiting";
@@ -48,31 +61,24 @@ export type InspectionState = "unavailable" | "waiting";
  * Inspect for Details while its view's usage is not ready: waiting until
  * the frame adopts it, or unavailable because the view has no inspection
  * metadata. The Layers tree's head says which, and never claims an empty
- * list. Where Inspect draws Props, it waits too, or says that props are
- * unavailable, because Details supplies no props of its own.
+ * list. Nothing is selected, so Selection holds its hint.
  */
 export function InspectionInspect({
   frames,
   state,
 }: {
   /** The shown frames, whose page the tree lists. */
-  frames: readonly SelectionFrame[];
+  frames: ListedFrames;
   state: InspectionState;
 }) {
-  const waiting = state === "waiting";
   return (
     <ScreenInspect
       frames={frames}
       instances={DETAILS_INSTANCES}
       layers={DETAILS_LAYERS.nodes}
-      props={{
-        body: (
-          <PropsMessage pending={waiting}>
-            {waiting ? WAITING : CONTROLS_COPY.propsUnavailable}
-          </PropsMessage>
-        ),
-      }}
+      props={<NoPropsPanel />}
       records={state}
+      subject={DETAILS_SUBJECT}
     />
   );
 }

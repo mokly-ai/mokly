@@ -1,5 +1,5 @@
 /**
- * The Props section's controls: the form that edits the shown entry's props, and
+ * The Props tab's controls: the form that edits the shown entry's props, and
  * the saved props of an entry that cannot be edited here. The host owns the
  * edit state and the wording. It names the elements that its recovery
  * actions focus through `focus`. A static depiction that runs no script gives
@@ -32,39 +32,12 @@ export type ControlsStart =
 
 /** The wording of the edit form, which the host supplies. */
 export interface ControlsPanelWording {
-  /** The badge of edited props, such as "Edited props". */
+  /** The count of the edited props, such as "2 props edited". */
   edited: string;
-  /** The panel's heading, such as "Edit props". */
+  /** The form's heading, which only assistive tools read, such as "Edit props". */
   heading: string;
   /** The reset button, such as "Reset to Default". */
   reset: string;
-  /** The note of saved props, such as "Saved props". */
-  saved: string;
-}
-
-/** The panel's heading, the shown entry's title, and an action beside them. */
-function ControlsHeading({
-  action,
-  focus,
-  heading,
-  title,
-}: {
-  action?: ReactNode;
-  focus: ControlsFocusRef | undefined;
-  heading: string;
-  title: ReactNode;
-}) {
-  return (
-    <div className="mbk-controls-heading mbk-reset">
-      <div className="mbk-reset">
-        <h3 className="mbk-reset" ref={focus?.("heading")} tabIndex={-1}>
-          {heading}
-        </h3>
-        <p className="mbk-reset">{title}</p>
-      </div>
-      {action}
-    </div>
-  );
 }
 
 /** One alert: what failed, and one action when one exists. */
@@ -95,10 +68,56 @@ function AlertView({
 }
 
 /**
- * The form that edits the shown entry's props: the heading with the entry's
- * title and Reset, an alert, the reset status, the start of editing, and the
- * fields, which stay disabled until editing starts. `extra` follows the
- * fields, such as props without a control.
+ * The foot of the edit form: while props differ from the saved props, their
+ * count and Reset, and after a reset, the status that says so.
+ */
+function ControlsFoot({
+  dirty,
+  onReset,
+  resetHref,
+  restored,
+  wording,
+}: {
+  dirty: boolean;
+  onReset: (() => void) | undefined;
+  resetHref: string | undefined;
+  restored: string | undefined;
+  wording: ControlsPanelWording;
+}) {
+  return (
+    <div className="mbk-controls-foot mbk-reset">
+      <p className="mbk-controls-restored mbk-reset" role="status">
+        {restored}
+      </p>
+      {dirty ? (
+        <>
+          <span className="mbk-controls-edited mbk-reset">
+            {wording.edited}
+          </span>
+          {resetHref === undefined ? (
+            <button
+              className="mbk-controls-reset mbk-reset"
+              onClick={() => onReset?.()}
+              type="button"
+            >
+              {wording.reset}
+            </button>
+          ) : (
+            <a className="mbk-controls-reset mbk-reset" href={resetHref}>
+              {wording.reset}
+            </a>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The form that edits the props of the shown entry or of a component on it:
+ * an alert, the start of editing, the fields, which stay disabled until
+ * editing starts, and the foot with the count of the edited props and Reset.
+ * `extra` follows the fields, such as props without a control.
  */
 export function ControlsPanel({
   alert,
@@ -114,7 +133,6 @@ export function ControlsPanel({
   retryHref,
   start,
   startHref,
-  title,
   wording,
 }: {
   alert?: ControlsAlert | undefined;
@@ -132,8 +150,7 @@ export function ControlsPanel({
   onStart?: (() => void) | undefined;
   /**
    * The address that Reset opens in a static depiction, such as a document
-   * that shows the saved props restored. While the props differ from the
-   * saved props, Reset is then a link.
+   * that shows the saved props restored. Reset is then a link.
    */
   resetHref?: string | undefined;
   /** The status after a reset, such as "Saved props restored." */
@@ -143,53 +160,20 @@ export function ControlsPanel({
   start?: ControlsStart | undefined;
   /** The address that the action of a failed start opens in a static depiction. */
   startHref?: string | undefined;
-  /** The shown entry's title. */
-  title: string;
   wording: ControlsPanelWording;
 }) {
   return (
     <section className="mbk-component-controls mbk-reset">
-      <ControlsHeading
-        action={
-          dirty && resetHref !== undefined ? (
-            <a className="mbk-controls-reset mbk-reset" href={resetHref}>
-              {wording.reset}
-            </a>
-          ) : (
-            <button
-              className="mbk-controls-reset mbk-reset"
-              disabled={!dirty}
-              onClick={() => onReset?.()}
-              type="button"
-            >
-              {wording.reset}
-            </button>
-          )
-        }
-        focus={focus}
-        heading={wording.heading}
-        title={
-          <>
-            {title}
-            {dirty ? (
-              <>
-                {/* The space keeps the title and the badge two words. */}{" "}
-                <span className="mbk-controls-edited mbk-reset">
-                  {wording.edited}
-                </span>
-              </>
-            ) : (
-              ` · ${wording.saved}`
-            )}
-          </>
-        }
-      />
+      <h3
+        className="mbk-controls-title mbk-reset"
+        ref={focus?.("heading")}
+        tabIndex={-1}
+      >
+        {wording.heading}
+      </h3>
       {alert ? (
         <AlertView alert={alert} onRetry={onRetry} retryHref={retryHref} />
       ) : null}
-      <p className="mbk-controls-restored mbk-reset" role="status">
-        {restored}
-      </p>
       {start?.status === "preparing" ? (
         <p
           className="mbk-controls-notice mbk-reset"
@@ -216,6 +200,13 @@ export function ControlsPanel({
         {children}
       </fieldset>
       {extra}
+      <ControlsFoot
+        dirty={dirty}
+        onReset={onReset}
+        resetHref={resetHref}
+        restored={restored}
+        wording={wording}
+      />
     </section>
   );
 }
@@ -243,7 +234,12 @@ export function SavedPropsPanel({
 }) {
   return (
     <section className="mbk-component-controls mbk-reset">
-      <ControlsHeading focus={focus} heading={heading} title={title} />
+      <div className="mbk-controls-heading mbk-reset">
+        <h3 className="mbk-reset" ref={focus?.("heading")} tabIndex={-1}>
+          {heading}
+        </h3>
+        <p className="mbk-reset">{title}</p>
+      </div>
       <p className="mbk-controls-notice mbk-reset">{notice}</p>
       {children}
     </section>

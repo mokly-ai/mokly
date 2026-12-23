@@ -16,11 +16,23 @@ test("with nothing selected the section says how to select", () => {
   render(<InspectSelection selection={{ kind: "none" }} />);
   assert.equal(
     screen.getByRole("region", { name: "Selection" }).textContent,
-    "SelectionClick an element on a frame to inspect it.",
+    "SelectionClick an element on a frame, or select a row in Layers.",
   );
 });
 
-test("a selected instance shows its component, frame, props, size, box model and source", () => {
+/** The label of the selection's frame, which the strip shows. */
+const frameLabel = (section: HTMLElement) =>
+  section.querySelector(".mbk-inspect-strip [data-selection-frame]")
+    ?.textContent;
+
+/** The rows of one tab's body: each name with its value. */
+function rowsOf(section: HTMLElement, tab: "detail" | "props") {
+  return [...section.querySelectorAll(`[data-selection-tab="${tab}"] dt`)].map(
+    (term) => [term.textContent, term.nextElementSibling?.textContent],
+  );
+}
+
+test("a selected instance shows its frame in the strip, its size, box model and source in Detail, and its props and slots in Props", () => {
   render(
     <InspectSelection
       selection={{
@@ -50,26 +62,23 @@ test("a selected instance shows its component, frame, props, size, box model and
   assert.equal(chip.getAttribute("href"), "/view/action/");
   assert.equal(
     within(section).getByRole("heading", { level: 3 }).textContent,
-    "Action Mobile · Light",
+    "Action",
   );
-  assert.deepEqual(
-    [...section.querySelectorAll("dt")].map((term) => [
-      term.textContent,
-      term.nextElementSibling?.textContent,
-    ]),
-    [
-      ["label", '"View details"'],
-      ["tone", '"primary"'],
-      ["Size", "112 × 30"],
-    ],
-  );
+  assert.equal(frameLabel(section), "Mobile · Light");
+  assert.deepEqual(rowsOf(section, "detail"), [["Size", "112 × 30"]]);
+  assert.deepEqual(rowsOf(section, "props"), [
+    ["label", '"View details"'],
+    ["tone", '"primary"'],
+  ]);
   assert.equal(
     within(section).getByRole("img").getAttribute("aria-label"),
     "Padding 0 top and bottom, 10 left and right. Content 90 by 28.",
   );
-  assert.match(section.textContent ?? "", /icon · Supplied by this page/u);
+  const props = section.querySelector('[data-selection-tab="props"]');
+  assert.match(props?.textContent ?? "", /icon · Supplied by this page$/u);
+  const detail = section.querySelector('[data-selection-tab="detail"]');
   assert.match(
-    section.textContent ?? "",
+    detail?.textContent ?? "",
     /src\/components\/action\/action\.mokly\.tsx$/u,
   );
   const source = section.querySelector(".mbk-inspect-source");
@@ -82,32 +91,34 @@ test("a selected instance shows its component, frame, props, size, box model and
   );
 });
 
-test("a selected frame shows its size, variant and scheme", () => {
-  render(
+test("a selected frame shows its page, its label in the strip, and its size, components, box model and source in Detail", () => {
+  const frame = {
+    kind: "frame",
+    components: { instances: 12, components: 5 },
+    entry: { kind: "screen", title: "Welcome" },
+    frame: "Desktop · Light",
+    size: { width: 1280, height: 800 },
+    source: "src/screens/welcome.mokly.tsx",
+  } as const satisfies InspectSelectionState;
+  const { rerender } = render(<InspectSelection selection={frame} />);
+  const section = screen.getByRole("region", { name: "Selection" });
+  assert.equal(within(section).getByRole("heading").textContent, "Welcome");
+  assert.equal(frameLabel(section), "Desktop · Light");
+  assert.deepEqual(rowsOf(section, "detail"), [
+    ["Size", "1280 × 800"],
+    ["Components", "5 in 12 instances"],
+  ]);
+  assert.equal(
+    within(section).getByRole("img").getAttribute("aria-label"),
+    "Padding 0 on every side. Content 1280 by 800.",
+  );
+  assert.match(section.textContent ?? "", /src\/screens\/welcome/u);
+  rerender(
     <InspectSelection
-      selection={{
-        kind: "frame",
-        scheme: "Light",
-        size: { width: 148, height: 86 },
-        variant: "Disabled",
-      }}
+      selection={{ ...frame, components: { instances: 0, components: 0 } }}
     />,
   );
-  const section = screen.getByRole("region", { name: "Selection" });
-  assert.equal(
-    within(section).getByRole("heading").textContent,
-    "Frame 148 × 86",
-  );
-  assert.deepEqual(
-    [...section.querySelectorAll("dt")].map((term) => [
-      term.textContent,
-      term.nextElementSibling?.textContent,
-    ]),
-    [
-      ["Variant", "Disabled"],
-      ["Scheme", "Light"],
-    ],
-  );
+  assert.deepEqual(rowsOf(section, "detail").at(-1), ["Components", "None"]);
 });
 
 test("while element details load, a plain note stands directly below the head in each state", () => {
@@ -115,9 +126,8 @@ test("while element details load, a plain note stands directly below the head in
     none: { kind: "none" },
     frame: {
       kind: "frame",
-      scheme: "Light",
-      size: { width: 148, height: 86 },
-      variant: "Draft",
+      entry: { kind: "component", title: "Action" },
+      frame: "Draft · Light",
     },
     instance: {
       kind: "instance",
@@ -139,7 +149,8 @@ test("while element details load, a plain note stands directly below the head in
     const note = within(section).getByText("Loading element details…");
     assert.equal(note.tagName, "P", name);
     // The section's head is its one heading, and the note follows it.
-    assert.equal(note.previousElementSibling?.tagName, "H3", name);
+    const head = within(section).getByRole("heading");
+    assertSameElement(note.previousElementSibling, head, name);
     assertSameElement(note.closest("[aria-live], [role=status]"), null, name);
     cleanup();
     render(<InspectSelection selection={selection} />);
@@ -168,16 +179,18 @@ test("on a frame without element details, a plain note stands directly below the
   const section = screen.getByRole("region", { name: "Selection" });
   const note = within(section).getByText(line);
   assert.equal(note.tagName, "P");
-  assert.equal(note.previousElementSibling?.tagName, "H3");
+  assertSameElement(
+    note.previousElementSibling,
+    within(section).getByRole("heading"),
+  );
   assertSameElement(note.closest("[aria-live], [role=status]"), null);
   cleanup();
   const others = [
     { kind: "none" },
     {
       kind: "frame",
-      scheme: "Light",
-      size: { width: 148, height: 86 },
-      variant: "Draft",
+      entry: { kind: "component", title: "Action" },
+      frame: "Draft · Light",
     },
   ] as const satisfies readonly InspectSelectionState[];
   for (const selection of others) {

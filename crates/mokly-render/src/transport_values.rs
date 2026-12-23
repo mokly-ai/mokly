@@ -6,8 +6,10 @@ use mokly_catalogue::config_types::ModuleLoader;
 use mokly_model::axes::ColorScheme;
 use mokly_model::controls::{ComponentControl, ControlInput, ControlOption};
 use mokly_model::data::{DataValue, Props};
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::{ComponentInputOwner, ComponentSourceLocation};
 use mokly_sidecar::controls::Control;
+use mokly_sidecar::instance_edit;
 use mokly_sidecar::methods;
 use mokly_sidecar::usage::{InputOwner, InvocationSource};
 use serde_json::Value;
@@ -55,6 +57,25 @@ pub(crate) fn plain_props(values: &Props) -> BTreeMap<String, Value> {
             )
         })
         .collect()
+}
+
+/// The instance edits of a render, absent for a saved view.
+pub(crate) fn instance_edits(edits: &InstanceEdits) -> Option<instance_edit::InstanceEdits> {
+    (!edits.is_empty()).then(|| {
+        edits
+            .iter()
+            .map(|(key, edit)| {
+                (
+                    key.clone(),
+                    instance_edit::InstanceEdit {
+                        component_path: edit.component_path.clone(),
+                        set: plain_props(&edit.set),
+                        unset: edit.unset.clone(),
+                    },
+                )
+            })
+            .collect()
+    })
 }
 
 /// Preserve the model's number normalization when importing decoded JSON props.

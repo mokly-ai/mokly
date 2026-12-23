@@ -15,6 +15,7 @@ mod declaration_alias_tests;
 mod declaration_tests;
 mod definition_tests;
 mod dependency_tests;
+mod instance_edit_tests;
 mod invocation_paths_tests;
 mod key_fallback_tests;
 mod lazy_tests;

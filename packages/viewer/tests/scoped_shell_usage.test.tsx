@@ -125,7 +125,6 @@ test("a workspace whose detail is not held shows the mockup's inspection waiting
 
   const props = renderToStaticMarkup(
     <WorkspacePropsSection
-      choose={false}
       controls={null}
       data={data}
       delivery={{ status: "ready" }}

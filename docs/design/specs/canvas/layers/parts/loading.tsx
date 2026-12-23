@@ -72,7 +72,7 @@ export function LoadingSelected({ viewport }: { viewport: ArtboardViewport }) {
         <WelcomeInspect
           design={L.layersLoadingSelected}
           elementDetails="loading"
-          initial="selection"
+          initial
           selected="details"
         />
       }

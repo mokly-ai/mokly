@@ -66,6 +66,21 @@ export function sameDetailKeys(
   );
 }
 
+/**
+ * A route's requests with the ones that a part of the page adds. The route's
+ * own requests come first, because the first one is the routed file.
+ */
+export function withExtraRequests(
+  route: readonly DetailRequest[],
+  extra: readonly DetailRequest[],
+): readonly DetailRequest[] {
+  const keys = new Set(route.map(detailKey));
+  return [
+    ...route,
+    ...extra.filter((request) => !keys.has(detailKey(request))),
+  ];
+}
+
 /** The identity of the entry one route renders, independent of object identity. */
 export function routeKey(route: ShellRoute): string {
   return route.view.kind === "target"

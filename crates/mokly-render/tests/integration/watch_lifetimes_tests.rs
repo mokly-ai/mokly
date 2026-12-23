@@ -62,7 +62,11 @@ fn changed_class_maps_reuse_compiled_code_and_failed_candidates_release_once() {
     assert_eq!(releases, 1, "only the failed candidate releases its bundle");
     let props: Props = serde_json::from_str(r#"{"label":"Retained"}"#).unwrap();
     let old = original
-        .render_props("components/chip/index.mobile.html", &props)
+        .render_props(
+            "components/chip/index.mobile.html",
+            &props,
+            &Default::default(),
+        )
         .unwrap();
     assert!(String::from_utf8_lossy(&old.artifact.bytes).contains("class=\""));
     drop(original);

@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::write_activity::WriteActivity;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use tokio::sync::Semaphore;
 
 use crate::asset_streams::{AssetResult, SharedAsset};
@@ -39,6 +40,8 @@ pub struct PreviewJob {
     pub route: String,
     /// Complete validated props.
     pub props: Props,
+    /// Accepted edits of instances inside the view.
+    pub instances: InstanceEdits,
     /// Revision that the response reports.
     pub revision: u64,
     /// Validity of the publication while work is queued.

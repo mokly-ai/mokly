@@ -2,18 +2,38 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::material::{instance_key, slot_key};
 use mokly_model::usage::{ComponentInputOwner, ComponentInstanceRecord, ComponentSlotRecord};
 
 use crate::context::Context;
 use crate::tree::{Node, RegionKind};
 
-pub(crate) fn rebase(
-    nodes: &mut [Node],
-    instances: &mut [ComponentInstanceRecord],
-    slots: &mut [ComponentSlotRecord],
+/// The view keys of a fragment's instances and slots, by their fragment-local keys.
+struct ViewKeys {
+    instances: BTreeMap<String, String>,
+    slots: BTreeMap<String, String>,
+}
+
+/// The edits of the fragment's instances, by the fragment-local keys that its render uses.
+pub(crate) fn local_edits(
+    instances: &[ComponentInstanceRecord],
+    slots: &[ComponentSlotRecord],
     context: &Context,
-) {
+    edits: &InstanceEdits,
+) -> InstanceEdits {
+    view_keys(instances, slots, context)
+        .instances
+        .into_iter()
+        .filter_map(|(local, view)| Some((local, edits.get(&view)?.clone())))
+        .collect()
+}
+
+fn view_keys(
+    instances: &[ComponentInstanceRecord],
+    slots: &[ComponentSlotRecord],
+    context: &Context,
+) -> ViewKeys {
     let mut instance_keys = BTreeMap::new();
     let mut slot_keys: BTreeMap<String, String> = BTreeMap::new();
     for _ in 0..=instances.len() + slots.len() {
@@ -45,6 +65,22 @@ pub(crate) fn rebase(
             break;
         }
     }
+    ViewKeys {
+        instances: instance_keys,
+        slots: slot_keys,
+    }
+}
+
+pub(crate) fn rebase(
+    nodes: &mut [Node],
+    instances: &mut [ComponentInstanceRecord],
+    slots: &mut [ComponentSlotRecord],
+    context: &Context,
+) {
+    let ViewKeys {
+        instances: instance_keys,
+        slots: slot_keys,
+    } = view_keys(instances, slots, context);
     for instance in instances {
         instance.owner = owner(&instance.owner, &instance_keys, context)
             .expect("fragment instance owners were validated before rebasing");
