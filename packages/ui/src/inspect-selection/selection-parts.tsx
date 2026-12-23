@@ -76,6 +76,24 @@ export function SelectionValue({ children }: { children: ReactNode }) {
   return <code className="mbk-inspect-value mbk-reset">{children}</code>;
 }
 
+/** The label of the selection's frame, at the right end of the strip. */
+export function SelectionFrameName({ frame }: { frame: string }) {
+  return (
+    <span className="mbk-inspect-count mbk-reset" data-selection-frame="">
+      {frame}
+    </span>
+  );
+}
+
+/** The row that gives the selection's size, where it is known. */
+export function SizeRow({ size }: { size: SelectionSize | undefined }) {
+  return size === undefined ? null : (
+    <SelectionRow label="Size" mark="data-selection-size">
+      <SelectionValue>{selectionSizeText(size)}</SelectionValue>
+    </SelectionRow>
+  );
+}
+
 /**
  * The parts of a source path, each of which a line breaks around: each
  * folder with its slash, and the file's name with the line number when the

@@ -66,6 +66,12 @@ const INSTANCES: Record<
   "welcome-revised": WELCOME,
 };
 
+/** The props that a reader edits on a mini screen's own instances. */
+export interface MiniEdits {
+  action?: Partial<Pick<MiniAction, "label" | "tone">> | undefined;
+  toolbar?: Partial<Pick<MiniToolbarContent, "title">> | undefined;
+}
+
 /** The left edge of a mini screen's content, its padding. */
 const LEFT = 20;
 
@@ -149,15 +155,19 @@ export function miniView(form: MiniForm): DepictedView {
  * one, and is inert otherwise.
  */
 export function MiniInstances({
+  edits = {},
   form,
   link,
   targets,
 }: {
+  /** The edited props of the instances, which keep their boxes. */
+  edits?: MiniEdits | undefined;
   form: MiniForm;
   link: ReactNode;
   targets: SketchTargets;
 }) {
-  const { action, toolbar } = INSTANCES[form];
+  const action = { ...INSTANCES[form].action, ...edits.action };
+  const toolbar = { ...INSTANCES[form].toolbar, ...edits.toolbar };
   return (
     <>
       <SketchLink

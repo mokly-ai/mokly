@@ -84,9 +84,10 @@ In Inspect, the canvas selects:
   [hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
   rules.
 - On a variant set, a click on a frame's label selects that frame.
-- Selecting a component row or an element row of the
+- A press on a component row or an element row of the
   [Layers tree](./mokly-viewer-layers.md) selects its component or element on
-  the tree's frame, as a click does.
+  the row's frame, as a click does. A press on a frame row selects the frame,
+  also on a screen, whose frame labels select nothing.
 - While Highlight components is on, a click selects highlighted components
   only.
 - Escape ends Highlight components or a host pick first, and keeps the

@@ -1,7 +1,8 @@
 /**
  * Inspect's Layers tree on the example's Welcome screen in Serve, under the
- * Layers tree contract: the tree lists the page of the first frame that the
- * canvas draws, a canvas click marks its row on the opened path, a press on
+ * Layers tree contract: the tree lists each frame that the canvas
+ * draws and opens the first one, a frame row selects its frame, whose props
+ * the Props tab edits on every frame, a canvas click marks its row on the opened path, a press on
  * an element row selects the element, which the canvas and Selection show,
  * the row under the pointer outlines its layer on the canvas, and the keys
  * move and select. The separator splits Inspect's height, one half at the
@@ -38,8 +39,11 @@ test("a canvas click marks its row on the opened path, a row press selects an el
   page,
 }) => {
   await openWelcome(page);
-  await expect(layersHead(page)).toContainText("Desktop · Light");
-  await expect(layersHead(page)).toContainText("4 instances · 2 components");
+  await expect(layersHead(page)).toHaveText("Layers 4 frames");
+  await expect(layer(page, "Desktop · Light")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   await expectElementDetails(page);
   await clickToolbar(page, canvasFrame("desktop"));
   const toolbar = layer(page, "Toolbar · toolbar");

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { HighlightLayer } from "../components/parts/highlight.js";
 
-import { MiniInstances, type MiniForm } from "./mini_views.js";
+import { MiniInstances, type MiniEdits, type MiniForm } from "./mini_views.js";
 import { SketchLink, useSketchTargets } from "./sketch_links.js";
 
 interface MiniScreenProps {
@@ -59,10 +59,14 @@ function Shot({
  */
 export function MiniWelcome({
   compact,
+  edits,
   inert,
   restyled,
   revised,
-}: MiniScreenProps) {
+}: MiniScreenProps & {
+  /** The props that a reader edited on the screen's instances. */
+  edits?: MiniEdits | undefined;
+}) {
   const form: MiniForm = revised ? "welcome-revised" : "welcome";
   const targets = useSketchTargets(inert);
   return (
@@ -72,6 +76,7 @@ export function MiniWelcome({
       </div>
       <WelcomeHeading revised={revised} />
       <MiniInstances
+        edits={edits}
         form={form}
         link={
           <SketchLink className="mbk-shot-link" to={targets.details}>

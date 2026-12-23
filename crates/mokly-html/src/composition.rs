@@ -8,6 +8,7 @@ use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::routes;
 use mokly_model::usage::{CatalogueUsage, ComponentInstanceRecord, ComponentSlotRecord};
 
@@ -35,6 +36,8 @@ pub struct ComposeRequest<'a> {
     pub color_scheme: ColorScheme,
     /// Ordered stylesheet hrefs, relative to this document.
     pub stylesheets: Vec<String>,
+    /// Temporary prop edits of instances in this view, absent for a saved view.
+    pub instance_edits: Option<&'a InstanceEdits>,
 }
 
 /// Complete composed tree and its private render evidence.

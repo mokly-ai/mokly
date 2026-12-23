@@ -78,6 +78,7 @@ fn a_base_component_fragment_cannot_supply_a_later_head_read() {
         ignore_enabled: true,
         slots: Default::default(),
         saved_slots: Default::default(),
+        instance_edits: Default::default(),
     };
 
     assert_eq!(base.render(&request).unwrap().html, BASE);

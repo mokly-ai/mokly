@@ -34,7 +34,8 @@ function Sections({ viewport }: { viewport: ArtboardViewport }) {
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.sections}
-          initial="selection"
+          initial
+          otherTab={CANVAS_PAGES.selectionProps}
           selected={SELECTED}
         />
       }

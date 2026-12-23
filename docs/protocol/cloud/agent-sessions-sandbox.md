@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
+Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the removal of a paused sandbox. Until then, a paused sandbox stays until it is lost. The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes the count only from a complete changes report. Milestone 6 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-6-commit-count-after-an-end`) in `mokly-ai/mokly-cloud` keeps the last count of the newest sandbox while the branch has no sandbox that has not ended. Until then, the count is 0 while the branch has no such sandbox.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 states of the Mokly sandbox of each agent branch, its start, its pause, its
@@ -91,6 +91,11 @@ owns the GitHub token of a turn.
   read writes nothing.
 - The next message resumes a paused sandbox. Opening the branch does not
   resume it.
+- A paused sandbox stays until a message resumes it, or until Mokly removes
+  it: 14 days after its pause, or at once when GitHub reports its agent
+  branch merged or deleted.
+  [A Removed Sandbox](./agent-sessions-sandbox-ends.md#a-removed-sandbox)
+  gives the rules.
 - Decision: only a message resumes the sandbox, rather than the opening of
   the branch too, so that a reader who only looks never pauses another
   member's sandbox at the limit of two.
@@ -166,15 +171,28 @@ owns the GitHub token of a turn.
 
 ## The Commit Count
 
-- The branch line counts the commits of the agent branch that its start branch
-  lacks, from the runner's changes report. A push does not lower the count.
+- The branch line counts the commits of the agent branch that its start
+  branch lacks. The branch read gives this count as `commits`.
+- While the branch has a sandbox that has not ended, the newest changes
+  report of the runner gives the count. A push does not lower it. The count
+  is 0 until the first changes report of the sandbox. Reason: a new branch
+  has no commit of its own, and the first report of a new sandbox comes
+  within seconds.
 - Reason: the runner counts the commits that no remote branch holds, and a
   push from such a checkout makes no remote branch of the agent branch.
 - The accepted cost: a fetch of the agent branch into a remote branch lowers
   the count until the next sandbox. A new sandbox whose start branch is gone
   counts only the commits since its start.
+- While the branch has no sandbox that has not ended, the count stays the
+  last count of its newest sandbox, pushed and unpushed commits both. A new
+  sandbox starts again at 0.
+- Decision: the read keeps the last count, rather than a count from GitHub,
+  so that an ended sandbox needs no GitHub call (user, 2026-12-23). The
+  accepted cost: the unpushed commits of a removed or lost sandbox still
+  count, and the log line of the end says that they are lost.
 
 ## The End Of A Sandbox
 
 [Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
-lost sandbox and the log line of each end of a sandbox.
+lost sandbox, the removal of a paused sandbox and the log line of each end of
+a sandbox.

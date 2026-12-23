@@ -1,7 +1,5 @@
 # Theming
 
-Status: Inspect does not show the [Props section](../../../../docs/protocol/mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains the interface appearance, the accent and top-bar inset properties, and the preferences that the standalone shell stores.
 
 `theme` accepts `"auto"`, `"light"`, or `"dark"`. Auto is the default and

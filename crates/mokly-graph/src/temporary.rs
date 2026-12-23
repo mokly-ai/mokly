@@ -9,6 +9,7 @@ use mokly_model::controls;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::fixed;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_model::validation::PropValidator;
 
@@ -25,8 +26,17 @@ use crate::workers::ArtifactWorker;
 /// Render one view with validated transient props through the catalogue's document
 /// pipeline. Its fragments use the shared memo cache under the normal fragment key, and
 /// saved props can reuse a successful cached saved document.
-pub(crate) fn render(session: &Session, route: &str, props: &Props) -> Result<TemporaryDocument> {
-    let job = PropsJob { session, props };
+pub(crate) fn render(
+    session: &Session,
+    route: &str,
+    props: &Props,
+    instances: &InstanceEdits,
+) -> Result<TemporaryDocument> {
+    let job = PropsJob {
+        session,
+        props,
+        instances,
+    };
     let artifact = session.state.workers.document(route, &job)?;
     if let Some(warning) = artifact
         .document
@@ -54,6 +64,7 @@ pub(crate) fn render(session: &Session, route: &str, props: &Props) -> Result<Te
 struct PropsJob<'a> {
     session: &'a Session,
     props: &'a Props,
+    instances: &'a InstanceEdits,
 }
 
 impl ArtifactWorker for PropsJob<'_> {
@@ -122,7 +133,8 @@ impl ArtifactWorker for PropsJob<'_> {
                 source: HtmlError::Props { source },
             });
         }
-        if &visual.props == self.props
+        if self.instances.is_empty()
+            && &visual.props == self.props
             && let Some(artifact) = self.session.state.cache.get(&plan.key)
             && artifact
                 .document
@@ -133,7 +145,8 @@ impl ArtifactWorker for PropsJob<'_> {
             return Ok(artifact);
         }
         visual.props = self.props.clone();
-        document_composition::document(self.session, plan, &entry, None)
+        let edits = Some(self.instances).filter(|edits| !edits.is_empty());
+        document_composition::document(self.session, plan, &entry, None, edits)
     }
 
     fn closure_job(&self, route: &str) -> Result<Closure> {

@@ -14,6 +14,7 @@ use mokly_model::catalogue::EntryContent;
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::usage::ComponentInputOwner;
 use mokly_model::wire_decode;
 
 use crate::composition::Engine;
@@ -33,7 +34,7 @@ impl Engine<'_> {
         kind: RenderKind,
         context: &Context,
     ) -> Result<(FragmentRequest, Fragment)> {
-        let request = javascript_request::request(
+        let mut request = javascript_request::request(
             self.request,
             Invocation {
                 path,
@@ -43,8 +44,31 @@ impl Engine<'_> {
                 slots: context.slots.keys().map(String::as_str).collect(),
             },
         )?;
-        let result = self.fragments.render(&request)?;
-        Ok((request, result))
+        let Some(edits) = self.request.instance_edits else {
+            let result = self.fragments.render(&request)?;
+            return Ok((request, result));
+        };
+        if context.owner == ComponentInputOwner::Entry {
+            // The keys of a root fragment are the keys of the view.
+            request.instance_edits = edits.clone();
+            let result = self.fragments.render(&request)?;
+            return Ok((request, result));
+        }
+        // Only a render names the local keys of a nested fragment's instances, and an
+        // edit can add an instance that has an edit too.
+        loop {
+            let result = self.fragments.render(&request)?;
+            let applied = request.instance_edits.len();
+            request.instance_edits.extend(fragment_rebase::local_edits(
+                &result.instances,
+                &result.slots,
+                context,
+                edits,
+            ));
+            if request.instance_edits.len() == applied {
+                return Ok((request, result));
+            }
+        }
     }
 
     pub(crate) fn javascript_expansion(

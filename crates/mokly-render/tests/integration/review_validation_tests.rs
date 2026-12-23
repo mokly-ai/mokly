@@ -44,10 +44,18 @@ fn temporary_props_obey_control_bounds_before_a_sidecar_render() {
     let saved = generation.render(route).unwrap();
     let count = consumer.pool.calls.lock().unwrap().len();
     let invalid: Props = serde_json::from_str(r#"{"label":"Too long"}"#).unwrap();
-    assert!(generation.render_props(route, &invalid).is_err());
+    assert!(
+        generation
+            .render_props(route, &invalid, &Default::default())
+            .is_err()
+    );
     assert_eq!(consumer.pool.calls.lock().unwrap().len(), count);
     let valid: Props = serde_json::from_str(r#"{"label":"Short"}"#).unwrap();
-    assert!(generation.render_props(route, &valid).is_ok());
+    assert!(
+        generation
+            .render_props(route, &valid, &Default::default())
+            .is_ok()
+    );
     assert_eq!(generation.render(route).unwrap().bytes, saved.bytes);
 }
 

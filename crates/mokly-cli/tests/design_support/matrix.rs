@@ -150,10 +150,14 @@ pub fn temporary(result: &ComparisonResult) {
     let saved = generation.render(route).unwrap();
     let mut props = visual.props.clone();
     props.insert("query".into(), DataValue::String("temporary query".into()));
-    let preview = generation.render_props(route, &props).unwrap();
+    let preview = generation
+        .render_props(route, &props, &Default::default())
+        .unwrap();
     assert_ne!(preview.artifact.bytes, saved.bytes);
     assert_eq!(generation.render(route).unwrap().bytes, saved.bytes);
-    let reset = generation.render_props(route, &visual.props).unwrap();
+    let reset = generation
+        .render_props(route, &visual.props, &Default::default())
+        .unwrap();
     assert_eq!(reset.artifact.bytes, saved.bytes);
     let restored = generation.render(route).unwrap();
     assert_eq!(restored.bytes, saved.bytes);

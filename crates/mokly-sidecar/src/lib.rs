@@ -29,6 +29,7 @@ pub mod durable_recipe;
 pub mod error;
 mod error_text;
 pub mod host_memory;
+pub mod instance_edit;
 mod method_results;
 pub mod methods;
 pub mod operations;

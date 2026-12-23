@@ -9,8 +9,6 @@ const COPY_TEXT = {
   tab: "Props",
   heading: "Edit props",
   readonlyHeading: "Saved props",
-  saved: "Saved props",
-  edited: "Edited props",
   restored: "Saved props restored.",
   updating: "Updating preview…",
   preparing: "Preparing to edit props…",
@@ -33,7 +31,9 @@ const COPY_TEXT = {
   expiredTitle: "The preview of your edits expired",
   expiredBody: "Your edits are kept. The preview shows the saved props.",
   expiredAction: "Update preview",
-  optional: "Optional",
+  setAction: "Set",
+  uncontrolled: "Read-only props",
+  slots: "Slots",
   notSet: "Not set",
   chooseValue: "Choose a value",
   chooseAvailable: "Choose an available value.",
@@ -43,7 +43,7 @@ const COPY_TEXT = {
 test("the viewer's Props controls use the settled copy", () => {
   assert.deepEqual(
     Object.keys(VIEWER).sort(),
-    [...Object.keys(COPY_TEXT), ...FUNCTIONS].sort(),
+    [...Object.keys(COPY_TEXT), ...FUNCTIONS, "edited"].sort(),
   );
   for (const [key, value] of Object.entries(COPY_TEXT))
     assert.equal(VIEWER[key as keyof typeof COPY_TEXT], value, key);
@@ -57,6 +57,11 @@ test("the viewer's Props controls use the settled copy", () => {
         `${key}(${input.join(", ")})`,
       );
     });
+});
+
+test("the foot of the form counts the edited props", () => {
+  assert.equal(VIEWER.edited(1), "1 prop edited");
+  assert.equal(VIEWER.edited(2), "2 props edited");
 });
 
 test("number fields name their bounds and step in the settled forms", () => {

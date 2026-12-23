@@ -14,7 +14,7 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
-import { showPropsSection } from "./props_section_on.js";
+import { openPropsTab } from "./props_tab.js";
 
 /** Record navigation and answer the probe messages of one frame. */
 function attachPreviewProbe(frame: HTMLIFrameElement) {
@@ -67,7 +67,6 @@ function attachPreviewProbe(frame: HTMLIFrameElement) {
 }
 
 test("a live embedded viewer mounts an edited frame through the Serve probe and checks expiry", async (t) => {
-  showPropsSection(t);
   const serve = editableEmbeddedServe(2);
   const view = await renderEmbeddedServe(t, serve, {
     defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
@@ -81,6 +80,7 @@ test("a live embedded viewer mounts an edited frame through the Serve probe and 
   );
   assert.ok(frame);
   const probe = attachPreviewProbe(frame);
+  openPropsTab(view.container);
   const field = within(view.container).getByRole("checkbox", {
     name: "Active",
   });

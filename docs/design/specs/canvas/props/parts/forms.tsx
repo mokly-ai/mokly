@@ -5,12 +5,14 @@ import { PropValues } from "../../../../../../packages/ui/src/props-panel/props-
 import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
 import {
   actionFields,
+  editedFields,
   VariantControls,
   type ActionValues,
   type VariantEdit,
 } from "../../parts/component_props.js";
 
 import { PROPS_PAGES } from "./destinations.js";
+import { DEFAULT_SAVED } from "./values.js";
 
 /** The state of Default's edit form in each depicted state of an edit. */
 export type EditState =
@@ -28,8 +30,7 @@ export type EditState =
 
 /**
  * The form's state in each depicted state, with the copy of the shipped
- * Props controls. Edited props draw their badge, and Reset opens the
- * restored state. An invalid value and a failed render name the props that
+ * Props controls. Reset opens the restored state. An invalid value and a failed render name the props that
  * the preview shows: the saved props until an edit has rendered, and the
  * last valid props after one has. Try again of a later edit renders that
  * edit again beside the earlier edit that rendered, so it opens its own
@@ -38,7 +39,7 @@ export type EditState =
  * asks Serve again, through the preparing state.
  */
 function editOf(state: EditState): VariantEdit {
-  const edited = { dirty: true, resetHref: mockLink(PROPS_PAGES.propsReset) };
+  const edited = { resetHref: mockLink(PROPS_PAGES.propsReset) };
   const rerender = { ...edited, retryHref: mockLink(PROPS_PAGES.propsPending) };
   switch (state) {
     case "saved":
@@ -97,8 +98,9 @@ function editOf(state: EditState): VariantEdit {
 
 /**
  * Default's edit form in one state of an edit: the shipped form with the
- * Action's controls holding the given values, a corner radius outside its
- * bounds marked with its error.
+ * Action's controls holding the given values, each edit marked with its Undo,
+ * and a corner radius outside its bounds with its error. The Undo of the one
+ * edit opens the saved props.
  */
 export function DefaultEditForm({
   state,
@@ -110,7 +112,12 @@ export function DefaultEditForm({
   return (
     <VariantControls
       edit={editOf(state)}
-      fields={actionFields(values, { radius: state === "invalid" })}
+      fields={editedFields(
+        actionFields(values, { radius: state === "invalid" }),
+        values,
+        DEFAULT_SAVED,
+        PROPS_PAGES.propsEditing,
+      )}
       id="action-default"
       title="Default"
     />
@@ -159,6 +166,3 @@ export function PublishedProps({
     </SavedPropsPanel>
   );
 }
-
-/** The number of props that the published panel lists. */
-export const PUBLISHED_COUNT = ACTION_PROPS.length;

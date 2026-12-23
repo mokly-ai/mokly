@@ -20,7 +20,7 @@ import { scrollRowIntoView } from "./layers-scroll.js";
 
 /** How the tree widget reports the reader's choices. */
 export interface LayersRowActions {
-  /** Receives the id of a component row or an element row that the reader presses. */
+  /** Receives the id of a frame, component, or element row that the reader presses. */
   onSelect?: ((id: string) => void) | undefined;
   /** Receives a row's id and the open state that the reader chose. */
   onDisclosure?: ((id: string, open: boolean) => void) | undefined;

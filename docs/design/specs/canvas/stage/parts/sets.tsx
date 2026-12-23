@@ -11,7 +11,6 @@ import { ActionInspect, ToolbarInspect } from "../../parts/set_inspect.js";
 import {
   TOOLBAR_VIEW,
   actionSetFrames,
-  frameOf,
   toolbarSetFrames,
 } from "../../parts/set_sketches.js";
 import { VariantSetArtboard } from "../../parts/set_stage.js";
@@ -46,8 +45,8 @@ function actionPage(state: ActionSetState) {
  * Default, Disabled, and Secondary, each in Light and Dark. A variant chosen
  * in Variants selects its Light frame, and on a phone its frame of the
  * appearance's scheme, which the frame picker shows. Browse checks the
- * chosen variant; Inspect lists the selected frame's page, else the set's
- * first frame's. On a phone, the open sheet shows the tab's body once a
+ * chosen variant; Inspect lists the set's frames, open on the selected one,
+ * else on the first. On a phone, the open sheet shows the tab's body once a
  * variant is chosen or Inspect shows.
  */
 export function ActionSet({
@@ -61,7 +60,6 @@ export function ActionSet({
     viewport,
   );
   const frame = state.chosen === undefined ? undefined : chosenFrame;
-  const first = frameOf(frames, `${CANVAS_ENTRIES.action.slug}-light`);
   return (
     <VariantSetArtboard
       catalogue={{ filter: "all", activeKey: COMPONENT_NAVIGATION.action.id }}
@@ -73,7 +71,7 @@ export function ActionSet({
         state.tab === "browse" ? (
           <ActionBrowse chosen={state.chosen} />
         ) : (
-          <ActionInspect disabled={frame} first={first} />
+          <ActionInspect disabled={frame} frames={frames} />
         )
       }
       selection={frame === undefined ? undefined : { frame }}
@@ -140,11 +138,7 @@ export function ToolbarSet({
         tab === "browse" ? (
           <ToolbarBrowse chosen={kept ? "own" : undefined} />
         ) : (
-          <ToolbarInspect
-            design={design}
-            first={frameOf(frames, `${CANVAS_ENTRIES.toolbar.slug}-light`)}
-            selected={selected}
-          />
+          <ToolbarInspect design={design} frames={frames} selected={selected} />
         )
       }
       selection={instance === undefined ? undefined : { instance }}
