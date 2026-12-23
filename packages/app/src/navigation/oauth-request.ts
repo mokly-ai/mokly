@@ -85,16 +85,11 @@ export function readAuthorizationRequest(
     state: requestState(params),
   };
   const error = requestError(params, client);
-  const answer = oauthAuthorizationReturn(back, appOrigin, {
+  const answer = PromptAnswer.ofKnownClient(back, appOrigin, {
     error: error ?? "access_denied",
   });
   if (answer === undefined) return { kind: "invalid" };
-  if (error !== undefined)
-    return {
-      kind: "refused",
-      error,
-      answer: PromptAnswer.ofKnownClient(answer),
-    };
+  if (error !== undefined) return { kind: "refused", error, answer };
   return {
     kind: "valid",
     request: {

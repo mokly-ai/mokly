@@ -39,7 +39,7 @@ export default defineScreen({
       slug: "empty",
       title: "Sign in to the Mokly CLI · Empty",
       description:
-        "A request from an unknown client, or with a redirect that the client does not own: This link isn’t valid, with the way to start again and no action. Its line, Start again from the app that sent you here., holds for every client, the Mokly CLI, the Mokly app and an outside app alike. Every other request error goes back to the client's redirect, so the page shows this state only when it has no redirect to answer. Static controls depict the documented action; no live writes occur.",
+        "A request that the page cannot answer. Its client is unknown, its redirect is not the client's, or it breaks another rule and comes from a website that Mokly has not checked: This link isn’t valid, with the way to start again and no action. Its line, Start again from the app that sent you here., holds for every client, the Mokly CLI, the Mokly app and an outside app alike. Every other request error goes back to the client's redirect. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "oauth", "empty"],
       props: { state: "empty" },
     },

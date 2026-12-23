@@ -1,3 +1,4 @@
+import { oauthAuthorizationReturn } from "../api/oauth_clients";
 import type { OutsideApp } from "../api/types";
 
 import { outsideAnswer } from "./outside-request";
@@ -21,9 +22,15 @@ export class PromptAnswer {
     return this.#target.href;
   }
 
-  /** An answer at a redirect of the shared list of known clients. */
-  static ofKnownClient(target: URL): PromptAnswer {
-    return new PromptAnswer(target);
+  /**
+   * The refusal of a known client's request, or nothing for a redirect that
+   * the shared list does not give to the client.
+   */
+  static ofKnownClient(
+    ...back: Parameters<typeof oauthAuthorizationReturn>
+  ): PromptAnswer | undefined {
+    const target = oauthAuthorizationReturn(...back);
+    return target && new PromptAnswer(target);
   }
 
   /**
