@@ -8,6 +8,7 @@ import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "./live_source.js";
 import type {
   CatalogueReader,
+  FrameRef,
   RemoteCursor,
   RemoteSelection,
   StagePointer,
@@ -152,6 +153,13 @@ export interface MoklyViewerHandle {
    * shows, such as for a pick. The full layout keeps its panel.
    */
   hidePanel(): void;
+  /**
+   * Show a frame of the shown entry that the reader's choices hide, as the
+   * reader does it: the Frames filter turns on the frame's viewport and
+   * scheme, and the compact layout picks the frame. A frame that the shown
+   * entry does not have changes nothing.
+   */
+  showFrame(frame: FrameRef): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;

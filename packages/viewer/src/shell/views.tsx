@@ -20,6 +20,7 @@ import { useUseCasePick } from "./canvas_use_case_pick.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import { ShellEntryBar } from "./entry_bar.js";
+import { useFrameChooser } from "./frame_chooser.js";
 import { targetHead } from "./head.js";
 import { homeSummary } from "./home_summary.js";
 import { useShellIdentifier } from "./identifier_context.js";
@@ -76,6 +77,13 @@ function TargetView(props: {
     removed ? undefined : target.entry,
     choice,
   );
+  useFrameChooser(({ colorScheme, screenPath, stepIndex, viewport }) => {
+    const entry = target.entry;
+    if (removed || entry.kind !== "use-case" || stepIndex === undefined) return;
+    if (entry.steps[stepIndex]?.screenPath !== screenPath) return;
+    choose(colorScheme, ...(viewport === undefined ? [] : [viewport]));
+    useCase?.picker.onChange(`step-${stepIndex}`);
+  });
   const previous = usePreviousVersionLabel(preview, colorScheme);
   // The entry bar stands for the canvas section's head, which names a use
   // case's status too.

@@ -117,6 +117,7 @@ interface MoklyViewerHandle {
   setStageView(view: StageView, options?: StageViewOptions): void;
   showPanel(): void;
   hidePanel(): void;
+  showFrame(frame: FrameRef): void;
 }
 type SourceProps = { detail: DetailSource } & (
   | { index: CatalogueReadModel; baseUrl: string | URL }

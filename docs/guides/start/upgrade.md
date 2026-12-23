@@ -302,6 +302,8 @@ before it compiles.
   double can do nothing.
 - Add `hidePanel()` to the same objects, in the same way. The method closes
   the right panel's sheet on a narrow screen.
+- Add `showFrame()` to the same objects, in the same way. The method shows one
+  frame of the shown entry that the reader's Frames filter hides.
 
 ## Update element references
 

@@ -564,6 +564,9 @@ from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
 `canvas_layout.ts` reads, while an entry shows, and `hidePanel` closes it.
+Its `showFrame` goes through `frame_chooser.ts`, where the shown entry's view
+registers how it shows one of its frames: `workspace_picks.ts` for a screen or
+a component, and `views.tsx` for a use case.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's

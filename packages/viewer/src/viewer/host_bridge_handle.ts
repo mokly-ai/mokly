@@ -15,6 +15,7 @@ import type {
   PickEnd,
 } from "../host/types.js";
 import { inCompactLayout } from "../shell/canvas_layout.js";
+import { FrameChooserContext } from "../shell/frame_chooser.js";
 import { scrollToFrameElement } from "../shell/frame_element_inspection.js";
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
 import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
@@ -79,6 +80,7 @@ export function useViewerHostHandle({
 }: HostHandleInput): void {
   const hostedRef = useContext(HostHandleRef);
   const presence = useContext(StagePresenceContext);
+  const frames = useContext(FrameChooserContext);
   const inspection = registry?.inspection;
   useImperativeHandle(
     handleRef ?? hostedRef,
@@ -182,11 +184,13 @@ export function useViewerHostHandle({
         const current = latestStore.current;
         if (current.state.sheet === "panel") current.setSheet(undefined);
       },
+      showFrame: (frame) => frames?.show(frame),
     }),
     [
       cancellation,
       clearInspection,
       elementPick,
+      frames,
       geometry,
       highlightElements,
       highlightInstances,
