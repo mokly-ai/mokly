@@ -1,17 +1,19 @@
 import { parseFragment, type DefaultTreeAdapterMap } from "parse5";
 import { markdownToMdast, type MdastNode } from "satteri";
 
+import {
+  markdownSpan,
+  quotePrefixEnd,
+  type Edit,
+  type MarkdownContext,
+  type MarkdownSpan,
+} from "./markdown-span.js";
+
 export type RewriteHref = (href: string) => string;
 type DestinationNode = Extract<
   MdastNode,
   { type: "link" | "image" | "definition" }
 >;
-
-export interface Edit {
-  readonly start: number;
-  readonly end: number;
-  readonly replacement: string;
-}
 
 function matchesDestination(node: DestinationNode, tail: string): boolean {
   const example =
@@ -35,6 +37,7 @@ export function destinationEdit(
   start: number,
   end: number,
   replacement: string,
+  context: MarkdownContext,
 ): Edit | undefined {
   const labelEnd =
     node.type === "link"
@@ -42,7 +45,8 @@ export function destinationEdit(
       : undefined;
   const label = labelEnd ?? start;
   const definition = node.type === "definition";
-  const syntax = source.slice(label, definition ? end : end - 1);
+  const span = markdownSpan(source, label, definition ? end : end - 1, context);
+  const syntax = span.text;
   const delimiter = definition ? /\]:\s*/gu : /\]\(\s*/gu;
   const candidates = [...syntax.matchAll(delimiter)];
   for (const match of candidates) {
@@ -60,18 +64,59 @@ export function destinationEdit(
     ) {
       continue;
     }
-    const from = label + at + Number(angle);
+    const from = at + Number(angle);
     const value = replacement.replace(
       /&(?=(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)/giu,
       "&amp;",
     );
-    return {
-      start: from,
-      end: from + raw.length,
-      replacement: value.replace(angle ? /[\\<>]/gu : /[\\()]/gu, "\\$&"),
-    };
+    return span.replace(
+      from,
+      from + raw.length,
+      value.replace(angle ? /[\\<>]/gu : /[\\()]/gu, "\\$&"),
+    );
   }
   return undefined;
+}
+
+function removeComment(
+  source: string,
+  start: number,
+  end: number,
+  quoteDepth: number,
+): Edit {
+  const lineStart = source.lastIndexOf("\n", start - 1) + 1;
+  const contentStart = quotePrefixEnd(source, lineStart, quoteDepth);
+  const lineEnding = /^[ \t]*(?:\r?\n|$)/u.exec(source.slice(end))?.[0];
+  if (
+    lineEnding !== undefined &&
+    /^[ \t]*$/u.test(source.slice(contentStart, start))
+  ) {
+    return { start: lineStart, end: end + lineEnding.length, replacement: "" };
+  }
+  return { start, end, replacement: "" };
+}
+
+function htmlDestinationEdit(
+  source: MarkdownSpan,
+  start: number,
+  end: number,
+  href: string,
+): Edit | undefined {
+  const raw = source.text.slice(start, end);
+  const prefix = /^[^\s=]+[ \t\r\n\f]*=[ \t\r\n\f]*/u.exec(raw)?.[0];
+  if (!prefix) return undefined;
+  const from = start + prefix.length;
+  const delimiter = source.text.charAt(from);
+  const quoted = delimiter === '"' || delimiter === "'";
+  const quote = delimiter === "'" ? "'" : '"';
+  const value = href
+    .replaceAll("&", "&amp;")
+    .replaceAll(quote, quote === "'" ? "&#39;" : "&quot;");
+  return source.replace(
+    from + Number(quoted),
+    end - Number(quoted),
+    quoted ? value : '"' + value + '"',
+  );
 }
 
 export function htmlEdits(
@@ -80,19 +125,25 @@ export function htmlEdits(
   end: number,
   rewrite: RewriteHref,
   edits: Edit[],
+  context: MarkdownContext,
 ): void {
+  const sourceSpan = markdownSpan(source, start, end, context);
+
   function visit(node: DefaultTreeAdapterMap["node"]): void {
     const position = node.sourceCodeLocation;
     if (
       node.nodeName === "#comment" &&
       position &&
-      source.startsWith("<!--", start + position.startOffset)
+      sourceSpan.text.startsWith("<!--", position.startOffset)
     ) {
-      edits.push({
-        start: start + position.startOffset,
-        end: start + position.endOffset,
-        replacement: "",
-      });
+      edits.push(
+        removeComment(
+          source,
+          sourceSpan.startAt(position.startOffset),
+          sourceSpan.endAt(position.endOffset),
+          context.quoteDepth,
+        ),
+      );
     }
     if ("tagName" in node) {
       const name =
@@ -109,14 +160,13 @@ export function htmlEdits(
         if (attribute && span) {
           const href = rewrite(attribute.value);
           if (href !== attribute.value) {
-            const value = href
-              .replaceAll("&", "&amp;")
-              .replaceAll('"', "&quot;");
-            edits.push({
-              start: start + span.startOffset,
-              end: start + span.endOffset,
-              replacement: name + '="' + value + '"',
-            });
+            const edit = htmlDestinationEdit(
+              sourceSpan,
+              span.startOffset,
+              span.endOffset,
+              href,
+            );
+            if (edit) edits.push(edit);
           }
         }
       }
@@ -124,9 +174,7 @@ export function htmlEdits(
     if ("childNodes" in node) node.childNodes.forEach(visit);
     if ("content" in node) visit(node.content);
   }
-  visit(
-    parseFragment(source.slice(start, end), { sourceCodeLocationInfo: true }),
-  );
+  visit(parseFragment(sourceSpan.text, { sourceCodeLocationInfo: true }));
 }
 
 export function applyEdits(source: string, edits: Edit[]): string {

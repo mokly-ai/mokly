@@ -34,7 +34,7 @@ export function markdownCopy(
   source: string,
   origin: string,
 ): string {
-  const body = copyMarkdownBody(source, page.kind === "reference", (href) =>
+  const body = copyMarkdownBody(source, page, (href) =>
     copyHref(href, page, origin),
   );
   const copy = ["# " + page.title, page.description, body].join("\n\n");
