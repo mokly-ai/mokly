@@ -25,6 +25,11 @@ for (const [key, text] of [
     "pattern after another value",
     '{"compilerOptions":{"paths":{"@x":["./zero/x.js"],"@x":["./one/x.js","./two/x.js"]}}}',
   ],
+  [
+    "pattern after a string",
+    '{"compilerOptions":{"paths":{"@x":"./zero/x.js","@x":["./one/x.js","./two/x.js"]}}}',
+  ],
+  ["extends array", '{"extends":["./first.json"],"extends":["./last.json"]}'],
   ["extends", '{"extends":"./first.json","extends":"./last.json"}'],
 ] as const)
   for (const capture of ["serveEdit", "full"] as const)
