@@ -40,8 +40,10 @@ export interface DeferredRenderer {
   importer: string;
 }
 
+/** The imports of one module, static imports and re-exports apart from dynamic. */
 export interface ViteImports {
   deps: string[];
+  dynamicDeps: string[];
   renderers?: DeferredRenderer[];
 }
 
@@ -160,7 +162,8 @@ export function createViteFetch(
             : [];
         const deferred = new Set(renderers.map(({ url }) => url));
         imports.set(result.id, {
-          deps: [...deps, ...dynamicDeps.filter((url) => !deferred.has(url))],
+          deps,
+          dynamicDeps: dynamicDeps.filter((url) => !deferred.has(url)),
           ...(renderers.length > 0 && {
             renderers: renderers.map((renderer) => ({
               ...renderer,
