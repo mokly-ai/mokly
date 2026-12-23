@@ -1,6 +1,9 @@
+import { useMemo } from "react";
+
 import type { PullRequest, Session, Project } from "../../api/types";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
+import { catalogueSearch } from "../../viewer/catalogue-search";
 import { useViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -38,6 +41,23 @@ export function useViewerTabs(input: {
 } {
   const { session, project } = input;
   const { entry, catalogue, address } = input.comments;
+  const { selection } = address.state;
+  const index =
+    catalogue.hosted?.kind === "publication"
+      ? catalogue.hosted.index
+      : undefined;
+  const titles = useMemo(
+    () =>
+      new Map(
+        index === undefined
+          ? []
+          : catalogueSearch(index, "").map((entry) => [
+              entry.path,
+              entry.title,
+            ]),
+      ),
+    [index],
+  );
   const owner = usePanelOwner();
   const agent = useViewerAgent({
     ...input.agent,
@@ -54,7 +74,8 @@ export function useViewerTabs(input: {
         : undefined,
     agentStage: entry.kind === "agent-branch",
     pullRequest: input.comments.pullRequest,
-    screen: address.state.selection.screen,
+    selection,
+    screenTitle: titles.get(selection.screen ?? ""),
     pathname: address.pathname,
     search: address.search,
     selectScreen: input.comments.selectScreen,

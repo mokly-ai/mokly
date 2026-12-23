@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ViewerHostTab } from "@mokly/viewer";
 
@@ -9,17 +9,26 @@ import type {
   Session,
 } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
+import {
+  createThread,
+  deleteComment,
+  editComment,
+  replyToThread,
+  setThreadState,
+} from "../../data/comments";
+import type { ThreadAnchor } from "../../data/comments";
 import { useThreadWatch } from "../../data/use-thread-watch";
 import { MountSignal, useStartOpen } from "../agent/start-open";
+import type { ViewerSelection } from "../host";
 import type { PanelOwner } from "../panel-owner";
 
 import { commentsAccess, probeAnswer } from "./access";
 import { threadHref, useThreadAddress } from "./address";
-import { commentCopy } from "./copy";
+import { CommentsContent } from "./content";
+import type { CommentCalls, Drafts } from "./content";
+import { commentCopy, screenField } from "./copy";
 import type { ThreadFilter } from "./list";
 import { threadPlace } from "./parts";
-import { CommentsTab } from "./tab";
-import { ReadOnlyLine } from "./thread";
 import { useOpenThread } from "./use-open-thread";
 
 /** The Comments tab's name in the right panel's strip. */
@@ -33,6 +42,53 @@ export interface ViewerComments {
   current: boolean;
   /** The tab that the address's thread names to the package for one render. */
   named: string | undefined;
+}
+
+const apiCalls: CommentCalls = {
+  createThread,
+  replyToThread,
+  setThreadState,
+  editComment,
+  deleteComment,
+};
+
+/**
+ * The drafts of the shown screen, one for each target, which a change of the
+ * screen or of the publication drops.
+ */
+function useDrafts(scope: string): Drafts {
+  const [held, setHeld] = useState<{
+    scope: string;
+    texts: Readonly<Record<string, string>>;
+  }>({ scope, texts: {} });
+  const texts = held.scope === scope ? held.texts : {};
+  const set = useCallback(
+    (target: string, text: string) =>
+      setHeld((current) => ({
+        scope,
+        texts: {
+          ...(current.scope === scope ? current.texts : {}),
+          [target]: text,
+        },
+      })),
+    [scope],
+  );
+  return { text: (target) => texts[target] ?? "", set };
+}
+
+/** The anchor of a new thread on the whole shown screen. */
+function screenAnchor(
+  publicationId: string,
+  screenPath: string,
+  selection: ViewerSelection,
+): ThreadAnchor {
+  return {
+    publicationId,
+    screenPath,
+    viewport: selection.viewport === "mobile" ? "mobile" : "desktop",
+    colorScheme: selection.scheme,
+    part: { kind: "screen" },
+  };
 }
 
 /** The time that the ages count from, a minute at a time. */
@@ -59,15 +115,18 @@ export function useViewerComments(input: {
   agentStage: boolean;
   /** The pull request of the shown publication, from `listPullRequests`. */
   pullRequest: PullRequest | undefined;
-  /** The screen that the stage shows. */
-  screen: string | undefined;
+  /** What the stage shows: its screen, view and scheme. */
+  selection: ViewerSelection;
+  /** The title of the shown screen, which the composer names. */
+  screenTitle: string | undefined;
   pathname: string;
   search: string;
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   panel: PanelOwner;
 }): ViewerComments {
-  const { project, publication, screen, panel } = input;
+  const { project, publication, selection, panel } = input;
+  const { screen } = selection;
   const [probe, setProbe] = useState<{ project: string; member: boolean }>();
   const answered =
     probe?.project === project.id
@@ -130,9 +189,7 @@ export function useViewerComments(input: {
     [input.pathname, input.search, address.open],
   );
   const closed = input.pullRequest?.state;
-  const readOnly =
-    thread?.readOnly ??
-    (closed === "merged" || closed === "closed" ? closed : null);
+  const drafts = useDrafts((publication?.id ?? "") + "\n" + (screen ?? ""));
 
   const hostTab: ViewerHostTab | undefined = shown
     ? {
@@ -141,34 +198,32 @@ export function useViewerComments(input: {
         icon: <CommentGlyph name="comment" size={16} />,
         content: (
           <MountSignal onMounted={opening.onContentMounted}>
-            <CommentsTab
+            <CommentsContent
+              projectId={project.id}
               list={watch.state ?? { status: "loading" }}
+              watch={watch}
               filter={filter}
               onFilter={setFilter}
               open={
                 thread === undefined
                   ? undefined
-                  : {
-                      thread,
-                      onBack: address.toList,
-                      changes: {
-                        changing: undefined,
-                        editor: undefined,
-                        onEdit: () => undefined,
-                        onDelete: () => undefined,
-                        readOnly: thread.readOnly !== null,
-                      },
-                    }
+                  : { thread, onBack: address.toList }
               }
               places={(item) => threadPlace(item, undefined)}
               row={row}
               retry={watch.refresh}
-              foot={
-                readOnly === null ? undefined : (
-                  <ReadOnlyLine state={readOnly} />
-                )
-              }
               now={now}
+              drafts={drafts}
+              readOnly={
+                closed === "merged" || closed === "closed" ? closed : null
+              }
+              canComment={publication?.canComment === true}
+              newThread={{
+                name: screenField(input.screenTitle ?? screen ?? ""),
+                anchor: () =>
+                  screenAnchor(publication?.id ?? "", screen ?? "", selection),
+              }}
+              calls={apiCalls}
             />
           </MountSignal>
         ),

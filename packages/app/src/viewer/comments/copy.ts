@@ -1,7 +1,8 @@
 /**
  * The words of the Comments tab and its pins, as the drawings of
  * `docs/mockups/src/fixtures/comment-copy.ts` say them, so the tab's
- * app-parity owner reads them here.
+ * app-parity owner reads them here, and the names that a screen reader
+ * hears while a write that no drawing shows runs.
  */
 export const commentCopy = {
   /** The tab's label and the thread's way back to the list. */
@@ -36,6 +37,11 @@ export const commentCopy = {
   postingHeard: "Posting the comment",
   replying: "Replying…",
   replyingHeard: "Posting the reply",
+  /** What a screen reader hears while the thread's other writes run. */
+  savingHeard: "Saving the comment",
+  deletingHeard: "Deleting the comment",
+  resolvingHeard: "Resolving the thread",
+  reopeningHeard: "Reopening the thread",
   /** The pick of a part. */
   pick: "Pick a part",
   pickPrompt: {
