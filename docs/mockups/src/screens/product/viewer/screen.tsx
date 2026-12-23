@@ -10,7 +10,11 @@ import type { DrawnAccount } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentAccess, AgentTab, CommentsView } from "./published-viewer";
+import type {
+  AgentAccess,
+  AgentTab,
+  CommentsView,
+} from "./published-viewer-types";
 
 /**
  * Whether a page takes the published path: only the `default` state with an

@@ -105,8 +105,17 @@ reader keeps their own scroll inside a frame.
 
 `onStageSelectionChange` reports each change of the reader's
 [canvas selection](./mokly-viewer-selection-canvas.md). A selected instance
-reports its frame and its key. A selected frame reports its frame alone. The
-report is null when the selection clears.
+reports its frame and its key. A selected element reports its frame and its
+[`ElementRef`](./mokly-element-references.md#element-reference) as
+`element`, made when the reader selects it. A selected frame reports its frame
+alone. The report is null when the selection clears.
+
+Each report of the view and of the selection gives `names`: the title of the
+frame's entry, and for a selection, the path and the title of the registered
+component of the selected instance, or of the instance region that holds the
+selected element. A host can then name what the reader looks at, such as in a
+message to an agent, without a read of the catalogue. The viewer ignores
+`element` and `names` in the selections that a host gives it.
 
 ## End Of Reports
 
@@ -116,58 +125,8 @@ selection that it last reported as active. The final view report has
 
 ## Other Readers
 
-A `ViewerPerson` is another reader. Its `id` names the person across their
-tabs. It has a name, a kind, `person` or `agent`, and the index of one of the
-palette's eight people colours. The viewer draws each person in that colour.
-An agent's name tag ends with the Agent badge.
-
-### Remote Cursors
-
-The canvas draws each cursor of `remoteCursors` whose frame it shows and whose
-frame takes part, and no other cursor.
-
-- With `dx` and `dy` at 0, the cursor stands at its document point less the
-  reader's scroll position of that frame. It hides while that point falls
-  outside the part of the document that the frame shows.
-- Beside the frame, the cursor's document point maps into the reader's frame
-  in the same way, held inside the frame's area. The offset then follows in
-  screen pixels. Each part of the offset is shortened to the gap between the
-  frame and the next frame on that side, so the cursor never lands on another
-  frame.
-
-A cursor is an arrow in the person's colour, with the person's name in a tag
-of that colour below it. It keeps its size at every zoom, and the pointer
-passes through it. Near the right edge of the stage, the tag stands on the
-left of the arrow. Assistive technology skips the cursors, because the host
-names the people.
-
-### Readers
-
-The catalogue draws each reader of `readers` at the end of the row of its
-entry, before the row's changed mark. The reader of a variant stands on its
-parent's row. A row shows each person once, in the order of `readers`: the
-first two as avatars, each the person's initials on a circle of their colour,
-and then the count of the rest. Assistive technology skips the readers.
-
-### Remote Selections
-
-In Inspect, the canvas draws each selection of `remoteSelections` on the frame
-that it names, as it draws the reader's own selection. The outline of an
-instance stands 3 pixels outside the box that the reader's own selection
-outlines, and the outline of a frame stands 3 pixels outside the frame. The
-outline has the person's colour and no handles, size tag or redline. A tag at
-its top right names the person. Each further person on the same instance or
-frame adds an outline 3 pixels further out, and one tag lists every name. The
-tag hides at a small zoom, under
-[tags at a small zoom](./mokly-viewer-selection-presentation.md#tags-at-a-small-zoom).
-The outline follows the geometry of the instance, and it hides while the
-instance is not in the ready usage of its frame. Like the reader's own
-selection, it is an image that names its people for assistive technology.
-Changes draws no remote selection, as it draws no selection of the reader's
-own.
-
-Decision: the outline stands outside the element, not on it, so that the
-reader's own selection of the same element does not hide it.
+[Viewer presence: other readers](./mokly-viewer-presence-readers.md) gives how
+the viewer draws the cursors, the readers and the selections of other readers.
 
 ## Presence Types
 
@@ -198,6 +157,12 @@ interface StageView {
   /** CSS pixels from the frame's top left; the point can be outside it. */
   x: number;
   y: number;
+  names?: StageNames;
+}
+/** The titles of a report: its frame's entry, and the selected component. */
+interface StageNames {
+  screen: string;
+  component?: { path: string; title: string };
 }
 interface StageViewEvent {
   /** Null while the canvas holds no section or when the viewer ends its reports. */
@@ -208,10 +173,12 @@ interface StageViewEvent {
 interface StageViewOptions {
   exactFrame?: boolean;
 }
-/** The canvas selection: a frame, or the instance of `key` in it. */
+/** The canvas selection: a frame, the instance of `key`, or an element. */
 interface StageSelection {
   frame: FrameRef;
   key?: string;
+  element?: ElementRef;
+  names?: StageNames;
 }
 /** One of the palette's eight people colours. */
 type PersonColorIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;

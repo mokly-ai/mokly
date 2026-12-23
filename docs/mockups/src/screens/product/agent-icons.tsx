@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Circle,
   Coins,
+  Component,
   CornerDownLeft,
   Eye,
   File,
@@ -17,11 +18,13 @@ import {
   LoaderCircle,
   MessageSquare,
   MessageSquareText,
+  PanelsTopLeft,
   Paperclip,
   RotateCw,
   Search,
   Sparkles,
   Square,
+  SquareDashedMousePointer,
   SquareTerminal,
   Upload,
   X,
@@ -82,6 +85,10 @@ const glyphs = {
   remove: X,
   retry: RotateCw,
   drop: Upload,
+  /** What the context chip of a message names: an element, an instance or a screen. */
+  element: SquareDashedMousePointer,
+  instance: Component,
+  screen: PanelsTopLeft,
 } as const satisfies Record<string, LucideIcon>;
 
 /** A glyph name of the panel. */

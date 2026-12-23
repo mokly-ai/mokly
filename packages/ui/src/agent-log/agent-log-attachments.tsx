@@ -75,11 +75,14 @@ function SentChip({
 export function AgentPromptAttachments({
   attachments,
   label,
+  lead,
   onOpen,
 }: {
   attachments: readonly AgentSentAttachment[];
   /** The list's accessible name, such as "Attachments". */
   label: string;
+  /** The host's chip before the files, such as the message's context. */
+  lead?: ReactNode;
   /** Receives the key of the picture whose chip the reader pressed. */
   onOpen?: ((key: string) => void) | undefined;
 }) {
@@ -88,6 +91,9 @@ export function AgentPromptAttachments({
       aria-label={label}
       className="mbk-agent-attachments mbk-agent-sent-attachments mbk-reset"
     >
+      {filled(lead) && (
+        <li className="mbk-agent-attachment-item mbk-reset">{lead}</li>
+      )}
       {attachments.map((attachment) => (
         <li
           className="mbk-agent-attachment-item mbk-reset"

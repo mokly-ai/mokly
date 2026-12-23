@@ -7,7 +7,8 @@
  * entry uses it, on the frame of the Action's set that the test chooses. The
  * routed entry is the Action, as on the Action's component page. The
  * component titles are those of the Layers fixtures. The test can render the
- * same workspace again in another tab.
+ * same workspace again in another tab. With `presence`, the workspace reports
+ * its selection to that stage presence.
  */
 
 import type { TestContext } from "node:test";
@@ -19,6 +20,10 @@ import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 import type { CanvasMode } from "../src/shell/canvas_modes.js";
 import { useOptionalShellFrameRegistry } from "../src/shell/frame_registry.js";
 import { useShellRoot } from "../src/shell/root_context.js";
+import {
+  StagePresenceContext,
+  type StagePresence,
+} from "../src/shell/stage_presence.js";
 import { useShellStore, type ShellStore } from "../src/shell/store_context.js";
 import {
   useCanvasSelection,
@@ -149,14 +154,21 @@ export async function renderElementWorkspace(
   t: TestContext,
   {
     mode = "inspect",
+    presence,
     wide = true,
     ...options
-  }: ElementShellOptions & { mode?: CanvasMode; wide?: boolean } = {},
+  }: ElementShellOptions & {
+    mode?: CanvasMode;
+    presence?: StagePresence;
+    wide?: boolean;
+  } = {},
 ) {
   const data = workspaceData();
   const seen: WorkspaceSeen = {};
   const workspace = (tab: CanvasMode) => (plan: CanvasFramePlan) => (
-    <Workspace data={data} mode={tab} plan={plan} seen={seen} wide={wide} />
+    <StagePresenceContext.Provider value={presence}>
+      <Workspace data={data} mode={tab} plan={plan} seen={seen} wide={wide} />
+    </StagePresenceContext.Provider>
   );
   const shell = await renderElementShell(
     t,

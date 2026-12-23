@@ -4,6 +4,8 @@
 mod capture;
 mod cdp;
 mod commands;
+mod describe;
+mod element_script;
 mod environment;
 mod error_output;
 mod frames;
@@ -14,8 +16,8 @@ mod sandbox;
 mod switches;
 
 pub use capture::{
-    BrowserCapture, CaptureError, ChromiumCapture, Frame, Layout, Picture, PictureRequest,
-    ServerProcess,
+    BrowserCapture, CaptureError, ChromiumCapture, DescribeRequest, Described, DescribedBox,
+    DescribedPart, Frame, Layout, Picture, PictureRequest, Region, ServerProcess,
 };
 pub use cdp::CdpError;
 pub use lookup::{BrowserLookup, Executables, MACOS_BUNDLES, SystemExecutables};
