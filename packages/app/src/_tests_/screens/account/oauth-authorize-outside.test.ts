@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
-import { act, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 
 import { ApiError } from "../../../api/errors";
 import type { OutsideApp } from "../../../api/types";
@@ -133,6 +133,21 @@ test("Try again shows a changed name, and asks for a code only after a new Allow
   assert.deepEqual(sent.assigned, [callback + "?code=c0de&" + issuer]);
 });
 
+test("Try again after a failure sends the approval of an unchanged app at once", async () => {
+  await drawPage(request());
+  boundary.issueAuthorization = () =>
+    Promise.reject(failure("unavailable", "unavailable", 503));
+  await press("allow");
+  boundary.issueAuthorization = () =>
+    Promise.resolve({ code: "c0de", iss: apiOrigin });
+  await press("allow");
+  assert.deepEqual(
+    boundary.sent.map((input) => input.client_name),
+    ["Capy", "Capy"],
+  );
+  assert.deepEqual(sent.assigned, [callback + "?code=c0de&" + issuer]);
+});
+
 test("an app that is gone at Try again is invalid", async () => {
   await drawPage(request());
   boundary.issueAuthorization = () =>
@@ -152,12 +167,34 @@ test("a request error waits until the server knows the app and its redirect", as
   assert.equal(heading(), "Connect an app");
   assert.deepEqual(sent.replaced, []);
   await act(async () => {
-    read.resolve(capy);
+    read.resolve({ ...capy, verified: true });
     await setImmediate();
   });
   assert.deepEqual(sent.replaced, [
     callback + "?error=invalid_scope&" + issuer,
   ]);
+});
+
+test("a request error of an unchecked website goes nowhere", async () => {
+  await drawPage(request(callback, "publish"));
+  assert.equal(heading(), "This link isn’t valid");
+  assert.deepEqual(sent, { assigned: [], replaced: [] });
+});
+
+test("a request error of an app on this computer goes back to it at once", async () => {
+  boundary.readOutsideApp = () =>
+    Promise.resolve({ name: "Cursor", host: null, verified: false });
+  const loopback = "http://127.0.0.1:4100/callback";
+  for (const redirect of [cursor, loopback]) {
+    await drawPage(request(redirect, "publish"));
+    cleanup();
+  }
+  assert.deepEqual(
+    sent.replaced,
+    [cursor, loopback].map(
+      (redirect) => redirect + "?error=invalid_scope&" + issuer,
+    ),
+  );
 });
 
 test("a request error of an app that the server does not know goes nowhere", async () => {

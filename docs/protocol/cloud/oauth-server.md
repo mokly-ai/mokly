@@ -66,7 +66,8 @@ redirect.
 The page shows its invalid state, and sends nothing, when `client_id` names
 no client or `redirect_uri` is not a redirect of that client. RFC 6749
 forbids a redirect for these two errors. The page sends every other request
-error to the redirect, with `error` and the `state` of the request:
+error to the redirect, with `error` and the `state` of the request. The
+[website of an unchecked app](./oauth-pages.md#outside-apps) is the exception:
 
 | Request                                                                                      | Error                       |
 | -------------------------------------------------------------------------------------------- | --------------------------- |
@@ -85,8 +86,8 @@ client of many servers can tell which one answered. Decision: an answer to a
 known client carries none, because the installed versions of the desktop app
 refuse an address with an unknown parameter.
 
-Decision: each refusal reaches the client. Reason: a waiting CLI then stops at
-once and can say why.
+Decision: each refusal reaches a known client. Reason: a waiting CLI then stops
+at once and can say why.
 
 A client sends a device label, a name of its own choice, in `device_label`.
 The CLI sends the host name of its computer, and the desktop app sends the

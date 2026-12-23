@@ -5,6 +5,7 @@ import type { AuthorizationInput, Scope } from "../api/types";
 
 import { readOutsideRequest } from "./outside-request";
 import type { OutsideRequest } from "./outside-request";
+import { PromptAnswer } from "./prompt-answer";
 import { one } from "./provider-query";
 import { atMostOnce, protocolError, requestState } from "./request-rules";
 import type { RequestError } from "./request-rules";
@@ -32,7 +33,7 @@ export type AuthorizationReading =
    */
   | { kind: "invalid" }
   /** A refused request, answered at the client's own redirect. */
-  | { kind: "refused"; error: RequestError; answer: URL }
+  | { kind: "refused"; error: RequestError; answer: PromptAnswer }
   | { kind: "valid"; request: AuthorizationRequest }
   /** A client that only the server can name, whatever its request holds. */
   | { kind: "outside"; request: OutsideRequest };
@@ -88,7 +89,12 @@ export function readAuthorizationRequest(
     error: error ?? "access_denied",
   });
   if (answer === undefined) return { kind: "invalid" };
-  if (error !== undefined) return { kind: "refused", error, answer };
+  if (error !== undefined)
+    return {
+      kind: "refused",
+      error,
+      answer: PromptAnswer.ofKnownClient(answer),
+    };
   return {
     kind: "valid",
     request: {

@@ -71,8 +71,16 @@ proves nothing. The page first reads the session, and then what the
 | Confirmation               | `Connect {name}`        | `Signed in as {email}`                             | **Allow**, **Use another account**, then **Cancel** |
 | Loading                    | `Connect an app`        | `Loading your account…`, until the app is read too | The same three actions, disabled                    |
 | Done, for a private scheme | `Continue in {name}`    | None                                               | None                                                |
-| Unknown app or redirect    | `This link isn’t valid` | `Start again from the app that sent you here.`     | None                                                |
+| No answer can be sent      | `This link isn’t valid` | `Start again from the app that sent you here.`     | None                                                |
 | The app could not be read  | `Connect an app`        | `This app couldn’t load`, with its reference       | **Try again**                                       |
+
+No answer can be sent when the server does not know the app or the redirect.
+The same state shows when the request breaks a rule and the app is a website
+that Mokly has not checked. The page sends the error of every other app back at
+once, as for a known client. Decision: the page opens an unchecked website only
+after **Allow** or **Cancel**. Reason: any person can register a website, so a
+link to Mokly could otherwise send a reader straight to it. A website has no
+process that waits, as a CLI has.
 
 The confirmation shows these facts:
 
@@ -99,8 +107,10 @@ the [redirect rules](./oauth-outside-apps.md#redirects) refuse is never opened,
 also when the server gave it.
 
 **Allow** sends the name that the page shows. When the app has changed its name
-since, the server refuses, and **Try again** reads the app again. Decision: the
-reader approves the name on the screen, so a new name never gets access unseen.
+since, the server refuses. **Try again** first reads the app again. When the app
+is unchanged, the same press asks for the code. When it has changed, the page
+shows the new facts and waits for **Allow**. Decision: the reader approves the
+name on the screen, so a new name never gets access unseen.
 
 ## Clients
 

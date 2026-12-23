@@ -17,6 +17,7 @@ import type {
   OutsideAsked,
   OutsideRequest,
 } from "../../navigation/outside-request";
+import { PromptAnswer } from "../../navigation/prompt-answer";
 import { RequireSession } from "../../session/guard";
 
 import type { WaitingIdentity } from "./account-shell";
@@ -208,8 +209,9 @@ function OutsideConfirmation({
 
 /**
  * The page for the signed-in reader, once the server says what it knows of the
- * app. An app or a redirect that it does not know is invalid. Only then can a
- * request error go to the redirect, because the app is known to own it.
+ * app. An app or a redirect that it does not know is invalid. A request error
+ * can then go to the redirect, but never to a website that Mokly has not
+ * checked, because no press of the reader comes before it.
  */
 function OutsideApproval({
   user,
@@ -242,12 +244,13 @@ function OutsideApproval({
       />
     );
   }
-  if (asked.error !== undefined)
-    return (
-      <RefusedRequest
-        answer={outsideAnswer(request, { error: asked.error, iss: apiOrigin })}
-      />
-    );
+  if (asked.error !== undefined) {
+    const answer = PromptAnswer.ofOutsideApp(request, app.state.value, {
+      error: asked.error,
+      iss: apiOrigin,
+    });
+    return answer ? <RefusedRequest answer={answer} /> : <InvalidRequest />;
+  }
   return (
     <OutsideConfirmation
       user={user}

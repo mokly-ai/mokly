@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { accessLines } from "../../api/scopes";
 import type { Scope, User } from "../../api/types";
 import { Facts, StateMessage } from "../../components/page-parts";
+import type { PromptAnswer } from "../../navigation/prompt-answer";
 import { useSession } from "../../session/context";
 
 import { AccountShell } from "./account-shell";
@@ -88,7 +89,8 @@ export function AuthorizeLayout({
 
 /**
  * A request that cannot be allowed: an unknown client, a redirect that the
- * client does not own, or a refusal already sent back to the client. It
+ * client does not own, a request error of a website that Mokly has not
+ * checked, or a refusal already sent back to the client. It
  * offers nothing to press and discloses no reference, because its way on is
  * to start again from the app that opened it. The header names the reader when
  * the session is known, without waiting for it.
@@ -119,7 +121,7 @@ export function InvalidRequest() {
  * that hands the answer to an app leaves the browser on this page, which then
  * says the link is not valid.
  */
-export function RefusedRequest({ answer }: { answer: URL }) {
+export function RefusedRequest({ answer }: { answer: PromptAnswer }) {
   const sent = useRef(false);
   useEffect(() => {
     if (sent.current) return;
