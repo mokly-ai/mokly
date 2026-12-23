@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
 import { discoveryAnswer } from "../../data/agent-discovery";
@@ -10,6 +10,7 @@ import { useDocumentTitle } from "../../layout/document-title";
 import { writeLastProject } from "../../navigation/last-opened";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
+import { useDraftGuard } from "../../viewer/comments/discard";
 import { ownReference } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
@@ -100,7 +101,8 @@ export function ViewerScreen({
   const address = useViewerAddressState(entry, publication, share, build);
   const { pathname, search, state, corrected, defaults, panel } = address;
 
-  const follow = useCallback((href: string) => router.push(href), [router]);
+  const guard = useDraftGuard(router);
+  const { follow } = guard;
 
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
@@ -118,10 +120,8 @@ export function ViewerScreen({
     if (corrected && !redirect) go(state, false);
   }, [corrected, go, redirect, state]);
 
-  const inPlace = (show: () => void) => () => {
-    leaveSnapshot();
-    show();
-  };
+  const inPlace = guard.inPlace(leaveSnapshot);
+  const screenGo = guard.screenGo(go, state.selection.screen);
   const actions = { follow, reload: inPlace(reload) };
   const latest = useViewLatest(project, entry, named, actions);
 
@@ -179,25 +179,21 @@ export function ViewerScreen({
   const tabs = useViewerTabs({
     session,
     project,
-    agent: {
-      projectRead,
-      workspace,
-      publicationRef,
-      publication,
-      onRetryWorkspace,
-      openSettings,
-    },
-    comments: {
-      entry,
-      catalogue,
-      pullRequest,
-      address,
-      selectScreen,
-      compact: placement.compact,
-    },
+    projectRead,
+    workspace,
+    publicationRef,
+    publication,
+    onRetryWorkspace,
+    openSettings,
+    entry,
+    catalogue,
+    pullRequest,
+    address,
+    selectScreen,
+    compact: placement.compact,
+    guard,
   });
   const { agent, comments } = tabs;
-  const shared = publication?.id ?? build.publicationId;
   const heading = [project.name, subject.label].filter(Boolean).join(" · ");
   useDocumentTitle(beneath ? undefined : heading);
 
@@ -222,7 +218,7 @@ export function ViewerScreen({
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
     account,
-    go,
+    go: screenGo,
     openPanel,
     closePanel,
   });
@@ -234,7 +230,7 @@ export function ViewerScreen({
       catalogue={catalogue}
       holdReady={handoff.holdReady}
       selection={state.selection}
-      onSelectionChange={(selection) => go({ selection, panel }, false)}
+      onSelectionChange={(selection) => screenGo({ selection, panel }, false)}
       slots={slots}
       agent={agent}
       comments={comments}
@@ -261,7 +257,7 @@ export function ViewerScreen({
           panel={panel}
           project={project}
           workspaceId={project.workspaceId}
-          publicationId={shared}
+          publicationId={publication?.id ?? build.publicationId}
           shareTarget={share}
           live={catalogue.hosted?.kind === "live"}
           buildId={build.buildId}
@@ -277,7 +273,10 @@ export function ViewerScreen({
           onFollow={follow}
           onFollowAgent={agent.onFollowAgent}
           palette={palette}
-          onSelectScreen={selectScreen}
+          onSelectScreen={guard.screenSelect(
+            selectScreen,
+            state.selection.screen,
+          )}
         />
       )}
       {overlaid.beneath &&

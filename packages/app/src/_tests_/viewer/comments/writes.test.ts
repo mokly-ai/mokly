@@ -94,6 +94,8 @@ async function drawContent(
         text: (target) => texts[target] ?? "",
         set: (target, text) =>
           setTexts((current) => ({ ...current, [target]: text })),
+        unsent: false,
+        clear: () => setTexts({}),
       },
       readOnly: null,
       canComment: true,

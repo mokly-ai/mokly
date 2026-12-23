@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import type {
@@ -26,6 +26,8 @@ import { commentsAccess, probeAnswer } from "./access";
 import { threadHref, useThreadAddress } from "./address";
 import { CommentsContent } from "./content";
 import { commentCopy } from "./copy";
+import { useDiscardQuestion } from "./discard";
+import type { DraftGuard } from "./discard";
 import { screenAnchor, useDrafts, useNow } from "./drafts";
 import type { ThreadFilter } from "./list";
 import { apiCalls, newThreadParts } from "./new-thread";
@@ -85,6 +87,8 @@ export function useViewerComments(input: {
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   panel: PanelOwner;
+  /** The guard of the changes of the screen and of the publication. */
+  guard: DraftGuard;
 }): ViewerComments {
   const { session, project, publication, selection, panel } = input;
   const { screen } = selection;
@@ -154,6 +158,22 @@ export function useViewerComments(input: {
     scope,
   });
   const stage = useCommentStage({ handle: panel.handle, open: thread });
+
+  const question = useDiscardQuestion({
+    guard: input.guard,
+    drafts,
+    panel,
+    clearPick: pick.clear,
+  });
+  const { onContentMounted } = opening;
+  const askerMounted = question.onContentMounted;
+  const mounted = useCallback(
+    (shown: boolean) => {
+      onContentMounted(shown);
+      askerMounted(shown);
+    },
+    [onContentMounted, askerMounted],
+  );
   const [filter, setFilter] = useState<ThreadFilter>("open");
   const now = useNow();
   const row = useMemo(
@@ -188,7 +208,7 @@ export function useViewerComments(input: {
         label: commentCopy.title,
         icon: <CommentGlyph name="comment" size={16} />,
         content: (
-          <MountSignal onMounted={opening.onContentMounted}>
+          <MountSignal onMounted={mounted}>
             <CommentsContent
               projectId={project.id}
               list={watch.state ?? { status: "loading" }}
@@ -224,6 +244,7 @@ export function useViewerComments(input: {
                   screenAnchor(publication?.id ?? "", screen ?? "", selection),
               })}
               calls={apiCalls}
+              above={question.above}
             />
           </MountSignal>
         ),
@@ -233,7 +254,7 @@ export function useViewerComments(input: {
   return {
     hostTab,
     current: current && hostTab !== undefined,
-    named: opening.named,
+    named: opening.named ?? question.named,
     markers,
     onMarkerChange: stage.onMarkerChange,
     onPickStart: pick.onPickStart,

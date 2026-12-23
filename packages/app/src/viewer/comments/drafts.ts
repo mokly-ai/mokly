@@ -26,7 +26,13 @@ export function useDrafts(scope: string): Drafts {
       })),
     [scope],
   );
-  return { text: (target) => texts[target] ?? "", set };
+  const clear = useCallback(() => setHeld({ scope, texts: {} }), [scope]);
+  return {
+    text: (target) => texts[target] ?? "",
+    set,
+    unsent: Object.values(texts).some((text) => text.trim().length > 0),
+    clear,
+  };
 }
 
 /** The anchor of a new thread on the whole shown screen. */

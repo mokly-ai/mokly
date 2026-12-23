@@ -20,6 +20,9 @@ import type { ThreadCalls } from "./thread-writes";
 export interface Drafts {
   text: (target: string) => string;
   set: (target: string, text: string) => void;
+  /** Whether a draft of the shown screen holds text that is not sent. */
+  unsent: boolean;
+  clear: () => void;
 }
 
 /** The key of the draft of a new thread. */
