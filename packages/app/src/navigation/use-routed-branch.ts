@@ -3,16 +3,21 @@ import { useRoute } from "expo-router";
 import { routedBranch } from "./viewer-path";
 
 /**
- * The branch that the route's address names, in its path or in its query. The
- * route's own parameters are decoded once, as the address needs.
+ * The route's own parameters, decoded once, as an address needs.
  * `useLocalSearchParams` decodes them again, so it reads the branch `fix/%41`
  * as `fix/A`.
  */
-export function useRoutedBranch(): string | undefined {
-  const { branchPath, branch } = (useRoute().params ?? {}) as {
-    branchPath?: string[];
-    branch?: string | string[];
-  };
-  if (branchPath !== undefined) return routedBranch(branchPath);
-  return typeof branch === "string" ? branch : undefined;
+function useRouteParameters(): Record<string, unknown> {
+  return (useRoute().params ?? {}) as Record<string, unknown>;
+}
+
+/** The branch that the path of a `branches/[...branchPath]` address names. */
+export function usePathBranch(): string {
+  return routedBranch(useRouteParameters().branchPath as string[]);
+}
+
+/** The branch that a query names once. Any other value names no branch. */
+export function useQueryBranch(): string | undefined {
+  const { branch } = useRouteParameters();
+  return typeof branch === "string" && branch !== "" ? branch : undefined;
 }

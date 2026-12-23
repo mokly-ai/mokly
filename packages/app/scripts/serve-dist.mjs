@@ -12,7 +12,7 @@ import { extname, relative, resolve, sep } from "node:path";
 const root = resolve(process.argv[2] ?? "dist");
 const port = Number(process.argv[3] ?? process.env.MKC_APP_PORT ?? 8081);
 
-const branchAddress = /^\/[^/]+\/[^/]+\/branches\/./;
+const branchAddress = /^\/[^/]+\/[^/]+\/branches\/[^/]/;
 
 const types = {
   ".css": "text/css; charset=utf-8",

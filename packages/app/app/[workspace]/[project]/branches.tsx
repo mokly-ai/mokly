@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { useRoutedBranch } from "../../../src/navigation/use-routed-branch";
+import { useQueryBranch } from "../../../src/navigation/use-routed-branch";
 import { ProjectViewerRoute } from "../../../src/screens/app/viewer-route";
 
 /**
@@ -8,7 +8,7 @@ import { ProjectViewerRoute } from "../../../src/screens/app/viewer-route";
  * earlier link, which the viewer then moves to the path form.
  */
 export default function BranchViewer() {
-  const branch = useRoutedBranch();
+  const branch = useQueryBranch();
   const { workspace, project, commit } = useLocalSearchParams<{
     workspace: string;
     project: string;

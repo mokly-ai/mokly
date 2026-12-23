@@ -22,6 +22,7 @@ import { removeQueryKeys } from "../../navigation/query";
 import { ViewerFrameWait } from "../viewer/frame-wait";
 import { ViewerScreen } from "../viewer/viewer-screen";
 
+import { ProjectPermalinkRoute } from "./permalink-route";
 import { PublicProjectRoute } from "./project-route";
 import type { ProjectRead } from "./project-route";
 
@@ -155,9 +156,12 @@ function Viewer({
  * The viewer route: the project, then the stage the reader works on. The
  * session read and the project read both wait in the cloud frame, which names
  * the read for screen readers. A public project opens for a reader who is not
- * signed in.
+ * signed in. No workspace can have the slug `projects`, so an address below it
+ * is a project UUID's, whichever route file the router matches it to.
  */
 export function ProjectViewerRoute(address: ViewerEntryAddress) {
+  if (address.workspaceSlug === "projects")
+    return <ProjectPermalinkRoute projectId={address.projectSlug} />;
   return (
     <PublicProjectRoute
       workspaceSlug={address.workspaceSlug}

@@ -38,14 +38,12 @@ export function branchTail(branch: string): string {
     : "/branches?" + new URLSearchParams({ branch }).toString();
 }
 
-/** Where the screen's marker stands in the parts after `/branches/`. */
+/** Where the screen's marker stands in the decoded parts after `/branches/`. */
 function markerIn(parts: readonly string[]): number {
-  return parts.findIndex(
-    (part, index) => index > 0 && decoded(part) === screenMarker,
-  );
+  return parts.indexOf(screenMarker, 1);
 }
 
-/** The branch that the parts after `/branches/` name, without their screen. */
+/** The branch that the decoded parts after `/branches/` name, without a screen. */
 export function routedBranch(parts: readonly string[]): string {
   const marker = markerIn(parts);
   return (marker === -1 ? parts : parts.slice(0, marker)).join("/");
@@ -130,7 +128,11 @@ export function viewerPage(pathname: string, search = ""): ViewerPage {
   if (own === 2 && rest.length < 2) return plain;
   const after = rest.slice(own);
   const marker =
-    own === 1 ? markerIn(after) : after[0] === screenMarker ? 0 : -1;
+    own === 1
+      ? markerIn(after.map((part) => decoded(part) ?? part))
+      : after[0] === screenMarker
+        ? 0
+        : -1;
   if (own !== 1 && marker === -1 && after.length > 0) return plain;
   const named = marker === -1 ? undefined : after.slice(marker + 1).join("/");
   const page =

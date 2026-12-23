@@ -70,13 +70,19 @@ test("an address names the same branch and screen after a browser reads it", () 
   }
 });
 
-test("an encoded separator ends the branch for the route and for the address", () => {
-  const pathname = "/acme/web/branches/design/%73creens/start";
-  assert.equal(pagePath(pathname), "/acme/web/branches/design");
-  assert.equal(
-    routedBranch(pathname.split("/").slice(4).map(decodeURIComponent)),
-    "design",
-  );
+test("a branch ends at the same part for the route and for the address", () => {
+  for (const [tail, branch, page] of [
+    ["design/%73creens/start", "design", "/branches/design"],
+    ["design/%2573creens", "design/%73creens", "/branches"],
+  ]) {
+    assert.equal(routedBranch(tail.split("/").map(decodeURIComponent)), branch);
+    const read = viewerPage("/acme/web/branches/" + tail);
+    assert.equal(read.path, "/acme/web" + page);
+    assert.equal(
+      new URLSearchParams(read.query).get("branch"),
+      page === "/branches" ? branch : null,
+    );
+  }
 });
 
 test("an earlier query address moves to its path and keeps every other key", () => {

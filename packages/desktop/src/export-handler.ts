@@ -49,7 +49,7 @@ export function registerScheme(
  * The address of a branch, whose name can end in a part with a dot, so its
  * path is never one of a missing file.
  */
-const branchAddress = /^\/[^/]+\/[^/]+\/branches\/./;
+const branchAddress = /^\/[^/]+\/[^/]+\/branches\/[^/]/;
 
 function inside(root: string, path: string, sep: string): boolean {
   return path === root || path.startsWith(root + sep);
