@@ -88,7 +88,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install audit tooling dependencies
         run: npm ci --ignore-scripts || npm ci --ignore-scripts
       - name: Audit Rust dependencies
