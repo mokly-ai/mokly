@@ -6,6 +6,8 @@ use std::ops::Range;
 
 use url::Url;
 
+use crate::jumps::{Jump, Links};
+
 /// Credential value retained in memory without exposing it in diagnostics.
 #[derive(Clone, Default, Eq, PartialEq)]
 pub struct Secret(String);
@@ -82,63 +84,162 @@ impl SecretMatcher {
         self.matches(text, MatchMode::Exact).collect()
     }
 
+    /// Return the byte range of every occurrence, as
+    /// [`SecretMatcher::occurrences`] does, where a match can also leave out
+    /// the text of each jump between two bytes that it reads, inside a `%HH`
+    /// escape too. A match never starts or ends with text that it leaves out,
+    /// and its range covers the text that it leaves out. Only a match that
+    /// reads a byte of `input` counts, so for each start the range is the
+    /// longest match that does. The ranges of `input` are in order and apart.
+    pub fn occurrences_across(
+        &self,
+        text: &str,
+        jumps: &[Jump],
+        input: &[Range<usize>],
+    ) -> Vec<Range<usize>> {
+        let searched = Searched {
+            text,
+            links: Links::new(jumps),
+            input: Some(input),
+            mode: MatchMode::Exact,
+        };
+        self.matches_in(searched).collect()
+    }
+
     /// Yield, for each start on a UTF-8 character boundary, the longest match
     /// that ends on a character boundary.
     fn matches(&self, text: &str, mode: MatchMode) -> impl Iterator<Item = Range<usize>> {
+        self.matches_in(Searched {
+            text,
+            links: Links::default(),
+            input: None,
+            mode,
+        })
+    }
+
+    /// Yield, for each start on a UTF-8 character boundary, the longest match
+    /// that counts and ends on a character boundary.
+    fn matches_in(&self, searched: Searched<'_>) -> impl Iterator<Item = Range<usize>> {
         let mut ends = Vec::new();
         let mut next = Vec::new();
-        (0..text.len()).filter_map(move |start| {
-            self.longest_end(text, start, mode, &mut ends, &mut next)
+        (0..searched.text.len()).filter_map(move |start| {
+            self.longest_end(&searched, start, &mut ends, &mut next)
                 .map(|end| start..end)
         })
     }
 
-    /// Return the end of the longest match at `start`. A `%` in the text
-    /// matches a literal `%` and also starts a `%HH` escape, so one start can
-    /// reach several ends. `ends` and `next` are buffers that each call reuses.
+    /// Return the end of the longest match at `start` that counts. A `%` in
+    /// the text matches a literal `%` and also starts a `%HH` escape, and a
+    /// match reads or leaves out the text of a jump, so one start can reach
+    /// several ends. `ends` and `next` are buffers that each call reuses.
     fn longest_end(
         &self,
-        text: &str,
+        searched: &Searched<'_>,
         start: usize,
-        mode: MatchMode,
-        ends: &mut Vec<usize>,
-        next: &mut Vec<usize>,
+        ends: &mut Vec<Reached>,
+        next: &mut Vec<Reached>,
     ) -> Option<usize> {
-        if self.secret.is_empty() || !text.is_char_boundary(start) {
+        let (&first, rest) = self.secret.expose().as_bytes().split_first()?;
+        if !searched.text.is_char_boundary(start) {
             return None;
         }
-        let input = text.as_bytes();
-        ends.clear();
-        ends.push(start);
-        for &expected in self.secret.expose().as_bytes() {
-            next.clear();
-            for &cursor in ends.iter() {
-                let Some(&byte) = input.get(cursor) else {
-                    continue;
-                };
-                if equal(byte, expected, mode) {
-                    next.push(cursor + 1);
-                }
-                if byte == b'%' {
-                    let Some(decoded) = input.get(cursor + 1..cursor + 3).and_then(hex_pair) else {
-                        continue;
-                    };
-                    if equal(decoded, expected, mode) {
-                        next.push(cursor + 3);
-                    }
-                }
-            }
-            next.sort_unstable();
-            next.dedup();
+        next.clear();
+        searched.read(start, first, searched.input.is_none(), next);
+        for &expected in rest {
             if next.is_empty() {
                 return None;
             }
             mem::swap(ends, next);
+            next.clear();
+            for reached in ends.iter() {
+                for position in searched.links.after(reached.end) {
+                    searched.read(position, expected, reached.counts, next);
+                }
+            }
+            next.sort_unstable();
+            next.dedup();
         }
-        ends.iter()
-            .rev()
-            .copied()
-            .find(|&end| text.is_char_boundary(end))
+        next.iter()
+            .filter(|reached| reached.counts && searched.text.is_char_boundary(reached.end))
+            .map(|reached| reached.end)
+            .max()
+    }
+}
+
+/// The end of the bytes that a match has read, and whether the match counts:
+/// it read a byte of the input, or the search counts each match.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct Reached {
+    end: usize,
+    counts: bool,
+}
+
+/// A text that a matcher searches, and how it reads the text.
+struct Searched<'a> {
+    text: &'a str,
+    links: Links,
+    /// The ranges of which a match reads a byte to count, in order and apart.
+    /// Without them, each match counts.
+    input: Option<&'a [Range<usize>]>,
+    mode: MatchMode,
+}
+
+impl Searched<'_> {
+    /// Add each end that a match reaches when it reads the byte `expected` at
+    /// `position`: literally, or as a `%HH` escape.
+    fn read(&self, position: usize, expected: u8, counts: bool, next: &mut Vec<Reached>) {
+        let Some(byte) = self.byte(position) else {
+            return;
+        };
+        let counts = counts || self.is_input(position);
+        if self.equal(byte, expected) {
+            next.push(Reached {
+                end: position + 1,
+                counts,
+            });
+        }
+        if byte != b'%' {
+            return;
+        }
+        for (first, high) in self.digits(position + 1) {
+            for (second, low) in self.digits(first + 1) {
+                if self.equal(high * 16 + low, expected) {
+                    next.push(Reached {
+                        end: second + 1,
+                        counts: counts || self.is_input(first) || self.is_input(second),
+                    });
+                }
+            }
+        }
+    }
+
+    /// Yield each hex digit that a match can read after `end`, with its place.
+    fn digits(&self, end: usize) -> impl Iterator<Item = (usize, u8)> {
+        self.links
+            .after(end)
+            .into_iter()
+            .filter_map(|position| Some((position, hex(self.byte(position)?)?)))
+    }
+
+    fn byte(&self, position: usize) -> Option<u8> {
+        self.text.as_bytes().get(position).copied()
+    }
+
+    /// Return true when the byte at `position` is in the input.
+    fn is_input(&self, position: usize) -> bool {
+        self.input.is_some_and(|input| {
+            let index = input.partition_point(|range| range.end <= position);
+            input
+                .get(index)
+                .is_some_and(|range| range.contains(&position))
+        })
+    }
+
+    fn equal(&self, actual: u8, expected: u8) -> bool {
+        match self.mode {
+            MatchMode::Exact => actual == expected,
+            MatchMode::AsciiInsensitive => actual.eq_ignore_ascii_case(&expected),
+        }
     }
 }
 
@@ -146,20 +247,6 @@ impl SecretMatcher {
 enum MatchMode {
     Exact,
     AsciiInsensitive,
-}
-
-fn equal(actual: u8, expected: u8, mode: MatchMode) -> bool {
-    match mode {
-        MatchMode::Exact => actual == expected,
-        MatchMode::AsciiInsensitive => actual.eq_ignore_ascii_case(&expected),
-    }
-}
-
-fn hex_pair(bytes: &[u8]) -> Option<u8> {
-    if bytes.len() != 2 {
-        return None;
-    }
-    Some(hex(bytes[0])? * 16 + hex(bytes[1])?)
 }
 
 fn hex(byte: u8) -> Option<u8> {

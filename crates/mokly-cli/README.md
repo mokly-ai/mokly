@@ -839,16 +839,17 @@ changed.
   `MessageText` of a diagnostic or an error that another Mokly crate writes:
   each fixed part as fixed copy, with `Message::line_feed` for each of its
   line feeds, each input part as input, and each part that does not print as
-  a part that the match reads and the writer leaves out. `Message::block`
-  in [`src/redaction/block.rs`](./src/redaction/block.rs) adds the lines of
-  one input, such as the lines of one cause, each after an indent: fixed
-  copy before the first line, and layout before each later line. Layout
-  prints as fixed copy does. `Redactor::redact` hides each secret occurrence
-  that overlaps an input part in one of three texts of the message, each
-  with the layout and without it, which
-  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the
-  text that every part holds, the text that does not print included, the
-  text of the parts that print, and that text with each escaped value in its
+  a part that a match reads or leaves out and the writer leaves out.
+  `Message::blocks` in [`src/redaction/block.rs`](./src/redaction/block.rs)
+  adds the lines of each cause as one `Block`, each line after an indent. The
+  indent before a later line of a block is layout, which prints as fixed copy
+  does, and a match reads it or leaves it out. The break before the block of a
+  nested cause prints in place of the text that the chain cuts there, such as
+  `: `, and a match reads one of the two. Each other break is fixed copy.
+  `Redactor::redact` hides each secret occurrence that reads input in one of
+  two texts of the message, which
+  [`src/redaction/searched.rs`](./src/redaction/searched.rs) builds: the text
+  that every part holds, and that text with each escaped value in its
   printed form. It escapes the control characters of input and each line
   feed that `Message::line_feed` adds to a line of the one-line layout,
   writes each escaped value of another Mokly crate in its own form after the
@@ -877,10 +878,10 @@ changed.
   text, as a part that does not print, so each value keeps its bytes.
 - [`src/cause_lines.rs`](./src/cause_lines.rs) splits the text of one cause
   of the `MOKLY_DIAGNOSTIC=1` cause chain into its detail lines, without
-  tags. Each line keeps the tag text that it holds as text that does not
-  print, and a last line that prints nothing joins the line before it as
-  such text. The chain adds the lines of each cause with `Message::block`,
-  so a secret that crosses a line break of a cause matches.
+  tags, and the text that the chain cuts before the nested cause. Each line
+  keeps the tag text that it holds as text that does not print. The chain adds
+  both to a `Block`, so a secret that crosses a line break of a cause, or the
+  cut text before a nested cause, matches.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

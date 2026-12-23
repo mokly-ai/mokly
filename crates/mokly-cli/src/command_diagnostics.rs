@@ -7,7 +7,7 @@ use std::path::Path;
 use mokly_cli::build::BuildError;
 use mokly_cli::cause_lines::cause_lines;
 use mokly_cli::publication;
-use mokly_cli::redaction::{Message, Redactor, SafeText};
+use mokly_cli::redaction::{Block, Message, Redactor, SafeText};
 use mokly_model::escaped_input::Escape;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
@@ -22,7 +22,7 @@ pub(super) fn emit(error: &(dyn Error + 'static), terminal: &dyn Terminal, redac
 }
 
 fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
-    let mut output = Message::from(fixed!("Diagnostic causes:\n"));
+    let mut blocks: Vec<Block> = Vec::new();
     let mut pending = vec![error];
     while let Some(cause) = pending.pop() {
         let combined = match cause.downcast_ref::<BuildError>() {
@@ -80,7 +80,7 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
             },
         };
         if let Some(context) = combined {
-            output = output.block(fixed!("  "), [context]);
+            blocks.push(Block::new([context]));
             continue;
         }
         let current: Option<&(dyn Error + 'static)> =
@@ -92,12 +92,17 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
             pending.push(source);
         }
         let nested = current.map(|source| source.to_string());
-        let lines = cause_lines(&cause.to_string(), nested.as_deref());
-        output = output.block(
-            fixed!("  "),
-            lines.iter().map(|line| Message::new().text(line)),
-        );
+        let text = cause_lines(&cause.to_string(), nested.as_deref());
+        if !text.lines.is_empty() {
+            let lines = text.lines.iter().map(|line| Message::new().text(line));
+            blocks.push(Block::new(lines).with_cut(text.cut, text.nested));
+        } else if !text.nested
+            && let Some(outer) = blocks.last_mut()
+        {
+            outer.end_chain();
+        }
     }
+    let output = Message::from(fixed!("Diagnostic causes:\n")).blocks(blocks);
     redactor.redact(&output)
 }
 

@@ -1,9 +1,11 @@
 //! Secret matcher diagnostics never expose the matched value, and matching
-//! finds every literal and percent-encoded occurrence.
+//! finds every literal and percent-encoded occurrence, also across text that a
+//! match can leave out.
 
 use std::ops::Range;
 
 use super::{Secret, SecretMatcher};
+use crate::jumps::Jump;
 
 /// The occurrences of a text that does not hold the secret.
 const NONE: [Range<usize>; 0] = [];
@@ -54,4 +56,137 @@ fn malformed_percent_secret_matches_literal_and_longest_escape_reading() {
     let trailing = SecretMatcher::new("ab%");
     assert_eq!(trailing.occurrences("xab%"), [1..4]);
     assert_eq!(trailing.occurrences("ab%25"), [0..5]);
+}
+
+/// One secret, a text with the places where a match can leave text out, the
+/// input of the text, and the occurrences.
+struct AcrossCase {
+    name: &'static str,
+    secret: &'static str,
+    text: &'static str,
+    jumps: Vec<Jump>,
+    input: Vec<Range<usize>>,
+    occurrences: Vec<Range<usize>>,
+}
+
+#[test]
+#[expect(
+    clippy::single_range_in_vec_init,
+    reason = "Each expected value is a list of one byte range"
+)]
+fn a_match_reads_or_leaves_out_the_text_of_each_jump() {
+    let two_runs = || vec![Jump::Over(1..3), Jump::Over(3..5)];
+    let spellings = || {
+        vec![Jump::OneOf {
+            first: 1..3,
+            second: 3..5,
+        }]
+    };
+    let cases = [
+        AcrossCase {
+            name: "a secret that reads one run and leaves the next run out",
+            secret: "a--b",
+            text: "a--++b",
+            jumps: two_runs(),
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret that leaves one run out and reads the next run",
+            secret: "a++b",
+            text: "a--++b",
+            jumps: two_runs(),
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret that leaves two runs out",
+            secret: "ab",
+            text: "a--++b",
+            jumps: two_runs(),
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret that needs a part of a run",
+            secret: "a-b",
+            text: "a--++b",
+            jumps: two_runs(),
+            input: vec![0..6],
+            occurrences: vec![],
+        },
+        AcrossCase {
+            name: "a percent escape with a run between its digits",
+            secret: "aK",
+            text: "a%4--b",
+            jumps: vec![Jump::Over(3..5)],
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret beside a run, which the match does not cover",
+            secret: "b",
+            text: "--b--",
+            jumps: vec![Jump::Over(0..2), Jump::Over(3..5)],
+            input: vec![0..5],
+            occurrences: vec![2..3],
+        },
+        AcrossCase {
+            name: "a secret with the first spelling",
+            secret: "a--b",
+            text: "a--++b",
+            jumps: spellings(),
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret with the second spelling",
+            secret: "a++b",
+            text: "a--++b",
+            jumps: spellings(),
+            input: vec![0..6],
+            occurrences: vec![0..6],
+        },
+        AcrossCase {
+            name: "a secret with neither spelling",
+            secret: "ab",
+            text: "a--++b",
+            jumps: spellings(),
+            input: vec![0..6],
+            occurrences: vec![],
+        },
+        AcrossCase {
+            name: "a secret with both spellings",
+            secret: "a--++b",
+            text: "a--++b",
+            jumps: spellings(),
+            input: vec![0..6],
+            occurrences: vec![],
+        },
+        AcrossCase {
+            name: "a match that only leaves input out",
+            secret: "ab",
+            text: "a--b",
+            jumps: vec![Jump::Over(1..3)],
+            input: vec![1..3],
+            occurrences: vec![],
+        },
+        AcrossCase {
+            name: "a longer match that leaves out the input that a shorter match reads",
+            secret: "a--",
+            text: "a----",
+            jumps: vec![Jump::Over(1..3)],
+            input: vec![1..3],
+            occurrences: vec![0..3],
+        },
+    ];
+    for case in cases {
+        let matcher = SecretMatcher::new(case.secret);
+        assert_eq!(
+            matcher.occurrences_across(case.text, &case.jumps, &case.input),
+            case.occurrences,
+            "{}",
+            case.name
+        );
+    }
 }

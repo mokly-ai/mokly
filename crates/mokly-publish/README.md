@@ -122,8 +122,11 @@ trait mocks to downstream tests.
   credential with redacted `Debug` output, and `SecretMatcher`, which finds
   every literal and percent-encoded occurrence of a credential in text and
   URLs. `SecretMatcher::occurrences` returns the byte range of each
-  occurrence, overlapping ones included, so that the CLI redactor can hide
-  them in one pass.
+  occurrence, overlapping ones included.
+  `SecretMatcher::occurrences_across` also finds each occurrence that leaves
+  out text between two bytes that it reads, so that the CLI redactor can hide
+  a secret that spans text that a line does not print. `Jump` in
+  [`src/jumps.rs`](./src/jumps.rs) names each such text.
 - [`../mokly-cli/src/publication/mod.rs`](../mokly-cli/src/publication/mod.rs)
   holds the CLI orchestration that calls this crate.
 
