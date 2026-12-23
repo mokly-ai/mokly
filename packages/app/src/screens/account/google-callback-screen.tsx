@@ -13,6 +13,7 @@ import {
   RecoveryState,
   SessionReadFailed,
   sessionReadFailedTitle,
+  signUpsClosedRecovery,
   useCallbackAttempt,
   useCallbackExchange,
 } from "./provider-callback";
@@ -33,6 +34,7 @@ const unfinished: CallbackRecovery = {
  * recovery starts a new flow from sign in.
  */
 function refused(error: ApiError): CallbackRecovery {
+  if (error.reason === "sign-ups-closed") return signUpsClosedRecovery;
   if (error.reason === "google-auth-invalid") return unfinished;
   if (error.reason === "google-identity-conflict") {
     return {

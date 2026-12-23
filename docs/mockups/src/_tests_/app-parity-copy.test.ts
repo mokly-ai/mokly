@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { signUpsClosedNotice } from "../fixtures/operator-switches";
 import {
   causes,
   fieldRefusals,
@@ -74,6 +75,12 @@ test("fixture copy is the application's own copy", () => {
       appSource(providerMessagesHome).includes('"' + sentence + '"'),
       sentence + " belongs to " + providerMessagesHome,
     );
+  assert.ok(
+    appSource("screens/account/entry-copy.ts").includes(
+      '"' + signUpsClosedNotice + '"',
+    ),
+    "signUpsClosed belongs to screens/account/entry-copy.ts",
+  );
   for (const [name, sentence] of Object.entries(fieldRefusals)) {
     const home = fieldHomes[name as keyof typeof fieldRefusals];
     assert.ok(

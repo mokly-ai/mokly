@@ -62,6 +62,9 @@ export function answering(
           agentLogins: false,
           branchSandboxes: false,
           previewPassword: account === undefined ? null : { account },
+          signUps: true,
+          agentMessages: true,
+          notice: null,
         };
         return Response.json(answer);
       }

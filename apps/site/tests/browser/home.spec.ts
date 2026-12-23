@@ -6,7 +6,7 @@ import { NARROW_WIDTH, openLargeText, scrollWidth } from "./large-text.js";
 
 /** The approved hero lead, which the page description repeats. */
 const LEAD =
-  "Move fast in the right direction. Work with your agents to create stunning designs, built from your existing code.";
+  "Work with your agents to create stunning designs, built from your existing code.";
 
 test(
   "the hero reads as its heading, its lead and its two actions",

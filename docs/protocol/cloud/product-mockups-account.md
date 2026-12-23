@@ -49,10 +49,10 @@ unmarked and no disclosure is drawn. Each situation beyond the four states is
 its own screen beside sign in and sign up, in their folders:
 `github-connecting`, `github-refused`, `github-opens-soon`,
 `google-connecting`, `google-refused`, `google-opens-soon`, `address-refused`,
-the [desktop app's](./product-mockups-account-desktop.md) `desktop` and sign
-in's `preview-password`. `github-connecting` and `google-connecting` draw each
-write while it runs: the form with **Continue with GitHub** or **Continue with
-Google** busy with "Connecting…", heard as "Connecting to GitHub" or
+the [desktop app's](./product-mockups-account-desktop.md) `desktop`, sign
+in's `preview-password` and sign up's `closed`. `github-connecting` and
+`google-connecting` draw each write while it runs: the form with **Continue
+with GitHub** or **Continue with Google** busy with "Connecting…", heard as "Connecting to GitHub" or
 "Connecting to Google", until the page leaves, as
 [Write in progress](./folio-chrome.md#compositions) defines. `github-refused`
 and `google-refused` draw the toast as an alert, "GitHub sign-in didn’t start"
@@ -61,6 +61,11 @@ or "Google sign-in didn’t start" over the busy cause. `github-opens-soon` and
 "Google sign-in opens soon" over "Continue with your email address.", and that
 provider's control opens nothing. The catalogue draws no callback failure for
 GitHub sign-in, so it draws none for Google sign-in.
+
+`closed` draws sign up while the operator closes new accounts, as
+[Operator switches](./operator-switches.md#the-app) defines. The notice line
+replaces the email form and both provider buttons. The switch to sign in
+stays under the panel.
 
 `app/account/sign-in/preview-password` draws the
 [password section](./preview-sign-in.md#sign-in-section) under the email

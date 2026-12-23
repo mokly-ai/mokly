@@ -4,8 +4,9 @@ The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See
 [Viewer](./viewer.md), [Settings dialog](./settings-dialog.md), and the
-[OpenAPI boundary](../../api/README.md); comments and approvals are the draft
-contracts of the review phase. Product uses the Canvas palette, Geist and
+[OpenAPI boundary](../../api/README.md). [Screen comments](./screen-comments.md)
+gives the comments; approvals stay the draft contract of a later phase.
+Product uses the Canvas palette, Geist and
 [shared controls](./shared-controls.md). The Mokly mark, the Geist wordmark
 and the signal green are the brand, as [Shell brand](../mokly-shell-brand.md)
 defines.
@@ -120,7 +121,7 @@ opaque after validating their escapes and controls. Accepted output preserves
 escaped query bytes, escape case, literal `+`, Unicode, repeated keys and their
 order; encoded `%26`, `%2B` and `%23` remain value data. An absent or rejected
 value becomes `/dashboard`. Store the accepted value unchanged through email,
-GitHub and desktop sign-in. Every API request after navigation rechecks
+GitHub, Google and desktop sign-in. Every API request after navigation rechecks
 authorization without disclosing a private resource. Provider landings are
 defined in [Authentication callbacks](./auth-callbacks.md).
 

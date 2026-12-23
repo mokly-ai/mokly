@@ -12,6 +12,7 @@ import {
   RecoveryState,
   SessionReadFailed,
   sessionReadFailedTitle,
+  signUpsClosedRecovery,
   useCallbackAttempt,
   useCallbackExchange,
 } from "./provider-callback";
@@ -71,7 +72,8 @@ function installationRefused(
   return localRecovery(attempt);
 }
 
-function refused(
+/** What a refused GitHub callback says, and the one way on. */
+export function refused(
   attempt: GitHubCallbackAttempt,
   error: ApiError,
 ): CallbackRecovery {
@@ -90,6 +92,7 @@ function refused(
       href: recoveryHref(attempt),
     };
   }
+  if (error.reason === "sign-ups-closed") return signUpsClosedRecovery;
   if (error.reason === "operation-unavailable") {
     return {
       title: "GitHub sign-in opens soon",

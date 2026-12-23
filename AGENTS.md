@@ -94,8 +94,16 @@ skill at that moment instead of guessing the rule.
   origin router.
 - Early check (format, lint, file length, exports, Rust):
   `cargo xtask check --suite repository`.
-- Complete gate: `cargo xtask check` runs every public suite, the public
-  cloud suites included. It is the complete gate of this repository. A suite
+- Complete gate: run it in CI, not locally. It takes about 10 minutes there,
+  it also covers macOS and Windows, and it reports every failed suite.
+  - Commit and push the branch. Then run
+    `gh workflow run ci.yml --ref "$(git branch --show-current)"`.
+  - Wait for the result with `scripts/ci-wait.sh` of the `finish-work` skill.
+    A passed run of the last commit is the complete gate run of that skill.
+  - Do not start a run when the branch has an open pull request. Each push
+    already runs the same jobs there.
+- Local gate: `cargo xtask check` runs every public suite, the public
+  cloud suites included. Use it only when CI cannot run. A suite
   fails when a tool that it needs is missing. A local run stops at the first
   failed suite. A [remote run](./docs/protocol/remote-verification.md)
   cannot start, because no Testbox runner exists. Rerun one failed suite with `--suite <name>`.

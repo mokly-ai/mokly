@@ -53,7 +53,6 @@ export function screenWorkspace(
   resourceEvidence: readonly ViewResourceEvidence[],
 ): WorkspaceData {
   return {
-    base: "main",
     status: "Changed",
     entry: { path: "home", kind: "screen", title: "Home", views: [] },
     resourceEvidence,
@@ -80,7 +79,6 @@ export function componentWorkspace(
   id = "action",
 ): WorkspaceData {
   return {
-    base: "main",
     status,
     entry: { path: id, kind: "component", title: id, views: [] },
     component: { path: id, title: id, kind: "component" },

@@ -190,8 +190,7 @@ absent before the first comparison arrives and after every compared row
 shows.
 
 The comparison details follow the modes. They hold the evidence of the
-[comparison details design](./mokly-component-workspace-design.md#comparison-details),
-whose branch-point sentence the Compared rail replaces.
+[comparison details design](./mokly-component-workspace-design.md#comparison-details).
 
 Serving and comparison-engine behavior continues in
 [Changes Serving And Comparison](./mokly-changes-serving.md).

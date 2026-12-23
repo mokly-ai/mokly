@@ -1,9 +1,8 @@
 /**
- * Factual comparison evidence of a screen or a component, in the right
- * panel: in its Changes tab, or in the Browse tab while it has none. This
- * container projects the evidence, words each reason, and decides which
- * facts show. `@mokly/ui/comparison-evidence` renders them in the designs'
- * order.
+ * Factual comparison evidence of a screen or a component, in the Changes tab
+ * of the right panel. This container projects the evidence, words each
+ * reason, and decides which facts show. `@mokly/ui/comparison-evidence`
+ * renders them in the designs' order.
  */
 
 import { ComparisonEvidence } from "@mokly/ui/comparison-evidence";
@@ -21,27 +20,21 @@ import { propText } from "./workspace_props.js";
 
 /**
  * Comparison facts for the current entry and, once a comparison loads, its
- * compared views, in the designs' order: the branch point, the outcome line
- * of each compared frame and, for a moved entry, the path its
- * earlier side comes from; one sentence per reason; the changed and excluded
- * stylesheets; the paired prop values; then the changed components used here.
- * An entry that only changed components affect ends with their explanation in
- * place of the no-changes line.
+ * compared views, in the designs' order: the outcome line of each compared
+ * frame and, for a moved entry, the path its earlier side comes from; one
+ * sentence per reason; the changed and excluded stylesheets; the paired prop
+ * values; then the changed components used here. An entry that only changed
+ * components affect ends with their explanation in place of the no-changes
+ * line. The Compared rail names the branch point, so the evidence gives no
+ * name.
  */
 export function WorkspaceEvidence({
-  base,
   compared = false,
   data,
   outcomes,
   previousPath,
   variantPath,
 }: {
-  /**
-   * The branch point's name that the details give, the index's by default.
-   * The Changes tab gives an empty name, because its Compared rail names the
-   * branch point in place of the details' sentence.
-   */
-  base?: string;
   /** A comparison of the routed entry is loaded. */
   compared?: boolean;
   data: WorkspaceData;
@@ -52,15 +45,8 @@ export function WorkspaceEvidence({
 }) {
   const evidence = workspaceComparisonEvidence(data, compared);
   const hidden = data.status === undefined && !evidence.comparison;
-  const branchPoint = base ?? data.base;
   if (hidden)
-    return (
-      <ComparisonEvidence
-        base={branchPoint}
-        hidden
-        mark="data-workspace-evidence"
-      />
-    );
+    return <ComparisonEvidence base="" hidden mark="data-workspace-evidence" />;
   const wording = entryWording(data.entry.kind);
   const savedView = data.variants.find(
     (item) => item.value.path === variantPath,
@@ -71,7 +57,7 @@ export function WorkspaceEvidence({
     JSON.stringify(savedProps.before) !== JSON.stringify(savedProps.after);
   return (
     <ComparisonEvidence
-      base={branchPoint}
+      base=""
       changedComponents={data.relatedComponents.map((component) => ({
         href: viewHref(component.path),
         key: component.path,

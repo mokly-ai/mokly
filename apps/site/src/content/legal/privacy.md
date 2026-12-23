@@ -33,6 +33,9 @@ We collect and process these categories where relevant:
   session, API key and signed-in app credentials; session and
   CSRF records; authentication events; GitHub identity; invitation state; and
   rate-limit or abuse-prevention records.
+- **Days of use:** the calendar days, in UTC, on which you used Mokly in a
+  browser or in a signed-in app. A page or an app that stays open on your screen
+  can also count. This record does not say what you did.
 - **Workspace and project data:** workspace and project names,
   repository identity, configuration path, visibility, access grants and the
   metadata of API keys and signed-in apps.
@@ -58,6 +61,9 @@ We collect and process these categories where relevant:
   end of a turn; each turn's model, effort, login, times and reason for
   stopping; and usage records of turns on Mokly credits, the model use that
   Mokly pays for with its own Anthropic API keys.
+- **Comments:** each comment that a member writes on a screen of a project,
+  with its text, its author, its times and the screen, view and part that it is
+  about; and whether each thread is open or resolved.
 - **Attached files:** each file that a member uploads to attach to a message
   to an agent, with its name, type and size.
 - **Agent logins and tokens:** each agent login that a member saves: a Claude
@@ -93,8 +99,8 @@ personal data from anyone under 16.
 We receive personal data:
 
 - directly from you when you create an account, configure a project, publish
-  content, send a message to an agent, attach a file to such a message, save
-  an agent login, contact us or make a request;
+  content, write a comment, send a message to an agent, attach a file to such a
+  message, save an agent login, contact us or make a request;
 - from other users when they invite you, assign access or include information
   about you in customer content;
 - from the Mokly CLI or a publishing workflow you or your organization run;
@@ -123,6 +129,8 @@ We use personal data:
   on contract. Mokly uses the data that it receives from Google only for this
   purpose, and a later change of your Google address does not change the
   email of your Mokly account;
+- to store the comments that members write and to show them to the members of
+  the project, relying on contract;
 - when you upload a file to attach to a message to an agent, to store it and
   to attach it to the message that names it, relying on contract;
 - where Mokly offers agent sessions, to run them, including storing their
@@ -139,6 +147,8 @@ We use personal data:
   contract, legal obligation or legitimate interests;
 - to prevent misuse, diagnose failures, monitor reliability and protect users,
   providers and the service, relying on legitimate interests;
+- to count how many people use Mokly and to see when an account was last used,
+  from the days of use, relying on legitimate interests;
 - to establish, exercise or defend legal claims and meet legal, tax,
   regulatory, security and fraud-prevention obligations, relying on legal
   obligation or legitimate interests; and
@@ -150,8 +160,10 @@ preventing fraud and misuse, supporting users, maintaining integrations and
 improving reliability. We balance those interests against the rights and
 interests of affected people.
 
-We do not sell personal data, use customer content for advertising or run
-product analytics on the public site or application.
+We do not sell personal data or use customer content for advertising. We count
+the people who use Mokly from the days of use that section 2 describes. We run
+no other product analytics on the application, and no analytics on the public
+site.
 
 ## 5. Hosting and international transfers
 
@@ -201,6 +213,10 @@ We require providers to protect personal data and use it only for the services
 they provide to us. We may also share data when you direct us to or when a
 project's public visibility makes published content available to anyone.
 
+The people with member access to a project read its comments, each with the
+display name of its author. That name is your account email until you change it.
+A project's public visibility does not make its comments public.
+
 Each turn of an agent session uses the first of these that it can use: the
 personal agent login of the member who started it, the workspace login, or
 Mokly credits. Anthropic serves each turn that runs on a Claude subscription,
@@ -243,6 +259,8 @@ Current service records follow these specific boundaries:
   first. Its record is normally removed seven days after that end.
 - Sessions last no more than 30 days and expire after seven days without
   activity. Expired session records are normally removed after one day.
+- Days of use are normally removed after 60 days. The most recent day on which
+  you used Mokly remains until your account is deleted.
 - Authentication rate-limit records are normally removed one day after their
   window resets.
 - GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
@@ -277,6 +295,11 @@ Current service records follow these specific boundaries:
   publication attempts become eligible for removal 30 days after the attempt
   starts. Daily cleanup removes eligible attempt records, closes abandoned
   uploads and removes expired access grants.
+- A comment remains until its author or a project admin deletes it, or until its
+  project or workspace is deleted. A deleted first comment of a thread with
+  replies leaves a record of its place and time, without its text or its author.
+  The thread keeps the name of the person who started it. When an account is
+  deleted, its comments and threads remain without its name.
 - A file that is uploaded to attach to a message to an agent, but that no
   message names 24 hours after the upload, expires, and Mokly then deletes it.
 

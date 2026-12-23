@@ -55,11 +55,19 @@ export const accountOwners = {
   "app/account/sign-up/google-refused": entryScreen,
   "app/account/sign-in/google-opens-soon": entryScreen,
   "app/account/sign-up/google-opens-soon": entryScreen,
-  // The address the API refused. The sentence the field draws is declared by
-  // the same screen, beside the ownership it declares, so one file answers for
-  // the whole page: the field's sentence and every control label on it.
+  // The entry screen owns the address refusal. The provider module still
+  // owns the other controls' labels.
   "app/account/sign-in/address-refused": entryScreen,
   "app/account/sign-up/address-refused": entryScreen,
+  // Sign up while new accounts are closed: the notice is the page's subject,
+  // and the switch under the panel is the one way on.
+  "app/account/sign-up/closed": {
+    region: "panelled",
+    files: [
+      "screens/account/entry-screen.tsx",
+      "screens/account/entry-copy.ts",
+    ],
+  },
   "app/account/sign-in/preview-password": passwordSection,
   "app/account/sign-in/preview-password/password-refused": passwordSection,
   "app/account/sign-in/preview-password/failure": passwordSection,

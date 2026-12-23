@@ -158,6 +158,15 @@ export const accountEntrySituations = [
     name: "google-opens-soon",
     states: ["default"],
   },
+  // Sign up while the operator closes new accounts: the notice in place of
+  // the form.
+  {
+    path: "app/account/sign-up/closed",
+    family: "account",
+    screen: "sign-up",
+    name: "closed",
+    states: ["default"],
+  },
   {
     path: "app/account/sign-in/address-refused",
     family: "account",

@@ -30,6 +30,8 @@ function refused(code: ApiCode, reason: string, status: number) {
 /**
  * Each failed row of the email callback table: the heading the landing draws,
  * and the request that its Details name, or none where it draws no Details.
+ * Every row draws its failure as an alert. Only `sign-ups-closed` asks for no
+ * other link, because another link cannot help.
  */
 const rows: readonly {
   row: string;
@@ -62,6 +64,12 @@ const rows: readonly {
     details: requestId,
   },
   {
+    row: "sign-ups-closed",
+    failure: refused("failed-precondition", "sign-ups-closed", 400),
+    heading: "New accounts are closed for now",
+    details: requestId,
+  },
+  {
     row: "any other failure",
     failure: refused("unavailable", "unavailable", 503),
     heading: "We couldn’t sign you in",
@@ -83,6 +91,8 @@ async function landing(failure: CallbackFailure) {
   });
   return {
     heading: /<h1>([^<]*)<\/h1>/.exec(html)?.[1],
+    alert: html.includes('role="alert"'),
+    message: /class="fo-state-title"[^>]*>([^<]*)</.exec(html)?.[1],
     details:
       /<summary>Details<\/summary>.*?Reference <code[^>]*>([^<]*)<\/code>/s.exec(
         html,
@@ -92,12 +102,17 @@ async function landing(failure: CallbackFailure) {
   };
 }
 
-test("each failed email landing draws its state's heading, an API failure's Details and Back to sign in", async () => {
+test("each failed email landing draws its state's heading, an alert, an API failure's Details and Back to sign in", async () => {
   for (const { row, failure, heading, details } of rows) {
     assert.deepEqual(
       await landing(failure),
       {
         heading,
+        alert: true,
+        message:
+          row === "sign-ups-closed"
+            ? undefined
+            : "Request another sign-in link",
         details,
         actions: ["Back to sign in"],
         pushed: [signInPath],

@@ -78,6 +78,7 @@ fn start_google_sign_in() {}
         reasons::INTERNAL_ERROR,
         reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
+        reasons::SIGN_UPS_CLOSED,
         reasons::UNAVAILABLE,
         reasons::VALIDATION_FAILED,
     ])))

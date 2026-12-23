@@ -1,5 +1,6 @@
 import { Input } from "../../../entries/forms/input.mockup";
 import { WriteFailure } from "../../../entries/status/write-failure.mockup";
+import { signUpsClosedNotice } from "../../../fixtures/operator-switches";
 import {
   causes,
   failureReference,
@@ -29,6 +30,8 @@ const submitLabel: Record<EntrySituation, string> = {
   // Sending the same text again would be refused again, so the way back is
   // editing the address and this control keeps its own label.
   "address-refused": "Continue with email",
+  // Sign up while new accounts are closed draws no form.
+  closed: "Continue with email",
 };
 
 /** What the Email field holds: nothing, the whole address, or the refused one. */
@@ -54,6 +57,15 @@ export function AccountEntry({
 }) {
   const pending = situation === "loading";
   const refusedAddress = situation === "address-refused";
+  if (situation === "closed") {
+    return (
+      <div className="fo-account-form">
+        <section className="fo-notice" role="status">
+          {signUpsClosedNotice}
+        </section>
+      </div>
+    );
+  }
   // Sending the link is a write, so a refusal is reported beside the control
   // that made it and the control is the way back. The address the reader typed
   // is retained and unmarked: it is not what this refusal was about. While it

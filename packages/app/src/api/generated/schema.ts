@@ -1610,7 +1610,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List threads carried to the selected publication. */
+        /**
+         * List the threads in the scope of a publication.
+         * @description Requires project member access. A bearer also needs `reviews:read`. Returns full threads with comments, newest first by the time of the first comment. The thread ID breaks ties.
+         */
         get: operations["listThreads"];
         put?: never;
         post?: never;
@@ -1629,7 +1632,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a screen-anchored thread. */
+        /**
+         * Start a thread on a screen or part of a screen.
+         * @description Requires project member access. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current thread, even with a different body. This includes a thread whose first comment is a tombstone. Deleting the thread releases its key. A later request with that key creates a thread.
+         */
         post: operations["createThread"];
         delete?: never;
         options?: never;
@@ -1644,14 +1650,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a thread and original anchor. */
+        /**
+         * Read a thread with its original anchor and comments.
+         * @description Requires project member access. A bearer also needs `reviews:read`.
+         */
         get: operations["getThread"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Resolve or reopen at the expected version. */
+        /**
+         * Resolve or reopen a thread.
+         * @description Requires project member access and a writable thread. The thread author or a project administrator can resolve or reopen it. A bearer also needs `reviews:write`. Send the latest thread version. Sending the current state and version returns the current thread.
+         */
         patch: operations["resolveThread"];
         trace?: never;
     };
@@ -1664,7 +1676,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reply to an existing thread. */
+        /**
+         * Add a reply to a thread.
+         * @description Requires project member access and a writable thread. A bearer also needs `reviews:write`. The key is unique in the project for this author and operation. A retry returns the current reply, even with a different body. Deleting the reply releases its key. A later request with that key creates a reply.
+         */
         post: operations["replyToThread"];
         delete?: never;
         options?: never;
@@ -1682,11 +1697,17 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an authorized comment with an audit tombstone. */
+        /**
+         * Delete a comment.
+         * @description Requires project member access. The author or a project administrator can delete a comment, also on a read-only thread. A bearer also needs `reviews:write`. Send the latest comment version. The first comment becomes a tombstone when replies remain. The thread goes when no comment with text remains.
+         */
         delete: operations["deleteComment"];
         options?: never;
         head?: never;
-        /** Edit an authorized comment at the expected version. */
+        /**
+         * Edit the text of a comment.
+         * @description Requires project member access. The author can edit their comment on a writable thread. A bearer also needs `reviews:write`. Send the latest comment version.
+         */
         patch: operations["editComment"];
         trace?: never;
     };
@@ -2230,14 +2251,20 @@ export interface components {
         AgentSessionTurnFileChange: "added" | "modified" | "deleted" | "renamed" | "untracked";
         /** @enum {string} */
         AgentSessionTurnState: "finished" | "stopped" | "failed";
+        /** @description The original screen, view and part of a thread. */
         Anchor: {
-            /** Format: uuid */
-            publicationId: string;
             /**
-             * @description Entry path. Deferred comment handlers must also refuse device names and a first
-             *     segment of mokly-generated.
+             * Format: uuid
+             * @description Publication where the thread started.
              */
+            publicationId: string;
+            /** @description Entry path of the screen in the origin publication. */
             screenPath: components["schemas"]["EntryPath"];
+            /**
+             * Format: int64
+             * @description Zero-based index of the step. Omit for a screen outside a use case.
+             */
+            stepIndex?: number;
             /**
              * @description Responsive document axis.
              * @enum {string}
@@ -2248,7 +2275,38 @@ export interface components {
              * @enum {string}
              */
             colorScheme: "light" | "dark";
-            elementPath?: string;
+            /** @description Screen, instance or element where the thread started. */
+            part: components["schemas"]["AnchorPart"];
+        };
+        /** @description The part of the screen that the thread refers to. */
+        AnchorPart: {
+            /** @enum {string} */
+            kind: "screen";
+        } | {
+            /** @description Instance key. */
+            key: string;
+            /** @description Component title from the picked frame. */
+            title: string;
+            /** @description Instance ID from the picked frame. */
+            instanceId: string;
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            owner: components["schemas"]["ElementOwner"] | null;
+            path: number[];
+            /** @description Element tag. */
+            tag: string;
+            /** @description Element ID, or null when absent. */
+            id: string | null;
+            /** @description Element class name, or null when absent. */
+            className: string | null;
+            /**
+             * Format: int64
+             * @description Digest of the element's own text.
+             */
+            text: number;
+            /** @enum {string} */
+            kind: "element";
         };
         ApiKey: {
             /**
@@ -2535,21 +2593,43 @@ export interface components {
         };
         /** @enum {string} */
         CodeGrantType: "authorization_code";
+        /** @description A comment in a thread, including a tombstone for a deleted first comment. */
         Comment: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Comment ID.
+             */
             id: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Author ID. Null for a deleted comment or when the account is gone.
+             */
             authorId: string | null;
-            authorName: string;
+            /** @description Author name. Null for a deleted comment or when the account is gone. */
+            authorName: string | null;
+            /** @description Trimmed plain text. Empty for a deleted comment. */
             body: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Creation time in UTC.
+             */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Last edit time in UTC. Equal to `createdAt` for a deleted or never-edited comment.
+             */
             updatedAt: string;
+            /** @description Whether the comment is a tombstone. */
             deleted: boolean;
-            sync: components["schemas"]["Sync"];
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Version of the comment. Each edit raises this value.
+             */
             version: number;
+            /** @description True for the author of a comment with text on a writable thread. A bearer also needs `reviews:write`. */
+            canEdit: boolean;
+            /** @description True for the author and for a project administrator of a comment with text, also on a read-only thread. A bearer also needs `reviews:write`. */
+            canDelete: boolean;
         };
         /** @description The Mokly configurations on the head commit of a repository's default branch. */
         ConfigPaths: {
@@ -2558,7 +2638,10 @@ export interface components {
             /** @description False when the list may leave out a configuration of the commit. */
             complete: boolean;
         };
-        /** @description The public configuration of optional API operations. */
+        /**
+         * @description The public configuration of optional API operations, and the switches and
+         *     the notice that the operator sets while the service runs.
+         */
         Configuration: {
             github: boolean;
             google: boolean;
@@ -2569,6 +2652,11 @@ export interface components {
                 /** Format: email */
                 account: string;
             } | null;
+            /** @description Whether a person without an account can make one. */
+            signUps: boolean;
+            /** @description Whether a person can send a message to an agent or start a session with one. */
+            agentMessages: boolean;
+            notice: components["schemas"]["OperatorNotice"] | null;
         };
         /**
          * @description Code and checkout description sent by the machine.
@@ -2685,13 +2773,24 @@ export interface components {
             /** @default 90-days */
             expiresIn: components["schemas"]["KeyEnd"];
         };
+        /** @description Start a thread with its first comment. */
         CreateThread: {
+            /** @description The screen, view and part where the thread starts. */
             anchor: components["schemas"]["Anchor"];
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
         };
         CreateWorkspace: {
             name: string;
             slug: components["schemas"]["WorkspaceSlug"];
+        };
+        /** @description Delete an existing comment. */
+        DeleteComment: {
+            /**
+             * Format: int64
+             * @description Latest version of the comment.
+             */
+            version: number;
         };
         DeleteProject: {
             confirmationName: string;
@@ -2705,6 +2804,31 @@ export interface components {
              * @description Project the caller can open instead of creating another.
              */
             existingProjectId: string;
+        };
+        /** @description The region that contains the anchored element. */
+        ElementOwner: {
+            /** @enum {string} */
+            kind: "root";
+        } | {
+            /** @description Instance key. */
+            key: string;
+            /**
+             * Format: int64
+             * @description Zero-based occurrence of this key and kind in the view.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "instance";
+        } | {
+            /** @description Slot key. */
+            key: string;
+            /**
+             * Format: int64
+             * @description Zero-based occurrence of this key and kind in the view.
+             */
+            copy: number;
+            /** @enum {string} */
+            kind: "slot";
         };
         /** @description An entry path with portable segments. Server checks also exclude Windows device names and a first segment of mokly-generated. */
         EntryPath: string;
@@ -2844,7 +2968,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "google-auth-invalid" | "google-email-unverified" | "google-identity-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "google-auth-invalid" | "google-email-unverified" | "google-identity-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -3051,6 +3175,13 @@ export interface components {
             account: string;
             /** Format: date-time */
             login_expires_at: string;
+        };
+        /** @description A short notice of the operator to every signed-in person. */
+        OperatorNotice: {
+            /** @description Changes with each new notice. The app keeps the closed notice closed until it changes. */
+            id: string;
+            /** @description Plain text, never HTML. */
+            text: string;
         };
         /**
          * @description Why the period of an agent pool accepts no overage. The pool names the
@@ -3477,9 +3608,17 @@ export interface components {
             failureCode: ("invalid-bundle" | "unsupported-version" | "too-large" | "unauthorized" | "internal" | "expired" | "superseded") | null;
             /** Format: uri */
             catalogueUrl: string | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Null until approvals ship.
+             */
             reviewId: string | null;
             changes: components["schemas"]["Changes"];
+            /**
+             * @description True when the caller has member access and the publication is ready and unexpired.
+             *     The stored pull request state must be neither closed nor merged.
+             *     A bearer also needs `reviews:write`.
+             */
             canComment: boolean;
             pullRequest: components["schemas"]["PublicationPullRequest"] | null;
         };
@@ -3595,7 +3734,9 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description Add a comment to a thread. */
         Reply: {
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
         };
         Repository: {
@@ -3634,10 +3775,17 @@ export interface components {
             /** Format: int64 */
             pullRequest: number;
         };
+        /** @description Resolve or reopen an existing thread. */
         ResolveThread: {
-            /** @enum {string} */
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
             state: "open" | "resolved";
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Latest version of the thread.
+             */
             version: number;
         };
         Review: {
@@ -3847,19 +3995,44 @@ export interface components {
             /** Format: uri */
             url: string | null;
         };
+        /** @description A thread with its original anchor, comments and action permissions. */
         Thread: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Thread ID.
+             */
             id: string;
+            /** @description Branch of the thread's scope. */
+            branch: string;
+            /** @description Original anchor. */
             anchor: components["schemas"]["Anchor"];
-            /** @enum {string} */
+            /**
+             * @description The current state of a thread.
+             * @enum {string}
+             */
             state: "open" | "resolved";
-            /** @enum {string} */
-            currency: "current" | "outdated" | "unverified";
-            comments: components["schemas"]["Comment"][];
-            /** Format: int64 */
+            /** @description The stored pull request state when it makes the thread read-only. Null otherwise. */
+            readOnly: ("merged" | "closed") | null;
+            /** @description Whether the original publication has expired. */
+            originExpired: boolean;
+            /**
+             * Format: int64
+             * @description Version of the thread. Each write to it or a comment in it raises this value.
+             */
             version: number;
-            canResolve: boolean;
+            /**
+             * Format: uuid
+             * @description ID of the member who started the thread. Null when the account is gone.
+             */
+            authorId: string | null;
+            /** @description Name of the member who started the thread. Null when the account is gone. */
+            authorName: string | null;
+            /** @description Comments in creation order, oldest first, with tombstones in place. */
+            comments: components["schemas"]["Comment"][];
+            /** @description True when the caller can write comments and the thread is writable. */
             canReply: boolean;
+            /** @description True when the caller can reply and either is the thread author or has project administration. */
+            canResolve: boolean;
         };
         /** @description A supported form grant on the token endpoint. */
         TokenInput: components["schemas"]["CodeGrantInput"] | components["schemas"]["RefreshGrantInput"];
@@ -3868,12 +4041,15 @@ export interface components {
         UpdateAccount: {
             name: string;
         };
+        /** @description Change the text of an existing comment. */
         UpdateComment: {
+            /** @description Plain text of 1 to 5,000 characters after trimming surrounding white space. */
             body: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Latest version of the comment.
+             */
             version: number;
-            /** @description Required when an administrator moderates another author’s comment. */
-            moderationReason?: string;
         };
         UpdateGrant: {
             /** @enum {string} */
@@ -7337,7 +7513,7 @@ export interface operations {
                 catalogueScreen?: components["schemas"]["EntryPath"];
                 viewport?: "desktop" | "mobile";
                 scheme?: "light" | "dark";
-                /** @description Reserved; returns `validation-failed` until comments ship. */
+                /** @description A thread the caller can read in the scope of this publication. A malformed or unreadable thread ID, or one outside the publication's scope, returns `validation-failed`. */
                 thread?: string;
             };
             header?: never;
@@ -7624,13 +7800,17 @@ export interface operations {
     listThreads: {
         parameters: {
             query?: {
+                /** @description Filter to one screen by its entry path. */
                 screenPath?: components["schemas"]["EntryPath"];
+                /** @description Filter by the thread's state. Defaults to all states. */
                 state?: "open" | "resolved" | "all";
-                currency?: "current" | "outdated" | "unverified" | "all";
+                /** @description Filter by the anchor's viewport. */
+                viewport?: "mobile" | "desktop";
+                /** @description Filter by the anchor's color scheme. */
+                scheme?: "light" | "dark";
+                /** @description Pass the previous page's next cursor unchanged. */
                 cursor?: string;
                 limit?: number;
-                viewport?: "mobile" | "desktop";
-                scheme?: "light" | "dark";
             };
             header?: never;
             path: {
@@ -7641,7 +7821,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful operation. */
+            /** @description Page of threads with their comments. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7660,6 +7840,11 @@ export interface operations {
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -7674,7 +7859,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description New thread or current thread for the retry key. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -7698,7 +7883,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful operation. */
+            /** @description Current thread. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7717,6 +7902,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 threadId: string;
@@ -7729,7 +7919,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Thread in the requested state. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7748,6 +7938,11 @@ export interface operations {
             header: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
                 /** @description Reuse this UUID when retrying the same command. */
                 "Idempotency-Key": string;
             };
@@ -7762,7 +7957,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description New reply or current reply for the retry key. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -7781,6 +7976,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 commentId: string;
@@ -7789,15 +7989,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** Format: int64 */
-                    version: number;
-                    moderationReason?: string;
-                };
+                "application/json": components["schemas"]["DeleteComment"];
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Comment deleted. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -7814,6 +8010,11 @@ export interface operations {
             header?: {
                 /** @description Session-bound anti-CSRF token for browser mutations. */
                 "X-CSRF-Token"?: string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when the API admits the desktop app;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin?: string;
             };
             path: {
                 commentId: string;
@@ -7826,7 +8027,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful operation. */
+            /** @description Edited comment. */
             200: {
                 headers: {
                     [name: string]: unknown;

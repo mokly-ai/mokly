@@ -170,6 +170,7 @@ docs/protocol/cloud/mokly-fixture-regeneration.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md
+docs/protocol/cloud/operator-switches.md
 docs/protocol/cloud/platform-invitations-and-deletion.md
 docs/protocol/cloud/platform-model.md
 docs/protocol/cloud/preview-sign-in.md
@@ -187,6 +188,7 @@ docs/protocol/cloud/product-mockups-recovery.md
 docs/protocol/cloud/product-mockups-settings.md
 docs/protocol/cloud/product-mockups-viewer-agent.md
 docs/protocol/cloud/product-mockups-viewer-builds.md
+docs/protocol/cloud/product-mockups-viewer-comments.md
 docs/protocol/cloud/product-mockups-viewer.md
 docs/protocol/cloud/product-mockups-viewer-presence.md
 docs/protocol/cloud/product-navigation.md
@@ -207,6 +209,9 @@ docs/protocol/cloud/rest-transport.md
 docs/protocol/cloud/scope-routes.md
 docs/protocol/cloud/scopes.md
 docs/protocol/cloud/screen-comments.md
+docs/protocol/cloud/screen-comments-notices.md
+docs/protocol/cloud/screen-comments-routes.md
+docs/protocol/cloud/screen-comments-viewer.md
 docs/protocol/cloud/settings-dialog-agents.md
 docs/protocol/cloud/settings-dialog-github.md
 docs/protocol/cloud/settings-dialog.md

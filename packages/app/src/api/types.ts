@@ -139,6 +139,9 @@ export type SessionIssued = Schemas["SessionIssued"];
 export type PreviewSignIn = Schemas["PreviewSignIn"];
 /** Which optional configuration the API has, such as the shared account. */
 export type Configuration = Schemas["Configuration"];
+
+/** The operator's short notice to every signed-in person. */
+export type OperatorNotice = Schemas["OperatorNotice"];
 /** One stored agent login: its agent, its kind and its state, never its secret. */
 export type AgentLogin = Schemas["AgentLogin"];
 /** A subscription token, an API key or an own endpoint. */

@@ -66,7 +66,7 @@ export function Action({
   singleLine?: boolean;
   /** The control opens a menu, which assistive technology announces. */
   hasPopup?: "menu";
-  /** Whether the control's menu is open in the drawing. */
+  /** Whether the control's menu or panel shows in the drawing. */
   expanded?: boolean;
   /**
    * A toggle that is on, or a control whose opened part shows now: the

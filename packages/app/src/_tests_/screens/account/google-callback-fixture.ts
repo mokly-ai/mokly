@@ -163,6 +163,7 @@ export const refusals: readonly {
         "Google sign-in opens soon",
         "Continue with email",
       ],
+      ["sign-ups-closed", "New accounts are closed for now", "Back to sign in"],
       ["unavailable", "Google sign-in failed", "Back to sign in"],
       ["internal-error", "Google sign-in failed", "Back to sign in"],
       ["rate-limited", "Google sign-in failed", "Back to sign in"],

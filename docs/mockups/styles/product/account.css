@@ -2,7 +2,7 @@
    the screen's subject, so the page around it carries only the identity and the
    two legal links, and nothing about the frame moves through the flow. */
 .fo-account {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--fo-notice-height));
   display: flex;
   flex-direction: column;
   background-image: radial-gradient(

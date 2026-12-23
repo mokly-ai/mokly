@@ -64,6 +64,7 @@ fn google_callback_documents_the_exact_input_and_issues_a_session() {
             "internal-error",
             "operation-unavailable",
             "payload-too-large",
+            "sign-ups-closed",
             "unavailable",
             "validation-failed",
         ])

@@ -23,7 +23,7 @@ const SENTENCES: Record<Exclude<ChangeReasonKind, "dependency">, string> = {
 };
 
 /**
- * One sentence per reason, after the branch-point sentence of Details. A
+ * One sentence per reason, after the heading of the comparison details. A
  * `dependency` reason has no sentence: it reads only through the list of
  * changed files.
  */

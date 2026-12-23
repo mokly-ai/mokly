@@ -15,11 +15,13 @@ import { ProviderPlaceholders } from "./entry-providers";
  * The panel that sign in and sign up draw, loaded or waiting: the title, the
  * GitHub and Google actions, the `or` rule, the Email field and the email
  * action, sign in's password section where it has one, then the line under
- * the body that switches to the other entry screen. The screen passes its
- * live controls, and its wait passes their waiting forms.
+ * the body that switches to the other entry screen. Sign up while new
+ * accounts are closed draws only its notice in the form's place. The screen
+ * passes its live controls, and its wait passes their waiting forms.
  */
 export function EntryLayout({
   mode,
+  notice,
   providers,
   email,
   submit,
@@ -27,9 +29,11 @@ export function EntryLayout({
   wait,
 }: {
   mode: EntryMode;
-  providers: ReactNode;
-  email: ReactNode;
-  submit: ReactNode;
+  notice?: ReactNode;
+  /** The form's parts, which a sign up that takes no new account leaves out. */
+  providers?: ReactNode;
+  email?: ReactNode;
+  submit?: ReactNode;
   password?: ReactNode;
   wait?: ShellWait;
 }) {
@@ -49,10 +53,13 @@ export function EntryLayout({
       }
     >
       <div className="fo-account-form">
+        {notice}
         {providers}
-        <div className="or-divider">
-          <span>or</span>
-        </div>
+        {providers && email && (
+          <div className="or-divider">
+            <span>or</span>
+          </div>
+        )}
         {email}
         {submit}
         {password}

@@ -9,7 +9,7 @@ import { useMockupRenderContext } from "../../../render-context";
 import { MorePopover, MoreSheetRows } from "./account-menu";
 import { signInPath, signedOut } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 
 /** The drawing of the viewer for a reader who is not signed in. */
 const signedOutPath = "app/viewer/branch/signed-out";

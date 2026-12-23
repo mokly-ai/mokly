@@ -42,7 +42,9 @@ if GitHub email or login changes. Update only the displayed GitHub login and
 the GitHub display name.
 For an unlinked identity signing in without an authenticated actor, match the
 verified primary normalized email to the existing magic-link user or create
-that user. Concurrent first sign-ins of one email yield one account.
+that user. If the [operator closed new accounts](./operator-switches.md#refusals),
+return `sign-ups-closed` instead of creating a user. Concurrent first sign-ins
+of one email yield one account.
 Never move an identity between accounts because of an email change.
 
 `POST /v1/github/connection` starts the same flow for a signed-in user, with

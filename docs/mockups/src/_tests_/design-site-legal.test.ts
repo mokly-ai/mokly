@@ -43,8 +43,8 @@ const policies = [
     "Complaints",
     "1. How to complain",
     "legal/complaints.md",
-    "2026-12-14",
-    "14 December 2026",
+    "2026-12-23",
+    "23 December 2026",
   ],
   [
     "marketing-site/security",

@@ -26,6 +26,7 @@ export const announcers = {
   PaneError: "title",
   PaneResource: "failure",
   StageError: "title",
+  EmptyList: "title",
 } as const;
 
 /** The props of one JSX element, from just after its name to its closing angle.

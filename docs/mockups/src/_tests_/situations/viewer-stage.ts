@@ -56,6 +56,14 @@ export const viewerStageSituations = [
     name: "failed",
     states: ["default"],
   },
+  // The operator's notice in its bar above the viewer.
+  {
+    path: "app/viewer/branch/notice",
+    family: "viewer",
+    screen: "branch",
+    name: "notice",
+    states: ["default"],
+  },
   {
     path: "app/viewer/branch/latest",
     family: "viewer",

@@ -59,7 +59,9 @@ it carries only the identity and the two legal links.
   email field, then the one `primary` submit. What the two provider actions
   are told instead of leaving is said in the toast at the bottom centre, as
   the [provider message exception](./folio-chrome.md#compositions) defines,
-  so nothing is inserted between them. Where the
+  so nothing is inserted between them. When the
+  [operator closes new accounts](./operator-switches.md#the-app), sign up
+  draws a notice in place of the whole form. Where the
   configuration answer names a shared account, sign in adds a second `or`
   rule, the **Password** field and a `secondary` action named for that
   account, as [Preview sign-in](./preview-sign-in.md#sign-in-section)

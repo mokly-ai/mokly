@@ -144,6 +144,7 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
       readerId: reader.id,
       choice: tab.choice,
       refusal: undefined,
+      paused: false,
     }),
     follow,
     apply: () => undefined,

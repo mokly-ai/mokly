@@ -21,7 +21,8 @@ export type EntrySituation =
   | "google-connecting"
   | "google-refused"
   | "google-opens-soon"
-  | "address-refused";
+  | "address-refused"
+  | "closed";
 
 /**
  * Account entry is the logged-out boundary with the public site: the wordmark

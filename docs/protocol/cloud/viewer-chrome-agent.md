@@ -47,9 +47,9 @@ beside the branch selector and the New branch dialog.
 
 ## The Agent Tab
 
-- The agents panel is the Agent tab of the viewer's right panel. It is the
-  one [host tab](../mokly-viewer-api.md#host-tab) that the app adds, which
-  the strip lists last, after Browse, Inspect and Changes.
+- The agents panel is the Agent tab of the viewer's right panel, a
+  [host tab](../mokly-viewer-api.md#host-tab) that the strip lists last, after
+  Browse, Inspect, Changes and [Comments](./screen-comments-viewer.md#the-comments-tab).
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.
@@ -195,9 +195,9 @@ beside the branch selector and the New branch dialog.
   beside the send button. The send button is an up arrow named "Send".
 - Enter in the field sends, as Send does, and Shift+Enter starts a new line.
   The field draws no focus ring, because the composer's box frames it.
-- Send is disabled while the field is blank, that is, empty or only white space,
-  as the [route's rule](./agent-sessions-routes.md) says, and while an attachment
-  holds it, as [The Composer](./agent-sessions-attachments.md#the-composer) says.
+- Send is disabled while the field is empty or only white space, as the
+  [route's rule](./agent-sessions-routes.md) says, while an attachment
+  [holds it](./agent-sessions-attachments.md#the-composer), and while [agent messages are paused](./operator-switches.md#the-app).
   When Send reads [Try again](./agent-sessions-turns.md#ends-of-a-turn) and sends
   kept messages again, it stays enabled. Decision: a disabled Send, rather than a
   press that reports the blank field, because such a press can only fail.

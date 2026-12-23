@@ -49,6 +49,9 @@ The private repository holds the other cloud protocol pages and their index
   credentials, cookies, rotation and CSRF. [Preview sign-in](./preview-sign-in.md)
   owns the password exchange, the configuration answer's password field and the
   sign-in section.
+- [Operator switches](./operator-switches.md) — the notice, the switch of new
+  accounts and the switch of agent messages that the operator sets while the
+  service runs, their refusals and what the app shows.
 - [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
   logins and revoke. [OAuth pages](./oauth-pages.md) covers the approval and
   code pages.
@@ -177,7 +180,11 @@ The private repository holds the other cloud protocol pages and their index
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
-- [Screen comments](./screen-comments.md) — review-phase draft: anchors, lifecycle, permissions and GitHub sync.
+- [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
+  Its [routes](./screen-comments-routes.md) give the API contract, its
+  [notices](./screen-comments-notices.md) the live notices and the reads that
+  follow them, and its [viewer](./screen-comments-viewer.md) page what the app
+  shows.
 - [Approvals](./approvals.md) — review-phase draft: identity, staleness, optional gate and audit.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
@@ -188,8 +195,9 @@ The private repository holds the other cloud protocol pages and their index
   [Checkout landings](./product-mockups-checkout-landings.md),
   [viewer](./product-mockups-viewer.md)
   with its [builds](./product-mockups-viewer-builds.md), its
-  [agents panel](./product-mockups-viewer-agent.md) and its
-  [presence](./product-mockups-viewer-presence.md), and
+  [agents panel](./product-mockups-viewer-agent.md), its
+  [presence](./product-mockups-viewer-presence.md) and its
+  [comments](./product-mockups-viewer-comments.md), and
   [Mac app](./product-mockups-mac-app.md).
 - [Product recovery](./product-mockups-recovery.md) — the screen for an
   unmatched product path. [Mockup flows](./product-mockups-flows.md) lists the

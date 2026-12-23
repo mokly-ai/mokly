@@ -10,6 +10,7 @@ import { ErrorDetails } from "../../components/error-details";
 import { StateMessage } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
 import { replaceAddress } from "../../navigation/address";
+import { signInPath } from "../../navigation/paths";
 import { validateReturnTo } from "../../navigation/return-to";
 import { useSession } from "../../session/context";
 
@@ -27,6 +28,13 @@ export interface CallbackRecovery {
   action: string;
   href: string;
 }
+
+/** Recovery when a provider sign-in would make a new account while they are closed. */
+export const signUpsClosedRecovery: CallbackRecovery = {
+  title: "New accounts are closed for now",
+  action: "Back to sign in",
+  href: signInPath,
+};
 
 /** The title of a landing whose session read failed. */
 export const sessionReadFailedTitle = "Mokly couldn’t load";

@@ -5,11 +5,16 @@ import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
 import { sendMagicLink } from "../../data/auth";
-import { useConfigurationRead } from "../../data/configuration-provider";
+import {
+  useConfigurationRead,
+  useHeldConfiguration,
+} from "../../data/configuration-provider";
+import { signUpsClosed } from "../../data/operator-switches";
 import { isDesktopShell } from "../../navigation/desktop-shell";
 import { useWrite } from "../../settings/write";
 
 import { DesktopEntryScreen, DesktopSignInWait } from "./desktop-entry-screen";
+import { entryClosedCopy } from "./entry-copy";
 import type { EntryMode } from "./entry-copy";
 import { EntryLayout, signInWaitPanel } from "./entry-layout";
 import { ProviderActions } from "./entry-providers";
@@ -33,7 +38,7 @@ export function EntryScreen({
   return mode === "sign-in" ? (
     <BrowserSignIn returnTo={returnTo} />
   ) : (
-    <BrowserEntry mode={mode} returnTo={returnTo} />
+    <BrowserSignUp returnTo={returnTo} />
   );
 }
 
@@ -74,6 +79,18 @@ function BrowserSignIn({ returnTo }: { returnTo: string }) {
 }
 
 /**
+ * Sign up in a browser tab, which takes the answer that the page holds and
+ * reads nothing again: it draws its form while the answer is read and after a
+ * failed read, and its notice in the form's place where the answer says that
+ * new accounts are closed. A refresh of the answer that closes or opens them
+ * changes the page in place, and the typed address stays.
+ */
+function BrowserSignUp({ returnTo }: { returnTo: string }) {
+  const closed = signUpsClosed(useHeldConfiguration());
+  return <BrowserEntry mode="sign-up" returnTo={returnTo} closed={closed} />;
+}
+
+/**
  * Sign in and sign up share one composition and one process: an address, a
  * one-use link, and the same GitHub and Google actions above it.
  *
@@ -94,6 +111,7 @@ function BrowserEntry({
   returnTo,
   waiting = false,
   account,
+  closed = false,
 }: {
   mode: EntryMode;
   returnTo: string;
@@ -101,6 +119,8 @@ function BrowserEntry({
   waiting?: boolean;
   /** The shared account that sign in's password section signs in. */
   account?: string;
+  /** Whether sign up takes no new account, which draws its notice alone. */
+  closed?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -129,6 +149,18 @@ function BrowserEntry({
     },
   });
   if (waiting) return signInWaitPanel();
+  if (closed) {
+    return (
+      <EntryLayout
+        mode={mode}
+        notice={
+          <section className="fo-notice" role="status">
+            {entryClosedCopy}
+          </section>
+        }
+      />
+    );
+  }
   return (
     <EntryLayout
       mode={mode}

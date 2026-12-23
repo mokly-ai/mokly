@@ -49,6 +49,19 @@ export function CreditNotice({ line }: { line: CreditLine }) {
   );
 }
 
+/**
+ * One quiet line over the composer while the operator pauses agent
+ * messages, with the warning ink on its glyph and no action. Send is off,
+ * and a turn that runs still finishes.
+ */
+export function PausedNotice() {
+  return (
+    <AgentLine glyph={<Icon name="problem" size={14} />} tone="warning">
+      {agentCopy.paused}
+    </AgentLine>
+  );
+}
+
 /** The drawing of the starter's refused login in his pane, which Replace opens. */
 const refusedPane = "app/settings/agents/refused";
 

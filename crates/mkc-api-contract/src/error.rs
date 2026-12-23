@@ -279,13 +279,13 @@ pub enum ApiError {
         message = "Choose a valid comment location."
     )]
     InvalidAnchor,
-    /// Open the current review.
+    /// This pull request's comments are read-only.
     #[error("[mkc-api-contract/error] review-closed")]
     #[rpc_error(
         code = "failed-precondition",
         severity = "warn",
         reason = "review-closed",
-        message = "Open the current review."
+        message = "This pull request's comments are read-only."
     )]
     ReviewClosed,
 }

@@ -10,6 +10,7 @@ mod attachment_upload_error;
 pub mod billing;
 pub mod build_error;
 pub mod builds;
+pub mod comments;
 pub mod configuration;
 pub mod connect;
 pub mod connect_error;

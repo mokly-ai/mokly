@@ -46,6 +46,8 @@ export interface PanelInput {
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
+  /** The ID of the open thread, which Share's link names too. */
+  thread?: string;
   onClose: () => void;
   onFollow: (href: string) => void;
   /** Called as the reader follows an agent branch's row in the palette. */
@@ -119,6 +121,7 @@ export function ViewerPanelHost(input: PanelInput) {
                   selection: input.selection,
                   defaults: input.defaults,
                   comparable: input.comparable,
+                  thread: input.thread,
                 },
               }
             : {}),
@@ -153,6 +156,7 @@ export function ViewerPanelHost(input: PanelInput) {
           selection={input.selection}
           defaults={input.defaults}
           comparable={input.comparable}
+          thread={input.thread}
           onSelectScreen={input.onSelectScreen}
         />
       )}

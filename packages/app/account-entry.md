@@ -5,13 +5,15 @@ This is the account entry guide for the [App package](./README.md).
 Sign-in is one magic-link process for new and returning readers; GitHub
 sign-in, Google sign-in, connection and App installation each land on their
 own route. What the GitHub and Google actions are told instead of leaving
-shows in the app's toast. Where
-the API's configuration answer names a shared account, as a PR preview's
+shows in the app's toast. The sign-up screen replaces the form and both
+provider buttons with a notice when the
+[operator closes new accounts](../../docs/protocol/cloud/operator-switches.md#the-app).
+Where the API's configuration answer names a shared account, as a PR preview's
 does, sign in also takes that account's password under the email form, as
 [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md#sign-in-section)
 defines. A
 credential leaves the address before the router records it, and an accepted
-`returnTo` destination survives email, GitHub, desktop OAuth and password
+`returnTo` destination survives email, GitHub, Google, desktop OAuth and password
 sign-in byte for byte or becomes `/dashboard`. In the desktop shell, the
 entry keeps the verifier and destination in its tab and opens
 `/oauth/authorize` in the browser. **Allow** hands a one-use code to

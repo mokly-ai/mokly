@@ -97,8 +97,8 @@ flow.
   `google-email-unverified`.
 - The reasons of the route are `csrf-rejected`, `google-auth-invalid`,
   `google-email-unverified`, `google-identity-conflict`, `internal-error`,
-  `operation-unavailable`, `payload-too-large`, `unavailable` and
-  `validation-failed`.
+  `operation-unavailable`, `payload-too-large`, `sign-ups-closed`,
+  `unavailable` and `validation-failed`.
 
 Decision: the API does not check the signature of the ID token. Google says
 that an ID token that comes directly from Google over HTTPS, in an exchange
@@ -123,7 +123,8 @@ most one Mokly user, and one Mokly user links at most one Google account.
 - An unlinked Google account matches its verified address, normalized as
   magic links normalize it, to the existing Mokly user with that email,
   whatever way that user signed up. Without such a user, the API creates the
-  user as the first magic-link sign-in of that address does.
+  user as the first magic-link sign-in of that address does, or returns 400
+  `sign-ups-closed` if the [operator closed new accounts](./operator-switches.md#refusals).
 - When that user already links another Google account, the callback returns
   409 `google-identity-conflict` and issues no session.
 - Concurrent first sign-ins of one address yield one account. Concurrent first
@@ -150,7 +151,9 @@ consent again at each sign-in. Rejected: a revocation after each callback.
 Sign in and sign up draw **Continue with Google** directly under **Continue
 with GitHub**, in the app's secondary Button with Google's "G" in Google's
 fixed colours. [Product mockups: account](./product-mockups-account.md)
-defines the drawings, the busy state, the refusals and the notice. A press
+defines the drawings, the busy state, the refusals and the notice. While
+[new accounts are closed](./operator-switches.md#the-app), sign up draws
+neither provider button. Sign in keeps both. A press
 sends the start with the page's `returnTo`. On success the screen stores the
 flow record of [the landing](#landing) and leaves for `authorizeUrl` in the
 same window. The latest press of a sign-in control decides where the tab goes,
@@ -206,6 +209,7 @@ announced as "Signing you in". Each failure offers one primary action:
 | Local invalid flow, local provider refusal or `google-auth-invalid` | Google sign-in didn’t finish                                                      | **Back to sign in**     | `/sign-in`  |
 | `google-identity-conflict`                                          | Your Mokly account uses another Google account                                    | **Back to sign in**     | `/sign-in`  |
 | `operation-unavailable`                                             | Google sign-in opens soon                                                         | **Continue with email** | `/sign-in`  |
+| `sign-ups-closed`                                                   | New accounts are closed for now                                                   | **Back to sign in**     | `/sign-in`  |
 | `google-email-unverified`                                           | Google sign-in failed, with the reason's [message](#reasons) as the line under it | **Back to sign in**     | `/sign-in`  |
 | `unavailable`, `internal-error` or any other failure                | Google sign-in failed                                                             | **Back to sign in**     | `/sign-in`  |
 

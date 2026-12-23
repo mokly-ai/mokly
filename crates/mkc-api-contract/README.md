@@ -51,9 +51,10 @@ authorization check of `mkc-api` both read it.
 
 The answer types live beside the area that they describe: `views` for the
 account, workspace, project, grant, API key, OAuth and publish-target
-resources, and the `builds`, `viewer`, `agent_sessions`, `agent_logins`,
-`billing`, `github`, `google` and `connect` modules for their areas. `input` and
-`project_input` hold the account, workspace and project inputs.
+resources, and the `builds`, `viewer`, `comments`, `agent_sessions`,
+`agent_logins`, `billing`, `github`, `google` and `connect` modules for
+their areas. `input` and `project_input` hold the account, workspace and
+project inputs.
 `payload::Page` is the envelope for common cursor-paged lists.
 Read the query parameters and response schema for each operation in the
 [OpenAPI document](../../docs/api/openapi.json) or through `ApiDoc::openapi()`.
@@ -126,6 +127,7 @@ response rendering or its server values.
 - [openapi/api_keys.rs](./src/openapi/api_keys.rs) and [openapi/publish_targets.rs](./src/openapi/publish_targets.rs) — key creation, listing, revocation and publish-target lookup.
 - [openapi/oauth.rs](./src/openapi/oauth.rs) — OAuth discovery, browser approval, form exchange and revocation, and Signed-in apps.
 - [openapi/builds.rs](./src/openapi/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
+- [openapi/comments.rs](./src/openapi/comments.rs) — the seven screen comment operations and their declared reasons.
 - [openapi/live.rs](./src/openapi/live.rs) — the project WebSocket operation and message components.
 - [openapi/configuration.rs](./src/openapi/configuration.rs) — the contract of the public configuration answer.
 - [openapi/connect_request.rs](./src/openapi/connect_request.rs), [connect/views.rs](./src/connect/views.rs) and [openapi/connect.rs](./src/openapi/connect.rs) — `ExchangeRequest`, the schema of a version 1 exchange body, whose `linkVersion` can be any positive integer, `LinkGrant`, its answer, whose `Debug` output shows no field, and the `exchangeConnectCode` and `openConnectLink` contracts with their declared reasons.
@@ -133,7 +135,7 @@ response rendering or its server values.
 - [openapi/agent_attachments.rs](./src/openapi/agent_attachments.rs) defines the attachment upload and read contracts. [agent_sessions/attachments.rs](./src/agent_sessions/attachments.rs) defines the metadata that the upload response and message events share.
 - `Operation::rpc_error()` gives an error its operation's client message. The attachment upload and feedback use this conversion for their own wording. [attachment_upload_error.rs](./src/attachment_upload_error.rs), [feedback_error.rs](./src/feedback_error.rs)
 - `SendFeedback` is the request of [feedback](../../docs/protocol/cloud/feedback.md), with the limits that the server enforces and a `Debug` that prints no words and no file. [feedback.rs](./src/feedback.rs)
-- [openapi/deferred/](./src/openapi/deferred/) — request and answer types for the comment and approval operations that answer 503 until they are implemented.
+- [openapi/deferred/](./src/openapi/deferred/) — request and answer types for deferred approval operations.
 - [openapi/error.rs](./src/openapi/error.rs), [openapi/reason_data.rs](./src/openapi/reason_data.rs) and [openapi/reasons.rs](./src/openapi/reasons.rs) — the error envelope as one closed variant per data type, keyed by `reason`, the pairs of each data type with its reasons, and the reason spellings of the operation contracts.
 - [operation.rs](./src/operation.rs) and [operation_policy.rs](./src/operation_policy.rs) — `Operation`, the typed operation IDs, and their classification; `anonymous_read()` names the reads that need no session.
 - [route_scope.rs](./src/route_scope.rs) — `Operation::require_scope` applies the exhaustive route scope mapping to a verified credential; `accepts_api_key` and `accepts_oauth_access` give the bearer credentials of each operation.
@@ -144,6 +146,7 @@ response rendering or its server values.
 - [views/](./src/views/) — account, workspace, project, grant, API key, OAuth and publish-target response types. The types define the component names and required nullable fields.
 - [builds/](./src/builds/) — the build answers and enums, the tagged history entries with closed variant schemas, the build reference and the log window query.
 - [viewer/](./src/viewer/) — viewer response types and publication failure codes. Viewer responses use the shared `PublicationState` from `mkc-domain`.
+- [comments/](./src/comments/) — screen comment requests, responses and filters. Its validators check the request form before the server checks the anchor against a publication.
 - [agent_sessions/](./src/agent_sessions/) — the agent branch, session, event, credit, screen grant and file diff answers, and the session inputs.
 - [agent_logins/](./src/agent_logins/), [billing/](./src/billing/) and [github/](./src/github/) — the login, billing and GitHub inputs and answers.
 - [google/](./src/google/) — the Google sign-in requests and the start answer.
@@ -154,5 +157,6 @@ response rendering or its server values.
 - [API contract guide](../../docs/api/README.md)
 - [REST API](../../docs/protocol/cloud/rest-api.md), with the reason catalogue
 - [Google sign-in](../../docs/protocol/cloud/google-sign-in.md)
+- [Screen comment routes](../../docs/protocol/cloud/screen-comments-routes.md)
 - [Repository layout](../../docs/protocol/repository-layout.md)
 - [Architecture: Public Components](../../docs/architecture/cloud-public-components.md#public-crates)

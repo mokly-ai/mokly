@@ -105,7 +105,7 @@ export const PRIVACY: LegalDocument = {
 
 /** The complaints process. */
 export const COMPLAINTS: LegalDocument = {
-  effective: "2026-12-14",
+  effective: "2026-12-23",
   file: "legal/complaints.md",
   introduction: "This page explains how to make a complaint about Mokly.",
   sections: [

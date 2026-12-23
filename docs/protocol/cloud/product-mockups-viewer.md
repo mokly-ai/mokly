@@ -173,6 +173,11 @@ chrome offers View latest beside the publication it is already showing and
 moves nobody; `app/viewer/branch/latest` draws that offer as a screen beside
 `app/viewer/branch`.
 
+`app/viewer/branch/notice` draws the operator's notice, as
+[Operator switches](./operator-switches.md#the-app) defines, in its bar
+above the viewer, as a screen beside `app/viewer/branch`. The viewer takes
+the bar's height off its own.
+
 A ready publication is still behind its own host's credential, so the stage has
 three more cards before a catalogue mounts: the exchange in flight, the refusal
 another press can fix, and the blocked third-party cookie, whose card is a
@@ -229,6 +234,11 @@ The build drawings and the stage cards around them are in
 The drawings of the people who have the project open, of following and of the
 menus that the people open are in
 [Product mockups: viewer presence](./product-mockups-viewer-presence.md).
+
+## Comments
+
+The drawings of the Comments tab, its pins and its writes are in
+[Product mockups: viewer comments](./product-mockups-viewer-comments.md).
 
 ## Agents Panel
 
