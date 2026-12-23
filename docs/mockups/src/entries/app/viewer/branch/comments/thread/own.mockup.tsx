@@ -15,19 +15,12 @@ const screens = {
   menu: CommentsMenuScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · Edit",
   description:
     "Comments — Cal chose Edit in his own reply's menu: its text stands in an edit field in the reply's place, with Cancel and Save under it. Only the author of a comment edits it.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",

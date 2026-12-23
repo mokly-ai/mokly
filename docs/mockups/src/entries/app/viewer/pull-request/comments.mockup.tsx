@@ -13,19 +13,12 @@ const screens = {
   closed: CommentsClosedPullScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Pull request · Comments · Merged",
   description:
     "Comments — pull request #1 merged, and its threads stay on it, read-only. The Comments tab's list and the pins show as on an open pull request, and the line This pull request was merged. It takes no new comments. stands in the composer's place, so there is no new thread and no pick.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",

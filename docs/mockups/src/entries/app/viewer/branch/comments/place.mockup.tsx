@@ -15,19 +15,12 @@ const screens = {
   expired: CommentsExpiredScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · Places",
   description:
     "Comments — a later publication of Cal's branch, where the threads' parts are not all where they started. A thread follows its part across the publications of its branch. The hero's button is where it was, so its pin shows. The heading's place is a guess, so its pin carries a warning mark, its name says that the part may have moved, and its row says May have moved. This publication has no promo banner and no footer links, so their threads have no pin, and their rows show the absent part's glyph and say Not in this publication.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",

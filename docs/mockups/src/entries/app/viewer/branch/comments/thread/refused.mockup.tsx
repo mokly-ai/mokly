@@ -11,19 +11,12 @@ const screens = {
   sending: CommentsReplySendingScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · Reply refused",
   description:
     "Comments — Mokly refused Cal's reply. The field keeps his text, and the shared write failure stands in the arrow's place at the box's end: the cause as an alert, Try again, which sends the reply again, and Details with Mokly's reference.",
-  relatedDocs,
   tags: [...tags, "refused"],
   propSchema: {
     type: "object",

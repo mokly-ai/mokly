@@ -17,19 +17,12 @@ const screens = {
   deleted: CommentsDeletedThreadScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · Thread",
   description:
     "Comments — Cal opened Maya Chen's thread on the hero's button, and the thread takes the list's place in the Comments tab. Its line holds ← Comments, the way back to the list, and Resolve. Its heading names the part, Button · hero, with the instance glyph and its view, Mobile · Light. The comments follow oldest first, each with its author's avatar, name and age, whose tooltip gives the whole time. Cal is an owner, so each comment carries the quiet three-dot menu: Edit and Delete on his own reply, Delete alone on Maya's and Sam's. The reply composer waits at the tab's foot: Reply, with the arrow. The stage moved to the frame of Mobile · Light, where the part is, and the thread's pin draws selected, with an outline round its part.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",

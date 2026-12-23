@@ -11,19 +11,12 @@ const screens = {
   thread: CommentsHiddenThreadScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · Hidden view",
   description:
     "Comments — the stage hides the desktop views: on a desktop Cal turned Desktop off in the Frames filter, and a phone shows one mobile frame. A pin shows only on the view where its thread started, so Alex's thread on the heading of Desktop · Light has no pin. It stays in the list, and its row draws the hidden mark, an eye struck through, beside its view.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",

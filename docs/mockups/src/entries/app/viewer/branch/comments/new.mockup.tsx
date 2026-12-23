@@ -17,19 +17,12 @@ const screens = {
   discard: CommentsDiscardScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/screen-comments.md",
-  "docs/protocol/cloud/product-copy.md",
-];
-
 const tags = ["product", "canvas", "viewer", "comments"];
 
 export default defineScreen({
   title: "Branch · Comments · New thread",
   description:
     "Comments — Cal writes a new thread in the composer at the Comments tab's foot. Without a pick, the field says Comment on Home, and the arrow, Post comment, starts a thread on the whole screen. Pick a part starts the pick of a part on the stage. Every member who sees comments can start a thread.",
-  relatedDocs,
   tags,
   propSchema: {
     type: "object",
