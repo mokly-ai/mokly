@@ -33,8 +33,8 @@ export function WelcomeBrowse(state: ScreenBrowseState) {
 
 /**
  * Inspect for Welcome: the Layers tree of the frame that holds the
- * selection, the Selection section with the selected instance or element,
- * and the folded sections that hold Welcome's props controls and its usage.
+ * selection, and the Selection section with the selected instance or element.
+ * Where Inspect draws Props, it holds Welcome's props controls.
  */
 export function WelcomeInspect(state: ScreenInspectState<WelcomeInstanceId>) {
   return (

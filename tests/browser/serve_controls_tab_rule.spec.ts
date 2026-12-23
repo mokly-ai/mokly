@@ -20,6 +20,7 @@ import {
   canvasFrame,
   chooseViewport,
   openPanelTab,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 const FRAMED = "screens/framed";
@@ -58,6 +59,7 @@ function comparedHeading(page: Page) {
 test("Inspect edits the current frames while Overlay stays chosen; Overlay discards the edit", async ({
   page,
 }) => {
+  await showPropsSection(page);
   await page.goto(`/view/${FRAMED}/`);
   await chooseViewport(page, "desktop");
   const current = page.frameLocator(canvasFrame("desktop", "light"));

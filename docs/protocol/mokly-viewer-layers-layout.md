@@ -16,8 +16,8 @@ view at the left. The tree takes the panel's full width: 312px, or 284px below
 1180px.
 
 A separator that the reader drags splits Inspect's height between the tree and
-the details below it: Selection, Props, and Usage. The details scroll apart
-from the tree, so a new selection scrolls them to the Selection section.
+the details below it, which Selection fills. The details scroll apart from the
+tree, so a new selection scrolls them to the Selection section.
 
 - The split starts with one half of the panel's body for the tree's region.
 - The tree's region takes its share of the height, whatever the number of its

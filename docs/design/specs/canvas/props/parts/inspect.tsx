@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
 
-import {
-  PendingUsage,
-  type PendingDetails,
-} from "../../loading/parts/details.js";
+import type { PendingDetails } from "../../loading/parts/details.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectFold } from "../../parts/inspect.js";
-import { ActionUsage } from "../../parts/inspect_folds.js";
+import { InspectProps } from "../../parts/inspect.js";
 import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
 import { ACTION_LAYERS } from "../../parts/layer_components.js";
@@ -36,12 +32,11 @@ const LAYERS: Record<ChosenVariant, readonly LayerNode[]> = {
 /**
  * Inspect for the Action with a saved variant chosen: the Layers tree of the
  * chosen variant's selected frame, the selected frame in the Selection
- * section, the Props section unfolded with the body of the depicted state,
- * which the details open scrolled to, and Usage. The Action renders no
+ * section, and the Props section unfolded with the body of the depicted
+ * state, which the details open scrolled to. The Action renders no
  * registered component, so its tree lists elements alone. Until the route's
  * details arrive, no frame mounts, so the tree waits for the component
- * preview, also after a failed load, and Usage has no count. After a failed
- * load, Usage says so, with Try again.
+ * preview, also after a failed load.
  */
 export function ChosenVariantInspect({
   chosen,
@@ -67,20 +62,9 @@ export function ChosenVariantInspect({
       }
     >
       <InspectFrameSelected frame={frame} variant={VARIANT_TITLES[chosen]} />
-      <InspectFold count={props.count} initial name="props" open title="Props">
+      <InspectProps count={props.count} designed initial open>
         {props.body}
-      </InspectFold>
-      <InspectFold
-        count={details === undefined ? 3 : undefined}
-        name="usage"
-        title="Usage"
-      >
-        {details === undefined ? (
-          <ActionUsage />
-        ) : (
-          <PendingUsage details={details} />
-        )}
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }

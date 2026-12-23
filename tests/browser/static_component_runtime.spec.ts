@@ -10,8 +10,10 @@ import {
   chooseViewport,
   expectFrameSource,
   NARROW_WINDOW,
-  openInspectFold,
+  openUsage,
+  usageRow,
   openPanelTab,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 /**
@@ -34,6 +36,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
     // canvas, and below the layout breakpoint in the compact layout too.
     if (viewport === "mobile") await page.setViewportSize(NARROW_WINDOW);
     const requests = staticRequests(page);
+    await showPropsSection(page);
     await page.goto("/view/example/components/action/disabled/");
     await chooseViewport(page, viewport);
     // The routed saved variant's frame is selected, so Props shows its row.
@@ -63,11 +66,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
         .getByRole("button")
         .first(),
     ).toBeEnabled();
-    const usage = await openInspectFold(page, "usage");
-    await usage
-      .getByRole("link", { name: "Welcome", exact: true })
-      .first()
-      .click();
+    const usage = await openUsage(page);
+    await usageRow(usage, "Welcome").first().click();
     await expect(page).toHaveURL(
       /\/view\/example\/screens\/welcome\/\?.*instance=/,
     );

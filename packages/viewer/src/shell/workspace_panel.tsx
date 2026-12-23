@@ -1,7 +1,7 @@
 /**
  * The right panel of a screen's or a component's workspace. The Browse tab
- * holds the entry's head, its variants, and the Frames filter, and Inspect
- * the Layers tree, the canvas selection, Props, and Usage; a removed screen's
+ * holds the entry's head, its variants, the Frames filter, and Used by, and
+ * Inspect the Layers tree and the canvas selection; a removed screen's
  * previous version has no Inspect. The entry has Changes while the Changes
  * filter lists it or its workspace offers its compare modes, as a variant set
  * does while a shown row compares, in a catalogue with comparison data; the
@@ -46,7 +46,7 @@ import { WorkspaceEvidence } from "./workspace_evidence.js";
 import { WorkspaceInspect, workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceLayersInput } from "./workspace_layers.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
-import { WorkspaceUsage } from "./workspace_usage.js";
+import { useCaseRows, WorkspaceUsage } from "./workspace_usage.js";
 
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
@@ -118,14 +118,6 @@ function Evidence({
   );
 }
 
-/** The number of rows across the two Usage sections, where they list any. */
-function usageCount(input: WorkspacePanelInput): number | undefined {
-  if (input.delivery.status !== "ready" || input.data.usageComplete === false)
-    return undefined;
-  const count = input.data.usedBy.length + input.data.affected.length;
-  return count || undefined;
-}
-
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
   const tab = useShownPanelTab({
@@ -164,6 +156,15 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             ),
             highlight: input.highlight,
             onFrames: input.onFrames,
+            usage: (
+              <WorkspaceUsage
+                data={data}
+                delivery={input.delivery}
+                // Another entry's list starts with its first rows again.
+                key={input.routed.path}
+                useCases={useCaseRows(input.catalogue, input.routed)}
+              />
+            ),
             variants: input.set
               ? setVariants(
                   input.catalogue,
@@ -217,10 +218,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
               reveal: input.reveal,
               selection: input.selection,
               shown: tab === "inspect",
-              usage: {
-                body: <WorkspaceUsage data={data} delivery={input.delivery} />,
-                count: usageCount(input),
-              },
             }}
           />
         ) : undefined
