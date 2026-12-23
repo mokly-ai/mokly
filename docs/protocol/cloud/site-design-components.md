@@ -66,17 +66,16 @@ page, with a `border` hairline and `shadow.small` at its foot. It is 56px
 tall on desktop and 60px on mobile.
 
 - Desktop: the brand at the start, the file title centred on the page, and at
-  the end the depicted people, the navigation and **Get started →**. The file
-  title, with its `mono` branch chip, and the people are depictions.
+  the end the navigation and **Get started →**. The file title, with its
+  `mono` branch chip, is a depiction.
 - Navigation links are 14.5px, medium weight, in `textSecondary`. Each is
   drawn 36px tall with a 44px target. Hover fills a link with `background`
   and turns it `text`. The current page's link is `text`, with a 2px `signal`
   rule on the band's foot.
 - **Get started →** is a filled button, 36px tall with a 44px target.
 - Steps: below 1400px the file title centres between the brand and the end
-  group. Below 960px the people leave, and below 830px the file title leaves.
-  The navigation and Get started stay in the row down to the mobile
-  composition.
+  group, and below 830px it leaves. The navigation and Get started stay in the
+  row down to the mobile composition.
 - Mobile: the brand, **Get started →** at 44px and the menu control, a 44px
   square with the menu glyph, in one row. Get started and the menu control
   keep their width. Where the row cannot hold the wordmark too, at the

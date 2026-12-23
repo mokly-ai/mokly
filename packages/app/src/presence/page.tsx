@@ -17,12 +17,12 @@ export function PresenceWithoutPlace({
   session,
   project,
 }: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
 }) {
   const presence = useProjectPresence(
     project.id,
-    session.user.id,
+    session?.user.id,
     memberAccess(session, project),
   );
   usePresencePlace(presence, noPlace);

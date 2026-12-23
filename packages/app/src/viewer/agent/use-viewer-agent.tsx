@@ -93,7 +93,7 @@ export interface ViewerAgent {
  * Agent tab and opens the right panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   /** The viewer's project read, the one answer of the spent fact. */
   projectRead: ProjectRead;
@@ -110,6 +110,7 @@ export function useViewerAgent(input: {
   ) => void;
 }): ViewerAgent {
   const { session, project, projectRead, openSettings } = input;
+  const readerId = session?.user.id;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
   const [panelTab, setPanelTab] = useState<string>();
@@ -195,13 +196,13 @@ export function useViewerAgent(input: {
 
   const paused = agentMessagesPaused(configuration);
   const view: AgentView | undefined =
-    tabAccess === undefined || branch === undefined
+    tabAccess === undefined || branch === undefined || readerId === undefined
       ? undefined
       : agentView({
           access: tabAccess,
           follow: watch.state,
           start: start.state,
-          readerId: session.user.id,
+          readerId,
           choice: tab.choice,
           refusal: tab.refusal,
           paused,
@@ -219,7 +220,7 @@ export function useViewerAgent(input: {
   const skipped = useSkippedLogin({
     workspaceId: project.workspaceId,
     composer: open && foot === "composer",
-    failedTurn: ownFailedTurn(view, watch.state, session.user.id),
+    failedTurn: ownFailedTurn(view, watch.state, readerId),
     agentsPane: agentsPaneOpen(search),
   });
   // The settings that the no-login notice opened give the composer back when
@@ -234,7 +235,7 @@ export function useViewerAgent(input: {
   });
 
   const hostTab: ViewerHostTab | undefined =
-    view && tabAccess && branch !== undefined
+    view && tabAccess && branch !== undefined && readerId !== undefined
       ? {
           id: agentTabId,
           label: agentCopy.tab,
@@ -250,7 +251,7 @@ export function useViewerAgent(input: {
                 // A branch change starts the tab's own writes from rest too.
                 key={branch}
                 project={project}
-                readerId={session.user.id}
+                readerId={readerId}
                 access={tabAccess}
                 view={view}
                 follow={watch.state}

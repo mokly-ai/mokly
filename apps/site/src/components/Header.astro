@@ -2,9 +2,8 @@
 /**
  * The shared header: the tool bar of the depicted design file, a sticky
  * band on every page. It holds the brand; the file title `mokly.ai — {page}`
- * with its `main` branch chip; the people in the file; the navigation; Get
- * started; and the menu control. The file title and the people are
- * depictions, hidden from assistive technology. Below the breakpoint the bar
+ * with its `main` branch chip; the navigation; Get started; and the menu
+ * control. The file title is a depiction, hidden from assistive technology. Below the breakpoint the bar
  * keeps the brand, Get started and the menu control, and the menu lists the
  * destinations.
  */
@@ -19,7 +18,6 @@ import Brand from "./Brand.astro";
 import Button from "./Button.astro";
 import Chip from "./Chip.astro";
 import Menu from "./Menu.astro";
-import Presence from "./Presence.astro";
 import { pageName } from "./page-name.js";
 
 interface Props {
@@ -45,8 +43,6 @@ const { route } = Astro.props;
       </Chip>
     </div>
     <div class="site-header-end">
-      {/* status: "ahead" (Claude, Codex) */}
-      <Presence class="site-header-presence" />
       <nav aria-label="Main" class="site-nav">
         <a
           aria-current={currentPage(route, SITE_PATHS.docs)}

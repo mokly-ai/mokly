@@ -143,7 +143,7 @@ When a tab shows again, it sends its `location` again, so the tab that the
 reader looks at becomes their most recently active tab. A hidden tab keeps
 each new place, also one that Follow opens, until it shows, and after a
 socket opens while it is hidden, its `location` and `view` wait until it
-shows. After the reader leaves the pages of the project, the tab sends no
+shows. After the reader leaves the pages of the project or signs out, the tab sends no
 `location` again until a page of the project shows a place. Decision: a
 repeated `location`, not a visibility field on each participant, because the
 others already take the tab whose `location` arrived last, and a new field

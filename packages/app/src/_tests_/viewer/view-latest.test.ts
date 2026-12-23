@@ -47,7 +47,13 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
         [projectResourceScope(projectId)],
       );
       const pulls = listed ? state : undefined;
-      const viewer = useViewerEntry(address, { kind: "off" }, pulls, true);
+      const viewer = useViewerEntry(
+        address,
+        { kind: "off" },
+        pulls,
+        true,
+        true,
+      );
       const { entry, reload } = viewer;
       const shown = {
         ref: shownRef(address.ref, entry),
