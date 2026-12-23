@@ -67,28 +67,28 @@ UUID for both current and retired slugs.
 The app reads the session list of a branch only where the
 [configuration answer](./rest-api-surface.md#configuration-answer) says
 `branchSandboxes: true`. The app reads that answer once per page load, beside
-the session read, and gives it to every surface that uses it, Sign in
-included. While the last read of the answer failed, a surface that uses it
-reads it again when it mounts. While the answer is pending, a branch alias and
-a standalone address wait, because an agent branch has a stage of its own.
-Where the answer says false, has no such field, or its read failed, the branch
-alias makes only the reads of the ordinary rules. Reason: ordinary branch
-navigation then depends on no agent read in a deployment that runs no branch
-sandboxes.
+the session read, and gives it to every surface that uses it, Sign in included.
+While the last read of the answer failed, a surface that uses it reads it again
+when it mounts. While the answer is pending, a branch alias and a standalone
+address wait, because an agent branch has a stage of its own. Every other
+address resolves at once. A later answer changes only a reference with no ready
+publication, which then shows its view sandbox. Decision: an open viewer stays
+and loads its publication once (Cal, 2026-12-23). Where the answer says false,
+has no such field, or its read failed, the branch alias makes only the reads of
+the ordinary rules, so ordinary branch navigation depends on no agent read there.
 
 Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`, which the
-build card needs; that address names no publication and carries no viewer selection keys: the route
-corrects any it carries away, while `panel` and `settings` behave as on every
-viewer route. Reference rows' `newestBuild` supplies the build state without a
-read per row.
+build card needs; that address names no publication and carries no viewer
+selection keys: the route corrects any it carries away, while `panel` and
+`settings` behave as on every viewer route. Reference rows' `newestBuild`
+supplies the build state without a read per row.
 
 Reference rows carry `newestPublication` with the newest attempt's state,
 admission time and head SHA. The switcher follows each paginated list that it
-reads, the agent branches included, through `nextCursor`, at most 20 pages of
-50 rows. A capped list says
-how many rows it read and offers both ways on. Standalone entry follows the
-same complete branch traversal when the default branch has no ready target.
-History reads one page, as
+reads, the agent branches included, through `nextCursor`, at most 20 pages of 50
+rows. A capped list says how many rows it read and offers both ways on.
+Standalone entry follows the same complete branch traversal when the default
+branch has no ready target. History reads one page, as
 [History And Switcher](./viewer-build-navigation.md#history-and-switcher) says.
 
 ## Selection Mapping

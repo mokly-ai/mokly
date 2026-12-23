@@ -29,6 +29,8 @@ export interface CanvasGestureHandlers {
   onHand(target: EventTarget | null): boolean;
   /** Move the section by a distance in CSS pixels. */
   pan(dx: number, dy: number): void;
+  /** Mark that the wheel moved the canvas, before it moves. */
+  wheeled(): void;
   /** Mark the canvas while the reader drags it. */
   panning(active: boolean): void;
   /** Multiply the zoom by a factor about a canvas point. */
@@ -189,6 +191,7 @@ export function bindCanvasGestures(
 
   const wheel = (event: WheelEvent) => {
     event.preventDefault();
+    handlers().wheeled();
     const dx = wheelPixels(event.deltaX, event.deltaMode, canvas.clientHeight);
     const dy = wheelPixels(event.deltaY, event.deltaMode, canvas.clientHeight);
     if (event.ctrlKey || event.metaKey)

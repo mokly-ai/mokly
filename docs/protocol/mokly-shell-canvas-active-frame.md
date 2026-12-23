@@ -67,6 +67,31 @@ steps up the selection keeps its frame active, and does not end it as an Escape
 that clears does. A selection makes its frame active, and a step leaves the
 selection in the same frame, so the wheel stays on that frame's page.
 
+## Swipes Across Frames
+
+A trackpad swipe that pans the canvas reaches its end, also when the canvas
+moves a frame out from under a still pointer.
+
+- While the wheel or a pinch moves the canvas, the pages of the frames that
+  are not active take no pointer input. A new swipe or wheel over one of
+  them then pans the canvas, as over the empty canvas. The active frame keeps
+  its input, so its page still scrolls, and so does every frame of the
+  compact layout.
+- The pages take input again at the first move of the pointer, or at the
+  release of a press. A press on such a frame while its page takes no input
+  changes nothing: no frame becomes active, the active frame stays, and the
+  selection stays. The next press reaches the page.
+- A swipe that starts over a frame's page, after the pointer moved there,
+  still goes to that page. In a browser that runs the page in its own
+  process, such as Chromium for a catalogue on another site, the rest of that
+  swipe stops when the frame leaves the pointer.
+
+Decision: the pages take no pointer input after each wheel until the pointer
+moves, because such a browser sends every event of a swipe, its momentum
+too, to the page under the pointer at the swipe's start, and drops them once
+the frame leaves the pointer. A timeout that gives the pages input again was
+rejected: a reader who pauses between swipes would meet the stop again.
+
 ## Page Without Input
 
 While the viewer keeps a frame's page from input under the

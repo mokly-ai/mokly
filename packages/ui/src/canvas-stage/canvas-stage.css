@@ -25,6 +25,14 @@
   cursor: grabbing;
 }
 
+/* While the wheel or a pinch moves the canvas, the documents of the frames
+   whose wheel pans the canvas take no pointer input, so a new swipe over one
+   starts on the canvas. The first move of the pointer gives them input
+   again. */
+.mbk-canvas[data-canvas-wheeling] .mbk-canvas-frame[data-wheel-pans] iframe {
+  pointer-events: none;
+}
+
 /* The stage, which Fit and centring use: the canvas less the insets that a
    layout sets, such as for floating panels, and less the zoom pill's room,
    12px above the canvas's bottom edge plus the 36px pill. The canvas

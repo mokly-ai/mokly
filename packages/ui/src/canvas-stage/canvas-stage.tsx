@@ -36,6 +36,7 @@ import { bindCanvasGestures, type CanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
 import type { CanvasStageHandle } from "./canvas-view-command.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
+import { onShieldedFrame, useWheelShield } from "./canvas-wheel-shield.js";
 import { onControl, useCanvasEmptyClick } from "./use-canvas-empty-click.js";
 import { useCanvasHand } from "./use-canvas-hand.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
@@ -136,7 +137,8 @@ export function CanvasStage<
     () => ({ ...handle, holdHand: hand.hold, releaseHand: hand.release }),
     [hand.hold, hand.release, handle],
   );
-  useImperativeHandle(ref, () => stageHandle, [stageHandle]);
+  const shield = useWheelShield(canvas, stageHandle);
+  useImperativeHandle(ref, () => shield.handle, [shield.handle]);
 
   const viewChange = useRef(onViewChange);
   viewChange.current = onViewChange;
@@ -160,7 +162,7 @@ export function CanvasStage<
     if (fixed)
       return bindFixedCanvas(element, (deltaY) => scroll.current?.(deltaY));
     const bound = bindCanvasGestures(element, () => ({
-      holds: onHeldFrame,
+      holds: (target) => onHeldFrame(target) || onShieldedFrame(target),
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
@@ -168,6 +170,7 @@ export function CanvasStage<
         target instanceof Node && handLayer.current?.contains(target) === true,
       pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
+      wheeled: shield.raise,
       zoomBy: (factor, point) =>
         change((current, extent) =>
           zoomAbout(current, extent, current.zoom * factor, point),

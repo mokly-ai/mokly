@@ -68,6 +68,7 @@ function ReadingFrame({
       label={label}
       retry={{ onClick: retry }}
       scheme={scheme}
+      wheelPans={input.forwardScroll}
     >
       {frame.source ? (
         <PreviewIframe

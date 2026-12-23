@@ -93,12 +93,13 @@ test("a branch change starts the Agent tab clean: no open draft, no draft text a
   assert.equal(result.current.sentKey, undefined);
 });
 
-test("each send carries the composer's model and effort: a message, a session from the draft tab and a start from a branch that Mokly did not make", async (t) => {
+test("each send carries the composer's model and effort: a message, a session from the draft tab, a start from the default branch and an adopted branch", async (t) => {
   const created = (body: unknown) => Response.json(body, { status: 201 });
   const { result, requests } = agentTab(
     t,
     created(agentMessage(2)),
     created(agentSession({ id: "new" })),
+    created(agentStart()),
     created(agentStart()),
   );
   const session: FootPlace = {
@@ -106,6 +107,11 @@ test("each send carries the composer's model and effort: a message, a session fr
     session: agentSession({ id: "own" }),
   };
   const branchDraft: FootPlace = { kind: "branch-draft", branch: "main" };
+  const adopted: FootPlace = {
+    kind: "branch-draft",
+    branch: "jo/topic",
+    adopt: true,
+  };
   act(() => result.current.setModel({ model: "sonnet", effort: "max" }));
   act(() => result.current.setText(session, "Make it wider"));
   await sendFrom(result, session);
@@ -113,6 +119,8 @@ test("each send carries the composer's model and effort: a message, a session fr
   await sendFrom(result, draft);
   act(() => result.current.setText(branchDraft, "Start a branch"));
   await sendFrom(result, branchDraft);
+  act(() => result.current.setText(adopted, "Work here"));
+  await sendFrom(result, adopted);
   const bodies = await Promise.all(
     requests.map((request): Promise<unknown> => request.clone().json()),
   );
@@ -122,6 +130,12 @@ test("each send carries the composer's model and effort: a message, a session fr
     {
       startBranch: "main",
       message: "Start a branch",
+      model: "sonnet",
+      effort: "max",
+    },
+    {
+      branch: "jo/topic",
+      message: "Work here",
       model: "sonnet",
       effort: "max",
     },

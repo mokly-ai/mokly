@@ -164,10 +164,9 @@ meaning, the preview scheme.
 - Over the [active frame](./mokly-shell-canvas-active-frame.md), the wheel
   and a swipe scroll that frame's document. They do not pan the canvas, also
   at either end of the document. Over any other frame, the wheel pans the
-  canvas, as it does over the empty canvas, and a touch swipe scrolls the
-  frame's document. These rules hold over a frame whose page takes input, and
-  the [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input)
-  gives the input over a frame whose page takes none.
+  canvas, as over the empty canvas, and a touch swipe scrolls the frame's
+  document. The [active frame contract](./mokly-shell-canvas-active-frame.md)
+  gives the swipes across frames and the frames whose page takes no input.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
   screen zoom the canvas about the pointer or the pinch, over every frame,
   also over a frame whose

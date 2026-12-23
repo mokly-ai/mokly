@@ -14,9 +14,17 @@ pub const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateAgentBranch {
-    /// The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.
-    #[schema(min_length = 1, max_length = 255)]
-    pub start_branch: String,
+    /// The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
+    /// 255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.
+    #[serde(default)]
+    #[schema(required = false, nullable = false, min_length = 1, max_length = 255)]
+    pub start_branch: Option<String>,
+    /// An existing branch of the linked repository, other than its default branch, that becomes
+    /// the agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is
+    /// the default branch. Give exactly one of `startBranch` and `branch`.
+    #[serde(default)]
+    #[schema(required = false, nullable = false, min_length = 1, max_length = 255)]
+    pub branch: Option<String>,
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub message: String,
