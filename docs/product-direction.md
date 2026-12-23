@@ -16,10 +16,10 @@ is the historical record of that scope.
    and per-pull-request hosted catalogues, a GitHub check with the Changes
    count, workspaces, projects, and a viewer built on the `@mokly/viewer`
    package with the cloud's branch and publication chrome around it.
-2. **Review.** Comments pinned to component instances inside the viewer,
-   approvals, and two-way sync with the pull request review. The drafted
-   contracts are [Screen comments](./protocol/cloud/screen-comments.md) and
-   [Approvals](./protocol/cloud/approvals.md), both deferred.
+2. **Review.** [Screen comments](./protocol/cloud/screen-comments.md) on
+   screens and on their parts inside the viewer. Two-way sync with the pull
+   request review and approvals are later work. The drafted contract
+   [Approvals](./protocol/cloud/approvals.md) is deferred.
 3. **Edit.** A member starts a new branch from the viewer with a message. A
    Mokly sandbox runs [`mokly connect`](./protocol/mokly-connect.md) on that
    branch, which serves its live screens to the viewer and runs the agent

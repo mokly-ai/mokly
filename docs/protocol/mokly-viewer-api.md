@@ -3,10 +3,10 @@
 Status: A `panelTab` value that names a built-in tab that the entry does not offer, such as Changes on an entry without a comparison, shows Browse rather than Inspect, which the follow-up item for the Changes request (`plans/follow-ups/panel-tab-changes-request-shows-browse.md`) fixes. A press on a catalogue link that a host tab's content draws through a portal still opens the entry in the viewer, which the follow-up item for portal links (`plans/follow-ups/host-portal-links-open-entries.md`) fixes.
 
 These declarations define the props, event payloads, and imperative handle of
-the [embeddable viewer contract](./mokly-viewer.md). The sections below define
-[host tabs](#host-tab) and [showing the panel](#show-the-panel).
-The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
-The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
+the [embeddable viewer contract](./mokly-viewer.md), with the rules of [host
+tabs](#host-tab) and of [the panel](#show-the-panel). The [live
+source](./mokly-viewer-live.md) and [presence](./mokly-viewer-presence.md)
+contracts define `live`, `serveLiveSource`, and the stage and reader props.
 
 ```ts
 import type { CSSProperties, JSX, ReactNode, Ref } from "react";
@@ -116,6 +116,9 @@ interface MoklyViewerHandle {
   cancelPick(): void;
   setStageView(view: StageView, options?: StageViewOptions): void;
   showPanel(): void;
+  hidePanel(): void;
+  showFrame(frame: FrameRef): void;
+  showMarker(id: string): void;
 }
 type SourceProps = { detail: DetailSource } & (
   | { index: CatalogueReadModel; baseUrl: string | URL }
@@ -166,9 +169,7 @@ declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
 
 `onSearchKey` takes the [search keys](./mokly-shell-design-search.md#search-keys)
-in place of the catalogue's search, so that a host opens its own search.
-
-`startPick()` without a target picks an instance. The
+in place of the catalogue's search, so that a host opens its own search. `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)
 defines `ElementRef`, the description of an element, and `ElementMatch`. The
 [element selection contract](./mokly-viewer-element-selection.md#host-features)
@@ -217,9 +218,8 @@ Without it, or with an empty list, the panel has no host tab.
   destination has it. While any host tab is current, a click on a frame
   follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
 
-Decision 2800 A, by Cal on 2026-12-10: a host names any tab through
-`panelTab` and adds more than one tab of its own, not `panelTab` for one host
-tab alone, nor no prop for the tab, so a host's control opens any tab. Host
+Decision 2800 A, by Cal on 2026-12-10: a host names any tab through `panelTab`
+and adds more than one tab of its own, so a host's control opens any tab. Host
 tabs share the right panel, beside `sidePanel`, so the canvas keeps its room.
 
 Decision by Cal on 2026-12-16: the right panel has one width for all its
@@ -244,7 +244,7 @@ panel's sheet stays closed until the reader opens it.
 - In the full layout the panel shows already, and with no entry there is no
   panel, so the call does nothing.
 
-Decision: one required method that opens the sheet, not props that control
-whether the sheet is open and expanded, so that a host can show the panel
-after an action of its own, such as a start, and the viewer keeps the
-sheet's state for every tab. It is not optional, so no host guards the call.
+`hidePanel()` closes the panel's sheet, such as before a pick, and changes no
+other sheet, no tab and no panel of the full layout.
+
+Decision: required methods, not props, so the viewer keeps the sheet's state.

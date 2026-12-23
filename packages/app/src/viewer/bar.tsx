@@ -82,9 +82,10 @@ function EndTriggers({
       {own("history") && slots.history}
       {own("share") && slots.share}
       {own("account") && slots.account}
-      {placement.more.length > 0 && slots.more !== true && slots.more && (
-        <span className="fo-top-fixed">{slots.more}</span>
-      )}
+      {placement.more.length > 0 &&
+        slots.pick === undefined &&
+        slots.more !== true &&
+        slots.more && <span className="fo-top-fixed">{slots.more}</span>}
     </>
   );
 }
@@ -109,7 +110,8 @@ function PackageSlotStart({ slots }: { slots: ViewerSlots }) {
 
 /**
  * The centre slot: the publication, in the middle of the full bar and right
- * after the mark on the compact bar. Both compositions draw it in the same
+ * after the mark on the compact bar, or in its place the prompt of a running
+ * pick of a part. Both compositions draw it in the same
  * place, so a change of composition keeps its trigger mounted, with any focus
  * it holds.
  */
@@ -123,7 +125,9 @@ function PackageSlotCenter({ slots }: { slots: ViewerSlots }) {
           (placement.compact ? " fo-package-slot-compact" : "")
         }
       >
-        <span className="fo-package-publication">{slots.publication}</span>
+        {slots.pick ?? (
+          <span className="fo-package-publication">{slots.publication}</span>
+        )}
       </div>
     </ViewerSlotSourceBoundary>
   );
@@ -148,18 +152,19 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 /**
  * Compose the cloud actions into the package's three documented top-bar
  * slots, the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`, and the Agent tab, for a reader who has it, as the
- * one tab of `hostTabs`. Without a check the package gets no `changesStart`,
- * so its slot takes no space.
+ * tab's `changesStart`, and the Comments tab and the Agent tab, for a reader
+ * who has each, in that order, as the tabs of `hostTabs`. Without a check the
+ * package gets no `changesStart`, so its slot takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
   if (!slots) return undefined;
+  const tabs = [slots.comments, slots.agent].filter((tab) => tab !== undefined);
   return {
     topBarStart: <PackageSlotStart slots={slots} />,
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
-    ...(slots.agent === undefined ? {} : { hostTabs: [slots.agent] }),
+    ...(tabs.length === 0 ? {} : { hostTabs: tabs }),
     // The note is passive, so the reader still pans and picks the screens.
     ...(slots.cover === undefined
       ? {}

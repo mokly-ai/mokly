@@ -230,6 +230,11 @@ The drawings of the people who have the project open, of following and of the
 menus that the people open are in
 [Product mockups: viewer presence](./product-mockups-viewer-presence.md).
 
+## Comments
+
+The drawings of the Comments tab, its pins and its writes are in
+[Product mockups: viewer comments](./product-mockups-viewer-comments.md).
+
 ## Agents Panel
 
 The drawings of the agents panel on the Agent tab of the ready viewer's right panel are in

@@ -557,7 +557,10 @@ starts to apply or changes, and each time that tab becomes current, also
 from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
-`canvas_layout.ts` reads, while an entry shows.
+`canvas_layout.ts` reads, while an entry shows, and `hidePanel` closes it.
+Its `showFrame` goes through `frame_chooser.ts`, where the shown entry's view
+registers how it shows one of its frames: `workspace_picks.ts` for a screen or
+a component, and `views.tsx` for a use case.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's
@@ -602,7 +605,9 @@ layer marks the selected instance or element as the selection whose depth
 its labels show, also where the selected copy's own label gives way to its
 name tag, and never for a frame, with `canvasSelectionBoxes`,
 `labelLayerBoxes`, and `labelLayerDepth` of
-`@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
+`@mokly/ui` and the sheet's compact top from `compactSheetTop`,
+`sheetCentreOffset` gives the middle of the canvas above the sheet's place for
+`showMarker`, whose steps `marker_reveal.ts` holds, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected

@@ -8,7 +8,7 @@ import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";
@@ -36,6 +36,7 @@ export function PullRequestPage({
   account,
   presence,
   access,
+  comments,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -54,6 +55,8 @@ export function PullRequestPage({
    * bars draw New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
+  /** The comments panel beside the stage, with its pins and its view. */
+  comments?: CommentsView;
 }) {
   const title = pull.number + " " + pull.title;
   const status = current;
@@ -73,6 +76,7 @@ export function PullRequestPage({
         {...shared}
         published
         {...(access === undefined ? {} : { access })}
+        {...(comments === undefined ? {} : { comments })}
         view="changes"
         {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
