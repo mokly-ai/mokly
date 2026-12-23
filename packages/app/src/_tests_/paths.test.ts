@@ -36,7 +36,7 @@ test("resource path builders encode each slug and identifier once", () => {
   );
   assert.equal(
     branchPath("mokly", "cloud", "feature/addresses"),
-    "/mokly/cloud/branches?branch=feature%2Faddresses",
+    "/mokly/cloud/branches/feature/addresses",
   );
 });
 
@@ -46,11 +46,11 @@ test("a reference path names a branch or a pull request, at one commit or at its
   const pull = { kind: "pull-request", number: 42 } as const;
   assert.equal(
     referencePath("mokly", "cloud", branch),
-    "/mokly/cloud/branches?branch=feature%2Faddresses",
+    "/mokly/cloud/branches/feature/addresses",
   );
   assert.equal(
     referencePath("mokly", "cloud", branch, sha),
-    `/mokly/cloud/branches?branch=feature%2Faddresses&commit=${sha}`,
+    `/mokly/cloud/branches/feature/addresses?commit=${sha}`,
   );
   assert.equal(
     referencePath("mokly", "cloud", pull, null),

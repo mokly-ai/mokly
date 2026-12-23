@@ -28,20 +28,17 @@ function target(
 test("Share names the reference alone, and its commit only at an address that names one", () => {
   const ready = publication({ branch: "topic", headSha: sha });
   const entry: ViewerEntry = { kind: "publication", publication: ready };
-  assert.equal(
-    target(entry, { ref: topic }),
-    "/acme/web/branches?branch=topic",
-  );
+  assert.equal(target(entry, { ref: topic }), "/acme/web/branches/topic");
   assert.equal(
     target(entry, { ref: topic, commit: sha }),
-    `/acme/web/branches?branch=topic&commit=${sha}`,
+    `/acme/web/branches/topic?commit=${sha}`,
   );
   // The address's own reference wins, so a pull request keeps its number.
   assert.equal(target(entry, { ref: pull }), "/acme/web/pull-requests/4");
   // A publication's own address stands for the commit of that publication.
   assert.equal(
     target(entry, { publicationId: ready.id }),
-    `/acme/web/branches?branch=topic&commit=${sha}`,
+    `/acme/web/branches/topic?commit=${sha}`,
   );
 });
 
@@ -52,7 +49,7 @@ test("Share names a view sandbox's reference, at its pinned commit when it has o
       { kind: "view-sandbox", reference: topic, commit: null, sandbox },
       { ref: topic },
     ),
-    "/acme/web/branches?branch=topic",
+    "/acme/web/branches/topic",
   );
   assert.equal(
     target(
@@ -70,12 +67,12 @@ test("Share names an agent branch and a reference with nothing to show", () => {
       { kind: "agent-branch", branch, stage: { kind: "live" } },
       { ref: { kind: "branch", name: "sydney" } },
     ),
-    "/acme/web/branches?branch=sydney",
+    "/acme/web/branches/sydney",
   );
   const card = { kind: "unpublished", closed: undefined, fork: false } as const;
   assert.equal(
     target({ ...card, reference: topic }, { ref: topic, commit: sha }),
-    `/acme/web/branches?branch=topic&commit=${sha}`,
+    `/acme/web/branches/topic?commit=${sha}`,
   );
 });
 
@@ -113,12 +110,12 @@ test("a build address shares its reference at its commit once it has published",
   assert.equal(target(entry, {}, build()), undefined);
   assert.equal(
     target(entry, {}, build({ state: "published" })),
-    "/acme/web/branches?branch=topic&commit=" + build().headSha,
+    "/acme/web/branches/topic?commit=" + build().headSha,
   );
   // A reference that shows its build shares the reference.
   assert.equal(
     target({ ...entry, route: false }, { ref: topic }),
-    "/acme/web/branches?branch=topic",
+    "/acme/web/branches/topic",
   );
 });
 

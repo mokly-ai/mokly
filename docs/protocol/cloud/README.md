@@ -173,6 +173,7 @@ The private repository holds the other cloud protocol pages and their index
   the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
+  [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
 - [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.

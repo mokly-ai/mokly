@@ -1,3 +1,4 @@
+import { pagePath } from "../../navigation/viewer-path";
 import type { BarPlacement } from "../../viewer/bar";
 import { addressPlace, useOverlayFocus } from "../../viewer/focus";
 import { useViewerMenus } from "../../viewer/menus";
@@ -25,7 +26,7 @@ export function useViewerOverlay(
   refs: SlotRefs,
   placement: BarPlacement,
 ) {
-  const dialog = useNewBranchDialog(address.pathname);
+  const dialog = useNewBranchDialog(pagePath(address.pathname));
   const overlay = address.settingsRequested
     ? "settings"
     : (address.panel ?? (dialog.open ? "new-branch" : undefined));

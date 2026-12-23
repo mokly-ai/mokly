@@ -57,8 +57,8 @@ address hands its whole query to the reference it leads to, minus
 the keys naming a reference. A reader who opens a
 shared link with the account dialog named gets the dialog.
 
-The catalogue screen key is `catalogueScreen` — the name the API mints, the
-check run links and the application writes back. The key `screen` was
+The catalogue screen is in the path, as [Viewer paths](./viewer-paths.md)
+defines. Where a path cannot hold it, its key is `catalogueScreen`. The key `screen` was
 rejected because React Navigation reserves it for navigating into a nested
 navigator, and a key the router claims is not a key this contract can own. The
 application neither reads nor writes `screen`, and the one navigation that
@@ -190,7 +190,7 @@ The package selection mapping uses `screenPath`.
 The host does not subscribe to `onScreenNavigate`; `onSelectionChange` is the
 only package proposal that writes the URL. The public navigation event also
 uses `screenPath`, but its package type adds no host URL writer.
-`catalogueScreen` carries that path with the grammar and existing 2048-byte limit in
+The address carries that path with the grammar and existing 2048-byte limit in
 [Viewer address state](./viewer-address-state.md). The stable source reads
 `mokly-viewer/index.json` and the detail files, whose versions the package
 checks under [Viewer host](./viewer-host.md#version-failure). Typed version failures use the

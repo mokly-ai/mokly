@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { keepQueryKeys } from "../../navigation/query";
+import { viewerPage } from "../../navigation/viewer-path";
 import { useBackGuard } from "../../settings/back-guard";
 import type { HeldDrafts } from "../../settings/back-guard";
 import { useStartOpen } from "../agent/start-open";
@@ -92,8 +93,9 @@ const namingKeys: ReadonlySet<string> = new Set([
 export function sameStage(one: string, other: string): boolean {
   const named = (href: string) => {
     const { pathname, search } = new URL(href);
-    const keys = keepQueryKeys(search, namingKeys).split("&").sort();
-    return pathname + "?" + keys.join("&");
+    const { path, query } = viewerPage(pathname, search);
+    const keys = keepQueryKeys(query, namingKeys).split("&").sort();
+    return path + "?" + keys.join("&");
   };
   return one === other || named(one) === named(other);
 }

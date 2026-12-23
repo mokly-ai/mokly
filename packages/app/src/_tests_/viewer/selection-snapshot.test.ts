@@ -5,10 +5,9 @@ import { readQuery } from "../../navigation/query";
 import type { ViewerSelection } from "../../viewer/host";
 import {
   carriedQuery,
-  readViewerState,
   referenceResolutionHref,
-  viewerHref,
-} from "../../viewer/selection";
+} from "../../viewer/carried-address";
+import { readViewerState, viewerHref } from "../../viewer/selection";
 
 import { defaults, removed } from "./fixtures";
 

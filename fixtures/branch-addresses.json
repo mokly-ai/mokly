@@ -1,0 +1,127 @@
+[
+  {
+    "branch": "main",
+    "address": "/acme/web/branches/main",
+    "screen": "/acme/web/branches/main/screens/app/Home_1"
+  },
+  {
+    "branch": "calummoore/improve-command-pallete-9dop",
+    "address": "/acme/web/branches/calummoore/improve-command-pallete-9dop",
+    "screen": "/acme/web/branches/calummoore/improve-command-pallete-9dop/screens/app/Home_1"
+  },
+  {
+    "branch": "release/1.2",
+    "address": "/acme/web/branches/release/1.2",
+    "screen": "/acme/web/branches/release/1.2/screens/app/Home_1"
+  },
+  {
+    "branch": "docs/index",
+    "address": "/acme/web/branches/docs/index",
+    "screen": "/acme/web/branches/docs/index/screens/app/Home_1"
+  },
+  {
+    "branch": "fix/page.html",
+    "address": "/acme/web/branches/fix/page.html",
+    "screen": "/acme/web/branches/fix/page.html/screens/app/Home_1"
+  },
+  {
+    "branch": "dependabot/npm_and_yarn/@types/node-20.1+build=3,4",
+    "address": "/acme/web/branches/dependabot/npm_and_yarn/@types/node-20.1+build=3,4",
+    "screen": "/acme/web/branches/dependabot/npm_and_yarn/@types/node-20.1+build=3,4/screens/app/Home_1"
+  },
+  {
+    "branch": "équipe/日本語-🚀",
+    "address": "/acme/web/branches/%C3%A9quipe/%E6%97%A5%E6%9C%AC%E8%AA%9E-%F0%9F%9A%80",
+    "screen": "/acme/web/branches/%C3%A9quipe/%E6%97%A5%E6%9C%AC%E8%AA%9E-%F0%9F%9A%80/screens/app/Home_1"
+  },
+  {
+    "branch": "screens",
+    "address": "/acme/web/branches/screens",
+    "screen": "/acme/web/branches/screens/screens/app/Home_1"
+  },
+  {
+    "branch": "screens/header",
+    "address": "/acme/web/branches/screens/header",
+    "screen": "/acme/web/branches/screens/header/screens/app/Home_1"
+  },
+  {
+    "branch": "design/screenshots",
+    "address": "/acme/web/branches/design/screenshots",
+    "screen": "/acme/web/branches/design/screenshots/screens/app/Home_1"
+  },
+  {
+    "branch": "design/screens",
+    "address": "/acme/web/branches?branch=design%2Fscreens",
+    "screen": "/acme/web/branches?branch=design%2Fscreens&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "design/screens/new",
+    "address": "/acme/web/branches?branch=design%2Fscreens%2Fnew",
+    "screen": "/acme/web/branches?branch=design%2Fscreens%2Fnew&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a//b",
+    "address": "/acme/web/branches?branch=a%2F%2Fb",
+    "screen": "/acme/web/branches?branch=a%2F%2Fb&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "/a",
+    "address": "/acme/web/branches?branch=%2Fa",
+    "screen": "/acme/web/branches?branch=%2Fa&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a/",
+    "address": "/acme/web/branches?branch=a%2F",
+    "screen": "/acme/web/branches?branch=a%2F&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a/../b",
+    "address": "/acme/web/branches?branch=a%2F..%2Fb",
+    "screen": "/acme/web/branches?branch=a%2F..%2Fb&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a/.",
+    "address": "/acme/web/branches?branch=a%2F.",
+    "screen": "/acme/web/branches?branch=a%2F.&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "100%",
+    "address": "/acme/web/branches?branch=100%25",
+    "screen": "/acme/web/branches?branch=100%25&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "fix#12",
+    "address": "/acme/web/branches?branch=fix%2312",
+    "screen": "/acme/web/branches?branch=fix%2312&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "what?",
+    "address": "/acme/web/branches?branch=what%3F",
+    "screen": "/acme/web/branches?branch=what%3F&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a:b",
+    "address": "/acme/web/branches?branch=a%3Ab",
+    "screen": "/acme/web/branches?branch=a%3Ab&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "feat/(auth)",
+    "address": "/acme/web/branches?branch=feat%2F%28auth%29",
+    "screen": "/acme/web/branches?branch=feat%2F%28auth%29&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "two words",
+    "address": "/acme/web/branches?branch=two+words",
+    "screen": "/acme/web/branches?branch=two+words&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a&b",
+    "address": "/acme/web/branches?branch=a%26b",
+    "screen": "/acme/web/branches?branch=a%26b&catalogueScreen=app%2FHome_1"
+  },
+  {
+    "branch": "a\\b",
+    "address": "/acme/web/branches?branch=a%5Cb",
+    "screen": "/acme/web/branches?branch=a%5Cb&catalogueScreen=app%2FHome_1"
+  }
+]

@@ -30,7 +30,7 @@ export interface ViewerEntryAddress {
   workspaceSlug: string;
   projectSlug: string;
   publicationId?: string;
-  /** A branch alias; branch names can contain slashes, so they are query values. */
+  /** A branch alias. */
   branch?: string;
   /**
    * The one commit of the branch or pull request that the address names: a
