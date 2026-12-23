@@ -106,6 +106,8 @@
     "/auth/email/callback",
     "/auth/github/callback/again",
     "/auth/github/install",
+    "/auth/google/callback",
+    "/a%75th/google/callback",
     "/acme/website?token=secret",
     "/acme/website?%74oken=secret",
     "/acme/website?to%4Ben=secret",

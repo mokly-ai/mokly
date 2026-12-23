@@ -82,6 +82,7 @@ export function configuration(
     branchSandboxes: true,
     billing: false,
     github: true,
+    google: false,
     previewPassword: null,
     ...over,
   };

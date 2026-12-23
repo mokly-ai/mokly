@@ -21,6 +21,9 @@ pub const GITHUB_CALLBACK: &str = "/auth/github/callback";
 /// GitHub App installation landing path.
 pub const GITHUB_INSTALL: &str = "/auth/github/install";
 
+/// Google sign-in landing path.
+pub const GOOGLE_CALLBACK: &str = "/auth/google/callback";
+
 /// Canonical application path for workspace-level actions.
 pub fn workspace(workspace: &WorkspaceSlug) -> String {
     format!("/{workspace}/-")

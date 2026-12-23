@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use crate::app_paths::{
-    DASHBOARD, EMAIL_CALLBACK, GITHUB_CALLBACK, GITHUB_INSTALL, SIGN_IN, SIGN_UP,
+    DASHBOARD, EMAIL_CALLBACK, GITHUB_CALLBACK, GITHUB_INSTALL, GOOGLE_CALLBACK, SIGN_IN, SIGN_UP,
     invitation_acceptance, on_origin, project, publication, pull_request, workspace,
     workspace_billing,
 };
@@ -18,6 +18,7 @@ fn paths_use_root_slug_addresses_and_join_an_origin() {
         EMAIL_CALLBACK,
         GITHUB_CALLBACK,
         GITHUB_INSTALL,
+        GOOGLE_CALLBACK,
         DASHBOARD,
     ] {
         assert!(path.starts_with('/'), "{path}");
@@ -26,6 +27,10 @@ fn paths_use_root_slug_addresses_and_join_an_origin() {
     assert_eq!(
         on_origin("https://example.com", GITHUB_CALLBACK),
         "https://example.com/auth/github/callback"
+    );
+    assert_eq!(
+        on_origin("https://example.com", GOOGLE_CALLBACK),
+        "https://example.com/auth/google/callback"
     );
     assert_eq!(
         invitation_acceptance(

@@ -51,6 +51,10 @@ const copy: Partial<Record<ApiReason, string>> = {
   "github-identity-conflict": "Use the GitHub account linked to your email.",
   "github-installation-conflict":
     "This GitHub account is connected to another workspace.",
+  "google-auth-invalid": "Start Google sign-in again.",
+  "google-email-unverified":
+    "Verify your email address with Google or sign in by email.",
+  "google-identity-conflict": "Use the Google account linked to your email.",
 };
 
 /**

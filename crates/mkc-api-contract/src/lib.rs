@@ -17,6 +17,8 @@ pub mod error;
 pub mod error_data;
 pub mod github;
 pub mod github_error;
+pub mod google;
+pub mod google_error;
 pub mod health;
 pub mod input;
 pub mod openapi;

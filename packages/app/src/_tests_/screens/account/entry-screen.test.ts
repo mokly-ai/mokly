@@ -48,6 +48,7 @@ function configuration(
 ): Response {
   const answer: Configuration = {
     github: true,
+    google: false,
     billing: false,
     agentLogins: false,
     branchSandboxes: false,

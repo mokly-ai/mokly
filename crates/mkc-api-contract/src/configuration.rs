@@ -10,6 +10,7 @@ use utoipa::ToSchema;
 #[schema(as = Configuration)]
 pub struct ConfigurationView {
     pub github: bool,
+    pub google: bool,
     pub billing: bool,
     pub agent_logins: bool,
     pub branch_sandboxes: bool,

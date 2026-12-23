@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use rpc_error::{ErrorCode, RpcError};
+use rpc_error::{ErrorCode, RpcError, Severity};
 use serde_json::{Value, json, to_value};
 
 use crate::error::ApiError;
@@ -53,6 +53,51 @@ fn catalogue() -> BTreeSet<&'static str> {
         .flatten()
         .map(|item| item.reason)
         .collect()
+}
+
+#[test]
+fn google_reasons_keep_their_status_severity_and_public_message() {
+    let errors: Vec<_> = samples()
+        .into_iter()
+        .map(|sample| RpcError::from(sample.error))
+        .collect();
+    for (reason, code, status, message) in [
+        (
+            "google-auth-invalid",
+            ErrorCode::BadRequest,
+            400,
+            "Start Google sign-in again.",
+        ),
+        (
+            "google-email-unverified",
+            ErrorCode::PermissionDenied,
+            403,
+            "Verify your email address with Google or sign in by email.",
+        ),
+        (
+            "google-identity-conflict",
+            ErrorCode::AlreadyExists,
+            409,
+            "Use the Google account linked to your email.",
+        ),
+    ] {
+        let actual = errors
+            .iter()
+            .find(|error| error.reason() == reason)
+            .map(|error| {
+                (
+                    error.code(),
+                    error.code().status_code_u16(),
+                    error.severity(),
+                    error.message(),
+                )
+            });
+        assert_eq!(
+            actual,
+            Some((code, status, Severity::Warn, message)),
+            "{reason}"
+        );
+    }
 }
 
 #[test]

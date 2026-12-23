@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. Neither the Google sign-in operations nor the `google` field of the configuration answer exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 3 (`plans/google-sign-in.md#milestone-3-public-api-contract`) and their server in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. The API does not yet serve the Google sign-in operations or report the `google` field in the configuration answer. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds this in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 

@@ -1,6 +1,6 @@
 # REST API
 
-Status: No route uploads an attachment yet, so no attachment upload returns `plan-required`, `upload-unavailable` or `upload-timeout`. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the upload in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`). No route returns `google-auth-invalid`, `google-email-unverified` or `google-identity-conflict` yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds them to the contract in Milestone 3 (`plans/google-sign-in.md#milestone-3-public-api-contract`) and returns them in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
+Status: No route uploads an attachment yet, so no attachment upload returns `plan-required`, `upload-unavailable` or `upload-timeout`. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) adds the upload in Milestone 9 (`plans/message-attachments.md#milestone-9-attachment-storage-and-routes`). No route returns `google-auth-invalid`, `google-email-unverified` or `google-identity-conflict` yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds the server that returns these reasons in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
