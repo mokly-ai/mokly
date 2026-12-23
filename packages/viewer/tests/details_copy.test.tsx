@@ -57,7 +57,7 @@ test("the head repeats neither the schemes of Frames nor the parent of Variants"
     entry.colorSchemes = ["light", "dark"];
     entry.views = withDarkViews(entry.views);
   });
-  assert.deepEqual(labels(dark), ["Path", "Source", "Moved from", "Used by"]);
+  assert.deepEqual(labels(dark), ["Path", "Source", "Moved from"]);
   const variant = details("components/action/default", () => {});
   assert.deepEqual(labels(variant), ["Path", "Source"]);
 });
