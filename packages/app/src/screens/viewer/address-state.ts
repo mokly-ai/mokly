@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { Publication } from "../../api/types";
 import { useAddressPathname, useAddressSearch } from "../../navigation/address";
 import { readQuery } from "../../navigation/query";
+import { viewerPage } from "../../navigation/viewer-path";
 import { usePreviewScheme } from "../../theme/scheme";
 import { readBuildAddressState } from "../../viewer/build-address";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -17,6 +18,8 @@ export interface ViewerAddressState {
   /** What the route's own query resolved to, and whether it needs correcting. */
   state: ViewerUrlState;
   corrected: boolean;
+  /** Whether the path can hold a branch or a screen that the query names. */
+  moved: boolean;
   defaults: SelectionDefaults;
   /** The open panel, which the settings dialog displaces while it is open. */
   panel: ViewerUrlState["panel"];
@@ -49,8 +52,8 @@ function shareable(
  * no selection, so only its panel and settings are read there. A reader who
  * is not signed in has no projects panel and no Send feedback.
  *
- * The viewer's own state is the query of that address, which the application
- * owns because the history stack it builds is its own. See
+ * The viewer's own state is the query and the screen of that address, which the
+ * application owns because the history stack it builds is its own. See
  * `src/navigation/address.ts`.
  */
 export function useViewerAddressState(
@@ -65,7 +68,8 @@ export function useViewerAddressState(
   // An address without `scheme` shows its previews in the system preference,
   // never in the Theme the reader chose for the application.
   const preferred: ViewerScheme = usePreviewScheme();
-  const query = useMemo(() => readQuery(search), [search]);
+  const page = useMemo(() => viewerPage(pathname, search), [pathname, search]);
+  const query = useMemo(() => readQuery(page.query), [page]);
   const settingsRequested = query.settings !== undefined;
 
   const comparable =
@@ -97,6 +101,7 @@ export function useViewerAddressState(
     search,
     state,
     corrected,
+    moved: page.moved,
     defaults,
     panel: settingsRequested ? undefined : state.panel,
     settingsRequested,

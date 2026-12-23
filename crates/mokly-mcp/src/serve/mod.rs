@@ -1,11 +1,14 @@
 //! Read the catalogue index, build state and documents of a running serve.
 
 mod build_state;
+mod detail;
 mod index;
 mod origin;
 mod reader;
 
 pub(crate) use build_state::{BuildStateError, decode_build_state};
+pub use detail::DetailError;
+pub(crate) use detail::decode_detail;
 pub use index::IndexError;
 pub(crate) use index::decode_index;
 pub use origin::{OriginError, ServeOrigin};

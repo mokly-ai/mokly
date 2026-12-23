@@ -6,10 +6,13 @@ import { extname, relative, resolve, sep } from "node:path";
 /**
  * Serve the exported web build the way a single-page deployment does: real
  * files when they exist, and the application document for every other path, so
- * a deep project link reaches the router.
+ * a deep project link reaches the router. A branch name can end in a part with
+ * a dot, so a path under a project's branches is never a missing file.
  */
 const root = resolve(process.argv[2] ?? "dist");
 const port = Number(process.argv[3] ?? process.env.MKC_APP_PORT ?? 8081);
+
+const branchAddress = /^\/[^/]+\/[^/]+\/branches\/[^/]/;
 
 const types = {
   ".css": "text/css; charset=utf-8",
@@ -35,7 +38,9 @@ async function resolveFile(pathname) {
     const found = await stat(candidate);
     if (found.isFile()) return candidate;
   } catch {
-    if (extname(pathname) !== "") return undefined;
+    if (extname(pathname) !== "" && !branchAddress.test(pathname)) {
+      return undefined;
+    }
   }
   return resolve(root, "index.html");
 }

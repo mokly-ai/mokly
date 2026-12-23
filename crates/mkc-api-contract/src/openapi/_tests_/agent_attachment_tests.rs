@@ -90,6 +90,7 @@ fn message_event(attachments: Vec<AgentAttachmentView>) -> Value {
         message_id: Uuid::from_u128(3),
         body: "Read this".to_owned(),
         attachments,
+        context: None,
     }))
     .unwrap()
 }

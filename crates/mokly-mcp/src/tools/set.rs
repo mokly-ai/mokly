@@ -14,10 +14,15 @@ use tokio::sync::Semaphore;
 
 use crate::BoxFuture;
 use crate::browser::BrowserCapture;
-use crate::serve::{OriginError, ServeOrigin, ServeReader, decode_build_state, decode_index};
+use crate::serve::{
+    OriginError, ServeOrigin, ServeReader, decode_build_state, decode_detail, decode_index,
+};
+use mokly_model::detail_read::DetailFileRead;
 
 use super::build_errors;
+use super::describe_element;
 use super::entries;
+use super::entry_details;
 use super::errors::ToolError;
 use super::output::{Content, ToolOutput};
 use super::rebuild_line;
@@ -73,7 +78,9 @@ impl Tools for McpTools {
         Box::pin(async move {
             let result = match tool {
                 ToolName::ListEntries => entries::list(&context, arguments).await,
+                ToolName::EntryDetails => entry_details::details(&context, arguments).await,
                 ToolName::RenderEntry => render::render(&context, arguments).await,
+                ToolName::DescribeElement => describe_element::describe(&context, arguments).await,
                 ToolName::BuildErrors => build_errors::run(&context, arguments).await,
             };
             match result {
@@ -105,6 +112,24 @@ impl Context {
         match decode_index(&body) {
             Ok(index) => Ok(index),
             Err(source) => Err(ToolError::Index { source }),
+        }
+    }
+
+    /// Read and decode the detail file of the family whose parent is
+    /// `family`, for the call about `path`.
+    pub(super) async fn detail(
+        &self,
+        origin: &ServeOrigin,
+        family: &str,
+        path: &str,
+    ) -> Result<DetailFileRead, ToolError> {
+        let body = match self.serve.detail(origin, family, path).await {
+            Ok(body) => body,
+            Err(source) => return Err(ToolError::Serve { source }),
+        };
+        match decode_detail(&body, path) {
+            Ok(file) => Ok(file),
+            Err(source) => Err(ToolError::Detail { source }),
         }
     }
 

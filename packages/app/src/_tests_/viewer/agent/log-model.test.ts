@@ -36,6 +36,7 @@ const message = (sequence: number, actor = "reader"): AgentSessionEvent => ({
   messageId: `m${sequence}`,
   body: `Message ${sequence}`,
   attachments: [],
+  context: null,
 });
 
 const started = (sequence: number): AgentSessionEvent => ({

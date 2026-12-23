@@ -13,8 +13,8 @@ from its publication ID (`mokly-publication:<publication id>`). Link to the
 publication's reference at its head SHA in the Changes view:
 `<app-origin>/<workspace-slug>/<project-slug>/pull-requests/<number>?commit=<SHA>&view=changes`
 for a pull request, and
-`<app-origin>/<workspace-slug>/<project-slug>/branches?branch=<branch>&commit=<SHA>&view=changes`
-otherwise, as [Viewer address state](./viewer-address-state.md) gives them.
+`<app-origin>/<workspace-slug>/<project-slug>/branches/<branch>?commit=<SHA>&view=changes`
+otherwise, as [Viewer paths](./viewer-paths.md) gives them.
 The link never names the publication.
 The current slugs are read when the link is minted. Retired claims keep
 previously posted check links resolving after either subject is renamed.
@@ -72,9 +72,9 @@ bytes (therefore fewer than GitHub's 65,535 characters). Stop appending link
 lines at the first line that would exceed the budget, dropping it and all
 trailing links; always retain the totals line and View Changes link.
 These are presentation limits; accepted producer titles are unchanged.
-Every link targets the reference at that publication's head SHA in the Changes view with its screen/entry
-path in `catalogueScreen=<path>`, matching canonical sharing and the key the app reads
-and writes back. Include the total and a Changes link even when
+Every link targets the reference at that publication's head SHA in the Changes view and names its
+screen or entry as [Viewer paths](./viewer-paths.md) gives it, matching canonical sharing and the
+address that the app reads and writes back. Include the total and a Changes link even when
 there are more than twenty entries. Never infer membership from rendered views.
 A check without a comparison says
 `Catalogue published.` with a viewer link and no made-up comparison counts.

@@ -4,8 +4,8 @@ import { test } from "node:test";
 import {
   carriedQuery,
   referenceResolutionHref,
-  startedQuery,
-} from "../../viewer/selection";
+  startedHref,
+} from "../../viewer/carried-address";
 
 import { defaults, removed } from "./fixtures";
 import { selection } from "./selection-fixture";
@@ -68,7 +68,8 @@ test("a reference resolution preserves untouched query bytes and order", () => {
       defaults,
       false,
     ),
-    `/acme/site/pull-requests/4?commit=76d15b689ce73bad1e39aa6323368134c7785b1e&${carried}`,
+    "/acme/site/pull-requests/4/screens/notice/draft?commit=76d15b689ce73bad1e39aa6323368134c7785b1e&" +
+      carried.replace("&catalogueScreen=notice%2Fdraft", ""),
   );
 });
 
@@ -79,14 +80,19 @@ test("a resolution with nothing to carry writes no query", () => {
 
 test("a start carries the viewer's keys to the new branch's address and leaves the rest behind", () => {
   assert.equal(
-    startedQuery(
+    startedHref(
+      "/acme/site/branches/cal/new",
+      "/acme/site/branches",
       "?branch=main&view=changes&catalogueScreen=notice%2Fdraft" +
         `&catalogueSnapshot=${removed.snapshotId}&viewport=mobile` +
         "&scheme=dark&search=notice&tag=a&tag=b&panel=history" +
         "&settings=account&from=review&screen=reserved",
     ),
-    "view=changes&catalogueScreen=notice%2Fdraft&viewport=mobile" +
+    "/acme/site/branches/cal/new/screens/notice/draft?view=changes&viewport=mobile" +
       "&scheme=dark&search=notice&tag=a&tag=b",
   );
-  assert.equal(startedQuery("?branch=main"), "");
+  assert.equal(
+    startedHref("/acme/site/branches/new", "/acme/site", "?panel=share"),
+    "/acme/site/branches/new",
+  );
 });

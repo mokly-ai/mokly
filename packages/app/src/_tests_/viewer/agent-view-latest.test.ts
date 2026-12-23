@@ -41,10 +41,9 @@ test("View latest on an agent branch opens the new publication at the same addre
   } as const;
   const branch = app.state.branch.name;
   const address = new URL(
-    branchPath(project.workspaceSlug, project.slug, branch),
+    branchPath(project.workspaceSlug, project.slug, branch) + "/screens/guide",
     "https://app.example",
   );
-  address.searchParams.set("catalogueScreen", "guide");
   address.searchParams.set("viewport", "desktop");
   address.searchParams.set("from", "review");
   const { pathname, search } = address;

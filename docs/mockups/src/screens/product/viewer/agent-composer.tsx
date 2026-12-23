@@ -17,6 +17,8 @@ import { Action } from "../page-parts";
 
 import { DraftChips } from "./agent-attachment-chips";
 import type { DraftChip } from "./agent-attachment-chips";
+import { ContextChip } from "./agent-context-chip";
+import type { ContextDraw } from "./agent-context-chip";
 import { ModelMenuPopover } from "./agent-model-menu";
 
 /**
@@ -92,6 +94,8 @@ function AttachClip({ instance, to }: { instance: string; to?: string }) {
  * whether the reader drags files over it, so that the drop zone covers it.
  */
 export interface ComposerAttachments {
+  /** The chip of the message's context, first in the row. */
+  context?: ContextDraw;
   chips?: readonly DraftChip[];
   drop?: boolean;
 }
@@ -170,12 +174,17 @@ export function ComposerFrame({
   end: ReactNode;
   attachments?: ComposerAttachments;
 }) {
-  const { chips = [], drop = false } = attachments;
+  const { context, chips = [], drop = false } = attachments;
+  const lead = context && <ContextChip draw={context} removable />;
   return (
     <AgentComposer
       frame={frame}
       field={field}
-      attachments={chips.length > 0 ? <DraftChips chips={chips} /> : undefined}
+      attachments={
+        chips.length > 0 || lead !== undefined ? (
+          <DraftChips chips={chips} lead={lead} />
+        ) : undefined
+      }
       drop={
         drop ? (
           <AgentDropZone

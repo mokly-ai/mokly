@@ -10,13 +10,14 @@ export function useStageFrameGeometry(
   frames: readonly StageFrame[],
 ): readonly StageFrameGeometry[] {
   const geometry = frames.map(
-    ({ column, current, frame, height, hidden, row, width }) => ({
+    ({ column, current, frame, height, hidden, row, title, width }) => ({
       column,
       ...(current ? { current } : {}),
       frame,
       height,
       hidden,
       row,
+      ...(title === undefined ? {} : { title }),
       width,
     }),
   );

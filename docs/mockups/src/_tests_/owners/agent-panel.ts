@@ -49,6 +49,20 @@ const dialogAttachments = {
   region: "dialog",
   pending: "viewer/agent/attachments.tsx",
 } as const;
+/**
+ * The drawings of a message's context, which the app does not draw yet, as
+ * the plan `plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`
+ * says: the chip of the composer and of the log will come in
+ * `viewer/agent/context.tsx`.
+ */
+const context = {
+  region: "agent",
+  pending: "viewer/agent/context.tsx",
+} as const;
+const dialogContext = {
+  region: "dialog",
+  pending: "viewer/agent/context.tsx",
+} as const;
 const pictureView = {
   region: "dialog",
   pending: "viewer/agent/attachment-view.tsx",
@@ -101,6 +115,12 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/attached/preview": pictureView,
   "app/viewer/branch/agent/attached/unloaded": attachments,
   "app/viewer/branch/agent/attached/dropped": attachments,
+  "app/viewer/branch/agent/context": context,
+  "app/viewer/branch/agent/context/instance": context,
+  "app/viewer/branch/agent/context/screen": context,
+  "app/viewer/branch/agent/context/files": context,
+  "app/viewer/branch/agent/context/removed": context,
+  "app/viewer/branch/agent/context/sent": context,
   "app/viewer/branch/agent/draft/spent": panel,
   "app/viewer/branch/agent/draft/sign-in": panel,
   "app/viewer/branch/agent/draft/hidden": panel,
@@ -171,6 +191,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/new-branch/attachments/no-text": dialogAttachments,
   "app/viewer/branch/agent/new-branch/attachments/paste": dialogAttachments,
   "app/viewer/branch/agent/new-branch/attachments/drop": dialogAttachments,
+  "app/viewer/branch/agent/new-branch/context": dialogContext,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "app/viewer/branch/agent/live-refused": {

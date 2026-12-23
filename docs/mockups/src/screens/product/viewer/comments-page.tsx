@@ -13,7 +13,7 @@ import { fitStageView, focusView } from "./comments-places";
 import type { CommentsStage } from "./comments-places";
 import { CommentsColumn } from "./comments-tab";
 import { closedSheet, RightPanel } from "./published-panel";
-import type { CommentsView } from "./published-viewer";
+import type { CommentsView } from "./published-viewer-types";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
 
