@@ -149,9 +149,11 @@
   min-height: 24px;
 }
 [data-color-scheme] .fo-comment-author {
+  min-width: 0;
   font-weight: var(--mk-font-semibold);
 }
 [data-color-scheme] .fo-comment-time {
+  flex: none;
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
 }

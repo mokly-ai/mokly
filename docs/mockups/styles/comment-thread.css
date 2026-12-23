@@ -58,6 +58,7 @@
   min-height: 24px;
 }
 .comment-time {
+  flex: none;
   color: var(--mk-color-text-muted);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
