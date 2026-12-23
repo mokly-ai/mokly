@@ -57,12 +57,13 @@
   display: none;
 }
 
-/* Maya's cursor on the resize handle. The page loads this sheet before the
-   shared cursor rules, so the selector takes the layer's class too, to
-   outweigh the cursor's own place. */
+/* Maya's cursor on the resize handle. On a phone it stops where its name tag
+   would pass the window's edge. The page loads this sheet before the shared
+   cursor rules, so the selector takes the layer's class too, to outweigh the
+   cursor's own place. */
 
 .site-home-title-layer .site-home-hero-maya {
-  left: calc(100% - 6px);
+  left: min(100% - 6px, 100vw - 100px);
   top: calc(100% - 14px);
 }
 
@@ -119,6 +120,10 @@
 
   .site-home-title-sel .site-sel-badge {
     display: inline-flex;
+  }
+
+  .site-home-title-layer .site-home-hero-maya {
+    left: calc(100% - 6px);
   }
 
   .site-home-hero-group {

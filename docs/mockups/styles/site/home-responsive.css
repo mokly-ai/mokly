@@ -27,6 +27,12 @@
   inset: -4px -10px -8px;
 }
 
+/* Maya's cursor stops where its name tag would pass the window's edge */
+
+[data-site-viewport="mobile"] .site-home-hero-maya {
+  left: min(100% - 6px, 100vw - 100px);
+}
+
 [data-site-viewport="mobile"] .site-home-hero-group {
   align-items: stretch;
   gap: 28px;

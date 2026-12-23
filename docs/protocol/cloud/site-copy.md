@@ -18,8 +18,8 @@ panel. The approved copy:
 - No kicker above the heading.
 - Heading: `Design`, with no full stop, drawn as a selected text layer. It is
   one line on desktop and on a phone.
-- Lead: `Generate design mockups of your entire app, product or website, using
-your existing code.`
+- Lead: `Move fast in the right direction. Work with your agents to create
+stunning designs, built from your existing code.`
 - Primary action: **Get started →**. Secondary action: **Download for Mac**.
   [Site](./site.md#get-started) gives their targets.
 
