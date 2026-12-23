@@ -19,7 +19,7 @@ test(
           "specs/home.mockup.ts",
           `
         import { definePage } from '@mokly/mokly';
-        export default definePage({ title: 'Home', description: '', relatedDocs: [],
+        export default definePage({ title: 'Home', description: '',
           render() { ${
             status === "ok"
               ? "return '<!doctype html><html><head></head><body><h1>private fragment output</h1></body></html>'"

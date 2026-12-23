@@ -1,10 +1,10 @@
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "identity": {
     "id": "05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484",
     "title": "Mokly"
   },
-  "detailId": "11d2e57bd672b7d4e9070b2a3c5dd9283e4ef06ab24f64ce7de084f184ec505c",
+  "detailId": "f87daa3b4453404a748b3898d5f5dc4864140b26f29c6ac6042c01bf252a158d",
   "revision": 0,
   "kind": "screen",
   "path": "order",
@@ -136,8 +136,7 @@
     {
       "path": "order",
       "details": {
-        "description": "Siblings in one supplied slot keep their input order.",
-        "relatedDocs": []
+        "description": "Siblings in one supplied slot keep their input order."
       },
       "props": {},
       "views": [
@@ -168,8 +167,7 @@
     {
       "path": "order/wide",
       "details": {
-        "description": "The outer box takes other props.",
-        "relatedDocs": []
+        "description": "The outer box takes other props."
       },
       "props": {},
       "views": [

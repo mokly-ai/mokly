@@ -54,13 +54,13 @@ fn component_declarations_keep_typed_schema_prop_slot_control_and_element_errors
             Code::ComponentControls,
         ),
     ] {
-        fs::write(consumer.root().join("specs/extra.mockup.ts"), format!("import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'Extra',description:'',relatedDocs:[],render:()=>null,{fields}}});")).unwrap();
+        fs::write(consumer.root().join("specs/extra.mockup.ts"), format!("import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'Extra',description:'',render:()=>null,{fields}}});")).unwrap();
         let CatalogueError::Invalid { issues, .. } = consumer.prepare().unwrap_err() else {
             panic!("expected {code:?}")
         };
         assert!(issues.iter().any(|issue| issue.code == code), "{issues:?}");
     }
-    fs::write(consumer.root().join("specs/extra.mockup.ts"), format!("import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'Extra',description:'',relatedDocs:[],render:()=>null,{schema} props:{{label:'Saved'}},slots:['label'] }});")).unwrap();
+    fs::write(consumer.root().join("specs/extra.mockup.ts"), format!("import {{defineComponent}} from '@mokly/mokly'; export default defineComponent({{title:'Extra',description:'',render:()=>null,{schema} props:{{label:'Saved'}},slots:['label'] }});")).unwrap();
     let CatalogueError::Invalid { issues, .. } = consumer.prepare().unwrap_err() else {
         panic!("slots")
     };
@@ -80,7 +80,7 @@ fn component_stylesheets_resolve_from_the_component_part_base_folder() {
     );
     consumer.write(
         "package/specs/extra.mockup.tsx",
-        "import {defineComponent} from '@mokly/mokly'; export default defineComponent({title:'Extra',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},stylesheets:['css/extra.css'],render:()=> <p>Extra</p>});",
+        "import {defineComponent} from '@mokly/mokly'; export default defineComponent({title:'Extra',description:'',propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},stylesheets:['css/extra.css'],render:()=> <p>Extra</p>});",
     );
     consumer.write("package/css/extra.css", ".extra { color: teal; }");
     consumer.write("css/extra.css", ".extra { color: red; }");

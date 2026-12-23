@@ -70,6 +70,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
           return {
             list: () => runtime.__list(),
             scroll: (key) => runtime.__scroll(key),
+            scrollBy: (deltaY) => runtime.__scrollBy(deltaY),
             boxModel: (key) => runtime.__boxModel(key),
             contentBox: () => runtime.__contentBox(),
             listLayers: () => layerObjects(runtime.__listLayers()),

@@ -25,6 +25,14 @@
   cursor: grabbing;
 }
 
+/* While the wheel or a pinch moves the canvas, the documents of the frames
+   whose wheel pans the canvas take no pointer input, so a new swipe over one
+   starts on the canvas. The first move of the pointer gives them input
+   again. */
+.mbk-canvas[data-canvas-wheeling] .mbk-canvas-frame[data-wheel-pans] iframe {
+  pointer-events: none;
+}
+
 /* The stage, which Fit and centring use: the canvas less the insets that a
    layout sets, such as for floating panels, and less the zoom pill's room,
    12px above the canvas's bottom edge plus the 36px pill. The canvas
@@ -37,6 +45,24 @@
   left: var(--mbk-canvas-inset-start, 0px);
   visibility: hidden;
   pointer-events: none;
+}
+
+/* A fixed canvas has no zoom pill, so its stage takes the pill's room. The
+   stage reaches 8px past the canvas's insets, so Fit's 16px margin stands the
+   section in line with the floating panels, 8px from the canvas's edges. */
+.mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
+.mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
+  top: calc(var(--mbk-canvas-inset-top, 0px) - 8px);
+  bottom: calc(var(--mbk-canvas-inset-bottom, 0px) - 8px);
+}
+
+/* The compact canvas floats no panel, so the stage keeps to its insets. */
+@media (width < 56.25rem) {
+  .mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
+  .mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
+    top: var(--mbk-canvas-inset-top, 0px);
+    bottom: var(--mbk-canvas-inset-bottom, 0px);
+  }
 }
 
 /* The section's place: the canvas moves it by a transform and sets its

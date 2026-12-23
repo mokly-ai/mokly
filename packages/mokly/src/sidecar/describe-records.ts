@@ -1,5 +1,5 @@
 import { copyData } from "../authoring/data.js";
-import { removedRationaleField } from "../authoring/runtime.js";
+import { declaredRemovedFields } from "../authoring/runtime.js";
 import type { DefinitionData } from "../authoring/runtime.js";
 import type { Definition } from "../generated/sidecar/Definition.js";
 import type { EntryReference } from "../generated/sidecar/EntryReference.js";
@@ -34,7 +34,6 @@ export function serialize(
   const input = data.input;
   const record: Definition = {
     handle: generation.registrations.get(value, folder)!.handle,
-    relatedDocs: [],
     tags: [],
     props: {},
     excludedProps: [],
@@ -46,8 +45,8 @@ export function serialize(
     controlOrder: [],
   };
   if (data.source) record.sourcePath = data.source;
-  if (data.kind !== "folder" && Object.hasOwn(input, removedRationaleField))
-    record.removedRationale = true;
+  const removed = data.kind === "folder" ? [] : declaredRemovedFields(input);
+  if (removed.length > 0) record.removedFields = removed;
   for (const key of metadataFields)
     if (input[key] !== undefined)
       Object.assign(record, { [key]: copyData(input[key], true) });
@@ -92,7 +91,7 @@ export function serialize(
                   key,
                 ) ||
                 (data.kind === "screen" &&
-                  ["colorSchemes", "address", "relatedDocs"].includes(key)),
+                  ["colorSchemes", "address"].includes(key)),
             )
             .map((key) => [key, variant[key]]),
         ),
@@ -106,11 +105,9 @@ export function serialize(
         excludedProps,
         slots: {},
       } as Variant;
-      if (
-        data.kind === "screen" &&
-        Object.hasOwn(variant, removedRationaleField)
-      )
-        output.removedRationale = true;
+      const removed =
+        data.kind === "screen" ? declaredRemovedFields(variant) : [];
+      if (removed.length > 0) output.removedFields = removed;
       if (useCasePaths)
         output.useCasePaths = useCasePaths.map((item: unknown) =>
           reference(generation, item, handleLocation(record.handle), folder),

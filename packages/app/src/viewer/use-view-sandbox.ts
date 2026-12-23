@@ -25,6 +25,11 @@ export interface ViewSandboxVisit {
   commit: string | null;
   /** A project whose repository is not connected shows the repository card. */
   repositoryConnected: boolean;
+  /**
+   * Whether the project's socket admits the reader. Without it the visit
+   * follows the sandbox by its reads alone.
+   */
+  noticed: boolean;
 }
 
 const starting: ViewSandboxStage = { kind: "starting" };
@@ -51,6 +56,7 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
   const ref = visit?.reference;
   const commit = visit?.commit ?? null;
   const connected = visit?.repositoryConnected ?? true;
+  const noticed = visit?.noticed ?? false;
   const key =
     ref === undefined
       ? ""
@@ -118,25 +124,28 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       return settle(() => getViewSandbox(project, viewSandboxId), false);
     }
 
-    const leave = liveClient.subscribe(project, {
-      kinds: ["view-sandbox", "connect-link"],
-      onNotice(notice) {
-        const link =
-          shown.kind === "live" || shown.kind === "starting"
-            ? shown.sandbox?.sandbox.link
-            : undefined;
-        if (
-          (notice.kind === "view-sandbox" && notice.id === id) ||
-          (notice.kind === "connect-link" && (!link || notice.id === link.id))
-        )
-          void read();
-      },
-      onResync: () => void read(),
-      onState(state) {
-        socket = state === "up";
-        schedule();
-      },
-    });
+    const leave = noticed
+      ? liveClient.subscribe(project, {
+          kinds: ["view-sandbox", "connect-link"],
+          onNotice(notice) {
+            const link =
+              shown.kind === "live" || shown.kind === "starting"
+                ? shown.sandbox?.sandbox.link
+                : undefined;
+            if (
+              (notice.kind === "view-sandbox" && notice.id === id) ||
+              (notice.kind === "connect-link" &&
+                (!link || notice.id === link.id))
+            )
+              void read();
+          },
+          onResync: () => void read(),
+          onState(state) {
+            socket = state === "up";
+            schedule();
+          },
+        })
+      : undefined;
     const visibilityChanged = () => (visible() ? void read() : undefined);
     document.addEventListener("visibilitychange", visibilityChanged);
     void start();
@@ -144,9 +153,9 @@ export function useViewSandbox(visit: ViewSandboxVisit | undefined): {
       stopped = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", visibilityChanged);
-      leave();
+      leave?.();
     };
-  }, [key, projectId, connected, commit]);
+  }, [key, projectId, connected, noticed, commit]);
 
   const stage: ViewSandboxStage = !connected
     ? { kind: "repository" }

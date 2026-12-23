@@ -60,7 +60,7 @@ export function screen(expression: string, imports = ""): string {
   return `import React from 'react';
     import { defineScreen } from '@mokly/mokly';
     ${imports}
-    export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+    export default defineScreen({ title: 'Screen', description: '',
       render: () => <output>{${expression}}</output> });`;
 }
 

@@ -59,7 +59,7 @@ pub(super) fn document(body: &str) -> String {
 pub(super) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel { entries: ["caller", "target"].into_iter().map(|path| serde_json::from_value(json!({
-            "metadata":{"path":path,"title":"Test","description":"","tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "metadata":{"path":path,"title":"Test","description":"","tags":[],"isIndex":false,"rootIndex":0,
                 "source":{"path":format!("{path}.mockup.tsx"),"export":"default","line":1,"column":1}},
             "content":{"kind":"page"}
         })).unwrap()).collect(), folders: vec![], sources: vec![], color_schemes: vec![ColorScheme::Light] },

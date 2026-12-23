@@ -4,4 +4,4 @@ import type { FamilyDetailFile } from "./FamilyDetailFile.js";
 import type { HistoricalDetailFile } from "./HistoricalDetailFile.js";
 
 // prettier-ignore
-export type EntryDetailV5 = FamilyDetailFile | HistoricalDetailFile;
+export type EntryDetailV6 = FamilyDetailFile | HistoricalDetailFile;

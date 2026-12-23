@@ -1,4 +1,4 @@
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 
@@ -12,7 +12,7 @@ declare global {
     evidence: EvidenceProbe;
     startEvidence(
       index: CatalogueReadModel,
-      details: readonly (readonly [DetailRequest, EntryDetailV5])[],
+      details: readonly (readonly [DetailRequest, EntryDetailV6])[],
       sibling: "ready" | "pending" | "unavailable",
     ): void;
   }

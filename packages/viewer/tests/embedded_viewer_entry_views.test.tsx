@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { Window } from "happy-dom";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -126,7 +126,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     new URL("/view/components/action/default/", "https://catalogue.example"),
   );
   const requests = routeDetailRequests(index, route);
-  const details: (readonly [DetailRequest, EntryDetailV5])[] = [];
+  const details: (readonly [DetailRequest, EntryDetailV6])[] = [];
   for (const request of requests)
     details.push([
       request,

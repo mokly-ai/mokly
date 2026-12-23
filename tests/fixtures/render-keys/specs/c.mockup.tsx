@@ -9,7 +9,6 @@ export const component = defineComponent({
   element: "app-c",
   title: "C",
   description: "Component C.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,

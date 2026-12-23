@@ -31,7 +31,7 @@ import {ClassNames} from "@emotion/react";
 import {defineScreen} from "@mokly/mokly";
 import background from "./background.png";
 export default defineScreen({
-  title: "Background", description: "", relatedDocs: [],
+  title: "Background", description: "",
   render: () => createElement(ClassNames, null, ({css}) =>
     createElement("div", {className: css({backgroundImage: "url(" + background + ")"})}, "Asset")),
 });`,

@@ -82,7 +82,7 @@ test("an app setup applies no owner alias of a repository-root Storybook folder 
 test("the split clause names the graph of an app setup by the base folder of its part", async (context) => {
   const target = (title: string) =>
     `import { defineComponent } from '@mokly/mokly';
-    export const Button = defineComponent({ title: '${title} button', description: '', relatedDocs: [],
+    export const Button = defineComponent({ title: '${title} button', description: '',
       propSchema: { type: 'object', properties: {}, additionalProperties: false }, render: () => null });`;
   const registered = (folder: string) => `${folder}/specs/registered.mockup.ts`;
   const wrapper = (folder: string) => `${folder}/specs/wrapper.mockup.tsx`;

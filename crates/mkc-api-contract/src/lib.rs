@@ -15,6 +15,8 @@ pub mod connect;
 pub mod connect_error;
 pub mod error;
 pub mod error_data;
+pub mod feedback;
+mod feedback_error;
 pub mod github;
 pub mod github_error;
 pub mod google;

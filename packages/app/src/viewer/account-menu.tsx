@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 
+import { Action } from "../components/action";
 import { Choice } from "../components/controls";
 import { Icon } from "../components/icons";
 import { site } from "../config";
@@ -26,8 +27,30 @@ export interface AccountActions {
   onSettings: () => void;
   /** Close the menu, then end the session. */
   onSignOut: () => void;
+  /** Close the menu, then open sign in, which returns to this address. */
+  onSignIn: () => void;
   /** Close the menu, as following one of its links to the site does. */
   onLeave: () => void;
+}
+
+/** The items that leave for the site, which every reader has. */
+function siteItems(actions: AccountActions): MenuItem[] {
+  return [
+    {
+      kind: "link",
+      id: "docs",
+      label: "Docs",
+      href: site.docs,
+      onFollow: actions.onLeave,
+    },
+    {
+      kind: "link",
+      id: "changelog",
+      label: "Changelog",
+      href: site.changelog,
+      onFollow: actions.onLeave,
+    },
+  ];
 }
 
 /**
@@ -44,20 +67,7 @@ export function accountItems(actions: AccountActions): MenuItem[] {
       glyph: <Icon name="settings" />,
       onSelect: actions.onSettings,
     },
-    {
-      kind: "link",
-      id: "docs",
-      label: "Docs",
-      href: site.docs,
-      onFollow: actions.onLeave,
-    },
-    {
-      kind: "link",
-      id: "changelog",
-      label: "Changelog",
-      href: site.changelog,
-      onFollow: actions.onLeave,
-    },
+    ...siteItems(actions),
     {
       kind: "action",
       id: "sign-out",
@@ -65,6 +75,20 @@ export function accountItems(actions: AccountActions): MenuItem[] {
       glyph: <Icon name="signOut" />,
       onSelect: actions.onSignOut,
     },
+  ];
+}
+
+/** More's account items for a reader who is not signed in: Sign in first. */
+export function signedOutItems(actions: AccountActions): MenuItem[] {
+  return [
+    {
+      kind: "action",
+      id: "sign-in",
+      label: "Sign in",
+      glyph: <Icon name="account" />,
+      onSelect: actions.onSignIn,
+    },
+    ...siteItems(actions),
   ];
 }
 
@@ -113,22 +137,26 @@ function ThemeChoice() {
 
 /**
  * The account rows that end the account menu and More: who is signed in and
- * the Theme choice, then the account's items.
+ * the Theme choice, then the account's items. Without a `reader`, for one who
+ * is not signed in, they are the Theme choice, Sign in and the site's items.
  */
 export function AccountRows({
   reader,
   actions,
 }: {
-  reader: AccountReader;
+  reader?: AccountReader;
   actions: AccountActions;
 }) {
   return (
     <>
       <div className="fo-canvas-menu-head">
-        <Identity reader={reader} />
+        {reader && <Identity reader={reader} />}
         <ThemeChoice />
       </div>
-      <MenuList label="Account" items={accountItems(actions)} />
+      <MenuList
+        label="Account"
+        items={reader ? accountItems(actions) : signedOutItems(actions)}
+      />
     </>
   );
 }
@@ -194,6 +222,33 @@ export function AccountMenuWait({ reader }: { reader: AccountReader }) {
   return (
     <Slot name="account" className="fo-top-fixed">
       <AccountTrigger name={reader.name} waiting />
+    </Slot>
+  );
+}
+
+/**
+ * Sign in, in the avatar's place on the full bar, for a reader who is not
+ * signed in. Without `onSignIn`, while the route reads the project, it waits
+ * there, disabled.
+ */
+export function SignInControl({
+  onSignIn,
+  slotRef,
+}: {
+  onSignIn?: () => void;
+  slotRef?: RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    <Slot name="account" slotRef={slotRef} className="fo-top-fixed">
+      <Action
+        label="Sign in"
+        tone="secondary"
+        size="sm"
+        singleLine
+        disabled={onSignIn === undefined}
+        onPress={onSignIn}
+        testID={onSignIn && "viewer-sign-in"}
+      />
     </Slot>
   );
 }

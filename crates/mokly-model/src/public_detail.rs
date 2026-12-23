@@ -35,8 +35,6 @@ pub struct DetailEntry {
 pub struct DetailMetadata {
     /// Description text.
     pub description: String,
-    /// Validated document references or display labels.
-    pub related_docs: Vec<String>,
 }
 
 /// Document input hash for one scheme.
@@ -174,8 +172,8 @@ pub struct RelatedComponent {
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryDetail {
-    /// Must equal 5. Readers gate it first.
-    #[ts(type = "5")]
+    /// Must equal 6. Readers gate it first.
+    #[ts(type = "6")]
     pub schema_version: u32,
     /// Catalogue identity equal to the installed index.
     pub identity: CatalogueIdentity,

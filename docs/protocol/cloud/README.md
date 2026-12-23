@@ -61,6 +61,8 @@ The private repository holds the other cloud protocol pages and their index
   copy, the delivered document and hosted delivery;
   [authoring](./email-authoring.md) owns the catalogue source, generation,
   committed templates and checks.
+- [Feedback](./feedback.md) — the dialog that sends a message with files to
+  the Mokly team, the files that it takes, the route and the daily limit.
 - [GitHub App](./github-app.md) — provider contracts, installations,
   repository access and the webhook route; [requests](./github-app-requests.md)
   owns the commit author of agent branches and the pull request that

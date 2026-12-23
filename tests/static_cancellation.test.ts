@@ -75,7 +75,7 @@ test(
       await exec("mkfifo", [path.join(root, ".context/render.pipe")]);
       await fs.promises.writeFile(
         path.join(root, "specs/home.mockup.ts"),
-        `import fs from 'node:fs'; import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',relatedDocs:[],render(){fs.writeFileSync('.context/ready','ready');fs.readFileSync('.context/render.pipe');return '<html><body>Home</body></html>'}});`,
+        `import fs from 'node:fs'; import {definePage} from '@mokly/mokly'; export default definePage({title:'Home',description:'',render(){fs.writeFileSync('.context/ready','ready');fs.readFileSync('.context/render.pipe');return '<html><body>Home</body></html>'}});`,
       );
       await exec("git", ["add", "."], { cwd: root });
       await exec("git", ["commit", "-qm", "blocking render"], { cwd: root });

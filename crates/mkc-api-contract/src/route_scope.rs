@@ -44,7 +44,9 @@ impl Operation {
             | Self::IssueOAuthAuthorization
             | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
             Self::GetSession => ScopeRequirement::Required(Scope::AccountRead),
-            Self::UpdateAccount => ScopeRequirement::Required(Scope::AccountWrite),
+            Self::UpdateAccount | Self::SendFeedback => {
+                ScopeRequirement::Required(Scope::AccountWrite)
+            }
             Self::ListWorkspaces
             | Self::SuggestWorkspaceSlug
             | Self::GetWorkspaceBySlug

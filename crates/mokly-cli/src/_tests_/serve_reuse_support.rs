@@ -106,7 +106,7 @@ fn classify(attempt: &dyn ReuseAttempt, generation: &Unimock) -> ComparisonResul
 fn generation(html: &'static str) -> Unimock {
     let mut catalogue = catalogue(vec![]);
     catalogue.model.entries.push(serde_json::from_value(json!({
-        "metadata":{"path":"sample","title":"Sample","description":"","tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,"source":{"path":"sample.page.html","line":1,"column":1}},
+        "metadata":{"path":"sample","title":"Sample","description":"","tags":[],"isIndex":false,"rootIndex":0,"source":{"path":"sample.page.html","line":1,"column":1}},
         "content":{"kind":"page"}
     })).unwrap());
     let route = mokly_model::routes::document("sample", ColorScheme::Light);

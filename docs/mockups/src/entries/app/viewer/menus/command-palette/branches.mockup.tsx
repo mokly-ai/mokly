@@ -19,11 +19,6 @@ export default defineScreen({
   title: "Branches",
   description:
     "Command palette · Branches — the switcher's rows in the palette: branches with the default first, then pull requests. The branch the reader is on says Current, and the keys start on it. The publication pill opens the palette on this tab.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-    "docs/protocol/cloud/viewer-chrome-switcher.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",

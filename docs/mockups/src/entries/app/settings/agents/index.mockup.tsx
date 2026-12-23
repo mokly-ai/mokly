@@ -21,10 +21,6 @@ export default defineScreen({
   title: "Agents",
   description:
     "Agents — Cal's own login in the You section: Claude on his subscription, with its menu. His sessions use it first. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",
@@ -68,11 +64,6 @@ export default defineScreen({
       title: "Agents · Refused",
       description:
         "Agents — Cal's Claude subscription stopped working, so his turns skip it: Stopped working beside Claude, and Replace, which opens Connect Claude, before the row's menu, or under the kind on a phone.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/agent-logins.md",
-      ],
       tags: ["product", "folio", "settings", "refused"],
       props: { state: "refused" },
     },

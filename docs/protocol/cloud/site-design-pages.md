@@ -17,10 +17,10 @@ owns the islands that make the parts below move.
 - Hero: the heading is the selected text layer. Its `signal` selection has
   eight handles, the name tag `Heading`, a size tag with the layer's rendered
   size and a depicted cursor on its resize handle. On desktop it also has a
-  type badge with the face, the weight and the rendered size. A `signal`
-  redline measures the gap between the heading and the lead: 60px on desktop
-  and 52px on mobile. The lead is at most 29em wide. The two actions follow
-  36px below it, and they stack on mobile.
+  type badge with the face, the weight and the rendered size. The gap between
+  the heading and the lead is 60px on desktop and 52px on mobile. The lead is
+  at most 29em wide. The two actions follow 36px below it, and they stack on
+  mobile.
 - Spread: under the hero, the drawn demo app lies across the canvas in two
   section boxes. Specs holds the app's screens as phone and desktop artboards
   at 36% zoom. Components holds its component sets and the quiet

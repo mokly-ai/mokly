@@ -165,6 +165,11 @@ export interface MountedFrame {
    */
   canvasScroll?(forward: boolean): Promise<void>;
   /**
+   * Scroll the document down by a distance in CSS pixels, or up for a negative
+   * one, at once. A session that cannot scroll it has no such method.
+   */
+  scrollBy?(deltaY: number): Promise<void>;
+  /**
    * Turn the frame's Inspect state on or off. While it is on, the frame stops
    * the default action and propagation of each unmodified primary press and
    * click. The frame still reports the click.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import { fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
@@ -18,7 +18,7 @@ const HOME = "product/browse/home";
 const OTHER = "b2".repeat(32);
 
 /** Home's detail at a revision, optionally with dark views. */
-function home(revision: number, dark = false): EntryDetailV5 {
+function home(revision: number, dark = false): EntryDetailV6 {
   const detail = rawDetailFixtures().current[HOME]!;
   detail.revision = revision;
   if (dark) detail.entries[0]!.views = withDarkViews(detail.entries[0]!.views);

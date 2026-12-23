@@ -9,7 +9,6 @@ export const toolbar = defineComponent({
   title: "Toolbar",
   description: "A composed toolbar with caller-supplied content.",
   stylesheets: ["example-components.css"],
-  relatedDocs: ["examples/basic/README.md"],
   propSchema: {
     type: "object",
     additionalProperties: false,

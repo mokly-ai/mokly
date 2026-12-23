@@ -55,7 +55,7 @@ fn control_warnings_keep_code_escaped_pointers_and_exact_duplicate_identity() {
     .unwrap();
     let entry: ModelEntry = serde_json::from_value(json!({
         "metadata":{"path":"number","title":"Number","description":"",
-            "tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "tags":[],"isIndex":false,"rootIndex":0,
             "source":{"path":"number.mockup.ts","line":1,"column":1}},
         "content":{"kind":"screen","visual":{"colorSchemes":["light"],
             "propSchema":{"type":"object","additionalProperties":false},
@@ -92,7 +92,7 @@ fn invocation_warnings_name_the_component_instance_and_nested_pointer() {
     .unwrap();
     let entry: ModelEntry = serde_json::from_value(json!({
         "metadata":{"path":"home","title":"Home","description":"",
-            "tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "tags":[],"isIndex":false,"rootIndex":0,
             "source":{"path":"home.screen.html","line":1,"column":1}},
         "content":{"kind":"screen","visual":{"colorSchemes":["light"],
             "propSchema":{"type":"object","additionalProperties":false},
@@ -117,7 +117,7 @@ fn invocation_warnings_keep_prop_pointers_raw_and_json_quote_their_control_chara
     .unwrap();
     let entry: ModelEntry = serde_json::from_value(json!({
         "metadata":{"path":"home","title":"Home","description":"",
-            "tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,
+            "tags":[],"isIndex":false,"rootIndex":0,
             "source":{"path":"home.screen.html","line":1,"column":1}},
         "content":{"kind":"screen","visual":{"colorSchemes":["light"],
             "propSchema":{"type":"object","additionalProperties":false},

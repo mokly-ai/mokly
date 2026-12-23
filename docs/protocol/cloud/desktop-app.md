@@ -70,7 +70,8 @@ mounts. The shell adds no viewer code or package workaround.
 
 The shell bundles its adapter at release time. If the probe uses a wire
 version the adapter cannot speak, each frame shows the frame error until the
-shell updates. The user accepted this on 2026-12-02 while the product is not live.
+shell updates. The probe also answers the
+[version before its own](../mokly-frame-probe-wire-v9.md#version-8-viewers). The user accepted this on 2026-12-02 while the product is not live.
 
 ## API And Catalogue Admission
 

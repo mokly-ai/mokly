@@ -8,8 +8,8 @@ use super::session_cookie::SessionCookie;
 use super::{
     account, agent_attachments, agent_branch_list, agent_branch_readers, agent_file_diffs,
     agent_logins, agent_pull_requests, agent_session_tabs, agent_sessions, api_keys, approvals,
-    billing, builds, catalogue_access, comments, configuration, connect, github, google, grants,
-    health, live, members, oauth, projects, publications, publish_targets, screen_grants,
+    billing, builds, catalogue_access, comments, configuration, connect, feedback, github, google,
+    grants, health, live, members, oauth, projects, publications, publish_targets, screen_grants,
     start_branches, uploads, view_sandboxes, workspaces,
 };
 
@@ -21,7 +21,7 @@ use super::{
     tags(
         (name = "Health", description = "Public process identity and database readiness."),
         (name = "Configuration", description = "Public configuration of optional operations."),
-        (name = "Account", description = "Sessions, identity and installation selection."),
+        (name = "Account", description = "Sessions, identity, installation selection and feedback."),
         (name = "Connect", description = "Code exchange for mokly connect."),
         (name = "Workspace", description = "Workspaces, projects, settings, billing and publications."),
         (name = "Review", description = "Screen threads and publication approvals."),
@@ -42,6 +42,7 @@ impl OpenApi for ApiDoc {
             health::Doc::openapi(),
             configuration::Doc::openapi(),
             account::Doc::openapi(),
+            feedback::Doc::openapi(),
             agent_logins::Doc::openapi(),
             oauth::Doc::openapi(),
             connect::Doc::openapi(),

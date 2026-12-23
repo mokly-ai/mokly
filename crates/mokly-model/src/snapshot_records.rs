@@ -24,8 +24,6 @@ pub struct RecordMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub moved_from: Option<String>,
-    /// Historical document links or labels.
-    pub related_docs: Vec<String>,
     /// Historical source file.
     pub source_path: String,
     /// Historical tags in authored order.

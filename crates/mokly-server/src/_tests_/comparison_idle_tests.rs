@@ -52,7 +52,7 @@ fn removed(kind: &str, before: Option<Arc<dyn RenderGeneration>>) -> Arc<Accepte
     let mut input = accepted(graph, Arc::new(Unimock::new(())));
     let record = serde_json::json!({
         "kind": kind, "path": "sample", "title": "Sample", "description": "",
-        "relatedDocs": [], "sourcePath": "sample.html", "colorSchemes": ["light"],
+        "sourcePath": "sample.html", "colorSchemes": ["light"],
         "propSchema": { "type": "object", "properties": {}, "additionalProperties": false },
         "props": {}, "controls": {}, "slots": [], "suppliedSlots": []
     });

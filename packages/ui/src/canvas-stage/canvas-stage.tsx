@@ -4,9 +4,10 @@
  * the zoom and the position of the section, itself: an entry opens fitted,
  * or in the view that the host keeps for a section of the same layout, and
  * the reader pans and zooms with the pointer, the wheel, a pinch and the
- * pill. A host reaches Fit and the zoom steps through the handle that `ref`
- * receives, such as from its keys, and hears of each change of the view. A
- * host that runs no script, such as a static mockup, cannot measure the
+ * pill. A `fixed` canvas holds its section where Fit places it and passes
+ * the wheel to its host, which scrolls the document. A host reaches Fit and
+ * the zoom steps through the handle that `ref` receives, such as from its
+ * keys, and hears of each change of the view. A host that runs no script, such as a static mockup, cannot measure the
  * stage, so it gives the view that the canvas draws, and its zoom pill's
  * controls are pictures of themselves.
  */
@@ -27,9 +28,11 @@ import {
 import { CanvasZoomPill } from "../canvas-zoom-pill/canvas-zoom-pill.js";
 import { useMergedRef } from "../merged-ref/merged-ref.js";
 
+import { bindFixedCanvas } from "./canvas-fixed-input.js";
 import { bindCanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
+import { onShieldedFrame, useWheelShield } from "./canvas-wheel-shield.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
 export {
@@ -119,9 +122,11 @@ export function CanvasStage<
   canvasRef,
   fitFilter,
   fitKey = "",
+  fixed = false,
   interactive = true,
   keptView,
   onEmptyClick,
+  onScroll,
   onViewChange,
   onViewCommit,
   overlay,
@@ -136,9 +141,10 @@ export function CanvasStage<
   const pill = useRef<HTMLDivElement>(null);
   const [panning, setPanning] = useState(false);
   const { change, extent, handle, reading, readerRevision, stage, view } =
-    useCanvasView(stageBox, section, fitKey, keptView, fitFilter);
+    useCanvasView(stageBox, section, fitKey, keptView, fitFilter, fixed);
   const shown = given ?? view;
-  useImperativeHandle(ref, () => handle, [handle]);
+  const shield = useWheelShield(canvas, handle);
+  useImperativeHandle(ref, () => shield.handle, [shield.handle]);
 
   const viewChange = useRef(onViewChange);
   viewChange.current = onViewChange;
@@ -167,17 +173,22 @@ export function CanvasStage<
     return () => element.removeEventListener("click", click);
   }, []);
 
+  const scroll = useRef(onScroll);
+  scroll.current = onScroll;
   const holds = section !== undefined;
   useEffect(() => {
     const element = canvas.current;
     if (!element || !holds) return;
+    if (fixed)
+      return bindFixedCanvas(element, (deltaY) => scroll.current?.(deltaY));
     return bindCanvasGestures(element, () => ({
-      holds: onHeldFrame,
+      holds: (target) => onHeldFrame(target) || onShieldedFrame(target),
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
       pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
+      wheeled: shield.raise,
       zoomBy: (factor, point) =>
         change((current, extent) =>
           zoomAbout(current, extent, current.zoom * factor, point),
@@ -187,7 +198,7 @@ export function CanvasStage<
           zoomAbout(current, extent, wheelZoom(current.zoom, deltaY), point),
         ),
     }));
-  }, [change, holds]);
+  }, [change, fixed, holds]);
 
   // A pan or a zoom changes no prop of the section, so it does not render
   // the section's frames again.
@@ -201,6 +212,7 @@ export function CanvasStage<
   return (
     <div
       className="mbk-canvas mbk-reset"
+      data-canvas-fixed={fixed ? "" : undefined}
       data-canvas-panning={panning ? "" : undefined}
       data-canvas-tags={canvasTagsShown(shown.zoom) ? undefined : "hidden"}
       data-mokly-stage={routed ? "" : undefined}
@@ -230,15 +242,17 @@ export function CanvasStage<
           {overlay === undefined ? null : (
             <div className="mbk-canvas-overlay mbk-reset">{overlay}</div>
           )}
-          <div className="mbk-canvas-pill mbk-reset" ref={pill}>
-            <CanvasZoomPill
-              interactive={interactive}
-              onFit={handle.fit}
-              onZoomIn={handle.zoomIn}
-              onZoomOut={handle.zoomOut}
-              zoom={shown.zoom}
-            />
-          </div>
+          {fixed ? null : (
+            <div className="mbk-canvas-pill mbk-reset" ref={pill}>
+              <CanvasZoomPill
+                interactive={interactive}
+                onFit={handle.fit}
+                onZoomIn={handle.zoomIn}
+                onZoomOut={handle.zoomOut}
+                zoom={shown.zoom}
+              />
+            </div>
+          )}
         </>
       ) : null}
     </div>

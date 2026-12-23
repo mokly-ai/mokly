@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Revoke a signed-in app — the question asked over the row it belongs to, naming the app and its device label. Revoking ends that sign-in at once. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

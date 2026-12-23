@@ -40,6 +40,7 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 | -------------------------------------------------- | --------------- |
 | `GET /v1/session`                                  | `account:read`  |
 | `PATCH /v1/account`                                | `account:write` |
+| `POST /v1/feedback`                                | `account:write` |
 | `GET /v1/account/api-keys`                         | `keys:read`     |
 | `POST /v1/account/api-keys`                        | `keys:write`    |
 | `DELETE /v1/account/api-keys/{keyId}`              | `keys:write`    |

@@ -4,6 +4,7 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -12,7 +13,7 @@ import { EVIDENCE_ENTRIES, HANDBOOK_CHANGES } from "./parts/branches.js";
 import { PageChanges } from "./parts/changes.js";
 import { EVIDENCE_PAGES as E } from "./parts/destinations.js";
 import { PageBrowse } from "./parts/inspect_entries.js";
-import { evidenceMetadata, evidenceState } from "./parts/metadata.js";
+import { evidenceState } from "./parts/metadata.js";
 import { handbookFrames } from "./parts/sketches.js";
 
 /** The tab that a state of the changed page shows. */
@@ -55,7 +56,7 @@ function Page({
 }
 
 export const canvasEvidencePageScreen = defineScreen({
-  ...evidenceMetadata,
+  ...canvasDesignMetadata,
   description:
     "The Getting started page on a branch that changed one .action rule and the page's own stylesheet, so Changes lists the page, the Action, and its three saved variants. The page's Changes tab holds no compare modes. Its comparison details name each stylesheet once, in a closed card with the number of its changed styles. Each card opens to the page's outcomes: the styles that also apply outside the changed components, the styles that apply to the page, and a change that can apply anywhere on it.",
   ...artboardStates(

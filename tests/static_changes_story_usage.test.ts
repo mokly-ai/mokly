@@ -31,7 +31,7 @@ const badge = (implementation: string) => `
 const screen = (output: string) => `
   import { defineScreen } from "@mokly/mokly";
   import { Badge, Repeated } from "./Badge.js";
-  export default defineScreen({title: "Consumer", description: "", relatedDocs: [],
+  export default defineScreen({title: "Consumer", description: "",
     render: () => ${output},
   });
 `;

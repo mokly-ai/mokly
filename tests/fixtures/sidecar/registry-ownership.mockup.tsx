@@ -18,7 +18,6 @@ const LayoutStyles = createGlobalStyle`
 export const card = defineComponent({
   title: "Card",
   description: "",
-  relatedDocs: [],
   element: "ui-card",
   propSchema: { type: "object", additionalProperties: false },
   props: {},
@@ -28,7 +27,6 @@ export const card = defineComponent({
 export const stack = defineComponent({
   title: "Stack",
   description: "",
-  relatedDocs: [],
   element: "ui-stack",
   propSchema: { type: "object", additionalProperties: false },
   props: {},
@@ -45,7 +43,6 @@ export const stack = defineComponent({
 export const layout = defineComponent({
   title: "Layout",
   description: "",
-  relatedDocs: [],
   element: "ui-layout",
   propSchema: { type: "object", additionalProperties: false },
   props: {},
@@ -65,6 +62,5 @@ export const layout = defineComponent({
 export default defineScreen({
   title: "Registry ownership",
   description: "",
-  relatedDocs: [],
   render: () => <layout.Component />,
 });

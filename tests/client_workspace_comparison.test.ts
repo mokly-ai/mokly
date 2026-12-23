@@ -212,7 +212,7 @@ function workspace(): WorkspaceData {
       details: {
         sourcePath: "entries/home.mockup.tsx",
         status: "ready",
-        value: { description: "Home", relatedDocs: [] },
+        value: { description: "Home" },
       },
       detailId: "a".repeat(64),
       changes: { status: "ready", kind: "changed", included: true },

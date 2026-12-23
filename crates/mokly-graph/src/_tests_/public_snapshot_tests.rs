@@ -60,7 +60,7 @@ fn planning_reuses_digests_without_pinning_resource_bytes() {
             .returns(Ok(b"p{background:url(movie.mp4)}".to_vec())),
     ))));
     let entries = ["one", "two"].into_iter().map(|path| serde_json::from_value(json!({
-        "metadata": {"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"rootIndex":0,"source":{"path":format!("specs/{path}.md"),"line":1,"column":1}},
+        "metadata": {"path":path,"title":path,"description":"","tags":[],"isIndex":false,"rootIndex":0,"source":{"path":format!("specs/{path}.md"),"line":1,"column":1}},
         "content":{"kind":"document","colorSchemes":["light"],"resources":[]}
     })).unwrap()).collect();
     let catalogue = PreparedCatalogue {

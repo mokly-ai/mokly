@@ -18,10 +18,6 @@ export default defineScreen({
   description:
     "Create a personal key — the modal the pane opens: the key's name, Expires with 90 days chosen from 30, 90 or 365 days or Never, Project access, a multi-select that an empty field leaves at every project, and one choice for each area. API keys offers Read only, because a key never makes keys. The form starts with what the Mokly CLI asks for. Its write, its refused name and its refused copy draw as the project key's do. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

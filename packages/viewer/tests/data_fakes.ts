@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV5,
+  EntryDetailV6,
   LiveDescriptorV3,
 } from "@mokly/model";
 
@@ -59,7 +59,7 @@ function pending<T, Input>(
 /** A data source whose every request waits for the test to answer it. */
 export class FakeDataSource implements ShellDataSource {
   readonly indexes: Pending<CatalogueReadModel, undefined>[] = [];
-  readonly details: Pending<EntryDetailV5, DetailRequest>[] = [];
+  readonly details: Pending<EntryDetailV6, DetailRequest>[] = [];
   readonly deployments: Pending<DeploymentFileV1, undefined>[] = [];
   readonly loadDeployment?: NonNullable<ShellDataSource["loadDeployment"]>;
   deploymentChanges = 0;
@@ -81,7 +81,7 @@ export class FakeDataSource implements ShellDataSource {
     request: DetailRequest,
     _index: CatalogueReadModel,
     signal: AbortSignal,
-  ): Promise<EntryDetailV5> {
+  ): Promise<EntryDetailV6> {
     return pending(this.details, request, signal);
   }
 

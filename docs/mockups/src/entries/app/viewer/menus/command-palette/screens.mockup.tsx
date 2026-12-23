@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Screens",
   description:
     "Command palette · Screens — the screens of the open publication's catalogue, in catalogue order, under the catalogue's section. A row says whether its screen changed. The screen the reader is on says Current. A row opens its screen in the viewer and closes the palette.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer-chrome.md",
-    "docs/protocol/cloud/viewer-chrome-switcher.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   propSchema: {
     type: "object",

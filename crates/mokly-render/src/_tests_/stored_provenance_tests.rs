@@ -140,7 +140,7 @@ fn a_base_store_hit_with_the_head_generation_keeps_its_extraction_root() {
                 entries: vec![
                     serde_json::from_value(json!({
                         "metadata":{"path":"page","title":"Page","description":"","tags":[],
-                            "relatedDocs":[],"isIndex":false,"rootIndex":0,
+                            "isIndex":false,"rootIndex":0,
                             "source":{"path":"entry.tsx","export":"Entry","line":1,"column":1}},
                         "content":{"kind":"page"}
                     }))

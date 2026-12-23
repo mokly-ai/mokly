@@ -11,7 +11,7 @@ use super::support::Serve;
 
 #[tokio::test]
 async fn shutdown_closes_incomplete_clients_and_a_busy_real_sidecar() {
-    let source = "import {defineScreen} from '@mokly/mokly'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},render(){process.stderr.write('fixture-hung:'+process.pid+'\\n'); while(true){} }});";
+    let source = "import {defineScreen} from '@mokly/mokly'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({title:'Home',description:'',props:{},render(){process.stderr.write('fixture-hung:'+process.pid+'\\n'); while(true){} }});";
     let mut serve = Serve::start(source).await;
     let line = serve.wait_line(0, "fixture-hung:").await;
     let pid: i32 = line.trim_start_matches("fixture-hung:").parse().unwrap();

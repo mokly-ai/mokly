@@ -12,7 +12,7 @@ export const callbackEntry = "specs/callbacks.mockup.tsx";
 export const callbackPrelude = `
 import React from 'react';
 import {defineComponent, defineScreen, definePage} from '@mokly/mokly';
-const metadata = {title:'Callback',description:'Callback fixture',relatedDocs:[]};
+const metadata = {title:'Callback',description:'Callback fixture'};
 `;
 
 export function callbackConsumer(

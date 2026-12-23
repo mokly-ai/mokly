@@ -50,11 +50,7 @@ test("the card is drawn at the declared size with the title escaped", () => {
 
 test("every card closes with the home hero heading", () => {
   for (const [file, document] of cards())
-    assert.match(
-      document,
-      /<text [^>]*>Design in code\.<\/text><\/svg>$/,
-      file,
-    );
+    assert.match(document, /<text [^>]*>Design<\/text><\/svg>$/, file);
 });
 
 test("one card is drawn for every published document", () => {

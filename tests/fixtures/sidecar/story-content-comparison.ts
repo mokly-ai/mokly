@@ -80,6 +80,6 @@ export function contentComponents(implementation: string) {
 export function contentConsumer(name: string, element: string) {
   return `import { defineScreen } from "@mokly/mokly";
     import { ${[...names, "Pane"].join(", ")} } from "./components.js";
-    export default defineScreen({ title: "${name}", description: "", relatedDocs: [],
+    export default defineScreen({ title: "${name}", description: "",
       render: () => ${element} });`;
 }

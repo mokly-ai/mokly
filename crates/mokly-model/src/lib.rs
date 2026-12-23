@@ -73,6 +73,7 @@ mod public_visual;
 pub mod read_contract;
 mod read_decode;
 pub mod readers;
+pub mod removed_field;
 mod removed_validation;
 pub mod routes;
 pub mod runtime_diagnostic;

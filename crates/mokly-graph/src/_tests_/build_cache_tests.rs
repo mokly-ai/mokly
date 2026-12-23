@@ -138,7 +138,7 @@ fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<Atomic
                 serde_json::from_value(json!({
                     "metadata": {
                         "path": TARGET, "title": "Target", "description": "", "tags": [],
-                        "relatedDocs": [], "isIndex": false, "rootIndex": 0,
+                        "isIndex": false, "rootIndex": 0,
                         "source": {"path": "target.page.html", "line": 1, "column": 1}
                     },
                     "content": {"kind": "page"}

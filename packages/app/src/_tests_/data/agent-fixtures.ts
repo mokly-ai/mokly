@@ -29,6 +29,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     projectId: "project",
     name: "jo/london-1234",
     startBranch: "main",
+    adopted: false,
     creator: actor,
     createdAt,
     commits: 0,
@@ -90,7 +91,7 @@ export function configuration(
 
 /** What a deployment that runs branch sandboxes says of agent discovery. */
 export function agentsOn(): DiscoveryAnswer {
-  return discoveryAnswer({ status: "ready", value: configuration() });
+  return discoveryAnswer({ status: "ready", value: configuration() }, true);
 }
 
 /** The leave to look for agent branches that such a deployment gives. */

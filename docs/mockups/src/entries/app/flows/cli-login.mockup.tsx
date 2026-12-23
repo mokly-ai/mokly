@@ -4,11 +4,6 @@ export default defineUseCase({
   title: "Sign in to the CLI",
   description:
     "Cal creates a project that publishes with the CLI, then signs the CLI in with npx mokly login, which opens the approval page in his browser.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/mokly-upload.md",
-    "docs/protocol/cloud/product-copy.md",
-  ],
   tags: ["product", "folio"],
   steps: [
     {

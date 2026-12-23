@@ -92,6 +92,7 @@ export function CanvasFrame({
   selected = false,
   side,
   step,
+  wheelPans = false,
   width,
 }: {
   /** The frame's document, such as a `PreviewIframe`. Without it, the preview is unavailable. */
@@ -186,6 +187,14 @@ export function CanvasFrame({
   /** The number of a use case's step, which leads the label in a dark tag. */
   step?: number | undefined;
   /**
+   * Whether the wheel over the frame pans the canvas, not the frame's
+   * document, as for each frame but the active one. While the wheel or a
+   * pinch moves the canvas, the document of such a frame then takes no
+   * pointer input, until the pointer moves, so that the next swipe over it
+   * moves the canvas to its end. A press on its box then moves nothing.
+   */
+  wheelPans?: boolean;
+  /**
    * The nominal width in CSS pixels, which can hold a fraction of a pixel;
    * a reading frame leaves it out.
    */
@@ -204,6 +213,7 @@ export function CanvasFrame({
       data-focus-visible={focusVisible ? "" : undefined}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}
+      data-wheel-pans={wheelPans ? "" : undefined}
       style={sizeStyle(width, height)}
     >
       <FrameLabel

@@ -144,6 +144,15 @@ test("no + for a reviewer, on a private project of Free, or for a reader who can
       "hidden",
       name,
     );
+  assert.equal(
+    newBranchShows({
+      access: canStart,
+      configuration: ready,
+      session: undefined,
+      project,
+    }),
+    "hidden",
+  );
 });
 
 test("the route's wait joins the +'s placeholder while the answer is pending or runs agents and a read still decides the +", () => {
@@ -159,6 +168,8 @@ test("the route's wait joins the +'s placeholder while the answer is pending or 
     ["pending, session read runs", pending, { kind: "waiting" }, true],
     ["pending, GitHub account", pending, reader, true],
     ["pending, no GitHub account", pending, noGitHub, false],
+    ["on, signed out", ready, { kind: "none" }, false],
+    ["pending, signed out", pending, { kind: "none" }, false],
     ["branch sandboxes off", off({ branchSandboxes: false }), reader, false],
     ["agent logins off", off({ agentLogins: false }), reader, false],
     ["failed", failed, reader, false],

@@ -35,7 +35,7 @@ fn tailwind() -> Consumer {
         root.join("specs/home.mockup.tsx"),
         "import { defineScreen } from \"@mokly/mokly\";\n\nimport \"../styles/utilities.css\";\n\n\
          export default defineScreen({\n  title: \"Home\",\n  description: \"A screen.\",\n  \
-         relatedDocs: [],\n  props: {},\n  render: () => <p>Home</p>,\n});\n",
+         \n  props: {},\n  render: () => <p>Home</p>,\n});\n",
     )
     .unwrap();
     fs::write(

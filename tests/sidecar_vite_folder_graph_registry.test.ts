@@ -44,14 +44,14 @@ test("a wrapper, metadata and links use the other graph's registration through a
       import { defineComponent } from '@mokly/mokly';
       import { suffix } from './a-barrel';
       function CloseView(props, ref) { return <button ref={ref}>{'Close' + suffix}</button>; }
-      const close = defineComponent({ title: 'Close', description: '', relatedDocs: [],
+      const close = defineComponent({ title: 'Close', description: '',
         propSchema: {type:'object',properties:{},additionalProperties:false},
         render: () => <CloseView/> });
       export const Icons = { Close: close, CloseView, get Hidden() { throw new Error('getter ran'); } };`,
     "shared/a-barrel.ts": `export { Icons, Icons as default } from './z-icons'; export const suffix = '!';`,
     "shared/destination.ts": `import { definePage, defineUseCase } from '@mokly/mokly';
-      export const flow = defineUseCase({ title: 'Flow', description: '', relatedDocs: [], steps: [{ screenPath: 'example' }] });
-      export default definePage({ title: 'Destination', description: '', relatedDocs: [], render: () => '<h1>Destination</h1>' });`,
+      export const flow = defineUseCase({ title: 'Flow', description: '', steps: [{ screenPath: 'example' }] });
+      export default definePage({ title: 'Destination', description: '', render: () => '<h1>Destination</h1>' });`,
     [uiEntry]: `import Icons from '../../../shared/a-barrel'; export default Icons.Close;`,
     [uiPage]: `export { default } from '../../../shared/destination';`,
     [uiFlow]: `export { flow as default } from '../../../shared/destination';`,
@@ -60,7 +60,7 @@ test("a wrapper, metadata and links use the other graph's registration through a
       import Icons from '../../../shared/alias.ts';
       import destination, { flow } from '../../../shared/destination';
       const deferred = mockLink(destination);
-      export default defineScreen({ title: 'Example', description: '', relatedDocs: [], useCasePaths: [flow],
+      export default defineScreen({ title: 'Example', description: '', useCasePaths: [flow],
         render: () => <section><Icons.Close.Component/><MockLink to={destination}>Live</MockLink><a href={deferred}>Deferred</a></section> });`,
     [appStory]: `import { memo, forwardRef } from 'react'; import { Icons } from '../../../shared/a-barrel';
       export default { component: memo(forwardRef(Icons.CloseView)) }; export const Primary = {};`,
@@ -136,9 +136,9 @@ test("a shared declaring path leaves the wrapper and link split diagnostics inta
   const target = (
     title: string,
   ) => `import { defineComponent, definePage } from '@mokly/mokly';
-    export const Button = defineComponent({ title: '${title} button', description: '', relatedDocs: [],
+    export const Button = defineComponent({ title: '${title} button', description: '',
       propSchema: {type:'object',properties:{},additionalProperties:false}, render: () => null });
-    export const destination = definePage({ title: '${title} page', description: '', relatedDocs: [], render: () => '<p>Page</p>' });`;
+    export const destination = definePage({ title: '${title} page', description: '', render: () => '<p>Page</p>' });`;
   const fixture = await folderGraphSidecar(context, {
     "packages/app/vite.config.ts": config,
     "packages/app/config/vite.config.ts": config,
@@ -149,11 +149,11 @@ test("a shared declaring path leaves the wrapper and link split diagnostics inta
     [uiEntry]: `import { Icons } from '../../../shared/split'; export const Button = Icons.Close;`,
     [uiPage]: `import { Pages } from '../../../shared/split'; export default Pages.destination;`,
     [appEntry]: `import React from 'react'; import { defineScreen } from '@mokly/mokly'; import { Icons } from '../../../shared/split';
-      export default defineScreen({ title: 'Wrapper', description: '', relatedDocs: [], render: () => <Icons.Close.Component/> });`,
+      export default defineScreen({ title: 'Wrapper', description: '', render: () => <Icons.Close.Component/> });`,
     [link]: `import React from 'react'; import { defineScreen, MockLink, mockLink } from '@mokly/mokly'; import { Pages } from '../../../shared/split';
       const { destination } = Pages;
       export const deferred = mockLink(destination);
-      export default defineScreen({ title: 'Link', description: '', relatedDocs: [], render: () => <MockLink to={destination}>Open</MockLink> });`,
+      export default defineScreen({ title: 'Link', description: '', render: () => <MockLink to={destination}>Open</MockLink> });`,
   });
   const { generation } = await fixture.compile({
     ...fixture.params,
@@ -205,14 +205,14 @@ test("each graph renders with its own provider and the first graph's React", asy
     import { Theme } from '../../../shared/context';
     function Screen() { const [value] = React.useState('hook');
       return <output>{[React.useContext(Theme), value, same(React)].join('|')}</output>; }
-    export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <Screen/> });`;
+    export default defineScreen({ title: 'Screen', description: '', render: () => <Screen/> });`;
   const fixture = await folderGraphSidecar(context, {
     [appEntry]: screen,
     [uiEntry]: screen,
     [styledEntry]: `import styled from 'styled-components';
       import { defineScreen } from '@mokly/mokly';
       const Badge = styled.output\`color:purple;\`;
-      export default defineScreen({ title: 'Styled screen', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Styled screen', description: '',
         render: () => <Badge>App style</Badge> });`,
     "shared/context.ts": `import React from 'react'; export const Theme = React.createContext('missing provider');`,
     [renderer]: `import React from 'react'; import selection from '#selection'; import { Theme } from './context';

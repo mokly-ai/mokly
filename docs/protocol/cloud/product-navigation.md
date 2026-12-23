@@ -38,7 +38,7 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/:workspace/-/new`                                        | Choose an installed repository from a select, and the config path                     |
 | `/:workspace/-/new/cli`                                    | Create a project that publishes with the CLI                                          |
 | `/:workspace/:project/setup`                               | Project created; configure publishing                                                 |
-| `/:workspace/:project`                                     | Default branch's latest ready publication viewer                                      |
+| `/:workspace/:project`                                     | Default branch's latest ready publication, shown at this address                      |
 | `/:workspace/:project/branches?branch=...`                 | A branch: its latest ready publication, which follows the branch as it moves          |
 | `/:workspace/:project/pull-requests/:number`               | A PR: its latest ready publication, which follows the PR as it moves                  |
 | `…/branches?branch=...&commit=...`, `…/:number?commit=...` | A branch or PR at one commit: its ready publication, or a view sandbox of the commit  |
@@ -124,6 +124,26 @@ GitHub and desktop sign-in. Every API request after navigation rechecks
 authorization without disclosing a private resource. Provider landings are
 defined in [Authentication callbacks](./auth-callbacks.md).
 
+## Signed-Out Readers
+
+A reader who is not signed in opens the viewer routes of a public project:
+`/:workspace/:project`, its `branches`, `pull-requests/:number`,
+`publications/:publicationId` and `builds/:buildId` forms, the same forms of
+the permalink `/projects/:uuid` and their retired-slug replacement. Decision:
+these open the viewer, because public visibility gives project read access, as
+[Projects and visibility](./platform-model.md#projects-and-visibility) says.
+
+A project answer of `not-found`, `permission-denied`, `unauthenticated` or
+`session-expired` sends that reader to sign-in with the whole address as
+`returnTo`. Decision: a private and a missing project get this one answer,
+because the API answers both alike to an anonymous reader, so the reader
+learns nothing about a private project. Any other failure, such as a network
+failure, shows the route's error state with Try again.
+
+A `settings` query, the `setup` and `settings…` forms of both project addresses,
+`/:workspace` and `/workspaces/:uuid` send a signed-out reader to sign-in before
+any read, with the whole address as `returnTo`, because they need an account.
+
 ## Resolution And Fallbacks
 
 Every matched, syntactically valid viewer or resource route resolves to a terminal
@@ -167,10 +187,12 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | Compact Billing route that replaced a page, widened        | That page, as [Settings dialog](./settings-dialog.md#url-grammar) defines                                    |
 | `/settings…` on mobile                                     | The full-screen settings route; no viewer is required                                                        |
 | Unmatched product path                                     | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
+| Signed-out viewer route, public project                    | The project's viewer, as for a signed-in reader                                                              |
+| Signed-out viewer route, private or missing project        | Sign-in with the whole address as `returnTo`                                                                 |
+| Signed-out viewer route, other failure                     | The route's error state with Try again                                                                       |
+| Signed out: `settings`, setup or workspace route           | Sign-in with the whole address as `returnTo`                                                                 |
 
-With no ready publication, the project and alias rows show the reference's
-closed, fork or plan card, a member's [view sandbox](./view-sandboxes.md), a
-build card, a failed newest publication or Nothing to show yet, in the
+With no ready publication, the project and alias rows show the stage of the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication),
 for every project and plan.
 
@@ -195,8 +217,9 @@ instead.
 The viewer is the application: there is no project page, workspace page or
 workspace sidebar. Separate project and workspace pages were rejected because every list they would hold is a panel the viewer's chrome
 already carries, and a page outside the viewer takes the reader away from the
-catalogue for nothing the chrome cannot show. Once signed in with a project,
-the user is always inside the hosted `@mokly/viewer` stage, and every piece of
+catalogue for nothing the chrome cannot show. A user signed in with a project,
+and a signed-out reader of a public project, are always inside the hosted
+`@mokly/viewer` stage, and every piece of
 cloud chrome lives in the package's slots: the workspace and project
 switcher, the branch and pull request switcher, publication history, share,
 and the account menu with Theme, Settings, Docs, Changelog and Sign out.

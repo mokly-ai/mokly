@@ -40,12 +40,12 @@ import type { ViewerAddressState } from "./address-state";
 
 /** What the viewer screen gives its presence. */
 export interface ViewerPresenceInput {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   entry: ViewerEntry;
   /** The publication that the stage selected, including on an agent branch. */
   publication?: Publication;
-  /** The reference that the route's address names. */
+  /** The reference that the viewer shows, from `shownRef`. */
   publicationRef?: PublicationRef;
   /** The pull request that the route's address names, once it is read. */
   pullRequest?: PullRequest;
@@ -158,7 +158,7 @@ export function useViewerPresence(input: ViewerPresenceInput): {
   const { session, project, catalogue, placement } = input;
   const store = useProjectPresence(
     project.id,
-    session.user.id,
+    session?.user.id,
     memberAccess(session, project),
   );
   const place = useReaderPlace(input);

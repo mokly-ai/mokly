@@ -10,13 +10,13 @@ import {
   type CanvasDestination,
 } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { actionSetFrames } from "../parts/set_sketches.js";
 import { CanvasShell } from "../parts/shell.js";
 import { welcomeFrames } from "../parts/sketches.js";
 
 import type { PendingDetails } from "./parts/details.js";
 import { ActionStageStateBrowse, StageStateBrowse } from "./parts/inspect.js";
-import { entryLoadingMetadata } from "./parts/metadata.js";
 import { DetailsStage } from "./parts/stage_state.js";
 
 /** A state of an entry whose detail has not arrived. */
@@ -111,9 +111,9 @@ function EntryStage({
 }
 
 export const canvasEntryLoadingScreen = defineScreen({
-  ...entryLoadingMetadata,
+  ...canvasDesignMetadata,
   description:
-    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows from the index at once. It shows Loading description… while the description and Related docs wait for the detail. After another deployment answers, the stage keeps loading until the new catalogue arrives.",
+    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows from the index at once. It shows Loading description… while the description waits for the detail. After another deployment answers, the stage keeps loading until the new catalogue arrives.",
   ...artboardStates(
     {
       state: "loading",

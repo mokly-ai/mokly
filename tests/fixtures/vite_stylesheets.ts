@@ -37,7 +37,7 @@ export function component(
 ) {
   return `${imports}
 import {defineComponent} from '@mokly/mokly';
-export default defineComponent({path:'card', title:'Card', description:'', relatedDocs:[],
+export default defineComponent({path:'card', title:'Card', description:'',
   propSchema:{type:'object',properties:{},additionalProperties:false}, props:{},
   ${stylesheet === undefined ? "" : `stylesheets:[${JSON.stringify(stylesheet)}],`}
   render:()=>${contents}});`;

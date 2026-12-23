@@ -21,12 +21,6 @@ export default defineScreen({
   title: "Publish with the CLI",
   description:
     "The CLI form at /:workspace/-/new/cli: the repository as the Mokly CLI identifies it, here from a host other than github.com, the config path, the project slug with its address, the Visibility choice at the free plan's Public with its line, and Create project. Back returns to the repository step, because this workspace has connected accounts. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-    "docs/protocol/cloud/platform-model.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   propSchema: {
     type: "object",

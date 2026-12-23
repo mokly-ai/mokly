@@ -26,7 +26,7 @@ test("Serve selects the first default Storybook setup when its folder is added",
   const root = await consumer(context, {
     "mokly.config.json": '{"compiler":"vite","roots":[{"dir":"specs"}]}',
     [source]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
-      export default defineScreen({ title: 'Home', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Home', description: '',
         render: () => <output>__STORYBOOK_SETUP__</output> });`,
   });
   const running = await serve(context, root, process.env, [], true);
@@ -61,7 +61,7 @@ test("Serve renders a screen again when its preview changes a spy to an automock
     "packages/app/specs/mock-mode.mockup.tsx": `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
       import { value } from '../../../shared/mocked';
-      export default defineScreen({ title: 'Mock mode', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Mock mode', description: '',
         render: () => <output>{String(value())}</output> });`,
   });
   const running = await serve(context, root, process.env, [], true);

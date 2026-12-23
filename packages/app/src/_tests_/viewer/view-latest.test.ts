@@ -14,6 +14,7 @@ import {
 import { useResource } from "../../data/use-resource";
 import { branchPath } from "../../navigation/paths";
 import type { ViewerAddress } from "../../viewer/entry";
+import { shownRef } from "../../viewer/entry-parts";
 import { latestPollIntervalMs, useViewLatest } from "../../viewer/latest";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 
@@ -46,9 +47,19 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
         [projectResourceScope(projectId)],
       );
       const pulls = listed ? state : undefined;
-      const viewer = useViewerEntry(address, { kind: "off" }, pulls, true);
+      const viewer = useViewerEntry(
+        address,
+        { kind: "off" },
+        pulls,
+        true,
+        true,
+      );
       const { entry, reload } = viewer;
-      const latest = useViewLatest(project, entry, address, { follow, reload });
+      const shown = {
+        ref: shownRef(address.ref, entry),
+        commit: address.commit,
+      };
+      const latest = useViewLatest(project, entry, shown, { follow, reload });
       return { entry, latest };
     },
     { wrapper },
@@ -59,6 +70,7 @@ async function viewerAt(t: TestContext, named: Partial<ViewerAddress> = {}) {
 }
 
 const references: [string, Partial<ViewerAddress>][] = [
+  ["a project", { ref: undefined }],
   ["a branch", {}],
   [
     "a pull request",
@@ -67,8 +79,13 @@ const references: [string, Partial<ViewerAddress>][] = [
 ];
 for (const [title, named] of references)
   test(`${title}'s address keeps its publication as the reference moves, and View latest shows the new one at that address`, async (t) => {
-    const { app, first, result, followed } = await viewerAt(t, named);
-    const shown = { kind: "publication", publication: first };
+    const { app, first, name, result, followed } = await viewerAt(t, named);
+    // A project address names no branch, so its entry does.
+    const own =
+      "ref" in named && named.ref === undefined
+        ? { reference: { kind: "branch", name } }
+        : {};
+    const shown = { kind: "publication", publication: first, ...own };
     assert.deepEqual(result.current.entry, shown);
 
     const next = app.save("next");
@@ -79,6 +96,7 @@ for (const [title, named] of references)
     assert.deepEqual(result.current.entry, {
       kind: "publication",
       publication: next,
+      ...own,
     });
     assert.equal(result.current.latest, undefined);
     assert.deepEqual(followed, []);

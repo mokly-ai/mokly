@@ -14,6 +14,7 @@ personal workspace creation/read/edit/deletion, members and
 invitations (including acceptance), projects, additive project grants,
 personal and project [API key](./api-keys.md) creation/list/revocation and
 the publish-target lookup. The account project list is `GET /v1/account/projects`.
+[Feedback](./feedback.md#the-route) is `POST /v1/feedback`.
 
 `GET /v1/health` has explicit OpenAPI `security: []`; it needs no session or
 token and never sets a session cookie. Its 200 JSON contains `status: "ok"`,

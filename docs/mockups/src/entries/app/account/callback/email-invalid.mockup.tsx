@@ -19,10 +19,6 @@ export default defineScreen({
   title: "Email sign-in link · Invalid",
   description: "Recovery for a missing or invalid email sign-in link.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/auth-callbacks.md",
-    "docs/protocol/cloud/product-mockups.md",
-  ],
   tags: ["product", "folio", "account", "callback", "email", "invalid"],
   propSchema: {
     type: "object",

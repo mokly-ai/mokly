@@ -46,7 +46,7 @@ for (const tier of ["working", "installed"]) {
       }
       await fs.writeFile(
         path.join(base, `packages/${name}/page.ts`),
-        `import value from 'fixture-version'; import 'fixture-version/style.css'; import local from './local.mjs'; import {definePage} from '@mokly/mokly'; export default definePage({title:'${name}',description:'',relatedDocs:[],render:()=>'<html>'+local+':'+value+'</html>'});`,
+        `import value from 'fixture-version'; import 'fixture-version/style.css'; import local from './local.mjs'; import {definePage} from '@mokly/mokly'; export default definePage({title:'${name}',description:'',render:()=>'<html>'+local+':'+value+'</html>'});`,
       );
     }
     const sidecar = startSidecar(context, base);

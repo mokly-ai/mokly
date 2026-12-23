@@ -7,7 +7,7 @@ import type {
   CatalogueReadModel,
   CatalogueUsage,
   ComponentWireValue,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import { decodeEntryDetail } from "../src/catalogue/detail_reader.js";
@@ -113,7 +113,7 @@ export function richUsage(): CatalogueUsage {
 }
 
 /** Every fixture detail, with records in home's usage and its workspace. */
-export function richDetails(): EntryDetailV5[] {
+export function richDetails(): EntryDetailV6[] {
   const fixtures = rawDetailFixtures();
   const [home, ...variants] = decodeEntryDetail(fixtures.current[HOME]!);
   for (const view of home!.views) {
@@ -159,7 +159,7 @@ export function richDetails(): EntryDetailV5[] {
       count: { type: "integer", minimum: 0, maximum: 10, multipleOf: 2 },
       tone: { oneOf: [{ const: "calm", title: "Calm" }, { const: "loud" }] },
     },
-  } as NonNullable<EntryDetailV5["propSchema"]>;
+  } as NonNullable<EntryDetailV6["propSchema"]>;
   action.controls = {
     label: { kind: "text", label: "Label", maxLength: 20 },
     disabled: { kind: "boolean", description: "Turn the action off" },
