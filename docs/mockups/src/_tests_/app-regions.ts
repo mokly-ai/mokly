@@ -17,6 +17,9 @@
  * or of its sheet on a phone, from the start of the tab's content to the end
  * of the page.
  *
+ * `notice` is the operator's notice, the first region of its page, from the
+ * bar's marker to the viewer beneath it.
+ *
  * `comments` is the Comments tab in the right panel's host slot, from its
  * start to the end of the page.
  *
@@ -34,12 +37,14 @@ export const regions = {
   panelled: "fo-account-content",
   recovery: "fo-recovery-body",
   agent: "mbk-agent-tab",
+  notice: "fo-operator-notice",
   comments: "fo-comments-tab",
 } as const;
 
-/** Where a region stops, for the one region that is not the last on its page. */
+/** Where a region stops, for each region that is not the last on its page. */
 export const regionEnds: Partial<Record<keyof typeof regions, string>> = {
   bar: "fo-stage-canvas",
+  notice: "fo-viewer-screen",
 };
 
 /**

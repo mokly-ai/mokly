@@ -133,6 +133,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/sign-in/default-branch": panel,
   "app/viewer/branch/agent/refused": panel,
   "app/viewer/branch/agent/refused/workspace": panel,
+  "app/viewer/branch/agent/messages-paused": panel,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "app/viewer/branch/agent/plan": {

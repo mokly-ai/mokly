@@ -176,6 +176,12 @@ export const viewerPanelOwners = {
   },
   // Likewise the offer a newer publication produces: the chrome writes it, and
   // it appears beside the publication the reader is already on.
+  // The operator's notice: the bar over the viewer writes its own words, and
+  // the text is the configuration answer's.
+  "app/viewer/branch/notice": {
+    region: "notice",
+    files: ["components/operator-notice.tsx"],
+  },
   "app/viewer/branch/latest": {
     region: "bar",
     files: [

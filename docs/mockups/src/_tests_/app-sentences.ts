@@ -178,6 +178,13 @@ export const sentences: Partial<
   // its one choice.
   "app/settings/signed-in-apps/desktop": ["This app"],
   "app/settings/signed-in-apps/revoke/menu": ["Revoke"],
+  // Sign up while new accounts are closed draws no control in its panel: the
+  // notice in the place of the form is its subject.
+  "app/account/sign-up/closed": ["New accounts are closed for now."],
+  // The operator's notice bar draws only its icon-only Close, and the notice
+  // text is the configuration answer's, so the bar is compared by Close's
+  // name.
+  "app/viewer/branch/notice": ["Close notice"],
 };
 
 /** What a free workspace's projects were said to be before the choice. */

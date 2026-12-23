@@ -57,8 +57,7 @@ test("every checked-in legal document parses with an effective date", () => {
   for (const id of POLICY_IDS) {
     const parsed = legalSchema.parse(document(id).frontmatter);
     assert.equal(parsed.title.length > 0, true, id);
-    const effective = id === "privacy" ? "2026-12-21" : "2026-12-14";
-    assert.equal(parsed.effective.toISOString(), `${effective}T00:00:00.000Z`);
+    assert.equal(parsed.effective.toISOString(), "2026-12-23T00:00:00.000Z");
   }
 });
 
