@@ -16,6 +16,7 @@ import { api } from "../../../api/client";
 import type { Branch } from "../../../api/types";
 import { appOrigin } from "../../../config";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { SessionProvider } from "../../../session/context";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
@@ -36,20 +37,17 @@ import { actionInput, index } from "./palette-fixtures";
 /** The address that Share's link names. */
 const target = "/acme/catalogue/branches?branch=main&commit=abc123";
 
+const headers = { "content-type": "application/json" };
+
 /** A JSON answer of the API. */
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
-  });
+  return new Response(JSON.stringify(body), { headers });
 }
 
 /** The API is busy. */
 function busy(): Response {
   const { status, body } = apiFailure("unavailable");
-  return new Response(body, {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return new Response(body, { status, headers });
 }
 
 /** The project's branches, or a failed read of them. */
@@ -134,12 +132,14 @@ function input(
   };
 }
 
-/** The providers that the viewer screen gives the palette. */
+/** The providers of the viewer screen, with nobody signed in. */
 function provided(children: ReactNode) {
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(ConfigurationProvider, {
-      children: createElement(ToastProvider, { children }),
+      children: createElement(SessionProvider, {
+        children: createElement(ToastProvider, { children }),
+      }),
     }),
   });
 }

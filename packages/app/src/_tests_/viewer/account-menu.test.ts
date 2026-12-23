@@ -13,9 +13,16 @@ import "../server-render";
 async function subjects() {
   const { moreItems } = await import("../../screens/viewer/more-menu");
   const { accountLabel } = await import("../../screens/viewer/slots");
-  const { accountItems } = await import("../../viewer/account-menu");
+  const { accountItems, signedOutItems } =
+    await import("../../viewer/account-menu");
   const { barPlacement } = await import("../../viewer/bar");
-  return { moreItems, accountLabel, accountItems, barPlacement };
+  return {
+    moreItems,
+    accountLabel,
+    accountItems,
+    signedOutItems,
+    barPlacement,
+  };
 }
 
 /** Each row as the reader meets it: its label, and its link's path or its press. */
@@ -43,6 +50,7 @@ test("the account's items run from Settings to Sign out, with the site's Docs an
   const items = accountItems({
     onSettings: () => pressed.push("settings"),
     onSignOut: () => pressed.push("sign out"),
+    onSignIn: () => pressed.push("sign in"),
     onLeave: () => pressed.push("leave"),
   });
   assert.deepEqual(rows(items), [
@@ -95,4 +103,41 @@ test("the account names a reader by the name they set, else by their address onc
     assert.deepEqual(accountLabel(user(name)), {
       name: "jordan.mccallister@example.com",
     });
+});
+
+test("a reader who is not signed in gets Sign in with the site's links, and no project row", async () => {
+  const { moreItems, signedOutItems, barPlacement } = await subjects();
+  const pressed: string[] = [];
+  const press = (name: string) => () => pressed.push(name);
+  const items = signedOutItems({
+    onSettings: press("settings"),
+    onSignOut: press("sign out"),
+    onSignIn: press("sign in"),
+    onLeave: press("leave"),
+  });
+  assert.deepEqual(rows(items), [
+    ["Sign in", "action"],
+    ["Docs", "link", "/docs/"],
+    ["Changelog", "link", "/changelog/"],
+  ]);
+  for (const item of items)
+    if (item.kind === "link") item.onFollow();
+    else item.onSelect();
+  assert.deepEqual(pressed, ["sign in", "leave", "leave"]);
+  assert.deepEqual(
+    rows(
+      moreItems({
+        placement: barPlacement(true),
+        workspace: "acme",
+        project: { name: "Web" },
+        projects: false,
+        shareable: true,
+        onPanel: () => undefined,
+      }),
+    ),
+    [
+      ["History", "action"],
+      ["Share", "action"],
+    ],
+  );
 });

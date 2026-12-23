@@ -27,6 +27,8 @@ export interface MoreRowsInput {
   placement: BarPlacement;
   workspace?: string;
   project: { name: string };
+  /** Whether the reader has projects to open: one who is signed in. */
+  projects?: boolean;
   shareable: boolean;
   onPanel: (panel: PanelId) => void;
 }
@@ -68,10 +70,14 @@ function moreRow(input: MoreRowsInput, action: OwnAction): MenuItem {
   }
 }
 
-/** More's own rows, one for each action the placement gives it, in its order. */
+/**
+ * More's own rows, one for each action the placement gives it, in its order,
+ * without the project for a reader who has no projects to open.
+ */
 export function moreItems(input: MoreRowsInput): MenuItem[] {
   return input.placement.more
     .filter((action): action is OwnAction => action !== "account")
+    .filter((action) => action !== "projects" || input.projects !== false)
     .map((action) => moreRow(input, action));
 }
 
@@ -86,7 +92,8 @@ function MoreRows({
 }: {
   input: SlotInput;
   rows: readonly MenuItem[];
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
   const account = input.placement.more.includes("account");
   return (
@@ -120,10 +127,11 @@ export function MoreMenu({
   reader,
 }: {
   input: SlotInput;
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
   const touch = useCompact();
-  const rows = moreItems(input);
+  const rows = moreItems({ ...input, projects: reader !== undefined });
   return (
     <MenuPopover
       label="More"
@@ -168,9 +176,10 @@ export function MoreSheet({
   reader,
 }: {
   input: SlotInput;
-  reader: AccountReader;
+  /** Who is signed in, if anybody is. */
+  reader?: AccountReader;
 }) {
-  const rows = moreItems(input);
+  const rows = moreItems({ ...input, projects: reader !== undefined });
   return (
     <ViewerPanel id="more" title="More" onClose={() => input.onMoreOpen(false)}>
       <MenuBody

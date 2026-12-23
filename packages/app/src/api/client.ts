@@ -81,6 +81,34 @@ async function fetchDesktopRequest(
   return send(new Request(request, { headers, credentials: "omit" }));
 }
 
+let signedOut = false;
+
+/** The session owns whether nobody is signed in; project requests read it. */
+export function setSignedOut(value: boolean): void {
+  signedOut = value;
+}
+
+/** The routes of one project, which a public project opens to anybody. */
+const projectRoute =
+  /^\/v1\/(?:projects|workspaces\/by-slug\/[^/]+\/projects)\//;
+
+/**
+ * Send one browser request. The API refuses a cookie whose session has ended,
+ * also for a public project, and only the API can clear that cookie. So once
+ * the session read says that nobody is signed in, a project's requests go
+ * without it, as any other visitor's do.
+ */
+function fetchBrowserRequest(
+  request: Request,
+  send: typeof fetch,
+): Promise<Response> {
+  const anonymous =
+    signedOut && projectRoute.test(new URL(request.url).pathname);
+  return send(
+    anonymous ? new Request(request, { credentials: "omit" }) : request,
+  );
+}
+
 const send = globalThis.fetch;
 
 /** The typed API client uses the browser session or the desktop bearer. */
@@ -88,7 +116,9 @@ export const api = createClient<paths>({
   baseUrl: apiOrigin,
   credentials: "include",
   fetch: (request) =>
-    isDesktopShell() ? fetchDesktopRequest(request, send) : send(request),
+    isDesktopShell()
+      ? fetchDesktopRequest(request, send)
+      : fetchBrowserRequest(request, send),
 });
 
 interface Outcome<T> {

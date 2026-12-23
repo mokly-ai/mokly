@@ -17,8 +17,8 @@ import { publication } from "../../../fixtures/publications";
 import { useMockupRenderContext } from "../../../render-context";
 import { AgentGlyph } from "../agent-icons";
 
-import { defaultReader } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { defaultReader, signedOut } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import type { BarPresence } from "./presence-person";
 import {
@@ -117,7 +117,8 @@ const ids = {
  * on that tab: the right panel over the canvas's edge on desktop, at the
  * width that every tab shares, and its sheet on a phone, whose dock then
  * names the Agent tab with
- * its glyph. The stage then shows what the tab's branch gives it.
+ * its glyph. The stage then shows what the tab's branch gives it. A reader who
+ * is not signed in has neither the + nor the tab.
  */
 export function PublishedViewer({
   viewport,
@@ -128,12 +129,12 @@ export function PublishedViewer({
   view = "all",
   layered = false,
   presence,
-  access = "start",
+  access = account === signedOut ? "none" : "start",
   agent,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
-  account?: AccountLabel;
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   view?: CatalogueView;
@@ -208,6 +209,7 @@ export function PublishedViewer({
               viewport={viewport}
               workspace={workspace}
               project={project}
+              signedIn={account !== signedOut}
             />
           ),
           topBarCenter: (

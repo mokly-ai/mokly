@@ -1,7 +1,5 @@
 # View Sandboxes
 
-Status: The app still requires a session, so a signed-out reader of a public project cannot open the viewer and its view sandbox yet. The follow-up item Signed-out readers cannot open the viewer (`plans/follow-ups/signed-out-readers-cannot-open-the-viewer.md`) in `mokly-ai/mokly-cloud` builds it.
-
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project
 reader sees its screens without a publish first. It is a branch sandbox that
