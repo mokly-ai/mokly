@@ -122,6 +122,12 @@ test("the desktop app's Allow and Cancel leave the browser, and the CLI's do not
     "app/account/oauth-authorize": none,
     "app/account/oauth-authorize/desktop": everyView,
     "app/account/oauth-authorize/session-loading": none,
+    // An outside app's answers go to its own redirect, which the page does
+    // not know to be another app, so they carry no glyph.
+    "app/account/oauth-authorize/outside": none,
+    "app/account/oauth-authorize/outside/verified": none,
+    "app/account/oauth-authorize/outside/local": none,
+    "app/account/oauth-authorize/outside-session-loading": none,
   };
   assert.deepEqual(drawnGlyphs("Allow"), approval);
   // Other surfaces draw a Cancel of their own, so only the approval pages'

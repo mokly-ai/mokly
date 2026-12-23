@@ -220,6 +220,13 @@ pages:
   asks with its token, so the window's drawing marks it. `devices` are the
   device labels the clients send, each the computer's name, which name a row
   and prove nothing.
+- `outsideApps` are the apps outside Mokly that the drawings connect to the
+  MCP endpoint: Capy, which Mokly has not checked, Claude, which it has, and
+  Cursor, an app on Cal's computer, which is never checked. `outsideScopes`
+  are the two reads that every outside app holds, and `outsideWords` the
+  badge and the words for an app with no domain. `outsideLogins` are Cal's
+  connected outside apps, and `signedInApps` every row of Signed-in apps,
+  the most recently used first.
 - `exampleKey`, `mkc_example_not_a_credential`, is a deliberately
   nonfunctional example, revealed only by the key panes' reveals: the project
   key's reveal and copy-refused variants and the personal key's reveal. Lists

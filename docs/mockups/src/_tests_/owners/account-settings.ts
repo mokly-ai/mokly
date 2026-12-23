@@ -60,4 +60,10 @@ export const accountSettingsOwners = {
     region: "pane",
     files: ["settings/panes/signed-in-apps-revoke.tsx", "api/oauth_clients.ts"],
   },
+  // The app does not show outside apps yet. The words of an outside client
+  // arrive with the module that names it.
+  "app/settings/signed-in-apps/revoke/outside": {
+    region: "pane",
+    pending: "api/outside_clients.ts",
+  },
 } as const satisfies Record<string, Owner>;

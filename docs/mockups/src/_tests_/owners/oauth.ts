@@ -26,6 +26,28 @@ export const oauthOwners = {
     region: "panelled",
     files: ["screens/account/oauth-authorize-screen.tsx"],
   },
+  // The app does not draw outside apps yet. Their words arrive with the module
+  // that names an outside client.
+  "app/account/oauth-authorize/outside": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
+  "app/account/oauth-authorize/outside/verified": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
+  "app/account/oauth-authorize/outside/local": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
+  "app/account/oauth-authorize/outside-session-loading": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
+  "app/account/oauth-authorize/outside-unreadable": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
   "app/account/oauth-code": {
     region: "panelled",
     files: ["screens/account/oauth-code-screen.tsx"],

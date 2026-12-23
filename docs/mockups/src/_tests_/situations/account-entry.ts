@@ -62,6 +62,51 @@ export const accountEntrySituations = [
     parent: "app/account/oauth-authorize/desktop",
     states: ["default"],
   },
+  // The approval page for an app outside Mokly, with Allow at work and
+  // refused as its states, and the checked app and the app on this computer
+  // as its variants.
+  {
+    path: "app/account/oauth-authorize/outside",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside",
+    states: ["default", "loading", "error"],
+  },
+  {
+    path: "app/account/oauth-authorize/outside/verified",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "verified",
+    parent: "app/account/oauth-authorize/outside",
+    states: ["default"],
+  },
+  {
+    path: "app/account/oauth-authorize/outside/local",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "local",
+    parent: "app/account/oauth-authorize/outside",
+    states: ["default"],
+  },
+  // The outside approval while the session read runs, before the server
+  // names the app, and the failed read of the app: screens beside the page.
+  {
+    path: "app/account/oauth-authorize/outside-session-loading",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside-session-loading",
+    sibling: true,
+    states: ["default"],
+    pending: true,
+  },
+  {
+    path: "app/account/oauth-authorize/outside-unreadable",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "outside-unreadable",
+    sibling: true,
+    states: ["default"],
+  },
   // Continue with GitHub's write on each entry screen, a screen beside it
   // like the other GitHub situations.
   {
