@@ -114,7 +114,7 @@ content.
 
 An answer is one JSON text, except where a tool says otherwise. All the text of
 one answer holds at most 50,000 characters, as in the
-[local server](../mokly-mcp.md#entry-list).
+[local server](../mokly-mcp-entries.md#entry-list).
 
 Tool arguments are a JSON object. A tool refuses a name that it does not know.
 A tool error is a result with `isError`, so that the agent can correct its
@@ -162,7 +162,7 @@ while Changes is ready.
 `query` keeps the entries whose path or title holds it, in any letter case.
 `changed: true` keeps the entries with a `change`. When the entries do not fit,
 the answer keeps the first that fit, and adds `omitted` and `hint` as the
-[local server](../mokly-mcp.md#entry-list) does.
+[local server](../mokly-mcp-entries.md#entry-list) does.
 
 ### The HTML Of An Entry
 
