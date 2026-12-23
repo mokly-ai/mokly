@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 
 import { MetadataCode } from "../../../../../packages/ui/src/metadata-row/metadata-row.js";
-import { PROPS_SECTION_SHOWN } from "../../../../../packages/viewer/src/shell/props_section.js";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
@@ -44,8 +43,7 @@ export function WrappingPath({ path }: { path: string }) {
 
 /**
  * The class of a section, and of the section that the panel, or Inspect's
- * details, open scrolled to, as after a selection or once a reader unfolds
- * a section.
+ * details, open scrolled to, as after a selection.
  */
 function sectionClass(base: string, initial: boolean | undefined): string {
   return initial ? `${base} cv-initial` : base;
@@ -80,87 +78,6 @@ export function InspectSection({
       </h3>
       {children}
     </section>
-  );
-}
-
-/**
- * A folded section of a panel tab: a native disclosure whose head names the
- * section and its count where one is known. An unfolded section starts open.
- */
-function InspectFold({
-  children,
-  count,
-  initial,
-  name,
-  open,
-  title,
-}: {
-  children?: ReactNode;
-  count?: number | undefined;
-  /** The panel opens scrolled to this section. */
-  initial?: boolean | undefined;
-  name: string;
-  /** The section starts unfolded. */
-  open?: boolean | undefined;
-  title: string;
-}) {
-  return (
-    <details
-      className={sectionClass("cv-sec cv-fold", initial)}
-      data-cv-section={name}
-      open={open}
-    >
-      <summary className="cv-sec-head">
-        <span className="cv-fold-title">
-          {title}
-          {count === undefined ? null : (
-            <>
-              {" "}
-              <span className="cv-sec-count">{count}</span>
-            </>
-          )}
-        </span>
-        <CanvasGlyph name="chevron" size={14} />
-      </summary>
-      {children === undefined ? null : (
-        <div className="cv-fold-body">{children}</div>
-      )}
-    </details>
-  );
-}
-
-/**
- * Inspect's folded Props section, under Selection. The artboards that own
- * the section's design draw it with `designed` while the product leaves it
- * out; the other artboards then draw nothing.
- */
-export function InspectProps({
-  children,
-  count,
-  designed = false,
-  initial,
-  open,
-}: {
-  children: ReactNode;
-  count?: number | undefined;
-  /** The artboard owns the design of the section. */
-  designed?: boolean | undefined;
-  /** The details open scrolled to the section. */
-  initial?: boolean | undefined;
-  /** The section starts unfolded. */
-  open?: boolean | undefined;
-}) {
-  if (!designed && !PROPS_SECTION_SHOWN) return null;
-  return (
-    <InspectFold
-      count={count}
-      initial={initial}
-      name="props"
-      open={open}
-      title="Props"
-    >
-      {children}
-    </InspectFold>
   );
 }
 
@@ -275,7 +192,9 @@ export function InspectSelection({
   return (
     <InspectSection title="Selection">
       {loading ? <ElementDetailsNote status="loading" /> : null}
-      <p className="cv-hint">Click an element on a frame to inspect it.</p>
+      <p className="cv-hint">
+        Click an element on a frame, or select a row in Layers.
+      </p>
     </InspectSection>
   );
 }

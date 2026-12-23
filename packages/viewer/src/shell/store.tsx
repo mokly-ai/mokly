@@ -23,6 +23,7 @@ import { ShellDataBoundary } from "./data_context.js";
 import type { ShellDataSource } from "./data_source.js";
 import { useShellDataStore } from "./data_store.js";
 import { DisplaySelection } from "./display_context.js";
+import type { EmbeddedKeyState } from "./embedded_key_state.js";
 import { ShellFrameEventRouter } from "./frame_event_router.js";
 import { ShellFrameRegistryProvider } from "./frame_registry.js";
 import type { LiveViewerResume } from "./live_selection.js";
@@ -31,6 +32,7 @@ import { shellContext } from "./projection.js";
 import { ShellRootProvider } from "./root_context.js";
 import type { ShellRoute } from "./routes.js";
 import { SearchKeyHostContext } from "./search_key_host.js";
+import { ShellKeysProvider } from "./shell_key_sheet.js";
 import { shellStore } from "./store_actions.js";
 import { useShellBrowser } from "./store_browser.js";
 import { ShellStoreBoundary, type ShellStore } from "./store_context.js";
@@ -51,6 +53,7 @@ interface ShellStoreProviderProps {
   /** Route-independent values: the embedded flag and the starting theme. */
   context: Pick<ShellContext, "embedded" | "theme">;
   embeddedHost?: EmbeddedShellEnvironment;
+  embeddedKeys?: EmbeddedKeyState;
   frameAdapter?: FrameAdapter;
   frameBaseUrl?: string | URL;
   previewAdapter?: FrameAdapter;
@@ -74,7 +77,12 @@ interface ShellStoreProviderProps {
 export function ShellStoreProvider(props: ShellStoreProviderProps) {
   return (
     <ShellRootProvider>
-      <ShellStoreContents {...props} />
+      <ShellKeysProvider
+        embedded={props.context.embedded ?? false}
+        embeddedKeys={props.embeddedKeys}
+      >
+        <ShellStoreContents {...props} />
+      </ShellKeysProvider>
     </ShellRootProvider>
   );
 }

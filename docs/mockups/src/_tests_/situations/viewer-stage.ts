@@ -49,11 +49,28 @@ export const viewerStageSituations = [
     name: "settings",
     states: ["default"],
   },
+  // The key sheet that `?` opens over the viewer, with the cloud's own keys
+  // in their own group.
+  {
+    path: "app/viewer/branch/keys",
+    family: "viewer",
+    screen: "branch",
+    name: "keys",
+    states: ["default"],
+  },
   {
     path: "app/viewer/branch/failed",
     family: "viewer",
     screen: "branch",
     name: "failed",
+    states: ["default"],
+  },
+  // The operator's notice in its bar above the viewer.
+  {
+    path: "app/viewer/branch/notice",
+    family: "viewer",
+    screen: "branch",
+    name: "notice",
     states: ["default"],
   },
   {

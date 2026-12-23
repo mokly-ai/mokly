@@ -13,19 +13,21 @@ The palette is one panel of the viewer. Its tabs are All, Branches, History,
 Screens and Actions, in this order. Each tab is a `panel` value of the
 [viewer address](./viewer-address-state.md#panels-settings-and-history):
 
-| Tab      | `panel`    | Opened by                                      |
-| -------- | ---------- | ---------------------------------------------- |
-| All      | `search`   | ⌘K, Ctrl+K and `/`                             |
-| Branches | `switcher` | The publication pill and Choose another branch |
-| History  | `history`  | History                                        |
-| Screens  | `screens`  | Its tab                                        |
-| Actions  | `actions`  | Its tab                                        |
+| Tab      | `panel`    | Opened by                                                                               |
+| -------- | ---------- | --------------------------------------------------------------------------------------- |
+| All      | `search`   | ⌘K, Ctrl+K and `/`                                                                      |
+| Branches | `switcher` | The publication pill, Choose another branch and Shift+B when the pill names a reference |
+| History  | `history`  | The History control and Shift+H                                                         |
+| Screens  | `screens`  | Its tab                                                                                 |
+| Actions  | `actions`  | Its tab                                                                                 |
 
 The viewer takes ⌘K, Ctrl+K and `/` where the package hears them, on its
 embedded root and from a canvas frame, through
 [`onSearchKey`](../mokly-viewer-api.md). The catalogue's
 [own search](../mokly-shell-design-search.md) stays in the catalogue and
 filters it. It names no key, because the keys open the palette.
+Slash follows the [Single-key shortcuts switch](../mokly-shell-keys.md#off-switch).
+The catalogue's search field also hides its key hint while the keys open the palette.
 
 Decision: the palette replaces the switcher and History panels, so the pill
 and History open its tabs and their old addresses stay valid. A separate

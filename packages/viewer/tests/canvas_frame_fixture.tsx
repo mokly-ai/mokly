@@ -11,7 +11,13 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 
-import type { Box, FrameAdapter, FrameMount, MountedFrame } from "@mokly/frame";
+import type {
+  Box,
+  FrameAdapter,
+  FrameEvent,
+  FrameMount,
+  MountedFrame,
+} from "@mokly/frame";
 
 import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js";
 import {
@@ -76,6 +82,20 @@ export function canvasPlans(path: string): CanvasFramePlan[] {
 }
 
 /**
+ * The event listener of a mount for the input of a reader. A document hears a
+ * keydown only while its frame has focus, so a key moves focus there first.
+ */
+export function readerEvents(
+  frame: HTMLIFrameElement,
+  view: FrameMount,
+): (event: FrameEvent) => void {
+  return (event) => {
+    if (event.type === "canvas-key") frame.focus();
+    view.onEvent?.(event);
+  };
+}
+
+/**
  * An adapter that records the view of each mount and answers `contentBox`
  * with `measure`, if given.
  */
@@ -85,9 +105,9 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
   // Each mount's later choices of whether its document forwards the wheel.
   const scrolls: boolean[][] = [];
   const adapter: FrameAdapter = {
-    async mount(_frame, view) {
+    async mount(frame, view) {
       calls.mounts += 1;
-      mounts.push(view);
+      mounts.push({ ...view, onEvent: readerEvents(frame, view) });
       const choices: boolean[] = [];
       scrolls.push(choices);
       const mounted: MountedFrame = {

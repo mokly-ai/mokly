@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { mockLink } from "@mokly/mokly";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
@@ -9,9 +11,14 @@ import {
   ElementDetailsNote,
   type ElementDetailsStatus,
 } from "./element_details.js";
-import { SCHEMES, frameSize, type CanvasFrameSpec } from "./frames.js";
+import { frameSize, type CanvasFrameSpec } from "./frames.js";
 import { WrappingPath } from "./inspect.js";
 import { contentSize, instanceSize, type CanvasInstance } from "./instances.js";
+import { layerCounts, type LayerNode } from "./layers.js";
+import {
+  SelectionSection,
+  type SelectionTabsState,
+} from "./selection_section.js";
 
 /**
  * The selected instance's component in a chip: a link to the Canvas artboard
@@ -34,111 +41,179 @@ function ComponentChip({ instance }: { instance: CanvasInstance }) {
   );
 }
 
-/** The class of the Selection section, which the details may open scrolled to. */
-export function sectionClass(initial: boolean | undefined): string {
-  return initial ? "cv-sec cv-initial" : "cv-sec";
+/** The row with the size of a selection, in whole pixels. */
+export function SizeRow({ height, width }: { height: number; width: number }) {
+  return (
+    <MetaRow label="Size" name="size" presentation="props">
+      <code className="cv-value">
+        {width} × {height}
+      </code>
+    </MetaRow>
+  );
+}
+
+/** The source file of a selection, a quiet line at the end of Detail. */
+function SourceFile({ path }: { path: string }) {
+  return (
+    <p className="cv-source">
+      <CanvasGlyph name="document" size={13} />
+      <span>
+        <WrappingPath path={path} />
+      </span>
+    </p>
+  );
 }
 
 /**
- * The Selection section with an instance selected: its component and the
- * frame it was picked on, the props that the instance record holds, its
- * size, its box model, and its component's source file. The Layers tree
- * above the section shows where the instance sits, and its row stands open
- * on what it holds. On a frame whose element details load or are not
- * available, a line under the head says so.
+ * The Selection section with an instance selected. Detail holds its
+ * size, its box model, and its component's source file, and Props the form
+ * that edits the instance's props in place, or, without one, the props that
+ * the instance record holds, to read. The Layers tree above
+ * the section shows where the instance sits, and its row stands open on what
+ * it holds. On a frame whose element details load or are not available, a
+ * line under the head says so.
  */
 export function InspectSelected({
   elementDetails,
   initial,
   instance,
-}: {
+  props,
+  ...tabs
+}: SelectionTabsState & {
   /** Why the frame's element details are not ready, if they are not. */
   elementDetails?: ElementDetailsStatus | undefined;
   /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   instance: CanvasInstance;
+  /** The body of Props; the props of the instance record to read by default. */
+  props?: ReactNode;
 }) {
-  const size = instanceSize(instance);
+  const box = useDesignInstance("box-model");
   return (
-    <section aria-label="Selection" className={sectionClass(initial)}>
-      <h3 className="cv-sec-head">
-        <ComponentChip instance={instance} />{" "}
-        <span className="cv-sec-count">{instance.frame.label}</span>
-      </h3>
-      {elementDetails === undefined ? null : (
-        <ElementDetailsNote status={elementDetails} />
-      )}
-      <dl className="cv-props">
-        {instance.props.map((prop) => (
-          <MetaRow
-            key={prop.name}
-            label={prop.name}
-            name={`prop-${prop.name}`}
-            presentation="props"
-          >
-            <code className="cv-value">{prop.value}</code>
-          </MetaRow>
-        ))}
-        <MetaRow label="Size" name="size" presentation="props">
-          <code className="cv-value">
-            {size.width} × {size.height}
-          </code>
-        </MetaRow>
-      </dl>
-      <boxModel.Component
-        moklyInstance={useDesignInstance("box-model")}
-        top={instance.padding.top}
-        right={instance.padding.right}
-        bottom={instance.padding.bottom}
-        left={instance.padding.left}
-        {...contentSize(instance)}
-      />
-      <p className="cv-source">
-        <CanvasGlyph name="document" size={13} />
-        <span>
-          <WrappingPath path={instance.source} />
-        </span>
-      </p>
-    </section>
+    <SelectionSection
+      {...tabs}
+      chip={<ComponentChip instance={instance} />}
+      detail={
+        <>
+          <dl className="cv-props">
+            <SizeRow {...instanceSize(instance)} />
+          </dl>
+          <boxModel.Component
+            moklyInstance={box}
+            top={instance.padding.top}
+            right={instance.padding.right}
+            bottom={instance.padding.bottom}
+            left={instance.padding.left}
+            {...contentSize(instance)}
+          />
+          <SourceFile path={instance.source} />
+        </>
+      }
+      frame={instance.frame.label}
+      initial={initial}
+      note={
+        elementDetails === undefined ? undefined : (
+          <ElementDetailsNote status={elementDetails} />
+        )
+      }
+      props={
+        props ?? (
+          <dl className="cv-props">
+            {instance.props.map((prop) => (
+              <MetaRow
+                key={prop.name}
+                label={prop.name}
+                name={`prop-${prop.name}`}
+                presentation="props"
+              >
+                <code className="cv-value">{prop.value}</code>
+              </MetaRow>
+            ))}
+          </dl>
+        )
+      }
+    />
   );
 }
 
+/** The page, or the component of the saved variant, that a frame shows. */
+export interface FrameSubject {
+  kind: "component" | "screen";
+  title: string;
+  /** The entry's source file. */
+  source: string;
+}
+
+/** The Components row: how many components the frame renders, and how often. */
+function componentsText(nodes: readonly LayerNode[]): string {
+  const { components, instances } = layerCounts(nodes);
+  if (instances === 0) return "None";
+  return `${components} in ${instances} ${instances === 1 ? "instance" : "instances"}`;
+}
+
 /**
- * The Selection section with a frame of a variant set selected: a Frame chip
- * with the frame's size in whole pixels, and the variant and the scheme that
- * the frame shows.
+ * The Selection section with a whole frame selected: the chip of the page,
+ * or of the component whose variant the frame shows. Detail holds the
+ * frame's size in whole pixels, the components on it, its box model, which
+ * has no padding, and the entry's source file, and Props what the caller gives: the form that edits
+ * the page or the variant, or its saved props.
  */
 export function InspectFrameSelected({
   frame,
   initial,
-  variant,
-}: {
+  nodes,
+  props,
+  subject,
+  ...tabs
+}: SelectionTabsState & {
   frame: CanvasFrameSpec;
   /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
-  /** The title of the saved variant that the frame shows. */
-  variant: string;
+  /** The layers of the frame's page, or none while its usage is not ready. */
+  nodes?: readonly LayerNode[] | undefined;
+  /** The body of Props. */
+  props: ReactNode;
+  subject: FrameSubject;
 }) {
+  const box = useDesignInstance("box-model");
   const size = frameSize(frame);
   return (
-    <section aria-label="Selection" className={sectionClass(initial)}>
-      <h3 className="cv-sec-head">
-        <span className="cv-ins-chip">
-          <CanvasGlyph name="frame" size={12} />
-          Frame
-        </span>{" "}
-        <span className="cv-sec-count">
-          {size.width} × {size.height}
+    <SelectionSection
+      {...tabs}
+      chip={
+        <span className="cv-ins-chip" data-cv-kind={subject.kind}>
+          <CanvasGlyph name={subject.kind} size={12} />
+          {subject.title}
         </span>
-      </h3>
-      <dl className="cv-props">
-        <MetaRow label="Variant" name="frame-variant" presentation="props">
-          {variant}
-        </MetaRow>
-        <MetaRow label="Scheme" name="frame-scheme" presentation="props">
-          {SCHEMES[frame.scheme]}
-        </MetaRow>
-      </dl>
-    </section>
+      }
+      detail={
+        <>
+          <dl className="cv-props">
+            <SizeRow {...size} />
+            {nodes === undefined ? null : (
+              <MetaRow
+                label="Components"
+                name="frame-components"
+                presentation="props"
+              >
+                {componentsText(nodes)}
+              </MetaRow>
+            )}
+          </dl>
+          <boxModel.Component
+            moklyInstance={box}
+            top={0}
+            right={0}
+            bottom={0}
+            left={0}
+            {...size}
+          />
+          <SourceFile path={subject.source} />
+        </>
+      }
+      frame={frame.label}
+      initial={initial}
+      props={props}
+    />
   );
 }

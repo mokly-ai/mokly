@@ -1,9 +1,12 @@
-//! Read the members of a process group after macOS refuses a group signal.
+//! Read the members of a process group after macOS refuses a group signal, and
+//! the processes that a delivered kill left alive.
 
 use std::io;
 
 use crate::unix_process_table::ProcessIdentity;
 use crate::unix_process_tree::GroupOutcome;
+#[cfg(target_os = "macos")]
+use crate::unix_process_tree::Survivors;
 
 #[cfg(target_os = "macos")]
 mod system;
@@ -27,7 +30,7 @@ pub enum Member {
 }
 
 #[cfg_attr(test, unimock::unimock(api = MembersMock))]
-/// Process membership boundary used only after a refused group signal.
+/// Process membership boundary used after a refused group signal and a kill.
 pub(super) trait Members {
     /// Return the number of PIDs written, not a byte count.
     fn list(&self, pgid: i32, pids: &mut [i32]) -> io::Result<usize>;
@@ -47,28 +50,60 @@ pub(super) enum Refusal {
 /// Read a refused group only after a complete, readable enumeration.
 /// Return `None` when a list or a state cannot be read.
 pub(super) fn refusal(members: &dyn Members, pgid: i32) -> Option<Refusal> {
+    let mut present = false;
+    let mut live = Vec::new();
+    for pid in pids(members, pgid).ok()? {
+        match members.state(pgid, pid).ok()? {
+            Member::Gone => {}
+            Member::Exiting => present = true,
+            Member::Live(identity) => live.push(identity),
+        }
+    }
+    if !present && live.is_empty() {
+        return Some(Refusal::Stopped);
+    }
+    Some(Refusal::Pending(live))
+}
+
+/// Read the PID of every member in one complete enumeration.
+fn pids(members: &dyn Members, pgid: i32) -> io::Result<Vec<i32>> {
     let mut pids = vec![0; 256];
     loop {
-        let count = members.list(pgid, &mut pids).ok()?;
-        if count >= pids.len() {
-            let capacity = pids.len().checked_mul(2)?;
-            pids.resize(capacity, 0);
-            continue;
+        let count = members.list(pgid, &mut pids)?;
+        if count < pids.len() {
+            pids.truncate(count);
+            return Ok(pids);
         }
-        let mut present = false;
-        let mut live = Vec::new();
-        for pid in &pids[..count] {
-            match members.state(pgid, *pid).ok()? {
-                Member::Gone => {}
-                Member::Exiting => present = true,
-                Member::Live(identity) => live.push(identity),
+        let Some(capacity) = pids.len().checked_mul(2) else {
+            return Err(io::ErrorKind::OutOfMemory.into());
+        };
+        pids.resize(capacity, 0);
+    }
+}
+
+/// Read the group members and the `found` processes that still live. A member
+/// without a readable identity does not hide the others. A `found` process had
+/// one, so an unreadable PID now names another process, or its own signal has
+/// already returned the error.
+#[cfg(target_os = "macos")]
+pub(super) fn survivors(pgid: i32, found: &[ProcessIdentity]) -> io::Result<Survivors> {
+    let mut survivors = Survivors::default();
+    for pid in pids(&SystemMembers, pgid)? {
+        match SystemMembers.state(pgid, pid) {
+            Ok(Member::Live(identity)) => survivors.living.push(identity),
+            Ok(Member::Gone | Member::Exiting) => {}
+            Err(_) if system::ended(pid) => {}
+            Err(source) => {
+                survivors.unreadable.get_or_insert(source);
             }
         }
-        if !present && live.is_empty() {
-            return Some(Refusal::Stopped);
-        }
-        return Some(Refusal::Pending(live));
     }
+    for &identity in found {
+        if !survivors.living.contains(&identity) && system::lives(identity) {
+            survivors.living.push(identity);
+        }
+    }
+    Ok(survivors)
 }
 
 /// Classify a failed group signal. macOS answers EPERM when it could signal

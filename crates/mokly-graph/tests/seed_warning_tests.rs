@@ -140,7 +140,7 @@ fn the_build_summary_reports_the_seed_warning_for_each_view() {
 fn a_props_preview_reports_the_seed_warning_once() {
     let root = catalogue();
     let preview = generation(root.path())
-        .render_props(ROUTE, &Default::default())
+        .render_props(ROUTE, &Default::default(), &Default::default())
         .unwrap();
     let warnings = &preview.artifact.document.as_ref().unwrap().warnings;
     assert_eq!(seed_warnings(warnings).len(), 1, "{warnings:?}");

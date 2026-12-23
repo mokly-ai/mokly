@@ -119,6 +119,9 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/paused": panel,
   "app/viewer/branch/agent/paused/limit": panel,
   "app/viewer/branch/agent/lost": panel,
+  "app/viewer/branch/agent/lost/idle": panel,
+  "app/viewer/branch/agent/lost/branch-merged": panel,
+  "app/viewer/branch/agent/lost/branch-deleted": panel,
   "app/viewer/branch/agent/stopped": panel,
   "app/viewer/branch/agent/stopped/time-limit": panel,
   "app/viewer/branch/agent/stopped/minutes": panel,
@@ -133,6 +136,7 @@ export const agentPanelOwners = {
   "app/viewer/branch/agent/sign-in/default-branch": panel,
   "app/viewer/branch/agent/refused": panel,
   "app/viewer/branch/agent/refused/workspace": panel,
+  "app/viewer/branch/agent/messages-paused": panel,
   // The Team card: the tab's copy gives its title, and the one Upgrade of
   // every plan line writes the owner's way on.
   "app/viewer/branch/agent/plan": {

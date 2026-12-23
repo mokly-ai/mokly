@@ -195,7 +195,17 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.select-release.outputs.publish_ref }}
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24.24.0
@@ -207,9 +217,9 @@ jobs:
           npm cache add npm@11.21.0 || npm cache add npm@11.21.0
           npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Install target
-        run: rustup target add "$RUST_TARGET"
+        run: if ! rustup target add "$RUST_TARGET"; then sleep 60; rustup target add "$RUST_TARGET"; fi
       - name: Verify native release tags
         run: node scripts/release/verify-ref.mjs "$PUBLISH_REF"
       - name: Install dependencies
@@ -264,6 +274,16 @@ jobs:
           ref: ${{ needs.select-release.outputs.publish_ref }}
           persist-credentials: false
       - name: Set up trusted-publishing runtime
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.prepare-release.outputs.node_version }}
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - name: Set up trusted-publishing runtime again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ needs.prepare-release.outputs.node_version }}

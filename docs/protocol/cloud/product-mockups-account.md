@@ -44,8 +44,11 @@ control is said beside it. It offers no way back and discloses no reference,
 because the same request cannot be made to succeed. Each situation beyond the
 four states is its own screen beside sign in and sign up, in their folders:
 `github-connecting`, `github-refused`, `github-opens-soon`, `address-refused`,
-the [desktop app's](./product-mockups-account-desktop.md) `desktop` and sign
-in's `preview-password`. `github-connecting` draws the
+the [desktop app's](./product-mockups-account-desktop.md) `desktop`, sign
+in's `preview-password` and sign up's `closed`. `closed` draws sign up while
+the operator closes new accounts, as
+[Operator switches](./operator-switches.md#the-app) defines: the notice line
+in the place of the form, and the switch to sign in under the panel. `github-connecting` draws the
 GitHub write while it runs: the form with **Continue with GitHub** busy with
 "Connecting…" until the page leaves for GitHub, as
 [Write in progress](./folio-chrome.md#compositions) defines.

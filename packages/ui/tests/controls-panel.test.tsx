@@ -16,10 +16,9 @@ import {
 import { assertSameElement } from "./dom-assertions.js";
 
 const WORDING = {
-  edited: "Edited props",
+  edited: "2 props edited",
   heading: "Edit props",
   reset: "Reset to Default",
-  saved: "Saved props",
 };
 
 type PanelProps = ComponentProps<typeof ControlsPanel>;
@@ -32,7 +31,6 @@ function form(props: Partial<PanelProps> = {}, reports: string[] = []) {
       onReset={() => reports.push("reset")}
       onRetry={() => reports.push("retry")}
       onStart={() => reports.push("start")}
-      title="Default"
       wording={WORDING}
       {...props}
     >
@@ -52,32 +50,26 @@ function recorder(found: Map<ControlsFocus, HTMLElement>) {
 test("the saved props' form keeps the shell's markup", () => {
   assert.equal(
     renderToStaticMarkup(form()),
-    '<section class="mbk-component-controls mbk-reset"><div class="mbk-controls-heading mbk-reset"><div class="mbk-reset"><h3 class="mbk-reset" tabindex="-1">Edit props</h3><p class="mbk-reset">Default · Saved props</p></div><button class="mbk-controls-reset mbk-reset" disabled="" type="button">Reset to Default</button></div><p class="mbk-controls-restored mbk-reset" role="status"></p><fieldset class="mbk-control-fieldset mbk-reset"><input aria-label="label"/></fieldset></section>',
+    '<section class="mbk-component-controls mbk-reset"><h3 class="mbk-controls-title mbk-reset" tabindex="-1">Edit props</h3><fieldset class="mbk-control-fieldset mbk-reset"><input aria-label="label"/></fieldset><div class="mbk-controls-foot mbk-reset"><p class="mbk-controls-restored mbk-reset" role="status"></p></div></section>',
   );
 });
 
-test("edits show the Edited props badge and enable Reset, which reports each press", () => {
+test("the foot counts the edits beside Reset, which reports each press", () => {
   const reports: string[] = [];
   render(form({ dirty: true }, reports));
-  const heading = screen.getByRole("heading", { name: "Edit props" });
-  assert.equal(heading.nextElementSibling?.textContent, "Default Edited props");
   assert.equal(
-    screen.getByText("Edited props").className,
+    screen.getByText("2 props edited").className,
     "mbk-controls-edited mbk-reset",
   );
   const reset = screen.getByRole("button", { name: "Reset to Default" });
-  assert.equal(reset.hasAttribute("disabled"), false);
   fireEvent.click(reset);
   assert.deepEqual(reports, ["reset"]);
 });
 
-test("without edits Reset is disabled and reports nothing", () => {
-  const reports: string[] = [];
-  render(form({}, reports));
-  const reset = screen.getByRole("button", { name: "Reset to Default" });
-  assert.equal(reset.hasAttribute("disabled"), true);
-  fireEvent.click(reset);
-  assert.deepEqual(reports, []);
+test("without edits the foot offers no Reset and no count", () => {
+  render(form());
+  assertSameElement(screen.queryByRole("button"), null);
+  assertSameElement(screen.queryByText("2 props edited"), null);
 });
 
 test("an alert names what failed, and a failed render offers its action", () => {
@@ -192,7 +184,7 @@ test("saved props that cannot be edited name the reason and offer no action", ()
   );
   assert.equal(
     renderToStaticMarkup(panel),
-    '<section class="mbk-component-controls mbk-reset"><div class="mbk-controls-heading mbk-reset"><div class="mbk-reset"><h3 class="mbk-reset" tabindex="-1">Saved props</h3><p class="mbk-reset">Default</p></div></div><p class="mbk-controls-notice mbk-reset">Removed entries show their saved props.</p><dl aria-label="Supplied props"></dl></section>',
+    '<section class="mbk-component-controls mbk-reset"><div class="mbk-controls-heading mbk-reset"><h3 class="mbk-reset" tabindex="-1">Saved props</h3><p class="mbk-reset">Default</p></div><p class="mbk-controls-notice mbk-reset">Removed entries show their saved props.</p><dl aria-label="Supplied props"></dl></section>',
   );
   render(panel);
   assert.deepEqual([...found.keys()], ["heading"]);

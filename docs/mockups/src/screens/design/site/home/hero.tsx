@@ -44,8 +44,8 @@ export function HomeHero({ viewport }: { viewport: "mobile" | "desktop" }) {
         </div>
         <div className="site-home-hero-group">
           <p className="site-hero-lead">
-            Move fast in the right direction. Work with your agents to create
-            stunning designs, built from your existing code.
+            Work with your agents to create stunning designs, built from your
+            existing code.
           </p>
           <SiteActions secondary="download" />
         </div>

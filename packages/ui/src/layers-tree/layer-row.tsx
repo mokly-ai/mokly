@@ -52,8 +52,9 @@ function detailOf(row: LayersTreeRow): string | undefined {
 }
 
 /**
- * A row's disclosure, its glyph, its name, and its quiet detail. The
- * disclosure receives a press of its own, where the host handles one.
+ * A row's disclosure, its glyph, its name, its quiet detail, and the dot of
+ * edited props. The disclosure receives a press of its own, where the host
+ * handles one.
  */
 export function LayerRowContent({
   onDisclosure,
@@ -83,13 +84,24 @@ export function LayerRowContent({
       >
         {holds ? <CanvasIcon name="chevron" size={12} /> : null}
       </span>
-      <CanvasIcon name={layer.kind} size={12} />
+      <CanvasIcon
+        name={layer.kind === "frame" ? layer.glyph : layer.kind}
+        size={12}
+      />
       <span className="mbk-layer-name mbk-reset">
         {layer.kind === "component" ? layer.title : layer.name}
       </span>
       {detail === undefined ? null : (
         <span className="mbk-layer-detail mbk-reset">{detail}</span>
       )}
+      {row.edited ? (
+        <span
+          aria-label="Edited"
+          className="mbk-layer-edited mbk-reset"
+          role="img"
+          title="Edited"
+        />
+      ) : null}
     </>
   );
 }

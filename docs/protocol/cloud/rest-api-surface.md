@@ -191,8 +191,11 @@ reads the key that seals [agent logins](./agent-logins.md#routes).
 `branchSandboxes` is true only with both the branch sandbox settings and the
 key that seals agent logins, which
 [agent session starts and messages](./agent-sessions-routes.md) need.
+The answer also carries the switches and the notice that the operator sets
+while the service runs, `signUps`, `agentMessages` and `notice`, which
+[Operator switches](./operator-switches.md) defines.
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}, "signUps": true, "agentMessages": true, "notice": null}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map

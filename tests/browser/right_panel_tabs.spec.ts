@@ -165,7 +165,7 @@ test("in Changes a click on a frame selects nothing, and the canvas draws no sel
   await expect(drawn).toHaveCount(0);
   await expect(
     page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("Click an element on a frame to inspect it.");
+  ).toContainText("Click an element on a frame, or select a row in Layers.");
 });
 
 test("the compact layout's dock names the panel's current tab, Browse first", async ({

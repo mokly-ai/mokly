@@ -7,6 +7,7 @@ import type { ViewerHostTab } from "@mokly/viewer";
 import type { Project, Publication, Session, Workspace } from "../../api/types";
 import { AgentIcon } from "../../components/agent-icons";
 import type { AgentBranchCreated } from "../../data/agent-branches";
+import { agentMessagesPaused } from "../../data/operator-switches";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { currentSearch, useAddressSearch } from "../../navigation/address";
@@ -35,12 +36,10 @@ import {
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
+import { agentTabId } from "./tab-id";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
 import { useSkippedLogin } from "./use-skipped-login";
-
-/** The Agent tab's name in the right panel's strip. */
-export const agentTabId = "agent";
 
 /**
  * The branch whose agent sessions the tab shows: the branch that the address
@@ -67,8 +66,12 @@ export interface ViewerAgent {
   onSpent: (spent: Spent) => void;
   /** Read the project again while a spent notice shows. */
   recheckSpent: () => void;
+  /** Whether the configuration answer says that agent messages are paused. */
+  paused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
+  /** Make the Agent tab current, for a reader who has it, as its `a` key does. */
+  showTab: (() => void) | undefined;
   /** Whether the Agent tab is the right panel's current tab. */
   current: boolean;
   /**
@@ -190,6 +193,7 @@ export function useViewerAgent(input: {
     if (started && started.branch.name === branch) choose(started.session.id);
   }, [started, branch, choose]);
 
+  const paused = agentMessagesPaused(configuration);
   const view: AgentView | undefined =
     tabAccess === undefined || branch === undefined || readerId === undefined
       ? undefined
@@ -200,6 +204,7 @@ export function useViewerAgent(input: {
           readerId,
           choice: tab.choice,
           refusal: tab.refusal,
+          paused,
         });
   const current = view?.kind === "agent-branch" ? view.current : undefined;
   const currentSession =
@@ -275,7 +280,9 @@ export function useViewerAgent(input: {
     onStarted,
     onSpent,
     recheckSpent: projectRead.recheck,
+    paused,
     hostTab,
+    showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,
     onFollowAgent:
       open && hostTab !== undefined

@@ -3,45 +3,31 @@ import { after, before, test } from "node:test";
 
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
+import { searchShortcut } from "../src/shell/search_shortcut.js";
 import {
-  isSearchKey,
-  searchShortcut,
-  type SearchKeyEvent,
-} from "../src/shell/search_keys.js";
+  routeShellKeyDown,
+  type ShellKeyDown,
+} from "../src/shell/shell_keys.js";
 
 import { unregisterDom } from "./dom_teardown.js";
+import { keyEvent as key, keyTarget as element } from "./shell_key_fixture.js";
 
 before(() => GlobalRegistrator.register());
 after(unregisterDom);
 
-/** A key pressed on the page with no modifier, unless the case sets one. */
-function key(fields: Partial<SearchKeyEvent>): SearchKeyEvent {
-  return {
-    altKey: false,
-    code: "",
-    ctrlKey: false,
-    defaultPrevented: false,
-    isComposing: false,
-    key: "",
-    metaKey: false,
-    shiftKey: false,
-    target: document.body,
-    ...fields,
-  };
-}
-
-/** The first element of some markup, placed in the page. */
-function element(markup: string): Element {
-  const holder = document.createElement("div");
-  holder.innerHTML = markup;
-  document.body.append(holder);
-  const first = holder.firstElementChild;
-  assert.ok(first);
-  return first;
+function isSearchKey(event: ShellKeyDown): boolean {
+  let searched = false;
+  routeShellKeyDown(event, {
+    search: () => {
+      searched = true;
+      return true;
+    },
+  });
+  return searched;
 }
 
 test("⌘K and Ctrl+K ask for the search, also from a text field", () => {
-  const cases: readonly [Partial<SearchKeyEvent>, boolean][] = [
+  const cases: readonly [Partial<ShellKeyDown>, boolean][] = [
     [{ key: "k", code: "KeyK", metaKey: true }, true],
     [{ key: "k", code: "KeyK", ctrlKey: true }, true],
     [{ key: "K", code: "KeyK", ctrlKey: true }, true],

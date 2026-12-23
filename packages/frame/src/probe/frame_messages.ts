@@ -195,15 +195,22 @@ export const validFrameMessage = (
         coordinate(value.y, -1000000)
       );
     case "canvas-key":
-      return (
-        messageFields(value, 1) &&
-        (value.key === "zoom-in" ||
-          value.key === "zoom-out" ||
-          value.key === "zoom-100" ||
-          value.key === "fit" ||
-          value.key === "escape" ||
-          value.key === "search")
-      );
+      return version >= 10
+        ? messageFields(value, 5) &&
+            typeof value.key === "string" &&
+            typeof value.code === "string" &&
+            typeof value.shift === "boolean" &&
+            (value.mod === null ||
+              value.mod === "ctrl" ||
+              value.mod === "meta") &&
+            typeof value.repeat === "boolean"
+        : messageFields(value, 1) &&
+            (value.key === "zoom-in" ||
+              value.key === "zoom-out" ||
+              value.key === "zoom-100" ||
+              value.key === "fit" ||
+              value.key === "escape" ||
+              value.key === "search");
     case "canvas-focus":
       return messageFields(value, 1) && typeof value.visible === "boolean";
     case "canvas-scroll":

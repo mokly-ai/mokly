@@ -113,7 +113,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.profile.outputs.node-24-version }}
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ needs.profile.outputs.node-24-version }}
@@ -125,7 +135,7 @@ jobs:
           npm cache add npm@11.21.0 || npm cache add npm@11.21.0
           npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       # The checks shard builds Clippy metadata and installs the audit tool. The
       # test shards build full Mokly test builds. Each keeps its own entry.
       - name: Restore Rust build cache
@@ -194,6 +204,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node == '24' && needs.profile.outputs.node-24-version || matrix.node }}
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node == '24' && needs.profile.outputs.node-24-version || matrix.node }}
@@ -201,7 +220,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -264,6 +283,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node }}
@@ -271,7 +299,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -419,6 +447,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22.15.0
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22.15.0
@@ -426,7 +463,8 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        shell: bash
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       # Every shard restores the test build entry of its host. Only the first
       # test shard saves it: its library unit tests and doc tests build every
       # crates.io dependency of the Rust tests. The lint shard never saves, and
@@ -489,6 +527,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node }}
@@ -496,7 +543,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -628,6 +675,15 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Node
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install Node again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
@@ -635,7 +691,7 @@ jobs:
       - name: Install npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust dependencies
         if: matrix.rust_cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -729,6 +785,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc
@@ -762,7 +827,7 @@ jobs:
           chrome_path=$(node scripts/chromium-path.mjs)
           printf 'CHROME_PATH=%s\n' "$chrome_path" >> "$GITHUB_ENV"
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -810,6 +875,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ needs.profile.outputs.node-24-version }}
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ needs.profile.outputs.node-24-version }}
@@ -862,6 +936,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: .nvmrc

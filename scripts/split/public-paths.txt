@@ -171,6 +171,7 @@ docs/protocol/cloud/oauth-outside-apps.md
 docs/protocol/cloud/oauth-pages.md
 docs/protocol/cloud/oauth-server.md
 docs/protocol/cloud/open-source-protocol-boundary.md
+docs/protocol/cloud/operator-switches.md
 docs/protocol/cloud/platform-invitations-and-deletion.md
 docs/protocol/cloud/platform-model.md
 docs/protocol/cloud/preview-sign-in.md

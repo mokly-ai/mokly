@@ -68,7 +68,6 @@ export const PROPS_NAVIGATION_STATES = {
       browseTab: C.added,
       changesTab: C.addedChanges,
       fit: P.propsNoProps,
-      close: C.addedInspect,
     },
   },
   [P.propsLoading]: {},

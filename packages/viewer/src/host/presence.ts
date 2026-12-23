@@ -41,6 +41,14 @@ export interface StageSelection {
   frame: FrameRef;
   key?: string;
 }
+
+/** Reports of the local reader's stage for a host that shares presence. */
+export interface StagePresenceEvents {
+  onStagePointer?: (pointer: StagePointer | null) => void;
+  onStageViewChange?: (event: StageViewEvent) => void;
+  onStageSelectionChange?: (selection: StageSelection | null) => void;
+}
+
 /** Another reader of the same catalogue. */
 export interface ViewerPerson {
   /** Names the person across their tabs. */

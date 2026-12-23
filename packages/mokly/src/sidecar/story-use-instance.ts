@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { editedValues, instanceEdit } from "../authoring/instance-edits.js";
 import { resolveInstanceId } from "../authoring/instance-names.js";
 import type { AuthoringRuntime, RenderSession } from "../authoring/runtime.js";
 import { slotRegion, supplierStyleOwner } from "../authoring/supplied-slots.js";
@@ -70,24 +71,34 @@ export function prepareStoryUse(
       generation.params.instanceNameProps,
     );
     const placement = instancePlacement(session, parent, id);
+    const edit = instanceEdit(session, placement.key, componentPath);
+    // The element that React made keeps its other props, so an unset prop is
+    // undefined.
+    const effective = edit
+      ? {
+          ...clean,
+          ...Object.fromEntries(edit.unset.map((name) => [name, undefined])),
+          ...editedValues(edit),
+        }
+      : clean;
     props = component.contentSlots
       ? storyUseContent(
           runtime,
           session,
-          clean,
+          effective,
           parent,
           placement,
           instrumented,
           create,
           readInvocation,
         )
-      : clean;
+      : effective;
     const source = storySource(use.source, session);
     draft = {
       ...placement,
       componentPath,
       ...instanceProps(
-        storyUseDataProps(clean, React.isValidElement, (type) =>
+        storyUseDataProps(effective, React.isValidElement, (type) =>
           generation.storyComponents.declaredName(folder, type),
         ),
       ),

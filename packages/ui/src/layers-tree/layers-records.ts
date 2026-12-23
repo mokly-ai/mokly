@@ -1,9 +1,16 @@
 /** The plain records from which the host builds the Layers tree. */
 
+import type { ReactNode } from "react";
+
 import type { ElementDetailsStatus } from "../element-details/element-details.js";
 
-/** What one row names: a component instance, an element, or a slot. */
+/** The glyph of a frame row: its viewport, or a frame of a variant set. */
+export type LayersFrameGlyph = "desktop" | "frame" | "mobile";
+
+/** What one row names: a frame, a component instance, an element, or a slot. */
 export type LayersTreeLayer =
+  /** A frame of the canvas, by its label, such as `Mobile · Light`. */
+  | { kind: "frame"; name: ReactNode; glyph: LayersFrameGlyph }
   /** An instance, by its component's title and its instance id. */
   | { kind: "component"; title: string; instanceId: string }
   /** An element, by its tag and its first class, such as `div.toolbar`. */
@@ -15,18 +22,24 @@ export type LayersTreeLayer =
 export type LayersDisclosure = "open" | "closed" | "none";
 
 /**
- * One shown row of the tree, in page order. The host lists only the rows
- * under open rows, each with its depth below the top rows.
+ * One shown row of the tree: a frame row for each frame that the canvas
+ * shows, and under an open one its layers in page order. The host lists only
+ * the rows under open rows, each with its depth below the frame rows.
  */
 export interface LayersTreeRow {
   /** The row's stable id, which each callback receives. */
   id: string;
-  /** The row's level: 0 for a top row. */
+  /** The row's level: 0 for a frame row. */
   depth: number;
   disclosure: LayersDisclosure;
   layer: LayersTreeLayer;
   /** Whether the row is the selection's row. */
   marked?: boolean | undefined;
+  /**
+   * Whether the reader edited the props of what the row names: a component
+   * instance, or the page or the variant that a frame shows.
+   */
+  edited?: boolean | undefined;
   /** Whether a static depiction draws the row under the pointer. */
   hovered?: boolean | undefined;
   /**
@@ -38,20 +51,19 @@ export interface LayersTreeRow {
   current?: boolean | undefined;
 }
 
-/** The head's usage line, or why the tree lists no rows. */
-export type LayersUsageLine =
-  /** The frame's usage is pending. */
-  | { kind: "waiting" }
-  /** The frame's usage is unavailable, or the frame holds no page. */
-  | { kind: "unavailable" }
-  /** The usage is ready and the view uses no registered component. */
-  | { kind: "empty" }
-  /** The usage is ready: its instance records and their components. */
-  | { kind: "count"; instances: number; components: number };
+/** Why the current frame lists no layers: its usage waits or is missing. */
+export type LayersUsageStatus = "unavailable" | "waiting";
 
-/** The states of the head's lines below its title. */
+/**
+ * The head's lines below its title, which speak of the current frame: the
+ * frame that holds the selection, else the first frame.
+ */
 export interface LayersTreeHead {
-  usage: LayersUsageLine;
+  /**
+   * Why the frame lists no layers, while it lists none: its usage is
+   * pending, or it is unavailable, as for a frame that holds no page.
+   */
+  usage?: LayersUsageStatus | undefined;
   /**
    * Why the frame's element details are not ready, while they are not and
    * the usage is ready: they load, or the frame has none.
@@ -89,8 +101,3 @@ export interface LayersSeparator {
 
 /** The share of the split's height that the tree starts with. */
 export const STARTING_SHARE = 0.5;
-
-/** Whether the head's usage line lets the tree list rows. */
-export function usageListsRows(usage: LayersUsageLine): boolean {
-  return usage.kind === "empty" || usage.kind === "count";
-}

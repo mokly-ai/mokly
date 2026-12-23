@@ -1,6 +1,7 @@
 /* The Selection section of Inspect: the chip of the selected instance's
    component, of a selected element's holding component or entry, or of the
-   selected frame, the rows with the name in the quiet label column and the
+   page or the component of a selected frame, the bodies of the Detail and
+   Props tabs, the rows with the name in the quiet label column and the
    value in mono, the box model, and the source line. */
 .mbk-inspect-chip {
   display: inline-flex;
@@ -33,6 +34,24 @@ button.mbk-inspect-chip {
    section shows. */
 .mbk-inspect-hint.mbk-inspect-note {
   margin: 0 0 10px;
+}
+
+/* The body of Detail or of Props, which sets the props form in the panel's
+   width. */
+.mbk-inspect-tab-body {
+  color: var(--cv-text-secondary);
+  font-size: 12.5px;
+}
+
+.mbk-inspect-tab-body[hidden] {
+  display: none;
+}
+
+.mbk-inspect-tab-body .mbk-controls-heading h3 {
+  margin: 0;
+  color: var(--cv-text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .mbk-inspect-props {
@@ -162,14 +181,14 @@ button.mbk-inspect-chip {
 
 /* The slots that the instance fills, under a small heading of the
    section's type. */
-.mbk-inspect-section[data-inspect-section="selection"] > h4 {
+.mbk-inspect-tab-body > h4 {
   margin: 12px 0 4px;
   color: var(--cv-text);
   font-size: 12px;
   font-weight: 560;
 }
 
-.mbk-inspect-section[data-inspect-section="selection"] > h4 ~ p {
+.mbk-inspect-tab-body > h4 ~ p {
   margin: 0;
   color: var(--cv-text-secondary);
   font-size: 12px;

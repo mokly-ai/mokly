@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes `commits` only from a complete changes report. The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
+Status: The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -76,6 +76,9 @@ A supplied invalid or expired credential gets the refusal that
   rather than with a reason of their own, as builds have
   `builds-unavailable`, because no sandbox can start there and the
   configuration answer lets the app leave out the start.
+- While the operator pauses agent messages, both starts and the message route
+  answer `agent-messages-paused`, as
+  [Operator switches](./operator-switches.md#refusals) says.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
@@ -136,13 +139,8 @@ A supplied invalid or expired credential gets the refusal that
   defines them. `step` is null outside the setup steps of a start. `link`
   holds `id`, `online` and `serve`, or is null while the sandbox has no link.
 - The branch read gives `commits`, the number of commits of the agent branch
-  that its start branch lacks. The newest changes report of the branch's
-  current sandbox counts them, as
-  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) says.
-- `commits` is 0 until the first changes report of the branch's current
-  sandbox, and while the branch has no sandbox that has not ended. Reason: a
-  new branch has no commit of its own, and the first report of a new sandbox
-  comes within seconds.
+  that its start branch lacks, as
+  [The Commit Count](./agent-sessions-sandbox.md#the-commit-count) gives it.
 - `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
   project, newest first, by `createdAt` and then by `id`. Each row is the
   branch as the branch read gives it.

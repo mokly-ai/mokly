@@ -33,8 +33,10 @@ test("a text control sets no native length limit", () => {
     <ComponentControlFields
       disabled={false}
       draft={controlDraft(target)}
+      edited={new Set()}
       errors={{}}
       onChange={() => undefined}
+      onUndo={() => undefined}
       target={target}
     />,
   );
@@ -46,19 +48,22 @@ test("a text control sets no native length limit", () => {
 function fields(
   shown: ControlTarget,
   errors: Readonly<Record<string, string>> = {},
+  edited: readonly string[] = [],
 ) {
   return renderToStaticMarkup(
     <ComponentControlFields
       disabled={false}
       draft={controlDraft(shown)}
+      edited={new Set(edited)}
       errors={errors}
       onChange={() => undefined}
+      onUndo={() => undefined}
       target={shown}
     />,
   );
 }
 
-test("an optional field says Optional and Set {name}; unset, it shows Not set", () => {
+test("an optional field offers Set {name}; unset, it shows Not set and no control", () => {
   const optional: ControlTarget = {
     ...target,
     props: encodeProps({}),
@@ -66,19 +71,19 @@ test("an optional field says Optional and Set {name}; unset, it shows Not set", 
   const unset = fields(optional);
   assert.match(
     unset,
-    /<label class="mbk-control-label mbk-reset" for="mb-prop-components\/action-label">label <span aria-hidden="true" class="mbk-control-optional mbk-reset">Optional<\/span><\/label><div class="mbk-control-value mbk-reset"><label class="mbk-control-set mbk-reset"><input class="mbk-reset" type="checkbox"\/><span class="mbk-reset">Set label<\/span><\/label><input[^>]*hidden=""[^>]*\/><p class="mbk-control-unset mbk-reset">Not set<\/p>/,
+    /<label class="mbk-control-label mbk-reset" for="mb-prop-components\/action-label">label<\/label><div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset"><input[^>]*hidden=""[^>]*\/><span class="mbk-control-unset mbk-reset">Not set<\/span><label class="mbk-control-set mbk-reset" title="Set label"><input aria-label="Set label" class="mbk-reset" type="checkbox"\/>/,
   );
   const set = fields(target);
   assert.match(
     set,
-    /<input class="mbk-reset" type="checkbox" checked=""\/><span class="mbk-reset">Set label<\/span>/,
+    /<input aria-label="Set label" class="mbk-reset" type="checkbox" checked=""\/>/,
   );
   assert.doesNotMatch(set, /Not set|hidden=""[^>]*value="Go"/);
   const required = fields({
     ...target,
     propSchema: { ...target.propSchema, required: ["label"] },
   });
-  assert.doesNotMatch(required, /Optional|Set label|mbk-control-set/);
+  assert.doesNotMatch(required, /Set label|mbk-control-set/);
 });
 
 test("a number field's help names its bounds and step; an error replaces it", () => {
@@ -149,7 +154,7 @@ test("a field names only its visible help or error as its description", () => {
   assert.match(described(invalid, "radius") ?? "", /-radius-error$/);
 });
 
-test("an optional toggle names its value check box; a required one keeps its label", () => {
+test("the label column names a toggle, optional or required, and an unset one hides its check box", () => {
   const toggle = (required: boolean, value?: boolean): ControlTarget => ({
     ...target,
     propSchema: {
@@ -165,19 +170,18 @@ test("an optional toggle names its value check box; a required one keeps its lab
   const set = fields(toggle(false, true));
   assert.match(
     set,
-    /^<div class="mbk-control-rows mbk-reset"><div class="mbk-control-field mbk-reset"><span class="mbk-control-label mbk-reset">Muted <span aria-hidden="true" class="mbk-control-optional mbk-reset">Optional<\/span><\/span><div class="mbk-control-value mbk-reset"><label class="mbk-control-set mbk-reset"><input class="mbk-reset" type="checkbox" checked=""\/><span class="mbk-reset">Set Muted<\/span><\/label><label class="mbk-control-check mbk-reset"><input data-prop-control="muted" id="mb-prop-components\/action-muted" class="mbk-reset" type="checkbox" checked=""\/><span class="mbk-reset">Muted<\/span><\/label>/,
+    /^<div class="mbk-control-rows mbk-reset"><div class="mbk-control-field mbk-reset"><label class="mbk-control-label mbk-reset" for="mb-prop-components\/action-muted">Muted<\/label><div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset"><input data-prop-control="muted" id="mb-prop-components\/action-muted" class="mbk-reset" type="checkbox" checked=""\/><label class="mbk-control-set mbk-reset" title="Set Muted">/,
   );
-  assert.doesNotMatch(set, /<label[^>]* for=/);
   assert.match(
     fields(toggle(false)),
-    /<label class="mbk-control-check mbk-reset" hidden="">.*<span class="mbk-reset">Muted<\/span><\/label><p class="mbk-control-unset mbk-reset">Not set<\/p>/,
+    /<input data-prop-control="muted"[^>]*hidden=""[^>]*\/><span class="mbk-control-unset mbk-reset">Not set<\/span>/,
   );
   const required = fields(toggle(true, false));
   assert.match(
     required,
-    /<label class="mbk-control-label mbk-reset" for="mb-prop-components\/action-muted">Muted<\/label><div class="mbk-control-value mbk-reset"><input data-prop-control="muted"/,
+    /<label class="mbk-control-label mbk-reset" for="mb-prop-components\/action-muted">Muted<\/label><div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset"><input data-prop-control="muted"/,
   );
-  assert.doesNotMatch(required, /mbk-control-check|Optional/);
+  assert.doesNotMatch(required, /mbk-control-set|Set Muted/);
 });
 
 test("help reads negative bounds with words and uses effective control bounds", () => {
@@ -221,7 +225,12 @@ test("each field is a row: its name in the label column, then its value", () => 
   const markup = fields(target);
   assert.match(
     markup,
-    /^<div class="mbk-control-rows mbk-reset">(<div class="mbk-control-field mbk-reset"><(label|span) class="mbk-control-label mbk-reset"[^>]*>.*?<\/(label|span)><div class="mbk-control-value mbk-reset">.*?<\/div><\/div>)+<\/div>$/,
+    /^<div class="mbk-control-rows mbk-reset">(<div class="mbk-control-field mbk-reset"><label class="mbk-control-label mbk-reset"[^>]*>.*?<\/label><div class="mbk-control-value mbk-reset"><div class="mbk-control-line mbk-reset">.*?<\/div>.*?<\/div><\/div>)+<\/div>$/,
   );
   assert.doesNotMatch(markup, /mbk-control-grid|mbk-control-name/);
+});
+
+test("only an edited field offers its Undo", () => {
+  assert.match(fields(target, {}, ["label"]), /aria-label="Undo label"/);
+  assert.doesNotMatch(fields(target), /Undo/);
 });

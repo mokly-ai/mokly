@@ -7,10 +7,8 @@ import type { PropSchema } from "@mokly/model";
 
 import { encodeProps } from "../src/components/codec.js";
 import { ComponentControlsPanel } from "../src/shell/component_controls_panel.js";
-import {
-  controlsMode,
-  initialComponentEditorState,
-} from "../src/shell/component_controls_state.js";
+import { controlsMode } from "../src/shell/component_controls_state.js";
+import { editorState, noEdits } from "../src/shell/component_edits.js";
 import type { ControlTarget } from "../src/shell/control_values.js";
 import {
   ShellDataBoundary,
@@ -20,6 +18,7 @@ import {
 } from "../src/shell/data_context.js";
 import type { LiveEditingStatus } from "../src/shell/data_descriptor.js";
 import type { ShellDataStore } from "../src/shell/data_store.js";
+import { ENTRY_EDIT } from "../src/shell/edit_overrides.js";
 import { RetryFocus } from "../src/shell/retry_focus.js";
 import type { WorkspaceData } from "../src/shell/workspace_data.js";
 import { WorkspacePropsSection } from "../src/shell/workspace_props.js";
@@ -32,14 +31,10 @@ function data(kind: "screen" | "component", pending = false): WorkspaceData {
   } as unknown as WorkspaceData;
 }
 
-/** The Props section of an entry without an edit form, as markup. */
-function section(
-  input: WorkspaceData,
-  { choose = false, unavailable = false } = {},
-): string {
+/** The Props tab of an entry without an edit form, as markup. */
+function section(input: WorkspaceData, { unavailable = false } = {}): string {
   return renderToStaticMarkup(
     <WorkspacePropsSection
-      choose={choose}
       controls={null}
       data={input}
       delivery={{ status: "ready" }}
@@ -50,7 +45,7 @@ function section(
   );
 }
 
-test("Props without an edit form say why: no props, a pending or missing usage, or a variant to choose", () => {
+test("Props without an edit form say why: no props, or a pending or missing usage", () => {
   assert.equal(
     section(data("screen")),
     '<p class="mbk-empty-copy mbk-reset">This entry renders without props.</p>',
@@ -62,10 +57,6 @@ test("Props without an edit form say why: no props, a pending or missing usage, 
   assert.equal(
     section(data("screen"), { unavailable: true }),
     '<p class="mbk-empty-copy mbk-reset">Props are unavailable for this screen.</p>',
-  );
-  assert.equal(
-    section(data("component"), { choose: true }),
-    '<p class="mbk-empty-copy mbk-reset">Choose a variant to edit its props.</p>',
   );
 });
 
@@ -121,7 +112,6 @@ test("a screen whose props have no controls shows them as its saved props", () =
   const tab = (target: ControlTarget) =>
     renderToStaticMarkup(
       <WorkspacePropsSection
-        choose={false}
         controls={<p>Own props</p>}
         data={data("screen")}
         delivery={{ status: "ready" }}
@@ -143,14 +133,15 @@ test("a screen whose props have no controls shows them as its saved props", () =
       onChange: () => undefined,
       onReset: () => undefined,
       onRetry: () => undefined,
+      onUndo: () => undefined,
       preview: "saved",
-      state: initialComponentEditorState(screen, "s", {}),
+      state: editorState(noEdits("s"), ENTRY_EDIT, screen),
       target: screen,
     }),
   );
   assert.match(
     panel,
-    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Home<\/p><\/div><\/div><p class="mbk-controls-notice mbk-reset">These props are read-only\.<\/p><dl aria-label="Supplied props" class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">badge<\/dt><dd class="mbk-reset"><code class="mbk-reset">\{&quot;text&quot;: &quot;Ready&quot;\}<\/code><\/dd><\/div><\/dl>/,
+    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Home<\/p><\/div><p class="mbk-controls-notice mbk-reset">These props are read-only\.<\/p><dl aria-label="Supplied props" class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">badge<\/dt><dd class="mbk-reset"><code class="mbk-reset">\{&quot;text&quot;: &quot;Ready&quot;\}<\/code><\/dd><\/div><\/dl>/,
   );
 });
 
@@ -173,7 +164,6 @@ test("own props wait for the routed detail, which alone carries their order", ()
   ) =>
     renderToStaticMarkup(
       <WorkspacePropsSection
-        choose={false}
         controls={<p>Own props</p>}
         data={data(target.kind)}
         delivery={delivery}

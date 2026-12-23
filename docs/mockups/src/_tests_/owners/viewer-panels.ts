@@ -117,6 +117,13 @@ export const viewerPanelOwners = {
     region: "pane",
     files: ["settings/panes/members-pane.tsx"],
   },
+  // The key sheet over the viewer. The package draws the sheet, and the
+  // application writes only the labels of its own keys, which its host keys
+  // module holds.
+  "app/viewer/branch/keys": {
+    region: "panel",
+    files: ["viewer/host-keys.ts"],
+  },
   // The bar in the Mac app is this page's whole subject: the cloud's slot
   // content starts after the window buttons. The same sources draw every
   // control on it as on the bar above.
@@ -169,6 +176,12 @@ export const viewerPanelOwners = {
   },
   // Likewise the offer a newer publication produces: the chrome writes it, and
   // it appears beside the publication the reader is already on.
+  // The operator's notice: the bar over the viewer writes its own words, and
+  // the text is the configuration answer's.
+  "app/viewer/branch/notice": {
+    region: "notice",
+    files: ["components/operator-notice.tsx"],
+  },
   "app/viewer/branch/latest": {
     region: "bar",
     files: [

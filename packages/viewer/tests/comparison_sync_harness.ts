@@ -75,6 +75,10 @@ export function key(
     shiftKey: false,
     ...modifiers,
   });
-  if (target) Object.defineProperty(event, "target", { value: target });
+  if (target)
+    Object.defineProperties(event, {
+      composedPath: { value: () => [target] },
+      target: { value: target },
+    });
   return event;
 }

@@ -25,11 +25,7 @@ function Slot({ viewport }: { viewport: ArtboardViewport }) {
     <WelcomeElementStage
       design={L.layersSlot}
       panel={
-        <WelcomeInspect
-          design={L.layersSlot}
-          element={PARAGRAPH}
-          initial="selection"
-        />
+        <WelcomeInspect design={L.layersSlot} element={PARAGRAPH} initial />
       }
       pill={<ElementPill element={PARAGRAPH} />}
       selection={{ element: PARAGRAPH }}

@@ -4,7 +4,7 @@
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
 tab replaces the viewport choice and holds the Highlight components switch. The
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) give the
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme) give the
 standalone Appearance selector, the Dark preview control of an embedded host,
 and the scheme of each frame and its label. Highlighting has no separate
 horizontal band. Icons have accessible names, hover tooltips, selected states,
@@ -115,7 +115,7 @@ height that its state gives. The runtime adds pan gestures and snap heights.
 
 A component can render other registered components. The
 [Layers tree](./mokly-viewer-layers.md) at the top of its Inspect shows them
-where they sit on the page of one frame, under the
+where they sit on the page of a frame, under the
 [inspector design](./mokly-component-inspector-design.md#inspect).
 `app/viewer/stage/component-set/toolbar` shows the Toolbar's variant set
 with the Browse tab selected. The Layers tree of
@@ -123,7 +123,7 @@ with the Browse tab selected. The Layers tree of
 nested Actions. A leaf component, such as Action, renders no registered
 component, so its tree lists elements alone. On a screen page and on a
 component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
-holds the count line and the explicit waiting, empty, loading, and unavailable
+holds the frame count and the explicit waiting, loading, and unavailable
 states.
 
 ## Comparison Availability
@@ -188,15 +188,13 @@ Variant parents, workspace keys and paired inputs follow the
 [branch-point lookup](./mokly-branch-point-lookup.md). Presentation stays the same
 when a parent or variant moves or changes letter case.
 
-Comparison evidence, when present, lives in the comparison details of the
-[Changes tab](./mokly-changes-controls.md#changes-tab), and an entry without
-Changes keeps it in the Browse tab, under
-[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence).
+[Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence)
+says where comparison evidence shows, and for which entries.
 Do not add a comparison disclosure below the canvas or a separate explanatory
-banner above it. Ordinary Unmodified mockups omit the comparison section unless
-there is retained or excluded rendered-resource evidence.
-`app/viewer/evidence/unchanged/action` depicts the unmodified Action with
-excluded stylesheet evidence in the Browse tab and no Changes tab.
+banner above it.
+`app/viewer/evidence/unchanged/action` depicts the unmodified Action on a
+branch that changed only an excluded stylesheet: it has no Changes tab, and its
+Browse tab names no comparison.
 `app/viewer/components/usage` depicts the changed Action with Welcome and
 Details under Affected screens. `app/viewer/components/affected` depicts
 the unmodified Welcome, which only the changed Action affects, in Side by
@@ -221,9 +219,8 @@ The comparison details read the routed entry's direct reasons from its
 [entry detail](./mokly-entry-details.md#entries-and-views), so they show them as
 soon as the detail arrives: in Current before any comparison loads, in a loaded
 comparison, and under either filter. Each reason is one sentence, shown once
-whatever supplies it. As the designs show, the reason sentences follow the
-branch-point sentence, where the comparison details show one, and a moved
-entry's previous path, and come before the changed files, the paired prop
+whatever supplies it. As the designs show, the reason sentences follow a moved
+entry's previous path and come before the changed files, the paired prop
 values, and the changed components used here. A
 `dependency` reason reads only through the changed-files list of the
 [CSS evidence contract](./mokly-css-evidence-presentation.md), and a pure move

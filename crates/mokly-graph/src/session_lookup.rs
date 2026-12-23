@@ -11,6 +11,7 @@ use crate::document_store::{ReadOutcome, StoreKey};
 use crate::error::{GraphError, Result, absent_route};
 use crate::session::Session;
 use crate::session_render::record_axes;
+use crate::validation;
 
 pub(crate) enum DocumentRead {
     Hit(RenderRead),
@@ -70,7 +71,7 @@ impl Session {
             .get(route)
             .ok_or_else(|| absent_route(route))?;
         let entry = &self.state.catalogue.model.entries[plan.entry];
-        match document_composition::document(self, plan, entry, prepared) {
+        match document_composition::document(self, plan, entry, prepared, None) {
             Ok(artifact) => {
                 if let Some(key) = key {
                     self.state
@@ -86,5 +87,15 @@ impl Session {
                 source: Box::new(source),
             }),
         }
+    }
+
+    /// One document whose links hold, kept in the render cache.
+    pub(crate) fn linked_document(&self, route: &str) -> Result<Arc<Artifact>> {
+        let read = self.raw(route)?;
+        if let Some(document) = &read.artifact.document {
+            validation::links(self, &document.links)?;
+        }
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(read.artifact)
     }
 }

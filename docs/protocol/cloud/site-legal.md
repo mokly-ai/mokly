@@ -49,13 +49,14 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   mechanisms defined by [Authentication](./auth-sessions.md),
   [Callbacks](./auth-callbacks.md), [Desktop sign-in](./desktop-sign-in.md),
   Catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md`) and the signed-in key of
-  [Signed-in readers](./marketing-site.md#signed-in-readers). It also keeps one
-  preference on the device, the [Theme](./viewer-chrome-account.md#theme)
-  choice. The Privacy Policy names each of these items and the `SameSite` value
+  [Signed-in readers](./marketing-site.md#signed-in-readers). It also keeps two
+  preferences on the device, the [Theme](./viewer-chrome-account.md#theme)
+  choice and the [single-key switch](./viewer-host.md#host-keys) of the
+  viewer. The Privacy Policy names each of these items and the `SameSite` value
   of the session cookie. It says that the desktop app keeps its sign-in in
   encrypted storage when the computer offers it or in memory until the app
   quits.
-- For each item that the site keeps and for the Theme, the Privacy Policy
+- For each item that the site keeps and for each preference, the Privacy Policy
   gives the purpose, says that the item stays in the browser, and says how to
   remove it.
 - The documents name API keys and signed-in apps, with their sign-in tokens,
@@ -79,6 +80,15 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   expired sessions
   and rate-limit records are normally pruned after one day; sessions have a
   30-day absolute and seven-day idle lifetime.
+- Days of use: the service records each UTC day on which a person used Mokly in
+  a browser or a signed-in app, and nothing about what the person did. Each
+  request with a browser session or an app login counts, so a page or an app that
+  stays open can count without the person. The use of an API key does not. A day is
+  normally pruned after 60 days, except the most recent day of each person,
+  which stays until the account is deleted. The Privacy Policy names the
+  record, its purpose, which is to count the people who use Mokly and to see
+  when an account was last used, its lawful basis and its periods. It says that
+  the application runs no other product analytics.
 - Publication wording states that successful publications remain until their
   project or workspace is deleted, whatever their age, branch or pull request
   state. Failed-attempt records become eligible for removal 30 days after the

@@ -1,18 +1,13 @@
 /** Shared state and scope helpers for temporary prop editing. */
 
 import { decodeProps } from "../components/codec.js";
-import type { ComponentWireProps } from "../components/prop_types.js";
 import {
   ComponentRenderError,
   type ComponentRenderSuccess,
 } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
-import {
-  WHOLE_PROPS_ERROR,
-  type ControlDraft,
-  type ControlTarget,
-} from "./control_values.js";
+import { WHOLE_PROPS_ERROR, type ControlTarget } from "./control_values.js";
 import type { LiveEditingStatus } from "./data_descriptor.js";
 
 /**
@@ -26,51 +21,6 @@ export type ControlsNotice =
   | "invalid-together"
   | "failed"
   | "expired";
-
-/** One edit scope's current draft and last valid previews. */
-export interface ComponentEditorState {
-  draft: ControlDraft;
-  errors: Readonly<Record<string, string>>;
-  dirty: boolean;
-  notice: ControlsNotice | undefined;
-  previews: ReadonlyMap<string, ComponentRenderSuccess>;
-  props: ComponentWireProps;
-  scope: string;
-}
-
-/** Reset state for a new entry or comparison mode. */
-export function initialComponentEditorState(
-  target: ControlTarget | undefined,
-  scope: string,
-  draft: ControlDraft,
-): ComponentEditorState {
-  return {
-    draft: target ? draft : {},
-    errors: {},
-    dirty: false,
-    notice: undefined,
-    previews: new Map(),
-    props: target?.props ?? {},
-    scope,
-  };
-}
-
-/**
- * The state the panel shows. Edits of the shown scope stay; a reset shows
- * the current saved props with its confirmation; otherwise the saved props
- * show. The saved props are compared by scope, not identity, because the
- * workspace builds its target again on every render.
- */
-export function shownEditorState(
-  stored: ComponentEditorState,
-  initial: ComponentEditorState,
-): ComponentEditorState {
-  if (stored.scope !== initial.scope) return initial;
-  if (stored.dirty) return stored;
-  return stored.notice === "restored"
-    ? { ...initial, notice: "restored" }
-    : initial;
-}
 
 /**
  * What the Props panel offers: fields to edit, fields that wait for or
@@ -116,23 +66,15 @@ export function draftNotice(
  * the values fail together. A 409 stays pending: the shell renders again
  * once it adopts the new revision.
  */
-export function withRenderFailure(
-  state: ComponentEditorState,
-  error: unknown,
-): ComponentEditorState {
+export function withRenderFailure<
+  State extends { notice: ControlsNotice | undefined },
+>(state: State, error: unknown): State {
   const code = error instanceof ComponentRenderError ? error.code : undefined;
   if (code === "stale-revision") return { ...state, notice: "pending" };
   return {
     ...state,
     notice: code === "invalid-input" ? "invalid-together" : "failed",
   };
-}
-
-/** Serve discarded the previews: the stage shows the saved props, the edits stay. */
-export function withExpiredPreview(
-  state: ComponentEditorState,
-): ComponentEditorState {
-  return { ...state, notice: "expired", previews: new Map() };
 }
 
 /** Context identity for saved and temporary preview results. */

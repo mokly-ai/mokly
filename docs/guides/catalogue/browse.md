@@ -95,9 +95,13 @@ Hold ⌘ or Ctrl while you scroll, or pinch, to zoom about the pointer, over a
 frame too. Over a panel or the top bar, ⌘ or Ctrl with the wheel and a
 trackpad pinch zoom the canvas about its centre, not the page.
 
-The zoom pill at the bottom of the canvas holds Zoom out, the zoom, Zoom in
-and Fit. Outside a text field, `+` and `-` step the zoom, Shift+0 shows 100%
-and Shift+1 fits again. After you pan or zoom, the canvas stays where you put
+The zoom pill at the bottom of the canvas holds Zoom out, the zoom level, Zoom
+in and Fit. Click the zoom level to show 100%. Outside a text field, `+` and
+`-` step the zoom, Shift+0 shows 100%, Shift+1 fits again, and Shift+2 zooms
+to the selection. Hold Space and drag to pan, also over a frame. The Keyboard
+shortcuts button at the right of the pill lists every key, as
+[Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains. After you
+pan or zoom, the canvas stays where you put
 it until you fit it again or change the frames. Another entry with the same
 frames, such as the screen that a link in a frame opens, keeps the zoom and the
 position. An entry with other frames, or another component, opens fitted.

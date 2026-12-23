@@ -85,12 +85,12 @@ test("the Layers model loses its element rows when a later list fails, and gets 
 });
 
 const unavailable = {
-  head: { usage: { kind: "unavailable" }, elementDetails: undefined },
+  head: { usage: "unavailable", elementDetails: undefined },
   tree: undefined,
 };
 
 const waiting = {
-  head: { usage: { kind: "waiting" }, elementDetails: undefined },
+  head: { usage: "waiting", elementDetails: undefined },
   tree: undefined,
 };
 

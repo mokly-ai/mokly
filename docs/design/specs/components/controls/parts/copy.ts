@@ -37,8 +37,9 @@ export const CONTROLS_COPY = {
   tab: "Props",
   heading: "Edit props",
   readonlyHeading: "Saved props",
-  saved: "Saved props",
-  edited: "Edited props",
+  /** The count of the edited props in the form's foot. */
+  edited: (count: number) =>
+    count === 1 ? "1 prop edited" : `${count} props edited`,
   reset: (title: string) => `Reset to ${title}`,
   restored: "Saved props restored.",
   updating: "Updating preview…",
@@ -66,8 +67,13 @@ export const CONTROLS_COPY = {
   expiredTitle: "The preview of your edits expired",
   expiredBody: "Your edits are kept. The preview shows the saved props.",
   expiredAction: "Update preview",
-  optional: "Optional",
   set: (name: string) => `Set ${name}`,
+  /** The visible label of the control that sets an unset prop. */
+  setAction: "Set",
+  undo: (name: string) => `Undo ${name}`,
+  /** The name of the list of props that no control edits. */
+  uncontrolled: "Read-only props",
+  slots: "Slots",
   notSet: "Not set",
   /** A number field's help; a field without bounds or a step has none. */
   range: (minimum?: number, maximum?: number, step?: number) => {

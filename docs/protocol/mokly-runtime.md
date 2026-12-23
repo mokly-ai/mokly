@@ -1,6 +1,6 @@
 # Mokly Build And Browse Runtime
 
-Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+Status: Follow-up work remains in the macOS mid-walk orphan item (`plans/follow-ups/macos-stop-mid-walk-orphans.md`). A build without Changes, and a build whose base preparation makes Changes unavailable, do not render and write each view in the view pass yet, and an error or a strict warning still fails them before any write. The head-only builds item (`plans/follow-ups/head-only-builds-view-pass.md`) moves them into the view pass. In Serve, a head read can still take a render or a stored document that the base made under an equal key. The Serve one-way sharing item (`plans/follow-ups/serve-head-reads-base-renders.md`) makes Serve share one way.
 
 This page is the runtime contract of `mokly serve` and `mokly build`: how a
 catalogue is discovered, rendered, cached, served, written, and shut down. The
@@ -221,7 +221,10 @@ A stop never signals a process outside the command that it stops. The direct
 child of the command stays unreaped until its last stop signal, so no other
 process can take its process ID or process group number. Decision: reap after
 cleanup. Rejected: skip the group signal of a gone child, because an orphan
-that the search did not find would then survive.
+that the search did not find would then survive. macOS can accept a `SIGKILL`
+and leave a new process alive. So a kill on macOS repeats the signal while a
+process lives, and it fails after 1.6 seconds of pauses. Rejected: one fixed
+pause before the kill, because it only makes a missed kill less frequent.
 
 ## No Writes
 

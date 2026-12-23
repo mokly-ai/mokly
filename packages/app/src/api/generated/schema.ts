@@ -2032,10 +2032,11 @@ export interface components {
             creditsSpent: boolean;
         };
         /**
-         * @description Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+         * @description Why the branch's sandbox ended: `lost`, the removal of a paused sandbox,
+         *     or the cause of a failed start.
          * @enum {string}
          */
-        AgentSandboxCause: "lost" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
+        AgentSandboxCause: "lost" | "idle" | "branch-merged" | "branch-deleted" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
         /** @description The busy branches whose sandboxes hold both places of a workspace's limit of two. */
         AgentSandboxLimit: {
             /** @description One row for each busy branch that the caller can read, oldest branch first. */
@@ -2661,7 +2662,10 @@ export interface components {
             /** @description False when the list may leave out a configuration of the commit. */
             complete: boolean;
         };
-        /** @description The public configuration of optional API operations. */
+        /**
+         * @description The public configuration of optional API operations, and the switches and
+         *     the notice that the operator sets while the service runs.
+         */
         Configuration: {
             github: boolean;
             billing: boolean;
@@ -2671,6 +2675,11 @@ export interface components {
                 /** Format: email */
                 account: string;
             } | null;
+            /** @description Whether a person without an account can make one. */
+            signUps: boolean;
+            /** @description Whether a person can send a message to an agent or start a session with one. */
+            agentMessages: boolean;
+            notice: components["schemas"]["OperatorNotice"] | null;
         };
         /**
          * @description Code and checkout description sent by the machine.
@@ -2982,7 +2991,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "agent-messages-paused" | "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "scope-missing" | "session-expired" | "sign-ups-closed" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -3225,6 +3234,13 @@ export interface components {
             account?: string;
             /** Format: date-time */
             login_expires_at?: string;
+        };
+        /** @description A short notice of the operator to every signed-in person. */
+        OperatorNotice: {
+            /** @description Changes with each new notice. The app keeps the closed notice closed until it changes. */
+            id: string;
+            /** @description Plain text, never HTML. */
+            text: string;
         };
         /**
          * @description Why the period of an agent pool accepts no overage. The pool names the

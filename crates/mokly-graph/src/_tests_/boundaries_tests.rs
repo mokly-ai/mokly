@@ -153,6 +153,7 @@ fn fragment_cache_reuses_equal_props_and_separates_ignore_scope() {
         entry_path: "components/chip".into(),
         entry_title: "Chip".into(),
         saved_slots: Default::default(),
+        instance_edits: Default::default(),
         handle: "button.mockup.tsx#Button".into(),
         kind: RenderKind::Component,
         props: BTreeMap::new(),

@@ -13,6 +13,7 @@ import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { readerActivation } from "./reader_activation.js";
 import { useShellStore } from "./store_context.js";
 
 /** Route frame navigation without scanning or mutating another shell root. */
@@ -36,15 +37,9 @@ export function ShellFrameEventRouter() {
   return null;
 }
 
-/**
- * Whether the reader acted on the page within the browser's activation
- * window. A click inside a frame also activates the page. A browser without
- * the activation API leaves the decision to its popup blocker.
- */
+/** A browser without the activation API leaves the decision to its popup blocker. */
 function readerActivated(): boolean {
-  const activation = (globalThis.navigator as Partial<Navigator> | undefined)
-    ?.userActivation;
-  return activation === undefined || activation.isActive;
+  return readerActivation() ?? true;
 }
 
 function routeNavigation(

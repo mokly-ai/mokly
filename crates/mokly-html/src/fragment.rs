@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::{ComponentInstanceRecord, ComponentSlotRecord};
 
 use crate::error::{HtmlError, Result};
@@ -45,6 +46,8 @@ pub struct FragmentRequest {
     pub slots: BTreeMap<String, String>,
     /// Generation-owned React slot values saved during describe.
     pub saved_slots: BTreeMap<String, String>,
+    /// Temporary prop edits by fragment-local instance key, empty for a saved view.
+    pub instance_edits: InstanceEdits,
 }
 
 /// Render output with authenticated ownership metadata.

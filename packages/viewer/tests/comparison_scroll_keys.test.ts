@@ -16,6 +16,7 @@ function press(
 ): ScrollKey {
   return {
     altKey: false,
+    composedPath: () => [],
     ctrlKey: false,
     defaultPrevented: false,
     isComposing: false,
@@ -111,4 +112,15 @@ test("editable controls keep their keys and Space activates buttons", () => {
     ),
     { x: 0, y: PAGE },
   );
+});
+
+test("Space and arrows stay with an input inside a shadow root", () => {
+  const target = Object.assign(new EventTarget(), { localName: "div" });
+  const input = Object.assign(new EventTarget(), { localName: "input" });
+  for (const key of [" ", "ArrowDown"]) {
+    const event = Object.assign(press(key, { target }), {
+      composedPath: () => [input, target],
+    });
+    assert.equal(scrollKeyTarget(event, { x: 0, y: 0 }, AREA), undefined, key);
+  }
 });
