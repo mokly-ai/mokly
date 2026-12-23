@@ -27,6 +27,7 @@ export function AgentLiveRefusedScreen({ viewport }: { viewport: Viewport }) {
       screen={agentPath + "/live-refused"}
       subject={agentBranch.name}
       publicationMeta={{}}
+      cloud="running"
       stage={<StageAccessRefused source="live" />}
     />
   );

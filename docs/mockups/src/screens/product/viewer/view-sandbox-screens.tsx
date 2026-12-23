@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { referenceHistory } from "../../../fixtures/build-history";
+import type { CloudState } from "../../../fixtures/cloud-machine";
 import { members } from "../../../fixtures/product";
 import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
@@ -24,7 +25,8 @@ import {
  * The stage starts the sandbox when he opens the reference, shows its setup
  * steps and then its live screens. The pill
  * names the reference and, once the sandbox checked out its head, the short
- * SHA, and no state. A refused or failed start shows its card. Each is one
+ * SHA, and no state. The bar's cloud says that the sandbox starts or runs. A
+ * refused or failed start shows its card. Each is one
  * screen component that renders in both viewports.
  */
 
@@ -46,6 +48,7 @@ function BranchPage({
   sha = viewBranch.sha,
   account,
   access,
+  cloud,
 }: {
   viewport: Viewport;
   screen: string;
@@ -55,6 +58,8 @@ function BranchPage({
   sha?: string;
   account?: AccountLabel;
   access?: AgentAccess;
+  /** What the view sandbox does, while it starts or runs. */
+  cloud?: CloudState;
 }) {
   return (
     <StandalonePage
@@ -66,13 +71,21 @@ function BranchPage({
       {...(account === undefined ? {} : { account })}
       {...(access === undefined ? {} : { access })}
       {...(stage === undefined ? {} : { stage })}
+      {...(cloud === undefined ? {} : { cloud })}
     />
   );
 }
 
 /** The branch's live screens. */
 export function ViewSandboxLiveScreen({ viewport }: { viewport: Viewport }) {
-  return <BranchPage viewport={viewport} screen={branchPath} checkedOut />;
+  return (
+    <BranchPage
+      viewport={viewport}
+      screen={branchPath}
+      checkedOut
+      cloud="running"
+    />
+  );
 }
 
 /**
@@ -84,6 +97,7 @@ export function ViewSandboxReaderScreen({ viewport }: { viewport: Viewport }) {
     <BranchPage
       viewport={viewport}
       screen={branchPath + "/reader"}
+      cloud="running"
       checkedOut
       account={namedReader(members[2])}
       access="none"
@@ -106,6 +120,7 @@ export function ViewSandboxCommitScreen({ viewport }: { viewport: Viewport }) {
     <BranchPage
       viewport={viewport}
       screen={branchPath + "/commit"}
+      cloud="running"
       checkedOut
       sha={failedCommit?.sha ?? viewBranch.sha}
     />
@@ -124,6 +139,7 @@ export function ViewSandboxStartingScreen({
       screen={branchPath + "/starting"}
       checkedOut
       stage={<StageViewStarting running={installing} />}
+      cloud="starting"
     />
   );
 }
@@ -179,6 +195,7 @@ export function ViewSandboxPullRequestScreen({
       viewport={viewport}
       state="default"
       screen={pullRequestPath}
+      cloud="running"
       pull={viewPullRequest}
       current={{ sha: viewPullRequest.sha }}
     />
@@ -199,6 +216,7 @@ export function ViewSandboxPullRequestStartingScreen({
       pull={viewPullRequest}
       current={{ sha: viewPullRequest.sha }}
       stage={<StageViewStarting running={installing} />}
+      cloud="starting"
     />
   );
 }

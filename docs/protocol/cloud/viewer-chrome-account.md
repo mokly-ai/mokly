@@ -78,7 +78,9 @@ standalone shell has no account menu, as
 
 On compact widths, **More** holds the project, History and Share, each with
 its glyph, then a divider, then the same account rows as the account menu: who
-is signed in, Theme, Settings, Docs, Changelog and Sign out. More holds no
+is signed in, Theme, Settings, Docs, Changelog and Sign out. While the open
+reference has a cloud machine, More starts with
+[its status](./viewer-chrome-cloud.md#more). More holds no
 Search, because the package keeps its search in the catalogue.
 The project, History and Share open the same panels as their full-bar
 triggers.

@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { AgentBranch, Project } from "../../api/types";
+import type { AgentAccess } from "../../viewer/agent-access";
+import { canWake, cloudMachine } from "../../viewer/cloud-machine";
+import type { AgentBranchEntry, ViewerEntry } from "../../viewer/entry";
+import type { ViewSandboxStage } from "../../viewer/view-sandbox";
+
+import { agentBranch } from "./agent-fixtures";
+import { publication } from "./fixtures";
+
+/*
+ * The cloud machine behind the open reference, as `viewer-chrome-cloud.md`
+ * gives it: which references have one, its state, and what its status shows.
+ */
+
+const repository = "acme/storefront";
+const headSha = "3e1f9a4e8b1c5a93f0d24e6b7a1c8f35e09d4b21";
+const link = { id: "link", online: true, serve: "ready" } as const;
+const ready = {
+  kind: "publication",
+  publication: publication({ state: "ready", headSha }),
+} as const;
+
+/** What an agent branch's machine is for one sandbox and one stage. */
+function agent(
+  sandbox: AgentBranch["sandbox"],
+  stage: AgentBranchEntry["stage"],
+) {
+  const branch = agentBranch({ sandbox });
+  return cloudMachine({ kind: "agent-branch", branch, stage }, repository);
+}
+
+/** What a view sandbox's machine is for one stage. */
+function view(sandbox: ViewSandboxStage) {
+  return cloudMachine(
+    {
+      kind: "view-sandbox",
+      reference: { kind: "branch", name: "topic" },
+      commit: null,
+      sandbox,
+    },
+    repository,
+  );
+}
+
+test("a running agent sandbox says what the stage shows", () => {
+  const sandbox = { state: "running", step: null, link } as const;
+  assert.deepEqual(agent(sandbox, { kind: "live" }), {
+    state: "running",
+    showing: "live",
+  });
+  assert.deepEqual(agent({ ...sandbox, link: null }, ready), {
+    state: "running",
+    showing: "published",
+  });
+});
+
+test("live screens on the stage say that the machine runs before its start ends", () => {
+  assert.equal(
+    agent({ state: "starting", step: null, link }, { kind: "live" })?.state,
+    "running",
+  );
+});
+
+test("a starting agent sandbox lists its setup steps", () => {
+  const machine = agent(
+    { state: "starting", step: "installing", link: null },
+    ready,
+  );
+  assert.ok(machine?.state === "starting");
+  assert.deepEqual(
+    machine.steps.map(({ state }) => state),
+    ["done", "running", "waiting"],
+  );
+  assert.equal(machine.steps[0]?.label, "Cloning acme/storefront");
+});
+
+test("a paused agent sandbox names the commit of a ready publication only", () => {
+  const paused = { state: "paused", step: null, link: null } as const;
+  assert.deepEqual(agent(paused, ready), {
+    state: "paused",
+    showing: "published",
+    sha: "3e1f9a4",
+  });
+  const failed = {
+    kind: "publication",
+    publication: publication({ state: "failed", headSha }),
+  } as const;
+  assert.deepEqual(agent(paused, failed), { state: "paused" });
+});
+
+test("a lost sandbox and a refused or failed start have no machine", () => {
+  assert.equal(
+    agent({ state: "lost", step: null, link: null }, ready),
+    undefined,
+  );
+  assert.equal(view({ kind: "failed" }), undefined);
+  assert.equal(view({ kind: "repository" }), undefined);
+});
+
+test("a view sandbox starts, also while its resume runs, and then runs", () => {
+  const steps = (stage: ViewSandboxStage) => {
+    const machine = view(stage);
+    assert.ok(machine?.state === "starting");
+    return machine.steps.map(({ state }) => state);
+  };
+  assert.deepEqual(steps({ kind: "starting" }), [
+    "running",
+    "waiting",
+    "waiting",
+  ]);
+  const sandbox = {
+    id: "view",
+    projectId: "project",
+    reference: { kind: "branch", name: "topic" },
+    commit: null,
+    headSha,
+    sandbox: { state: "paused", step: null, link: null },
+  } as const;
+  assert.deepEqual(steps({ kind: "starting", sandbox }), [
+    "done",
+    "done",
+    "running",
+  ]);
+  assert.deepEqual(view({ kind: "live", sandbox }), {
+    state: "running",
+    showing: "live",
+  });
+});
+
+test("a reference that shows its publication has no machine", () => {
+  const entries: ViewerEntry[] = [ready, { kind: "loading" }];
+  for (const entry of entries)
+    assert.equal(cloudMachine(entry, repository), undefined, entry.kind);
+});
+
+test("only a reader whose message goes through can start a paused machine", () => {
+  const access: AgentAccess = {
+    kind: "can-start",
+    owner: false,
+    signInRequired: false,
+    spent: null,
+  };
+  const spent: NonNullable<Project["agentMinutesSpent"]> = {
+    plan: "free",
+    minutes: 60,
+    resetsAt: "2027-01-01T00:00:00Z",
+  };
+  assert.equal(canWake(access, false), true);
+  assert.equal(canWake(access, true), false, "messages are paused");
+  assert.equal(canWake({ ...access, signInRequired: true }, false), false);
+  assert.equal(canWake({ ...access, spent }, false), false);
+  assert.equal(canWake({ kind: "read-only" }, false), false);
+});

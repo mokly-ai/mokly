@@ -1,0 +1,154 @@
+/* The cloud in the viewer's bar and the status of the cloud machine that it
+   opens. `viewer.css` imports this sheet, so the application and every
+   product drawing draw them from the same rules. Every rule is scoped to the
+   element that carries `data-color-scheme`, the renderer's wrapper in a
+   drawing and the document root in the application, and styles cloud elements
+   only. */
+
+/* The cloud widens the last group of the cloud's own bar, so the centre's
+   cap leaves it its 30px and the group's gap. The package bar's rooms already
+   hold it. */
+[data-color-scheme] .fo-viewer-screen:has(.fo-top-bar .fo-cloud) {
+  --fo-viewer-trail-room: 14.375rem;
+  --fo-viewer-trail-room-glyphs: 10.6875rem;
+}
+
+/* The control: the glyph is the content of the registered Button, which keeps
+   its box and its focus outline. */
+[data-color-scheme] .fo-cloud {
+  display: flex;
+  flex: none;
+  width: 30px;
+}
+[data-color-scheme] .fo-cloud-glyph {
+  position: relative;
+  display: flex;
+  flex: none;
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-cloud-glyph[data-cloud="running"] {
+  color: var(--mk-color-accent);
+}
+/* A single outline carries the state's colour, so it is a step heavier than
+   the bar's other glyphs. */
+[data-color-scheme] .fo-cloud-glyph path {
+  stroke-width: 2;
+}
+/* While the machine starts, the skeleton's sheen sweeps over the muted
+   outline: a brighter copy shows only where the moving band is. At rest, for
+   a reader who asks for reduced motion, the band stands in the middle. */
+[data-color-scheme] .fo-cloud-sheen {
+  position: absolute;
+  inset: 0;
+  color: var(--mk-color-text);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--mk-color-text) 50%,
+    transparent
+  );
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  animation: fo-cloud-sheen 1.3s ease-in-out infinite;
+}
+@keyframes fo-cloud-sheen {
+  from {
+    mask-position: -17px 0;
+  }
+  to {
+    mask-position: 17px 0;
+  }
+}
+
+/* The status: the machine's name with its state at the row's end, then its
+   facts or its setup steps under a hairline. */
+[data-color-scheme] .fo-cloud-status {
+  display: grid;
+  gap: var(--mk-space-2);
+  padding: var(--mk-space-1) 10px;
+}
+[data-color-scheme] .fo-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-3);
+  padding-bottom: var(--mk-space-2);
+  border-bottom: 1px solid var(--mk-color-border);
+}
+[data-color-scheme] .fo-cloud-title {
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-cloud-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-cloud-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--mk-color-text-muted);
+  border-radius: 50%;
+}
+[data-color-scheme] .fo-cloud-dot[data-cloud="paused"] {
+  background: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-cloud-dot[data-cloud="running"] {
+  border-color: var(--mk-color-accent-solid);
+  background: var(--mk-color-accent-solid);
+}
+[data-color-scheme] .fo-cloud-facts,
+[data-color-scheme] .fo-cloud-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-cloud-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mk-space-4);
+}
+[data-color-scheme] .fo-cloud-fact dt {
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-cloud-fact dd {
+  margin: 0;
+}
+[data-color-scheme] .fo-cloud-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-color-scheme] .fo-cloud-step[data-step="waiting"] {
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-cloud-step-glyph {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-cloud-step[data-step="done"] > .fo-cloud-step-glyph {
+  color: var(--mk-color-accent);
+}
+[data-color-scheme] .fo-cloud-note {
+  margin: 0;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}

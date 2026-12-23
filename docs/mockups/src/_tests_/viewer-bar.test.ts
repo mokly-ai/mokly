@@ -246,6 +246,7 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
     assert.ok(glyph && glyph.parentNode && "tagName" in glyph.parentNode);
     assert.equal(attribute(glyph.parentNode, "title"), name);
   }
+  // The cloud is named by its machine's state, and opens that state's status.
   // Each pill is one link, named by the branch and the short SHA of the head
   // that the view sandbox checked out. For a reader who can start a branch,
   // New branch's + follows each pill and opens the dialog's drawing, because
@@ -263,6 +264,7 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
       plus,
       [pill, "app/viewer/menus/switcher"],
       plus,
+      ["Cloud machine, Starting", "app/viewer/menus/cloud-machine/starting"],
       ["History", "app/viewer/menus/history"],
       ["History", "app/viewer/menus/history"],
       ["Share", "app/viewer/menus/share"],

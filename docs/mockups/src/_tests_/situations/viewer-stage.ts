@@ -40,6 +40,32 @@ export const viewerStageSituations = [
     folder: "app/viewer/menus",
     states: ["default"],
   },
+  // The status of the branch's cloud machine, open under the bar's cloud, and
+  // at the start of More on a narrow bar and on a phone.
+  {
+    path: "app/viewer/menus/cloud-machine",
+    family: "viewer",
+    screen: "branch",
+    name: "cloud-machine",
+    folder: "app/viewer/menus",
+    states: ["default"],
+  },
+  {
+    path: "app/viewer/menus/cloud-machine/starting",
+    family: "viewer",
+    screen: "branch",
+    name: "starting",
+    parent: "app/viewer/menus/cloud-machine",
+    states: ["default"],
+  },
+  {
+    path: "app/viewer/menus/cloud-machine/paused",
+    family: "viewer",
+    screen: "branch",
+    name: "paused",
+    parent: "app/viewer/menus/cloud-machine",
+    states: ["default"],
+  },
   // The settings dialog over the viewer, on the Members pane that its rail
   // opens.
   {

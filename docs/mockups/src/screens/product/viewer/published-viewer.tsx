@@ -277,6 +277,7 @@ export function PublishedViewer({
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
+              cloud={subject.cloud}
               layered={layered || hostTab !== undefined}
               {...(presence === undefined ? {} : { presence })}
               picking={comments?.pickCancelTo !== undefined}

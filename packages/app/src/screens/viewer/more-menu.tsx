@@ -6,6 +6,7 @@ import { AccountRows } from "../../viewer/account-menu";
 import type { AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement, MoreAction } from "../../viewer/bar";
 import { BarAction } from "../../viewer/chrome";
+import { CloudStatus } from "../../viewer/cloud-status";
 import { ShareGlyph } from "../../viewer/glyphs";
 import { MenuBody, MenuList } from "../../viewer/menu-list";
 import type { MenuItem } from "../../viewer/menu-list";
@@ -83,9 +84,10 @@ export function moreItems(input: MoreRowsInput): MenuItem[] {
 
 /**
  * More's rows: its own actions, then a hairline and the account rows, which
- * the placement gives More on the compact bar.
+ * the placement gives More on the compact bar. The compact bar draws no
+ * cloud, so More starts with the status of the cloud machine.
  */
-function MoreRows({
+export function MoreRows({
   input,
   rows,
   reader,
@@ -98,6 +100,12 @@ function MoreRows({
   const account = input.placement.more.includes("account");
   return (
     <>
+      {input.cloud && (
+        <>
+          <CloudStatus {...input.cloud} />
+          <span className="fo-canvas-menu-rule" />
+        </>
+      )}
       <MenuList label="More" items={rows} />
       {account && (
         <>

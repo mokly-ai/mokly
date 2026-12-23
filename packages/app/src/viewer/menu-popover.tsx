@@ -15,7 +15,7 @@ export const menuPopover = {
   align: "end",
   minWidth: 260,
   maxWidth: 260,
-  maxHeight: 480,
+  maxHeight: 560,
 } as const;
 
 /** The popover surface's padding and border, above and below, in px. */
@@ -59,8 +59,8 @@ function OpenFocus({
 }
 
 /**
- * One menu of the viewer's bar: the account menu, More, or a menu of the
- * people, as a non-modal popover under its trigger. Firna places it and
+ * One menu of the viewer's bar: the account menu, More, the cloud machine's
+ * status, or a menu of the people, as a non-modal popover under its trigger. Firna places it and
  * dismisses it on Escape and on a press outside; the bar's one open menu
  * decides `open`. The menu owns its focus in place of Firna's, which would
  * record whatever has focus when its surface mounts, also a row that the

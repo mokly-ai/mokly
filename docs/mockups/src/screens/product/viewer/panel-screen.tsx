@@ -11,6 +11,7 @@ import { Action } from "../page-parts";
 import type { DrawnAccount } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { BarPresence } from "./presence-person";
+import type { PublishedSubject } from "./published-slots";
 
 /** What a panel's key strip names: whether a row is active for its keys. */
 export interface PanelKeys {
@@ -81,6 +82,7 @@ export function ViewerPanelScreen({
   keys,
   presence,
   account,
+  subject,
   children,
 }: {
   id: string;
@@ -100,6 +102,8 @@ export function ViewerPanelScreen({
   presence?: BarPresence;
   /** Who the bar of the viewer beneath calls the reader. */
   account?: DrawnAccount;
+  /** What the viewer beneath shows, when it is not Cal's branch. */
+  subject?: PublishedSubject;
   children: ReactNode;
 }) {
   return (
@@ -113,6 +117,7 @@ export function ViewerPanelScreen({
           published
           layered
           account={account}
+          publishedSubject={subject}
           {...(presence === undefined ? {} : { presence })}
         />
       </LayerBeneath>

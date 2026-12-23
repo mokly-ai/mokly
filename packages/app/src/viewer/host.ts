@@ -49,6 +49,7 @@ export type ViewerSlotName =
   | "history"
   | "share"
   | "account"
+  | "cloud"
   | "more";
 
 /** The typed form of the viewer's URL keys. */
@@ -76,6 +77,8 @@ export interface ViewerSlots {
   people?: ReactNode;
   project?: ReactNode;
   publication?: ReactNode;
+  /** The cloud of the machine behind the open reference, before History. */
+  cloud?: ReactNode;
   history?: ReactNode;
   share?: ReactNode;
   /** The reader's avatar and the account menu it opens. */

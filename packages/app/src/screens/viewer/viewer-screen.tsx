@@ -21,6 +21,7 @@ import type { ProjectRead } from "../app/project-route";
 import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
 import { useSlotRefs } from "./carriers";
+import { useCloudSlot } from "./cloud-slot";
 import { MoreSheet } from "./more-menu";
 import { NewBranchHost, newBranchPlace } from "./new-branch-host";
 import { useViewerOverlay } from "./overlay-state";
@@ -215,6 +216,7 @@ export function ViewerScreen({
     account,
     onLatest: onLatest ? inPlace(onLatest) : latest,
     presence: presence.slot,
+    cloud: useCloudSlot(entry, project, agent, menus.slots.onCloudOpen),
   };
   const palette = usePaletteHost(address, project.name, catalogue, slots, {
     account,

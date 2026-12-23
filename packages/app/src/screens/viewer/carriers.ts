@@ -1,16 +1,12 @@
 import { useRef } from "react";
 import type { RefObject } from "react";
 
-import type { BarPlacement } from "../../viewer/bar";
+import type { BarPlacement, CarrierSlot } from "../../viewer/bar";
 import { carrierSlot } from "../../viewer/bar";
 import type { CarrierLookup } from "../../viewer/focus";
-import type { ViewerSlotName } from "../../viewer/host";
 
 /** The controls that can carry a cloud action: each trigger, and More. */
-export type SlotRefs = Record<
-  ViewerSlotName,
-  RefObject<HTMLSpanElement | null>
->;
+export type SlotRefs = Record<CarrierSlot, RefObject<HTMLSpanElement | null>>;
 
 /**
  * The controls a dismissed overlay can return focus to. One ref per slot that
