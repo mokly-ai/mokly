@@ -10,7 +10,10 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
+import type { ElementRef } from "../host/types.js";
+
 import type { CanvasSelected } from "./canvas_selection.js";
+import { describeFrameElement } from "./frame_element_descriptions.js";
 import { sessionListedElements } from "./frame_element_details.js";
 import { readyFrameUsage } from "./frame_instances.js";
 import { layerName, layerOf } from "./frame_layers.js";
@@ -28,6 +31,8 @@ export interface SelectedElementView {
   /** The element's tag and its first class, such as `a.firna-view`. */
   name: string;
   details: SelectedElementDetails;
+  /** The element's description, which a host keeps; none for a frame without a viewport. */
+  ref: ElementRef | undefined;
 }
 
 export function useSelectedElement({
@@ -75,5 +80,7 @@ export function useSelectedElement({
     titles,
     usage: readyFrameUsage(watched),
   });
-  return details && layer && { name: layerName(layer), details };
+  if (!details || !layer || !registry || !watched) return undefined;
+  const ref = describeFrameElement(registry, watched, element) ?? undefined;
+  return { name: layerName(layer), details, ref };
 }

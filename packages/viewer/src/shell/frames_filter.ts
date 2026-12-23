@@ -17,6 +17,7 @@ import type { FramesToggleName } from "@mokly/ui/frames-filter";
 
 import type { CanvasShown } from "./canvas_frames.js";
 import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
+import type { ShellState } from "./store_state.js";
 
 /** The toggles of the Frames filter: its shown viewports and schemes. */
 export interface FramesChoice {
@@ -62,7 +63,10 @@ export function toggledFilter(
 ): { schemes: FramesSchemes; viewport: "both" | Viewport } {
   const next = toggledFrames(framesChoice(schemes, viewport), name, checked);
   return {
-    schemes: { dark: next.dark, light: next.light },
+    schemes:
+      next.dark === schemes.dark && next.light === schemes.light
+        ? schemes
+        : { dark: next.dark, light: next.light },
     viewport:
       next.desktop && next.mobile
         ? "both"
@@ -70,6 +74,17 @@ export function toggledFilter(
           ? "desktop"
           : "mobile",
   };
+}
+
+/** Update the schemes against the pending store state. */
+export function withSchemeToggle(
+  state: ShellState,
+  name: keyof FramesSchemes,
+  checked: boolean,
+): ShellState {
+  const { frames, selection } = state;
+  const { schemes } = toggledFilter(frames, selection.viewport, name, checked);
+  return schemes === frames ? state : { ...state, frames: schemes };
 }
 
 /** The other toggle of each toggle's axis. */

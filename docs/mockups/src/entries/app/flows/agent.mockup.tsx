@@ -3,7 +3,7 @@ import { defineUseCase } from "@mokly/mokly";
 export default defineUseCase({
   title: "Change a screen with the agent",
   description:
-    "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot.",
+    "Cal reads his branch, presses the + beside the branch selector, and asks Claude in the New branch dialog to make the hero’s button primary. The message makes a new branch and starts its sandbox, and the stage shows the branch's live screens as Claude edits them. A later message attaches a screenshot, and the next one goes with the button that Cal selected on the canvas.",
 
   tags: ["product", "folio"],
   steps: [
@@ -48,6 +48,18 @@ export default defineUseCase({
       title: "Read the next result",
       description:
         "The chips stay under the sent message, and the screenshot opens larger. Claude read both files and pushed a second commit.",
+    },
+    {
+      screenPath: "app/viewer/branch/agent/context",
+      title: "Select a part",
+      description:
+        "Cal selects the hero's Get started button on the canvas. Its chip stands first over the message, with Remove.",
+    },
+    {
+      screenPath: "app/viewer/branch/agent/context/sent",
+      title: "Send with the context",
+      description:
+        "The chip stays under the sent message, and Claude changes the selected button.",
     },
   ],
 });

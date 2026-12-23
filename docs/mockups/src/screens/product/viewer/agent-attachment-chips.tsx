@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { mockLink } from "@mokly/mokly";
 import { AgentComposerAttachments } from "@mokly/ui/agent-composer";
 import type {
@@ -102,9 +104,17 @@ function draftAttachment(chip: DraftChip): AgentDraftAttachment {
  * the files. Their controls stay buttons, because each press changes only
  * the composer.
  */
-export function DraftChips({ chips }: { chips: readonly DraftChip[] }) {
+export function DraftChips({
+  chips,
+  lead,
+}: {
+  chips: readonly DraftChip[];
+  /** The chip of the message's context, first in the row. */
+  lead?: ReactNode;
+}) {
   return (
     <AgentComposerAttachments
+      lead={lead}
       attachments={chips.map(draftAttachment)}
       label={copy.list}
       removeGlyph={<AgentGlyph name="remove" size={14} />}
@@ -121,16 +131,20 @@ export function DraftChips({ chips }: { chips: readonly DraftChip[] }) {
  */
 export function SentChips({
   files,
+  lead,
   opens,
   unloaded = false,
 }: {
   files: readonly AttachedFile[];
+  /** The chip of the message's context, first in the row. */
+  lead?: ReactNode;
   opens?: string;
   unloaded?: boolean;
 }) {
   return (
     <AgentPromptAttachments
       label={copy.list}
+      lead={lead}
       attachments={files.map((file) => {
         const thumbnail = unloaded ? undefined : thumbnailOf(file);
         return {

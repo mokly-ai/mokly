@@ -3,7 +3,12 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
-import { DESKTOP, HOME, stageViewer } from "./stage_presence_fixture.js";
+import {
+  DESKTOP,
+  HOME,
+  HOME_NAMES,
+  stageViewer,
+} from "./stage_presence_fixture.js";
 
 test("an exact view of a hidden desktop frame leaves the compact mobile stage in Fit", async (t) => {
   const { handle, measureStage, nextFrame, room, views } = await stageViewer(
@@ -36,7 +41,7 @@ test("an exact view of a hidden desktop frame leaves the compact mobile stage in
   );
   nextFrame();
   assert.deepEqual(views.at(-1), {
-    view: { ...target, frame: mobile },
+    view: { ...target, frame: mobile, ...HOME_NAMES },
     reader: false,
   });
 });

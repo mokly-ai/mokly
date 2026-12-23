@@ -241,6 +241,11 @@ pub struct RenderCapability {
     pub url: String,
     /// Opaque secret render token.
     pub token: String,
+    /// Whether a request takes edits of instances inside the view. An earlier Serve
+    /// leaves the field out and rejects such a request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub instances: Option<bool>,
 }
 
 /// Serve render capability fenced by generation.

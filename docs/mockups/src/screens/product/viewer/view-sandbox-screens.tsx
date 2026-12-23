@@ -9,7 +9,7 @@ import { viewBranch, viewPullRequest } from "../../../fixtures/view-sandbox";
 
 import { namedReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess } from "./published-viewer-types";
 import { PullRequestPage } from "./pull-request-page";
 import { StandalonePage } from "./standalone-page";
 import {

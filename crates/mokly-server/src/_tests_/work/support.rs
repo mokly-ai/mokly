@@ -34,12 +34,12 @@ pub(super) fn blocked_with(parallelism: u32, block_all: bool, timeouts: usize) -
     let calls = Arc::new(AtomicUsize::new(0));
     let documents = Unimock::new(
         DocumentsMock::preview
-            .each_call(matching!(_, _))
+            .each_call(matching!(_, _, _))
             .answers_arc({
                 let started = started.clone();
                 let gate = gate.clone();
                 let calls = calls.clone();
-                Arc::new(move |_, _, _| {
+                Arc::new(move |_, _, _, _| {
                     let first = calls.fetch_add(1, Ordering::SeqCst) == 0;
                     if first {
                         started.notify_one();
@@ -107,6 +107,7 @@ pub(super) fn job(
         page_id: page_id.into(),
         route: route.into(),
         props: Default::default(),
+        instances: Default::default(),
         revision: 1,
         lease,
         previews: Arc::new(MemoryPreviews::new(Arc::new(clock), "bundle".into())),

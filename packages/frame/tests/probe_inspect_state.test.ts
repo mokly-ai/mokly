@@ -3,6 +3,7 @@ import test, { type TestContext } from "node:test";
 
 import { classifyLocalActivation } from "../src/adapters/same_origin_navigation.js";
 
+import { keyReport } from "./canvas_key_report.js";
 import {
   inner,
   innerBox,
@@ -170,7 +171,7 @@ test("Inspect stops empty unsubscribed input across highlight, pick, and Escape 
   doc.body.dispatchEvent(
     new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
   );
-  assert.deepEqual(events, [{ type: "canvas-key", key: "escape" }]);
+  assert.deepEqual(events, [keyReport("Escape")]);
   assertStopped("Escape forwarded");
   assert.deepEqual(heard, []);
   runtime.__inspect(false);

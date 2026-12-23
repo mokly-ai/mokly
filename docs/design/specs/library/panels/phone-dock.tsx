@@ -5,6 +5,7 @@ import { libraryMetadata } from "../metadata.js";
 import {
   destination,
   enumOptions,
+  flag,
   text,
   type LibraryProps,
 } from "../schemas.js";
@@ -22,6 +23,12 @@ const propSchema = {
     catalogueDestination: destination,
     tabDestination: destination,
     fitDestination: destination,
+    /**
+     * The Keyboard shortcuts button, which the dock of a narrow window on a
+     * computer holds and a phone's dock does not.
+     */
+    keys: flag,
+    keysDestination: destination,
   },
 } as const;
 /** The host tab's icon, which the host gives as its own content. */
@@ -93,6 +100,11 @@ export const phoneDock = defineComponent({
       title: "Host tab",
       props: host,
       slots: { hostIcon: sampleHostIcon },
+    },
+    {
+      slug: "keys",
+      title: "Narrow window",
+      props: { ...browse, keys: true, keysDestination: CANVAS_PAGES.keySheet },
     },
     {
       slug: "home",

@@ -87,7 +87,7 @@ pub enum AnchorPart {
 }
 
 /// The region that contains the anchored element.
-#[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum ElementOwner {
     /// The root region of the component's own page.
@@ -149,7 +149,8 @@ impl Anchor {
 }
 
 impl ElementOwner {
-    fn valid(&self) -> bool {
+    /// Refuse a region whose key is no instance key or whose copy is out of range.
+    pub(crate) fn valid(&self) -> bool {
         match self {
             Self::Root {} => true,
             Self::Instance { key, copy } | Self::Slot { key, copy } => {

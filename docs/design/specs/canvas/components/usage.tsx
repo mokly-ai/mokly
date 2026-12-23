@@ -104,7 +104,7 @@ function DefaultOnInspect({ viewport }: { viewport: ArtboardViewport }) {
       entry={CHANGED_DEFAULT}
       fit={SET_FITS.action}
       frames={frames}
-      panel={<DefaultInspect frame={frame} />}
+      panel={<DefaultInspect frame={frame} frames={frames} />}
       selection={{ frame }}
       sheet="panel"
       tab="inspect"

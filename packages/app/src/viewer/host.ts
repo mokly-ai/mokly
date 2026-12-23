@@ -13,6 +13,7 @@ import type {
   StageSelection,
   StageViewEvent,
   ViewerError,
+  ViewerHostKey,
   ViewerHostTab,
   ViewerLiveTransport,
   ViewerMarker,
@@ -198,6 +199,8 @@ export interface ViewerHostProps {
    * opening the right panel's sheet.
    */
   viewerRef?: Ref<MoklyViewerHandle>;
+  /** The cloud's keys, which the package's key sheet lists in its Project group. */
+  hostKeys?: readonly ViewerHostKey[];
   /**
    * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
    * in place of the catalogue's search, such as to open the command

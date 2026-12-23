@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::CatalogueUsage;
 use tokio::sync::oneshot;
 
@@ -229,7 +230,12 @@ impl Documents for DocumentsWithBlockedDrop {
         self.documents.authored_request(path)
     }
 
-    fn preview(&self, route: &str, props: &Props) -> Result<PreviewDocument> {
-        self.documents.preview(route, props)
+    fn preview(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<PreviewDocument> {
+        self.documents.preview(route, props, instances)
     }
 }

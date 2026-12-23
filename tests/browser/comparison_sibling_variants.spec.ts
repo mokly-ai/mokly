@@ -25,10 +25,9 @@ import {
 } from "./comparison_ui.js";
 import {
   canvasFrame,
-  openPropsFold,
+  openPropsTab,
   openPanelTab,
   revealInPanel,
-  showPropsSection,
 } from "./workspace_actions.js";
 
 /** The Highlight components switch of the Frames filter. */
@@ -122,7 +121,6 @@ test("component comparisons follow changed variants while added variants stay cu
 test("Side by side stays authoritative while switching sibling variants", async ({
   page,
 }) => {
-  await showPropsSection(page);
   await page.goto(`/view/${comparisonPaths.component}/`);
   await showMode(page, "Side by side", 2);
   await openSibling(page, comparisonPaths.changedVariant);
@@ -140,7 +138,7 @@ test("Side by side stays authoritative while switching sibling variants", async 
   // static build keeps read-only, without a comparison line, and the
   // comparison leaves highlighting alone: Featured renders no registered
   // component.
-  const props = await openPropsFold(page);
+  const props = await openPropsTab(page);
   await expect(
     props.getByText("Open this catalogue locally to edit props.", {
       exact: true,

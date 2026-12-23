@@ -1,7 +1,8 @@
 import { linkEvent, type LinkEvent } from "../navigation/external.js";
 
 import { canvasFocus } from "./canvas_focus.js";
-import { canvasKey, canvasPointerInput } from "./canvas_input.js";
+import { canvasPointerInput } from "./canvas_input.js";
+import { canvasKeyInput } from "./canvas_keys.js";
 import { canvasPointer } from "./canvas_pointer.js";
 import { contentBox } from "./content_box.js";
 import { changesLayers } from "./elements.js";
@@ -30,6 +31,7 @@ export const probeRuntime = (
     layersChanged = false,
     onDispose,
     pointerState = {},
+    earlierCanvasKeys,
   }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
@@ -164,13 +166,9 @@ export const probeRuntime = (
       if (link) emit(link);
     }
   };
-  // A search key loses its default action, such as the browser's own search
-  // or a typed `/`, because the shell takes it and moves focus.
-  const forward = (event: KeyboardEvent, shell?: boolean) => {
-    const key = events.includes("canvas-key") && canvasKey(event, shell);
-    if (!key) return;
-    if (key === "search") event.preventDefault();
-    send({ type: "canvas-key", key });
+  const keyboard = canvasKeyInput(send, earlierCanvasKeys);
+  const forward = (event: KeyboardEvent, capture: boolean) => {
+    if (events.includes("canvas-key")) keyboard.__forward(event, capture);
   };
   const on = <K extends keyof DocumentEventMap>(
     name: K,
@@ -200,15 +198,13 @@ export const probeRuntime = (
       active = false;
       pickingElement = false;
       emit({ type: "pick-end", reason: "escape" });
-    } else forward(event);
+    } else forward(event, true);
   });
   // The shell's keys wait for the document's own listeners: one that cancels
   // a key or stops it keeps the key.
-  win.addEventListener(
-    "keydown",
-    (event) => event.defaultPrevented || forward(event, true),
-    { signal: controller.signal },
-  );
+  win.addEventListener("keydown", (event) => forward(event, false), {
+    signal: controller.signal,
+  });
   doc.addEventListener(
     "scroll",
     (event) => {
@@ -290,6 +286,7 @@ export const probeRuntime = (
     __inspect(on: boolean) {
       inspecting = on;
     },
+    __canvasKeys: keyboard.__setKeys,
     __subscribe: subscribe,
     __dispose: dispose,
   };

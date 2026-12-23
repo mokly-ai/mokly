@@ -229,7 +229,7 @@ test("an expired preview keeps the edit and shows the saved props, and Update pr
     ).toBeFocused();
     // The panel still marks the props as edited.
     await expect(
-      props.getByText("Edited props", { exact: true }),
+      props.getByText("1 prop edited", { exact: true }),
     ).toBeVisible();
     // The new preview passed its own expiry check.
     expect(checks).toBeGreaterThan(1);

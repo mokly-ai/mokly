@@ -16,6 +16,10 @@
       "types": "./dist/agent-composer/agent-composer.d.ts",
       "import": "./dist/agent-composer/agent-composer.js"
     },
+    "./agent-context": {
+      "types": "./dist/agent-context/agent-context.d.ts",
+      "import": "./dist/agent-context/agent-context.js"
+    },
     "./agent-files": {
       "types": "./dist/agent-files/agent-files.d.ts",
       "import": "./dist/agent-files/agent-files.js"
@@ -203,6 +207,22 @@
     "./inspect-selection": {
       "types": "./dist/inspect-selection/inspect-selection.d.ts",
       "import": "./dist/inspect-selection/inspect-selection.js"
+    },
+    "./key-cap": {
+      "types": "./dist/key-cap/key-cap.d.ts",
+      "import": "./dist/key-cap/key-cap.js"
+    },
+    "./key-sheet": {
+      "types": "./dist/key-sheet/key-sheet.d.ts",
+      "import": "./dist/key-sheet/key-sheet.js"
+    },
+    "./key-tooltip": {
+      "types": "./dist/key-tooltip/key-tooltip.d.ts",
+      "import": "./dist/key-tooltip/key-tooltip.js"
+    },
+    "./keys-button": {
+      "types": "./dist/keys-button/keys-button.d.ts",
+      "import": "./dist/keys-button/keys-button.js"
     },
     "./layers-tree": {
       "types": "./dist/layers-tree/layers-tree.d.ts",

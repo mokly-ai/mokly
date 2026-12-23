@@ -31,7 +31,7 @@ renders light-only documents, also where it depicts a dark product screen.
 The outer viewer's canvas shows the Light and Dark frames of each dual-scheme
 screen at once. It shows every other design screen as its Light frames alone,
 under the
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme). The outer
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme). The outer
 Appearance control colours the outer viewer's chrome, not the frames of a
 screen. The shell's one Appearance preference, not a dark render of each
 screen, sets the appearance of its chrome for a whole session. Link targets

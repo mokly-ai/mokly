@@ -1,10 +1,8 @@
 # Component Inspector Sections
 
-Status: Inspect does not show the [Props section](#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 This continues the [component inspector design](./mokly-component-inspector-design.md)
-with the rules of two sections: Used by, at the end of the Browse tab, and
-Props, which Inspect does not show for now.
+with the rules of Used by, at the end of the Browse tab, and of the Props tab
+of Inspect's Selection.
 
 ## Used By
 
@@ -41,20 +39,37 @@ checked, the section keeps its head without a count and says so in one line.
   line of counts, and a list that always shows every row, were rejected. The
   count of views leaves the row.
 
-## Props Section
+## Props Tab
 
-Inspect shows no Props section. Decision by Cal on 2026-12-22: the section
-leaves Inspect for now, and Selection takes its place. It comes back, so its
-form, its states, its mockups and its render route stay. Until then no control
-in the viewer edits props.
+Props is the second icon tab of the
+[Selection](./mokly-component-inspector-design.md#selection) section. It shows
+the props of the selected item, and Serve edits them where a control exists:
 
-The rules of the section hold when it shows. It is a folded section below
-Selection: a native disclosure whose head names the section and its field
-count. It holds the entry's own props, and on an editable entry they are the
-[controls](./mokly-component-controls-design.md).
+- For a selected frame, Props holds the
+  [controls](./mokly-component-controls-design.md) of the entry that the frame
+  shows. On a screen, that is the screen or its shown saved variant, and an
+  edit updates each frame that the canvas shows. On a variant set, that is the
+  variant of the selected frame, and an edit updates the frames of that variant.
+  The Variants list of the Browse tab also chooses that frame. Decision: Props
+  on a variant set edits one frame's variant, not the whole set, because each
+  frame renders its own saved props.
+- For a selected instance, Props holds the same form for that one component on
+  the page, under the [instance edits contract](./mokly-component-instance-edits.md).
+  Where Serve cannot edit them, Props lists the props and the slots that the
+  instance's owner supplies, each value as code, read-only.
+- For a selected element, Props is off, because an element has no props.
 
-Props on a variant set edits one saved variant: the variant of the selected
-frame, or of the frame that holds the selected instance. Variants, in the
-Browse tab, chooses that frame. While nothing is selected, Props asks the
-reader to choose a variant. Decision: Props on a variant set edits one frame's
-variant, not the whole set, because each frame renders its own saved props.
+On the page of a removed variant, Props shows the saved props of that variant,
+read-only.
+
+The edits stay while the reader opens Detail or shows the Browse tab. On a
+screen, they stay also while the reader selects another item, and the edits of
+several components add up. On a variant set, they go when the selection leaves
+the frames of the edited variant. The
+[component controls](./mokly-component-controls.md#scope-and-user-behaviour)
+say when an edit goes.
+
+- Decision by Cal on 2026-12-23: Props is an icon tab beside Detail, not a
+  folded section below Selection, because it belongs to the selected item.
+- Decision: an element keeps its Props tab, dimmed and off, not a strip with
+  one tab, so that no tab moves from one selection to the next.

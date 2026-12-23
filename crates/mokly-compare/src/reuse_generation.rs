@@ -17,6 +17,7 @@ use mokly_graph::types::{
     ComparisonCapture, DocumentPlan, RenderGeneration, RenderSummary, TemporaryDocument,
 };
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::reuse_reads::Recorder;
@@ -112,8 +113,13 @@ impl RenderGeneration for RecordingGeneration<'_> {
     fn render(&self, route: &str) -> Result<Arc<Artifact>> {
         self.comparison_document(route)
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        self.inner.render_props(route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        self.inner.render_props(route, props, instances)
     }
     fn render_all(&self) -> Result<RenderSummary> {
         self.inner.render_all()

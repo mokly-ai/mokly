@@ -40,6 +40,28 @@ pub(super) struct EntryLine<'a> {
     steps: Option<Vec<&'a str>>,
 }
 
+impl<'a> EntryLine<'a> {
+    /// The entry path.
+    pub(super) fn path(&self) -> &'a str {
+        self.path
+    }
+
+    /// The kind of the entry.
+    pub(super) fn kind(&self) -> EntryKind {
+        self.kind
+    }
+
+    /// The parent of a variant.
+    pub(super) fn variant_of(&self) -> Option<&'a str> {
+        self.variant_of
+    }
+
+    /// The step screens of a use case.
+    pub(super) fn steps(&self) -> Option<&[&'a str]> {
+        self.steps.as_deref()
+    }
+}
+
 /// The change of a current entry against the base. A current entry is never
 /// removed, so the list has no such value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -71,7 +93,10 @@ pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutp
 
 /// Each current entry, variants included, sorted by path. A query keeps the
 /// entries whose path or title holds it, in any letter case.
-fn entries<'a>(index: &'a CatalogueReadModel, query: Option<&str>) -> Vec<EntryLine<'a>> {
+pub(super) fn entries<'a>(
+    index: &'a CatalogueReadModel,
+    query: Option<&str>,
+) -> Vec<EntryLine<'a>> {
     let screens = index.screens.iter().map(|screen| EntryLine {
         variant_of: screen.variant_of(),
         viewports: Some(distinct(

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
 import { useBranchSandboxes } from "../../data/branch-sandboxes";
@@ -26,7 +26,7 @@ import { MoreSheet } from "./more-menu";
 import { NewBranchHost, newBranchPlace } from "./new-branch-host";
 import { useViewerOverlay } from "./overlay-state";
 import { usePaletteHost } from "./palette-host";
-import { usePanelAddress } from "./panel-address";
+import { useAddressCorrection, usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useViewerPresence } from "./presence";
 import { useReferenceRedirect } from "./reference-redirect";
@@ -108,7 +108,7 @@ export function ViewerScreen({
     build,
     session !== undefined,
   );
-  const { pathname, search, state, corrected, defaults, panel } = address;
+  const { pathname, search, state, defaults, panel } = address;
 
   const guard = useDraftGuard(router);
   const redirect = entry.kind === "redirect" ? entry : undefined;
@@ -121,9 +121,7 @@ export function ViewerScreen({
   const written = usePanelAddress({ ...address, closeMenus });
   const { go, openPanel, closePanel, selectScreen, leaveSnapshot } = written;
 
-  useEffect(() => {
-    if (corrected && !redirect) go(state, false);
-  }, [corrected, go, redirect, state]);
+  useAddressCorrection(address, go, redirect !== undefined);
 
   const inPlace = guard.inPlace(leaveSnapshot);
   const screenGo = guard.screenGo(go, state.selection.screen);

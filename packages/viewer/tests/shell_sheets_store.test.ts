@@ -30,8 +30,8 @@ function harness(route: string, embedded = false) {
     interactive: true,
     navigation: {
       navigateFrame() {},
+      navigateLink() {},
       onShellClick() {},
-      onShellKeyDown() {},
       openFrame() {},
       openExternal() {},
     },

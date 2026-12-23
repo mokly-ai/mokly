@@ -132,13 +132,7 @@ function Selected({
       entry={CANVAS_ENTRIES.details}
       frames={detailsFrames()}
       instance={instance}
-      panel={
-        <DetailsInspect
-          design={instance.page}
-          initial="selection"
-          selected={id}
-        />
-      }
+      panel={<DetailsInspect design={instance.page} initial selected={id} />}
       view={DETAILS_VIEW}
       viewport={viewport}
     />

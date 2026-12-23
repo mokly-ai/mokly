@@ -9,7 +9,7 @@ import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess, CommentsView } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer-types";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta, SlotPullRequest } from "./slots";
 import { PullRequestSlot } from "./slots";

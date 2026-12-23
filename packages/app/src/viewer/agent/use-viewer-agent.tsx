@@ -18,9 +18,9 @@ import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
+import { startedHref } from "../carried-address";
 import type { PanelOwner } from "../panel-owner";
 import { useDraftStart } from "../panels/use-start-from";
-import { startedQuery } from "../selection";
 
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
@@ -36,12 +36,10 @@ import {
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
+import { agentTabId } from "./tab-id";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
 import { useSkippedLogin } from "./use-skipped-login";
-
-/** The Agent tab's name in the right panel's strip. */
-export const agentTabId = "agent";
 
 /**
  * The branch whose agent sessions the tab shows: the branch that the address
@@ -72,6 +70,8 @@ export interface ViewerAgent {
   paused: boolean;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
+  /** Make the Agent tab current, for a reader who has it, as its `a` key does. */
+  showTab: (() => void) | undefined;
   /** Whether the Agent tab is the right panel's current tab. */
   current: boolean;
   /**
@@ -175,8 +175,9 @@ export function useViewerAgent(input: {
       const name = created.branch.name;
       const address = branchPath(project.workspaceSlug, project.slug, name);
       // The new branch shows the screen that the reader was on.
-      const query = startedQuery(currentSearch());
-      router.push(query === "" ? address : address + "&" + query);
+      router.push(
+        startedHref(address, window.location.pathname, currentSearch()),
+      );
     },
     [router, project.workspaceSlug, project.slug, branch],
   );
@@ -282,6 +283,7 @@ export function useViewerAgent(input: {
     recheckSpent: projectRead.recheck,
     paused,
     hostTab,
+    showTab: hostTab === undefined ? undefined : opening.show,
     current: open && hostTab !== undefined,
     onFollowAgent:
       open && hostTab !== undefined

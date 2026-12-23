@@ -10,6 +10,7 @@ use mokly_css::dependencies::{DirectoryDependency, ImportKind};
 use mokly_css::types::StylesheetBundler;
 use mokly_html::composition::Composer;
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::background::BackgroundRead;
@@ -41,7 +42,7 @@ use crate::types::{
 };
 use crate::view_pass::ViewPass;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
-use crate::{session_prefetch, styles, temporary, validation};
+use crate::{session_prefetch, styles, temporary};
 
 #[derive(Clone)]
 /// A prepared graph session with per-view validation and render-store admission.
@@ -219,12 +220,7 @@ impl RenderGeneration for Session {
         if let Some(pass) = &self.view_pass {
             return pass.validation.comparison_document(route);
         }
-        let read = self.raw(route)?;
-        if let Some(document) = &read.artifact.document {
-            validation::links(self, &document.links)?;
-        }
-        self.state.cache.retain(&self.state.plans[route].key, &read);
-        Ok(read.artifact)
+        self.linked_document(route)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         self.read_resource(route)
@@ -262,8 +258,13 @@ impl RenderGeneration for Session {
     fn kept_stylesheet(&self, route: &str) -> Option<KeptStylesheet> {
         self.state.stylesheet_text.get(route)
     }
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument> {
-        temporary::render(self, route, props)
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument> {
+        temporary::render(self, route, props, instances)
     }
     fn public_files(&self) -> BTreeSet<String> {
         self.state

@@ -1,6 +1,6 @@
 # Viewer Chrome: New Branch
 
-Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's clip still opens a popover that says "Coming soon", until the private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`).
+Status: A pointer press in the Start from list still moves the focus out of its search, until the follow-up item for a press in the list (`plans/follow-ups/start-from-press-drops-search-focus.md`) keeps the focus there. After a failed read, a typed search still turns the branch control into its placeholder, so the control does not say "Start from" and Escape finds no control to focus, until the follow-up item for the branch control (`plans/follow-ups/new-branch-control-loses-focus-after-wait.md`) keeps the control. The dialog's clip still opens a popover that says "Coming soon", until the private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds the attachments of the dialog in Milestone 15 (`plans/message-attachments.md#milestone-15-the-new-branch-dialog`). The dialog shows no context chip yet, until the private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 10 (`plans/agent-selection-context.md#milestone-10-the-chip-in-the-app`).
 
 This is the New branch sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
@@ -60,6 +60,10 @@ beside the branch selector and the New branch dialog that it opens.
   the device. The clip, the paste, the drop and the chips follow
   [The Composer](./agent-sessions-attachments.md#the-composer), and the
   attachments go with the first message.
+- The context chip of the stage under the dialog stands first among the
+  chips, and the context goes with the first message, as
+  [The Composer](./agent-sessions-context.md#the-composer) of the context
+  says.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - While the workspace gets no new sandbox time, the + still opens the dialog.
   The dialog keeps its top row, and the spent notice of

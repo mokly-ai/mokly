@@ -8,7 +8,6 @@ import {
   welcomeRow,
 } from "./browse_assertions.js";
 import { searchCatalogue, searchField } from "./catalogue_search.js";
-import { showProps } from "./live_props.js";
 import {
   staticFramesLoaded,
   staticRequests,
@@ -21,7 +20,7 @@ import {
   chooseViewport,
   DOCUMENT_FRAME,
   expectFrameSource,
-  showPropsSection,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 for (const viewport of ["mobile", "desktop"] as const) {
@@ -122,11 +121,10 @@ test("copied component variants retain their fragment and read-only props after 
   page,
 }) => {
   const requests = staticRequests(page);
-  await showPropsSection(page);
   await page.goto("/view/example/components/action/disabled/?fragment=action");
   await expect(page.locator("#mb-main h2")).toContainText("Action");
   // The routed saved variant's frame is selected, so Props shows its row.
-  const props = await showProps(page);
+  const props = await openPropsTab(page);
   await expect(props).toContainText(
     "Open this catalogue locally to edit props.",
   );

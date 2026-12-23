@@ -97,7 +97,7 @@ export function sameExtent(first: CanvasExtent, second: CanvasExtent): boolean {
 }
 
 /** Keep a zoom between 8% and 400%. */
-function clampZoom(zoom: number): number {
+export function clampZoom(zoom: number): number {
   if (Number.isNaN(zoom)) return ZOOM_MIN;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 }
@@ -172,19 +172,16 @@ export function fitView(
 }
 
 /**
- * Where an axis starts after a zoom, so that the section point under `point`
- * stays under it. The point's offset in the section splits into its fixed
- * part and its nominal part, track by track; outside the section, the space
- * scales like a frame.
+ * A distance from a section's start along an axis, split track by track into
+ * its fixed part and its nominal part at a zoom; outside the section, the
+ * space scales like a frame.
  */
-function anchoredStart(
+export function trackOffset(
   tracks: readonly CanvasTrack[],
-  start: number,
   zoom: number,
-  next: number,
-  point: number,
-): number {
-  let rest = point - start;
+  distance: number,
+): { fixed: number; nominal: number } {
+  let rest = distance;
   let fixed = 0;
   let nominal = 0;
   if (rest > 0)
@@ -196,7 +193,21 @@ function anchoredStart(
       rest -= part;
       if (rest <= 0) break;
     }
-  nominal += rest / zoom;
+  return { fixed, nominal: nominal + rest / zoom };
+}
+
+/**
+ * Where an axis starts after a zoom, so that the section point under `point`
+ * stays under it.
+ */
+function anchoredStart(
+  tracks: readonly CanvasTrack[],
+  start: number,
+  zoom: number,
+  next: number,
+  point: number,
+): number {
+  const { fixed, nominal } = trackOffset(tracks, zoom, point - start);
   return point - (fixed + nominal * next);
 }
 

@@ -1,11 +1,7 @@
-import type { ReactNode } from "react";
-
 import { CanvasDock } from "@mokly/ui/canvas-dock";
 import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
-import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
-import type { MarkerRecord } from "@mokly/ui/embedded-layout";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 import { MainRegion } from "@mokly/ui/shell-layout";
 import { TopBar } from "@mokly/ui/top-bar";
@@ -25,7 +21,6 @@ import { defaultReader, signedOut } from "./account-trigger";
 import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import type { BarPresence } from "./presence-person";
-import type { ScreenFrame } from "./published-frames";
 import {
   catalogueFilter,
   catalogueSections,
@@ -38,6 +33,11 @@ import {
   PublishedSlotStart,
 } from "./published-slots";
 import type { PublishedSubject } from "./published-slots";
+import type {
+  AgentAccess,
+  AgentTab,
+  CommentsView,
+} from "./published-viewer-types";
 import { PublishedWorkspace, shownTab } from "./published-workspace";
 
 /**
@@ -51,44 +51,6 @@ const closedCatalogue: FloatingPanelSheet = {
   onExpandedChange: staticNoop,
   open: false,
 };
-
-/**
- * What the reader's bar and right panel offer of the agents panel: New
- * branch's + and the Agent tab for a reader who can start a branch, the
- * Agent tab alone for a reviewer or on a private project on Free, and
- * neither for a reader with no connected GitHub account or on a project that
- * Mokly cannot push to.
- */
-export type AgentAccess = "start" | "read" | "none";
-
-/**
- * The agents panel that a drawing opens: the right panel on the cloud's
- * Agent tab, and what the stage shows under it: `edited` frames and `cover`
- * over the preview pane, such as the note over the start branch's screens
- * while a sandbox starts.
- */
-export interface AgentTab {
-  panel: ReactNode;
-  edited?: boolean;
-  cover?: ReactNode;
-}
-
-/**
- * What a comments drawing adds to the ready viewer: the right panel on the
- * cloud's Comments tab, the pins in the `markers` slot, which show while
- * the tab is current, also with a phone's sheet closed, the canvas's view,
- * the frames that the stage shows, and, while a pick runs, its prompt in
- * the bar's centre in place of the publication pill. A drawing without it
- * draws no pin.
- */
-export interface CommentsView {
-  panel: ReactNode;
-  markers: readonly MarkerRecord[];
-  view: CanvasView;
-  frames: readonly ScreenFrame[];
-  /** While a pick runs: the drawing that its Cancel leads to. */
-  pickCancelTo?: string;
-}
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
@@ -232,6 +194,7 @@ export function PublishedViewer({
                 : {
                     hostPanel: agent.panel,
                     edited: agent.edited ?? false,
+                    selected: agent.selected,
                   })}
             />
           </MainRegion>

@@ -67,13 +67,7 @@ function Hover({
           )
         ) : null
       }
-      panel={
-        <WelcomeInspect
-          design={design}
-          initial="selection"
-          selected={selected}
-        />
-      }
+      panel={<WelcomeInspect design={design} initial selected={selected} />}
       selection={{ instance: WELCOME_INSTANCES[selected] }}
       sheet="panel"
       viewport={viewport}

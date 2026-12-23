@@ -9,7 +9,7 @@ import type {
 } from "../components/render_types.js";
 
 import type { DetailDelivery } from "./data_requests.js";
-import type { ShellDataStore } from "./data_store.js";
+import type { ExtraDetails, ShellDataStore } from "./data_store.js";
 
 /** The temporary previews of the live render capability. */
 export interface TemporaryPreviews {
@@ -19,6 +19,8 @@ export interface TemporaryPreviews {
   revision: number;
   /** The deployment the capability belongs to. */
   deploymentId: string;
+  /** Whether Serve also renders edits of the components inside a view. */
+  instances: boolean;
   render(
     request: Omit<ComponentRenderRequest, "revision">,
     signal: AbortSignal,
@@ -45,6 +47,7 @@ interface RouteDeliveryContextValue {
   reloadDetail?: (request: DetailRequest) => void;
 }
 
+const ExtraDetailsContext = createContext<ExtraDetails | undefined>(undefined);
 const RenderContext = createContext<RenderContextValue>({});
 const RouteDeliveryContext = createContext<RouteDeliveryContextValue>({});
 
@@ -66,6 +69,7 @@ export function ShellDataBoundary({
         generation: descriptor.generation,
         revision,
         deploymentId: index.deploymentId,
+        instances: descriptor.render.instances === true,
         render: (request, signal) =>
           source.render(descriptor, { ...request, revision }, signal),
         expired: (previewUrl, signal) =>
@@ -98,7 +102,11 @@ export function ShellDataBoundary({
   );
   return (
     <RenderContext value={renderValue}>
-      <RouteDeliveryContext value={routeValue}>{children}</RouteDeliveryContext>
+      <RouteDeliveryContext value={routeValue}>
+        <ExtraDetailsContext value={store.extra}>
+          {children}
+        </ExtraDetailsContext>
+      </RouteDeliveryContext>
     </RenderContext>
   );
 }
@@ -119,6 +127,11 @@ export function useLiveEditingStart(): LiveEditingStart | undefined {
 /** The delivery of the route's details; absent on home and missing routes. */
 export function useRouteDelivery(): DetailDelivery | undefined {
   return useContext(RouteDeliveryContext).routeDelivery;
+}
+
+/** The loads of the details that a part of the page needs beside the route's. */
+export function useExtraDetails(): ExtraDetails | undefined {
+  return useContext(ExtraDetailsContext);
 }
 
 /** Reload a held route detail through the shell's data owner. */

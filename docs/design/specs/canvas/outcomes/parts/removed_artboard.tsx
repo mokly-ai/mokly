@@ -70,6 +70,7 @@ export function PreviousArtboard({
       compactZoom={fixed ? undefined : compactZoom}
       design={design}
       entry={record.entry}
+      fixed={fixed}
       panel={panel}
       sheet={sheet}
       tab={tab}

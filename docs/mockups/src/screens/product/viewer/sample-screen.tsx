@@ -10,6 +10,12 @@ import {
 } from "../../../fixtures/viewer-catalogue";
 
 /**
+ * The part of the sample that the reader selected on the canvas: the hero
+ * action, an element, or the hero, a component's instance.
+ */
+export type SampleSelection = "action" | "hero";
+
+/**
  * The custom properties through which `viewer-depiction.css` paints the
  * sample.
  */
@@ -50,17 +56,21 @@ function samplePalette(scheme: ColorScheme, edited: boolean): SamplePalette {
  * frame shows. It is one picture, so its title and links stay out of the
  * drawing's outline, as a framed document's would. `edited` draws the
  * screen as an agent session changed it: its hero action in the accent fill
- * and wider.
+ * and wider. `selected` outlines the part that the reader selected.
  */
 export function SampleScreen({
   viewport,
   scheme,
   edited = false,
+  selected,
 }: {
   viewport: Viewport;
   scheme: ColorScheme;
   edited?: boolean;
+  selected?: SampleSelection | undefined;
 }) {
+  const mark = (part: SampleSelection) =>
+    selected === part ? " fo-sample-selected" : "";
   const cards = Array.from(
     { length: sampleScreen.cards[viewport] },
     (_, index) => index,
@@ -88,13 +98,15 @@ export function SampleScreen({
           <span className="fo-sample-menu" />
         )}
       </div>
-      <div className="fo-sample-hero">
+      <div className={"fo-sample-hero" + mark("hero")}>
         <span className="fo-sample-title">{sampleScreen.title}</span>
         <span className="fo-sample-line" />
         <span className="fo-sample-line fo-sample-line-short" />
         <span
           className={
-            "fo-sample-action" + (edited ? " fo-sample-action-edited" : "")
+            "fo-sample-action" +
+            (edited ? " fo-sample-action-edited" : "") +
+            mark("action")
           }
         />
       </div>
