@@ -5,10 +5,10 @@ import type { Viewport } from "@mokly/mokly";
 import { Brand } from "../navigation";
 import { ControlPlaceholder } from "../placeholders";
 
-import { AccountTrigger, accountMenuPath } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { AccountControl, accountMenuPath, signedOut } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
-import { ProjectTrigger, projectsPath } from "./project-trigger";
+import { ProjectName, ProjectTrigger, projectsPath } from "./project-trigger";
 
 /**
  * The cloud-owned fallback header shown before the package can mount, and its
@@ -50,7 +50,7 @@ export function ViewerBar({
 }: {
   viewport: Viewport;
   publication: ReactNode;
-  account: AccountLabel;
+  account: DrawnAccount;
   workspace: string;
   project: string;
   waiting?: boolean;
@@ -74,6 +74,8 @@ export function ViewerBar({
         <span className="fo-top-project fo-full-bar-only">
           {waiting ? (
             <ControlPlaceholder size="sm" width={projectTriggerWidth} />
+          ) : account === signedOut ? (
+            <ProjectName workspace={workspace} project={project} />
           ) : (
             <ProjectTrigger
               workspace={workspace}
@@ -105,7 +107,7 @@ export function ViewerBar({
           />
         </span>
         <span className="fo-top-fixed fo-full-bar-only">
-          <AccountTrigger
+          <AccountControl
             account={account}
             to={accountMenuPath}
             disabled={waiting}

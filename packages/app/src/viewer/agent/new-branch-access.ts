@@ -49,10 +49,11 @@ function projectRefusesStart(project: Project): boolean {
 export function newBranchShows(input: {
   access: AgentAccess;
   configuration: Resource<Configuration>;
-  session: Session;
+  session: Session | undefined;
   project: Project;
 }): NewBranchShows {
   const { access, configuration, session, project } = input;
+  if (!session) return "hidden";
   if (access.kind === "can-start") return "shown";
   if (projectRefusesStart(project)) return "hidden";
   if (access.kind === "loading") return "waiting";
@@ -69,7 +70,7 @@ export function newBranchShows(input: {
  * session read has not named yet or who has a connected GitHub account,
  * because a read that the route still waits for then decides the +, by the
  * Wait rule. Where the answer is off or its read failed, the route's wait
- * draws no +.
+ * draws no +, and it draws none for a reader who is not signed in.
  */
 export function routeWaitShowsNewBranch(
   configuration: Resource<Configuration>,
@@ -77,6 +78,7 @@ export function routeWaitShowsNewBranch(
 ): boolean {
   return (
     agentsAnswer(configuration) !== "off" &&
-    (identity.kind === "waiting" || identity.user.githubConnected)
+    (identity.kind === "waiting" ||
+      (identity.kind === "signed-in" && identity.user.githubConnected))
   );
 }

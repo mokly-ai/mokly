@@ -70,6 +70,12 @@ export interface SettingsContextValue {
    * than left behind for a later pane to present as current.
    */
   leaveConfirmed: (href: string) => void;
+  /**
+   * Take the surface off the address as a sign-out that a pane sent ends the
+   * session, so that the page beneath decides what a signed-out reader sees.
+   * The full-screen layer has no page beneath, so it gives none.
+   */
+  onSignedOut?: () => void;
   /** A pane's address, or nothing where the scope gives the pane none. */
   href: (pane: SurfaceId) => string | undefined;
   /**

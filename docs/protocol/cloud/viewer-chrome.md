@@ -4,7 +4,8 @@ This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
 Theme choice are in
-[Viewer chrome: account menu](./viewer-chrome-account.md), the check in the
+[Viewer chrome: account menu](./viewer-chrome-account.md), with the bar of a
+[signed-out reader](./viewer-chrome-account.md#signed-out-readers), the check in the
 Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), and
 the + beside the branch selector, the New branch dialog and the Agent tab of
 the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
