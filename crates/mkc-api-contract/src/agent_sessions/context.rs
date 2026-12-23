@@ -1,6 +1,8 @@
 //! The context of an agent message: the branch, the frame and the selection that the stage
 //! showed at the send.
 
+use std::result;
+
 use mkc_domain::validation;
 use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -203,7 +205,7 @@ impl ContextElement {
 /// A field that must be present and can be null, rather than a missing field read as null.
 fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
-) -> std::result::Result<Option<T>, D::Error> {
+) -> result::Result<Option<T>, D::Error> {
     Option::deserialize(deserializer)
 }
 
