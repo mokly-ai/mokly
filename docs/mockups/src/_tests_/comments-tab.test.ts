@@ -229,10 +229,10 @@ test("every other ready viewer drawing lists the Comments tab before Agent and d
       assert.deepEqual(byClass(page, "fo-comment-mark"), [], at);
     }
   assert.ok(ready > 100, "ready viewer drawings: " + String(ready));
-  // The live view sandbox's reader has no member access.
+  // The live view sandbox's reader and a signed-out reader have no member access.
   assert.deepEqual(
     [...without].sort(),
-    ["app/viewer/branch/live/reader"],
+    ["app/viewer/branch/live/reader", "app/viewer/branch/signed-out"],
     "drawings without the tab",
   );
 });
