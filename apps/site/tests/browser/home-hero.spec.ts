@@ -54,6 +54,14 @@ async function renderedSize(page: Page): Promise<string> {
   return `${Math.round(box.width)} × ${Math.round(box.height)}`;
 }
 
+/** The space between the foot of the heading and the top of the lead. */
+async function gapToLead(page: Page): Promise<number> {
+  const title = await heading(page).boundingBox();
+  const lead = await page.locator(".site-hero-lead").boundingBox();
+  if (title === null || lead === null) throw new Error("a part has no box");
+  return Math.round(lead.y - title.y - title.height);
+}
+
 /**
  * The number of lines that the heading's text takes. Playwright counts no
  * lines, so the spec reads the line boxes of the heading's text.
@@ -68,7 +76,7 @@ async function lines(page: Page): Promise<number> {
 }
 
 test(
-  "the heading layer reads its rendered size and its type",
+  "the heading layer reads its rendered size and its type, 60px above the lead",
   DESKTOP,
   async ({ page }) => {
     await openHome(page);
@@ -76,6 +84,7 @@ test(
     await expect.poll(() => lines(page)).toBe(1);
     await expect(size).toHaveText(await renderedSize(page));
     await expect(badge).toHaveText("Geist Semibold 162");
+    expect(await gapToLead(page)).toBe(60);
   },
 );
 
@@ -95,12 +104,13 @@ test(
 );
 
 test(
-  "a phone sets the heading on two lines, with no type badge",
+  "a phone sets the heading on two lines, 52px above the lead, with no type badge",
   MOBILE,
   async ({ page }) => {
     await openHome(page);
     const { badge } = layer(page);
     await expect.poll(() => lines(page)).toBe(2);
+    expect(await gapToLead(page)).toBe(52);
     await expect(badge).toHaveCount(1);
     await expect(badge).toBeHidden();
   },

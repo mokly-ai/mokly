@@ -85,7 +85,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         `mokly.ai—${pageNames[id]}`,
       );
       assert.deepEqual(byClass(title, "site-chip").map(label), ["main"], id);
-      assert.deepEqual(byClass(header, "site-avatar"), [], id);
+      assert.equal(byClass(header, "site-avatar").length, 0, id);
       assert.deepEqual(
         elements(
           byClass(header, "site-nav")[0]!,

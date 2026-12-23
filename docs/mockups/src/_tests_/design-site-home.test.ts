@@ -82,6 +82,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
       ["Get started →", "app/account/sign-up"],
       ["Download for Mac", "marketing-site/download"],
     ]);
+    const copy = only(hero, "site-home-hero-inner");
+    assert.equal(byClass(copy, "site-redline").length, 0, "hero redlines");
   });
 
   test(`${viewport}: the open foundation closes with Docs, View on GitHub and the steps`, () => {
