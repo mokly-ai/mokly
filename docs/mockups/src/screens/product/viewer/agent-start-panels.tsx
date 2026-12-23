@@ -31,6 +31,7 @@ export function BranchDraftPanel({
   viewport,
   branch,
   onBranch = false,
+  message,
   notice,
 }: {
   viewport: Viewport;
@@ -38,6 +39,8 @@ export function BranchDraftPanel({
   branch: string;
   /** Whether Claude works on the shown branch, rather than a new branch. */
   onBranch?: boolean;
+  /** The message that the reader typed, which enables Send. */
+  message?: string;
   /** A notice in the place of the line and the composer. */
   notice?: StopNotice;
 }) {
@@ -49,7 +52,7 @@ export function BranchDraftPanel({
           ? {
               kind: "composer",
               ...(onBranch ? {} : { startsFrom: branch }),
-              composer: { sendFollowsText: true },
+              composer: { sendFollowsText: true, value: message },
             }
           : { kind: "notice", notice }
       }

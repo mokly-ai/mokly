@@ -116,7 +116,8 @@ export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
 
 /**
  * The draft on the branch that Cal reads, which has no sessions and is not
- * the default branch: its first message starts Claude on that branch.
+ * the default branch, with a typed message: its first message starts Claude
+ * on that branch.
  */
 export function AgentOnBranchScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -129,6 +130,7 @@ export function AgentOnBranchScreen({ viewport }: { viewport: Viewport }) {
           viewport={viewport}
           branch={readBranch.name}
           onBranch
+          message="Make the hero button larger"
         />
       }
     />
