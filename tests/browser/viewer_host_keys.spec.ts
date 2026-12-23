@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { browseTab } from "./panel_parts.js";
 import type {} from "./viewer_harness.js";
 import { canvasFrame } from "./workspace_actions.js";
 
@@ -29,8 +30,7 @@ test("a host shortcut opens its tab from focus inside the embedded viewer", asyn
     await expect(browse).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("a");
     await expect(browse).toHaveAttribute("aria-selected", "true");
-    await page
-      .getByRole("tabpanel", { name: "Browse" })
+    await browseTab(page)
       .getByRole("checkbox", { name: /^Mobile/u })
       .press("a");
     await expect(agent).toHaveAttribute("aria-selected", "true");

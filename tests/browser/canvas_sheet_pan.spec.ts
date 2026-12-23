@@ -3,12 +3,8 @@ import { expect } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { anyDrawnSelection } from "./canvas_selection_actions.js";
 import { chooseLayer, expectMarkedRowRoom } from "./layers_actions.js";
-import {
-  openUsage,
-  usageRow,
-  openPanelTab,
-  revealInPanel,
-} from "./panel_actions.js";
+import { openUsage, openPanelTab, revealInPanel } from "./panel_actions.js";
+import { usageRow } from "./panel_parts.js";
 import {
   barBottom,
   dragCanvasDown,

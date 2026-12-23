@@ -10,7 +10,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { revealNavRow } from "./nav_reveal.js";
-import { browseTab } from "./panel_parts.js";
+import { browseTab, changesPanel, usageRow } from "./panel_parts.js";
 import {
   closeReadOnlyCatalogue,
   test,
@@ -18,7 +18,6 @@ import {
 import {
   canvasFrame,
   openUsage,
-  usageRow,
   openPanelSheet,
   openPanelTab,
 } from "./workspace_actions.js";
@@ -66,7 +65,7 @@ test("a full page load opens Browse, the selected tab survives in-shell navigati
   await openPanelTab(page, "Changes");
   await expectTabs(page, ["Browse", "Inspect", "Changes"], "Changes");
   // Changes holds the comparison band and then the comparison details.
-  const tab = page.getByRole("tabpanel", { name: "Changes" });
+  const tab = changesPanel(page);
   await expect(
     tab.getByRole("group", { name: "Comparison mode" }),
   ).toBeVisible();

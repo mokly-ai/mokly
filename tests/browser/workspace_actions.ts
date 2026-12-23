@@ -1,7 +1,11 @@
 import { expect, type Page, type Locator } from "@playwright/test";
 
 import { revealInPanel } from "./panel_actions.js";
-import { variantRow } from "./panel_parts.js";
+import {
+  framesToggle,
+  type FramesToggleName,
+  variantRow,
+} from "./panel_parts.js";
 
 export {
   closeOpenSheet,
@@ -11,12 +15,7 @@ export {
   openPanelSheet,
   openPanelTab,
   revealInPanel,
-  usageRow,
-  usageTitles,
 } from "./panel_actions.js";
-
-/** A toggle of the Frames filter in the Browse tab. */
-export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
 
 /**
  * Choose an appearance. A standalone document has one Appearance control that
@@ -85,10 +84,9 @@ export async function setFrames(
   scope: Page | Locator,
   choice: Partial<Record<FramesToggleName, boolean>>,
 ): Promise<void> {
-  const toggle = (name: string) =>
-    scope.locator(`[data-frames-toggle="${name}"]`);
-  await revealInPanel(scope, toggle(Object.keys(choice)[0] ?? "light"));
-  const entries = Object.entries(choice);
+  const toggle = (name: FramesToggleName) => framesToggle(scope, name);
+  const entries = Object.entries(choice) as [FramesToggleName, boolean][];
+  await revealInPanel(scope, toggle(entries[0]?.[0] ?? "light"));
   for (const [name, on] of entries)
     if (on && !(await toggle(name).isChecked())) await toggle(name).check();
   for (const [name, on] of entries)
@@ -176,12 +174,8 @@ export async function expectCanvasViewport(
   viewport: "desktop" | "mobile",
 ): Promise<void> {
   const other = viewport === "desktop" ? "mobile" : "desktop";
-  await expect(
-    page.locator(`[data-frames-toggle="${viewport}"]`),
-  ).toBeChecked();
-  await expect(
-    page.locator(`[data-frames-toggle="${other}"]`),
-  ).not.toBeChecked();
+  await expect(framesToggle(page, viewport)).toBeChecked();
+  await expect(framesToggle(page, other)).not.toBeChecked();
   await expect(page.locator(canvasFrame(viewport))).toBeVisible();
   await expect(page.locator(canvasFrame(other))).toBeHidden();
 }

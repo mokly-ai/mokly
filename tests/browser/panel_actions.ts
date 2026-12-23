@@ -6,9 +6,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { usageSection } from "./panel_parts.js";
-
-export { usageRow, usageTitles } from "./panel_parts.js";
+import { dockButton, usageSection } from "./panel_parts.js";
 
 /**
  * Close the open sheet of the compact layout, if one is open: the dock hides
@@ -27,17 +25,12 @@ export async function closeOpenSheet(scope: Page | Locator): Promise<void> {
  */
 export async function openCatalogueSheet(scope: Page | Locator): Promise<void> {
   await closeOpenSheet(scope);
-  await scope
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Catalogue" })
-    .click();
+  await dockButton(scope, "Catalogue").click();
 }
 
 /** The dock's control of the right panel, which names the panel's current tab. */
 function dockTab(scope: Page | Locator): Locator {
-  return scope
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: /^(?:Browse|Inspect|Changes)$/u });
+  return dockButton(scope, /^(?:Browse|Inspect|Changes)$/u);
 }
 
 /**

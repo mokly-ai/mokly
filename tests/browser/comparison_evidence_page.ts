@@ -7,7 +7,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { comparedRail } from "./changes_tab_ui.js";
 import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import { awaitRoutedDetail } from "./comparison_ui.js";
-import { browseTab } from "./panel_parts.js";
+import { browseTab, changesPanel } from "./panel_parts.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The base that the copies name. */
@@ -97,11 +97,7 @@ async function showDetails(
 ): Promise<Locator> {
   await openPanelTab(page, "Changes");
   const evidence = page.locator(`[${mark}]`);
-  await expect(
-    page
-      .getByRole("tabpanel", { name: "Changes", exact: true })
-      .locator(`[${mark}]`),
-  ).toBeVisible();
+  await expect(changesPanel(page).locator(`[${mark}]`)).toBeVisible();
   await expect(
     evidence.getByRole("heading", { name: "Comparison details", exact: true }),
   ).toHaveCount(1);

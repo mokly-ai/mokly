@@ -40,10 +40,10 @@ import {
   navRow,
 } from "./comparison_ui.js";
 import { inspectHead, inspectStatus, inspectTitle } from "./inspect_head.js";
+import { usageTitles } from "./panel_parts.js";
 import {
   DOCUMENT_FRAME,
   openUsage,
-  usageTitles,
   openPanelTab,
 } from "./workspace_actions.js";
 

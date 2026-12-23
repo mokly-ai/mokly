@@ -1,9 +1,8 @@
 /**
- * The parts of the right panel that browser specs read: the Browse tab, its
- * Variants list, and the Used by section with its lists. The hosted viewer's
- * specs read the same parts through
- * `packages/app/src/_tests_/viewer/panel-parts.ts`, so a change that moves a
- * part changes its locator here once for every spec.
+ * The locators of the right panel and of the compact layout's dock that the
+ * Mokly browser specs share with the specs of the hosted viewer, which import
+ * them through `packages/app/src/_tests_/viewer/panel-parts.ts`. The actions
+ * on these parts are in `panel_actions.ts`.
  */
 
 import type { Locator, Page } from "@playwright/test";
@@ -26,6 +25,35 @@ export function browseTab(
     exact: true,
     includeHidden,
   });
+}
+
+/** The body of the Changes tab. */
+export function changesPanel(scope: Page | Locator): Locator {
+  return scope.getByRole("tabpanel", { name: "Changes", exact: true });
+}
+
+/** A toggle of the Frames filter in the Browse tab. */
+export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
+
+/** One toggle of the Frames filter, in a tab that is selected or not. */
+export function framesToggle(
+  scope: Page | Locator,
+  name: FramesToggleName,
+): Locator {
+  return scope.locator(`[data-frames-toggle="${name}"]`);
+}
+
+/**
+ * A button of the compact layout's dock: Catalogue, or the right panel's
+ * control, which has the name of the panel's current tab.
+ */
+export function dockButton(
+  scope: Page | Locator,
+  name: string | RegExp,
+): Locator {
+  return scope
+    .getByRole("group", { name: "Canvas controls" })
+    .getByRole("button", { name });
 }
 
 /** Which kind of Variants row to read, and how to treat a hidden one. */

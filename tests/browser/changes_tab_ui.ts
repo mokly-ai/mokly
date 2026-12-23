@@ -7,6 +7,7 @@
 import type { Locator, Page, Request } from "@playwright/test";
 
 import { isCurrentPaneFetch } from "./comparison_frames.js";
+import { changesPanel } from "./panel_parts.js";
 
 /**
  * A frame of the shown entry on the canvas: a figure that its label names,
@@ -14,11 +15,6 @@ import { isCurrentPaneFetch } from "./comparison_frames.js";
  */
 export function frameFigure(page: Page, label: string): Locator {
   return page.getByRole("figure", { name: new RegExp(`^${label} `, "u") });
-}
-
-/** The body of the Changes tab. */
-export function changesPanel(scope: Page | Locator): Locator {
-  return scope.getByRole("tabpanel", { name: "Changes" });
 }
 
 /** The change stepper's `Change N of M`. */

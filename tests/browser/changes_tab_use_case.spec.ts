@@ -10,9 +10,9 @@
 import { expect } from "@playwright/test";
 
 import { changesTabPaths, test, tourSteps } from "./changes_tab_test.js";
-import { changeCount, changesPanel, comparedRail } from "./changes_tab_ui.js";
+import { changeCount, comparedRail } from "./changes_tab_ui.js";
 import { openPanelTab } from "./panel_actions.js";
-import { browseTab } from "./panel_parts.js";
+import { browseTab, changesPanel } from "./panel_parts.js";
 
 test.describe("in the canvas layout", () => {
   test.use({ viewport: { width: 1600, height: 1000 } });
