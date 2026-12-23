@@ -7,10 +7,8 @@ import type { PropSchema } from "@mokly/model";
 
 import { encodeProps } from "../src/components/codec.js";
 import { ComponentControlsPanel } from "../src/shell/component_controls_panel.js";
-import {
-  controlsMode,
-  initialComponentEditorState,
-} from "../src/shell/component_controls_state.js";
+import { controlsMode } from "../src/shell/component_controls_state.js";
+import { editorState, noEdits } from "../src/shell/component_edits.js";
 import type { ControlTarget } from "../src/shell/control_values.js";
 import {
   ShellDataBoundary,
@@ -20,6 +18,7 @@ import {
 } from "../src/shell/data_context.js";
 import type { LiveEditingStatus } from "../src/shell/data_descriptor.js";
 import type { ShellDataStore } from "../src/shell/data_store.js";
+import { ENTRY_EDIT } from "../src/shell/edit_overrides.js";
 import { RetryFocus } from "../src/shell/retry_focus.js";
 import type { WorkspaceData } from "../src/shell/workspace_data.js";
 import { WorkspacePropsSection } from "../src/shell/workspace_props.js";
@@ -134,14 +133,15 @@ test("a screen whose props have no controls shows them as its saved props", () =
       onChange: () => undefined,
       onReset: () => undefined,
       onRetry: () => undefined,
+      onUndo: () => undefined,
       preview: "saved",
-      state: initialComponentEditorState(screen, "s", {}),
+      state: editorState(noEdits("s"), ENTRY_EDIT, screen),
       target: screen,
     }),
   );
   assert.match(
     panel,
-    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Home<\/p><\/div><\/div><p class="mbk-controls-notice mbk-reset">These props are read-only\.<\/p><dl aria-label="Supplied props" class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">badge<\/dt><dd class="mbk-reset"><code class="mbk-reset">\{&quot;text&quot;: &quot;Ready&quot;\}<\/code><\/dd><\/div><\/dl>/,
+    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Home<\/p><\/div><p class="mbk-controls-notice mbk-reset">These props are read-only\.<\/p><dl aria-label="Supplied props" class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">badge<\/dt><dd class="mbk-reset"><code class="mbk-reset">\{&quot;text&quot;: &quot;Ready&quot;\}<\/code><\/dd><\/div><\/dl>/,
   );
 });
 

@@ -58,6 +58,11 @@ export interface WorkspaceCanvasSelection {
    * drawn selection, return false.
    */
   escape(): boolean;
+  /**
+   * Tell whether the reader's prop edits replace the frames' documents, which
+   * keeps a selected instance through each replacement.
+   */
+  followEdits(editing: boolean): void;
   /** Ask Inspect to scroll to its Selection section again. */
   reveal(): void;
   /** The selection that the shown route names, which its installation makes. */
@@ -213,6 +218,7 @@ export function useCanvasSelection({
         dispatch(action);
         return action.type === "select";
       },
+      followEdits: (editing) => dispatch({ type: "editing", editing }),
       reveal: () => dispatch({ type: "reveal" }),
       routeNamed: () => {
         const { route, routed: shown } = latestRoute.current;

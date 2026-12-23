@@ -102,6 +102,7 @@ test("the draft starts from the saved props", () => {
 
 test("a valid draft yields only the changed overrides", () => {
   assert.deepEqual(validateControlDraft(target, controlDraft(target)), {
+    edited: new Set(),
     errors: {},
     overrides: {},
   });
@@ -111,6 +112,7 @@ test("a valid draft yields only the changed overrides", () => {
       draft({ count: "8", ratio: "0.3", on: true, tone: "1" }),
     ),
     {
+      edited: new Set(["count", "on", "ratio", "tone"]),
       errors: {},
       overrides: {
         count: { kind: "set", value: 8 },
@@ -121,6 +123,7 @@ test("a valid draft yields only the changed overrides", () => {
     },
   );
   assert.deepEqual(validateControlDraft(target, draft({ count: undefined })), {
+    edited: new Set(["count"]),
     errors: {},
     overrides: { count: { kind: "unset" } },
   });
@@ -129,18 +132,22 @@ test("a valid draft yields only the changed overrides", () => {
 test("an off-step or out-of-range number names the values it accepts", () => {
   for (const count of ["3", "1", "10", "0", "", "two", "Infinity"])
     assert.deepEqual(validateControlDraft(target, draft({ count })), {
+      edited: new Set(["count"]),
       errors: { count: "Enter a number from 2 to 8 in steps of 2." },
     });
   assert.deepEqual(validateControlDraft(target, draft({ ratio: "0.35" })), {
+    edited: new Set(["ratio"]),
     errors: { ratio: "Enter a number from 0 to 1 in steps of 0.1." },
   });
 });
 
 test("text and select fields keep their own limits", () => {
   assert.deepEqual(validateControlDraft(target, draft({ label: "Saving" })), {
+    edited: new Set(["label"]),
     errors: { label: "Enter up to 5 characters." },
   });
   assert.deepEqual(validateControlDraft(target, draft({ tone: "7" })), {
+    edited: new Set(["tone"]),
     errors: { tone: "Choose an available value." },
   });
 });
@@ -149,6 +156,7 @@ test("text length counts code points, like the schema", () => {
   assert.deepEqual(
     validateControlDraft(target, draft({ label: "😀😀😀😀😀" })),
     {
+      edited: new Set(["label"]),
       errors: {},
       overrides: { label: { kind: "set", value: "😀😀😀😀😀" } },
     },
@@ -161,6 +169,7 @@ test("text length counts code points, like the schema", () => {
 
 test("props that fail together name no field", () => {
   assert.deepEqual(validateControlDraft(target, draft({ label: undefined })), {
+    edited: new Set(["label"]),
     errors: { [WHOLE_PROPS_ERROR]: "These values are not valid together." },
   });
 });

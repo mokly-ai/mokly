@@ -25,6 +25,7 @@ import { layersPath } from "../src/shell/layers_rows.js";
 import type { FramesLayers } from "../src/shell/use_frames_layers.js";
 
 import { canvasPlans } from "./canvas_frame_fixture.js";
+import { NO_EDITS } from "./layers_input_fixture.js";
 import { listed, TITLES, treeOf, WELCOME } from "./layers_pages_fixture.js";
 
 const frames = canvasPlans("product/browse/home").slice(0, 3);
@@ -74,6 +75,7 @@ test("each shown frame has a top row in the canvas's order, only the current fra
   const asked: string[] = [];
   const rows = framesRows({
     current: first,
+    edited: NO_EDITS,
     frames,
     layers: layersOf(asked),
     open: DEFAULT_OPEN_FRAMES,
@@ -103,6 +105,7 @@ test("two open frames hold the same layers under ids of their own, and a mark st
   );
   const rows = framesRows({
     current: second,
+    edited: NO_EDITS,
     frames,
     layers: layersOf(),
     open,
@@ -118,6 +121,7 @@ test("two open frames hold the same layers under ids of their own, and a mark st
     frameRows(
       framesRows({
         current: second,
+        edited: NO_EDITS,
         frames,
         layers: layersOf(),
         open,

@@ -206,6 +206,12 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `ControlsPanel` of `@mokly/ui/controls-panel` no longer takes `title`, and
+  its `wording` no longer takes `saved`. Its `edited` wording is the count of
+  the edited props, such as `2 props edited`.
+- The `wording` of `PropField` and `PropFieldFrame` of `@mokly/ui/prop-field`
+  no longer takes `optional`. It needs `setAction`, such as `Set`, and `undo`,
+  such as `Undo label`.
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
   takes `list`, because the catalogue tree lists no variants. The
   Browse tab's Variants list opens them.

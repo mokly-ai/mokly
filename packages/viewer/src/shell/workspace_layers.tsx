@@ -20,6 +20,7 @@ import { LayersTree, type LayersSeparator } from "@mokly/ui/layers-tree";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasSelected } from "./canvas_selection.js";
+import type { EditedLayers } from "./layers_edited.js";
 import {
   framesRows,
   isFrameOpen,
@@ -37,6 +38,8 @@ import type { FramesLayers } from "./use_frames_layers.js";
 
 /** What the workspace gives Inspect for its Layers tree. */
 export interface WorkspaceLayersInput {
+  /** The frames and the components whose props the reader edited. */
+  edited: EditedLayers;
   /**
    * The current frame: the frame that holds the selection, else the first
    * frame that the canvas draws.
@@ -80,7 +83,7 @@ export function WorkspaceLayers({
   /** The Layers models of the listed frames. */
   layers: FramesLayers;
 }) {
-  const { frame, frames } = input;
+  const { edited, frame, frames } = input;
   const current = frame?.key;
   const selection = selectionPath(input, layers);
   const [stored, setOpen] = useState(DEFAULT_OPEN_FRAMES);
@@ -90,8 +93,8 @@ export function WorkspaceLayers({
   const marked = selection?.path.at(-1);
   const whole = selection?.whole;
   const rows = useMemo(
-    () => framesRows({ current, frames, layers, open, selection }),
-    [current, frames, layers, marked, open, whole],
+    () => framesRows({ current, edited, frames, layers, open, selection }),
+    [current, edited, frames, layers, marked, open, whole],
   );
   const byId = useMemo(
     () => new Map<string, FrameTreeRow>(rows.map((row) => [row.id, row])),

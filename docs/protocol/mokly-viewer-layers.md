@@ -99,7 +99,8 @@ slot region that holds it on the page. So slot content sits under its
 [holding component](./mokly-viewer-element-selection.md#terms), below its slot
 row. An instance that renders in several places has a component region for
 each [copy](./mokly-viewer-instance-copies.md#chosen-copy), so each copy
-has its own component row. No row shows the page's text.
+has its own component row. No row shows the page's text. An amber dot at the
+right edge marks a row whose [props the reader edited](./mokly-component-instance-edits.md#several-edits).
 
 An instance region or a slot region can hold no element, such as an instance
 that renders nothing or only text, or a slot that holds only text. Its row

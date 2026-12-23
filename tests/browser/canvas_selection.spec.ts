@@ -170,8 +170,8 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   await expectMarkedLayer(page, "Disabled · Light");
   const props = await openPropsTab(page);
   await expect(
-    props.getByRole("button", { name: "Reset to Disabled", exact: true }),
-  ).toBeVisible();
+    props.getByRole("checkbox", { name: "Disabled", exact: true }),
+  ).toBeChecked();
   // The Browse tab's Variants checks the selected frame's row.
   await openPanelTab(page, "Browse");
   const checked = page.locator(

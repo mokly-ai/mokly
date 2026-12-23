@@ -18,7 +18,7 @@
  * reaches an embedded viewer's host.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
@@ -44,6 +44,7 @@ import {
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import type { EditedLayers } from "./layers_edited.js";
 import { useShellRoot } from "./root_context.js";
 import { useSelectionBoxModel } from "./selection_box_model.js";
 import {
@@ -75,6 +76,7 @@ function nominalSize(
 export function useWorkspaceSelection({
   chooseFrame,
   data,
+  edited,
   frames,
   picks,
   previewViews,
@@ -85,6 +87,8 @@ export function useWorkspaceSelection({
   /** Choose a frame, by its label, its Layers row, or its variant's row. */
   chooseFrame(frame: CanvasFramePlan): void;
   data: WorkspaceData;
+  /** The frames and the components whose props the reader edited. */
+  edited: EditedLayers;
   /**
    * The frames of the canvas, with the edit's renders. The hook gives them
    * back as `frames`, each marked when the canvas draws it selected.
@@ -106,6 +110,8 @@ export function useWorkspaceSelection({
   // What a press of the Layers row under the pointer selects.
   const [row, setRow] = useState<CanvasHoverTarget>();
   const selected = picks.state.selected;
+  const editing = edited.entry || edited.instances.size > 0;
+  useEffect(() => picks.followEdits(editing), [editing]);
   // The one canvas mode of the hover outline and of the canvas's clicks.
   const mode = workspaceCanvasMode(tab, data.removed === true);
   // The rules of the shown tab, where the host's tab follows Inspect's.
@@ -223,6 +229,7 @@ export function useWorkspaceSelection({
     layers: {
       ...workspaceLayersInput({
         chooseFrame,
+        edited,
         frame: tree,
         frames: listed,
         onHover: setRow,

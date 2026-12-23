@@ -1,4 +1,8 @@
-/** Temporary prop editing of the shown entry with cancellable live renders. */
+/**
+ * Temporary prop editing of the shown entry, and of the components inside
+ * it, with cancellable live renders. One render takes the edits of every
+ * target together, and each shown frame shows it.
+ */
 
 import {
   useCallback,
@@ -10,10 +14,10 @@ import {
   type ReactNode,
 } from "react";
 
-import type { ComponentWireProps } from "../components/prop_types.js";
-import type { ComponentOverride } from "../components/render_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
 
+import type { CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasSelected } from "./canvas_selection.js";
 import {
   ComponentControlsPanel,
   EditStatus,
@@ -22,11 +26,7 @@ import {
 import {
   controlsMode,
   controlViewKey,
-  draftNotice,
-  initialComponentEditorState,
-  shownEditorState,
   shownProps,
-  withExpiredPreview,
   withPreviews,
   withRenderFailure,
 } from "./component_controls_state.js";
@@ -36,28 +36,54 @@ import {
   EditLifecycle,
   shouldRerender,
 } from "./component_edit_lifecycle.js";
-import { useComponentPreviewExpiration } from "./component_preview_expiration.js";
 import {
-  controlDraft,
-  validateControlDraft,
-  type ControlDraft,
-  type ControlDraftField,
-  type ControlTarget,
-} from "./control_values.js";
+  editorState,
+  hasEdits,
+  noEdits,
+  revalidated,
+  withAccepted,
+  withField,
+  withoutField,
+  withoutPreviews,
+  withReset,
+  type ComponentEdits,
+} from "./component_edits.js";
+import { instanceControls } from "./component_instance_controls.js";
+import { useInstanceTarget } from "./component_instance_target.js";
+import { useComponentPreviewExpiration } from "./component_preview_expiration.js";
+import type { ControlTarget } from "./control_values.js";
 import { useLiveEditingStart, useViewerCapabilities } from "./data_context.js";
+import {
+  ENTRY_EDIT,
+  requestOverrides,
+  sameOverrides,
+  wantedOverrides,
+  type EditOverrides,
+} from "./edit_overrides.js";
 import { useFocusAfter } from "./focus_after.js";
-import { useNamedRetryContent, type RetryFocus } from "./retry_focus.js";
+import { editedLayers, type EditedLayers } from "./layers_edited.js";
+import {
+  useNamedRetryContent,
+  useRetryFocus,
+  type RetryFocus,
+} from "./retry_focus.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
-/** Control output consumed by both the stage and the Props panel. */
+/** Control output consumed by the stage, the Layers tree, and the Props panel. */
 export interface ComponentControlsResult {
+  /** The targets that hold an edit, which their Layers rows mark. */
+  edited: EditedLayers;
+  /**
+   * The form of the selected component, or none when Props only lists its
+   * props: outside Serve, and for a component without controls.
+   */
+  instancePanel: ReactNode;
   panel: ReactNode;
   /** A render of the edits is in flight; the preview says so. */
   pending: boolean;
   /** The status region of an edit's render, outside the busy preview. */
   previewStatus: ReactNode;
   previewViews: readonly GeneratedComponentView[];
-  props?: ComponentWireProps;
 }
 
 /** Own the edit lifecycle of the shown screen, component or variant. */
@@ -65,7 +91,9 @@ export function useComponentControls({
   comparing,
   contexts,
   data,
+  frames,
   recovery,
+  selected,
   target,
   workspaceRef,
 }: {
@@ -76,8 +104,11 @@ export function useComponentControls({
   comparing: boolean;
   contexts: readonly GeneratedComponentView[];
   data: WorkspaceData;
+  /** The canvas's frames, on one of which the reader selects a component. */
+  frames: readonly CanvasFramePlan[];
   /** The Try again of the Props tab, whose recovery ends on the heading. */
   recovery: RetryFocus;
+  selected: CanvasSelected | undefined;
   target: ControlTarget | undefined;
   workspaceRef: RefObject<HTMLElement | null>;
 }): ComponentControlsResult {
@@ -87,39 +118,49 @@ export function useComponentControls({
   const latestPreviews = useRef(previews);
   latestPreviews.current = previews;
   const scope = `${target?.path ?? "none"}/${comparing}`;
-  const initial = useMemo(
-    () =>
-      initialComponentEditorState(
-        target,
-        scope,
-        target ? controlDraft(target) : {},
-      ),
-    [scope, target],
-  );
-  const [stored, setStored] = useState(initial);
-  const state = shownEditorState(stored, initial);
+  const [stored, setStored] = useState(() => noEdits(scope));
+  const initial = useMemo(() => noEdits(scope), [scope]);
+  const edits = stored.scope === scope ? stored : initial;
+  // The edits that the next change starts from, also before the next commit.
+  const latest = useRef(edits);
+  latest.current = edits;
   const [lifecycle] = useState(() => new EditLifecycle());
   const focus = useFocusAfter<ControlsFocus>("heading");
-  const named = useNamedRetryContent(focus.ref, "heading", recovery);
+  const controlsRetry = useRetryFocus();
+  const named = useNamedRetryContent(
+    useNamedRetryContent(focus.ref, "heading", recovery),
+    "heading",
+    controlsRetry,
+  );
   const pageIds = useRef(new Map<string, string>());
-  const mode = target
-    ? controlsMode(target, previews ? "ready" : start?.status)
-    : undefined;
-  const editable = mode === "editable";
+  const editing = previews ? "ready" : start?.status;
+  const current = target !== undefined && !target.removed;
+  const editable = current && previews !== undefined;
   const contextKey = editContextKey(contexts, previews);
   const cancel = useCallback(() => lifecycle.cancel(), [lifecycle]);
+  const previewViews = useMemo(
+    () => withPreviews(data.views, edits.previews, target),
+    [data.views, edits.previews, target],
+  );
+  const instance = useInstanceTarget({
+    edits,
+    frames,
+    live: current && (previews?.instances ?? editing !== undefined),
+    selected,
+    views: previewViews,
+  });
 
+  const update = useCallback(
+    (change: (edits: ComponentEdits) => ComponentEdits) =>
+      setStored((kept) => (kept.scope === scope ? change(kept) : kept)),
+    [scope],
+  );
   const render = useCallback(
-    async (
-      draft: ControlDraft,
-      overrides: Readonly<Record<string, ComponentOverride>>,
-    ) => {
+    async (overrides: EditOverrides) => {
       const live = latestPreviews.current;
       if (!target || !live || !editable) return;
       const operation = lifecycle.begin();
-      setStored((current) =>
-        current.scope === scope ? { ...current, notice: "pending" } : current,
-      );
+      update((kept) => ({ ...kept, notice: "pending" }));
       try {
         const results = await Promise.all(
           contexts.map(async (view) => {
@@ -134,7 +175,7 @@ export function useComponentControls({
                 viewport: view.viewport,
                 colorScheme: view.colorScheme,
                 pageId,
-                overrides,
+                ...requestOverrides(overrides),
               },
               operation.signal,
             );
@@ -142,63 +183,31 @@ export function useComponentControls({
           }),
         );
         if (
-          !operation.current() ||
-          !acceptedRender(results, latestPreviews.current)
+          operation.current() &&
+          acceptedRender(results, latestPreviews.current)
         )
-          return;
-        setStored((current) => {
-          if (current.scope !== scope) return current;
-          const next = new Map(current.previews);
-          for (const [key, result] of results) next.set(key, result);
-          return {
-            ...current,
-            draft,
-            dirty: true,
-            notice: undefined,
-            previews: next,
-            props: results[0]?.[1].props ?? current.props,
-          };
-        });
+          update((kept) => withAccepted(kept, overrides, results));
       } catch (error) {
-        if (!operation.current()) return;
-        setStored((current) =>
-          current.scope === scope ? withRenderFailure(current, error) : current,
-        );
+        if (operation.current())
+          update((kept) => withRenderFailure(kept, error));
       }
     },
-    [contexts, editable, lifecycle, scope, target],
+    [contexts, editable, lifecycle, target, update],
   );
 
-  const edit = useCallback(
-    (draft: ControlDraft, immediate: boolean) => {
-      if (!target || !editable) return;
+  /** Show the changed edits, and render them where the previews show others. */
+  const apply = useCallback(
+    (next: ComponentEdits, immediate: boolean, again = false) => {
+      if (!editable) return;
       cancel();
-      const validated = validateControlDraft(target, draft);
-      if (!validated.overrides) {
-        setStored((current) => ({
-          ...(current.scope === scope ? current : initial),
-          draft,
-          dirty: true,
-          errors: validated.errors,
-          notice: draftNotice(validated.errors),
-        }));
-        return;
-      }
-      if (!Object.keys(validated.overrides).length) {
-        setStored(initial);
-        return;
-      }
-      setStored((current) => ({
-        ...(current.scope === scope ? current : initial),
-        draft,
-        dirty: true,
-        errors: {},
-        notice: undefined,
-      }));
-      const overrides = validated.overrides;
-      lifecycle.schedule(immediate, () => void render(draft, overrides));
+      const wanted = wantedOverrides(next.targets);
+      const shown = wanted.size ? next : withoutPreviews(next);
+      latest.current = shown;
+      setStored(shown);
+      if (wanted.size && (again || !sameOverrides(wanted, next.rendered)))
+        lifecycle.schedule(immediate, () => void render(wanted));
     },
-    [cancel, editable, initial, lifecycle, render, scope, target],
+    [cancel, editable, lifecycle, render],
   );
 
   useEffect(() => {
@@ -208,42 +217,45 @@ export function useComponentControls({
   }, [cancel, initial, scope, stored.scope]);
   useEffect(() => () => cancel(), [cancel]);
   const expire = useCallback(
-    () =>
-      setStored((current) =>
-        current.scope === scope ? withExpiredPreview(current) : current,
-      ),
-    [scope],
+    () => update((kept) => ({ ...withoutPreviews(kept), notice: "expired" })),
+    [update],
   );
   useComponentPreviewExpiration({
     onExpired: expire,
-    previews: state.previews,
+    previews: edits.previews,
     temporaryPreviews: previews,
     workspaceRef,
   });
+  const targets = useRef(new Map<string, ControlTarget>());
+  targets.current = new Map([
+    ...(target ? [[ENTRY_EDIT, target] as const] : []),
+    ...(instance?.target ? [[instance.key, instance.target] as const] : []),
+  ]);
   const previousContext = useRef(contextKey);
   useEffect(() => {
     const previous = previousContext.current;
     previousContext.current = contextKey;
-    if (shouldRerender(previous, contextKey, state.dirty, editable))
-      edit(state.draft, true);
-  }, [contextKey, edit, editable, state.dirty, state.draft]);
+    if (!shouldRerender(previous, contextKey, hasEdits(edits), editable))
+      return;
+    const checked = [...targets.current].reduce(
+      (kept, [key, shown]) => revalidated(kept, key, shown),
+      edits,
+    );
+    apply(checked, true, true);
+  }, [apply, contextKey, editable, edits]);
 
-  const change = (key: string, field: ControlDraftField, immediate: boolean) =>
-    edit({ ...state.draft, [key]: field }, immediate);
-  // Each recovery action removes or disables its own button, so focus moves
-  // to the panel heading, the first field, or the status that replaces it.
-  const reset = () => {
-    cancel();
-    setStored({ ...initial, notice: "restored" });
+  // Each recovery action removes its own button, so focus moves to the
+  // panel heading, the first field, or the status that replaces it.
+  const reset = (key: string) => {
+    apply(withReset(latest.current, key), true);
     focus.request("heading");
   };
   const retry = () => {
-    if (!target) return;
+    const wanted = wantedOverrides(latest.current.targets);
+    if (!wanted.size) return;
     cancel();
-    const validated = validateControlDraft(target, state.draft);
-    if (!validated.overrides) return;
     focus.request("heading");
-    void render(state.draft, validated.overrides);
+    void render(wanted);
   };
   const restart =
     start?.status === "failed"
@@ -252,29 +264,35 @@ export function useComponentControls({
           start.retry();
         }
       : undefined;
-  const pending = state.notice === "pending";
-  const previewViews = useMemo(
-    () => withPreviews(data.views, state.previews, target),
-    [data.views, state.previews, target],
+  const form = (key: string, shown: ControlTarget) => (
+    <ComponentControlsPanel
+      focus={named}
+      mode={controlsMode(shown, editing)}
+      onChange={(name, field, immediate) =>
+        apply(withField(latest.current, key, shown, name, field), immediate)
+      }
+      onReset={() => reset(key)}
+      onRetry={retry}
+      onStart={restart}
+      onUndo={(name) =>
+        apply(withoutField(latest.current, key, shown, name), true)
+      }
+      preview={shownProps(contexts, edits.previews)}
+      state={editorState(edits, key, shown)}
+      target={shown}
+    />
+  );
+  const pending = edits.notice === "pending";
+  const edited = useMemo(
+    () => editedLayers(edits.targets, target),
+    [edits.targets, target?.kind, target?.path],
   );
   return {
-    panel:
-      target && mode ? (
-        <ComponentControlsPanel
-          focus={named}
-          mode={mode}
-          onChange={change}
-          onReset={reset}
-          onRetry={retry}
-          onStart={restart}
-          preview={shownProps(contexts, state.previews)}
-          state={state}
-          target={target}
-        />
-      ) : null,
+    edited,
+    instancePanel: instanceControls({ focus: controlsRetry, form, instance }),
+    panel: target ? form(ENTRY_EDIT, target) : null,
     pending,
     previewStatus: <EditStatus pending={pending} />,
     previewViews,
-    ...(target ? { props: state.props } : {}),
   };
 }

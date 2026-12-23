@@ -30,6 +30,7 @@ import {
 } from "./canvas_frame_fixture.js";
 import { workspace } from "./canvas_workspace_fixture.js";
 import { flush } from "./data_fakes.js";
+import { NO_EDITS } from "./layers_input_fixture.js";
 
 const PATH = "components/action";
 
@@ -76,6 +77,7 @@ function Workspace({
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
+    edited: NO_EDITS,
     previewViews: [],
     tab: mode,
     wide: true,

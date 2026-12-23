@@ -34,6 +34,7 @@ import {
   type Seen,
 } from "./element_canvas_fixture.js";
 import { FRAME_SIZE, WORKSPACE_PAGE } from "./element_workspace_fixture.js";
+import { NO_EDITS } from "./layers_input_fixture.js";
 import { TITLES } from "./layers_pages_fixture.js";
 import { measured, reader } from "./workspace_layers_fixture.js";
 
@@ -80,6 +81,7 @@ function HighlightWorkspace({
     frames: plans,
     chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
+    edited: NO_EDITS,
     previewViews,
     tab: "inspect",
     wide: true,

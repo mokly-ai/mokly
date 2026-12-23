@@ -147,6 +147,23 @@ function frameState(
   };
 }
 
+/** The slots that an instance fills, each with who supplies it. */
+export function instanceSlots(
+  usage: ComponentViewRecord,
+  key: string,
+): readonly string[] {
+  return usage.slots
+    .filter((slot) => slot.instanceKey === key)
+    .map(
+      (slot) =>
+        `${slot.name} · ${
+          slot.owner.kind === "entry"
+            ? "Supplied by this page"
+            : "Supplied by a parent component"
+        }`,
+    );
+}
+
 /** What the Selection section shows. */
 export function selectionDetails({
   data,
@@ -209,16 +226,7 @@ export function selectionDetails({
     },
     frame: frameName(plan),
     props: propValues(Object.keys(values), values),
-    slots: usage.slots
-      .filter((slot) => slot.instanceKey === instance.key)
-      .map(
-        (slot) =>
-          `${slot.name} · ${
-            slot.owner.kind === "entry"
-              ? "Supplied by this page"
-              : "Supplied by a parent component"
-          }`,
-      ),
+    slots: instanceSlots(usage, instance.key),
     ...(source ? { source } : {}),
   };
 }

@@ -3,8 +3,9 @@
  * on the example's Welcome screen in Serve, under the Layers tree and the
  * inspector contracts: the tree lists the frames that the canvas shows, a
  * press on a frame row selects the frame, Detail gives its facts, and Props
- * edits the page on each shown frame. Props of a component is read-only, it
- * is off for an element, and the chosen tab stays between selections.
+ * edits the page on each shown frame. Props is off for an element, and the
+ * chosen tab stays between selections. `component_instance_edits.spec.ts`
+ * edits the props of a component on the page.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -80,7 +81,7 @@ test("a frame row selects its frame, Props edits the page on each shown frame, a
           .getByRole("heading", { name: EMPTY }),
       ).toBeVisible();
   // The edit replaced each frame's document, and the frame stays selected.
-  await expectMarkedLayer(page, "Mobile · Dark");
+  await expectMarkedLayer(page, "Mobile · Dark Edited");
 
   await openPanelTab(page, "Browse");
   await setFrames(page, { dark: false });
@@ -92,7 +93,7 @@ test("a frame row selects its frame, Props edits the page on each shown frame, a
   ]);
 });
 
-test("Props lists a component's supplied props to read, is off for an element, and stays chosen for the next component", async ({
+test("Props shows a component's props with the values that the page gives, is off for an element, and stays chosen for the next component", async ({
   page,
 }) => {
   await openWelcome(page);
@@ -105,8 +106,9 @@ test("Props lists a component's supplied props to read, is off for an element, a
   await page.keyboard.press("ArrowRight");
   await expect(propsTab(page)).toBeFocused();
   const props = page.getByRole("tabpanel", { name: "Props", exact: true });
-  await expect(props).toContainText('"View details"');
-  await expect(props.locator("input, textarea, select")).toHaveCount(0);
+  await expect(props.getByRole("textbox", { name: "Label" })).toHaveValue(
+    "View details",
+  );
 
   await chooseLayer(page, "nav");
   await expect(propsTab(page)).toBeDisabled();
@@ -115,7 +117,9 @@ test("Props lists a component's supplied props to read, is off for an element, a
 
   await chooseLayer(page, "Toolbar · toolbar");
   await expect(propsTab(page)).toHaveAttribute("aria-selected", "true");
-  await expect(props).toContainText('"Workspace actions"');
+  await expect(props.getByRole("textbox", { name: "Title" })).toHaveValue(
+    "Workspace actions",
+  );
 });
 
 test("on a phone the Layers tree lists the one shown frame, whose props the sheet edits", async ({

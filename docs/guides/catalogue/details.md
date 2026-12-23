@@ -138,11 +138,16 @@ nothing, so it leaves the highlight as it is.
 Select a frame in Layers, and then select Props under the separator. Props
 holds the props of the page, or of the component variant that the frame shows.
 With `mokly serve`, change a value to see it at once on each frame of that page
-or variant. Reset brings the saved props back. An edit is temporary: it changes
-no source file. A published catalogue shows the saved props to read.
+or variant. An edited prop turns amber. Its undo button brings one saved value
+back, and Reset brings them all back. An edit is temporary: it changes no
+source file, and it goes when you open another entry or reload. A published
+catalogue shows the saved props to read.
 
-Select a component inside a page to read the props that the page gives it. To
-change the component's own props, open its page from its chip.
+Select a component inside a page to change its props in place. The page renders
+with the new values, on each frame that it shows. You can edit several
+components on one page. An amber dot in Layers marks each of them, and Reset
+restores only the selected component. A prop without a
+[control](/docs/authoring/components/) shows its value to read.
 
 ## Stylesheet evidence
 

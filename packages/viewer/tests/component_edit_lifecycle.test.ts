@@ -20,6 +20,7 @@ function previews(revision: number, generation = "g1"): TemporaryPreviews {
     generation,
     revision,
     deploymentId: "d1",
+    instances: true,
     render: () => Promise.reject(new Error("unused")),
     expired: () => Promise.resolve(false),
   };

@@ -8,6 +8,13 @@ import type { ComponentWireProps, PropValue } from "./prop_types.js";
 export type ComponentOverride =
   { kind: "set"; value: PropValue } | { kind: "unset" };
 
+/** The temporary edits of one component instance inside the rendered view. */
+export interface InstanceOverrides {
+  /** The path of the instance's component. */
+  componentPath: string;
+  overrides: Readonly<Record<string, ComponentOverride>>;
+}
+
 /** One live render of a screen, a component, or a variant of either. */
 export interface ComponentRenderRequest {
   entryPath: string;
@@ -17,6 +24,8 @@ export interface ComponentRenderRequest {
   revision: number;
   pageId: string;
   overrides: Readonly<Record<string, ComponentOverride>>;
+  /** The edits of components inside the view, by instance key. */
+  instances?: Readonly<Record<string, InstanceOverrides>>;
 }
 
 /** The temporary preview of one accepted live render. */

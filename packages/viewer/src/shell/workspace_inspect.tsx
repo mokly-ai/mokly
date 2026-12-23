@@ -3,7 +3,8 @@
  * inspector design: the Layers tree at the top, and under its separator the
  * details, which scroll apart from it and hold Selection with its Detail and
  * Props tabs. Props of a selected frame is the edit form of the page or the
- * variant that the frame shows. A removed screen's previous version has no
+ * variant that the frame shows, and Props of a selected component its form in
+ * place, or the list of its props where nothing edits them. A removed screen's previous version has no
  * current bindings or props, so it has no Inspect; a removed variant of a set
  * keeps its saved props. A request to show the selection scrolls the details
  * to their Selection section, and only the details: the tree, the shell
@@ -40,7 +41,7 @@ export interface WorkspaceInspectModel {
   layers: WorkspaceLayersInput;
   /** Select the holding component of a selected element, from its chip. */
   onSelectHolder?: (() => void) | undefined;
-  /** The edit form of the entry that a selected frame shows. */
+  /** The edit form of the entry that a selected frame shows, or of a selected component. */
   props: ReactNode;
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
@@ -77,9 +78,9 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
       <InspectPanel>
         <InspectSelection
           elementDetails={current.head.elementDetails}
-          frameProps={model.props}
           onSelectHolder={model.onSelectHolder}
           onTab={setTab}
+          props={model.props}
           sectionRef={section}
           selection={
             selection.kind === "frame"

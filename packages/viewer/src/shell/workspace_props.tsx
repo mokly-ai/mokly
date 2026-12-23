@@ -1,6 +1,5 @@
 /**
- * The Props tab of a selected frame, and the read-only props of an edit
- * form. The tab shows the props of the entry that the frame shows: a
+ * The Props tab of a selected frame. The tab shows the props of the entry that the frame shows: a
  * screen's own props, or those of a variant set's variant. These containers
  * decode the props, word their values, and choose the line that says why the
  * tab has none. `@mokly/ui/props-panel`
@@ -11,16 +10,12 @@ import type { ReactNode } from "react";
 
 import {
   PropsMessage,
-  PropsPanel,
   PropsStatus,
   type PropValue,
 } from "@mokly/ui/props-panel";
 
 import { decodeProps } from "../components/codec.js";
-import type {
-  ComponentWireProps,
-  PropValue as WirePropValue,
-} from "../components/prop_types.js";
+import type { PropValue as WirePropValue } from "../components/prop_types.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
 import type { ControlTarget } from "./control_values.js";
@@ -123,22 +118,5 @@ export function WorkspacePropsSection({
           ? CONTROLS_COPY.propsUnavailable
           : CONTROLS_COPY.noProps}
     </PropsMessage>
-  );
-}
-
-/** The props of an edit form that no control declares, with its slots. */
-export function UncontrolledProps({
-  props,
-  slots,
-}: {
-  props: ComponentWireProps;
-  slots: readonly string[];
-}) {
-  const values = decodeProps(props);
-  return (
-    <PropsPanel
-      slots={slots}
-      values={propValues(Object.keys(values), values)}
-    />
   );
 }

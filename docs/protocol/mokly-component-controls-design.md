@@ -25,14 +25,23 @@ keys that every saved variant sets, with Default's values; Secondary sets no
 hint, so the parent's hint is unset. These extended design props are
 illustrative consumer metadata, not a new package API.
 
-Each field has a visible label, associated input, and concise help where needed.
-Optional props have a supplied/unset choice; unset differs from an empty string.
-Numeric controls show their supported range. Invalid fields retain the entered
-value and show a nearby error; the preview retains the last valid values.
-Each control is a row: its name in a label column, 112px wide in the right
-panel and in its bottom sheet, with Optional beneath an optional name, then its
-value, help, and error. Focus indicators and error text remain legible, and controls do not
-rely on color alone.
+Each control is one compact row: its name in a label column, 92px wide in the
+right panel and in its bottom sheet, its value, and a narrow column for Undo.
+The help and the error follow under the value. Controls are 26px high, and 32px
+high in the compact layout. Numeric controls show their supported range. An
+invalid field keeps the entered value and shows its error. A prop without a
+control is a row of the same form below the fields, with its value as code. The
+heading `Edit props` is only for assistive technology, because the tab already
+names the section.
+
+An optional prop without a value shows a dashed line with `Not set` and the
+action `Set`. A set optional prop has a × after its control, which unsets it.
+Unset differs from an empty string. Both are the one check box `Set label` for
+assistive technology.
+
+- Decision by Cal on 2026-12-23: compact rows, an amber mark and an Undo on
+  each edited prop, and the same amber dot in Layers. This form serves a page,
+  a variant, and a component on a page, so that the product keeps one form.
 
 A component page edits props in place: Props shows the controls of the entry
 that it edits, which on a variant set is the variant of the selected frame.
@@ -42,7 +51,11 @@ variant set, on Inspect. Its Browse tab opens
 `app/viewer/stage/component-set/default`, the same choice on the Browse
 tab, whose Variants list opens Default and Disabled.
 
-An edited-state indicator and Reset action accompany temporary overrides. Reset
+An edited prop has an amber name, an amber control edge, and an Undo button,
+which takes back that prop alone. The Undo button and the count in the foot say
+the same without colour. The foot shows `2 props edited` and Reset, and neither
+of them while no prop is edited. The [Layers tree](./mokly-viewer-layers.md#rows)
+marks what the reader edited with an amber dot, whose name is `Edited`. Reset
 restores the saved props of the entry that Props edits: a component's own
 props, or the full saved variant. Navigating to a different variant entry
 replaces temporary edits with that entry's complete values. Controls do not
@@ -79,12 +92,12 @@ load shows `Props couldn’t be loaded.` with Try again after all route details
 settle. A removed entry, a
 component without declared controls, and an entry without props show read-only
 text, not fields. Merged props that fail as a whole highlight no field; the
-alert names the failure, and the heading's Reset is the one action. An expired
+alert names the failure, and Reset in the foot is the one action. An expired
 temporary preview keeps the edits, shows the saved props, and offers Update
-preview. An optional field shows Optional, a Set check box, and Not set while
-unset; an optional toggle's value check box carries the field's name. A
-number field's help and error name its bounds and its step. After
-Reset, the Try again of a failed render, or Update preview, focus moves to the
+preview. A
+number field's help and error name its bounds and its step. After Undo, focus
+moves to the control of that prop, or to its Set check box while it has no
+value. After Reset, the Try again of a failed render, or Update preview, focus moves to the
 Props heading; after a start retry, to the status
 that replaces the button, and to the heading when that status leaves; after
 the Try again of a failed load, to `Loading props…` and then to the panel
@@ -119,10 +132,12 @@ and both schemes, and its files derive from its path under the
 The catalogue provides state navigation without adding a footer to the
 rendered artboard.
 
-Two other Canvas artboards show the Props tab: `app/viewer/inspect/props`, a
-screen's own props with its frame selected, and
-`app/viewer/inspect/selection/props`, the read-only props of a selected
-instance. The other artboards of Inspect with a selection show Detail.
+Other Canvas artboards show the Props tab too: `app/viewer/inspect/props`, a
+screen's own props with its frame selected,
+`app/viewer/inspect/selection/props`, the form of a selected instance, and
+the states of `app/viewer/instances`, where that form holds
+[edits](./mokly-component-instance-edits.md). The other artboards of Inspect
+with a selection show Detail.
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

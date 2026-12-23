@@ -22,6 +22,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import type { EditedLayers } from "./layers_edited.js";
 import type { LayersLayer } from "./layers_rows.js";
 import type { SheetPanRequest } from "./sheet_pan_request.js";
 import type { ShellStore } from "./store_context.js";
@@ -73,6 +74,7 @@ function pageScroll(
 
 export function workspaceLayersInput({
   chooseFrame,
+  edited,
   frame,
   frames,
   onHover,
@@ -84,6 +86,7 @@ export function workspaceLayersInput({
 }: {
   /** Choose the frame of a pressed frame row. */
   chooseFrame(frame: CanvasFramePlan): void;
+  edited: EditedLayers;
   /** The current frame, which holds the selection, else is the first one. */
   frame: CanvasFramePlan | undefined;
   /** The frames that the canvas shows. */
@@ -97,6 +100,7 @@ export function workspaceLayersInput({
   titles: ReadonlyMap<string, string>;
 }): WorkspaceLayersInput {
   return {
+    edited,
     frame,
     frames,
     selected: picks.state.selected,

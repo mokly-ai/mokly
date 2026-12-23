@@ -43,7 +43,7 @@ checked, the section keeps its head without a count and says so in one line.
 
 Props is the second icon tab of the
 [Selection](./mokly-component-inspector-design.md#selection) section. It shows
-the props of the selected item, and it edits them where the item is the entry:
+the props of the selected item, and Serve edits them where a control exists:
 
 - For a selected frame, Props holds the
   [controls](./mokly-component-controls-design.md) of the entry that the frame
@@ -53,16 +53,19 @@ the props of the selected item, and it edits them where the item is the entry:
   The Variants list of the Browse tab also chooses that frame. Decision: Props
   on a variant set edits one frame's variant, not the whole set, because each
   frame renders its own saved props.
-- For a selected instance, Props lists the props and the slots that the
-  instance's owner supplies, each value as code. They are read-only.
+- For a selected instance, Props holds the same form for that one component on
+  the page, under the [instance edits contract](./mokly-component-instance-edits.md).
+  Where Serve cannot edit them, Props lists the props and the slots that the
+  instance's owner supplies, each value as code, read-only.
 - For a selected element, Props is off, because an element has no props.
 
 On the page of a removed variant, Props shows the saved props of that variant,
 read-only.
 
 The edits stay while the reader opens Detail or shows the Browse tab. On a
-screen, they stay also while the reader selects another item. On a variant set,
-they go when the selection leaves the frames of the edited variant. The
+screen, they stay also while the reader selects another item, and the edits of
+several components add up. On a variant set, they go when the selection leaves
+the frames of the edited variant. The
 [component controls](./mokly-component-controls.md#scope-and-user-behaviour)
 say when an edit goes.
 

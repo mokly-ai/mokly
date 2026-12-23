@@ -6,7 +6,7 @@ It lists the `app/viewer` family, which depicts the Canvas viewer: the
 [right panel's](./mokly-component-inspector-design.md#right-panel) Browse,
 Inspect, and Changes tabs, the [Layers tree](./mokly-viewer-layers.md), and
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout). This page
-lists nine of the family's sixteen folders: the `Canvas viewer` folder and its
+lists nine of the family's seventeen folders: the `Canvas viewer` folder and its
 Canvas stage, Browse, Browse and Inspect, Layers, Element selection, Changes,
 Change outcomes, and Use cases folders. The
 [presence inventory](./mokly-shell-canvas-inventory-presence.md) lists the
@@ -15,8 +15,8 @@ Presence folder. The
 lists the Loading and recovery, Search, and Comparison evidence folders, and it
 holds the rules of the use case and the removed entries. The
 [component design inventory](./mokly-component-design-inventory.md) lists the
-Component explorer, Props and controls, and Storybook stories folders. The
-family rules below apply to every entry of the four pages.
+Component explorer, Props and controls, Component on a page, and Storybook
+stories folders. The family rules below apply to every entry of the four pages.
 
 ## Inventory
 
@@ -62,7 +62,7 @@ compact height unless the column says expanded.
 | `app/viewer/browse/selection`                              | Browse                       | Welcome's View details Action stays selected, and no outline draws     | Browse  | None              |
 | `app/viewer/inspect/unchanged`                             | Browse and Inspect           | Light-only Profile: the Browse and Inspect tabs, no Changes tab        | Browse  | Browse            |
 | `app/viewer/inspect/selection`                             | Browse and Inspect           | Welcome's View details Action selected on Mobile · Light               | Inspect | None              |
-| `app/viewer/inspect/selection/props`                       | Browse and Inspect (variant) | The same Action on the Props tab: its supplied props, read-only        | Inspect | Inspect           |
+| `app/viewer/inspect/selection/props`                       | Browse and Inspect (variant) | The same Action on the Props tab: the form of its props                | Inspect | Inspect           |
 | `app/viewer/inspect/selection/toolbar`                     | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
 | `app/viewer/inspect/selection/primary`                     | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
 | `app/viewer/inspect/selection/secondary`                   | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
@@ -133,7 +133,7 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 61 screens and 116
+order rather than becoming folder members. The family holds 62 screens and 118
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 

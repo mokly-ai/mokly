@@ -268,7 +268,7 @@ test("published props have no fields", () => {
   );
   assert.match(
     props,
-    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Default<\/p><\/div><\/div><p class="mbk-controls-notice mbk-reset">Open this catalogue locally to edit props\.<\/p>/,
+    /<h3 class="mbk-reset" tabindex="-1">Saved props<\/h3><p class="mbk-reset">Default<\/p><\/div><p class="mbk-controls-notice mbk-reset">Open this catalogue locally to edit props\.<\/p>/,
   );
   assert.match(props, /<dt class="mbk-reset">mb-main<\/dt>/);
   assert.doesNotMatch(props, /<input|<select|mb-prop-/);

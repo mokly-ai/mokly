@@ -10,6 +10,7 @@
 import type { LayersTreeLayer, LayersTreeRow } from "@mokly/ui/layers-tree";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
+import type { EditedLayers } from "./layers_edited.js";
 import {
   frameOpenRows,
   isRowOpen,
@@ -47,6 +48,7 @@ export function isFrameOpen(
 
 export function framesRows({
   current,
+  edited,
   frames,
   layers,
   open,
@@ -54,6 +56,7 @@ export function framesRows({
 }: {
   /** The key of the frame that holds the selection, else of the first one. */
   current: string | undefined;
+  edited: EditedLayers;
   frames: readonly CanvasFramePlan[];
   layers: FramesLayers;
   open: LayersOpenFrames;
@@ -61,6 +64,7 @@ export function framesRows({
 }): FrameTreeRow[] {
   return frames.flatMap((frame) => {
     const { key } = frame;
+    const marks = frame.variantPath === edited.row;
     const holds = layers.holds(frame);
     const opened = holds && isFrameOpen(open, key, current);
     const own = selection?.frame === key ? selection : undefined;
@@ -68,6 +72,7 @@ export function framesRows({
       id: key,
       depth: 0,
       disclosure: holds ? (opened ? "open" : "closed") : "none",
+      edited: marks && edited.entry,
       frame,
       layer: frameLayer(frame),
       marked: own?.whole === true,
@@ -82,6 +87,10 @@ export function framesRows({
         ...row,
         id: `${key}/${row.id}`,
         depth: row.depth + 1,
+        edited:
+          marks &&
+          row.layer.kind === "component" &&
+          edited.instances.has(row.layer.key),
         frame,
         row,
       })),

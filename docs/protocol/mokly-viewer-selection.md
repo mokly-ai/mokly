@@ -175,7 +175,8 @@ leaves its frame selected, under
 [Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
 Changes that preserve the mounted views do not end picking. A live adoption
 or rendered prop edit can replace a frame. The same frame replacement rule
-applies. See [live controls](./mokly-component-controls.md#rendering-boundary).
+applies, except that a prop edit
+[keeps the selected instance](./mokly-viewer-selection-presentation.md#selected-instance). See [live controls](./mokly-component-controls.md#rendering-boundary).
 Public operations keep the complete `InstanceRef`
 scope. Late asynchronous work is fenced by request and frame generation;
 obsolete promises reject with `disposed` and cannot affect replacement

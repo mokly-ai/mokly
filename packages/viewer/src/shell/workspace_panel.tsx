@@ -12,8 +12,6 @@
  * head, with the branch-point sentence.
  */
 
-import type { ReactNode } from "react";
-
 import { ChangeStatus } from "@mokly/ui/change-status";
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
@@ -23,6 +21,7 @@ import type { GeneratedComponentView } from "../components/views.js";
 import type { Catalogue } from "./catalogue.js";
 import { ChangesTab } from "./changes_tab.js";
 import { useCompareModes } from "./compare_modes.js";
+import type { ComponentControlsResult } from "./component_controls.js";
 import type { ControlTarget } from "./control_values.js";
 import type { DetailDelivery } from "./data_requests.js";
 import type {
@@ -56,8 +55,8 @@ export interface WorkspacePanelInput {
   changes: boolean;
   /** The compare on the canvas, whose modes and outcomes Changes shows. */
   compare: WorkspaceComparison;
-  /** The edit form of the entry that a selected frame shows. */
-  controls: ReactNode;
+  /** The edit forms: of the entry on a selected frame, and of a selected component. */
+  controls: Pick<ComponentControlsResult, "instancePanel" | "panel">;
   data: WorkspaceData;
   delivery: DetailDelivery;
   /** The evidence of a loaded comparison, which the details show. */
@@ -194,18 +193,21 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             model={{
               layers: input.layers,
               onSelectHolder: input.selectHolder,
-              props: (
-                <WorkspacePropsSection
-                  controls={input.controls}
-                  data={data}
-                  delivery={input.delivery}
-                  focus={input.propsFocus}
-                  target={input.target}
-                  unavailable={
-                    !component && input.layers.view?.usage === undefined
-                  }
-                />
-              ),
+              props:
+                input.selection.kind === "instance" ? (
+                  input.controls.instancePanel
+                ) : (
+                  <WorkspacePropsSection
+                    controls={input.controls.panel}
+                    data={data}
+                    delivery={input.delivery}
+                    focus={input.propsFocus}
+                    target={input.target}
+                    unavailable={
+                      !component && input.layers.view?.usage === undefined
+                    }
+                  />
+                ),
               reveal: input.reveal,
               selection: input.selection,
               shown: tab === "inspect",
