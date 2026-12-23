@@ -45,7 +45,7 @@ pub(crate) fn page_index(paths: &[&str]) -> CatalogueReadModel {
 
 pub(crate) fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
     EntryDetail {
-        schema_version: 5,
+        schema_version: 6,
         identity: index.identity.clone(),
         detail_id: String::new(),
         revision: Some(0),

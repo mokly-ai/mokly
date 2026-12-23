@@ -100,7 +100,6 @@ fn detail(
         },
         details: DetailMetadata {
             description: entry.metadata.description.clone(),
-            related_docs: Vec::new(),
         },
         views,
         reasons: None,

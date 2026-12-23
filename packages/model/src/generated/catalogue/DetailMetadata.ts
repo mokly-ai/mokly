@@ -5,8 +5,4 @@ export type DetailMetadata = {
 /**
  * Description text.
  */
-description: string,
-/**
- * Always empty. Readers of this format number require the field.
- */
-relatedDocs: Array<string>, };
+description: string, };

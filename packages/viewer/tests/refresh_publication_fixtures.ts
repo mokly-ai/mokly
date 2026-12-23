@@ -4,7 +4,7 @@ import type { TestContext } from "node:test";
 import type {
   CatalogueReadModel,
   FamilyDetailFile,
-  EntryDetailV5,
+  EntryDetailV6,
 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
@@ -36,7 +36,7 @@ export const DOCUMENT_DETAIL_ID = "f".repeat(64);
 export const USAGE_DETAIL_ID = "d".repeat(64);
 export const LIVE_GENERATION = "a".repeat(64);
 
-export type DetailPair = readonly [DetailRequest, EntryDetailV5];
+export type DetailPair = readonly [DetailRequest, EntryDetailV6];
 
 export function publication(
   revision: number,

@@ -6,7 +6,7 @@
 
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -80,7 +80,7 @@ export interface HeldEmbeddedMarkupOptions {
   /** The raw index object a host passes; the protocol fixture by default. */
   index?: CatalogueReadModel;
   /** The held details; every fixture detail by default. */
-  details?: readonly (readonly [DetailRequest, EntryDetailV5])[];
+  details?: readonly (readonly [DetailRequest, EntryDetailV6])[];
   selection?: Partial<ViewerSelection>;
 }
 

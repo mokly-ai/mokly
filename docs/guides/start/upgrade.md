@@ -609,10 +609,8 @@ one.
   Index records no longer carry `propSchema`, `props`, `controls`,
   or `details.description`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
-- Remove reads of `details.relatedDocs`. Index records no longer carry the
-  field. The detail file still carries it, and it is always an empty list. The
-  types `EntryMetadata` and `EntryRecord` of `@mokly/model` no longer have
-  `relatedDocs`, so remove it from each value of these types too.
+- Index records no longer carry `details.relatedDocs`. Entry detail version 6
+  removes the field, so remove each read of it.
 - Remove reads of `details.rationale`. Use the entry description to show the
   design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level
@@ -734,3 +732,19 @@ one.
   later release adds needs no host change. Do not use wildcard CORS, cookies,
   authorization headers, or credentials. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+
+## Upgrade to entry detail version 6
+
+This release removes the related docs of each entry. The index stays at version
+11, so a receiver that checks only the index version accepts the new files.
+
+- Use a CLI that writes entry detail version 6, and upgrade `@mokly/viewer` to
+  the same release. The viewer reads version 6 only. It shows a version error
+  for an entry detail of version 5, so republish each catalogue that an earlier
+  release built.
+- Remove reads of `details.relatedDocs`. The `details` of an entry hold only
+  the `description`.
+- Import `EntryDetailV6` in place of `EntryDetailV5`. The type still describes a
+  `FamilyDetailFile` or a `HistoricalDetailFile`.
+- Remove `relatedDocs` from each `DetailMetadata`, `EntryMetadata`, and
+  `EntryRecord` value. These types of `@mokly/model` no longer have the field.

@@ -17,7 +17,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "bd12ebd55e1fbf54ce1d16307d0bc6f7dc8c88fd7f75eefa3885c5eb83c6e08e",
+      "detailId": "36b14f00aa536d31c9dabd694304385338879f9a42940ed9aee08650b9c14e0e",
       "details": {
         "sourcePath": "specs/components/button.component.html"
       },
@@ -129,7 +129,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "7703cf165804882a2f8271a86a42650cd336de7e65fc4276c8d81e8493c661c5",
+      "detailId": "64720f5b71150fe239dff4f51d592a0b98010b99d2a1041faf41b3766e1d543b",
       "details": {
         "sourcePath": "specs/components/card.component.html"
       },
@@ -184,7 +184,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "2c121b31e4f83df89b3f7cc39cb38b46a3fb870ffb26f21541a3cb2c0161a96e",
+      "detailId": "042c72edb33ca051647a05729d471ac26bcf02b2cd5e0214f222cd5eff7137a6",
       "details": {
         "sourcePath": "specs/guide.md"
       },
@@ -206,7 +206,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "changes": {
         "status": "pending"
       },
-      "detailId": "86f5662a2bbaebf5922508cbb1323285ded66411346e842c6ce25a4c7304139b",
+      "detailId": "26774d83701b043ab4fc96d8eff6bbd06df953c2b7f19eb646b81219acad233b",
       "details": {
         "sourcePath": "specs/page.page.html"
       },
@@ -228,7 +228,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "079c5571e7107c4dbabd937ee21818112fa11d34fa2a385bafacfcbb547a6448",
+      "detailId": "84e050e90ad90a9157d3c0e4290daf2ac39a410628406284d8d54699e26322cb",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },

@@ -149,7 +149,7 @@ Exports use these paths; the cloud stores them unchanged and serves them unchang
 | `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                        |
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                               |
 | `mokly-viewer/index.json`                                                   | Catalogue index 11, also carried in the Plan archive                                      |
-| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                                    |
+| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 6: the family file of each current family                                    |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                                  |
 | `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                               |
 | `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, before snapshots, their resources and removed previews, with `no-store` |

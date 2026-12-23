@@ -69,10 +69,10 @@ per file. The [`@mokly/model`](../../packages/model/README.md) package ships
 them. `catalogue::CatalogueModel` is private in-memory state. `SourceLocation`
 coordinates are one-based; a zero line or column means the coordinate is
 unavailable. JavaScript diagnostics can use the module and export instead. The public
-roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV5`, and
+roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV6`, and
 `LiveDescriptorV3`.
 Their readers gate the version before decoding payload fields.
-`EntryDetailV5` is one detail file: the family file of a current parent entry
+`EntryDetailV6` is one detail file: the family file of a current parent entry
 and its variants, or the historical file of one removed entry. The file's head
 holds the shared fields once, and `records` holds the distinct usage records
 without `key`, `propsKey`, `order`, or `source`. A current component variant
@@ -413,7 +413,7 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/public_index.rs`](./src/public_index.rs),
   [`src/public_detail_file.rs`](./src/public_detail_file.rs), and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
-  `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
+  `CatalogueReadModel`, `EntryDetailV6`, and `LiveDescriptorV3`.
   `public_detail.rs` also defines `EntryDetail`, the in-memory detail of one
   entry that the producers build and the encoder writes.
 - [`src/public_records.rs`](./src/public_records.rs) defines shared index

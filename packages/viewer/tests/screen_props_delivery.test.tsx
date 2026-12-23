@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type { EntryDetailV5 } from "@mokly/model";
+import type { EntryDetailV6 } from "@mokly/model";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -30,7 +30,7 @@ test("one screen detail request delivers the complete Props in declaration order
     },
     controls: { alpha: { kind: "text" }, zeta: { kind: "text" } },
     controlOrder: ["zeta", "alpha"],
-  } satisfies EntryDetailV5;
+  } satisfies EntryDetailV6;
   detail.entries[0]!.props = {
     alpha: ["string", "First"],
     zeta: ["string", "Last"],

@@ -38,7 +38,7 @@ function pathAndSource(head: ReturnType<typeof inspectHead>) {
   return { path: value("Path"), source: value("Source") };
 }
 
-test("a screen's head waits for its family file, then shows its description, and no related docs of an earlier writer", async (t) => {
+test("a screen's head waits for its family file, then shows its description", async (t) => {
   registerShellDocument(t, HOME_URL);
   const shell = await renderPublicationShell(indexFixture(), []);
   const head = inspectHead(shell);
@@ -48,17 +48,12 @@ test("a screen's head waits for its family file, then shows its description, and
   assert.deepEqual(pathAndSource(head), { path: HOME, source: HOME_SOURCE });
   assert.equal(head.queryByText("The landing screen.")?.textContent, undefined);
 
-  // Stored publications of this format number can hold authored values.
-  const detail = detailFileFixture({ path: HOME });
-  detail.entries[0]!.details.relatedDocs = ["docs/notes.md"];
   await act(async () => {
-    shell.source.detail(HOME).resolve(detail);
+    shell.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
     await flush();
   });
   assert.equal(head.queryByRole("status")?.textContent, undefined);
   assert.equal(head.getByText("The landing screen.").tagName, "P");
-  assert.equal(head.queryByText("Related docs")?.textContent, undefined);
-  assert.equal(head.queryByText("docs/notes.md")?.textContent, undefined);
 });
 
 test("after the route's detail failed, the head's Try again loads it again", async (t) => {

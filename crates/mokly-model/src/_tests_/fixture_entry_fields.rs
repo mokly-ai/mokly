@@ -35,7 +35,6 @@ pub(super) fn member(
         },
         details: DetailMetadata {
             description: description.into(),
-            related_docs: vec![],
         },
         reasons: None,
         before: None,
