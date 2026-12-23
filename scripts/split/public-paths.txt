@@ -115,6 +115,7 @@ docs/protocol/verification-*.md
 # docs/protocol/cloud/: each public page
 docs/protocol/cloud/agent-logins.md
 docs/protocol/cloud/agent-sessions-attachments.md
+docs/protocol/cloud/agent-sessions-context.md
 docs/protocol/cloud/agent-sessions-diffs.md
 docs/protocol/cloud/agent-sessions.md
 docs/protocol/cloud/agent-sessions-names-and-tabs.md

@@ -204,7 +204,7 @@ The private repository holds the other cloud protocol pages and their index
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md), [context](./agent-sessions-context.md),
   the sandbox lifecycle in [sandboxes](./agent-sessions-sandbox.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);
