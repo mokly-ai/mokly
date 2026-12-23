@@ -7,12 +7,14 @@ use crate::index_values::ChangeKind;
 
 pub(crate) fn project(document: Document) -> CatalogueIndex {
     let mut records = Vec::new();
+    let mut other_entries = Vec::new();
     for record in document
         .components
         .into_iter()
         .chain(document.documents)
         .chain(document.pages)
     {
+        other_entries.push(record.path.clone());
         counted(
             &mut records,
             record.path,
@@ -37,6 +39,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
         });
     }
     for record in document.use_cases {
+        other_entries.push(record.path.clone());
         counted(
             &mut records,
             record.path,
@@ -70,6 +73,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
         comparison_generation: document.comparison_url,
         counted_records: records,
         current_screens: screens,
+        other_entries,
         counts,
     }
 }

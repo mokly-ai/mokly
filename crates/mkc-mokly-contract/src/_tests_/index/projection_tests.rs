@@ -49,3 +49,21 @@ fn counted_records_and_screens_keep_the_published_order_and_titles() {
         ]
     );
 }
+
+#[test]
+fn an_index_holds_a_screen_by_its_views_and_each_other_entry_by_its_path() {
+    let index = parse(&valid()).unwrap();
+    let holds = |path, scheme| index.holds_view(path, Viewport::Desktop, scheme);
+    assert!(holds("product/browse/home", ColorScheme::Light));
+    assert!(!holds("product/browse/home", ColorScheme::Dark));
+    for path in [
+        "components/action",
+        "components/action/default",
+        "guide",
+        "tour",
+    ] {
+        assert!(holds(path, ColorScheme::Dark), "{path}");
+    }
+    assert!(!holds("product/removed-page", ColorScheme::Light));
+    assert!(!holds("absent", ColorScheme::Light));
+}

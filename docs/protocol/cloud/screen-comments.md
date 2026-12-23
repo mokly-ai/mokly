@@ -60,7 +60,8 @@ The part is one of these:
 
 The anchor never changes. A thread on a part needs a pick and a marker from
 the viewer. Where the viewer gives neither, as on a page or a document entry,
-the reader starts a thread on the screen.
+the reader starts a thread on the screen. A component and a use case take
+comments as a screen does. Their path then stands as the path of the screen.
 
 The anchor names a use-case step by its index only, as `InstanceRef.stepIndex`
 does. So a thread on a step also shows on that step of each other use case
@@ -69,9 +70,10 @@ reference matches another use case
 (`plans/follow-ups/instance-refs-share-use-case-steps.md`) holds this gap.
 
 The server refuses an anchor whose publication is in another project, is not
-ready or has expired. It also refuses an anchor whose screen or view the
-stored catalogue index of that publication does not hold. It checks only the
-form of an instance key and of an element description. When the stored index
+ready or has expired. It also refuses an anchor whose path names no current
+entry of the stored catalogue index of that publication, and an anchor on a
+screen whose view that index does not hold. It checks only the form of an
+instance key, of an element description and of a use-case step. When the stored index
 has an older format, it checks only the form of the anchor.
 [Anchors](./screen-comments-routes.md#anchors) gives the fields, the limits
 and the refusals.

@@ -2,8 +2,8 @@
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
-use crate::index_records::{ChangesCount, CountedRecord, Screen};
-use crate::index_values::ChangesStatus;
+use crate::index_records::{ChangesCount, CountedRecord, Screen, ViewAxes};
+use crate::index_values::{ChangesStatus, ColorScheme, Viewport};
 use crate::json::{self, SchemaVersion};
 use crate::limits::Limits;
 use crate::{index_projection, index_validation};
@@ -23,6 +23,7 @@ pub struct CatalogueIndex {
     pub(crate) comparison_generation: Option<String>,
     pub(crate) counted_records: Vec<CountedRecord>,
     pub(crate) current_screens: Vec<Screen>,
+    pub(crate) other_entries: Vec<String>,
     pub(crate) counts: ChangesCount,
 }
 
@@ -78,6 +79,19 @@ impl CatalogueIndex {
     /// Current screens and variants with their views, in index order.
     pub fn current_screens(&self) -> &[Screen] {
         &self.current_screens
+    }
+
+    /// Whether a current entry has this path and shows this view. Only a screen names its
+    /// views here, so the path alone decides for a component, a page, a document or a use case.
+    pub fn holds_view(&self, path: &str, viewport: Viewport, color_scheme: ColorScheme) -> bool {
+        let view = ViewAxes {
+            viewport,
+            color_scheme,
+        };
+        self.current_screens
+            .iter()
+            .any(|screen| screen.path == path && screen.views.contains(&view))
+            || self.other_entries.iter().any(|entry| entry == path)
     }
 }
 
