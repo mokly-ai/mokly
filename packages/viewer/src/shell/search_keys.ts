@@ -1,20 +1,19 @@
 /**
  * The search keys of the shell, under the
  * [shell design](../../../../docs/protocol/mokly-shell-design.md#layout):
- * ⌘K and Ctrl+K move focus to the catalogue search field from anywhere in
- * the shell, and `/` does the same while focus is not in a text field. The
- * top bar binds them on the whole document of a standalone shell, and only
- * on an embedded root, so that the host page keeps its own keys. A key that
- * moves focus loses its default action, such as the browser's own search or
- * the typed `/`. Every other key keeps it. The field's key hint names `⌘K` on
- * Apple's platforms, whose keyboards carry the ⌘ key, and `Ctrl K` on every
- * other platform.
+ * ⌘K and Ctrl+K open the catalogue's search and move focus to its field from
+ * anywhere in the shell, and `/` does the same while focus is not in a text
+ * field. The catalogue binds them on the whole document of a standalone
+ * shell, and only on an embedded root, so that the host page keeps its own
+ * keys. A key that moves focus loses its default action, such as the
+ * browser's own search or the typed `/`. Every other key keeps it. The
+ * search's tooltip names `⌘K` on Apple's platforms, whose keyboards carry the
+ * ⌘ key, and `Ctrl K` on every other platform.
  */
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { RefObject } from "react";
 
-import type { SearchShortcut, TopBarHandle } from "@mokly/ui/top-bar";
+import type { SearchShortcut } from "@mokly/ui/catalogue-navigation";
 
 import { listenForShellKeys } from "./canvas_input.js";
 import { useShellRoot } from "./root_context.js";
@@ -85,7 +84,7 @@ export function isSearchKey(event: SearchKeyEvent): boolean {
 /** A user agent of Apple's platforms, an iPad's desktop agent included. */
 const APPLE_AGENT = /Mac|iPhone|iPad|iPod/u;
 
-/** The shortcut that the key hint names for a browser's user agent. */
+/** The shortcut that the tooltip names for a browser's user agent. */
 export function searchShortcut(userAgent: string): SearchShortcut {
   return APPLE_AGENT.test(userAgent) ? "command" : "control";
 }
@@ -96,7 +95,7 @@ function subscribe(): () => void {
 }
 
 /**
- * The shortcut that the key hint names for the reader's platform. A render
+ * The shortcut that the tooltip names for the reader's platform. A render
  * without a browser, such as a server render, names `⌘K`, as a static
  * depiction does.
  */
@@ -112,47 +111,36 @@ export function useSearchShortcut(): SearchShortcut {
 }
 
 /**
- * Bind the search keys of the shell while its top bar shows: on the whole
- * document of a standalone shell, and only on an embedded root. A key that
- * asks for the search moves focus through the bar's handle, or goes to the
- * host while a host takes the search keys. So does a search key that a
- * canvas frame's document forwards, which cancelled the key in its own
- * document.
+ * Bind the search keys of the shell while its catalogue is mounted: on the
+ * whole document of a standalone shell, and only on an embedded root. A key
+ * that asks for the search calls `focusSearch`, or goes to the host while a
+ * host takes the search keys. So does a search key that a canvas frame's
+ * document forwards, which cancelled the key in its own document.
  */
-export function useSearchKeys(bar: RefObject<TopBarHandle | null>): void {
+export function useSearchKeys(focusSearch: () => void): void {
   const store = useShellStore();
   const host = useSearchKeyHost();
   const root = useShellRoot()?.elements.root;
   const embedded = store.context.embedded ?? false;
   const { interactive } = store;
+  const search = host ?? focusSearch;
   useEffect(() => {
     const element = root?.current;
     if (!interactive || !element) return;
-    const keydown = (event: KeyboardEvent) => {
-      const handle = bar.current;
-      if (!handle || !isSearchKey(event)) return;
-      event.preventDefault();
-      if (host) host();
-      else handle.focusSearch();
+    const target = embedded ? element : element.ownerDocument;
+    const keydown = (event: Event) => {
+      const key = event as KeyboardEvent;
+      if (!isSearchKey(key)) return;
+      key.preventDefault();
+      search();
     };
-    if (embedded) {
-      element.addEventListener("keydown", keydown);
-      return () => element.removeEventListener("keydown", keydown);
-    }
-    const doc = element.ownerDocument;
-    doc.addEventListener("keydown", keydown);
-    return () => doc.removeEventListener("keydown", keydown);
-  }, [bar, embedded, host, interactive, root]);
-  useEffect(() => {
-    const element = root?.current;
-    if (!interactive || !element) return;
-    return listenForShellKeys(
-      embedded ? element : element.ownerDocument,
-      (key) => {
-        if (key !== "search") return;
-        if (host) host();
-        else bar.current?.focusSearch();
-      },
-    );
-  }, [bar, embedded, host, interactive, root]);
+    target.addEventListener("keydown", keydown);
+    const stopListening = listenForShellKeys(target, (key) => {
+      if (key === "search") search();
+    });
+    return () => {
+      target.removeEventListener("keydown", keydown);
+      stopListening();
+    };
+  }, [embedded, interactive, root, search]);
 }

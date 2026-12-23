@@ -120,15 +120,14 @@ const ids = {
  * The ready publication as a static depiction composed of `@mokly/ui` parts:
  * the embedded layout with the cloud controls in the package top bar's three
  * host slots, `topBarStart` after its mark, `topBarCenter` in its middle and
- * `topBarEnd` after its search, the catalogue navigation, which floats over
- * the canvas, the workspace with the sample screen in the phone and browser
+ * `topBarEnd` at its end, the catalogue navigation with its closed search,
+ * which floats over the canvas, the workspace with the sample screen in the phone and browser
  * frames, and the compact layout's dock, which the layout draws over the
  * canvas's bottom, as the app's layout does.
  * Every part draws its controls as pictures or native controls, so the
  * drawing runs no script, and the layout states the document's scheme as its
  * appearance. The top bar takes no end control, because the cloud's bar has
- * no theme toggle, and its search field ends with the package's `⌘K` hint.
- * A phone's bar draws the search's toggle in place of the field.
+ * no theme toggle.
  *
  * A branch's drawing opens the right panel on Browse, as a full page load
  * does, and its dock names Browse. A pull request's drawing opens the right
@@ -247,6 +246,7 @@ export function PublishedViewer({
             maximumWidth={480}
             operable={false}
             resizable={false}
+            search={{ id: ids.search, open: false }}
             sections={catalogueSections(view)}
             status={catalogueStatus}
             width={248}
@@ -289,7 +289,6 @@ export function PublishedViewer({
             host={host}
             interactive={false}
             navigationId={ids.navigation}
-            searchId={ids.search}
           />
         )}
       />

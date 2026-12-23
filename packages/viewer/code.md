@@ -15,8 +15,12 @@ The [package README](./README.md) describes the public entry points and usage.
   from the shell state
 - [`src/shell/search_keys.ts`](./src/shell/search_keys.ts) and
   [`src/shell/search_key_host.ts`](./src/shell/search_key_host.ts) — the
-  search keys, which move focus to the search field, or go to a host that
-  passes `onSearchKey`
+  search keys, which open the catalogue's search on its field, or go to a host
+  that passes `onSearchKey`
+- [`src/shell/nav_search.tsx`](./src/shell/nav_search.tsx) and
+  [`src/shell/store_search.ts`](./src/shell/store_search.ts) — the record of
+  the catalogue's search with its focus requests, and the store actions of its
+  open state, its query and its tag picker
 - [`src/shell/tags.tsx`](./src/shell/tags.tsx) — the container of the tag
   picker and the tag chips of the Details rows; `tag_selection.ts`
   returns focus to the picker's button after a tag of the rows, and

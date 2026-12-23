@@ -78,6 +78,7 @@ export function createInitialShellState(
     // names an instance, which Inspect shows in Selection.
     panelTab: route.instance ? "inspect" : "browse",
     query: "",
+    searchOpen: false,
     revealedFolder: undefined,
     route,
     routeInstallation: 0,

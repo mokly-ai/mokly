@@ -96,6 +96,11 @@ export interface ShellState {
   resumedComparison?: ComparisonMode;
   /** The request that set the live binding in `selection`. */
   liveSelectionRequest?: SelectedEntry;
+  /**
+   * The reader opened the search of the catalogue. Its field also shows while
+   * the query filters the catalogue, as `searchShown` says.
+   */
+  searchOpen: boolean;
   selection: ViewerSelection;
   /** The sheet that the compact layout shows open, if any. */
   sheet: ShellSheet | undefined;
@@ -103,6 +108,16 @@ export interface ShellState {
   sheetExpanded: boolean;
   tagPickerIndex: number;
   tagPickerOpen: boolean;
+}
+
+/**
+ * Whether the catalogue shows its search field: the reader opened it, or a
+ * query filters the catalogue, so that no hidden query filters it.
+ */
+export function searchShown(
+  state: Pick<ShellState, "query" | "searchOpen">,
+): boolean {
+  return state.searchOpen || state.query !== "";
 }
 
 /** Apply open values to a copy without mutating state supplied by React. */

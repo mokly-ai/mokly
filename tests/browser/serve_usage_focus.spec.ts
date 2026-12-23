@@ -1,5 +1,5 @@
 /**
- * Usage in Serve under the live evidence contract: a Changes completion that
+ * Used by in Serve under the live evidence contract: a Changes completion that
  * adds the Affected section keeps the matching Used by link element, so a
  * keyboard interaction with that unchanged link goes on.
  */
@@ -12,10 +12,11 @@ import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
   expectFrameLoaded,
-  openInspectFold,
+  openUsage,
+  usageRow,
 } from "./workspace_actions.js";
 
-test("a Changes completion keeps keyboard focus on an unchanged Usage link", async ({
+test("a Changes completion keeps keyboard focus on an unchanged Used by link", async ({
   page,
   changes,
 }) => {
@@ -24,17 +25,15 @@ test("a Changes completion keeps keyboard focus on an unchanged Usage link", asy
   const status = page.locator("[data-workspace-status]");
   await page.goto(`/view/${card}/`);
   await expect(status).toHaveText("Changed");
-  // At the head commit nothing changed, so Usage lists only Used by.
+  // At the head commit nothing changed, so the section lists only Used by.
   await changes.moveBase("head");
   await expect(status).toHaveText("Unmodified");
-  const usage = await openInspectFold(page, "usage");
-  await expect(usage.locator('[data-usage-section="used-by"]')).toContainText(
+  const usage = await openUsage(page);
+  await expect(usage.locator('[data-inspect-section="used-by"]')).toContainText(
     "Consumer screen",
   );
   await expect(usage).not.toContainText("Affected screens and components");
-  const link = usage
-    .getByRole("link", { name: "Consumer screen", exact: true })
-    .first();
+  const link = usageRow(usage, "Consumer screen").first();
   await link.focus();
   await expect(link).toBeFocused();
   // A marker on the element proves that the update keeps the same node.
@@ -44,9 +43,9 @@ test("a Changes completion keeps keyboard focus on an unchanged Usage link", asy
   await changes.moveBase("base");
 
   await expect(status).toHaveText("Changed");
-  await expect(usage.locator('[data-usage-section="affected"]')).toContainText(
-    "Consumer screen",
-  );
+  await expect(
+    usage.locator('[data-inspect-section="affected"]'),
+  ).toContainText("Consumer screen");
   await expect(usage).toContainText("Affected screens and components");
   await expect(link).toBeFocused();
   await expect(link).toHaveAttribute("data-test-retained", "");
@@ -76,10 +75,8 @@ test("a live publication updates Used by on a component variant without a page l
   );
   expect(variantDetail.workspace!.usedBy).toBeUndefined();
   expect(variantDetail.workspace!.affected).toBeUndefined();
-  const usage = await openInspectFold(page, "usage");
-  await expect(
-    usage.getByRole("link", { name: "Consumer screen", exact: true }).first(),
-  ).toBeVisible();
+  const usage = await openUsage(page);
+  await expect(usageRow(usage, "Consumer screen").first()).toBeVisible();
   const address = page.url();
   let loads = 0;
   page.on("load", () => {
@@ -91,9 +88,7 @@ test("a live publication updates Used by on a component variant without a page l
     '---\ntitle: Stable screen\n---\n<h1>Stable screen</h1>\n<ui-card label="Stable card"></ui-card>',
   );
 
-  await expect(
-    usage.getByRole("link", { name: "Stable screen", exact: true }).first(),
-  ).toBeVisible();
+  await expect(usageRow(usage, "Stable screen").first()).toBeVisible();
   expect(page.url()).toBe(address);
   expect(loads).toBe(0);
 });

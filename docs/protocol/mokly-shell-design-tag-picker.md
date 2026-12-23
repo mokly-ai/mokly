@@ -1,23 +1,23 @@
 # Shell Tag Picker Design
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
-fixes the tag picker of the top bar's search field.
+fixes the tag picker of the
+[catalogue's search field](./mokly-shell-design-search.md#field).
 
 ## Control And Panel
 
-The tag picker is a tag-icon control at the trailing edge of the search field,
-muted like the leading search icon and filling to a soft rounded square on
-hover. It opens a panel under the field, aligned to the field's end edge. The
-panel matches the field width, with a minimum of 280px and a maximum of 440px.
-A panel wider than the field grows toward the start of the bar. The panel is a
-`--chrome-surface` card with a hairline border, 10px radius, and
-`--chrome-shadow` elevation, holding an uppercase 11px muted `Tags` head above
-a wrapping row of the Details Tags row's chips. The panel lists every tag the
-catalogue declares, in alphabetical order, and scrolls internally once that set
-outgrows it. A catalogue that declares no tags renders neither the control nor
-the panel. Below the layout breakpoint the panel drops as a sheet under the
-bar, as the [compact layout](./mokly-shell-device-chrome.md#compact-layout)
-says.
+The tag picker is a tag-icon control near the trailing edge of the search
+field, before Close search, muted like the leading search icon and filling to a
+soft rounded square on hover. It opens a panel under the field, as wide as the
+field, at every width of the catalogue. The panel covers the filter and the
+rows below it. The panel is a `--chrome-surface` card with a hairline border,
+10px radius, and `--chrome-shadow` elevation, holding an uppercase 11px muted
+`Tags` head above a wrapping row of the Details Tags row's chips. The panel
+lists every tag the catalogue declares, in alphabetical order, and scrolls
+internally once that set outgrows it. A catalogue that declares no tags renders
+neither the control nor the panel. Decision: one panel for every width, not a
+sheet under the top bar in the compact layout, because the field stands in the
+catalogue sheet there and the panel stays with its field.
 
 ## Chips
 
@@ -43,7 +43,6 @@ tag closes an open picker and focuses its toggle.
 ## Related Docs
 
 - [Shell design contract](./mokly-shell-design.md), with the Details Tags row
-- [Shell top bar design](./mokly-shell-design-top-bar.md), with the search
-  field
+- [Shell catalogue search design](./mokly-shell-design-search.md)
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell navigation design](./mokly-shell-design-navigation.md)

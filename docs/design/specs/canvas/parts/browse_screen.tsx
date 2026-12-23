@@ -5,6 +5,7 @@ import type { CatalogueTag } from "../../parts/tags.js";
 import type { CanvasEntry } from "./entries.js";
 import { InspectFrames, InspectHead } from "./inspect.js";
 import { SubjectRows } from "./inspect_entries.js";
+import { TourUsedBy } from "./inspect_used_by.js";
 import { InspectVariants, type InspectVariant } from "./inspect_variants.js";
 
 /** The frames that Browse counts, and the Frames filter's state. */
@@ -45,7 +46,8 @@ interface ScreenBrowseSubject {
 
 /**
  * Browse for a depicted screen: its head with its Details rows, its
- * variants, and its frames with Highlight components.
+ * variants, its frames with Highlight components, and the use case that
+ * shows it, if any.
  */
 export function ScreenBrowse({
   activeTag,
@@ -70,6 +72,7 @@ export function ScreenBrowse({
         filter={frames.filter}
         initial={initial === "frames"}
       />
+      {subject.tour ? <TourUsedBy /> : null}
     </>
   );
 }

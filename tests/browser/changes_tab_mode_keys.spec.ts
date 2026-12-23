@@ -9,6 +9,7 @@
 
 import { expect, type Page } from "@playwright/test";
 
+import { openSearch } from "./catalogue_search.js";
 import { changesPanel } from "./changes_tab_ui.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { comparisonFrames, type modeButton } from "./comparison_ui.js";
@@ -69,7 +70,7 @@ test("a key typed in the search field types its digit and selects no mode", asyn
   page,
 }) => {
   await openChanges(page, comparisonPaths.changed);
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   await search.click();
   await page.keyboard.press("3");
   // The field and the tiles render the same key press together.

@@ -86,7 +86,13 @@ export interface ShellStore {
   /** Bound the right panel's width to the shell's width. */
   setPanelMaximum(value: number): void;
   setNavScroll(value: number): void;
+  /** Enter a search text, whose field then stays open while it is empty. */
   setSearch(value: string): void;
+  /**
+   * Show the catalogue's search field, in the compact layout in the
+   * catalogue's sheet, or close it, which clears its query.
+   */
+  setSearchOpen(open: boolean): void;
   setTagPicker(open: boolean, index?: number): void;
   /** Settle the comparison intent of route installation `installation`. */
   settleComparisonIntent(installation: number): void;

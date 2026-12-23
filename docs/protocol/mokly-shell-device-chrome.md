@@ -194,9 +194,9 @@ frame at a time:
   sheet, and a sheet's close control closes it.
 - With Highlight components on, the frame draws its highlight also while the
   sheet that holds the switch is closed.
-- The tag picker stops anchoring to the narrow field and drops as a sheet
-  spanning the shell, flush under the bar's bottom border with only its lower
-  corners rounded.
+- The catalogue sheet holds the [search](./mokly-shell-design-search.md), so
+  the top bar has none. A search key opens the sheet with the field focused,
+  and Escape in the field closes the search and leaves the sheet open.
 
 Decision: one frame with a picker, a dock and sheets, not the floating panels
 over a fitted canvas, because a phone has room for one readable frame and its

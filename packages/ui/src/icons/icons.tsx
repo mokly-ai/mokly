@@ -1,6 +1,6 @@
 // Shared Mokly shell glyphs: the disclosure chevron, the down chevron of a
 // select, the closed / open folder icons for collapsible folders, the screen /
-// page / use-case leaf icons, the top bar's search and tag controls, the
+// page / use-case leaf icons, the catalogue's search and tag controls, the
 // copy and expand / collapse glyphs, and the workspace controls' icons. Icons
 // are stroke-based on a 24-unit viewBox and inherit `currentColor`. The brand
 // mark, the Mokly logo on its own 32-unit grid, lives with the top bar that
@@ -115,7 +115,7 @@ export function ComponentVariantIcon(props: { size?: number }) {
   );
 }
 
-/** The search affordance at the leading edge of the top bar's search field. */
+/** The search affordance at the leading edge of the catalogue's search field. */
 export function SearchIcon(props: { size?: number }) {
   return (
     <IconSvg size={props.size ?? 15}>

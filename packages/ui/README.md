@@ -132,21 +132,19 @@ of itself. On `CompareModes`, `interactive={false}` draws a tile or a chip
 without an address as inert text and Refresh as a picture, and Scroll together
 stays a native switch.
 
-`TopBar` and `CatalogueNavigation` draw controls that act through a script.
-A static mockup gives `TopBar` a `brandHref`, which draws
-the brand as a link, and sets `interactive={false}`, which draws a brand
-without an address as a picture of itself. The compact search's toggle is
-then a picture of itself with the toggle's look, which a narrow embedded bar
-shows in place of the field, and Close search is left out, because a static
-search never opens.
-The bar draws no menu, also in a static mockup, because the dock opens the
-catalogue's sheet; its `drawerOpen`, `navigationId`, and `onDrawer` props
-stay for earlier hosts and change nothing. It gives `CatalogueNavigation` a
-`filterHref`, which draws each filter that has an address as a link, and sets
-`operable={false}`, which draws Collapse all and the other filters as text and
-the separator as a picture of its grip. The link or the text of the shown
-filter is marked as the current page. A tree row without an address is a
-picture of the row.
+`TopBar` and `CatalogueNavigation` draw controls that act through a script. A
+static mockup gives `TopBar` a `brandHref`, which draws the brand as a link,
+and sets `interactive={false}`, which draws a brand without an address as a
+picture of itself. The bar draws no menu, also in a static mockup, because the
+dock opens the catalogue's sheet; its `drawerOpen`, `navigationId`, and
+`onDrawer` props stay for earlier hosts and change nothing. It gives
+`CatalogueNavigation` a `filterHref`, which draws each filter that has an
+address as a link, and sets `operable={false}`, which draws Collapse all and
+the other filters as text and the separator as a picture of its grip. The
+`toggleHref` and `closeHref` of its `search` draw the search's toggle and Close
+search as links, and without an address each is a picture of itself. The link
+or the text of the shown filter is marked as the current page. A tree row
+without an address is a picture of the row.
 
 A static mockup gives `TagChip` an `href`, which draws the chip as a link, and
 sets `interactive={false}`, which draws a chip without an address as a
@@ -161,24 +159,33 @@ component, so that the design catalogue records each chip.
 plain records that the host builds: sections, folders, and entry rows, each
 with its keys, label, depth, address, and open, hidden, and changed states. An
 entry row's `readers` draw at its end, before its changed mark, through
-`RowReaders`: the first two avatars and the count of the rest, which
-assistive technology skips. Each disclosure choice reaches
-`onDisclosure` with its key and its new open state, and the resize separator
-reports widths through `onWidth` and `onWidthCommit`. A double click restores
-`startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
-to forget the chosen width. While the Changes filter shows, the foot names
-the comparison `base`. `TopBar` takes the tag
-picker and the end control as slots. An embedded root also gives it `host`,
-the `TopBarHost` containers of its three top-bar slots: the bar places the
-start slot after the brand, the centre slot in its middle column, and the end
-slot after the end control, and a bar with host slots draws the mark alone.
-The search field shows a key hint before the tag picker, a picture of the keys
-that `searchShortcut` names: `⌘K` by default, or `Ctrl K` for `control`. The
-hint hides below the layout breakpoint. The field of an interactive bar names
-the search keys, `⌘K`, Ctrl+K, and `/`, to assistive technology through
-`aria-keyshortcuts`, and its host binds them. A host that gives the keys to
-something else, such as a command palette, passes `searchKeys={false}`: the
-field then shows no hint and names no keys.
+`RowReaders`: the first two avatars and the count of the rest, which assistive
+technology skips. Each disclosure choice reaches `onDisclosure` with its key
+and its new open state, and the resize separator reports widths through
+`onWidth` and `onWidthCommit`. A double click restores `startingWidth`, 252px
+by default, or asks a host that passes `onWidthReset` to forget the chosen
+width. While the Changes filter shows, the foot names the comparison `base`.
+`TopBar` takes the end control as a slot. An embedded root also gives it
+`host`, the `TopBarHost` containers of its three top-bar slots: the bar places
+the start slot after the brand, the centre slot in its middle column, and the
+end slot after the end control, and a bar with host slots draws the mark alone.
+
+The `search` record of `CatalogueNavigation` draws the search's toggle at the
+end of the head, and the row of its field below the head while `open` is set.
+The toggle opens the row and moves focus to its field. The toggle, Close
+search and Escape close the row and return focus to the toggle. The host holds
+the open state and the query: it receives each request through `onOpenChange`
+and each typed text through `onSearch`, and it clears the query of a search
+that closes. A row that the host opens takes no focus, and `inputRef` gives
+the host the field, so that its search keys can focus it. `tagPicker` is the
+slot before Close search. Escape acts from each control of
+the row. While `tagPickerOpen` is set, the row leaves Escape to the host, which
+closes the picker first. The `shortcut` of the record names the key in the
+toggle's tooltip: `⌘K` for `command`, or `Ctrl K` for `control`. The toggle
+and the field then name the search keys, `⌘K`, Ctrl+K, and `/`, to assistive
+technology through `aria-keyshortcuts`, and the host binds them. A host that
+gives the keys to something else, such as a command palette, passes no
+`shortcut`, and the search names no key.
 
 `TagPicker` draws the tag button of the search field and the picker that it
 opens. The host holds the open state and the focused chip. It receives the
@@ -206,7 +213,7 @@ kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
 and `EditStatus` draws the status of a render
 of edited props over the preview. `PropsPanel` and `UsageList` draw the
-content of Props and Usage from plain records,
+supplied props and the Used by lists from plain records,
 and `ComparisonEvidence` draws the comparison facts of an entry's Details in
 the designs' order, with the outcome line of each compared frame in a list
 named Compared frames directly after the heading. It draws each changed file
@@ -320,8 +327,7 @@ in a closed sheet that opens. The tree leaves the region where the reader
 scrolled it away from the row, and where a disclosure that the reader made
 moved the rows, and with the same rows and size it scrolls nothing.
 
-`InspectSplit` sets the tree above the details: Selection, Props, and Usage,
-which scroll apart from the tree in a region that `detailsRef` receives. The
+`InspectSplit` sets the tree above the details, such as Selection, which scroll apart from the tree in a region that `detailsRef` receives. The
 split fills the panel's body. The tree takes its share of the split,
 whatever the number of its open rows. `separator` draws the separator on the
 tree's lower hairline, which a drag, Up and Down by 16px, Home and End, and a
@@ -717,9 +723,7 @@ switch to `highlightRef`. `InspectSelection` gives its section to `sectionRef`, 
 the host scrolls into view. `CatalogueNavigation` gives the current page's row
 to `currentRowRef`, and each section and folder summary, by its disclosure
 key, to `summaryRef`. `EmbeddedLayout` names each host slot's container
-through `slotRef`. `TopBar` gives its `TopBarHandle` to `ref`: `focusSearch()`
-moves focus to the search field, and where the compact search hides the
-field, it opens the compact search first, whose field then takes focus.
+through `slotRef`.
 
 In a static mockup, `PropFieldFrame` frames a native control that the mockup
 draws itself in the field's label column, Set check box, Not set line, help,
@@ -850,7 +854,7 @@ for a control in a container that clips or scrolls, which draws the inset
 glow, as a catalogue row does on its pill. Write one for a drawn control
 under a transparent native control, which shows the glow with `:has()` and
 adds its own forced-colours outline. The baseline rule leaves a search input
-to its field, so the top bar's search field draws its input's glow the same
+to its field, so the catalogue's search field draws its input's glow the same
 way. A focus rule sets only the shadow, so the baseline keeps the
 forced-colours outline. `palette.test.ts` holds the glow at 3:1 on each
 surface in both appearances.
@@ -910,13 +914,9 @@ override the desktop layout rules.
 - [`src/appearance-selector/appearance-selector.tsx`](./src/appearance-selector/appearance-selector.tsx)
   — `AppearanceSelector`, the Auto, Light, and Dark control of the standalone
   shell
-- [`src/top-bar/top-bar.tsx`](./src/top-bar/top-bar.tsx) — `TopBar`,
-  `TopBarHost`, and `TopBarHandle`: the three columns with the brand, the
-  catalogue search with its compact form, its focus return, and the handle
-  that moves focus to it, and an embedded root's top-bar slots
-- [`src/top-bar/search-hint.tsx`](./src/top-bar/search-hint.tsx) —
-  `SearchHint`, the search field's key cap of `⌘K` or `Ctrl K`, and the
-  `SearchShortcut` that it names
+- [`src/top-bar/top-bar.tsx`](./src/top-bar/top-bar.tsx) — `TopBar` and
+  `TopBarHost`: the three columns with the brand, the end control, and an
+  embedded root's top-bar slots
 - [`src/top-bar/top-bar-links.tsx`](./src/top-bar/top-bar-links.tsx) — the
   brand, as a control, a link, or a picture
 - [`src/top-bar/brand-icon.tsx`](./src/top-bar/brand-icon.tsx) — `BrandIcon`,
@@ -925,6 +925,9 @@ override the desktop layout rules.
   — `CatalogueNavigation`: the column, the All and Changes filter, the status
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
+- [`src/catalogue-navigation/navigation-search.tsx`](./src/catalogue-navigation/navigation-search.tsx)
+  — the search of the catalogue: its toggle, the row of its field with the tag
+  picker and Close search, and their focus
 - [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
   — `CatalogueTree`: the sections, folders, and entry rows with their changed
   mark, drawn from the records of `tree-records.ts`
@@ -1064,8 +1067,9 @@ override the desktop layout rules.
   the supplied props and slots, the line of an empty tab, and its loading and
   failed states
 - [`src/usage-list/usage-list.tsx`](./src/usage-list/usage-list.tsx) —
-  `UsageList` and `UsageStatus`: the Used by and affected consumers, and the
-  tab's loading, failed, and unchecked states
+  `UsageList` and `UsageStatus`: the Used by and affected consumers, each list
+  with its count, its first five rows and Show all, and the section's loading,
+  failed, and unchecked states
 - [`src/count/count.ts`](./src/count/count.ts) — `count`, the internal count
   wording of the usage list and the Layers head, such as "1 instance" and
   "3 instances"

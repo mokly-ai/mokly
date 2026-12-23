@@ -106,7 +106,8 @@ native controls that the Canvas stylesheets read in place.
 
 The right panel's tabs split today's inspector. Browse draws the entry: the
 head with its Details rows, the comparison evidence of an entry without
-Changes, Variants, and the Frames filter with Highlight components. While the
+Changes, Variants, the Frames filter with Highlight components, and Used by,
+which draws the shipped usage list. While the
 route's details load, Browse's head shows `Loading description…` in place of
 the description. After a failed load, it shows `Description couldn’t be loaded.`
 with Try again. Inspect draws the selection: the Layers tree at its top, and
@@ -116,14 +117,14 @@ model, and its source, with the line under its head that says the frame's
 element details load, or that the frame gives none, a selected element's
 owner chip, tag, `id`, classes, box model, and source, the selected frame's
 size, variant, and scheme, or, with nothing selected, the hint, with the
-loading line above it while the element details load;
-Props, which holds the entry's edit form with its prop fields; and Usage,
-which draws the shipped usage list. A page, a Markdown document, a use case,
+loading line above it while the element details load.
+Only the artboards of the Props section draw it below Selection, with the
+entry's edit form, because Inspect does not show it for now. A page, a Markdown document, a use case,
 and a removed screen's previous version show Browse alone, with Changes where
 they have it. Each row of the Layers tree and the owner chip link to the
 artboard that shows their element or instance selected, where one exists, and
-are pictures otherwise. A component opens as its variant set, so its Props
-edits the saved variant of the selected frame, or of the frame that holds the
+are pictures otherwise. A component opens as its variant set, so the Props
+section edits the saved variant of the selected frame, or of the frame that holds the
 selected instance; choosing a variant in Browse selects its Light frame, and
 on a phone its frame of the scheme that the artboard renders in.
 `../canvas/parts/instance_records.ts` holds each entry's instance records,

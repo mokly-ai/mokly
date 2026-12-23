@@ -272,7 +272,8 @@ renders Inspect's split and `workspace_layers.tsx` its Layers tree with
 with `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the
 compact layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
 `workspace.tsx` render the status beside a title with
-`@mokly/ui/change-status`. Inspect's Props and Usage render
+`@mokly/ui/change-status`. Inspect's Props section, which `props_section.ts`
+keeps out of Inspect while it is off, and the Browse tab's Used by render
 `@mokly/ui/prop-field`,
 `@mokly/ui/controls-panel`, `@mokly/ui/props-panel`, `@mokly/ui/usage-list`,
 and `@mokly/ui/comparison-evidence`, from records
@@ -385,16 +386,27 @@ selection commits.
 the tag picker on an outside click, including a click outside an embedded
 root. It returns picker focus only when the panel held focus.
 `search_keys.ts` binds the search keys of the
-[shell design](../../../../docs/protocol/mokly-shell-design.md#layout) while
-the top bar shows: ⌘K and Ctrl+K from anywhere, and `/` outside a text field.
+[search design](../../../../docs/protocol/mokly-shell-design-search.md#search-keys)
+while the catalogue is mounted: ⌘K and Ctrl+K from anywhere, and `/` outside a
+text field.
 It listens on the document of a standalone shell and on an embedded root
 only, so the host page keeps its own keys. A key that acts loses its default
-action and moves focus through the `TopBarHandle` that `top_bar.tsx` holds.
+action and asks `nav_search.tsx` for the field.
 A search key that a canvas frame's document forwards arrives as the
-`mokly-shell-key` event of `canvas_input.ts` on the same target, and it moves
-focus the same way. The frame has already cancelled its default action.
-`useSearchShortcut` makes the field's key hint name `⌘K` on Apple's platforms
+`mokly-shell-key` event of `canvas_input.ts` on the same target, and it acts
+the same way. The frame has already cancelled its default action.
+`useSearchShortcut` makes the toggle's tooltip name `⌘K` on Apple's platforms
 and `Ctrl K` on the others.
+`nav_search.tsx` builds the search record of `@mokly/ui/catalogue-navigation`
+from the store. For a search key it focuses the field at once, or opens the
+search first and focuses the field in the render that shows it, because a
+hidden field takes no focus. `store_search.ts` owns the search actions: the
+open state, the query, the tag picker and a tag's term. Opening the search in
+the compact layout opens the catalogue's sheet, and closing it clears the
+query. The state keeps `searchOpen`, and `searchShown` of `store_state.ts`
+shows the field also while a query filters the catalogue. Each action commits
+its query before its other state, because an uncontrolled embedded root
+replaces its whole state when it commits a selection.
 `routes.ts`,
 `nav_model.ts`, `search_query.ts` and `entry_wording.ts` are deterministic
 helpers. `selection.ts` owns selection changes and query equality.
@@ -519,13 +531,15 @@ it in its state while it stays mounted. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
 `right_panel.tsx`: Browse always, Inspect where the entry has something to
 inspect, Changes where the entry has it, and the host's tab last where an
-embedded host gives one, in that order. The Browse tab
-of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
-without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
-shows the Layers tree of `workspace_layers.tsx` at its top and, under the
-tree's separator, the details, which scroll apart from it: Selection, Props,
-and Usage. A page, a
-Markdown document, a use case, and a removed screen's previous version have
+embedded host gives one, in that order. The Browse tab of
+`workspace_browse.tsx` shows the entry: the head, the evidence of an entry
+without Changes, Variants, Frames, and Used by. Inspect of
+`workspace_inspect.tsx` shows the Layers tree of `workspace_layers.tsx` at its
+top and, under the tree's separator, the details, which scroll apart from it.
+Selection fills the details while `PROPS_SECTION_SHOWN` of `props_section.ts`
+is off. The switch shows the Props section again, in the product and in the
+design mockups. The tests of the section show it on their own page through
+`propsSectionShown`. A page, a Markdown document, a use case, and a removed screen's previous version have
 no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
 a removed one, the Browse tab, with Changes while the Changes filter lists the
 entry, and `workspace_panel.tsx` gives a removed screen's previous version the
@@ -848,8 +862,9 @@ holds back the Props fields in `workspace_props.tsx`, which shows `Loading
 props…` or the failed state with retry until every route detail arrives, as
 the [controls contract](../../../../docs/protocol/mokly-component-controls.md#scope-and-user-behaviour)
 requires.
-`workspace_usage.tsx` displays the detail's usage rows with their counts and
-links to their first uses. Its key uses the entry kind, path, and removal
+`workspace_usage.tsx` displays a component's usage rows from the detail, with
+their instance counts and links to their first uses, and a screen's use cases
+from the index. Its key uses the entry kind, path, and removal
 state, with a number for repeats in the same section. An eligibility update
 keeps the link element and its focus when the key stays equal. `usageHref`
 opens an eligible affected or removed consumer in Side by side, at its

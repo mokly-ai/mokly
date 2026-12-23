@@ -205,7 +205,7 @@ Import `git` from `tests/helpers/static_changes.ts` for this recipe. The
 explicit join changes only private history. Current source and index bytes
 stay fixed. Neither fixture method changes HEAD on the caller's behalf.
 
-To stage a Changes completion for a Usage-focus check, first use
+To stage a Changes completion for a focus check of Used by, first use
 `await changes.moveBase("head")`, then `await changes.moveBase("base")`.
 The ref changes preserve the current source and documents. A caller can
 keep its browser page and focused link mounted during both publications.

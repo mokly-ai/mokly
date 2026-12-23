@@ -1,8 +1,8 @@
 /* The keys that end a viewer panel whose search moves through its rows, as
    Canvas draws them: a muted strip under a hairline after the panel's
    scrolling body, from where the body's content starts, that names each key
-   in a small muted mono cap, as the package's key hint draws one, on the ink
-   tint of a row under the pointer, before what it does.
+   in a small muted mono cap on the ink tint of a row under the pointer,
+   before what it does.
    `viewer-canvas-panels.css` imports this sheet. Every rule is scoped to the
    element that carries `data-color-scheme` and to `.fo-canvas-panel`, the
    main landmark of an open viewer panel. A touch reader has no keys, so a

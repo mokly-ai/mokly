@@ -7,7 +7,9 @@ order: 2
 
 ## Search the tree
 
-Type in the search field to narrow the navigation tree. An entry matches when
+Press the search icon at the top of the catalogue, or press `⌘K`, `Ctrl+K` or
+`/`, and type to narrow the navigation tree. Close the search, or press Escape
+in it, to clear it and see the whole tree again. An entry matches when
 the text you type appears, ignoring letter case, in its path, its title, one
 of its tags, the name of the Storybook story that its page renders, or the
 title of a folder that contains it. A matching variant keeps its parent's row

@@ -146,7 +146,8 @@ itself:
   Archive, is a picture.
 - The brand opens `app/viewer/stage/home`. The dock's Catalogue opens
   `app/viewer/stage/catalogue`, whose All filter returns to
-  `app/viewer/overview`. The top bar draws no menu. On the canonical branch, the All filter of a
+  `app/viewer/overview`. The overview's dock opens
+  `app/viewer/search/field/closed`, the same sheet in All. The top bar draws no menu. On the canonical branch, the All filter of a
   removed screen's artboard opens `app/viewer/stage/home`, because the
   removed entry is not in All.
 - Welcome's Changes tab opens `app/viewer/changes/current`, each compare
@@ -165,7 +166,7 @@ itself:
   opens `app/viewer/overview` and Details `app/viewer/outcomes/added`.
   On its Changes tab, the title in a `Changed step:` line opens that screen's
   Changes: Welcome `app/viewer/changes/current` and Details
-  `app/viewer/outcomes/added/changes`. The `Used by` chips of Welcome and
+  `app/viewer/outcomes/added/changes`. The Used by rows of Welcome and
   Details open `app/viewer/flows/tour`.
 - Zoom in on the overview opens `app/viewer/stage/zoomed`, whose Fit
   returns to the overview. Every other Fit follows the Fit rows of the

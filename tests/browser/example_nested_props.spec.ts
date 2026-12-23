@@ -14,7 +14,7 @@ import { repositoryRoot } from "../helpers/fixture.js";
 
 import { test } from "./browser_test.js";
 import { showProps } from "./live_props.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, showPropsSection } from "./workspace_actions.js";
 
 const SOURCE = path.join(
   repositoryRoot,
@@ -34,6 +34,7 @@ for (const viewport of ["desktop", "mobile"] as const)
         : { width: 1280, height: 900 },
     );
     const source = await fs.readFile(SOURCE, "utf8");
+    await showPropsSection(page);
     await page.goto(`/view/${VARIANT}/?viewport=${viewport}`);
     // The routed saved variant's frame is selected, so Props edits its row.
     // In the compact layout Inspect stands in the panel's sheet, whose

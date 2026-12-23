@@ -99,8 +99,7 @@ export function InspectLayers({
 
 /**
  * Inspect's body: the Layers tree at the top, in its own scroll region, and
- * under it the details, Selection, Props, and Usage, which scroll apart from
- * the tree.
+ * under it the details, which hold Selection and scroll apart from the tree.
  */
 export function InspectBody({
   children,

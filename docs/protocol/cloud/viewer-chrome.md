@@ -17,10 +17,10 @@ and `emptyState`. `changesStart` is the one host slot of its Changes tab, which
 holds a check. Cloud composes its five actions into the three top-bar slots: the
 workspace and project switcher, the publication, History, Share and the account.
 The package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle
-of the bar, or right after the mark while `topBarStart` is empty; then its
-search, its end control and `topBarEnd`. When the bar's own width fits all five
-beside the package's own controls, the project fills `topBarStart`, the
-publication pill fills `topBarCenter` with the + of a [new
+of the bar, or right after the mark while `topBarStart` is empty; then its end
+control and `topBarEnd`. Its search stands in the catalogue. When the bar's own
+width fits all five beside the package's own controls, the project fills
+`topBarStart`, the publication pill fills `topBarCenter` with the + of a [new
 branch](./viewer-chrome-agent.md#new-branch) joined to its right for a reader
 who can start one, and with its pull request on GitHub and View latest beside it
 when each applies, and history, share and account fill `topBarEnd`. The bar has
@@ -37,13 +37,10 @@ display names remain separate from route slugs; a reader without workspace
 metadata can use the project response's real workspace slug as its label. One
 switch width in rem chooses the layout: a bar at least that wide keeps every
 control of the full layout whole beside the package's own, also with the Mac
-window's buttons at one side. It does not count the preview scheme switch that
-the package draws for a catalogue with dark previews, so just above it that
-catalogue's search can cut its placeholder; the switch leaves the bar later.
-When the bar's own width is too narrow for all five, as on mobile, the
-publication pill and its + stay in `topBarCenter`, right after the mark,
-`topBarStart` stays empty, and `topBarEnd` holds a Firna **More** menu, which
-carries the project, history and share, then the [account
+window's buttons at one side. When the bar's own width is too narrow for all
+five, as on mobile, the publication pill and its + stay in `topBarCenter`, right
+after the mark, `topBarStart` stays empty, and `topBarEnd` holds a Firna
+**More** menu, which carries the project, history and share, then the [account
 rows](./viewer-chrome-account.md#more). This keeps the package's 48px top bar
 intact instead of adding a second row. The choice between the two layouts
 follows the bar's own width rather than the window width or a higher compact
@@ -79,7 +76,7 @@ origin](./desktop-bundle.md#mac-window) places at the start of the bar, and the
 cloud's slots follow it. The cloud fallback bar keeps its own padding clear of
 the buttons. The cloud's slot content is the part of the bar that moves the
 window, and it reaches over the space between the project and the pill, and
-between the compact pill and the search. The package's own part does not.
+between the compact pill and More. The package's own part does not.
 
 A press that begins on a cloud fallback control also finishes on that logical
 slot. If access becomes ready while the primary pointer or Space/Enter

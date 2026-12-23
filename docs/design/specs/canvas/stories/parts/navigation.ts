@@ -15,8 +15,7 @@ const fitted = (
  * rows, the point of the state. The failed Expanded story moves between
  * Browse, Inspect, and its Changes tab. No artboard shows the Menu or the
  * added Disabled story on Inspect, so those Inspect tabs are pictures: no
- * link needs them, and the failed story's Inspect and the Action set's
- * Inspect draw the same Props parts. The Menu's own page is unmodified, but
+ * link needs them. The Menu's own page is unmodified, but
  * its set shows the changed Expanded row, so it has a Changes tab too. No
  * artboard shows the Menu's Changes tab or the added Disabled story's, so
  * those tabs are pictures as well. A phone shows each state with its panel
