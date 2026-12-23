@@ -198,24 +198,24 @@ fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind
 }
 
 /// The renderers and PostCSS modules that the head loaded, under their configured
-/// paths and their link targets.
+/// paths and their link targets. The head compiles every configured renderer, and
+/// a folder graph leaves out the modules of a renderer that does not compile.
 fn configured_modules(config: &ResolvedConfig, imports: &ModuleImports<'_>) -> BTreeSet<String> {
     let mut paths = BTreeSet::new();
     for (index, part) in config.parts().iter().enumerate() {
-        for (setting, target) in [
-            (&part.renderer, config.part_renderer(index)),
-            (&part.postcss, config.part_postcss(index)),
-        ] {
-            let (Some(setting), Some(target)) = (setting, target) else {
-                continue;
-            };
-            let bundled = imports
-                .javascript
-                .is_some_and(|generation| generation.modules.contains_key(target));
-            if bundled || imports.stylesheet_inputs.contains_key(target) {
-                paths.extend(config.part_repository_path(index, setting));
-                paths.insert(target.to_owned());
-            }
+        let renderer = part
+            .renderer
+            .as_ref()
+            .zip(config.part_renderer(index))
+            .filter(|_| imports.javascript.is_some());
+        let postcss = part
+            .postcss
+            .as_ref()
+            .zip(config.part_postcss(index))
+            .filter(|(_, target)| imports.stylesheet_inputs.contains_key(*target));
+        for (setting, target) in renderer.into_iter().chain(postcss) {
+            paths.extend(config.part_repository_path(index, setting));
+            paths.insert(target.to_owned());
         }
     }
     paths
