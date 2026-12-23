@@ -4,6 +4,7 @@ use std::fmt;
 
 use serde::Deserialize;
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde_json::value::RawValue;
 
 use crate::index_records::ViewAxes;
 use crate::index_values::{ChangeKind, ChangesStatus, ColorScheme, EntryKind};
@@ -76,6 +77,8 @@ pub(crate) struct HistoricalRecord {
     #[serde(default, deserialize_with = "projected")]
     pub(crate) views: Option<Vec<ViewAxes>>,
     #[serde(default, deserialize_with = "projected")]
+    pub(crate) color_schemes: Option<Vec<ColorScheme>>,
+    #[serde(default, deserialize_with = "projected")]
     pub(crate) steps: Option<Vec<Step>>,
 }
 
@@ -89,16 +92,8 @@ pub(crate) struct Step {
 fn projected<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<T>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Field<T> {
-        Read(T),
-        Ignored(IgnoredAny),
-    }
-    Ok(match Field::deserialize(deserializer)? {
-        Field::Read(value) => Some(value),
-        Field::Ignored(_) => None,
-    })
+    let value = <&RawValue>::deserialize(deserializer)?;
+    Ok(json::decode(value.get().as_bytes()).ok())
 }
 
 #[derive(Clone, Copy, Debug)]

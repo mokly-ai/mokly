@@ -56,7 +56,7 @@ pub(crate) fn project(document: Document) -> CatalogueIndex {
                 variant_of: record.variant_of,
                 previous_path: None,
                 views: record.views.unwrap_or_default(),
-                color_schemes: Vec::new(),
+                color_schemes: record.color_schemes.unwrap_or_default(),
                 steps: step_paths(record.steps),
                 removed: true,
                 counted_kind: record.changes.counted_kind(),

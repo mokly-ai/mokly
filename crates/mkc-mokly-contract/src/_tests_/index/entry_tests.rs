@@ -58,3 +58,25 @@ fn projects_all_entry_kinds_without_decoding_prop_schemas() {
     );
     assert_eq!(entries[9].counted_kind, Some(ChangeKind::Removed));
 }
+
+#[test]
+fn projects_the_color_schemes_of_removed_documents() {
+    let mut document = valid();
+    document["removedEntries"][0]["entry"]["kind"] = json!("document");
+    document["removedEntries"][0]["entry"]["colorSchemes"] = json!(["dark"]);
+    let index = parse(&document).unwrap();
+    let entry = &index.entries()[8];
+    assert_eq!(entry.kind, EntryKind::Document);
+    assert!(entry.removed);
+    assert_eq!(entry.color_schemes, [ColorScheme::Dark]);
+}
+
+#[test]
+fn ignores_projected_fields_that_lack_their_object_shape() {
+    let mut document = valid();
+    document["components"][1]["views"] = json!([["desktop", "light"]]);
+    document["useCases"][0]["steps"] = json!([["product/browse/home"]]);
+    let index = parse(&document).unwrap();
+    assert!(index.entries()[1].views.is_empty());
+    assert!(index.entries()[7].steps.is_empty());
+}
