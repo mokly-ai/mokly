@@ -203,7 +203,7 @@ or when an account or onboarding route names it with `settingsProject`.
 names the project, its workspace or its publications.
 
 The check's details URL names the publication's reference at its commit, with
-`view=changes`. Screen links add `/screens/<entry path>`, `viewport` and `scheme`, as
+`view=changes`. Screen links also name the entry, `viewport` and `scheme`, as
 [Viewer paths](./viewer-paths.md) and [Viewer address state](./viewer-address-state.md) define. A Share link of a
 branch or a PR follows it. Only an address that names a commit pins what it
 shows. Refreshing a branch/PR alias may select a newer ready publication,

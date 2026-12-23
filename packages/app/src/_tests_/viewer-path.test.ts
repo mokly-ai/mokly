@@ -70,6 +70,15 @@ test("an address names the same branch and screen after a browser reads it", () 
   }
 });
 
+test("an encoded separator ends the branch for the route and for the address", () => {
+  const pathname = "/acme/web/branches/design/%73creens/start";
+  assert.equal(pagePath(pathname), "/acme/web/branches/design");
+  assert.equal(
+    routedBranch(pathname.split("/").slice(4).map(decodeURIComponent)),
+    "design",
+  );
+});
+
 test("an earlier query address moves to its path and keeps every other key", () => {
   const commit = "a".repeat(40);
   const earlier =
@@ -96,6 +105,8 @@ test("the path wins over the query, and no form is moved twice", () => {
     ["/acme/web/branches/a?branch=b", "/acme/web/branches/a"],
     ["/acme/web/branches/a/screens", "/acme/web/branches/a"],
     ["/acme/web/branches/a/screens/b.c", "/acme/web/branches/a"],
+    ["/acme/web/screens", "/acme/web"],
+    ["/acme/web/pull-requests/4/screens", "/acme/web/pull-requests/4"],
     [
       "/acme/web/branches/a%23b/screens/c",
       "/acme/web/branches?branch=a%23b&catalogueScreen=c",
@@ -144,6 +155,18 @@ test("a publication's screen moves into the path of its reference", () => {
   const expected =
     `/acme/web/branches/topic/screens/app/home?commit=${commit}` +
     "&handoff=one%26two&view=changes";
+  assert.equal(
+    referenceResolutionHref(
+      target("topic"),
+      "?view=bad&catalogueScreen=start&handoff=x?y&settings=account",
+      readViewerState({ view: "bad", catalogueScreen: "start" }, defaults)
+        .state,
+      defaults,
+      true,
+    ),
+    `/acme/web/branches/topic/screens/start?commit=${commit}` +
+      "&handoff=x%3Fy&settings=account",
+  );
   assert.equal(moved("topic", false), expected);
   assert.equal(moved("topic", true), expected);
   assert.equal(

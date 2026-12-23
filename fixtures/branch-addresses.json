@@ -90,6 +90,11 @@
     "screen": "/acme/web/branches?branch=100%25&catalogueScreen=app%2FHome_1"
   },
   {
+    "branch": "fix/%41",
+    "address": "/acme/web/branches?branch=fix%2F%2541",
+    "screen": "/acme/web/branches?branch=fix%2F%2541&catalogueScreen=app%2FHome_1"
+  },
+  {
     "branch": "fix#12",
     "address": "/acme/web/branches?branch=fix%2312",
     "screen": "/acme/web/branches?branch=fix%2312&catalogueScreen=app%2FHome_1"

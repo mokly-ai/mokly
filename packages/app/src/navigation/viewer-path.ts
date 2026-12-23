@@ -40,7 +40,9 @@ export function branchTail(branch: string): string {
 
 /** Where the screen's marker stands in the parts after `/branches/`. */
 function markerIn(parts: readonly string[]): number {
-  return parts.indexOf(screenMarker, 1);
+  return parts.findIndex(
+    (part, index) => index > 0 && decoded(part) === screenMarker,
+  );
 }
 
 /** The branch that the parts after `/branches/` name, without their screen. */

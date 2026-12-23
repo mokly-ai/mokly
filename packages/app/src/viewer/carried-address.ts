@@ -54,14 +54,26 @@ export function startedHref(
   search: string,
 ): string {
   const { query } = viewerPage(pathname, search);
-  return withQuery(target, keepQueryKeys(query, startedKeys));
+  return hrefOf(withQuery(target, keepQueryKeys(query, startedKeys)));
 }
 
-/** An address with more query pairs, each as it was written. */
-function withQuery(target: string, more: string): string {
-  // The target can name its own reference in its query, before what travels.
-  const [path, own = ""] = target.split("?");
-  const query = [own, more].filter(Boolean).join("&");
+interface AddressParts {
+  path: string;
+  query: string;
+}
+
+/**
+ * An address with more query pairs, each as it was written. The target can
+ * name its own reference in its query, before what travels.
+ */
+function withQuery(target: string, more: string): AddressParts {
+  const split = target.indexOf("?");
+  const path = split === -1 ? target : target.slice(0, split);
+  const own = split === -1 ? "" : target.slice(split + 1);
+  return { path, query: [own, more].filter(Boolean).join("&") };
+}
+
+function hrefOf({ path, query }: AddressParts): string {
   return viewerPageHref(query.length > 0 ? `${path}?${query}` : path);
 }
 
@@ -77,8 +89,8 @@ export function referenceResolutionHref(
   defaults: SelectionDefaults,
   corrected: boolean,
 ): string {
-  const href = withQuery(pathname, carriedQuery(search));
-  if (!corrected) return href;
-  const [path, query = ""] = href.split("?");
-  return viewerHref(path, state, defaults, query);
+  const address = withQuery(pathname, carriedQuery(search));
+  return corrected
+    ? viewerHref(address.path, state, defaults, address.query)
+    : hrefOf(address);
 }

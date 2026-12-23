@@ -1,21 +1,21 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { routedBranch } from "../../../../src/navigation/viewer-path";
+import { useRoutedBranch } from "../../../../src/navigation/use-routed-branch";
 import { ProjectViewerRoute } from "../../../../src/screens/app/viewer-route";
 
 /** A branch alias, whose path can end in one of the branch's screens. */
 export default function BranchPathViewer() {
-  const { workspace, project, branchPath, commit } = useLocalSearchParams<{
+  const branch = useRoutedBranch();
+  const { workspace, project, commit } = useLocalSearchParams<{
     workspace: string;
     project: string;
-    branchPath: string[];
     commit?: string;
   }>();
   return (
     <ProjectViewerRoute
       workspaceSlug={workspace}
       projectSlug={project}
-      branch={routedBranch(branchPath)}
+      branch={branch}
       commit={commit}
     />
   );
