@@ -68,12 +68,13 @@ An [outside app](./oauth-outside-apps.md) gives its own name, so the name
 proves nothing. The page first reads the session, and then what the
 [server says about the app](./oauth-outside-apps.md#what-the-server-says-about-an-app).
 
-| State                     | Title                   | Line                                             | Actions                                             |
-| ------------------------- | ----------------------- | ------------------------------------------------ | --------------------------------------------------- |
-| Confirmation              | `Connect {name}`        | `Signed in as {email}`                           | **Allow**, **Use another account**, then **Cancel** |
-| Loading                   | `Connect an app`        | `Loading your account…`, then `Loading the app…` | The same three actions, disabled                    |
-| Unknown app or redirect   | `This link isn’t valid` | `Start again from the app that sent you here.`   | None                                                |
-| The app could not be read | `Connect an app`        | The failed read with its reference               | **Try again**                                       |
+| State                      | Title                   | Line                                               | Actions                                             |
+| -------------------------- | ----------------------- | -------------------------------------------------- | --------------------------------------------------- |
+| Confirmation               | `Connect {name}`        | `Signed in as {email}`                             | **Allow**, **Use another account**, then **Cancel** |
+| Loading                    | `Connect an app`        | `Loading your account…`, until the app is read too | The same three actions, disabled                    |
+| Done, for a private scheme | `Continue in {name}`    | None                                               | None                                                |
+| Unknown app or redirect    | `This link isn’t valid` | `Start again from the app that sent you here.`     | None                                                |
+| The app could not be read  | `Connect an app`        | `This app couldn’t load`, with its reference       | **Try again**                                       |
 
 The confirmation shows these facts:
 
@@ -87,11 +88,17 @@ Decision: the title holds the app's name, and a badge marks a name that Mokly
 has not checked. Rejected: a title with the host and a notice of the risk, and
 an **Allow** that waits for a confirmation of where the reader started.
 
-**Allow** and **Cancel** open the redirect and draw as for the CLI. The page
-keeps the confirmation when a private scheme opens an app and leaves the
-browser. A redirect that the
-[redirect rules](./oauth-outside-apps.md#redirects) refuse is never opened, also
-when the server gave it.
+**Allow** and **Cancel** open the redirect. For a web or loopback redirect they
+draw as for the CLI. For a private scheme, which opens an app and leaves the
+browser on the page, both carry the external glyph. After **Allow**, the page
+then shows `Continue in {name}`, with no line and no action. After **Cancel**, it
+keeps the confirmation, as for the Mokly app. Decision: a done state without a
+button, because the page has no address of the app to open again. Rejected: no
+done state, because an answered page would still ask.
+
+While the request runs, screen readers hear `Allowing {name}`. A redirect that
+the [redirect rules](./oauth-outside-apps.md#redirects) refuse is never opened,
+also when the server gave it.
 
 ## Clients
 
