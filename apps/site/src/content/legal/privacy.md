@@ -34,7 +34,8 @@ We collect and process these categories where relevant:
   CSRF records; authentication events; GitHub identity; invitation state; and
   rate-limit or abuse-prevention records.
 - **Days of use:** the calendar days, in UTC, on which you used Mokly in a
-  browser or in a signed-in app. This record does not say what you did.
+  browser or in a signed-in app. A page or an app that stays open on your screen
+  can also count. This record does not say what you did.
 - **Workspace and project data:** workspace and project names,
   repository identity, configuration path, visibility, access grants and the
   metadata of API keys and signed-in apps.
