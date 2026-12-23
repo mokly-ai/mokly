@@ -191,9 +191,7 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | Signed-out viewer route, other failure                     | The route's error state with Try again                                                                       |
 | Signed out: `settings`, setup or workspace route           | Sign-in with the whole address as `returnTo`                                                                 |
 
-With no ready publication, the project and alias rows show the reference's
-closed, fork or plan card, a member's [view sandbox](./view-sandboxes.md), a
-build card, a failed newest publication or Nothing to show yet, in the
+With no ready publication, the project and alias rows show the stage of the
 [reference stage order](./viewer-builds.md#references-without-a-ready-publication),
 for every project and plan.
 

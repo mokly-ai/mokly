@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 
 import type { Workspace, Project, PullRequest, Session } from "../../api/types";
-import { useBranchSandboxes } from "../../data/agent-discovery";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { useDocumentTitle } from "../../layout/document-title";

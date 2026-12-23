@@ -1,6 +1,5 @@
 import type { Configuration } from "../api/types";
 
-import { useConfiguration } from "./configuration-provider";
 import type { Resource } from "./use-resource";
 
 /**
@@ -43,25 +42,6 @@ export function discoveryAnswer(
       ? AgentDiscovery.grantedBy(configuration.value)
       : undefined;
   return discovery ? { kind: "on", discovery } : { kind: "off" };
-}
-
-/**
- * What the deployment's branch sandboxes give one reader: agent discovery, and
- * the view sandbox of a reference, which every reader of the project gets.
- */
-export function useBranchSandboxes(signedIn: boolean): {
-  discovery: DiscoveryAnswer;
-  /** Undefined while no configuration answer decides it. */
-  viewSandbox: boolean | undefined;
-} {
-  const configuration = useConfiguration();
-  return {
-    discovery: discoveryAnswer(configuration, signedIn),
-    viewSandbox:
-      configuration.status === "ready"
-        ? configuration.value.branchSandboxes === true
-        : undefined,
-  };
 }
 
 /** The leave of a settled answer, or none while it is pending or off. */

@@ -30,7 +30,7 @@ interface SessionValue {
   state: SessionState;
   reload: () => Promise<void>;
   adopt: (session: Session) => void;
-  signOut: () => Promise<void>;
+  signOut: (ended?: () => void) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | undefined>(undefined);

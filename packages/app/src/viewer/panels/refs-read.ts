@@ -1,7 +1,5 @@
-import {
-  grantedDiscovery,
-  useBranchSandboxes,
-} from "../../data/agent-discovery";
+import { grantedDiscovery } from "../../data/agent-discovery";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { useSession } from "../../session/context";

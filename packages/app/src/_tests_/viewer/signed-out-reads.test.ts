@@ -10,7 +10,7 @@ import { createElement } from "react";
 import type { ReactNode } from "react";
 
 import { api } from "../../api/client";
-import { useBranchSandboxes } from "../../data/agent-discovery";
+import { useBranchSandboxes } from "../../data/branch-sandboxes";
 import { ConfigurationProvider } from "../../data/configuration-provider";
 import type { ViewSandbox } from "../../data/view-sandboxes";
 import { SessionProvider } from "../../session/context";

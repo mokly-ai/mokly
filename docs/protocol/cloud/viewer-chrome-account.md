@@ -108,10 +108,11 @@ under a person glyph or Sign in and Sign up side by side, because one press
 then starts the one thing that this reader lacks, and sign-in leads to sign-up
 (Cal, 2026-12-23).
 
-A sign-out in the viewer of a public project keeps the reader there, signed
-out. The viewer starts again without the account: it keeps no answer that it
-read for the member, and the reader leaves [presence](./live-presence.md). A
-private project sends them to sign-in.
+A sign-out in the viewer of a public project, from a menu, the palette or
+Settings over it, keeps the reader there, signed out, with Settings closed. The
+viewer starts again without the account: it keeps no answer that it read for the
+member, and the reader leaves [presence](./live-presence.md). A private project
+sends them to sign-in.
 
 ## Menus
 

@@ -89,6 +89,20 @@ test("a public project opens for a reader who is not signed in, whose reads carr
   assert.deepEqual(projectReads(), ["omit"]);
 });
 
+test("a public pull request opens for a reader who is not signed in, by the project's slugs and by its UUID", async () => {
+  window.history.replaceState(null, "", "/acme/web/pull-requests/8");
+  const view = render(await route());
+  await waitFor(() => screen.getByText("Read by a visitor"));
+  assert.deepEqual(seen.replaced, []);
+  view.unmount();
+  const link = "/projects/" + project.id + "/pull-requests/8";
+  window.history.replaceState(null, "", link);
+  render(await permalink());
+  await waitFor(() =>
+    assert.deepEqual(seen.replaced, ["/acme/web/pull-requests/8"]),
+  );
+});
+
 test("an answer that closes the project sends a signed-out reader to sign in with the whole address", async () => {
   for (const reason of closed) {
     forget();
