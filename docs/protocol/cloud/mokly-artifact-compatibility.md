@@ -95,7 +95,7 @@ versions. The cloud uses them together.
 | Export ownership marker                | 3                              | `.mokly-export-artifact` parser                                       |
 | Plan response/exchange                 | 1                              | Plan, blob and completion transport                                   |
 | Catalogue index                        | 11                             | Plan checks, Changes count, check links, screens and the app's viewer |
-| Entry detail                           | 5                              | The receiver's content check and the app's viewer                     |
+| Entry detail                           | 6                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Frame probe wire envelope              | [Format inventory][frame-wire] | Packaged frame adapter and the served probe with element inspection   |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |

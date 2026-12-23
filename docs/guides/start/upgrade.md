@@ -740,8 +740,12 @@ This release removes the related docs of each entry. The index stays at version
 
 - Use a CLI that writes entry detail version 6, and upgrade `@mokly/viewer` to
   the same release. The viewer reads version 6 only. It shows a version error
-  for an entry detail of version 5, so republish each catalogue that an earlier
-  release built.
+  for an entry detail of version 5, so build and deploy again each catalogue
+  that an earlier release built. In Mokly Cloud, publish a new commit, because
+  a second publication of the same commit returns the old one.
+- Upgrade each CLI that serves a live catalogue to Mokly Cloud, and
+  `@mokly/mokly` in each checkout that installs it. Mokly Cloud cannot open the
+  details of a live entry from an older CLI.
 - Remove reads of `details.relatedDocs`. The `details` of an entry hold only
   the `description`.
 - Import `EntryDetailV6` in place of `EntryDetailV5`. The type still describes a
