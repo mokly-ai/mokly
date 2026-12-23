@@ -36,6 +36,16 @@ const capturesRequested = process.env.MKC_MOCKUP_CAPTURES === "1";
 
 const { views, missingIndexViews } = generatedViews();
 
+/**
+ * The drawings whose desktop stage hides views through the Frames filter,
+ * with the frames that it shows: the comments of a hidden view turn the
+ * Desktop views off, so the stage shows the two mobile views.
+ */
+const filteredFrames: Readonly<Record<string, number>> = {
+  "app/viewer/branch/comments/hidden": 2,
+  "app/viewer/branch/comments/hidden/thread": 2,
+};
+
 /** Product states whose controls are drawn disabled on purpose. */
 const disabledStates = new Set(
   inventoryPages()
@@ -194,11 +204,14 @@ for (const { file, path, viewport, scheme } of diskSweepViews(views)) {
         }
       }
     // A viewer drawing's canvas frames each hold the sample screen and show
-    // it: a frame for each view of the screen on a desktop, and on a phone
-    // the compact layout's one frame, of the document's viewport.
+    // it: a frame for each view of the screen on a desktop that the Frames
+    // filter shows, and on a phone the compact layout's one frame, of the
+    // document's viewport.
     const drawings = await page.locator(".mokly-viewer").count();
     const sample = '[data-mkc-sample-screen="' + currentScreen.path + '"]';
-    const shown = drawings * (mobile ? 1 : currentScreen.views.length);
+    const shown =
+      drawings *
+      (mobile ? 1 : (filteredFrames[path] ?? currentScreen.views.length));
     const frames = page.locator("[data-mokly-stage] [data-canvas-frame]");
     await expect(frames).toHaveCount(shown);
     await expect(frames.locator(sample).filter({ visible: true })).toHaveCount(

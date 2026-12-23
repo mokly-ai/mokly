@@ -72,7 +72,6 @@ export function renderScreenStyleEvidence({
   reasons?: readonly ChangeReason[];
 }): string {
   const data = {
-    base: "main",
     status: "Changed",
     components: [],
     comparisonEligible: true,

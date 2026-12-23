@@ -29,12 +29,13 @@ export type AccountIdentityKind =
   | { kind: "none" };
 
 /**
- * The identity a signed-in screen's wait draws: the identity's placeholder
- * while the session read runs, the reader once it has answered.
+ * The identity a screen's wait draws: the identity's placeholder while the
+ * session read runs, and once it has answered the reader, or nobody for a
+ * reader who is not signed in.
  */
 export type WaitingIdentity = Extract<
   AccountIdentityKind,
-  { kind: "waiting" | "signed-in" }
+  { kind: "waiting" | "signed-in" | "none" }
 >;
 
 /** A part that shows the wait's name, as a function of it. */

@@ -130,6 +130,7 @@ export function SharePanel({
   selection,
   defaults,
   comparable,
+  thread,
   onSelectScreen,
 }: {
   projectId: string;
@@ -142,6 +143,8 @@ export function SharePanel({
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
+  /** The ID of the open thread, which the link names too. */
+  thread?: string;
   onSelectScreen: (screen?: string) => void;
 }) {
   // The palette's Copy link composes the same link through the same read.
@@ -154,6 +157,7 @@ export function SharePanel({
     selection,
     defaults,
     comparable,
+    thread,
   });
   return (
     <div className="fo-panel-stack">

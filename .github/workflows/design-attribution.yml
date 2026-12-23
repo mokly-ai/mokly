@@ -42,7 +42,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The download of Node.js can fail or hang, so a second attempt follows.
       - name: Set up Node.js
+        id: node
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Set up Node.js again
+        if: steps.node.outcome == 'failure'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24.24.0

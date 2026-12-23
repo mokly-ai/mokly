@@ -7,9 +7,8 @@
  * does while a shown row compares, in a catalogue with comparison data; the
  * tab holds the stepper, the host's slot, the Compared rail, the compare
  * modes and the comparison details, which list each compared frame's
- * outcome and leave the branch point to the rail. An entry
- * without Changes keeps its comparison details in the Browse tab, after the
- * head, with the branch-point sentence.
+ * outcome and leave the branch point to the rail. An entry without Changes
+ * shows no comparison details.
  */
 
 import type { ReactNode } from "react";
@@ -94,22 +93,15 @@ export interface WorkspacePanelInput {
 }
 
 /**
- * The comparison details of the entry. In the Changes tab they list each
- * compared frame's outcome and leave out the branch-point sentence, because
- * the Compared rail names the branch point.
+ * The comparison details of the Changes tab, which list each compared
+ * frame's outcome.
  */
-function Evidence({
-  changes,
-  input,
-}: {
-  changes: boolean;
-  input: WorkspacePanelInput;
-}) {
+function Evidence({ input }: { input: WorkspacePanelInput }) {
   return (
     <WorkspaceEvidence
       compared={input.compared}
       data={input.data}
-      {...(changes ? { base: "", outcomes: input.compare.outcomes } : {})}
+      outcomes={input.compare.outcomes}
       {...(input.previousPath ? { previousPath: input.previousPath } : {})}
       {...(input.variantPath ? { variantPath: input.variantPath } : {})}
     />
@@ -135,9 +127,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
       browse={
         <WorkspaceBrowse
           model={{
-            evidence: input.changes ? undefined : (
-              <Evidence changes={false} input={input} />
-            ),
             frames: input.frames,
             head: (
               <EntryInspectHead
@@ -181,7 +170,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             // versions on the rail, so a set's added row shows them while
             // another shown row compares.
             compares={input.eligible}
-            details={<Evidence changes input={input} />}
+            details={<Evidence input={input} />}
             modes={modes}
             path={input.routed.path}
             status={input.status}

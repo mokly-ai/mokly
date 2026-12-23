@@ -25,16 +25,15 @@ pub(crate) fn validate(document: &Document, limits: Limits) -> Result<()> {
     }
     let mut paths = BTreeSet::new();
     for record in document
-        .components
+        .documents
         .iter()
-        .chain(&document.documents)
         .chain(&document.pages)
         .chain(&document.use_cases)
     {
         entry(&record.path, &record.title, &mut paths, limits)?;
         current(record.previous_path.as_deref(), record.changes, limits)?;
     }
-    for record in &document.screens {
+    for record in document.components.iter().chain(&document.screens) {
         entry(&record.path, &record.title, &mut paths, limits)?;
         current(record.previous_path.as_deref(), record.changes, limits)?;
     }

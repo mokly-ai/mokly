@@ -2,6 +2,7 @@ import { createContext } from "react";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
 import type {
+  FrameRef,
   StagePointer,
   StageSelection,
   StageView,
@@ -10,17 +11,20 @@ import type {
 } from "../host/presence.js";
 import type { ViewerEvents } from "../host/types.js";
 
+import type { Point } from "./canvas_stage_geometry.js";
 import { runCleanup } from "./cleanup.js";
 
 interface StagePresenceSource {
   readPointer(): StagePointer | null | undefined;
   readView(): StageViewEvent | undefined;
+  showPoint(frame: FrameRef, point: Point): void;
   setView(view: StageView, options?: StageViewOptions): void;
 }
 
 /** Deliver the current stage of one embedded viewer to its host. */
 export class StagePresence {
   private source: StagePresenceSource | undefined;
+  private markers: ((id: string) => void) | undefined;
   private running = false;
   private pending: number | undefined;
   private pointer: StagePointer | null = null;
@@ -74,6 +78,22 @@ export class StagePresence {
 
   setView(view: StageView, options?: StageViewOptions): void {
     if (this.running) this.source?.setView(view, options);
+  }
+
+  /** The marker layer's way to show the part of one of its markers. */
+  attachMarkers(show: (id: string) => void): () => void {
+    this.markers = show;
+    return () => {
+      if (this.markers === show) this.markers = undefined;
+    };
+  }
+
+  showMarker(id: string): void {
+    if (this.running) this.markers?.(id);
+  }
+
+  showPoint(frame: FrameRef, point: Point): void {
+    if (this.running) this.source?.showPoint(frame, point);
   }
 
   reportSelection(selection: StageSelection | null): void {

@@ -29,7 +29,7 @@ import { CanvasIcon } from "../icons/canvas-icons.js";
 import { PanelResize, type ResizeActions } from "./panel-resize.js";
 import { SheetGrab, SheetGrabPicture } from "./sheet-grab.js";
 
-export { compactSheetTop } from "./sheet-heights.js";
+export { compactSheetTop, compactSheetTopIn } from "./sheet-heights.js";
 
 /** The state of the sheet that the panel is below the layout breakpoint. */
 export interface FloatingPanelSheet {

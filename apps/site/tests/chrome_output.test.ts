@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { attribute, byTag, markupLabel, one } from "./helpers/html.js";
+import { attribute, byClass, byTag, markupLabel, one } from "./helpers/html.js";
 import { NOT_FOUND_PAGE, ROUTES } from "./helpers/published-routes.js";
 import { anchors, builtPage, byId } from "./helpers/site-output.js";
 
@@ -65,6 +65,7 @@ for (const { route } of ROUTES) {
       );
     }
 
+    assert.equal(byClass(header, "site-avatar").length, 0, "header avatars");
     assert.equal(
       byTag(header, "button").filter(
         (button) => attribute(button, "aria-controls") === "site-menu",

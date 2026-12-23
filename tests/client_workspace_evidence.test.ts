@@ -29,7 +29,6 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
   ]);
   const markup = renderEvidence(
     {
-      base: "main",
       status: "Changed",
       components: [],
       comparisonEligible: true,
@@ -58,7 +57,6 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
     markup,
     '<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">' +
       '<h3 class="mbk-reset">Comparison details</h3>' +
-      '<p class="mbk-reset">Compared with the branch point on main.</p>' +
       '<p class="mbk-reset">Rendered content changed.</p>' +
       '<p class="mbk-reset">Changes to these files may affect this screen:</p>' +
       changedFileList(
@@ -76,7 +74,6 @@ test("the inspector lists changed files, applying styles, then exclusions", () =
 
 test("the terminal line names the screen or the variant it compared", () => {
   const unmodified = {
-    base: "main",
     status: "Unmodified",
     components: [],
     comparisonEligible: false,

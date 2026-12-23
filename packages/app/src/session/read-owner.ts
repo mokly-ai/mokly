@@ -55,7 +55,8 @@ export function createSessionReadOwner({
       applyCredential(session);
       apply({ status: "signed-in", session });
     },
-    signOut: async () => {
+    /** `ended` runs once the session ended, before the page learns of it. */
+    signOut: async (ended?: () => void) => {
       try {
         await endSession();
       } catch (caught) {
@@ -63,6 +64,7 @@ export function createSessionReadOwner({
       }
       sequence.invalidate();
       setCsrfToken("");
+      ended?.();
       apply({ status: "signed-out" });
     },
   };

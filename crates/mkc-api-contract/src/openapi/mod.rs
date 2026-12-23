@@ -20,10 +20,11 @@ mod comments;
 mod configuration;
 mod connect;
 mod connect_request;
-pub mod deferred;
+mod deferred;
 pub mod document;
 mod enum_values;
 pub(crate) mod error;
+mod feedback;
 mod github;
 mod grants;
 mod health;
@@ -34,7 +35,7 @@ mod oauth;
 pub mod operations;
 pub(crate) mod pages;
 mod parameter_schemas;
-mod parameters;
+pub(crate) mod parameters;
 mod projects;
 mod publications;
 mod publish_targets;
@@ -57,6 +58,10 @@ mod agent_attachment_message_tests;
 #[cfg(test)]
 #[path = "_tests_/agent_attachment_tests.rs"]
 mod agent_attachment_tests;
+
+#[cfg(test)]
+#[path = "_tests_/feedback_tests.rs"]
+mod feedback_tests;
 
 #[cfg(test)]
 #[path = "_tests_/shape_tests.rs"]

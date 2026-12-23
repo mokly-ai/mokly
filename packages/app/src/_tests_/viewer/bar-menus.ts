@@ -105,7 +105,12 @@ export async function loadBar() {
         open: accountOpen,
         another: menuOpen && !accountOpen,
         onOpenChange: onAccountOpen,
-        actions: { onSettings: nothing, onSignOut: nothing, onLeave: nothing },
+        actions: {
+          onSettings: nothing,
+          onSignOut: nothing,
+          onSignIn: nothing,
+          onLeave: nothing,
+        },
         slotRef: slot,
       }),
     );

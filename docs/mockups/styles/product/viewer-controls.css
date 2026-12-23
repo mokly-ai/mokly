@@ -1,6 +1,7 @@
 /* The cloud's own controls in the viewer's top bar, which the application and
-   the viewer drawings both draw: the publication pill, the reader's avatar
-   and the account control that lays the avatar over its Button. `viewer.css`
+   the viewer drawings both draw: the publication pill, the project's name for a reader who is not
+   signed in, the reader's avatar and the account control that lays the avatar
+   over its Button. `viewer.css`
    imports this sheet, so these rules come before its own.
    Each rule names the element that carries `data-color-scheme`, the document
    root in the application and the renderer's wrapper in a drawing, so a rule
@@ -150,6 +151,35 @@
 /* A link beside the pill, such as the pull request on GitHub. */
 [data-color-scheme] .fo-canvas-pill-extra {
   font-size: var(--mk-type-ui-small-size);
+}
+
+/* The workspace and project of a reader who is not signed in: the project
+   trigger's words and type as text, inset as the trigger's label is. The
+   workspace gives up its width before the project gives up any. */
+[data-color-scheme] .fo-canvas-project {
+  display: flex;
+  min-width: 0;
+  padding: 0 0.625rem;
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  white-space: pre;
+}
+[data-color-scheme] .fo-canvas-project-workspace,
+[data-color-scheme] .fo-canvas-project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-color-scheme] .fo-canvas-project-workspace {
+  flex: 0 100 auto;
+}
+[data-color-scheme] .fo-canvas-project-name {
+  flex: 0 1 auto;
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-canvas-project-workspace,
+[data-color-scheme] .fo-canvas-project-slash {
+  color: var(--mk-color-text-muted);
 }
 
 /* The reader's avatar: a circle in the signed-in person's colour with their

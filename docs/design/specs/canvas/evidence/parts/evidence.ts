@@ -7,7 +7,6 @@ import type {
   EvidenceOutcome,
 } from "../../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
 import {
-  COMPONENT_STYLE_COPY,
   PAGE_STYLE_COPY,
   SCREEN_STYLE_COPY,
 } from "../../../parts/stylesheet_evidence.js";
@@ -22,7 +21,7 @@ import { WELCOME_EXCLUDED_CONTENT } from "../../parts/changes.js";
 /** The facts that the shipped evidence lists after its heading. */
 export type EvidenceFacts = Pick<
   ComponentProps<typeof ComparisonEvidence>,
-  "excluded" | "files" | "ignored" | "noChanges"
+  "excluded" | "files" | "ignored"
 >;
 
 /** The configured stylesheet that the example's screens link. */
@@ -77,28 +76,6 @@ export const UNNAMED_STYLES: EvidenceFacts = {
 };
 
 /**
- * Details on the styles branch links only the excluded stylesheet, so its
- * evidence names that stylesheet and ends with the line of a screen without
- * changes.
- */
-export const EXCLUDED_ONLY_STYLES: EvidenceFacts = {
-  excluded: EXCLUDED_SHEET,
-  noChanges: SCREEN_STYLE_COPY.noChanges,
-};
-
-/**
- * The Action on the branch that changed its own stylesheet, none of whose
- * changed styles apply to it, in the words of a variant.
- */
-export const ACTION_EXCLUDED_STYLES: EvidenceFacts = {
-  excluded: {
-    paths: ["styles/actions.css"],
-    sentence: COMPONENT_STYLE_COPY.excluded,
-  },
-  noChanges: COMPONENT_STYLE_COPY.noChanges,
-};
-
-/**
  * The handbook's stylesheets on the handbook branch. The shared `.action`
  * rule also changed the Action, so its match on the page reads as outside
  * the changed components; the handbook's own stylesheet changed no
@@ -119,13 +96,4 @@ export const PAGE_FILES: EvidenceFiles = {
       ],
     },
   ],
-};
-
-/**
- * Welcome on the excluded content branch: the content that the comparison
- * left out, Welcome's navigation, then the line of a screen without changes.
- */
-export const IGNORED_CONTENT: EvidenceFacts = {
-  ignored: WELCOME_EXCLUDED_CONTENT,
-  noChanges: SCREEN_STYLE_COPY.noChanges,
 };

@@ -130,6 +130,33 @@ React interaction and cannot start picking or synthesize instance events.
 Marker content remains outside the frame and is never injected into consumer
 HTML.
 
+## Show A Marker
+
+`showMarker(id)` of the [handle](./mokly-viewer-api.md) moves the stage to the
+part of one marker of the current `markers`, such as when the host opens the
+content that the marker stands for:
+
+- The middle of the union of the part's boxes stands at the stage's centre, also
+  when no pin shows because the part is clipped or outside the stage. The union
+  counts here before any clip. The zoom stays.
+- In the compact layout, that point stands midway between the entry bar and the
+  panel sheet's compact top, whether the sheet is open or closed.
+- When the middle is outside the part of the page that the frame shows, the
+  viewer first scrolls the page to the part, as `scrollToInstance` and
+  `scrollToElement` do. When the page cannot scroll there, the point of the frame
+  nearest the part stands in the place.
+- While the marker's measurement is pending, the move waits for it. A later call
+  replaces a call that waits.
+- An `unavailable` marker, and an id that `markers` does not hold, change
+  nothing.
+
+`onStageViewChange` reports the move with `reader` false. The call follows a
+press of the reader, so it moves the stage also while a reader move waits for
+its report.
+
+Decision: a call by the marker's id, not a point that the host gets, because
+marker geometry stays inside the viewer.
+
 ## Refresh And Scheduling
 
 Placement, the highlight masks, and package-owned instance labels refresh

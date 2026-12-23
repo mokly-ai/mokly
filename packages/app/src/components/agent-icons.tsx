@@ -9,6 +9,7 @@ import {
   CornerDownLeft,
   Eye,
   File,
+  FileImage,
   FilePen,
   FilePlus,
   FileText,
@@ -21,7 +22,9 @@ import {
   Sparkles,
   Square,
   SquareTerminal,
+  Upload,
   Wrench,
+  X,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -70,6 +73,12 @@ const glyphs = {
   chevron: ChevronDown,
   disclosure: ChevronRight,
   file: File,
+  /** The kinds of an attached file that have a glyph of their own. */
+  picture: FileImage,
+  text: FileText,
+  /** An attachment chip's Remove, and the drop zone. */
+  remove: X,
+  drop: Upload,
   arrow: ArrowRight,
   enter: CornerDownLeft,
 } as const satisfies Record<string, LucideIcon>;

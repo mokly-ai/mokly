@@ -58,7 +58,7 @@ places the site, the origin router and the app on the one public origin.
   redesign into catalogue work. Decision 20 keeps the demo app and the people
   after go-live and checks only the depicted Mokly features. Ending both at
   go-live was rejected, because it removes the home spread and the people from
-  every page header.
+  every page footer.
 
 ## Routes
 

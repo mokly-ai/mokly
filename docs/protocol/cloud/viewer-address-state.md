@@ -189,8 +189,8 @@ included. Neither is a value the host silently resets.
 
 ## Panels, Settings And History
 
-`panel` is `projects`, `share` or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `switcher`, `history`, `screens` or `actions`. Absent means closed.
-`settings` is owned by the settings dialog. Opening a panel or settings pushes
+`panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `switcher`, `history`, `screens` or `actions`. Absent means closed.
+`settings` is owned by the settings dialog, which sends a [signed-out reader](./product-navigation.md#signed-out-readers) to sign-in. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,
 viewport, scheme, search and tags. Back and Forward re-read the complete
@@ -200,7 +200,8 @@ owned by another surface.
 Package selection proposals replace the current entry so typing search does not
 create one history entry per keystroke. Opening and closing cloud overlays does
 not reset package state. Alias resolution and settings query writes carry every
-selection key unchanged.
+selection key unchanged. `thread` names the
+[open thread](./screen-comments-notices.md#the-thread-address).
 
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. At an alias or a project it shows the newer
@@ -213,7 +214,7 @@ reference every sixty seconds; a hidden tab does not. Never move a reader silent
 URLs never contain email addresses, sessions, access cookies, API keys or OAuth
 tokens. Sharing changes no visibility and grants no access. Private sharing
 says “Project members can open this link.” Public sharing says “Anyone with the
-link can view.”
+link can view.” That includes a [signed-out reader](./product-navigation.md#signed-out-readers).
 
 Share copies the project or the reference that the address names, with the
 workspace and project slugs current at that moment. The link names a commit
@@ -223,15 +224,14 @@ and the app replaces it with both current slugs without changing the
 reference, the commit or the selection. Share does not call `getShareLink`,
 whose link names a publication.
 
-The link carries only `catalogueScreen`, `viewport=desktop|mobile` and
-`scheme`. Search, tags, view, snapshot, panels and settings are working-state
-only and are not carried. For a comparison-backed publication, Share may offer
+The link carries only `catalogueScreen`, `viewport=desktop|mobile`, `scheme` and
+an open `thread`. Search, tags, view, snapshot, panels and settings are working
+state and are not carried. For a comparison-backed publication, Share may offer
 a screen that `listScreens` lists and its single viewport/scheme view. A view
-sandbox has no screen list, so its link carries the selected screen and view
-as the address names them. The link names `viewport=desktop` or
-`viewport=mobile` for a single viewport and no viewport for Both. The
-recipient therefore opens the sender's viewport: a link without a viewport
-opens on Both, the default.
+sandbox has no screen list, so its link carries the selected screen and view as
+the address names them. The link names `viewport=desktop` or `viewport=mobile`
+for a single viewport and no viewport for Both. So the recipient opens the
+sender's viewport: a link without a viewport opens on Both, the default.
 
 Under the dark scheme, the package shows the light view of a screen that
 has no dark view. This doc calls that the light fallback. When the selected

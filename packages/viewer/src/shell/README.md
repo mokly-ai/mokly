@@ -526,9 +526,8 @@ the catalogue's foot. A target view puts its tabs in the right panel of
 `right_panel.tsx`: Browse always, Inspect where the entry has something to
 inspect, Changes where the entry has it, and the host's tab last where an
 embedded host gives one, in that order. The Browse tab of
-`workspace_browse.tsx` shows the entry: the head, the evidence of an entry
-without Changes, Variants, Frames, and Used by. Inspect of
-`workspace_inspect.tsx` shows the Layers tree of `workspace_layers.tsx` at its
+`workspace_browse.tsx` shows the entry: the head, Variants, Frames, and Used
+by. Inspect of `workspace_inspect.tsx` shows the Layers tree of `workspace_layers.tsx` at its
 top and, under the tree's separator, the details, which scroll apart from it.
 Selection fills the details while `PROPS_SECTION_SHOWN` of `props_section.ts`
 is off. The switch shows the Props section again, in the product and in the
@@ -557,7 +556,10 @@ starts to apply or changes, and each time that tab becomes current, also
 from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
-`canvas_layout.ts` reads, while an entry shows.
+`canvas_layout.ts` reads, while an entry shows, and `hidePanel` closes it.
+Its `showFrame` goes through `frame_chooser.ts`, where the shown entry's view
+registers how it shows one of its frames: `workspace_picks.ts` for a screen or
+a component, and `views.tsx` for a use case.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's
@@ -602,7 +604,9 @@ layer marks the selected instance or element as the selection whose depth
 its labels show, also where the selected copy's own label gives way to its
 name tag, and never for a frame, with `canvasSelectionBoxes`,
 `labelLayerBoxes`, and `labelLayerDepth` of
-`@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
+`@mokly/ui` and the sheet's compact top from `compactSheetTop`,
+`sheetCentreOffset` gives the middle of the canvas above the sheet's place for
+`showMarker`, whose steps `marker_reveal.ts` holds, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected
@@ -827,22 +831,16 @@ detail's related components or a component-owned record on a shown view.
 `comparison_selection.ts` gives an unchanged view its "Components this screen
 uses changed" pane heading when that view keeps a component-owned record, or
 when its usage holds a changed component that the detail names:
-`workspace_context.tsx` collects those views with `viewsUsingComponents`. The heading names
-the branch point only when its name is known; an empty or blank name leaves the
-heading alone. An index without a
-`base` has no name, because `shellContext` supplies an empty one, so its
-comparison details keep the rest of the evidence without that sentence. The
-comparison details of a Changes tab leave the sentence out, because the
-Compared rail names the branch point. `workspace_data.ts`
-passes the shell's known name to `publicWorkspace`, so a workspace keeps the
-sentence while its entry detail loads. The workspace projects the selected
-views' `resourceEvidence` from the held entry detail through
+`workspace_context.tsx` collects those views with `viewsUsingComponents`. Only
+the Changes tab shows the evidence, and its Compared rail names the branch
+point, so the viewer gives `ComparisonEvidence` an empty `base`. The workspace
+projects the selected views' `resourceEvidence` from the held entry detail through
 `public_workspace_views.ts` and `../review/view_evidence.ts`. A
 whole-document page has no workspace: `page_evidence_data.ts` reads its status
 from the index record and its evidence record from the page's entry detail,
 and `page_evidence.tsx` passes them with the page wording to
-`@mokly/ui/comparison-evidence` in the page's Changes tab, or in its Browse tab
-while the Changes filter does not list the page. `views.tsx`
+`@mokly/ui/comparison-evidence` in the page's Changes tab, which a page has
+while the Changes filter lists it. `views.tsx`
 shows that status beside the page title. In the Changes tab of a use case, a
 Markdown document, or a removed page or document, `target_evidence.tsx`
 gives the sentences of the reasons of the entry's held detail, which
@@ -905,9 +903,9 @@ a label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
 draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
-The focused `workspace_*` containers turn evidence, usage, instances and
-supplied props into the records of the Browse tab's and Inspect's sections,
-and
+The focused `workspace_*` containers turn usage, instances and supplied props
+into the records of the Browse tab's and Inspect's sections, and evidence into
+those of the Changes tab, and
 `@mokly/ui/panel-tabs` owns the keys of the right panel's tabs.
 `use_canvas_selection.ts` and `canvas_selection.ts` hold the canvas
 selection under the

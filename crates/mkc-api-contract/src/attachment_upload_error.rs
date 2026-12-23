@@ -1,9 +1,10 @@
-//! Client-facing refusals that use attachment upload wording.
+//! Client-facing refusals with the wording of their operation, and those of attachment uploads.
 
 use rpc_error::RpcError;
 use thiserror::Error;
 
 use crate::error::ApiError;
+use crate::feedback_error::FeedbackError;
 use crate::operation::Operation;
 use crate::upload_error::UploadError;
 
@@ -20,6 +21,8 @@ impl Operation {
             (Self::UploadAgentAttachment, ApiError::Upload(UploadError::Unavailable)) => {
                 AttachmentUploadError::Unavailable.into()
             }
+            (Self::SendFeedback, ApiError::RateLimited(_)) => FeedbackError::RateLimited.into(),
+            (Self::SendFeedback, ApiError::PayloadTooLarge) => FeedbackError::TooLarge.into(),
             (_, error) => error.into(),
         }
     }
