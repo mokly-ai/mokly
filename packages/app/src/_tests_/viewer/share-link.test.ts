@@ -43,7 +43,7 @@ before(() => {
 });
 after(() => api.eject(recording));
 
-const target = "/acme/website/branches?branch=main&commit=abc123";
+const target = "/acme/website/branches/main?commit=abc123";
 
 /** The selection of the whole publication, with no comparison. */
 const input: ShareLinkInput = {

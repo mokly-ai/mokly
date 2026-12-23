@@ -16,6 +16,8 @@ session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
 routes of agent branches, their sessions and their start branches.
 [Agent sessions: attachments](./agent-sessions-attachments.md) owns the files
 that a starter attaches to a message, and their routes.
+[Agent sessions: context](./agent-sessions-context.md) owns the context of a
+message: what the starter looked at when they sent it.
 [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
 owns Open pull request and its route.
 [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a

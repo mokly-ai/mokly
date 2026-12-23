@@ -115,6 +115,7 @@ docs/protocol/verification-*.md
 # docs/protocol/cloud/: each public page
 docs/protocol/cloud/agent-logins.md
 docs/protocol/cloud/agent-sessions-attachments.md
+docs/protocol/cloud/agent-sessions-context.md
 docs/protocol/cloud/agent-sessions-diffs.md
 docs/protocol/cloud/agent-sessions.md
 docs/protocol/cloud/agent-sessions-names-and-tabs.md
@@ -251,6 +252,7 @@ docs/protocol/cloud/viewer-chrome-palette.md
 docs/protocol/cloud/viewer-chrome-switcher.md
 docs/protocol/cloud/viewer-host.md
 docs/protocol/cloud/viewer.md
+docs/protocol/cloud/viewer-paths.md
 docs/protocol/cloud/viewer-read-model.md
 docs/protocol/cloud/web-api-client.md
 docs/protocol/cloud/web-app.md

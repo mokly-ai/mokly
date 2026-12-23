@@ -1,6 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { undoAddress, writeAddress } from "../../navigation/address";
+import { viewerPageHref } from "../../navigation/viewer-path";
 import { overlayOpening } from "../../viewer/focus";
 import type { ViewerSelection } from "../../viewer/host";
 import { openingOpener } from "../../viewer/panels/palette-tabs";
@@ -12,6 +13,7 @@ import type {
 } from "../../viewer/selection";
 
 import { sharedScreen } from "./address-state";
+import type { ViewerAddressState } from "./address-state";
 
 /**
  * The viewer's writes of its own address: a change of the selection or of
@@ -67,4 +69,22 @@ export function usePanelAddress(input: {
     if (selection.snapshotId !== undefined) selectScreen(selection.screen);
   };
   return { go, openPanel, closePanel, selectScreen, leaveSnapshot };
+}
+
+/**
+ * Replace an address that is not the one to show, until a redirect takes its
+ * place: a value that the viewer cannot take leaves it, and an earlier link's
+ * branch and screen move into its path with every other query byte kept.
+ */
+export function useAddressCorrection(
+  address: ViewerAddressState,
+  go: (next: ViewerUrlState, push: boolean) => void,
+  redirected: boolean,
+): void {
+  const { pathname, search, state, corrected, moved } = address;
+  useEffect(() => {
+    if (redirected) return;
+    if (corrected) go(state, false);
+    else if (moved) writeAddress(viewerPageHref(pathname + search), true);
+  }, [redirected, corrected, moved, go, state, pathname, search]);
 }

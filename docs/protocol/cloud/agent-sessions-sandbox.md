@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the removal of a paused sandbox. Until then, a paused sandbox stays until it is lost. The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes the count only from a complete changes report. Milestone 6 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-6-commit-count-after-an-end`) in `mokly-ai/mokly-cloud` keeps the last count of the newest sandbox while the branch has no sandbox that has not ended. Until then, the count is 0 while the branch has no such sandbox.
+Status: The follow-up item Restart commit count falls after a push (`plans/follow-ups/restart-commit-count-falls-after-push.md`) adds the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone. The follow-up item A partial changes report sets the commit count (`plans/follow-ups/partial-changes-report-sets-commit-count.md`) takes the count only from a complete changes report.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 states of the Mokly sandbox of each agent branch, its start, its pause, its

@@ -1,10 +1,15 @@
 import type { Viewport } from "@mokly/mokly";
 
+import { contextPrompt } from "../../../fixtures/agent-context";
 import { turn } from "../../../fixtures/agent-session";
 
 import { composerDrafts } from "./agent-attachment-chips";
 import type { ComposerDraft } from "./agent-attachment-chips";
-import { dialogAttachmentsPath, NewBranchDialog } from "./agent-new-branch";
+import {
+  dialogAttachmentsPath,
+  dialogPath,
+  NewBranchDialog,
+} from "./agent-new-branch";
 
 /**
  * The drawings of the New branch dialog with attachments over Cal's first
@@ -101,4 +106,28 @@ export function AgentNewBranchPasteScreen({
 /** Cal drags files over the dialog's field: the drop zone covers it. */
 export function AgentNewBranchDropScreen({ viewport }: { viewport: Viewport }) {
   return <DialogDrawing viewport={viewport} draft="drop" />;
+}
+
+/**
+ * Cal opened the dialog from Home with the hero action selected: the chip of
+ * that context stands over his first message, and goes with it to the new
+ * branch.
+ */
+export function AgentNewBranchContextScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={dialogPath + "/context"}
+      top={{ kind: "ready", open: false }}
+      body="ready"
+      draft={{
+        value: contextPrompt,
+        attachments: { context: { context: "element" } },
+      }}
+    />
+  );
 }

@@ -5,7 +5,7 @@ import type { PublicationRef } from "../../data/publications";
 import { replaceAddress } from "../../navigation/address";
 import type { AddressRouter } from "../../navigation/address";
 import { referencePath } from "../../navigation/paths";
-import { referenceResolutionHref } from "../../viewer/selection";
+import { referenceResolutionHref } from "../../viewer/carried-address";
 
 import type { ViewerAddressState } from "./address-state";
 

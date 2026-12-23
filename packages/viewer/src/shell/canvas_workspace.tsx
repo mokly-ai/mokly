@@ -98,6 +98,7 @@ export function CanvasWorkspaceStage({
           column: plan.column,
           current: true,
           frame: stageFrameRef(plan),
+          title: plan.entry.title,
           height: size.height,
           hidden: plan.hidden,
           key: plan.key,

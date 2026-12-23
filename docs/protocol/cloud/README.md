@@ -176,6 +176,7 @@ The private repository holds the other cloud protocol pages and their index
   the Agent tab of the right panel with its [diffs](./viewer-chrome-agent-diffs.md), its [replies](./viewer-chrome-agent-replies.md) and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
+  [Viewer paths](./viewer-paths.md) gives the branch and the screen in the path.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
   comparison-backed screen projection and canonical sharing.
 - [Screen comments](./screen-comments.md) — threads on a screen or a part: anchors, places, scope, read-only threads, access, deletes and retention.
@@ -214,7 +215,7 @@ The private repository holds the other cloud protocol pages and their index
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md),
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md), [diffs](./agent-sessions-diffs.md), [context](./agent-sessions-context.md),
   the sandbox lifecycle in [sandboxes](./agent-sessions-sandbox.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

@@ -4,7 +4,8 @@
  * element host feature contracts. In Inspect, once the frame's first list of
  * its layers over messages settles, a second click on an Action selects its
  * element. A host's element pick draws the hover outline over the element
- * under the pointer, in the Browse tab too, until the pick ends. The
+ * under the pointer, in the Browse tab too, until the pick ends. The host's
+ * `onStageSelectionChange` gets the selected element's description. The
  * harness's selection shows the Mobile frames of the fixture's Home screen.
  */
 
@@ -64,6 +65,45 @@ test("in Inspect, once a cross-origin frame lists its layers, a second click on 
     }),
   ).toBeVisible();
   await expect(selectionValue(viewer, "data-element-tag")).toHaveText("button");
+});
+
+test("the host's onStageSelectionChange reports the selected element with its description and the names of its screen and component", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const host = window.viewerHarness.get("one");
+    host.props.onStageSelectionChange = (value) => {
+      host.events.push({ name: "stage-selection", value });
+    };
+    host.render();
+  });
+  const viewer = page.locator("#one");
+  await viewer.getByRole("tab", { name: "Inspect", exact: true }).click();
+  await visible(page).click();
+  await expectElementDetails(viewer);
+  await visible(page).click();
+  await expect(selectionValue(viewer, "data-element-tag")).toHaveText("button");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.viewerHarness
+            .get("one")
+            .events.findLast((event) => event.name === "stage-selection")
+            ?.value,
+      ),
+    )
+    .toMatchObject({
+      frame: { viewport: "mobile", colorScheme: "light" },
+      element: {
+        viewport: "mobile",
+        colorScheme: "light",
+        owner: { kind: "instance", copy: 0 },
+        tag: "button",
+        text: expect.any(Number),
+      },
+      names: { component: { title: "Action" } },
+    });
 });
 
 test("a host's element pick draws the hover outline over the element under the pointer in the Browse tab, until the pick ends", async ({

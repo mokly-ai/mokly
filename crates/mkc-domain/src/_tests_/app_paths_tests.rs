@@ -3,11 +3,13 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use crate::app_paths::{
-    DASHBOARD, EMAIL_CALLBACK, GITHUB_CALLBACK, GITHUB_INSTALL, SIGN_IN, SIGN_UP,
-    invitation_acceptance, on_origin, project, publication, pull_request, workspace,
+    DASHBOARD, EMAIL_CALLBACK, GITHUB_CALLBACK, GITHUB_INSTALL, SIGN_IN, SIGN_UP, branch,
+    invitation_acceptance, on_origin, project, publication, pull_request, screen, workspace,
     workspace_billing,
 };
 use crate::ids::{MemberId, OrganizationId, PublicationId};
+use crate::validation::return_to;
+use serde::Deserialize;
 use uuid::Uuid;
 
 #[test]
@@ -50,5 +52,41 @@ fn paths_use_root_slug_addresses_and_join_an_origin() {
     assert_eq!(
         pull_request(&workspace_slug, &project_slug, 17),
         "/mokly/cloud/pull-requests/17"
+    );
+}
+
+/// One branch and one screen, with the addresses that every writer gives them.
+#[derive(Deserialize)]
+struct BranchCase {
+    branch: String,
+    address: String,
+    screen: String,
+}
+
+#[test]
+fn branch_and_screen_addresses_match_the_shared_cases() {
+    let cases: Vec<BranchCase> =
+        serde_json::from_str(include_str!("../../../../fixtures/branch-addresses.json")).unwrap();
+    let workspace = "acme".parse().unwrap();
+    let project = "web".parse().unwrap();
+    for case in cases {
+        let address = branch(&workspace, &project, &case.branch);
+        assert_eq!(address, case.address, "{}", case.branch);
+        let screen = screen(&address, "app/Home_1");
+        assert_eq!(screen, case.screen, "{}", case.branch);
+        // Signing in returns the reader to the same address.
+        assert_eq!(return_to(Some(&screen)), screen, "{}", case.branch);
+    }
+}
+
+#[test]
+fn a_screen_that_is_no_entry_path_stays_in_the_query() {
+    assert_eq!(
+        screen("/acme/web/pull-requests/4", "app/home"),
+        "/acme/web/pull-requests/4/screens/app/home"
+    );
+    assert_eq!(
+        screen("/acme/web", "x&view=browse/#)"),
+        "/acme/web?catalogueScreen=x%26view%3Dbrowse%2F%23%29"
     );
 }

@@ -18,9 +18,9 @@ import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
+import { startedHref } from "../carried-address";
 import type { PanelOwner } from "../panel-owner";
 import { useDraftStart } from "../panels/use-start-from";
-import { startedQuery } from "../selection";
 
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
@@ -175,8 +175,9 @@ export function useViewerAgent(input: {
       const name = created.branch.name;
       const address = branchPath(project.workspaceSlug, project.slug, name);
       // The new branch shows the screen that the reader was on.
-      const query = startedQuery(currentSearch());
-      router.push(query === "" ? address : address + "&" + query);
+      router.push(
+        startedHref(address, window.location.pathname, currentSearch()),
+      );
     },
     [router, project.workspaceSlug, project.slug, branch],
   );
