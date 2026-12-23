@@ -194,9 +194,9 @@ function layerRows(
 
 /**
  * The number of instances and of distinct components in a view's tree, as
- * the head's count line names them.
+ * the details of a selected frame name them.
  */
-function layerCounts(nodes: readonly LayerNode[]): {
+export function layerCounts(nodes: readonly LayerNode[]): {
   instances: number;
   components: number;
 } {
@@ -213,11 +213,10 @@ function layerCounts(nodes: readonly LayerNode[]): {
 export type LayersStatus = LayersTreeState["status"];
 
 /**
- * The tree of one frame, as the Layers part takes it: waiting or
- * unavailable with nothing to list, or the frame's rows with the counts of
- * the same nodes. A frame whose element details load, or that gives none,
- * lists its component rows alone, so no tree shows either status above
- * element rows, and no rows go without their counts.
+ * The tree of the current frame, as the Layers part takes it: waiting or
+ * unavailable with nothing to list, or the frame's rows. A frame whose
+ * element details load, or that gives none, lists its component rows alone,
+ * so no tree shows either status above element rows.
  */
 export function frameLayers(
   nodes: readonly LayerNode[],
@@ -225,9 +224,5 @@ export function frameLayers(
   view: LayersView = {},
 ): LayersTreeState {
   if (status === "waiting" || status === "unavailable") return { status };
-  return {
-    status,
-    ...layerCounts(nodes),
-    rows: layerRows(nodes, view, status),
-  };
+  return { status, rows: layerRows(nodes, view, status) };
 }

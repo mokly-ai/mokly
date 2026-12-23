@@ -1,0 +1,134 @@
+/**
+ * The frame rows of Inspect's Layers tree and the icon tabs of its Selection
+ * on the example's Welcome screen in Serve, under the Layers tree and the
+ * inspector contracts: the tree lists the frames that the canvas shows, a
+ * press on a frame row selects the frame, Detail gives its facts, and Props
+ * edits the page on each shown frame. Props of a component is read-only, it
+ * is off for an element, and the chosen tab stays between selections.
+ */
+
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./browser_test.js";
+import {
+  expectElementDetails,
+  openWelcome,
+  selection,
+  selectionValue,
+  WELCOME,
+} from "./canvas_selection_actions.js";
+import {
+  chooseLayer,
+  expectMarkedLayer,
+  layer,
+  layersHead,
+  layersTree,
+} from "./layers_actions.js";
+import {
+  canvasFrame,
+  openPanelTab,
+  openPropsTab,
+  setFrames,
+} from "./workspace_actions.js";
+
+/** The heading that Welcome shows with its Empty workspace prop on. */
+const EMPTY = "Create your first workspace";
+
+const frameRows = (page: Page) =>
+  layersTree(page).getByRole("treeitem", { level: 1 });
+
+const propsTab = (page: Page) =>
+  page.getByRole("tab", { name: "Props", exact: true });
+
+test("a frame row selects its frame, Props edits the page on each shown frame, and a hidden frame loses its row", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await expect(frameRows(page)).toHaveText([
+    "Desktop · Light",
+    "Mobile · Light",
+    "Desktop · Dark",
+    "Mobile · Dark",
+  ]);
+  await layer(page, "Mobile · Dark").click();
+  await expectMarkedLayer(page, "Mobile · Dark");
+  await expect(
+    page.getByRole("img", { name: /^Mobile · Dark selected, \d+ by \d+$/u }),
+  ).toBeVisible();
+  // The frame that stood open keeps its rows, so no row moved.
+  await expect(layer(page, "Desktop · Light")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(selection(page)).toContainText("Welcome");
+  await expect(selectionValue(page, "data-selection-components")).toHaveText(
+    "2 in 4 instances",
+  );
+
+  const props = await openPropsTab(page);
+  const empty = props.getByRole("checkbox").first();
+  await expect(empty).toBeEnabled();
+  await empty.check();
+  for (const viewport of ["desktop", "mobile"] as const)
+    for (const scheme of ["light", "dark"] as const)
+      await expect(
+        page
+          .frameLocator(canvasFrame(viewport, scheme))
+          .getByRole("heading", { name: EMPTY }),
+      ).toBeVisible();
+  // The edit replaced each frame's document, and the frame stays selected.
+  await expectMarkedLayer(page, "Mobile · Dark");
+
+  await openPanelTab(page, "Browse");
+  await setFrames(page, { dark: false });
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toHaveText("Layers 2 frames");
+  await expect(frameRows(page)).toHaveText([
+    "Desktop · Light",
+    "Mobile · Light",
+  ]);
+});
+
+test("Props lists a component's supplied props to read, is off for an element, and stays chosen for the next component", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await expectElementDetails(page);
+  await expect(propsTab(page)).toHaveCount(0);
+  await chooseLayer(page, "Action · details");
+  const detail = page.getByRole("tab", { name: "Detail", exact: true });
+  await expect(detail).toHaveAttribute("aria-selected", "true");
+  await detail.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(propsTab(page)).toBeFocused();
+  const props = page.getByRole("tabpanel", { name: "Props", exact: true });
+  await expect(props).toContainText('"View details"');
+  await expect(props.locator("input, textarea, select")).toHaveCount(0);
+
+  await chooseLayer(page, "nav");
+  await expect(propsTab(page)).toBeDisabled();
+  await expect(detail).toHaveAttribute("aria-selected", "true");
+  await expect(selectionValue(page, "data-element-tag")).toHaveText("nav");
+
+  await chooseLayer(page, "Toolbar · toolbar");
+  await expect(propsTab(page)).toHaveAttribute("aria-selected", "true");
+  await expect(props).toContainText('"Workspace actions"');
+});
+
+test("on a phone the Layers tree lists the one shown frame, whose props the sheet edits", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(WELCOME);
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toHaveText("Layers 1 frame");
+  await expect(frameRows(page)).toHaveText(["Mobile · Light"]);
+  const props = await openPropsTab(page);
+  await expectMarkedLayer(page, "Mobile · Light");
+  await props.getByRole("checkbox").first().check();
+  await expect(
+    page
+      .frameLocator(canvasFrame("mobile"))
+      .getByRole("heading", { name: EMPTY }),
+  ).toBeVisible();
+});

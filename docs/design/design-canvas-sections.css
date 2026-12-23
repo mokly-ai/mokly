@@ -1,10 +1,11 @@
 /* The Canvas viewer's Inspect: its split between the Layers tree and the
    details, the Selection section with the selected instance's chip, props,
-   size, and source, the body of Props, and the pill that names the selection
-   on a phone. The supplied props' message, Browse's Used by section, and the
+   size, and source, its Detail and Props tabs, and the pill that names the
+   selection on a phone. The supplied props' message, Browse's Used by section, and the
    props form are the shipped ones, from their @mokly/ui stylesheets, in the
    package's order; the rules below set the props in Inspect's type. A
    selected element's source line comes from `design-canvas-elements.css`. */
+@import "../../packages/ui/src/icon-tabs/icon-tabs.css";
 @import "../../packages/ui/src/inspect-panel/inspect-panel.css";
 @import "../../packages/ui/src/props-panel/props-panel.css";
 @import "../../packages/ui/src/usage-list/usage-list.css";
@@ -12,7 +13,7 @@
 @import "./design-canvas-elements.css";
 
 /* The panel, or Inspect's details, open scrolled to this section, as after
-   a selection or once a reader unfolds a section. */
+   a selection. */
 .cv-initial {
   scroll-initial-target: nearest;
 }
@@ -50,6 +51,14 @@
   }
 }
 
+/* The compact form lists the picked frame, which each row of the frame
+   picker names, so the wide canvas shows the first of those rows alone, and
+   the count of the frames that it draws. */
+.cv-layers li:has(.cv-layers-pick) ~ li:has(.cv-layers-pick),
+.cv-layers-count-compact {
+  display: none;
+}
+
 /* A screen's Inspect with a selection holds a copy of itself with the
    selection cleared, which the compact form shows once the frame picker
    shows another frame. The wide canvas lays out the selected copy as
@@ -72,6 +81,35 @@
 }
 
 /* ---- Selection ------------------------------------------------------ */
+
+/* The strip above a selection's head, over the section's whole width: the
+   icon tabs, and the frame's label at the right end. It stays at the top of
+   the details while the section scrolls under it. */
+.cv-strip {
+  align-items: stretch;
+  background: var(--cv-surface);
+  border-bottom: 1px solid var(--cv-border);
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  justify-content: space-between;
+  margin: -14px -14px 14px;
+  padding: 0 14px 0 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.cv-strip > .cv-sec-count {
+  align-self: center;
+}
+
+@container cv (width < 56.25rem) {
+  .cv-strip {
+    height: 44px;
+  }
+}
 
 /* The selected instance's component, and on a phone the pill's: signal
    text with the component glyph on the soft signal fill. */
@@ -151,32 +189,32 @@ a.cv-ins-chip:hover {
   min-width: 0;
 }
 
-/* ---- Folded sections ------------------------------------------------ */
+/* ---- The body of a tab ---------------------------------------------- */
 
-.cv-fold-body {
+.cv-tab-body {
   color: var(--cv-text-secondary);
   font-size: 12.5px;
 }
 
-.cv-fold-body > p {
+.cv-tab-body > p {
   color: var(--cv-text-secondary);
   font-size: 12px;
   margin: 0 0 6px;
 }
 
-.cv-fold-body > p:last-child {
+.cv-tab-body > p:last-child {
   margin-bottom: 0;
 }
 
 /* Props: the shipped form in the panel's width. */
-.cv-fold-body .mbk-controls-heading h3 {
+.cv-tab-body .mbk-controls-heading h3 {
   color: var(--cv-text);
   font-size: 12px;
   font-weight: 600;
   margin: 0;
 }
 
-.cv-fold-body .mbk-control-field {
+.cv-tab-body .mbk-control-field {
   grid-template-columns: 112px minmax(0, 1fr);
 }
 

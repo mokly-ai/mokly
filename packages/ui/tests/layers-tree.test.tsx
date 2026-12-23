@@ -3,14 +3,20 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import {
   LayersTree,
   type LayersTreeHead,
 } from "../src/layers-tree/layers-tree.js";
 
-import { markedAt, READY, renderTree, ROWS } from "./layers-tree-fixture.js";
+import {
+  FRAME_ROWS,
+  markedAt,
+  READY,
+  renderTree,
+  ROWS,
+} from "./layers-tree-fixture.js";
 
 /** The text and the status role of each line below the head's title. */
 function headLines(container: HTMLElement) {
@@ -21,77 +27,68 @@ function headLines(container: HTMLElement) {
 }
 
 function renderHead(head: LayersTreeHead) {
-  return render(<LayersTree frame="Mobile · Light" head={head} rows={ROWS} />);
+  return render(<LayersTree count="4 frames" head={head} rows={ROWS} />);
 }
 
-test("the head names the tree's frame and counts the frame's instances", () => {
-  const { container, rerender } = renderHead(READY);
+test("the head counts the frames, and a ready frame with element details needs no line", () => {
+  const { container } = renderHead(READY);
   assert.equal(
     screen.getByRole("heading", { level: 3 }).textContent,
-    "Layers Mobile · Light",
+    "Layers 4 frames",
   );
-  assert.deepEqual(headLines(container), [
-    ["2 instances · 2 components", null],
-  ]);
-  rerender(
-    <LayersTree
-      frame="Desktop · Dark"
-      head={{ usage: { kind: "count", instances: 1, components: 1 } }}
-      rows={ROWS}
-    />,
-  );
-  assert.deepEqual(headLines(container), [["1 instance · 1 component", null]]);
+  assert.deepEqual(headLines(container), []);
 });
 
-test("a pending or unavailable usage shows its line and no rows, and an empty one lists them", () => {
-  const loading = ["Loading element details…", "status"];
-  const cases: [LayersTreeHead["usage"], (string | null)[][], number][] = [
+test("each state of the current frame has its line, and the rows stay under it", () => {
+  const cases: [LayersTreeHead, (string | null)[][]][] = [
     [
-      { kind: "waiting" },
+      { usage: "waiting", elementDetails: "loading" },
       [["Waiting for the component preview.", "status"]],
-      0,
     ],
     [
-      { kind: "unavailable" },
+      { usage: "unavailable" },
       [["Component inspection is unavailable for this view.", null]],
-      0,
     ],
+    [{ elementDetails: "loading" }, [["Loading element details…", "status"]]],
     [
-      { kind: "empty" },
-      [["No registered components are used in this view.", null], loading],
-      ROWS.length,
+      { elementDetails: "unavailable" },
+      [["Element details aren’t available for this frame.", null]],
     ],
   ];
-  for (const [usage, lines, rows] of cases) {
-    const { container, unmount } = renderHead({
-      usage,
-      elementDetails: "loading",
-    });
-    assert.deepEqual(headLines(container), lines, usage.kind);
-    assert.equal(screen.queryAllByRole("treeitem").length, rows, usage.kind);
+  for (const [head, lines] of cases) {
+    const { container, unmount } = renderHead(head);
+    assert.deepEqual(headLines(container), lines);
+    assert.equal(screen.queryAllByRole("treeitem").length, ROWS.length);
     unmount();
   }
 });
 
-test("a ready usage shows the element-details line below the usage line", () => {
-  const { container, rerender } = renderHead({
-    ...READY,
-    elementDetails: "loading",
-  });
-  assert.deepEqual(headLines(container), [
-    ["2 instances · 2 components", null],
-    ["Loading element details…", "status"],
-  ]);
-  rerender(
-    <LayersTree
-      frame="Mobile · Light"
-      head={{ ...READY, elementDetails: "unavailable" }}
-      rows={ROWS}
-    />,
+test("a frame row names its frame after the glyph of its viewport, and a press on it selects the frame", () => {
+  const calls: unknown[][] = [];
+  const { container } = renderTree(FRAME_ROWS, calls);
+  const rows = screen.getAllByRole("treeitem");
+  assert.deepEqual(
+    rows.map((row) => [
+      row.textContent,
+      row.getAttribute("aria-level"),
+      row.getAttribute("aria-expanded"),
+      row.getAttribute("aria-selected"),
+    ]),
+    [
+      ["Desktop · Light", "1", "true", "false"],
+      ["main.welcome", "2", null, "false"],
+      ["Mobile · Light", "1", "false", "false"],
+    ],
   );
-  assert.deepEqual(headLines(container), [
-    ["2 instances · 2 components", null],
-    ["Element details aren’t available for this frame.", null],
+  const glyphs = [
+    ...container.querySelectorAll('[data-layer-kind="frame"] > svg'),
+  ].map((glyph) => glyph.innerHTML);
+  assert.equal(new Set(glyphs).size, 2);
+  fireEvent.click(rows[2]!);
+  fireEvent.click(rows[2]!.querySelector("[data-layer-disclosure]")!);
+  assert.deepEqual(calls, [
+    ["select", "mobile-light"],
+    ["disclosure", "mobile-light", true],
   ]);
 });
 
@@ -153,7 +150,7 @@ test("a static tree draws links and pictures, the current page, the selection, a
   rows[5] = { ...rows[5]!, href: "footer.html", current: true };
   const { container } = render(
     <LayersTree
-      frame="Mobile · Light"
+      count="4 frames"
       head={READY}
       interactive={false}
       rows={rows}
@@ -183,7 +180,7 @@ test("a static tree draws links and pictures, the current page, the selection, a
 
 test("a tree without a separator draws none", () => {
   const { container } = render(
-    <LayersTree frame="Mobile · Light" head={READY} rows={ROWS} />,
+    <LayersTree count="4 frames" head={READY} rows={ROWS} />,
   );
   assert.equal(container.querySelectorAll("[data-layers-separator]").length, 0);
 });

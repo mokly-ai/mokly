@@ -25,6 +25,8 @@ import { deferred } from "./frame_inspection_fixture.js";
 import { measured, reader } from "./workspace_layers_fixture.js";
 
 const LOADING = "Loading element details…";
+/** The row of the one frame, which holds the rows of its page. */
+const FRAME = "Action · Light";
 const UNAVAILABLE = "Element details aren’t available for this frame.";
 
 test("a press on an element row selects the element on the tree's frame, shows it in Selection, and scrolls the frame's page to it", async (t) => {
@@ -37,7 +39,7 @@ test("a press on an element row selects the element on the tree's frame, shows i
   await act(flush);
   const layers = reader(container);
   // The default depth opens the paths down to the outermost component.
-  assert.deepEqual(layers.rows(), ["main", "Toolbar · top"]);
+  assert.deepEqual(layers.rows(), [FRAME, "main", "Toolbar · top"]);
   await layers.open("Toolbar · top");
   await layers.open("Action · save");
   const reveal = seen.picks?.state.reveal ?? 0;
@@ -53,6 +55,23 @@ test("a press on an element row selects the element on the tree's frame, shows i
   assert.equal(seen.views?.details.kind, "element");
 });
 
+test("a press on a frame's row selects the frame, marks the row, and shows the frame in Selection, and the row closes and opens the rows of its page", async (t) => {
+  const workspace = await renderElementWorkspace(t, { shape: measured([]) });
+  const { container, plan, registry, seen, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  await layers.press(FRAME);
+  assert.deepEqual(workspace.selected(), { kind: "frame", frame: plan.key });
+  assert.equal(layers.marked(), FRAME);
+  assert.equal(seen.views?.details.kind, "frame");
+  assert.deepEqual(layers.rows(), [FRAME, "main", "Toolbar · top"]);
+  await layers.open(FRAME);
+  assert.deepEqual(layers.rows(), [FRAME]);
+  await layers.open(FRAME);
+  assert.deepEqual(layers.rows(), [FRAME, "main", "Toolbar · top"]);
+});
+
 test("while element details load, the head and Selection say so, the component rows stand alone and select at once, and the element rows join when the first list settles with layers", async (t) => {
   const list = deferred<ElementLayers>();
   const workspace = await renderElementWorkspace(t, {
@@ -63,10 +82,9 @@ test("while element details load, the head and Selection say so, the component r
   const prepared = registry.elements.prepare(session);
   await act(flush);
   const layers = reader(container);
-  const count = "2 instances · 2 components";
-  assert.equal(layers.head(), `Layers Action · Light${count}${LOADING}`);
+  assert.equal(layers.head(), `Layers 1 frame${LOADING}`);
   assert.equal(layers.note(LOADING), true);
-  assert.deepEqual(layers.rows(), ["Toolbar · top"]);
+  assert.deepEqual(layers.rows(), [FRAME, "Toolbar · top"]);
   await layers.press("Toolbar · top");
   assert.deepEqual(workspace.selected(), {
     kind: "instance",
@@ -75,14 +93,15 @@ test("while element details load, the head and Selection say so, the component r
     copy: "r-0",
   });
   // The selection opens its own row, which holds the Action.
-  assert.deepEqual(layers.rows(), ["Toolbar · top", "Action · save"]);
+  assert.deepEqual(layers.rows(), [FRAME, "Toolbar · top", "Action · save"]);
   list.resolve(WORKSPACE_PAGE.list);
   assert.equal((await prepared).kind, "ready");
   await act(flush);
-  assert.equal(layers.head(), `Layers Action · Light${count}`);
+  assert.equal(layers.head(), "Layers 1 frame");
   assert.equal(layers.note(LOADING), false);
   // The element rows join, open on the selection's path and its own row.
   assert.deepEqual(layers.rows(), [
+    FRAME,
     "main",
     "Toolbar · top",
     "div.toolbar",
@@ -104,13 +123,10 @@ test("when the loading line ends without element details, the unavailable line r
   await act(flush);
   const layers = reader(container);
   await layers.open("Toolbar · top");
-  assert.deepEqual(layers.rows(), ["Toolbar · top", "Action · save"]);
+  assert.deepEqual(layers.rows(), [FRAME, "Toolbar · top", "Action · save"]);
   list.reject(new Error("The page changed."));
   assert.equal((await prepared).kind, "unavailable");
   await act(flush);
-  assert.equal(
-    layers.head(),
-    `Layers Action · Light2 instances · 2 components${UNAVAILABLE}`,
-  );
-  assert.deepEqual(layers.rows(), ["Toolbar · top", "Action · save"]);
+  assert.equal(layers.head(), `Layers 1 frame${UNAVAILABLE}`);
+  assert.deepEqual(layers.rows(), [FRAME, "Toolbar · top", "Action · save"]);
 });

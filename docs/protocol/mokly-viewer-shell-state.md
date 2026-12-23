@@ -1,7 +1,5 @@
 # Viewer Shell Tree And State
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 This continues the [viewer selection contract](./mokly-viewer-selection.md)
 with the one shell tree and the state that a mounted viewer keeps.
 

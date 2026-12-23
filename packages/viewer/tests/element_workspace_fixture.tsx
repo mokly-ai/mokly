@@ -131,7 +131,7 @@ function Workspace({
         model={{
           layers: views.layers,
           onSelectHolder: views.selectHolder,
-          props: { body: null },
+          props: null,
           reveal: picks.state.reveal,
           selection: views.details,
           shown: mode === "inspect",

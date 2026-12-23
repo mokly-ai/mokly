@@ -61,7 +61,7 @@ order.
 | `app/viewer/props/read-only/disabled`                 | Props and controls (variant) | A static build with Disabled chosen, read-only                           | Inspect | Inspect           |
 | `app/viewer/props/read-only/browse`                   | Props and controls (variant) | A static build: Default's frame selected, and Variants checks it         | Browse  | Browse            |
 | `app/viewer/props/read-only/disabled-browse`          | Props and controls (variant) | A static build with Disabled chosen in Variants                          | Browse  | Browse            |
-| `app/viewer/props/read-only/no-props`                 | Props and controls (variant) | Details, a screen without props, with Props unfolded                     | Inspect | Inspect           |
+| `app/viewer/props/read-only/no-props`                 | Props and controls (variant) | Details, a screen without props, on the Props tab                        | Inspect | Inspect           |
 | `app/viewer/props/loading`                            | Props and controls           | `Loading props…` and no fields while the route's details load            | Inspect | Inspect           |
 | `app/viewer/props/loading/failed`                     | Props and controls (variant) | The route's details failed: the stage and Props say so                   | Inspect | Inspect           |
 | `app/viewer/stories/failed`                           | Storybook stories            | The failed Expanded story, with the error document in its frames         | Browse  | Browse            |
@@ -112,8 +112,7 @@ order.
 ## Props And Controls
 
 The [component controls design](./mokly-component-controls-design.md#owning-catalogue)
-owns the states of the [Props section](./mokly-component-inspector-sections.md#props-section),
-which Inspect does not show for now. Each Props state shows a saved
+owns the states of the [Props tab](./mokly-component-inspector-sections.md#props-tab). Each Props state shows a saved
 variant of the Action on its variant set, except
 `app/viewer/props/read-only/no-props`, which shows Details. The folder's
 Browse states, `app/viewer/props/read-only/browse` and

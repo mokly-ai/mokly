@@ -1,15 +1,15 @@
 /**
- * What a workspace gives its Layers tree: the frame that the tree lists, the
- * selection, and what a press and a hover of a row do. A press on a
- * component row selects the instance with the row's `select` copy and
- * scrolls the frame's page to that copy, and a press on an element row
- * selects the element and scrolls the page to it. Each press shows the
- * selection in Selection, makes the frame active through the selection, and,
- * on a phone, requests the pan above the open panel sheet, which waits for
- * the page scroll, as each control of the sheet that names a selection does.
- * A hover outlines what a press of the row selects; a slot row selects
- * nothing, so it outlines nothing. The separator keeps the reader's split
- * in the store.
+ * What a workspace gives its Layers tree: the frames that the tree lists,
+ * the selection, and what a press and a hover of a row do. A press on a
+ * frame row selects the frame. A press on a component row selects the
+ * instance with the row's `select` copy and scrolls the frame's page to that
+ * copy, and a press on an element row selects the element and scrolls the
+ * page to it. Each press shows the selection in Selection, makes the frame
+ * active through the selection, and, on a phone, requests the pan above the
+ * open panel sheet, which waits for the page scroll, as each control of the
+ * sheet that names a selection does. A hover outlines the component or the
+ * element that a press of the row selects; a frame row and a slot row
+ * outline nothing. The separator keeps the reader's split in the store.
  */
 
 import type { LayersSeparator } from "@mokly/ui/layers-tree";
@@ -73,6 +73,7 @@ function pageScroll(
 
 export function workspaceLayersInput({
   frame,
+  frames,
   onHover,
   picks,
   registry,
@@ -80,7 +81,10 @@ export function workspaceLayersInput({
   store,
   titles,
 }: {
+  /** The current frame, which holds the selection, else is the first one. */
   frame: CanvasFramePlan | undefined;
+  /** The frames that the canvas shows. */
+  frames: readonly CanvasFramePlan[];
   /** Receives what a press of the row under the pointer selects, or none. */
   onHover(target: CanvasHoverTarget | undefined): void;
   picks: WorkspaceCanvasSelection;
@@ -91,13 +95,19 @@ export function workspaceLayersInput({
 }): WorkspaceLayersInput {
   return {
     frame,
+    frames,
     selected: picks.state.selected,
     separator: splitSeparator(store),
     titles,
-    hover: (layer) =>
-      onHover(frame && layer ? layerTarget(frame.key, layer) : undefined),
-    select: (layer) => {
-      const target = frame && layerTarget(frame.key, layer);
+    hover: (at, layer) =>
+      onHover(layer ? layerTarget(at.key, layer) : undefined),
+    select: (at, layer) => {
+      if (!layer) {
+        picks.selectFrame(at.key);
+        sheetPan.request({ target: { kind: "frame", frame: at.key } });
+        return;
+      }
+      const target = layerTarget(at.key, layer);
       if (!target) return;
       const session = picks.sessions.get(target.frame);
       if (target.kind === "instance") {

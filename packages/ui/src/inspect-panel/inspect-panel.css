@@ -32,6 +32,35 @@
   font-weight: 600;
 }
 
+/* The strip above a section's head, over the section's whole width. It
+   stays at the top of the scroll region while the section scrolls under it. */
+.mbk-inspect-strip {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 36px;
+  margin: -14px -14px 14px;
+  padding: 0 14px 0 8px;
+  border-bottom: 1px solid var(--cv-border);
+  background: var(--cv-surface);
+}
+
+.mbk-inspect-strip > .mbk-inspect-count {
+  align-self: center;
+}
+
+/* A sheet takes a taller strip, whose tabs a finger can press. */
+@media (width < 56.25rem) {
+  .mbk-inspect-strip {
+    height: 44px;
+  }
+}
+
 .mbk-inspect-count {
   color: var(--cv-text-muted);
   font: 400 11.5px/1 var(--cv-mono);

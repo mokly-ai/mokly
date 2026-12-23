@@ -55,7 +55,7 @@ import { selectionOverlay } from "./selection_overlay.js";
 import { useShellStore } from "./store_context.js";
 import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
 import { useSheetPan } from "./use_sheet_pan.js";
-import type { WorkspaceData } from "./workspace_data.js";
+import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 import { holderPress, useWorkspaceElement } from "./workspace_element.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
@@ -78,6 +78,7 @@ export function useWorkspaceSelection({
   onPick,
   picks,
   previewViews,
+  removedRow,
   tab,
   wide,
 }: {
@@ -91,6 +92,8 @@ export function useWorkspaceSelection({
   onPick(frame: CanvasFramePlan): void;
   picks: WorkspaceCanvasSelection;
   previewViews: readonly GeneratedComponentView[];
+  /** The routed removed variant of a set, which has no frame on the canvas. */
+  removedRow?: WorkspaceVariant | undefined;
   /** The right panel's shown tab, which decides what a click selects. */
   tab: PanelStripTab;
   wide: boolean;
@@ -153,6 +156,7 @@ export function useWorkspaceSelection({
     plans: frames,
     reading,
     record,
+    removedRow,
     selected,
     sourceOf,
   });
@@ -165,9 +169,13 @@ export function useWorkspaceSelection({
     },
     [onPick, picks, wide],
   );
-  // The frame that the Layers tree lists.
-  const tree =
-    plan ?? frames.find((frame) => !frame.hidden && frame.view !== undefined);
+  // The frames that the Layers tree lists. A removed variant's page shows its
+  // state in place of the set, so no frame shows there.
+  const listed = useMemo(
+    () => (removedRow ? [] : frames.filter((frame) => !frame.hidden)),
+    [frames, removedRow],
+  );
+  const tree = plan ?? listed.find((frame) => frame.view !== undefined);
   const canvas: Pick<
     WorkspaceCanvas,
     "onEmptyClick" | "onEscape" | "onFrameSelect" | "onFrameSize" | "overlay"
@@ -224,6 +232,7 @@ export function useWorkspaceSelection({
     layers: {
       ...workspaceLayersInput({
         frame: tree,
+        frames: listed,
         onHover: setRow,
         picks,
         registry,
@@ -231,7 +240,7 @@ export function useWorkspaceSelection({
         store,
         titles,
       }),
-      // The view of the frame that the tree lists, which Props reads.
+      // The view of the current frame, which Props reads.
       view: tree
         ? framesViews(previewViews, [{ ...tree, hidden: false }])[0]
         : undefined,

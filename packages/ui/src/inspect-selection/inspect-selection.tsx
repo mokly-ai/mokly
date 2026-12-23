@@ -1,47 +1,49 @@
 /**
- * The Selection section of Inspect: what the reader selected on the canvas.
- * With nothing selected it says how to select. A selected instance's head
- * holds a chip with its component, which opens the component's page, and
- * the label of the frame where the reader selected it; the section lists the
- * props that the instance's owner supplies, each value as code, its size, its
- * box model, the slots that it fills, and its component's source file. A
- * selected element's head holds the chip of its holding component or of the
- * entry, and `inspect-element.tsx` draws the rest. A selected frame's head
- * holds a Frame chip with the frame's size, and its rows name the variant and
- * the scheme that the frame shows.
+ * The Selection section of Inspect: what the reader selected in the Layers
+ * tree or on the canvas. With nothing selected it says how to select. With a
+ * selection, a strip above the head holds the Detail and Props icon tabs
+ * and, at the right end, the label of the selection's frame. The head's chip
+ * names a selected instance's component and opens the component's page, or
+ * names the holder of a selected element, which `inspect-element.tsx` draws,
+ * or the page or the component of a selected frame. Detail holds the
+ * selection's own facts: its size, its box model, the components on a
+ * selected frame, and its source file. Props holds the props of a selected
+ * instance, as its owner supplies them, with the slots that it fills, or, for
+ * a frame, what the host gives it, such as the edit form of the entry. A
+ * plain element has no props, so its Props tab is off and Detail shows. The
+ * host keeps the chosen tab, so it stays from one selection to the next, and
+ * both bodies stay mounted, so a form keeps its state while Detail shows.
  *
- * While the element details of the frame that Inspect lists load, a plain
- * note says so directly below the head in each of these states, so above the
+ * While the element details of the selection's frame load, a plain note
+ * says so directly below the head in each of these states, so above the
  * hint with nothing selected. On a frame without element details, a plain
  * note says so below a selected instance's head; an element selection never
  * stands on such a frame. Neither note is a live region, because the host
  * announces the element details elsewhere.
  */
 
-import type { ReactNode, Ref } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 
 import {
   ELEMENT_DETAILS_LINES,
   type ElementDetailsStatus,
 } from "../element-details/element-details.js";
+import { IconTabs, type IconTabItem } from "../icon-tabs/icon-tabs.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
 import { InspectHint, InspectSection } from "../inspect-panel/inspect-panel.js";
-import { PropSlots } from "../props-panel/props-panel.js";
 
-import { BoxModel, type BoxModelSizes } from "./box-model.js";
 import {
   ElementHolderChip,
   SelectedElementBody,
   type SelectedElement,
 } from "./inspect-element.js";
+import { FrameDetail, type SelectedFrame } from "./inspect-frame.js";
 import {
-  SelectionChip,
-  SelectionRow,
-  SelectionValue,
-  SourceLine,
-  selectionSizeText,
-  type SelectionSize,
-} from "./selection-parts.js";
+  InstanceDetail,
+  InstanceProps,
+  type SelectedInstance,
+} from "./inspect-instance.js";
+import { SelectionChip, SelectionFrameName } from "./selection-parts.js";
 
 export type { ElementDetailsStatus } from "../element-details/element-details.js";
 export { BoxModel, boxModelWords, type BoxModelSizes } from "./box-model.js";
@@ -50,36 +52,12 @@ export type {
   ElementSource,
   SelectedElement,
 } from "./inspect-element.js";
+export type { SelectedFrame } from "./inspect-frame.js";
+export type { SelectedInstance } from "./inspect-instance.js";
 export { selectionSizeText, type SelectionSize } from "./selection-parts.js";
 
-/** A selected component instance, as the Selection section shows it. */
-export interface SelectedInstance {
-  kind: "instance";
-  /** The instance's component, and the address of the component's page. */
-  component: { href?: string | undefined; title: string };
-  /** The label of the frame where the reader selected the instance. */
-  frame: string;
-  /** The padding and the content size, when the frame measured them. */
-  boxModel?: BoxModelSizes | undefined;
-  /** The supplied props, each with its value as text. */
-  props: readonly { name: string; value: string }[];
-  /** The instance's size, when the frame measured it. */
-  size?: SelectionSize | undefined;
-  /** The slots that the instance fills, each with who supplies it. */
-  slots?: readonly string[] | undefined;
-  /** The component's source file. */
-  source?: string | undefined;
-}
-
-/** A selected frame of a variant set. */
-export interface SelectedFrame {
-  kind: "frame";
-  /** The name of the scheme that the frame shows, such as `Light`. */
-  scheme: string;
-  size: SelectionSize;
-  /** The title of the variant that the frame shows. */
-  variant: string;
-}
+/** A tab of the section: the selection's facts, or its props. */
+export type SelectionTab = "detail" | "props";
 
 /** What the canvas holds selected, if anything. */
 export type InspectSelectionState =
@@ -99,94 +77,83 @@ function elementDetailsNote(
   return undefined;
 }
 
-function SelectedInstanceBody({ selection }: { selection: SelectedInstance }) {
-  return (
-    <>
-      <dl className="mbk-inspect-props mbk-reset">
-        {selection.props.map(({ name, value }) => (
-          <SelectionRow key={name} label={name}>
-            <SelectionValue>{value}</SelectionValue>
-          </SelectionRow>
-        ))}
-        {selection.size === undefined ? null : (
-          <SelectionRow label="Size" mark="data-selection-size">
-            <SelectionValue>{selectionSizeText(selection.size)}</SelectionValue>
-          </SelectionRow>
-        )}
-      </dl>
-      {selection.boxModel === undefined ? null : (
-        <BoxModel sizes={selection.boxModel} />
-      )}
-      <PropSlots slots={selection.slots} />
-      {selection.source === undefined ? null : (
-        <SourceLine glyph="document" path={selection.source} />
-      )}
-    </>
-  );
-}
-
-/** What a selected state draws: its head's chip and count, and its body. */
+/** What a selected state draws: its head's chip, and the body of each tab. */
 interface SelectedParts {
-  body: ReactNode;
-  count: string;
+  detail: ReactNode;
   heading: ReactNode;
+  /** The body of Props, or none for a selection that has no props. */
+  props: ReactNode;
 }
 
 function selectedParts(
   selection: Exclude<InspectSelectionState, { kind: "none" }>,
+  frameProps: ReactNode,
   onSelectHolder: (() => void) | undefined,
 ): SelectedParts {
   if (selection.kind === "frame")
     return {
-      body: (
-        <dl className="mbk-inspect-props mbk-reset">
-          <SelectionRow label="Variant">{selection.variant}</SelectionRow>
-          <SelectionRow label="Scheme">{selection.scheme}</SelectionRow>
-        </dl>
-      ),
-      count: selectionSizeText(selection.size),
+      detail: <FrameDetail selection={selection} />,
       heading: (
         <SelectionChip>
-          <CanvasIcon name="frame" size={12} />
-          Frame
+          <CanvasIcon name={selection.entry.kind} size={12} />
+          {selection.entry.title}
         </SelectionChip>
       ),
+      props: frameProps,
     };
   if (selection.kind === "element")
     return {
-      body: <SelectedElementBody selection={selection} />,
-      count: selection.frame,
+      detail: <SelectedElementBody selection={selection} />,
       heading: (
         <ElementHolderChip
           holder={selection.holder}
           onSelect={onSelectHolder}
         />
       ),
+      props: undefined,
     };
   return {
-    body: <SelectedInstanceBody selection={selection} />,
-    count: selection.frame,
+    detail: <InstanceDetail selection={selection} />,
     heading: (
       <SelectionChip href={selection.component.href}>
         <CanvasIcon name="component" size={12} />
         {selection.component.title}
       </SelectionChip>
     ),
+    props: <InstanceProps selection={selection} />,
   };
+}
+
+/** The Detail and Props tabs, where Props is off without props. */
+export function selectionTabs(
+  hasProps: boolean,
+): readonly IconTabItem<SelectionTab>[] {
+  return [
+    { icon: "info", id: "detail", label: "Detail" },
+    { disabled: !hasProps, icon: "sliders", id: "props", label: "Props" },
+  ];
 }
 
 export function InspectSelection({
   elementDetails,
-  hint = "Click an element on a frame to inspect it.",
+  frameProps,
+  hint = "Click an element on a frame, or select a row in Layers.",
   onSelectHolder,
+  onTab,
   sectionRef,
   selection,
+  tab = "detail",
 }: {
   /**
-   * Why the element details of the frame that Inspect lists are not ready,
-   * while they are not: they load, or the frame has none.
+   * Why the element details of the selection's frame are not ready, while
+   * they are not: they load, or the frame has none.
    */
   elementDetails?: ElementDetailsStatus | undefined;
+  /**
+   * What Props holds for a selected frame, such as the edit form of the page
+   * or the variant that the frame shows. Without it, Props is off there.
+   */
+  frameProps?: ReactNode;
   /** The line while nothing is selected. */
   hint?: string | undefined;
   /**
@@ -194,10 +161,15 @@ export function InspectSelection({
    * which selects that instance. Without it, the chip is a picture.
    */
   onSelectHolder?: (() => void) | undefined;
+  /** Receives the tab that the reader chooses. */
+  onTab?: ((tab: SelectionTab) => void) | undefined;
   /** Receives the section, which the host scrolls into view. */
   sectionRef?: Ref<HTMLElement> | undefined;
   selection: InspectSelectionState;
+  /** The chosen tab; a selection without props shows Detail all the same. */
+  tab?: SelectionTab | undefined;
 }) {
+  const id = useId();
   const line = elementDetailsNote(elementDetails, selection);
   const note =
     line === undefined ? null : (
@@ -214,17 +186,46 @@ export function InspectSelection({
         <InspectHint>{hint}</InspectHint>
       </InspectSection>
     );
-  const { body, count, heading } = selectedParts(selection, onSelectHolder);
+  const parts = selectedParts(selection, frameProps, onSelectHolder);
+  const hasProps = parts.props !== undefined && parts.props !== null;
+  const shown = hasProps ? tab : "detail";
+  const tabId = (name: SelectionTab) => `${id}-${name}-tab`;
+  const panelId = (name: SelectionTab) => `${id}-${name}`;
+  const panel = (name: SelectionTab, body: ReactNode) => (
+    <div
+      aria-labelledby={tabId(name)}
+      className="mbk-inspect-tab-body mbk-reset"
+      data-selection-tab={name}
+      hidden={shown !== name}
+      id={panelId(name)}
+      role="tabpanel"
+    >
+      {body}
+    </div>
+  );
   return (
     <InspectSection
-      count={count}
-      heading={heading}
+      heading={parts.heading}
       label="Selection"
       name="selection"
       sectionRef={sectionRef}
+      strip={
+        <>
+          <IconTabs
+            label="Selection"
+            onSelect={onTab}
+            panelId={panelId}
+            selected={shown}
+            tabId={tabId}
+            tabs={selectionTabs(hasProps)}
+          />
+          <SelectionFrameName frame={selection.frame} />
+        </>
+      }
     >
       {note}
-      {body}
+      {panel("detail", parts.detail)}
+      {panel("props", parts.props)}
     </InspectSection>
   );
 }

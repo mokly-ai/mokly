@@ -67,7 +67,10 @@ test("in Inspect a second click on an Action selects its element, which the canv
   });
   await expect(chip).toBeVisible();
   await expect(selection(page).getByRole("heading")).toHaveText(
-    "Action · primary Mobile · Light",
+    "Action · primary",
+  );
+  await expect(selection(page).locator("[data-selection-frame]")).toHaveText(
+    "Mobile · Light",
   );
   await expect(selectionValue(page, "data-element-tag")).toHaveText("a");
   await expect(selectionValue(page, "data-element-classes")).toHaveText(
@@ -99,8 +102,9 @@ test("in Inspect a second click on an Action selects its element, which the canv
     .getByRole("heading", { name: "Welcome to Mokly" })
     .click();
   await expect(drawnSelection(page, "h1")).toBeVisible();
-  await expect(selection(page).getByRole("heading")).toHaveText(
-    "Welcome Mobile · Light",
+  await expect(selection(page).getByRole("heading")).toHaveText("Welcome");
+  await expect(selection(page).locator("[data-selection-frame]")).toHaveText(
+    "Mobile · Light",
   );
   await expect(selectionValue(page, "data-element-tag")).toHaveText("h1");
 });

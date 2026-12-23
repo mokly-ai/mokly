@@ -6,21 +6,9 @@ import {
   type ControlsStart,
 } from "../../../../../packages/ui/src/controls-panel/controls-panel.js";
 import { PropFields } from "../../../../../packages/ui/src/prop-field/prop-field.js";
-import { PropsMessage } from "../../../../../packages/ui/src/props-panel/props-panel.js";
 import { CONTROLS_COPY } from "../../components/controls/parts/copy.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { propField } from "../../library/inspector/prop-field.js";
-import { TOOLBAR_EXAMPLES } from "../../parts/mini_toolbar.js";
-
-import { COMPONENT_IDENTITIES } from "./component_identity.js";
-
-/**
- * The Props section of a variant set while no frame is selected: the set
- * shows every variant, so the reader chooses one to edit.
- */
-export function ChooseVariant() {
-  return <PropsMessage>Choose a variant to edit its props.</PropsMessage>;
-}
 
 /**
  * One field of a saved variant's edit form, as the component's definition
@@ -155,28 +143,6 @@ export function actionFields(
 /** The Action's controls with its saved variant Disabled's values. */
 const ACTION_DISABLED = actionFields(ACTION_SAVED.disabled);
 
-/** The Toolbar's one control, Title, with its own example's value. */
-const TOOLBAR_FIELDS: readonly VariantField[] = [
-  {
-    name: "title",
-    label: "Title",
-    input: (id) => (
-      <input
-        defaultValue={TOOLBAR_EXAMPLES.own.title}
-        id={id}
-        maxLength={80}
-        type="text"
-      />
-    ),
-  },
-];
-
-/** The fields that Props counts while it edits each depicted example. */
-export const VARIANT_FIELDS = {
-  "action-disabled": ACTION_DISABLED.length,
-  toolbar: TOOLBAR_FIELDS.length,
-} as const;
-
 /**
  * The state of an edit form: whether its props differ from the saved props,
  * the alert above its fields, the status after a reset, and the start of
@@ -259,20 +225,6 @@ export function ActionDisabledControls() {
       fields={ACTION_DISABLED}
       id="action-disabled"
       title="Disabled"
-    />
-  );
-}
-
-/**
- * The Toolbar's edit form for its own example, whose own props Props edits
- * while a selection stands on the own example's frame.
- */
-export function ToolbarControls() {
-  return (
-    <VariantControls
-      fields={TOOLBAR_FIELDS}
-      id="toolbar"
-      title={COMPONENT_IDENTITIES.toolbar.title}
     />
   );
 }

@@ -1,51 +1,47 @@
 /**
  * Inspect for a screen's or a component's workspace, in the order of the
  * inspector design: the Layers tree at the top, and under its separator the
- * details, which scroll apart from it and hold Selection. The folded Props
- * follows Selection while `props_section.ts` shows it. A removed screen's
- * previous version has no current bindings or props, so it has no Inspect; a
- * removed variant of a set keeps its saved props. A request to show the
- * selection scrolls the details to their Selection section, and only the
- * details: the tree, the shell around it, and the host's page stay in place.
- * A request that arrives while another tab shows, such as a frame chosen in
- * the Browse tab's Variants, waits until Inspect shows, so the shown tab
- * keeps its place. The Layers model of the frame that Inspect lists gives the
- * tree's head and Selection one element-details line, so Selection says that
- * element details load, or that a selected instance's frame has none, below
- * its head whenever the head says so.
+ * details, which scroll apart from it and hold Selection with its Detail and
+ * Props tabs. Props of a selected frame is the edit form of the page or the
+ * variant that the frame shows. A removed screen's previous version has no
+ * current bindings or props, so it has no Inspect; a removed variant of a set
+ * keeps its saved props. A request to show the selection scrolls the details
+ * to their Selection section, and only the details: the tree, the shell
+ * around it, and the host's page stay in place. A request that arrives while
+ * another tab shows, such as a frame chosen in the Browse tab's Variants,
+ * waits until Inspect shows, so the shown tab keeps its place. The Layers
+ * model of the current frame gives the tree's head and Selection one
+ * element-details line, so Selection says that element details load, or that
+ * a selected instance's frame has none, below its head whenever the head
+ * says so; it also gives a selected frame the count of its components.
  */
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { InspectFold, InspectPanel } from "@mokly/ui/inspect-panel";
+import { InspectPanel } from "@mokly/ui/inspect-panel";
 import {
   InspectSelection,
   type InspectSelectionState,
+  type SelectionTab,
 } from "@mokly/ui/inspect-selection";
 import { InspectSplit } from "@mokly/ui/layers-tree";
 
-import { propsSectionShown } from "./props_section.js";
 import { scrollToStartWithin } from "./scroll_within.js";
-import { useFrameLayers } from "./use_frame_layers.js";
+import { useFramesLayers } from "./use_frames_layers.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import {
   WorkspaceLayers,
   type WorkspaceLayersInput,
 } from "./workspace_layers.js";
 
-/** A folded section's content and its count, where one is known. */
-export interface InspectFoldModel {
-  body: ReactNode;
-  count?: number | undefined;
-}
-
 /** What the workspace's Inspect shows. */
 export interface WorkspaceInspectModel {
-  /** The Layers tree of the frame that Inspect lists. */
+  /** The Layers tree of the frames that the canvas shows. */
   layers: WorkspaceLayersInput;
   /** Select the holding component of a selected element, from its chip. */
   onSelectHolder?: (() => void) | undefined;
-  props: InspectFoldModel;
+  /** The edit form of the entry that a selected frame shows. */
+  props: ReactNode;
   /** Counts the requests to scroll Inspect to Selection. */
   reveal: number;
   selection: InspectSelectionState;
@@ -62,32 +58,36 @@ export function workspaceInspectable(data: WorkspaceData): boolean {
 }
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
-  const selection = useRef<HTMLElement>(null);
-  const { layers, reveal, shown } = model;
-  const tree = useFrameLayers(layers.frame, layers.titles);
+  const section = useRef<HTMLElement>(null);
+  const { layers, reveal, selection, shown } = model;
+  const frames = useFramesLayers(layers.frames, layers.titles);
+  const current = frames.model(layers.frame);
+  // The chosen tab stays from one selection to the next.
+  const [tab, setTab] = useState<SelectionTab>("detail");
   // The last request that scrolled Selection. A hidden Selection has no
   // box, so a request waits while Inspect hides.
   const revealed = useRef(0);
   useEffect(() => {
-    const section = selection.current;
-    if (!shown || reveal <= revealed.current || !section) return;
+    if (!shown || reveal <= revealed.current || !section.current) return;
     revealed.current = reveal;
-    scrollToStartWithin(section);
+    scrollToStartWithin(section.current);
   }, [reveal, shown]);
   return (
-    <InspectSplit layers={<WorkspaceLayers input={layers} model={tree} />}>
+    <InspectSplit layers={<WorkspaceLayers input={layers} layers={frames} />}>
       <InspectPanel>
         <InspectSelection
-          elementDetails={tree.head.elementDetails}
+          elementDetails={current.head.elementDetails}
+          frameProps={model.props}
           onSelectHolder={model.onSelectHolder}
-          sectionRef={selection}
-          selection={model.selection}
+          onTab={setTab}
+          sectionRef={section}
+          selection={
+            selection.kind === "frame"
+              ? { ...selection, components: current.components }
+              : selection
+          }
+          tab={tab}
         />
-        {propsSectionShown() ? (
-          <InspectFold count={model.props.count} name="props" title="Props">
-            {model.props.body}
-          </InspectFold>
-        ) : null}
       </InspectPanel>
     </InspectSplit>
   );

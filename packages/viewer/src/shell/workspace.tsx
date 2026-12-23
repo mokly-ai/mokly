@@ -151,6 +151,7 @@ export function ComponentWorkspace({
     onPick,
     picks,
     previewViews: controls.previewViews,
+    removedRow: chosenRow?.removed ? chosenRow : undefined,
     tab,
     wide,
   });

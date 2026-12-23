@@ -159,6 +159,3 @@ export function PublishedProps({
     </SavedPropsPanel>
   );
 }
-
-/** The number of props that the published panel lists. */
-export const PUBLISHED_COUNT = ACTION_PROPS.length;

@@ -5,6 +5,7 @@ import {
   type ArtboardVariant,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import {
@@ -19,8 +20,8 @@ import { WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
  * Welcome with one of its instances selected on Mobile · Light: the canvas
  * zoomed onto that frame draws the selection, Inspect's Layers tree opens
  * the instance's path and marks its row, and the details open at the
- * Selection section. On a phone, the one frame draws the selection, and the
- * pill above the dock names it.
+ * Selection section, on its Detail tab. On a phone, the one frame draws the
+ * selection, and the pill above the dock names it.
  */
 function Selection({
   instance: id,
@@ -39,10 +40,39 @@ function Selection({
       panel={
         <WelcomeInspect
           design={instance.page}
-          initial="selection"
+          initial
+          otherTab={id === "details" ? CANVAS_PAGES.selectionProps : undefined}
           selected={id}
         />
       }
+      view={WELCOME_VIEW}
+      viewport={viewport}
+    />
+  );
+}
+
+/**
+ * The View details Action on the Props tab: the props that Welcome gives it,
+ * to read. On a phone, the Inspect sheet is open.
+ */
+function SelectionProps({ viewport }: { viewport: ArtboardViewport }) {
+  return (
+    <ScreenSelection
+      catalogue={{ filter: "all", activeKey: "welcome" }}
+      design={CANVAS_PAGES.selectionProps}
+      entry={CANVAS_ENTRIES.welcome}
+      frames={welcomeFrames()}
+      instance={WELCOME_INSTANCES.details}
+      panel={
+        <WelcomeInspect
+          design={CANVAS_PAGES.selectionProps}
+          initial
+          otherTab={CANVAS_PAGES.sections}
+          selected="details"
+          tab="props"
+        />
+      }
+      sheet="panel"
       view={WELCOME_VIEW}
       viewport={viewport}
     />
@@ -68,7 +98,7 @@ function selected(
 export const canvasSelectionScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Welcome's View details Action selected on Mobile · Light: the outline with its handles, the name and size tags, and the padding redline, while Inspect marks its row in the Layers tree and shows the instance's props, size, box model, and source. On a phone, the pill above the dock names the selection and opens the Inspect sheet.",
+    "Welcome's View details Action selected on Mobile · Light: the outline with its handles, the name and size tags, and the padding redline, while Inspect marks its row in the Layers tree and shows the instance's frame, size, box model, and source on Detail, beside the Props tab. On a phone, the pill above the dock names the selection and opens the Inspect sheet.",
   ...artboardStates(
     {
       state: "details",
@@ -77,6 +107,15 @@ export const canvasSelectionScreen = defineScreen({
       mobile: <Selection instance="details" viewport="mobile" />,
     },
     [
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "The View details Action on the Props tab: the props that Welcome gives it. They are read-only here, because Welcome's source sets them. On a phone, the Inspect sheet is open.",
+        desktop: <SelectionProps viewport="desktop" />,
+        mobile: <SelectionProps viewport="mobile" />,
+        slug: "props",
+        title: "Action · details on Props",
+      },
       selected(
         "toolbar",
         "Toolbar · toolbar",

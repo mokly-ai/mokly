@@ -1,20 +1,19 @@
 # Component Controls Design
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so a reader reaches none of these controls. The section, its form and its states stay. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 ## Controls Panel
 
 The Props and controls artboards on Inspect, except the one of a screen
 without props, show the Action's variant set on the canvas with a saved
-variant chosen: its Light frame is selected, and Inspect's Props section holds
-the controls of that variant. Their Inspect holds the Layers tree of the
-selected frame's page at its top, then the Selection section and Props. The Action renders no registered component, so its Layers tree lists
-elements alone. A desktop render draws the right panel beside the canvas, and
-a mobile render opens the panel sheet at Props over the chosen frame. The two
-states of the static build on the Browse tab show the same chosen frame, as
-the [owning catalogue](#owning-catalogue) says. The controls fill Inspect's
-Props section under the
-[inspector sections](./mokly-component-inspector-sections.md#props-section), and the
+variant chosen: its Light frame is selected, and the
+[Props tab](./mokly-component-inspector-sections.md#props-tab) of Selection
+holds the controls of that variant. Their Inspect holds the Layers tree at its
+top, with a row for each frame of the set and the selected frame's row open,
+then the Selection section on Props. The Action renders no registered
+component, so its Layers tree lists elements alone under the frame. A desktop
+render draws the right panel beside the canvas, and a mobile render opens the
+panel sheet at Props over the chosen frame. The two states of the static build
+on the Browse tab show the same chosen frame, as the
+[owning catalogue](#owning-catalogue) says. The
 [workspace design](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
 gives the Frames filter and highlighting.
 
@@ -102,7 +101,7 @@ through Serve or make a static preview reactive.
 ## Owning Catalogue
 
 The `Props and controls` folder of the Canvas family, `app/viewer/props`,
-owns the states of Inspect's Props section. The
+owns the states of the Props tab. The
 [component design inventory](./mokly-component-design-inventory.md#owning-catalogue)
 lists its five screens and fifteen saved variants. Each screen holds one kind
 of state: `editing` the edits of Default and their reset, `states` a render in
@@ -120,9 +119,10 @@ and both schemes, and its files derive from its path under the
 The catalogue provides state navigation without adding a footer to the
 rendered artboard.
 
-One other Canvas artboard shows the Props section: `app/viewer/inspect/props`,
-a screen's own props with no instance selected. The other artboards of Inspect
-show the panel as it is now, without the section.
+Two other Canvas artboards show the Props tab: `app/viewer/inspect/props`, a
+screen's own props with its frame selected, and
+`app/viewer/inspect/selection/props`, the read-only props of a selected
+instance. The other artboards of Inspect with a selection show Detail.
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

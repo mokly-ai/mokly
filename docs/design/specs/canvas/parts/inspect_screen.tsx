@@ -1,36 +1,45 @@
 import type { ReactNode } from "react";
 
 import { DesignInstances } from "../../library/composition.js";
+import { useRenderedAppearance } from "../../parts/appearance.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import type { ElementDetailsStatus } from "./element_details.js";
 import type { CanvasElement } from "./elements.js";
-import { InspectProps, InspectSelection } from "./inspect.js";
+import type { CanvasFrameSpec } from "./frames.js";
+import { InspectSelection } from "./inspect.js";
 import { InspectElementSelected } from "./inspect_element.js";
 import {
   InspectBody,
   InspectLayers,
+  SCREEN_FRAMES,
   layerAt,
-  screenPickerFrames,
+  type ListedFrames,
 } from "./inspect_layers.js";
-import { InspectSelected } from "./inspect_selection.js";
+import {
+  InspectFrameSelected,
+  InspectSelected,
+  type FrameSubject,
+} from "./inspect_selection.js";
 import type { InstanceRecords, SelectionFrame } from "./instances.js";
 import type { LayerNode, LayersStatus } from "./layers.js";
+import { usePanelSheet } from "./panel.js";
+import type { SelectionTabsState } from "./selection_section.js";
 
 /** The state of a screen's Inspect that an artboard depicts. */
-export interface ScreenInspectState<Id extends string> {
+export interface ScreenInspectState<
+  Id extends string,
+> extends SelectionTabsState {
   /** The artboard that renders this Inspect. */
   design?: CanvasDestination | undefined;
   /** The instance that the reader selected on a frame; none by default. */
   selected?: Id | undefined;
   /** The element that the reader selected on a frame, in place of an instance. */
   element?: CanvasElement | undefined;
-  /**
-   * The frames whose page the Layers tree lists while nothing is selected:
-   * the first shown frame, or a phone's picker frames, of which the head
-   * names the picked one.
-   */
-  frames?: readonly SelectionFrame[] | undefined;
+  /** The frame that the reader selected, in place of anything on it. */
+  frame?: CanvasFrameSpec | undefined;
+  /** The frames that the Layers tree lists; a screen's four by default. */
+  frames?: ListedFrames | undefined;
   /**
    * Why the element details of the listed frame are not ready, if they are
    * not: they load while the viewer lists its layers, or the selected
@@ -50,14 +59,18 @@ export interface ScreenInspectState<Id extends string> {
   rowLinks?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
   /** The share of Inspect's height where the reader dragged the separator. */
   share?: number | undefined;
-  /** The section that the details open scrolled to; Props opens unfolded. */
-  initial?: "props" | "selection" | undefined;
+  /** The details open scrolled to the Selection section. */
+  initial?: boolean | undefined;
 }
 
 /** What a screen's Inspect shows of the screen itself. */
 interface ScreenInspectSubject<Id extends string> {
-  /** The Props section's body, with its field count where it has fields. */
-  props: { count?: number | undefined; body: ReactNode };
+  /** The screen, as the details of a selected frame name it. */
+  subject: FrameSubject;
+  /** The body of the Props tab of a selected frame. */
+  props: ReactNode;
+  /** The artboard that shows a frame of the screen selected, if any. */
+  framePage?: CanvasDestination | undefined;
   /** The registered instances that the screen renders. */
   instances: InstanceRecords<Id>;
   /** The screen's Layers tree, the same on each of its frames. */
@@ -66,26 +79,36 @@ interface ScreenInspectSubject<Id extends string> {
 
 /**
  * The Selection section of a screen's Inspect: the selected element, the
- * selected instance, or the hint while nothing is selected. A selected
+ * selected instance, the selected frame, or the hint while nothing is
+ * selected. A selected
  * instance on a frame whose element details load or are not available
  * carries the line that says so, and so does the hint while they load.
  */
-function SelectionSection<Id extends string>({
+function ScreenSelectionSection<Id extends string>({
   element,
   elementDetails,
+  frame,
   initial,
   instances,
+  layers,
+  otherTab,
+  props,
   selected,
-}: Pick<
-  ScreenInspectState<Id>,
-  "element" | "elementDetails" | "initial" | "selected"
-> &
-  Pick<ScreenInspectSubject<Id>, "instances">) {
+  subject,
+  tab,
+}: ScreenInspectState<Id> & ScreenInspectSubject<Id>) {
   if (element !== undefined)
+    return <InspectElementSelected element={element} initial={initial} />;
+  if (frame !== undefined)
     return (
-      <InspectElementSelected
-        element={element}
-        initial={initial === "selection"}
+      <InspectFrameSelected
+        frame={frame}
+        initial={initial}
+        nodes={layers}
+        otherTab={otherTab}
+        props={props}
+        subject={subject}
+        tab={tab}
       />
     );
   if (selected === undefined)
@@ -93,32 +116,54 @@ function SelectionSection<Id extends string>({
   return (
     <InspectSelected
       elementDetails={elementDetails}
-      initial={initial === "selection"}
+      initial={initial}
       instance={instances[selected]}
+      otherTab={otherTab}
+      tab={tab}
     />
   );
 }
 
 /**
- * Inspect for a depicted screen: the Layers tree of the frame that holds the
- * selection, else of the shown frame, with the selection's path open; then
- * the Selection section with the selected instance or element, and Props
- * where Inspect draws it. With a selection, it
- * also holds a copy of itself with the selection cleared, as the product
- * clears it once the compact frame picker shows another frame: the Layers
- * tree of the picked frame at its default depth, and the Selection hint.
- * The compact form shows that copy while the picker shows another frame
- * than the selection's, and the wide canvas never shows it. Every frame
- * first shows in Inspect when Inspect opens, so while the element details
- * load, they load in that copy too, while a frame without element details
- * is the selection's frame alone.
+ * The frame rows that open the artboard of a selected frame: Desktop ·
+ * Light, and on a phone the frame that the compact form opens on.
+ */
+function useFrameLinks(page: CanvasDestination | undefined) {
+  const scheme = useRenderedAppearance();
+  const phone = usePanelSheet();
+  if (page === undefined) return undefined;
+  return { [phone ? `mobile-${scheme}` : "desktop-light"]: page };
+}
+
+/** What holds the selection of a screen's Inspect: its frame, if any. */
+function selectionFrame<Id extends string>({
+  element,
+  frame,
+  instances,
+  selected,
+}: ScreenInspectState<Id> & ScreenInspectSubject<Id>):
+  SelectionFrame | undefined {
+  if (selected !== undefined) return instances[selected].frame;
+  return element?.frame ?? frame;
+}
+
+/**
+ * Inspect for a depicted screen: the Layers tree of the screen's frames, open
+ * on the frame that holds the selection, else on the first one, with the
+ * selection's path open; then the Selection section with the selected
+ * instance, element, or frame. With a selection, it also holds a copy of
+ * itself with the selection cleared, as the product clears it once the
+ * compact frame picker shows another frame: the Layers tree of the picked
+ * frame at its default depth, and the Selection hint. The compact form shows
+ * that copy while the picker shows another frame than the selection's, and
+ * the wide canvas never shows it. Every frame first shows in Inspect when
+ * Inspect opens, so while the element details load, they load in that copy
+ * too, while a frame without element details is the selection's frame alone.
  */
 export function ScreenInspect<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
 ) {
-  const instance =
-    state.selected === undefined ? undefined : state.instances[state.selected];
-  const selected = instance?.frame ?? state.element?.frame;
+  const selected = selectionFrame(state);
   if (selected === undefined) return <ScreenInspectBody {...state} />;
   return (
     <>
@@ -135,11 +180,13 @@ export function ScreenInspect<Id extends string>(
             elementDetails={
               state.elementDetails === "loading" ? "loading" : undefined
             }
-            frames={screenPickerFrames()}
+            framePage={state.framePage}
+            frames={state.frames}
             instances={state.instances}
             layers={state.layers}
             props={state.props}
             records={state.records}
+            subject={state.subject}
           />
         </div>
       </DesignInstances>
@@ -168,22 +215,23 @@ function detailsStatus({
 function ScreenInspectBody<Id extends string>(
   state: ScreenInspectState<Id> & ScreenInspectSubject<Id>,
 ) {
-  const { design, element, initial, instances, layers } = state;
+  const { design, element, frames = SCREEN_FRAMES, instances, layers } = state;
   const instance =
     state.selected === undefined ? undefined : instances[state.selected];
-  const selected = instance?.frame ?? element?.frame;
-  const frames = selected === undefined ? state.frames : [selected];
-  if (frames === undefined)
-    throw new Error("Inspect lists the frame that holds the selection.");
-  const status: LayersStatus = state.records ?? detailsStatus(state);
+  const selected = selectionFrame(state);
+  const frameLinks = useFrameLinks(state.framePage);
   return (
     <InspectBody
       layers={
         <InspectLayers
-          frames={frames}
+          alone={selected !== undefined}
+          current={selected?.id}
+          frameLinks={frameLinks}
+          frames={selected === undefined ? frames : { frames: frames.frames }}
           nodes={layers}
+          selected={state.frame !== undefined}
           share={state.share}
-          status={status}
+          status={state.records ?? detailsStatus(state)}
           view={{
             selected: layerAt(layers, instance?.page ?? element?.page),
             hover: state.hover,
@@ -194,21 +242,7 @@ function ScreenInspectBody<Id extends string>(
         />
       }
     >
-      <SelectionSection
-        element={element}
-        elementDetails={state.elementDetails}
-        initial={initial}
-        instances={instances}
-        selected={state.selected}
-      />
-      <InspectProps
-        count={state.props.count}
-        designed={initial === "props"}
-        initial={initial === "props"}
-        open={initial === "props"}
-      >
-        {state.props.body}
-      </InspectProps>
+      <ScreenSelectionSection {...state} />
     </InspectBody>
   );
 }

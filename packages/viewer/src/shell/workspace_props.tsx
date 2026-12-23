@@ -1,9 +1,9 @@
 /**
- * Inspect's Props section and the read-only props of an edit form. The
- * section shows the props of the entry that Props edits: a screen's own
- * props, or a variant set's selected frame's variant, which a reader
- * chooses first. These containers decode the props, word their values, and
- * choose the line that says why the section has none. `@mokly/ui/props-panel`
+ * The Props tab of a selected frame, and the read-only props of an edit
+ * form. The tab shows the props of the entry that the frame shows: a
+ * screen's own props, or those of a variant set's variant. These containers
+ * decode the props, word their values, and choose the line that says why the
+ * tab has none. `@mokly/ui/props-panel`
  * renders them.
  */
 
@@ -23,14 +23,11 @@ import type {
 } from "../components/prop_types.js";
 
 import { CONTROLS_COPY } from "./component_controls_copy.js";
-import { controlEntries, type ControlTarget } from "./control_values.js";
+import type { ControlTarget } from "./control_values.js";
 import type { DetailDelivery } from "./data_requests.js";
 import type { RetryFocus } from "./retry_focus.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { WAITING_REASON } from "./workspace_inspection_runtime.js";
-
-/** What a variant set's Props say while no frame is selected. */
-const CHOOSE_VARIANT = "Choose a variant to edit its props.";
 
 /** Human-readable supplied values preserve negative zero and nested data. */
 export function propText(value: WirePropValue): string {
@@ -74,20 +71,11 @@ function editsProps(target: ControlTarget | undefined): boolean {
   );
 }
 
-/** The number of fields of the form that Props shows, where it has fields. */
-export function propsFieldCount(
-  target: ControlTarget | undefined,
-): number | undefined {
-  if (!target || !editsProps(target)) return undefined;
-  return controlEntries(target).length || undefined;
-}
-
 /**
- * The Props section: the entry's own fields or saved props, once the route's
- * details arrive, or why the section has none to show.
+ * Props of a selected frame: the entry's own fields or saved props, once the
+ * route's details arrive, or why there are none to show.
  */
 export function WorkspacePropsSection({
-  choose,
   controls,
   data,
   delivery,
@@ -95,8 +83,6 @@ export function WorkspacePropsSection({
   target,
   unavailable,
 }: {
-  /** Whether Props waits for the choice of a variant set's frame. */
-  choose: boolean;
   /** The editable props, whose heading ends the recovery of `focus`. */
   controls: ReactNode;
   data: WorkspaceData;
@@ -111,7 +97,7 @@ export function WorkspacePropsSection({
    */
   unavailable: boolean;
 }) {
-  if (!choose && delivery.status !== "ready")
+  if (delivery.status !== "ready")
     return (
       // A replaced catalogue brings new details, so the fields keep waiting
       // for them.
@@ -129,7 +115,6 @@ export function WorkspacePropsSection({
       />
     );
   if (editsProps(target)) return controls;
-  if (choose) return <PropsMessage>{CHOOSE_VARIANT}</PropsMessage>;
   return (
     <PropsMessage pending={data.viewUsagePending}>
       {data.viewUsagePending

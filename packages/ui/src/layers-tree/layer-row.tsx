@@ -83,7 +83,10 @@ export function LayerRowContent({
       >
         {holds ? <CanvasIcon name="chevron" size={12} /> : null}
       </span>
-      <CanvasIcon name={layer.kind} size={12} />
+      <CanvasIcon
+        name={layer.kind === "frame" ? layer.glyph : layer.kind}
+        size={12}
+      />
       <span className="mbk-layer-name mbk-reset">
         {layer.kind === "component" ? layer.title : layer.name}
       </span>

@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`). Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+Status: Follow-up work remains in the fallback keys item (`plans/follow-ups/fallback-keys-checkout-folder.md`).
 
 ## Purpose And Boundary
 

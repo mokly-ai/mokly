@@ -3,8 +3,9 @@ import { expect } from "@playwright/test";
 import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 
 import { test } from "./browser_test.js";
+import { selectionValue } from "./canvas_selection_actions.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
-import { layersHead } from "./layers_actions.js";
+import { layersTree } from "./layers_actions.js";
 import {
   openPanelSheet,
   openPanelTab,
@@ -25,7 +26,11 @@ test("screen inspection records real nested, repeated and hidden instances with 
 }) => {
   await page.goto(`${server.url}/view/home/`);
   await openPanelTab(page, "Inspect");
-  await expect(layersHead(page)).toContainText("5 instances");
+  // The first frame's Detail counts its instances, the hidden one included.
+  await layersTree(page).getByRole("treeitem", { level: 1 }).first().click();
+  await expect(selectionValue(page, "data-selection-components")).toContainText(
+    "in 5 instances",
+  );
   // The highlight labels show where the canvas draws its frames at 60% of
   // their size or more; the Mobile · Light frame alone fits the stage there.
   await setFrames(page, { desktop: false, mobile: true, dark: false });

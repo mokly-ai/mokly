@@ -5,7 +5,8 @@
 // Swipe's divider, the parts of the right panel: the Frames filter's toggles
 // and switch, the chip of a selected frame, and the arrow of a link that
 // leaves the catalogue, the glyphs of what a selection names: an element's
-// tag and the entry's screen, and the slot glyph of a Layers row, and the
+// tag and the entry's screen, the slot glyph of a Layers row, the glyphs of
+// the Detail and Props tabs, and the
 // parts of presence: Go to, Follow, and the retry of a reconnect. They stroke
 // at 1.5 units in `currentColor`, as the Canvas design library draws them,
 // and the icons entry exports them.
@@ -31,12 +32,14 @@ export type CanvasIconName =
   | "go-to"
   | "grip"
   | "highlight"
+  | "info"
   | "inspect"
   | "layers"
   | "light"
   | "mobile"
   | "retry"
   | "screen"
+  | "sliders"
   | "slot"
   | "zoom-in"
   | "zoom-out";
@@ -127,6 +130,13 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <rect height={6.6} rx={0.8} width={6.6} x={4.7} y={4.7} />
     </>
   ),
+  // A letter i in a ring: what the selection is.
+  info: () => (
+    <>
+      <circle cx={8} cy={8} r={5.8} />
+      <path d="M8 7.4v3.2M8 5.2v.1" />
+    </>
+  ),
   inspect: () => <path d="M3.2 2.4 13 7.3l-4.3 1.3-1.9 4.3z" />,
   layers: () => (
     <>
@@ -155,6 +165,14 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
     <>
       <rect height={10.8} rx={1.6} width={12.4} x={1.8} y={2.6} />
       <path d="M1.8 5.8h12.4" />
+    </>
+  ),
+  // Two sliders: the values that a page or a component takes.
+  sliders: () => (
+    <>
+      <path d="M2.2 4.8h5.6M11.6 4.8h2.2M2.2 11.2h2.2M8.2 11.2h5.6" />
+      <circle cx={9.7} cy={4.8} r={1.8} />
+      <circle cx={6.3} cy={11.2} r={1.8} />
     </>
   ),
   // A dashed box: content that another region passes into a slot.

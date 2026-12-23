@@ -275,8 +275,16 @@ disabled toggle, such as `Light only`, and the change mark of a toggle that
 hides a changed view, whose wording the toggle names through
 `aria-describedby`. It holds the Highlight components switch, whose
 description takes the id `descriptionId`. `InspectSelection` draws the
-Selection section for nothing, an instance, an element, or a frame, and
-`BoxModel` the box model of an instance or an element as one image whose
+Selection section for nothing, an instance, an element, or a frame. With a
+selection, a strip at the top of the section holds the Detail and Props icon
+tabs and the label of the selection's frame, and it stays in place while the
+section scrolls. The host holds the shown `tab` and changes it in `onTab`.
+Detail draws the selection's facts. Props draws the props and the slots of a
+selected instance, or `frameProps`, such as an edit form, for a selected
+frame. Props is off for an element, and for a frame without `frameProps`, and
+Detail then shows. Both bodies stay mounted, so a form keeps its state while
+Detail shows. A selected frame gives its `entry`, its label, and, where known,
+its size, its count of `components`, and its source. `BoxModel` draws the box model of an instance or an element as one image whose
 accessible name gives the same numbers in words. The head of a selected
 element holds the chip of its holding component, such as `Action · primary`,
 which is a button that reaches `onSelectHolder`, or the chip of the entry,
@@ -286,25 +294,25 @@ where its holding component is used after the component's name, or the
 entry's file. No element shows its own line. The section draws no path and no
 children of an element. `elementDetails` gives the state of the listed
 frame's element details: with `loading`, the section draws the plain note
-`Loading element details…` directly below its head in each of its states,
+`Loading element details…` below its chip in each of its states,
 so above the hint with nothing selected, and with `unavailable`, the plain
-note `Element details aren’t available for this frame.` below the head of a
+note `Element details aren’t available for this frame.` below the chip of a
 selected instance.
 
-`LayersTree` draws the Layers tree of one frame's page at the top of
+`LayersTree` draws the Layers tree of the canvas's frames at the top of
 Inspect, as the [Layers tree](../../docs/protocol/mokly-viewer-layers.md) and
 its [layout](../../docs/protocol/mokly-viewer-layers-layout.md) specify. Its
-head holds the label `Layers` with the label of the listed frame, then the
-usage line of `head.usage`: `Waiting for the component preview.` as a polite
-status, `Component inspection is unavailable for this view.`, `No registered
-components are used in this view.`, or the count line, such as `12 instances
-· 5 components`. While the usage is ready, `head.elementDetails` adds the
-line `Loading element details…` as a polite status, or `Element details
+head holds the label `Layers` with `count`, such as `4 frames`, then at most
+one line of the current frame. `head.usage` gives `Waiting for the component
+preview.` as a polite status, or `Component inspection is unavailable for this
+view.` Without it, `head.elementDetails` gives `Loading element details…` as a polite status, or `Element details
 aren’t available for this frame.`, from the same source as the Selection
-section's notes. The tree lists `rows` only while the usage is ready. The host
+section's notes. The host
 gives the shown rows in page order, each with its id, its depth, its
-disclosure, its layer (a component with its title and instance id, an element
-with its name, or a slot with its name and writer), and its `marked` flag.
+disclosure, its layer (a frame with its name and its glyph, a component with
+its title and instance id, an element with its name, or a slot with its name
+and writer), and its `marked` flag. A frame row stands at depth 0, and the rows
+of its page follow it from depth 1.
 Rows indent 12px for each level from an 8px root inset and draw one guide for
 each ancestor level.
 A name never wraps or ends in an ellipsis: the rows' region scrolls both ways,
@@ -312,8 +320,8 @@ and the hover and selected fills span its scroll width. The marked row keeps
 its selected fill under the pointer. The rows form a tree
 widget with one tab stop: Up, Down, Home, and End move between the rows, Right
 opens a row or moves into an open one, Left closes it or moves to its parent,
-and Enter does what a press does. A press on a component row or an element row
-reaches `onSelect`, a press on a slot row or on a disclosure reaches
+and Enter does what a press does. A press on a frame row, a component row, or
+an element row reaches `onSelect`, a press on a slot row or on a disclosure reaches
 `onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
 takes the tab stop, and while a row holds the focus, the focus too, so the
 keys act from the new marked row. A cleared selection leaves the focus and
@@ -958,7 +966,8 @@ override the desktop layout rules.
   `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
   list with its keys, or the pictures of its tabs in a static depiction, the
   body of one tab, and the body of a host's tab with its host slot;
-  `strip-tabs.tsx` draws the tab buttons with their keys, or the pictures;
+  `strip-tabs.tsx` draws the tab buttons, or the pictures; `tab-keys.ts` gives
+  the tab that a key selects;
   `strip-scroll.ts` scrolls the strip to the selected tab and marks the edges
   that fade
 - [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
@@ -1014,10 +1023,14 @@ override the desktop layout rules.
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
   change marks, and the Highlight components switch
 - [`src/inspect-selection/inspect-selection.tsx`](./src/inspect-selection/inspect-selection.tsx)
-  — `InspectSelection`: the Selection section for nothing, an instance, an
-  element, or a frame, with the element's parts of `inspect-element.tsx`, the
+  — `InspectSelection`: the Selection section with its Detail and Props tabs
+  for nothing, an instance, an element, or a frame, with the parts of
+  `inspect-instance.tsx`, `inspect-element.tsx`, and `inspect-frame.tsx`, the
   shared chip, rows, and source line of `selection-parts.tsx`, and the box
   model of `box-model.tsx`
+- [`src/icon-tabs/icon-tabs.tsx`](./src/icon-tabs/icon-tabs.tsx) — `IconTabs`:
+  the internal tab list of glyphs on the Selection section's strip, or its
+  links and pictures in a static depiction
 - [`src/layers-tree/layers-tree.tsx`](./src/layers-tree/layers-tree.tsx) —
   `LayersTree` and `InspectSplit`: the head of `layers-head.tsx`, the rows of
   `layers-rows.tsx` as a tree widget with the keys of `layers-keys.ts` or as

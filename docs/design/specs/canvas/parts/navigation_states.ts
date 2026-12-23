@@ -129,6 +129,8 @@ const detailsSelection = {
  * and no artboard shows another zoom with the selection, so the zoom
  * controls are pictures there; the panel sheet with Welcome's selection is
  * the sections state, and Browse keeps that selection without drawing it. A
+ * selected frame of a screen keeps the fitted zoom too, and only its open
+ * sheet is drawn, so its close is a picture. A
  * variant set keeps its fitted zoom with a selection. No artboard shows a
  * variant set's selection with its sheet closed, so the open sheet's close
  * is a picture there. No artboard that a link may open shows Inspect of
@@ -200,9 +202,17 @@ export const CANVAS_NAVIGATION_STATES = {
     changes: C.catalogue,
     canvas: { close: C.selection, ...tabs, browseTab: C.browseSelection },
   },
+  [C.selectionProps]: {
+    changes: C.catalogue,
+    canvas: { close: C.selection, ...tabs, browseTab: C.browseSelection },
+  },
   [C.props]: {
     changes: C.catalogue,
-    canvas: { ...welcome, fit: C.props, close: C.layersDefaultClosed, ...tabs },
+    canvas: { ...tabs, fit: C.props },
+  },
+  [C.frameDetail]: {
+    changes: C.catalogue,
+    canvas: { ...tabs, fit: C.frameDetail },
   },
   [C.frames]: {
     changes: C.catalogue,

@@ -1,7 +1,5 @@
 # Registered Components In Mokly's Design Catalogue
 
-Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
-
 ## Scope
 
 Mokly's shared design UI has its own component pages, saved variants,
@@ -110,7 +108,7 @@ The Canvas screens use the layout of the
 [canvas stage](./mokly-shell-canvas-stage.md): the floating panels over the
 canvas, and in their compact form the sheets and the dock. The right panel's
 Browse tab holds the descriptions, the metadata and the tags. Inspect holds
-the Layers tree, the selection, the props and the usage. Changes holds the
+the Layers tree and the selection with its props. Changes holds the
 comparison evidence. An entry without Changes keeps its evidence in the Browse
 tab.
 

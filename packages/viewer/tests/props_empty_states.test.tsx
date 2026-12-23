@@ -33,13 +33,9 @@ function data(kind: "screen" | "component", pending = false): WorkspaceData {
 }
 
 /** The Props section of an entry without an edit form, as markup. */
-function section(
-  input: WorkspaceData,
-  { choose = false, unavailable = false } = {},
-): string {
+function section(input: WorkspaceData, { unavailable = false } = {}): string {
   return renderToStaticMarkup(
     <WorkspacePropsSection
-      choose={choose}
       controls={null}
       data={input}
       delivery={{ status: "ready" }}
@@ -50,7 +46,7 @@ function section(
   );
 }
 
-test("Props without an edit form say why: no props, a pending or missing usage, or a variant to choose", () => {
+test("Props without an edit form say why: no props, or a pending or missing usage", () => {
   assert.equal(
     section(data("screen")),
     '<p class="mbk-empty-copy mbk-reset">This entry renders without props.</p>',
@@ -62,10 +58,6 @@ test("Props without an edit form say why: no props, a pending or missing usage, 
   assert.equal(
     section(data("screen"), { unavailable: true }),
     '<p class="mbk-empty-copy mbk-reset">Props are unavailable for this screen.</p>',
-  );
-  assert.equal(
-    section(data("component"), { choose: true }),
-    '<p class="mbk-empty-copy mbk-reset">Choose a variant to edit its props.</p>',
   );
 });
 
@@ -121,7 +113,6 @@ test("a screen whose props have no controls shows them as its saved props", () =
   const tab = (target: ControlTarget) =>
     renderToStaticMarkup(
       <WorkspacePropsSection
-        choose={false}
         controls={<p>Own props</p>}
         data={data("screen")}
         delivery={{ status: "ready" }}
@@ -173,7 +164,6 @@ test("own props wait for the routed detail, which alone carries their order", ()
   ) =>
     renderToStaticMarkup(
       <WorkspacePropsSection
-        choose={false}
         controls={<p>Own props</p>}
         data={data(target.kind)}
         delivery={delivery}

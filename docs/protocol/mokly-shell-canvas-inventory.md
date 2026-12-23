@@ -62,11 +62,13 @@ compact height unless the column says expanded.
 | `app/viewer/browse/selection`                              | Browse                       | Welcome's View details Action stays selected, and no outline draws     | Browse  | None              |
 | `app/viewer/inspect/unchanged`                             | Browse and Inspect           | Light-only Profile: the Browse and Inspect tabs, no Changes tab        | Browse  | Browse            |
 | `app/viewer/inspect/selection`                             | Browse and Inspect           | Welcome's View details Action selected on Mobile · Light               | Inspect | None              |
+| `app/viewer/inspect/selection/props`                       | Browse and Inspect (variant) | The same Action on the Props tab: its supplied props, read-only        | Inspect | Inspect           |
 | `app/viewer/inspect/selection/toolbar`                     | Browse and Inspect (variant) | Welcome's Toolbar selected, padded on four sides                       | Inspect | None              |
 | `app/viewer/inspect/selection/primary`                     | Browse and Inspect (variant) | The Toolbar's first Action selected                                    | Inspect | None              |
 | `app/viewer/inspect/selection/secondary`                   | Browse and Inspect (variant) | The Toolbar's second Action selected                                   | Inspect | None              |
 | `app/viewer/inspect/sections`                              | Browse and Inspect           | Selection in all the height below the Layers tree                      | Inspect | Inspect           |
-| `app/viewer/inspect/props`                                 | Browse and Inspect           | The Props section, not shown for now, with Welcome's one prop          | Inspect | Inspect           |
+| `app/viewer/inspect/props`                                 | Browse and Inspect           | A frame of Welcome selected, on the Props tab, with its one prop       | Inspect | Inspect           |
+| `app/viewer/inspect/props/detail`                          | Browse and Inspect (variant) | The same frame selected, on Detail                                     | Inspect | Inspect           |
 | `app/viewer/inspect/frames`                                | Browse and Inspect           | Frames filter with Dark off and the highlight on                       | Browse  | None              |
 | `app/viewer/layers/default`                                | Layers                       | Nothing selected: the Layers tree at its default depth                 | Inspect | Inspect, expanded |
 | `app/viewer/layers/default/closed`                         | Layers (variant)             | Nothing selected, with the phone's Inspect sheet closed                | Inspect | None              |
@@ -131,7 +133,7 @@ compact height unless the column says expanded.
 | `app/viewer/flows/tour/failed`                             | Use cases (variant)          | The tour's details failed, with Try again                              | Browse  | Browse            |
 
 The entries marked as variants stay under their parent screen in authored
-order rather than becoming folder members. The family holds 61 screens and 114
+order rather than becoming folder members. The family holds 61 screens and 116
 saved variants. `app/viewer/overview` is the family's canonical screen,
 and each folder holds at most five screens.
 

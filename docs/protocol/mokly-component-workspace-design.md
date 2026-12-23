@@ -115,7 +115,7 @@ height that its state gives. The runtime adds pan gestures and snap heights.
 
 A component can render other registered components. The
 [Layers tree](./mokly-viewer-layers.md) at the top of its Inspect shows them
-where they sit on the page of one frame, under the
+where they sit on the page of a frame, under the
 [inspector design](./mokly-component-inspector-design.md#inspect).
 `app/viewer/stage/component-set/toolbar` shows the Toolbar's variant set
 with the Browse tab selected. The Layers tree of
@@ -123,7 +123,7 @@ with the Browse tab selected. The Layers tree of
 nested Actions. A leaf component, such as Action, renders no registered
 component, so its tree lists elements alone. On a screen page and on a
 component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
-holds the count line and the explicit waiting, empty, loading, and unavailable
+holds the frame count and the explicit waiting, loading, and unavailable
 states.
 
 ## Comparison Availability
