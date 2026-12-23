@@ -3,10 +3,15 @@
  * that reads where the shown entry stands among the entries that the Changes
  * filter lists, then Previous change and Next change, which open the entry
  * before and after it. The host gives the place, the count, and the address
- * of each step.
+ * of each step. A step with a key names it in `aria-keyshortcuts` and in its
+ * key tooltip.
  */
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
+import { useKeyTooltip, type KeyHints } from "../key-tooltip/key-tooltip.js";
+
+/** The stepper's controls that a host can give keys. */
+export type ChangeStepperControl = "next" | "previous";
 
 /** The direction of a step, which its stylesheet reads to turn the glyph. */
 type StepDirection = "next" | "previous";
@@ -22,25 +27,37 @@ function Step({
   direction,
   end,
   href,
+  keyHints,
   label,
 }: {
   direction: StepDirection;
   end: boolean;
   href: string | undefined;
+  keyHints: KeyHints<ChangeStepperControl> | undefined;
   label: string;
 }) {
+  const hint = useKeyTooltip({
+    control: direction,
+    keyHints,
+    label,
+  });
   const icon = <CanvasIcon name="chevron" size={15} />;
   if (end)
     return (
-      <button
-        aria-label={label}
-        className="mbk-change-stepper-step mbk-reset"
-        data-change-step={direction}
-        disabled
-        type="button"
-      >
-        {icon}
-      </button>
+      <>
+        <button
+          {...hint.anchor}
+          aria-keyshortcuts={hint.keyShortcuts}
+          aria-label={label}
+          className="mbk-change-stepper-step mbk-reset"
+          data-change-step={direction}
+          disabled
+          type="button"
+        >
+          {icon}
+        </button>
+        {hint.tooltip}
+      </>
     );
   if (href === undefined)
     return (
@@ -54,23 +71,31 @@ function Step({
       </span>
     );
   return (
-    <a
-      aria-label={label}
-      className="mbk-change-stepper-step mbk-reset"
-      data-change-step={direction}
-      href={href}
-    >
-      {icon}
-    </a>
+    <>
+      <a
+        {...hint.anchor}
+        aria-keyshortcuts={hint.keyShortcuts}
+        aria-label={label}
+        className="mbk-change-stepper-step mbk-reset"
+        data-change-step={direction}
+        href={href}
+      >
+        {icon}
+      </a>
+      {hint.tooltip}
+    </>
   );
 }
 
 export function ChangeStepper({
+  keyHints,
   nextHref,
   position,
   previousHref,
   total,
 }: {
+  /** The keys of Previous change and Next change, which their tooltips name. */
+  keyHints?: KeyHints<ChangeStepperControl> | undefined;
   /** The shown entry's place among the entries that the Changes filter lists, from 1. */
   position: number;
   /** How many entries the Changes filter lists. */
@@ -90,12 +115,14 @@ export function ChangeStepper({
           direction="previous"
           end={position <= 1}
           href={previousHref}
+          keyHints={keyHints}
           label="Previous change"
         />
         <Step
           direction="next"
           end={position >= total}
           href={nextHref}
+          keyHints={keyHints}
           label="Next change"
         />
       </span>

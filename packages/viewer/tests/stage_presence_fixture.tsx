@@ -29,6 +29,8 @@ export const DESKTOP = {
   viewport: "desktop",
   colorScheme: "light",
 } as const;
+/** The names that each report of a view of Home gives. */
+export const HOME_NAMES = { names: { screen: "Home" } } as const;
 
 function manualFrames(t: TestContext) {
   const callbacks = new Map<number, FrameRequestCallback>();

@@ -88,10 +88,26 @@
   pointer-events: none;
 }
 
+/* The hand, while the reader holds Space over the canvas: it covers the
+   section, its frames included, over the overlay and under the zoom pill, so
+   a drag on a frame pans the canvas. */
+.mbk-canvas-hand {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: grab;
+}
+
+.mbk-canvas[data-canvas-panning] .mbk-canvas-hand {
+  cursor: grabbing;
+}
+
 /* The zoom pill floats at the bottom centre of the stage, 12px above the
    canvas's bottom edge, over the section, its highlight masks and its
-   labels and markers. */
-.mbk-canvas-pill {
+   labels and markers, with the Keyboard shortcuts button 8px to its
+   right. */
+.mbk-canvas-pill,
+.mbk-canvas-keys {
   position: absolute;
   bottom: 12px;
   left: calc(
@@ -103,7 +119,17 @@
       2
   );
   z-index: 7;
+  display: flex;
   transform: translateX(-50%);
+}
+
+/* The Keyboard shortcuts button stands outside the pill's box, so the pill
+   alone takes the stage's centre. */
+.mbk-canvas-pill > .mbk-keys-button {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
 }
 
 /* The compact layout has no zoom pill: a pinch zooms the canvas, and the
@@ -115,7 +141,8 @@
     bottom: var(--mbk-canvas-inset-bottom, 0px);
   }
 
-  .mbk-canvas-pill {
+  .mbk-canvas-pill,
+  .mbk-canvas-keys {
     display: none;
   }
 }

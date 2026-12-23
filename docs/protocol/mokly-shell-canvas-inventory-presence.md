@@ -27,7 +27,7 @@ the canvas draws their marks:
   document, at the frame's scale. Beside the frame, its tip stands at a
   point of the frame's edge plus an offset in screen pixels, so it keeps its
   distance from the frame at every zoom, within the limit of
-  [remote cursors](./mokly-viewer-presence.md#remote-cursors). A pointer
+  [remote cursors](./mokly-viewer-presence-readers.md#remote-cursors). A pointer
   near the right panel or the canvas's right edge draws its tag on the left.
 - A person's selection is the selection's form for another person: their
   outline 3px outside the element, clear of the reader's own selection, and

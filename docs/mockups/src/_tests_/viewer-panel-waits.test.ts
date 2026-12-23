@@ -104,7 +104,7 @@ const panelWaits = [
     placeholders: 0,
     hidden: [
       // Every link starts with the branch's address.
-      "/branches?branch=",
+      "/branches/",
       "Project members can open this link.",
       ...publicationScreens.map((screen) => screen.title),
     ],

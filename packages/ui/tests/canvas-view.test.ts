@@ -5,6 +5,7 @@ import {
   readingSize,
   sectionExtent,
 } from "../src/canvas-section/canvas-section.js";
+import { zoomToBox } from "../src/canvas-stage/canvas-view-box.js";
 import {
   fitView,
   panView,
@@ -172,6 +173,36 @@ test("a zoom about a point keeps the section's point under it, in a frame and in
   assert.deepEqual(next, { placedBy: "reader", x: -640, y: 50, zoom: 1 });
   // Back at 100%: 22 + 1280 + 44 + 200 puts the same point under 906.
   assert.equal(next.x + 22 + 1280 + 44 + 200, 906);
+});
+
+test("a zoom to a box fits the box to the stage less Fit's margins and centres it, above 100% and up to 400%", () => {
+  const view: CanvasView = { placedBy: "fit", x: 100, y: 50, zoom: 0.5 };
+  // The Light Mobile frame, drawn at 100 + 22 + 640 + 44 and 50 + 64. Its
+  // 844px height limits it: (804 - 32) / 844. The stage's centre is 690, 402.
+  const mobile = { left: 806, top: 114, width: 195, height: 422 };
+  const fitted = zoomToBox(view, SCREEN, STAGE, mobile);
+  near(fitted.zoom, 772 / 844, "frame zoom");
+  near(fitted.x, 690 - 66 - (1475 * 772) / 844, "frame x");
+  near(fitted.y, 402 - 64 - 386, "frame y");
+  assert.equal(fitted.placedBy, "reader");
+  // A 400 × 300 element 100px and 200px into the Light Desktop frame: its
+  // width limits it to 828 / 400, above 100%.
+  const element = { left: 172, top: 214, width: 200, height: 150 };
+  const large = zoomToBox(view, SCREEN, STAGE, element);
+  near(large.zoom, 2.07, "element zoom");
+  near(large.x, 690 - 22 - 300 * 2.07, "element x");
+  near(large.y, 402 - 64 - 350 * 2.07, "element y");
+  // A 40 × 20 element stops at 400%.
+  const small = { left: 172, top: 214, width: 20, height: 10 };
+  assert.deepEqual(zoomToBox(view, SCREEN, STAGE, small), {
+    placedBy: "reader",
+    x: 690 - 22 - 120 * 4,
+    y: 402 - 64 - 210 * 4,
+    zoom: 4,
+  });
+  // An empty box keeps the view.
+  const empty = { left: 172, top: 214, width: 0, height: 10 };
+  assert.equal(zoomToBox(view, SCREEN, STAGE, empty), view);
 });
 
 test("the wheel zooms by e to the power of minus 0.008 for each pixel", () => {

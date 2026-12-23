@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  readViewerState,
-  referenceResolutionHref,
-} from "../../viewer/selection";
+import { referenceResolutionHref } from "../../viewer/carried-address";
+import { readViewerState } from "../../viewer/selection";
 
 import { defaults } from "./fixtures";
 
@@ -16,7 +14,7 @@ test("a resolution keeps History open on the branch at the resolved commit", () 
     ready,
   );
   const path =
-    "/acme/website/branches?branch=main&commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
+    "/acme/website/branches/main?commit=76d15b689ce73bad1e39aa6323368134c7785b1e";
   const href = referenceResolutionHref(
     path,
     search,

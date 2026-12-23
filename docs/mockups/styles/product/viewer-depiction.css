@@ -109,6 +109,16 @@
   width: 160px;
   background: var(--fo-sample-accent);
 }
+/* The reader's selection on the canvas, drawn in the frame at the frame's
+   own scale, so that its signal outline stays visible at a fitted zoom. */
+.fo-sample-selected {
+  outline: 5px solid var(--cv-signal);
+  outline-offset: 4px;
+}
+.fo-sample-mobile .fo-sample-selected {
+  outline-width: 2px;
+  outline-offset: 2px;
+}
 .fo-sample-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

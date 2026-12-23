@@ -3,7 +3,12 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import { DESKTOP, HOME, stageViewer } from "./stage_presence_fixture.js";
+import {
+  DESKTOP,
+  HOME,
+  HOME_NAMES,
+  stageViewer,
+} from "./stage_presence_fixture.js";
 
 test("the host reads, sets and replays an anchored view and receives reader moves", async (t) => {
   const { handle, mounts, nextFrame, viewer, views } = await stageViewer(
@@ -12,13 +17,16 @@ test("the host reads, sets and replays an anchored view and receives reader move
   );
   const initial = views.at(-1);
   assert.deepEqual(initial, {
-    view: { frame: DESKTOP, zoom: 1, x: 857, y: 401 },
+    view: { frame: DESKTOP, zoom: 1, x: 857, y: 401, ...HOME_NAMES },
     reader: false,
   });
   const target = { frame: DESKTOP, zoom: 2, x: 100, y: 200 };
   act(() => handle.current!.setStageView(target));
   nextFrame();
-  assert.deepEqual(views.at(-1), { view: target, reader: false });
+  assert.deepEqual(views.at(-1), {
+    view: { ...target, ...HOME_NAMES },
+    reader: false,
+  });
 
   const count = views.length;
   act(() => handle.current!.setStageView({ ...target, x: 100.1 }));
@@ -28,7 +36,7 @@ test("the host reads, sets and replays an anchored view and receives reader move
   act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "zoom-out" }));
   nextFrame();
   assert.deepEqual(views.at(-1), {
-    view: { ...target, zoom: 1.6 },
+    view: { ...target, zoom: 1.6, ...HOME_NAMES },
     reader: true,
   });
   fireEvent.click(
@@ -45,7 +53,7 @@ test("the host reads, sets and replays an anchored view and receives reader move
   });
   nextFrame();
   assert.deepEqual(views.at(-1), {
-    view: { ...target, zoom: 3 },
+    view: { ...target, zoom: 3, ...HOME_NAMES },
     reader: false,
   });
 
@@ -58,7 +66,7 @@ test("the host reads, sets and replays an anchored view and receives reader move
   );
   nextFrame();
   assert.deepEqual(views.at(-1), {
-    view: { ...target, zoom: 4 },
+    view: { ...target, zoom: 4, ...HOME_NAMES },
     reader: false,
   });
 });
@@ -115,16 +123,15 @@ test("a resize waits for the fitted view and reports without reader input", asyn
 test("a selected variant frame reports its own entry path and clears on Escape", async (t) => {
   const variant = "components/action/default";
   const { selections, viewer } = await stageViewer(t, variant);
-  assert.deepEqual(selections, [
-    { frame: { ...DESKTOP, screenPath: variant } },
-  ]);
+  const selected = {
+    frame: { ...DESKTOP, screenPath: variant },
+    names: { screen: "Default" },
+  };
+  assert.deepEqual(selections, [selected]);
   const root = viewer.container.querySelector("[data-mokly-shell]");
   assert.ok(root);
   fireEvent.keyDown(root, { key: "Escape" });
-  assert.deepEqual(selections, [
-    { frame: { ...DESKTOP, screenPath: variant } },
-    null,
-  ]);
+  assert.deepEqual(selections, [selected, null]);
 });
 
 test("unmount clears the reported selection, view and pointer once", async (t) => {
@@ -162,7 +169,10 @@ test("unmount clears the reported selection, view and pointer once", async (t) =
   });
   nextFrame();
   assert.deepEqual(pointers.at(-1), { frame: ref, x: 10, y: 20, dx: 0, dy: 0 });
-  assert.deepEqual(selections.at(-1), { frame: ref });
+  assert.deepEqual(selections.at(-1), {
+    frame: ref,
+    names: { screen: "Default" },
+  });
   assert.ok(views.at(-1)?.view);
   const starts = {
     pointers: pointers.length,

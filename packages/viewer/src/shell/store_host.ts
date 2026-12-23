@@ -28,12 +28,12 @@ import {
   frameMissState,
   hostClick,
   proposeHostSelection,
+  requestHostLink,
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
 import { useHostSelection, type PendingQuery } from "./store_host_selection.js";
 import { hostTabActions } from "./store_host_tabs.js";
-import { shellKeyDown } from "./store_interactions.js";
 import type { ShellState } from "./store_state.js";
 
 /** Host behavior needed by an application-owned shell root. */
@@ -263,6 +263,15 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       }
       requestRoute(route, navigation);
     },
+    navigateLink(href) {
+      const environment = environmentRef.current;
+      if (!environment) return;
+      const route = routeFromUrl(
+        input.catalogue,
+        new URL(href, environment.baseUrl),
+      );
+      requestHostLink(route, environment, requestRoute);
+    },
     onShellClick(event) {
       hostClick(
         event,
@@ -271,9 +280,6 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         requestRoute,
         elements,
       );
-    },
-    onShellKeyDown(event) {
-      shellKeyDown(event, input.setState, stateRef.current, elements);
     },
     ...hostTabActions(environmentRef),
     select,

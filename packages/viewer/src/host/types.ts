@@ -5,16 +5,15 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
+import type { ViewerKeyProps } from "./keys.js";
 import type { ViewerLiveSource } from "./live_source.js";
 import type {
   CatalogueReader,
   FrameRef,
   RemoteCursor,
   RemoteSelection,
-  StagePointer,
-  StageSelection,
+  StagePresenceEvents,
   StageView,
-  StageViewEvent,
   StageViewOptions,
 } from "./presence.js";
 import type {
@@ -169,7 +168,7 @@ export interface MoklyViewerHandle {
    */
   showMarker(id: string): void;
 }
-export interface ViewerEvents {
+export interface ViewerEvents extends StagePresenceEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;
   onScreenNavigate?: (event: ScreenNavigateEvent) => void;
   onInstanceHover?: (event: InstanceEvent) => void;
@@ -177,9 +176,6 @@ export interface ViewerEvents {
   onPickStart?: () => void;
   onPickEnd?: (event: PickEnd) => void;
   onMarkerChange?: (states: readonly MarkerState[]) => void;
-  onStagePointer?: (pointer: StagePointer | null) => void;
-  onStageViewChange?: (event: StageViewEvent) => void;
-  onStageSelectionChange?: (selection: StageSelection | null) => void;
   /**
    * Hears each tab of the right panel that the reader chooses, and while the
    * viewer keeps the tab, each change of it.
@@ -190,6 +186,7 @@ export interface ViewerEvents {
    * on its embedded root and from a canvas frame. The viewer calls it in
    * place of opening the catalogue's search, which then names no key. A host
    * opens its own search with it, such as a command palette.
+   * Slash follows the Single-key shortcuts switch.
    */
   onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;
@@ -264,6 +261,7 @@ export type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
 
 type ViewerCommonProps = SelectionProps &
   PanelTabProps &
+  ViewerKeyProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;

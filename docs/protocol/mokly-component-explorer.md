@@ -37,7 +37,7 @@ full-width components stay inspectable through pan and zoom.
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
 tab chooses the shown frames. The
-[preview scheme rules](./mokly-shell-device-chrome.md#color-scheme) give the
+[preview scheme rules](./mokly-shell-preview-scheme.md#color-scheme) give the
 standalone Appearance selector and the Dark preview control of an embedded
 host. In the [compact layout](./mokly-shell-device-chrome.md#compact-layout),
 the right panel opens as the panel sheet: a rounded, non-modal sheet with

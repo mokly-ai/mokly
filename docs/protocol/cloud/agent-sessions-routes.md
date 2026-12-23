@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`).
+Status: The hosted server does not take the `attachments` of the starts and of the message route yet. The private plan Message attachments (`plans/message-attachments.md` of `mokly-ai/mokly-cloud`) builds that server work in Milestone 10 (`plans/message-attachments.md#milestone-10-attachments-on-messages`). The hosted server does not take the `context` of the starts and of the message route yet. The private plan Agent selection context (`plans/agent-selection-context.md` of `mokly-ai/mokly-cloud`) adds it to the server in Milestone 8 (`plans/agent-selection-context.md#milestone-8-context-storage-and-app-notes`).
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -43,6 +43,10 @@ A supplied invalid or expired credential gets the refusal that
   [Attachments Of A Message](./agent-sessions-attachments.md#attachments-of-a-message)
   says. That page also owns the upload route and the read route of
   attachments.
+- Both starts and the message route also take an optional `context`, what
+  the starter looked at, as
+  [Context Of A Message](./agent-sessions-context.md#context-of-a-message)
+  says.
 - The first message of a new session, and each later message, resumes the
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as

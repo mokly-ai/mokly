@@ -2,20 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { canvasInputFixture } from "./canvas_input_fixture.js";
+import { keyReport } from "./canvas_key_report.js";
 import { inner } from "./probe_runtime_fixture.js";
 
 test("canvas keys map immediately, repeat and keep the document's default handling", (t) => {
   const { runtime, key, events, frames } = canvasInputFixture(t);
   runtime.__subscribe(["canvas-key"]);
   for (const [input, result] of [
-    [{ key: "+" }, "zoom-in"],
-    [{ key: "=", repeat: true }, "zoom-in"],
-    [{ key: "-" }, "zoom-out"],
-    [{ key: "=", code: "Digit0", shiftKey: true }, "zoom-100"],
-    [{ key: "!", code: "Digit1", shiftKey: true }, "fit"],
+    [{ key: "+" }, keyReport("+")],
+    [{ key: "=", repeat: true }, keyReport("=", { repeat: true })],
+    [{ key: "-" }, keyReport("-")],
+    [
+      { key: "=", code: "Digit0", shiftKey: true },
+      keyReport("=", { code: "Digit0", shift: true }),
+    ],
+    [
+      { key: "!", code: "Digit1", shiftKey: true },
+      keyReport("!", { code: "Digit1", shift: true }),
+    ],
   ] as const) {
     assert.equal(key(input), false);
-    assert.deepEqual(events.pop(), { type: "canvas-key", key: result });
+    assert.deepEqual(events.pop(), result);
   }
   assert.equal(key({ key: "0", code: "Digit0" }), false);
   assert.deepEqual(events, []);
@@ -62,22 +69,38 @@ test("Escape and the search keys reach the shell, and only the search keys lose 
   const { runtime, key, events } = canvasInputFixture(t);
   runtime.__subscribe(["canvas-key"]);
   for (const [input, result, prevented] of [
-    [{ key: "Escape" }, "escape", false],
-    [{ key: "Escape", shiftKey: true }, "escape", false],
-    [{ key: "/", code: "Slash" }, "search", true],
+    [{ key: "Escape" }, keyReport("Escape"), false],
+    [
+      { key: "Escape", shiftKey: true },
+      keyReport("Escape", { shift: true }),
+      false,
+    ],
+    [{ key: "/", code: "Slash" }, keyReport("/", { code: "Slash" }), true],
     // A German layout types / with Shift+7.
-    [{ key: "/", code: "Digit7", shiftKey: true }, "search", true],
-    [{ key: "k", code: "KeyK", ctrlKey: true }, "search", true],
-    [{ key: "K", code: "KeyK", metaKey: true }, "search", true],
+    [
+      { key: "/", code: "Digit7", shiftKey: true },
+      keyReport("/", { code: "Digit7", shift: true }),
+      true,
+    ],
+    [
+      { key: "k", code: "KeyK", ctrlKey: true },
+      keyReport("k", { code: "KeyK", mod: "ctrl" }),
+      true,
+    ],
+    [
+      { key: "K", code: "KeyK", metaKey: true },
+      keyReport("K", { code: "KeyK", mod: "meta" }),
+      true,
+    ],
     // A Cyrillic layout types another letter on the K key.
-    [{ key: "л", code: "KeyK", ctrlKey: true }, "search", true],
+    [
+      { key: "л", code: "KeyK", ctrlKey: true },
+      keyReport("л", { code: "KeyK", mod: "ctrl" }),
+      true,
+    ],
   ] as const) {
     assert.equal(key(input), prevented, JSON.stringify(input));
-    assert.deepEqual(
-      events.splice(0),
-      [{ type: "canvas-key", key: result }],
-      JSON.stringify(input),
-    );
+    assert.deepEqual(events.splice(0), [result], JSON.stringify(input));
   }
 });
 
@@ -98,7 +121,7 @@ test("Escape stays the document's own when its listener or a pick handles it", (
   assert.equal(key({ key: "Escape" }), true);
   assert.deepEqual(events.splice(0), [{ type: "pick-end", reason: "escape" }]);
   assert.equal(key({ key: "Escape" }), false);
-  assert.deepEqual(events, [{ type: "canvas-key", key: "escape" }]);
+  assert.deepEqual(events, [keyReport("Escape")]);
 });
 
 test("canvas keys need their own subscription", (t) => {
@@ -113,6 +136,29 @@ test("canvas keys need their own subscription", (t) => {
   ])
     assert.equal(key(input), false, input.key);
   assert.deepEqual(events, []);
+});
+
+test("the frame keeps activation, composition and handled keys in its own document", (t) => {
+  const { runtime, doc, key, events } = canvasInputFixture(t);
+  const button = doc.createElement("button");
+  doc.body.append(button);
+  runtime.__canvasKeys(["Enter", "Space", "n"]);
+  runtime.__subscribe(["canvas-key"]);
+  assert.equal(key({ key: "Enter" }, button), false);
+  assert.equal(key({ key: " " }, button), false);
+  assert.equal(key({ key: "n", isComposing: true }, button), false);
+  const cancel = (event: Event) => event.preventDefault();
+  button.addEventListener("keydown", cancel);
+  assert.equal(key({ key: "n" }, button), true);
+  button.removeEventListener("keydown", cancel);
+  assert.deepEqual(events, []);
+
+  assert.equal(key({ key: "n", code: "KeyN" }, button), true);
+  assert.equal(key({ key: "Enter", code: "Enter" }, doc.body), true);
+  assert.deepEqual(events, [
+    keyReport("n", { code: "KeyN" }),
+    keyReport("Enter", { code: "Enter" }),
+  ]);
 });
 
 test("subscribing to canvas focus publishes the current state on the next tick", (t) => {

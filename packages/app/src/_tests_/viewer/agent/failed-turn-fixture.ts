@@ -27,6 +27,7 @@ function message(
     messageId,
     body,
     attachments: [],
+    context: null,
   };
 }
 

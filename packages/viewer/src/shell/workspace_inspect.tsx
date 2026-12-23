@@ -74,7 +74,9 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
     scrollToStartWithin(section.current);
   }, [reveal, shown]);
   return (
-    <InspectSplit layers={<WorkspaceLayers input={layers} layers={frames} />}>
+    <InspectSplit
+      layers={<WorkspaceLayers input={layers} layers={frames} shown={shown} />}
+    >
       <InspectPanel>
         <InspectSelection
           elementDetails={current.head.elementDetails}

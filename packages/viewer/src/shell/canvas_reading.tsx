@@ -120,6 +120,7 @@ export function CanvasReadingStage({
           column: 0,
           current: true,
           frame: { screenPath: entry.path, colorScheme: scheme },
+          title: entry.title,
           key: READING_KEY,
           node: (
             <ReadingFrame
