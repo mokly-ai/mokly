@@ -7,7 +7,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::error::{Error, InternalError};
 use crate::unix_process_table::{ChildrenMock, IdentityMock, ProcessIdentity, SignalMock};
-use crate::unix_process_tree::GroupOutcome;
+use crate::unix_process_tree::{GroupOutcome, Survivors};
 
 use super::super::group::GroupSignalMock;
 use super::kill;
@@ -36,14 +36,17 @@ fn unattached_cleanup_stops_descendants_without_reading_the_root_identity() {
             })),
     ));
     let captured = operations.clone();
-    let group = Unimock::new(
+    let group = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, signal| {
                 captured.lock().unwrap().push((1, signal));
                 Ok(GroupOutcome::Delivered)
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     kill(1, &table, &group).unwrap();
     assert_eq!(
         *operations.lock().unwrap(),
@@ -65,14 +68,17 @@ fn unreadable_descendants_still_receive_group_kill_and_preserve_the_first_error(
             .answers(&|_, _| Err(io::ErrorKind::PermissionDenied.into())),
     );
     let captured = operations.clone();
-    let group = Unimock::new(
+    let group = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, signal| {
                 captured.lock().unwrap().push(signal);
                 Err(io::Error::from_raw_os_error(libc::EIO))
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let result = kill(1, &table, &group);
     println!(
         "unattached cleanup with signal/table errors: {result:?}; signals: {:?}",

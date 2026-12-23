@@ -6,6 +6,7 @@ use std::process::Child;
 use crate::error::{Error, Result};
 use crate::unix_process_table::{ProcessTable, SystemTable};
 
+use super::confirm::confirm_kill;
 use super::group::{GroupSignal, remember, remember_result, signal_process};
 use super::outcome::send;
 use super::walk;
@@ -33,9 +34,13 @@ fn kill(pid: i32, table: &dyn ProcessTable, group: &dyn GroupSignal) -> Result<(
         &mut error,
         send(group, table, pid, libc::SIGKILL, None).map(|_| ()),
     );
-    for identity in walk.found {
+    for &identity in &walk.found {
         remember_result(&mut error, signal_process(table, identity, libc::SIGKILL));
     }
+    remember_result(
+        &mut error,
+        confirm_kill(group, table, pid, None, &walk.found),
+    );
     error.map_or(Ok(()), |source| Err(Error::io(source)))
 }
 
