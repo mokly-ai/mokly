@@ -94,7 +94,7 @@ export function reviewPage(expression: string, imports = ""): string {
   return `
     import { definePage } from "@mokly/mokly";
     ${imports}
-    export const page = definePage({ title: "Review", description: "", relatedDocs: [],
+    export const page = definePage({ title: "Review", description: "",
       render: () => "<html><head></head><body>" + (${expression}) + "</body></html>",
     });
   `;

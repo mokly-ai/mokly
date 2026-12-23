@@ -44,10 +44,6 @@ const variants: readonly ArtboardVariant[] = HINTS.map(
 
 export const canvasKeyHintsScreen = defineScreen({
   ...canvasDesignMetadata,
-  relatedDocs: [
-    ...canvasDesignMetadata.relatedDocs,
-    "docs/protocol/mokly-shell-canvas-stage.md",
-  ],
   description:
     "The key hints: the tooltip of each control that has a key names the key after the control's name, on hover and on keyboard focus. The zoom pill, the Keyboard shortcuts button and the right panel's tabs show them. A phone shows no tooltip.",
   ...artboardStates(

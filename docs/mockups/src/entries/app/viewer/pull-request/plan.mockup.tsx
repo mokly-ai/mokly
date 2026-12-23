@@ -15,12 +15,6 @@ export default defineScreen({
   title: "Pull request · Private on the free plan",
   description:
     "Pull request — an open pull request in a private project on the free plan, with nothing published. The plan takes no new publication, so the alias shows the Team card a branch shows: an owner is offered Upgrade, which leads to the Checkout landing over this page, with the switcher beside it.",
-  relatedDocs: [
-    "docs/protocol/cloud/viewer-builds.md",
-    "docs/protocol/cloud/viewer.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/product-mockups-viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "plan"],
   propSchema: {
     type: "object",

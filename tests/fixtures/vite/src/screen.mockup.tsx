@@ -13,7 +13,6 @@ export const screen = defineScreen({
   path: "vite",
   title: "Vite screen",
   description: "A screen compiled through the app setup.",
-  relatedDocs: [],
   render: () => (
     <section className={classes.screen}>
       <h1>{message}</h1>

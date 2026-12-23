@@ -113,7 +113,7 @@ for (const mode of ["ready", "pending", "unavailable", "ended"] as const) {
             ? "pending"
             : "ready";
       return Response.json({
-        schemaVersion: 5,
+        schemaVersion: 6,
         revision: 1,
         detailId: "a".repeat(64),
         entries: [{ path: "home", views: [{ usage: { status } }] }],

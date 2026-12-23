@@ -37,7 +37,7 @@ for (const alias of [false, true]) {
     }
     await fs.writeFile(
       path.join(base, "page.ts"),
-      "import {definePage} from '@mokly/mokly'; import value from 'fixture-value'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<html>'+value+'</html>'});",
+      "import {definePage} from '@mokly/mokly'; import value from 'fixture-value'; export default definePage({title:'Page',description:'',render:()=>'<html>'+value+'</html>'});",
     );
     const sidecar = startSidecar(context, base);
     await sidecar.call("hello");
@@ -138,7 +138,7 @@ test("base package scopes preserve import conditions and pnpm links", async (con
   await fs.mkdir(path.join(base, "packages/ui"), { recursive: true });
   await fs.writeFile(
     path.join(base, "packages/ui/page.ts"),
-    "import {definePage} from '@mokly/mokly'; import value from 'fixture-value'; export default definePage({title:'Page',description:'',relatedDocs:[],render:()=>'<html>'+value+'</html>'});",
+    "import {definePage} from '@mokly/mokly'; import value from 'fixture-value'; export default definePage({title:'Page',description:'',render:()=>'<html>'+value+'</html>'});",
   );
   const sidecar = startSidecar(context, base);
   await sidecar.call("hello");

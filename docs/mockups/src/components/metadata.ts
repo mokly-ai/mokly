@@ -15,15 +15,10 @@ export function componentInput<
   return input;
 }
 
-/** The title, description and related docs every registration declares. */
+/** The title and description every registration declares. */
 export function componentMetadata(title: string, description: string) {
   return {
     title,
     description,
-    relatedDocs: [
-      "docs/protocol/cloud/mockups.md",
-      "docs/protocol/cloud/design-tokens.md",
-      "docs/protocol/cloud/design-tokens-color.md",
-    ],
   };
 }

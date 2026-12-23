@@ -14,7 +14,6 @@ import type { CatalogueDefinition } from "./load-catalogue";
 export const fixtureMetadata = {
   title: "Fixture",
   description: "Policy fixture",
-  relatedDocs: [],
 };
 
 export function FixtureScreen() {

@@ -21,10 +21,6 @@ export default defineScreen({
   title: "Connect Claude",
   description:
     "Connect Claude — the modal over Cal's Agents pane, with the three kinds of login that it offers, a subscription token, an API key and an own endpoint, and the subscription's form: run claude setup-token, then paste the token. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",
@@ -45,11 +41,6 @@ export default defineScreen({
       title: "Connect Claude · Working",
       description:
         "Connect Claude — the write in flight: Connect is busy with Connecting…, the pasted token waits in its disabled field, the kinds of login and Cancel wait disabled, and screen readers hear Connecting Claude. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/settings-dialog-states.md",
-      ],
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -58,11 +49,6 @@ export default defineScreen({
       title: "Connect Claude · Refused",
       description:
         "Connect Claude — the write refused while Mokly was busy: the cause above Connect, which reads Try again, and the reference beneath it in Details. The pasted token stays in its field. Static controls depict the documented action; no live writes occur.",
-      relatedDocs: [
-        "docs/protocol/cloud/product-mockups.md",
-        "docs/protocol/cloud/settings-dialog.md",
-        "docs/protocol/cloud/settings-dialog-states.md",
-      ],
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
     },

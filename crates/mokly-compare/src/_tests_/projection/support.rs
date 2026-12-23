@@ -32,7 +32,7 @@ pub(crate) fn entry(path: &str, kind: EntryKind, parent: Option<&str>) -> ModelE
         controls: BTreeMap::new(),
     };
     ModelEntry {
-        metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"variantOf":parent,"isIndex":false,"source":{"path":"specs/input.html","line":1,"column":1},"rootIndex":0})).unwrap(),
+        metadata: serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"variantOf":parent,"isIndex":false,"source":{"path":"specs/input.html","line":1,"column":1},"rootIndex":0})).unwrap(),
         content: match kind {
             EntryKind::Screen => EntryContent::Screen { visual, address: None, use_case_paths: vec![] },
             EntryKind::Component => EntryContent::Component { visual, element: None, slots: vec![], supplied_slots: vec![], from_stories: false, story: None },

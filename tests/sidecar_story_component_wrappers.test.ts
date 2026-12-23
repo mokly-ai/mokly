@@ -17,7 +17,7 @@ for (const vite of [false, true]) {
         export const Outer = memo(forwardRef(Inner));`,
       "screen.mockup.tsx": `import { defineScreen } from "@mokly/mokly";
         import { Body, Outer } from "./views.js";
-        export default defineScreen({ title: "Wrapper chain", description: "", relatedDocs: [],
+        export default defineScreen({ title: "Wrapper chain", description: "",
           render: () => <section><Body /><Outer /></section> });`,
       ...storyMetas("./views.js", ["Nested", "Inner"]),
     });

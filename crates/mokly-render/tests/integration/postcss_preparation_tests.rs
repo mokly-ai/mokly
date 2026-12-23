@@ -11,7 +11,7 @@ use super::support::Consumer;
 
 fn page(label: &str, imported: bool) -> String {
     format!(
-        "import {{definePage}} from '@mokly/mokly';{}export default definePage({{title:'Page',description:'Page',relatedDocs:[],render:()=>'<!doctype html><html><head><title>Page</title></head><body><p>{label}</p></body></html>'}});",
+        "import {{definePage}} from '@mokly/mokly';{}export default definePage({{title:'Page',description:'Page',render:()=>'<!doctype html><html><head><title>Page</title></head><body><p>{label}</p></body></html>'}});",
         if imported {
             "import '../theme.css';"
         } else {

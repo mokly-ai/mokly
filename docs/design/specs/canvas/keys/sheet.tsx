@@ -21,10 +21,6 @@ function sheetBoards(singleKeys: boolean) {
 
 export const canvasKeySheetScreen = defineScreen({
   ...canvasDesignMetadata,
-  relatedDocs: [
-    ...canvasDesignMetadata.relatedDocs,
-    "docs/protocol/mokly-shell-canvas-stage.md",
-  ],
   description:
     "The key sheet, which `?` and the Keyboard shortcuts button open: every key of the shell by group, with the Single-key shortcuts switch, on by default. With the switch off, each single-character key dims, and the keys with ⌘ or Ctrl, Escape, Enter, F6 and Space stay on. The switch acts in the artboard. Below the shell's breakpoint the sheet is a bottom sheet with one column.",
   ...artboardStates(

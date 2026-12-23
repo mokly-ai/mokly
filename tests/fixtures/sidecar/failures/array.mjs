@@ -3,7 +3,6 @@ export const entries = [
   definePage({
     title: "Array",
     description: "",
-    relatedDocs: [],
     render: () => "",
   }),
 ];

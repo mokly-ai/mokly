@@ -97,7 +97,6 @@ import { source } from "./statement.source.js";
 export default definePage({
   title: "Account statement",
   description: "The printable account statement.",
-  relatedDocs: [],
   tags: ["documents"],
   render: source,
 });

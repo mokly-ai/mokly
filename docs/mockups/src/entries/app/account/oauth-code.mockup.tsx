@@ -19,11 +19,6 @@ export default defineScreen({
   title: "Paste this code",
   description:
     "The code page in the browser, `/oauth/code`, where the approval page sends a CLI that has no browser, such as `mokly login --no-browser` on another computer: the one-use code to paste into the waiting terminal, and Copy code. The code arrives in the address, so the page reads nothing and its header names nobody. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/product-copy.md",
-    "docs/protocol/cloud/folio-chrome.md",
-  ],
   tags: ["product", "folio", "account", "oauth", "default"],
   useCasePaths: ["app/flows/cli-login"],
   propSchema: {

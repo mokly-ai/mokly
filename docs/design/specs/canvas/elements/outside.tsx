@@ -10,12 +10,12 @@ import { INVOICE, invoiceFrames } from "../outcomes/parts/invoice.js";
 import { InvoiceInspect } from "../outcomes/parts/invoice_inspect.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { ElementPill } from "../parts/selection.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
-import { elementDesignMetadata } from "./parts/metadata.js";
 import { INVOICE_PAY, WELCOME_ELEMENTS } from "./parts/records.js";
 import { WelcomeElementStage } from "./parts/stage.js";
 
@@ -87,7 +87,7 @@ function InvoiceButton({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const elementOutsideScreen = defineScreen({
-  ...elementDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "Welcome's heading selected by a first click on Mobile · Light: no component holds it, so the click selects the element at once. Inspect's Layers tree opens its path from Welcome's top element, its chip names the screen, and the source is Welcome's file. On a phone, the pill names the element and the screen.",
   ...artboardStates(
@@ -99,7 +99,7 @@ export const elementOutsideScreen = defineScreen({
     },
     [
       {
-        colorSchemes: elementDesignMetadata.colorSchemes,
+        colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
           "Invoice, an HTML screen without components, with its pay button selected by a first click: the Layers tree lists element rows alone, and Inspect gives the button's tag, id, and class, and Invoice's source file without a line.",
         desktop: <InvoiceButton viewport="desktop" />,

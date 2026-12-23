@@ -64,7 +64,7 @@ export async function reactAliasFixture(
       const [value] = React.useState("one runtime");
       return <span>{value}|source={String(React === expected)}|native={String(same(React))}</span>;
     }
-    export const screen = defineScreen({ path: "alias", title: "Alias", description: "", relatedDocs: [],
+    export const screen = defineScreen({ path: "alias", title: "Alias", description: "",
       render: () => <Counter />,
     });
   `,

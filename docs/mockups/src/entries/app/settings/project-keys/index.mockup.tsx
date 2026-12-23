@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Project API keys — the keys that act for this project, in place of publishing tokens: each row's name, the start of its secret, what it may do, when it expires and when it was last used. The first key came from the project's publishing token, so it only publishes and never expires. Only project admins draw Create key and the row menus. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

@@ -5,8 +5,4 @@ export type DetailMetadata = {
 /**
  * Description text.
  */
-description: string,
-/**
- * Validated document references or display labels.
- */
-relatedDocs: Array<string>, };
+description: string, };

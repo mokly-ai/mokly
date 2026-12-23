@@ -10,7 +10,7 @@ import {
 } from "@mokly/viewer";
 import type {
   CatalogueReadModel,
-  EntryDetailV5,
+  EntryDetailV6,
   MoklyViewerHandle,
   MoklyViewerProps,
   ViewerHostKey,
@@ -45,7 +45,7 @@ interface HostOptions {
 interface Host {
   root: Root;
   props: MoklyViewerProps;
-  details: Record<string, EntryDetailV5>;
+  details: Record<string, EntryDetailV6>;
   ref: { current: MoklyViewerHandle | null };
   events: { name: string; value: unknown }[];
   render(): void;
@@ -60,8 +60,8 @@ const data = (
     fixture: {
       index: CatalogueReadModel;
       details: {
-        current: Record<string, EntryDetailV5>;
-        removed: Record<string, EntryDetailV5>;
+        current: Record<string, EntryDetailV6>;
+        removed: Record<string, EntryDetailV6>;
       };
       baseUrl: string;
     };

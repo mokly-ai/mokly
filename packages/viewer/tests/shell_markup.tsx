@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
@@ -27,7 +27,7 @@ export interface StandaloneMarkupOptions {
   /** The installed index; the protocol fixture by default. */
   index?: CatalogueReadModel;
   /** The held details; every fixture detail by default. */
-  details?: readonly (readonly [DetailRequest, EntryDetailV5])[];
+  details?: readonly (readonly [DetailRequest, EntryDetailV6])[];
   /** The shell route, such as `/view/screens/home/`; home by default. */
   path?: string;
   initialState?: ShellInitialState;

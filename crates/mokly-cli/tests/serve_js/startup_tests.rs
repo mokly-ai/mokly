@@ -60,7 +60,7 @@ async fn stopping_a_configuration_candidate_ends_its_worker_before_the_listener(
 }
 #[tokio::test]
 async fn killing_the_binary_also_ends_a_sidecar_blocked_in_a_render() {
-    let text = "import {defineScreen} from '@mokly/mokly'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({title:'Home',description:'',relatedDocs:[],props:{},render(){process.stderr.write('fixture-blocked:'+process.pid+'\\n'); while(true){} }});";
+    let text = "import {defineScreen} from '@mokly/mokly'; process.stderr.write('fixture-worker:'+process.pid+'\\n'); export default defineScreen({title:'Home',description:'',props:{},render(){process.stderr.write('fixture-blocked:'+process.pid+'\\n'); while(true){} }});";
     let mut serve = Serve::start(text).await;
     let worker = pid(
         &serve.wait_line(0, "fixture-blocked:").await,

@@ -17,7 +17,6 @@ process.stderr.write("@MARKER@" + JSON.stringify([process.pid, process.ppid]) + 
 export default definePage({
   title: "Sidecar",
   description: "",
-  relatedDocs: [],
   render() {
     return "<!doctype html><html><head><title>Sidecar</title></head><body>Sidecar</body></html>";
   },

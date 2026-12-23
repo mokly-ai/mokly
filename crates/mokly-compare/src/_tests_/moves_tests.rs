@@ -174,7 +174,6 @@ pub(super) fn catalogue(paths: &[&str]) -> CatalogueModel {
                     title: (*path).into(),
                     description: String::new(),
                     tags: Vec::new(),
-                    related_docs: Vec::new(),
                     moved_from: None,
                     moved_from_source: None,
                     variant_of: None,

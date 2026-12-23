@@ -21,11 +21,6 @@ export default defineScreen({
   title: "Project",
   description:
     "Project — default scenario, with the administrator's Automatic builds switch beneath the project's facts. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/viewer-builds.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

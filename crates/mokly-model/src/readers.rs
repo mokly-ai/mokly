@@ -10,7 +10,7 @@ use crate::detail_decode;
 use crate::detail_read::DetailFileRead;
 use crate::namespace;
 use crate::public_detail::LiveDescriptorV3;
-use crate::public_detail_file::EntryDetailV5;
+use crate::public_detail_file::EntryDetailV6;
 use crate::public_index::CatalogueReadModel;
 use crate::public_privacy;
 use crate::read_contract::ContractViolation;
@@ -100,7 +100,7 @@ pub fn detail_lenient(text: &str) -> Result<DetailFileRead, ReadError> {
     detail_decode::read(detail_wire(text, Mode::Lenient)?)
 }
 
-fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV5, ReadError> {
+fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV6, ReadError> {
     let boundary = "entry detail";
     let mut value = payload(text, boundary, versions::ENTRY_DETAIL, mode)?;
     detail_decode::check_placement(&value)?;

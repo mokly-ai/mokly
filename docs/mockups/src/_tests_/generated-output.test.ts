@@ -31,7 +31,7 @@ after(() => seed?.cleanup());
 
 /** The fixture screen in the 0.14.0 form, which current validation refuses. */
 const earlierScreen =
-  "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',dependencies:[],relatedDocs:[],mobile:<main>Mobile</main>,desktop:<main>Desktop</main>});\n";
+  "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',dependencies:[],mobile:<main>Mobile</main>,desktop:<main>Desktop</main>});\n";
 
 /** The catalogue index of one fixture build, read by the viewer's reader. */
 async function builtIndex(root: string, output: string) {

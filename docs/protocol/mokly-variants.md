@@ -38,14 +38,12 @@ A story variant renders its own story under the
 
 `defineScreen` and `defineComponent` accept an optional `variants` list.
 `.screen.html` and `.component.html` files declare `variants` in front matter
-under the [HTML screens](./mokly-html-screens.md#variants) and
-[HTML components](./mokly-html-components.md#variants) contracts. A screen
-variant may also declare `description`, `tags`, `colorSchemes`, `address`,
-`relatedDocs`, `useCasePaths`, and `movedFrom`. A component
-variant may also declare `description`, `tags`, `movedFrom`, and `slots`. A
-screen variant that declares a
-[removed field](./mokly-authoring.md#removed-fields) gives the
-`removed-field` warning.
+under the [HTML screens](./mokly-html-screens.md#variants) and [HTML
+components](./mokly-html-components.md#variants) contracts. A screen variant may
+also declare `description`, `tags`, `colorSchemes`, `address`, `useCasePaths`,
+and `movedFrom`. A component variant may also declare `description`, `tags`,
+`movedFrom`, and `slots`. A screen variant that declares a [removed
+field](./mokly-authoring.md#removed-fields) gives the `removed-field` warning.
 
 ```tsx
 export default defineScreen({
@@ -79,20 +77,19 @@ A variant's document routes derive from its own path under the
 [artifact path contract](./mokly-artifact-paths.md); the parent's path is the
 prefix and has no other effect.
 
-A variant's `title` is its own. Its `description`, `tags`, `relatedDocs`, and
-`colorSchemes` default to the parent's, and a screen variant's `address` does
-too; a declared list replaces rather than merges the inherited one. A story
-variant takes its tags from its own story under the
-[Storybook stories contract](./mokly-storybook.md#names-tags-and-the-description).
-A component variant's declared slots default to the parent's and its supplied
-slots to empty. `useCasePaths` defaults to an empty list and is never
-inherited, because membership is reciprocal with the flow's steps; a flow that
-steps through the variant must be listed by that variant. `slug` is one
-segment under the [segment grammar](./mokly-paths.md#segment-grammar);
-`overdue` under `account/billing/invoice` gives
-`account/billing/invoice/overdue`. Variants have no `path` input. Their path
-always consists of the parent's final path and their own slug; a declared
-parent path moves every variant with it.
+A variant's `title` is its own. Its `description`, `tags`, and `colorSchemes`
+default to the parent's, and a screen variant's `address` does too; a declared
+list replaces rather than merges the inherited one. A story variant takes its
+tags from its own story under the [Storybook stories
+contract](./mokly-storybook.md#names-tags-and-the-description). A component
+variant's declared slots default to the parent's and its supplied slots to
+empty. `useCasePaths` defaults to an empty list and is never inherited, because
+membership is reciprocal with the flow's steps; a flow that steps through the
+variant must be listed by that variant. `slug` is one segment under the [segment
+grammar](./mokly-paths.md#segment-grammar); `overdue` under
+`account/billing/invoice` gives `account/billing/invoice/overdue`. Variants have
+no `path` input. Their path always consists of the parent's final path and their
+own slug; a declared parent path moves every variant with it.
 
 Validation rejects, with source attribution:
 

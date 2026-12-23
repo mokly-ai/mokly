@@ -13,17 +13,10 @@ const screens = {
   "too-large": AgentDiffTooLargeScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent-diffs.md",
-  "docs/protocol/cloud/agent-sessions-diffs.md",
-];
-
 export default defineScreen({
   title: "Agent · Diff · Not on the branch",
   description:
     "Agent — the runner answered that home.tsx is no longer on the branch, as after a later edit of Alex's session in the same sandbox removed it. The diff says so in place of its lines, with no counts and no control: the next press on the chip reads it again.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "diff"],
   propSchema: {
     type: "object",
