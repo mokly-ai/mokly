@@ -5,14 +5,10 @@
  * with its place, such as the screen that holds it. In the composer it ends
  * with Remove, which leaves the context out of the message. Under a sent
  * message it has no control. The host gives every word and glyph.
- *
- * `look` draws the chip as a compact pill, or with the face of an
- * attachment chip: a tile with the glyph, then the name over its place.
  */
 
 import type { ReactNode } from "react";
 
-import { AttachmentFace } from "../agent-attachment/agent-attachment.js";
 import { AgentGlyph } from "../agent-shared/agent-shared.js";
 
 /** Remove of a chip in the composer. */
@@ -26,17 +22,15 @@ export interface AgentContextRemove {
 
 export function AgentContextChip({
   glyph,
-  look = "pill",
   name,
   place,
   remove,
 }: {
   /** The host's glyph of what the chip names: an element, an instance or a screen. */
   glyph: ReactNode;
-  look?: "pill" | "face";
   /** What the chip names, such as `button.hero-action`. */
   name: string;
-  /** Where it is, such as "in Home" for the pill or "Home · Desktop" for the face. */
+  /** Where it is, such as "in Home". */
   place: string;
   remove?: AgentContextRemove | undefined;
 }) {
@@ -51,13 +45,6 @@ export function AgentContextChip({
       <AgentGlyph>{remove.glyph}</AgentGlyph>
     </button>
   );
-  if (look === "face")
-    return (
-      <span className="mbk-agent-attachment mbk-agent-context-face mbk-reset">
-        <AttachmentFace detail={place} glyph={glyph} name={name} />
-        {control}
-      </span>
-    );
   return (
     <span className="mbk-agent-context mbk-reset">
       <AgentGlyph>{glyph}</AgentGlyph>

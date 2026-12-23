@@ -9,7 +9,7 @@ import { stateScreenPath } from "../../../fixtures/product-states";
 import { MacWindowControls, macWindowClass } from "../mac-window";
 import { Action } from "../page-parts";
 
-import type { AccountLabel } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { BarPresence } from "./presence-person";
 import type { PublishedSubject } from "./published-slots";
@@ -35,8 +35,8 @@ type ViewerScreenProps = {
   id: string;
   state: ScreenState;
   viewport: Viewport;
-  /** Who the bar calls the reader, when it is not Cal. */
-  account?: AccountLabel;
+  /** Who the bar calls the reader, or nobody signed in, when it is not Cal. */
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   /** An entry drawing one of the stage's own situations names itself. */
@@ -216,6 +216,7 @@ export function ViewerPanelScreen({
   search,
   keys,
   presence,
+  account,
   children,
 }: {
   id: string;
@@ -223,7 +224,8 @@ export function ViewerPanelScreen({
   viewport: Viewport;
   title: string;
   subtitle?: string;
-  close: string;
+  /** Where Close leads, or nowhere where no drawing shows it. */
+  close?: string;
   /** An entry drawing one of the panel's own situations names itself. */
   screen?: string;
   /** The search that leads the panel, in the bar in place of the title. */
@@ -232,6 +234,8 @@ export function ViewerPanelScreen({
   keys?: PanelKeys;
   /** The people in the bar of the viewer beneath. */
   presence?: BarPresence;
+  /** Who the bar of the viewer beneath calls the reader. */
+  account?: DrawnAccount;
   children: ReactNode;
 }) {
   return (
@@ -244,6 +248,7 @@ export function ViewerPanelScreen({
           viewport={viewport}
           published
           layered
+          account={account}
           {...(presence === undefined ? {} : { presence })}
         />
       </LayerBeneath>

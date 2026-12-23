@@ -182,7 +182,7 @@ cache headers and error envelopes. `{agent}` is `claude`.
   composer.
 - The line also stands over the composer of each draft, for its reader, with
   the reader in the starter's place. A draft is the draft tab of the tab
-  row's +, or the draft on a branch that Mokly did not make. There the line
+  row's +, or the draft on a branch with no sessions. There the line
   stands while the login is refused, because the draft has no failed turn.
   Reason: the draft's first message starts a turn that skips the refused
   login, so **Replace** helps before the send.

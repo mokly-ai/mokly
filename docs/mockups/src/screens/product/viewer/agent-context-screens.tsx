@@ -9,7 +9,7 @@ import type { DraftChip } from "./agent-attachment-chips";
 import { SentChips } from "./agent-attachment-chips";
 import { FinishedPanel } from "./agent-branch-panel";
 import { ContextChip } from "./agent-context-chip";
-import type { ContextDraw, ContextLook } from "./agent-context-chip";
+import type { ContextDraw } from "./agent-context-chip";
 import { TurnReply, TurnWork, TurnWorking } from "./agent-log";
 import { AgentPage } from "./agent-page";
 import { agentPath } from "./agent-tabs";
@@ -21,14 +21,12 @@ import type { SampleSelection } from "./sample-screen";
  * and the composer shows the chip of that context first in its row: an
  * element, a component's instance, the screen alone, the context beside
  * files, the composer after Remove, and the sent message with its chip
- * while Claude works. `look` draws the chip as the compact pill or with the
- * attachment chip's face. Each is one screen component that renders in both
+ * while Claude works. Each is one screen component that renders in both
  * viewports.
  */
 
-/** The drawings of the context, and of its attachment-face look. */
+/** The drawings of the context. */
 export const contextPath = agentPath + "/context";
-export const contextFacePath = contextPath + "/face";
 
 /** The files beside the context: the screenshot and the console log. */
 const files: readonly DraftChip[] = [
@@ -171,16 +169,9 @@ const sentSteps = [
  * Cal's sent message with its context chip under it, while Claude works.
  * The selection stays, so the composer shows the chip again.
  */
-function Sent({
-  viewport,
-  screen,
-  look,
-}: {
-  viewport: Viewport;
-  screen: string;
-  look: ContextLook;
-}) {
-  const draw: ContextDraw = { context: "element", look };
+export function AgentContextSentScreen({ viewport }: { viewport: Viewport }) {
+  const screen = contextPath + "/sent";
+  const draw: ContextDraw = { context: "element" };
   return (
     <AgentPage
       viewport={viewport}
@@ -209,38 +200,5 @@ function Sent({
         />
       }
     />
-  );
-}
-
-/** The sent message in the pill look. */
-export function AgentContextSentScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <Sent viewport={viewport} screen={contextPath + "/sent"} look="pill" />
-  );
-}
-
-/** The element's chip with the attachment face, beside the files. */
-export function AgentContextFaceScreen({ viewport }: { viewport: Viewport }) {
-  return (
-    <Composing
-      viewport={viewport}
-      drawing={{
-        screen: contextFacePath,
-        selected: "action",
-        context: { context: "element", look: "face" },
-        chips: files,
-      }}
-    />
-  );
-}
-
-/** The sent message in the attachment-face look. */
-export function AgentContextFaceSentScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <Sent viewport={viewport} screen={contextFacePath + "/sent"} look="face" />
   );
 }

@@ -87,6 +87,9 @@ const agentSessionSituations = [
   // The finished branch started from main, whose short name shares its row
   // with the commits and Open pull request.
   besideAgent("from-main"),
+  // The draft on a branch that is not the default branch, whose first
+  // message adopts that branch, with no line over the composer.
+  besideAgent("on-branch"),
   // The tab's read of the shown branch while it runs, and after it failed,
   // beside the canonical drawing, which holds four variants.
   { ...besideAgent("reading"), pending: true },
@@ -148,15 +151,13 @@ const agentSessionSituations = [
   // The context of a message: the chip of a selected element over Cal's
   // message, of a component's instance, of the screen alone, beside files,
   // and after Remove. Then the sent message with its chip while Claude
-  // works, and the chip in the attachment chip's look, beside them.
+  // works.
   besideAgent("context"),
   variantOf("context", "instance"),
   variantOf("context", "screen"),
   variantOf("context", "files"),
   variantOf("context", "removed"),
   screenIn("context", "sent"),
-  screenIn("context", "face"),
-  variantOf("context/face", "sent"),
   // The session history, the home of hidden tabs, a hide that Mokly refused
   // around the tab row, and the history that the clock opens for Cal and for
   // Sam, a reviewer, after each hid every tab.

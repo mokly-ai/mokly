@@ -9,8 +9,11 @@ This is the session and API client sub-contract of
 `GET /v1/session` runs once at start-up and yields the user, the workspace
 identifiers and the CSRF token. The token is held beside the client, and every
 mutation sends it as `X-CSRF-Token` together with `Origin`. The `mkc_session`
-cookie is the API's; every request uses `credentials: "include"` and never
-reads or writes it. `Origin` is in the generated contract because the API
+cookie is the API's; a request uses `credentials: "include"` and never
+reads or writes it. While the session state is `signed-out`, the requests of a
+project use `credentials: "omit"`. Decision: the API refuses a cookie whose
+session has ended, also on a public project, so with the cookie a returning
+reader would have to sign in to read what any other visitor can. `Origin` is in the generated contract because the API
 requires it, but the browser sets it and refuses a page that tries to, so only
 the CSRF token is the application's to send. Both origins are `localhost` in
 development so the `SameSite=Lax` cookie travels with the app's own requests.

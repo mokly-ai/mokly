@@ -22,6 +22,7 @@ export default defineScreen({
   description:
     'Agent — Cal selected the hero\'s Get started button on the canvas and wrote "Round the corners of this a little more". The chip button.hero-action in Home stands first over his message, with Remove. The context goes to Claude with the message.',
   tags: ["product", "canvas", "viewer", "agent", "context"],
+  useCasePaths: ["app/flows/agent"],
   propSchema: {
     type: "object",
     additionalProperties: false,

@@ -55,6 +55,7 @@ function HistoricalReadingFrame({
       kind="document"
       label={label}
       scheme={scheme}
+      wheelPans={input.forwardScroll}
     >
       <SnapshotFrame
         canvasInput={input.listener}

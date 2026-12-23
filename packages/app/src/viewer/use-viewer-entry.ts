@@ -56,9 +56,7 @@ function addressKey(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
 ): string {
-  const plan =
-    (address.publishingAllowed ? "allowed" : "refused") +
-    (address.viewSandbox ? "|live" : "");
+  const plan = address.publishingAllowed ? "allowed" : "refused";
   if (address.buildId) return "build:" + address.buildId;
   if (address.publicationId) return "publication:" + address.publicationId;
   const at = address.commit ? "@" + address.commit : "";
@@ -73,20 +71,37 @@ function addressKey(
 }
 
 /**
+ * What a resolved address shows: its entry, or the view sandbox that the entry
+ * carries once a later configuration answer allows one. Only a reference with
+ * no ready publication carries one, so a late answer leaves an open viewer
+ * alone.
+ */
+function decidedEntry(
+  entry: ViewerEntry,
+  viewSandbox: boolean | undefined,
+): ViewerEntry {
+  const live = "viewSandbox" in entry ? entry.viewSandbox : undefined;
+  return viewSandbox && live ? live : entry;
+}
+
+/**
  * Resolve one viewer address with the API's reads. `discovery` is what the
  * page's configuration answer says of agent discovery: a project or branch
  * address waits while it is pending, because an agent branch has a stage of its
  * own and an ordinary branch shows its publication, and every other address
- * resolves at once. `pullRequests` is the pull request list the route read for
- * the chrome, when it read one: the entry waits for that read rather than
- * listing the same rows again. A reference that shows its view sandbox starts
- * and follows it here, and `repositoryConnected` says whether it can start.
+ * resolves at once and reads nothing again when the answer comes later.
+ * `pullRequests` is the pull request list the route read for the chrome, when
+ * it read one: the entry waits for that read rather than listing the same rows
+ * again. A reference that shows its view sandbox starts and follows it here:
+ * `repositoryConnected` says whether it can start, and `noticed` whether the
+ * project's socket admits the reader.
  */
 export function useViewerEntry(
   address: ViewerAddress,
   discovery: DiscoveryAnswer,
   pullRequests: Resource<PagedItems<PullRequest>> | undefined,
   repositoryConnected: boolean,
+  noticed: boolean,
 ): {
   entry: ViewerEntry;
   reload: () => void;
@@ -107,7 +122,7 @@ export function useViewerEntry(
       ? { kind: "loading" }
       : resource.state.status === "error"
         ? { kind: "error", error: resource.state.error }
-        : resource.state.value;
+        : decidedEntry(resource.state.value, address.viewSandbox);
   const { entry, refresh, onLatest } = useAgentStage(
     first.kind === "agent-branch" ? first : undefined,
     projectId,
@@ -121,6 +136,7 @@ export function useViewerEntry(
           reference: first.reference,
           commit: first.commit,
           repositoryConnected,
+          noticed,
         }
       : undefined,
   );

@@ -46,7 +46,8 @@ function shareable(
 /**
  * Read the viewer's state from the address it is at, validated against what
  * the route resolved and the link Share would copy. A build address carries
- * no selection, so only its panel and settings are read there.
+ * no selection, so only its panel and settings are read there. A reader who
+ * is not signed in has no projects panel.
  *
  * The viewer's own state is the query of that address, which the application
  * owns because the history stack it builds is its own. See
@@ -57,6 +58,7 @@ export function useViewerAddressState(
   publication: Publication | undefined,
   share: string | undefined,
   build?: { published?: boolean },
+  signedIn = true,
 ): ViewerAddressState {
   const pathname = useAddressPathname();
   const search = useAddressSearch();
@@ -78,8 +80,9 @@ export function useViewerAddressState(
     () => ({
       scheme: preferred,
       publication: ready,
+      projects: signedIn,
     }),
-    [preferred, ready],
+    [preferred, ready, signedIn],
   );
   const buildRoute = entry.kind === "build" && entry.route;
   const { state, corrected } = useMemo(

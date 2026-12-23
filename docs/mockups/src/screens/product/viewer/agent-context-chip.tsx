@@ -7,17 +7,12 @@ import { AgentGlyph } from "../agent-icons";
 /**
  * The chip of a message's context, in the package's part with the panel's
  * glyphs and words: in the composer with Remove, and under a sent message
- * without it. `look` draws the compact pill or the attachment chip's face,
- * the two looks that Cal chooses between.
+ * without it.
  */
 
-/** The look of the chip. */
-export type ContextLook = "pill" | "face";
-
-/** A drawn context chip: which context, in which look. */
+/** A drawn context chip: which context. */
 export interface ContextDraw {
   context: ContextName;
-  look?: ContextLook;
 }
 
 export function ContextChip({
@@ -29,13 +24,11 @@ export function ContextChip({
   removable: boolean;
 }) {
   const fact = contexts[draw.context];
-  const look = draw.look ?? "pill";
   return (
     <AgentContextChip
-      glyph={<AgentGlyph name={fact.kind} size={look === "face" ? 16 : 13} />}
-      look={look}
+      glyph={<AgentGlyph name={fact.kind} size={13} />}
       name={fact.name}
-      place={look === "face" ? fact.facePlace : fact.pillPlace}
+      place={fact.place}
       remove={
         removable
           ? {

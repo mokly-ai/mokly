@@ -110,3 +110,22 @@ test("a failed focus read ends loading and a late startup answer stays ignored",
   await startup;
   assert.deepEqual(reads.current(), expected);
 });
+
+test("a sign-out tells its sender before the page learns of it, and only once the session ended", async () => {
+  const seen: string[] = [];
+  let refuse = true;
+  const owner = createSessionReadOwner({
+    readSession: () => Promise.reject(new Error("No read is expected")),
+    endSession: async () => {
+      if (refuse) throw new Error("The API is busy");
+    },
+    publish: ({ status }) => void seen.push(status),
+    setCsrfToken: () => undefined,
+  });
+  const ended = () => void seen.push("ended");
+  await assert.rejects(owner.signOut(ended));
+  assert.deepEqual(seen, []);
+  refuse = false;
+  await owner.signOut(ended);
+  assert.deepEqual(seen, ["ended", "signed-out"]);
+});

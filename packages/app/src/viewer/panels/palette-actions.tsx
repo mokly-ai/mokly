@@ -31,11 +31,16 @@ export interface PaletteActionInput {
   /** Whether this publication has a comparison, which Changes lists. */
   comparable: boolean;
   onView: (view: ViewerView) => void;
-  projects: () => void;
-  settings: () => void;
+  /** The projects, for a reader who is signed in. */
+  projects?: () => void;
+  /** Settings, for a reader who is signed in. */
+  settings?: () => void;
   scheme: ViewerScheme;
   onTheme: (scheme: ViewerScheme) => void;
-  signOut: () => void;
+  /** Sign out, for a reader who is signed in. */
+  signOut?: () => void;
+  /** Sign in, for a reader who is not signed in. */
+  signIn?: () => void;
 }
 
 /** One action's row: its glyph and its label, choosing what it does. */
@@ -101,6 +106,54 @@ function branchActions(
   return rows;
 }
 
+/** The actions of Project, which only a signed-in reader has. */
+function projectActions(input: PaletteActionInput): PanelRow[] {
+  const rows: PanelRow[] = [];
+  if (input.projects)
+    rows.push(
+      actionRow(
+        "switch-project",
+        "Switch project",
+        <Icon name="project" />,
+        input.projects,
+      ),
+    );
+  if (input.settings)
+    rows.push(
+      actionRow(
+        "settings",
+        "Settings",
+        <Icon name="settings" />,
+        input.settings,
+      ),
+    );
+  return rows;
+}
+
+/** The actions of Account, which end with Sign out or Sign in. */
+function accountActions(input: PaletteActionInput): PanelRow[] {
+  const dark = input.scheme === "dark";
+  const rows = [
+    actionRow(
+      "theme",
+      dark ? "Switch to light theme" : "Switch to dark theme",
+      <Glyph shape={dark ? Sun : Moon} />,
+      () => input.onTheme(dark ? "light" : "dark"),
+    ),
+    siteRow("docs", "Docs", site.docs),
+    siteRow("changelog", "Changelog", site.changelog),
+  ];
+  if (input.signOut)
+    rows.push(
+      actionRow("sign-out", "Sign out", <Icon name="signOut" />, input.signOut),
+    );
+  if (input.signIn)
+    rows.push(
+      actionRow("sign-in", "Sign in", <Icon name="account" />, input.signIn),
+    );
+  return rows;
+}
+
 /**
  * The viewer's actions, in groups: This branch, Project and Account. Each
  * does what the same control of the viewer does, and shows only where the
@@ -110,45 +163,10 @@ export function paletteActions(
   input: PaletteActionInput,
   copied: (copied: boolean) => void = () => undefined,
 ): ListGroup[] {
-  const dark = input.scheme === "dark";
   return [
     { label: "This branch", rows: branchActions(input, copied) },
-    {
-      label: "Project",
-      rows: [
-        actionRow(
-          "switch-project",
-          "Switch project",
-          <Icon name="project" />,
-          input.projects,
-        ),
-        actionRow(
-          "settings",
-          "Settings",
-          <Icon name="settings" />,
-          input.settings,
-        ),
-      ],
-    },
-    {
-      label: "Account",
-      rows: [
-        actionRow(
-          "theme",
-          dark ? "Switch to light theme" : "Switch to dark theme",
-          <Glyph shape={dark ? Sun : Moon} />,
-          () => input.onTheme(dark ? "light" : "dark"),
-        ),
-        siteRow("docs", "Docs", site.docs),
-        siteRow("changelog", "Changelog", site.changelog),
-        actionRow(
-          "sign-out",
-          "Sign out",
-          <Icon name="signOut" />,
-          input.signOut,
-        ),
-      ],
-    },
+    { label: "Project", rows: projectActions(input) },
+    { label: "Account", rows: accountActions(input) },
   ];
 }
 

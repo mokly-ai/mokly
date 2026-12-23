@@ -8,15 +8,13 @@ import { currentScreen } from "./viewer-catalogue";
 /** What a context chip names: an element, a component's instance, or a screen alone. */
 export type ContextKind = "element" | "instance" | "screen";
 
-/** One context, with the words of its chip in each look. */
+/** One context, with the words of its chip. */
 export interface MessageContext {
   kind: ContextKind;
   /** What the chip names. */
   name: string;
-  /** The pill's place, after the name. */
-  pillPlace: string;
-  /** The attachment face's place, under the name. */
-  facePlace: string;
+  /** Its place, after the name. */
+  place: string;
 }
 
 const screen = currentScreen.title;
@@ -26,20 +24,17 @@ export const contexts = {
   element: {
     kind: "element",
     name: "button.hero-action",
-    pillPlace: "in " + screen,
-    facePlace: screen + " · Desktop",
+    place: "in " + screen,
   },
   instance: {
     kind: "instance",
     name: "Hero",
-    pillPlace: "in " + screen,
-    facePlace: screen + " · Desktop",
+    place: "in " + screen,
   },
   screen: {
     kind: "screen",
     name: screen,
-    pillPlace: "Desktop · Light",
-    facePlace: "Desktop · Light",
+    place: "Desktop · Light",
   },
 } as const satisfies Record<ContextKind, MessageContext>;
 

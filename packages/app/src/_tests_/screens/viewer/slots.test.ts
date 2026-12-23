@@ -116,7 +116,12 @@ async function slotInput(drawn: Drawn): Promise<SlotInput> {
       more: ref,
     },
     onPanel: nothing,
-    account: { onSettings: nothing, onSignOut: nothing, onLeave: nothing },
+    account: {
+      onSettings: nothing,
+      onSignOut: nothing,
+      onSignIn: nothing,
+      onLeave: nothing,
+    },
     onMoreOpen: nothing,
     onAccountOpen: nothing,
   };
@@ -240,6 +245,34 @@ test("New branch's + joins the pill for a reader who can start a branch, waits w
     control: false,
     waiting: false,
   });
+});
+
+test("a reader who is not signed in gets the project's name with no control, and Sign in in the avatar's place", async () => {
+  const { viewerSlots } = await slots();
+  const signedIn = await slotInput({ pullRequest: null });
+  let pressed = 0;
+  const input: SlotInput = {
+    ...signedIn,
+    session: undefined,
+    workspace: "acme",
+    account: { ...signedIn.account, onSignIn: () => void (pressed += 1) },
+  };
+  forget();
+  const drawn = viewerSlots(input);
+  const name = renderToStaticMarkup(drawn.project);
+  assert.equal(name.replace(/<[^>]*>/g, ""), "acme / " + project.name);
+  assert.equal(seen.buttons.length, 0);
+  renderToStaticMarkup(drawn.account);
+  assert.deepEqual(
+    seen.buttons.map(({ label, tone, testID }) => [label, tone, testID]),
+    [["Sign in", "secondary", "viewer-sign-in"]],
+  );
+  seen.buttons[0]?.onPress?.();
+  assert.equal(pressed, 1);
+  forget();
+  renderToStaticMarkup(viewerSlots(signedIn).account);
+  const drawnIds = seen.buttons.map(({ testID }) => testID);
+  assert.deepEqual(drawnIds, ["viewer-account"]);
 });
 
 test("Share is filled only while no overlay is open, the New branch dialog included, and the Agent tab is not current", async () => {

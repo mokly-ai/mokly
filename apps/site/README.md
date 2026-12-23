@@ -43,7 +43,7 @@ Reference destinations; only published Reference documents have their links
 rewritten.
 
 Every page draws on the dot-grid canvas under one sticky tool bar: the brand,
-the depicted file title and people, the navigation and Get started. Below
+the depicted file title, the navigation and Get started. Below
 768px the bar holds the brand, Get started and a Menu control, which opens the
 site's destinations in a modal sheet that drops in below the bar. Where that
 one row cannot hold the wordmark at the reader's text size, the brand keeps
