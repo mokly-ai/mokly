@@ -156,13 +156,16 @@ defines the drawings, the busy state, the refusals and the notice. While
 neither provider button. Sign in keeps both. A press
 sends the start with the page's `returnTo`. On success the screen stores the
 flow record of [the landing](#landing) and leaves for `authorizeUrl` in the
-same window. The latest press of a sign-in control decides where the tab goes,
-and a refused start shows in the app's toast, as the
-[provider message exception](./folio-chrome.md#compositions) defines:
-`operation-unavailable` as the notice "Google sign-in opens soon" with
-"Continue with your email address.", and every other reason as the alert
-"Google sign-in didn’t start" with the reason's own sentence. The control
-returns to rest with its own label.
+same window. The latest press of a sign-in control decides where the tab goes:
+a Google trip that leaves drops an accepted email or password page that waits
+for it, and a refused start opens that page. A refused start shows in the
+app's toast. The [provider message exception](./folio-chrome.md#compositions)
+defines both rules. `operation-unavailable` shows as the notice "Google
+sign-in opens soon" with "Continue with your email address.". A start that got
+no answer shows as the alert "Google sign-in didn’t start" with "Can’t reach
+Mokly. Check your connection and try again.". Every other reason shows as that
+alert with the reason's own sentence. The control returns to rest with its own
+label.
 
 The desktop app's window and the CLI start no Google flow. Their browser step
 signs the browser in on the web sign-in screen, which offers Google, as

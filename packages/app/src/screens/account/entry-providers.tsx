@@ -1,6 +1,7 @@
 import type { ToastOptions } from "@firna/ui/toast";
 import { useCallback, useEffect, useRef } from "react";
 
+import { unreachableMessage } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
 import { formError } from "../../api/form-error";
 import { Action } from "../../components/action";
@@ -8,7 +9,7 @@ import { startGitHubSignIn, startGoogleSignIn } from "../../data/auth";
 import type { PageTrip } from "../../navigation/leave-page";
 import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 
-import type { ProviderToast } from "./provider-toast";
+import type { EntryPress, EntryPresses } from "./entry-presses";
 
 /**
  * The ways in that leave the page for a provider, in the panel's order: each
@@ -52,19 +53,21 @@ const emailInstead = "Continue with your email address.";
  * What the toast says about one provider's refused start. A way in that is not
  * open yet is a polite notice, which closes after the stack's five seconds.
  * Any other refusal is an alert whose description is the refusal's own cause,
- * such as a rate limit's retry sentence, and it stays until the reader closes
- * it or presses a sign-in control.
+ * such as a rate limit's retry sentence, or the client's own sentence for a
+ * start that got no answer. It stays until the reader closes it, presses a
+ * sign-in control, or the controls go.
  */
 function providerMessage(provider: Provider, error: ApiError): ToastOptions {
   const { refused, opensSoon } = providers[provider];
-  return error.reason === "operation-unavailable"
-    ? { tone: "info", title: opensSoon, description: emailInstead }
-    : {
-        tone: "error",
-        title: refused,
-        description: formError(error, {}).message,
-        duration: null,
-      };
+  if (error.reason === "operation-unavailable")
+    return { tone: "info", title: opensSoon, description: emailInstead };
+  const unanswered = error.status === 0 && error.reason === "unavailable";
+  return {
+    tone: "error",
+    title: refused,
+    description: unanswered ? unreachableMessage : formError(error, {}).message,
+    duration: null,
+  };
 }
 
 /**
@@ -73,34 +76,37 @@ function providerMessage(provider: Provider, error: ApiError): ToastOptions {
  * the toast's to say, so the control comes back at rest with its own label,
  * keeps its focus, and stands beside no cause, way back or reference. A later
  * press of any sign-in control calls the start off, so only the latest press
- * leaves or reports.
+ * leaves or reports. A trip that leaves drops a held email or password page,
+ * and a refusal of the latest press opens it.
  */
 function ProviderAction({
   provider,
   returnTo,
-  toast,
+  entry,
 }: {
   provider: Provider;
   returnTo: string;
-  toast: ProviderToast;
+  entry: EntryPresses;
 }) {
   const write = useWrite(nothingToDo, alwaysSendable);
   const { label, mark, operation, testID, start } = providers[provider];
-  const { report, press: pressed } = toast;
-  // Whether this control's last press is still the latest of the screen.
-  const latest = useRef<() => boolean>(() => false);
+  const { report, press: pressed } = entry;
+  // This control's last press, while it is the latest of the screen.
+  const latest = useRef<EntryPress | undefined>(undefined);
   // Each refusal is a new error, so each is reported once.
   useEffect(() => {
-    if (write.error !== undefined && latest.current())
+    if (write.error !== undefined && latest.current?.latest())
       report(providerMessage(provider, write.error));
   }, [write.error, provider, report]);
   const press = useCallback(() => {
     const mine = pressed(write.callOff);
     latest.current = mine;
-    void write.run(async () => {
-      const trip = await start(returnTo);
-      if (mine()) write.leave(...trip);
-    });
+    void write.run(() =>
+      mine.send(async () => {
+        const trip = await start(returnTo);
+        if (mine.latest() && write.leave(...trip)) mine.left();
+      }),
+    );
   }, [pressed, write, start, returnTo]);
   return (
     <Action
@@ -119,18 +125,22 @@ function ProviderAction({
 /**
  * Continue with GitHub, then Continue with Google directly under it: both
  * full width in the same secondary tone, with the actions' gap between them.
+ * The provider message speaks of these controls, so it goes when they go,
+ * and nothing is called off then.
  */
 export function ProviderActions({
   returnTo,
-  toast,
+  entry,
 }: {
   returnTo: string;
-  toast: ProviderToast;
+  entry: EntryPresses;
 }) {
+  const { dismiss } = entry;
+  useEffect(() => dismiss, [dismiss]);
   return (
     <div className="fo-account-actions">
-      <ProviderAction provider="github" returnTo={returnTo} toast={toast} />
-      <ProviderAction provider="google" returnTo={returnTo} toast={toast} />
+      <ProviderAction provider="github" returnTo={returnTo} entry={entry} />
+      <ProviderAction provider="google" returnTo={returnTo} entry={entry} />
     </div>
   );
 }

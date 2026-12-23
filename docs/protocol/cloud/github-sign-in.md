@@ -90,13 +90,16 @@ recovery copy are defined in
 [Authentication callbacks](./auth-callbacks.md).
 
 On sign in and sign up, the latest press of a sign-in control decides where
-the tab goes, and a refused start shows in the app's toast, as the
-[provider message exception](./folio-chrome.md#compositions) defines:
-`operation-unavailable` as the notice "GitHub sign-in opens soon" with
-"Continue with your email address.", and every other reason as the alert
-"GitHub sign-in didn’t start" with the reason's own sentence. **Continue with
-GitHub** returns to rest with its own label, and no **Details** disclosure is
-drawn.
+the tab goes: a GitHub trip that leaves drops an accepted email or password
+page that waits for it, and a refused start opens that page. A refused start
+shows in the app's toast. The
+[provider message exception](./folio-chrome.md#compositions) defines both
+rules. `operation-unavailable` shows as the notice "GitHub sign-in opens soon"
+with "Continue with your email address.". A start that got no answer shows as
+the alert "GitHub sign-in didn’t start" with "Can’t reach Mokly. Check your
+connection and try again.". Every other reason shows as that alert with the
+reason's own sentence. **Continue with GitHub** returns to rest with its own
+label, and no **Details** disclosure is drawn.
 
 Use normal sign-in recovery for expired/invalid flow or provider outage;
 offer email sign-in when GitHub cannot verify the primary address. There is no

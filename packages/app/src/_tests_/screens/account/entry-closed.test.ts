@@ -19,6 +19,7 @@ import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
 
 import { api } from "../../../api/client";
+import type { ApiReason } from "../../../api/reasons";
 import type { Configuration } from "../../../api/types";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
 import { configurationRefreshMs } from "../../../data/configuration-refresh";
@@ -30,6 +31,8 @@ import {
   olderConfiguration,
 } from "../../data/agent-fixtures";
 import { seen } from "../../press-doubles";
+
+import { toasts } from "./entry-page";
 
 /*
  * Sign up and sign in in a DOM while the operator closes new accounts. Sign
@@ -49,16 +52,25 @@ registerHooks({
 const open = configuration({ google: true, signUps: true });
 const closed = configuration({ google: true, signUps: false });
 
+/** The reads and starts that these tests refuse, each with its reason. */
+const refused = new Map<string, ApiReason>([
+  ["/v1/session", "unauthenticated"],
+  ["/v1/auth/google", "operation-unavailable"],
+  ["/v1/auth/github", "unavailable"],
+]);
+
 /**
  * Answer the session read as signed out, each configuration read with the
- * next answer, and a sign-in link as sent. Return the links sent.
+ * next answer, a sign-in link as sent, a Google start as not open yet, and a
+ * GitHub start as refused. Return the links sent.
  */
 function answering(t: TestContext, ...answers: Configuration[]): Request[] {
   const links: Request[] = [];
   const middleware: Middleware = {
     onRequest({ request, schemaPath }) {
-      if (schemaPath === "/v1/session") {
-        const { status, body } = apiFailure("unauthenticated");
+      const reason = refused.get(schemaPath);
+      if (reason !== undefined) {
+        const { status, body } = apiFailure(reason);
         return new Response(body, {
           status,
           headers: { "content-type": "application/json" },
@@ -176,6 +188,34 @@ test("an open sign-up page follows the switch when the tab reads the answer agai
     "Continue with Google",
     "Continue with email",
   ]);
+});
+
+test("when the switch closes an open sign-up page, the provider message of either kind goes with the form, and the typed address stays", async (t) => {
+  answering(t, open, closed, open, closed, open);
+  const tab = await page("sign-up");
+  const field = await screen.findByRole("textbox", { name: "Email" });
+  fireEvent.change(field, { target: { value: "new@example.com" } });
+  const cases = [
+    ["Continue with Google", "status"],
+    ["Continue with GitHub", "alert"],
+  ] as const;
+  for (const [control, role] of cases) {
+    fireEvent.click(screen.getByRole("button", { name: control }));
+    await waitFor(() =>
+      assert.deepEqual(
+        toasts().map((toast) => toast.role),
+        [role],
+      ),
+    );
+    await act(async () => tab.tick(configurationRefreshMs));
+    await waitFor(() =>
+      assert.equal(drawn().notice, "New accounts are closed for now."),
+    );
+    assert.deepEqual(toasts(), [], role);
+    await act(async () => tab.tick(configurationRefreshMs));
+    const back = await screen.findByRole("textbox", { name: "Email" });
+    assert.equal((back as HTMLInputElement).value, "new@example.com", role);
+  }
 });
 
 test("an answer from an older API, without the switch, keeps new accounts open", async (t) => {

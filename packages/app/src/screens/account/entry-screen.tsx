@@ -11,15 +11,15 @@ import {
 } from "../../data/configuration-provider";
 import { signUpsClosed } from "../../data/operator-switches";
 import { isDesktopShell } from "../../navigation/desktop-shell";
-import { useWrite } from "../../settings/write";
+import { nothingToDo, useWrite } from "../../settings/write";
 
 import { DesktopEntryScreen, DesktopSignInWait } from "./desktop-entry-screen";
 import { entryClosedCopy } from "./entry-copy";
 import type { EntryMode } from "./entry-copy";
 import { EntryLayout, signInWaitPanel } from "./entry-layout";
+import { useEntryPresses } from "./entry-presses";
 import { ProviderActions } from "./entry-providers";
 import { PasswordSection } from "./preview-password";
-import { useProviderToast } from "./provider-toast";
 
 /**
  * Sign in or sign up. The desktop app's window cannot use the browser's
@@ -100,7 +100,10 @@ function BrowserSignUp({ returnTo }: { returnTo: string }) {
  * answers instead is said in the app's toast, never beside a control: it
  * never relabels Continue with email, marks the Email field or hangs a
  * disclosure under the email form. A press of any sign-in control removes
- * that toast. A refused link is reported beside Continue with email.
+ * that toast, and so does every state that draws no provider control. A
+ * refused link is reported beside Continue with email. A link that the API
+ * sent after a newer press opens its page once that press ends without
+ * leaving.
  *
  * While `waiting`, sign in draws its wait, which is the same `EntryLayout`
  * element as the panel that replaces it. Where its configuration answer names
@@ -124,19 +127,23 @@ function BrowserEntry({
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
-
-  const sent = useCallback(() => {
-    router.push(
-      `/auth/email?email=${encodeURIComponent(email.trim())}&returnTo=${encodeURIComponent(returnTo)}`,
-    );
-  }, [email, returnTo, router]);
-  const link = useWrite(sent, email.trim().length > 0);
-  const toast = useProviderToast();
+  const link = useWrite(nothingToDo, email.trim().length > 0);
+  const entry = useEntryPresses();
 
   const submit = useCallback(() => {
-    toast.clear();
-    void link.run(() => sendMagicLink({ email: email.trim(), returnTo }));
-  }, [toast, link, email, returnTo]);
+    const address = email.trim();
+    const mine = entry.press(link.callOff);
+    void link.run(() =>
+      mine.send(async () => {
+        await sendMagicLink({ email: address, returnTo });
+        mine.opens(() =>
+          router.push(
+            `/auth/email?email=${encodeURIComponent(address)}&returnTo=${encodeURIComponent(returnTo)}`,
+          ),
+        );
+      }),
+    );
+  }, [entry, link, email, returnTo, router]);
 
   // Only an address the API refused belongs on the Email field, and what it
   // says there is the sentence the registered input's invalid variant draws.
@@ -164,7 +171,7 @@ function BrowserEntry({
   return (
     <EntryLayout
       mode={mode}
-      providers={<ProviderActions returnTo={returnTo} toast={toast} />}
+      providers={<ProviderActions returnTo={returnTo} entry={entry} />}
       email={
         <Field
           label="Email"
@@ -192,7 +199,7 @@ function BrowserEntry({
           <PasswordSection
             account={account}
             returnTo={returnTo}
-            onPress={toast.clear}
+            press={entry.press}
           />
         )
       }

@@ -139,12 +139,16 @@ export function decodeApiError(
   });
 }
 
+/** What a request that got no answer from the API says. */
+export const unreachableMessage =
+  "Can’t reach Mokly. Check your connection and try again.";
+
 /** A request that never reached the API still needs a typed, shown failure. */
 export function transportError(requestId: string): ApiError {
   return new ApiError({
     code: "unavailable",
     reason: "unavailable",
-    message: "Can’t reach Mokly. Check your connection and try again.",
+    message: unreachableMessage,
     requestId,
     status: 0,
   });

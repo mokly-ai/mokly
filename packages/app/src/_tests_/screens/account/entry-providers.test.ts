@@ -85,13 +85,20 @@ test("while a start runs, its own control is busy with its working word and its 
 });
 
 test("a refused start is an alert toast, and its control is back at rest with its label and its focus", async (t) => {
+  // A start that gets no answer, as when the connection is lost.
+  const lost = Promise.reject(new TypeError("Failed to fetch"));
+  lost.catch(() => undefined);
   answering(t, {
     [providers.github.start]: [refusal("unavailable")],
-    [providers.google.start]: [refusal("rate-limited", 42)],
+    [providers.google.start]: [refusal("rate-limited", 42), lost],
   });
   const cases = [
     [providers.github, "Mokly is busy. Try again in a moment."],
     [providers.google, "Try again in 42 seconds."],
+    [
+      providers.google,
+      "Can’t reach Mokly. Check your connection and try again.",
+    ],
   ] as const;
   for (const [provider, cause] of cases) {
     const page = await entryPage("sign-in");
@@ -231,13 +238,28 @@ test("a press of any sign-in control removes the earlier provider toast, so two 
   assert.deepEqual(toasts(), []);
 });
 
-test("leaving the screen removes a refusal that stays", async (t) => {
-  answering(t, { [providers.google.start]: [refusal("unavailable")] });
-  const page = await entryPage("sign-in");
-  press(action(providers.google.control));
-  await waitFor(() => assert.equal(toasts().length, 1));
-  page.leave();
-  assert.deepEqual(toasts(), []);
+test("leaving the screen removes the provider message of either kind", async (t) => {
+  answering(t, {
+    [providers.github.start]: [refusal("operation-unavailable")],
+    [providers.google.start]: [refusal("unavailable")],
+  });
+  const cases = [
+    [providers.github, "status"],
+    [providers.google, "alert"],
+  ] as const;
+  for (const [provider, role] of cases) {
+    const page = await entryPage("sign-in");
+    press(action(provider.control));
+    await waitFor(() =>
+      assert.deepEqual(
+        toasts().map((toast) => toast.role),
+        [role],
+      ),
+    );
+    page.leave();
+    assert.deepEqual(toasts(), [], role);
+    page.unmount();
+  }
 });
 
 test("Continue with Google draws Google's own G, at 18px, untinted and unnamed", async (t) => {
