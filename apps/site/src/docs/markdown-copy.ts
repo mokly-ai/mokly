@@ -10,6 +10,28 @@ import { repositoryRelative, rewriteHref } from "./reference.js";
 
 type CopyPage = Pick<DocsPage, "description" | "kind" | "source" | "title">;
 
+function markdownText(
+  text: string,
+  context: "inline" | "heading" | "paragraph" = "inline",
+): string {
+  const escaped = text.replace(
+    /[\\[\]*_`~<|]|&(?=(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);)/giu,
+    "\\$&",
+  );
+  if (context === "heading") {
+    return escaped.replace(/(^|[ \t])(#+)(?=[ \t]*$)/u, "$1\\$2");
+  }
+  if (context === "paragraph") {
+    return escaped
+      .replace(/^([ \t]*)([>#]|[+-](?=[ \t]|$)|-(?=-))/u, "$1\\$2")
+      .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/u, "$1\\$2")
+      .replace(/^[ \t]+/u, (indent) =>
+        indent.replaceAll(" ", "&#32;").replaceAll("\t", "&#9;"),
+      );
+  }
+  return escaped;
+}
+
 /** The copy advertised in the HTML head and in the agent index. */
 export function markdownCopyPath(route: string): string {
   return route + "index.md";
@@ -37,7 +59,11 @@ export function markdownCopy(
   const body = copyMarkdownBody(source, page, (href) =>
     copyHref(href, page, origin),
   );
-  const copy = ["# " + page.title, page.description, body].join("\n\n");
+  const copy = [
+    "# " + markdownText(page.title, "heading"),
+    markdownText(page.description, "paragraph"),
+    body,
+  ].join("\n\n");
   return copy.endsWith("\n") ? copy : copy + "\n";
 }
 
@@ -66,23 +92,24 @@ export function markdownIndex(
   return [
     "# Mokly",
     "",
-    "> " + description,
+    "> " + markdownText(description, "paragraph"),
     "",
     "Run `npx mokly skills install` to add Mokly skills to your coding agent.",
     "",
     ...sections.flatMap(({ title, pages }) => [
-      "## " + title,
+      "## " + markdownText(title, "heading"),
       "",
       ...pages.map(
         (page) =>
-          `- [${page.title}](${canonicalUrl(markdownCopyPath(page.route), origin)}): ${page.description}`,
+          `- [${markdownText(page.title)}](${canonicalUrl(markdownCopyPath(page.route), origin)}): ${markdownText(page.description)}`,
       ),
       "",
     ]),
     "## More",
     "",
     ...MORE.map(
-      ({ label, route }) => `- [${label}](${canonicalUrl(route, origin)})`,
+      ({ label, route }) =>
+        `- [${markdownText(label)}](${canonicalUrl(route, origin)})`,
     ),
     "",
   ].join("\n");

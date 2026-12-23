@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { markdownToMdast } from "satteri";
+
 import { markdownCopy } from "../src/docs/markdown-copy.js";
 import { copyMarkdownBody } from "../src/docs/markdown-source.js";
 
@@ -53,7 +55,51 @@ for (const [name, source, expected] of [
   });
 }
 
-test("a standalone comment loses its line ending while a fenced comment keeps its lines", () => {
+for (const [name, source, expected, blocks] of [
+  [
+    "a comment separates two lists",
+    "1. First procedure\n\n<!-- New procedure -->\n\n1. Second procedure\n",
+    "1. First procedure\n\n<!-- -->\n\n1. Second procedure\n",
+    ["list", "html", "list"],
+  ],
+  [
+    "a comment separates a list from an indented command",
+    "- Run this command\n<!-- Example boundary -->\n\n    printf '*test*'\n    <!-- Comment in code -->\n",
+    "- Run this command\n<!-- -->\n\n    printf '*test*'\n    <!-- Comment in code -->\n",
+    ["list", "html", "code"],
+  ],
+  [
+    "a comment with trailing text keeps its HTML block",
+    "Before.\n\n<!-- Comment text --> more\n\nAfter.\n",
+    "Before.\n\n<!-- --> more\n\nAfter.\n",
+    ["paragraph", "html", "paragraph"],
+  ],
+  [
+    "a comment that opens the body disappears",
+    "\n<!-- Opening comment -->\n\n<!-- Another opening comment -->\n\nOpening paragraph.\n",
+    "Opening paragraph.\n",
+    ["paragraph"],
+  ],
+  [
+    "an inline comment keeps a paragraph from becoming a heading",
+    "#<!-- Comment text --> Plain text\n",
+    "#<!-- --> Plain text\n",
+    ["paragraph"],
+  ],
+] as const) {
+  test(name, () => {
+    const copy = markdownCopy(GUIDE, source, ORIGIN);
+    assert.equal(copy, LEAD + expected);
+    assert.deepEqual(
+      markdownToMdast(copy)
+        .children.slice(2)
+        .map((node) => node.type),
+      blocks,
+    );
+  });
+}
+
+test("a standalone comment becomes one marker while a fenced comment keeps its lines", () => {
   const fence = [
     "```html",
     "<!-- Keep this comment. -->",
@@ -77,7 +123,8 @@ test("a standalone comment loses its line ending while a fenced comment keeps it
 
   assert.equal(
     markdownCopy(GUIDE, source, ORIGIN),
-    LEAD + ["Before.", "", "", "After.", "", ...fence].join("\r\n"),
+    LEAD +
+      ["Before.", "", "  <!-- -->  ", "", "After.", "", ...fence].join("\r\n"),
   );
 });
 

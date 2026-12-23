@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { markdownToMdast, type MdastNode } from "satteri";
+
 import { markdownCopy, markdownIndex } from "../src/docs/markdown-copy.js";
 import type { DocsPage } from "../src/docs/pages.js";
 import {
   MOKLY_PACKAGE_VERSION,
   moklyPackagePath,
 } from "../src/mokly-package.js";
+
+import { absoluteUrl, markdownLinks } from "./helpers/markdown.js";
 
 const ORIGIN = "https://docs.example.test";
 const INSTALL: DocsPage = {
@@ -169,4 +173,95 @@ test("the index lists the pages in section order and links the other site pages"
       "",
     ].join("\n"),
   );
+});
+
+function literalText(children: readonly MdastNode[]): string {
+  return children
+    .map((child) => {
+      assert.ok(
+        child.type === "text",
+        `Expected plain text, got ${child.type}`,
+      );
+      return child.value;
+    })
+    .join("");
+}
+
+test("index labels and descriptions render as plain text with the exact copy URLs", () => {
+  const titles = [
+    "Write [Install](/docs/start/install/) in Markdown",
+    "a] b",
+    "A trailing backslash \\",
+    "*test*",
+    "`test`",
+    "<b>",
+  ];
+  const description = "Use ~one~, _two_, and &copy;.";
+  const pages = titles.map((title, i) => ({
+    ...INSTALL,
+    title,
+    description,
+    route: `/docs/start/example-${i}/`,
+  }));
+  const index = markdownIndex(
+    [{ id: "start", title: "Getting started #", pages }],
+    "> Build *mockups*.",
+    ORIGIN,
+  );
+  const tree = markdownToMdast(index, { features: { gfm: true } });
+  const list = tree.children.find((node) => node.type === "list");
+  assert.ok(list);
+  assert.deepEqual(
+    markdownLinks(list).map((link) => [
+      literalText(link.children),
+      absoluteUrl(link.url).href,
+    ]),
+    titles.map((title, i) => [
+      title,
+      `https://docs.example.test/docs/start/example-${i}/index.md`,
+    ]),
+  );
+  for (const item of list.children) {
+    const paragraph = item.children[0];
+    assert.ok(paragraph?.type === "paragraph");
+    assert.equal(literalText(paragraph.children.slice(1)), ": " + description);
+  }
+
+  const quote = tree.children.find((node) => node.type === "blockquote");
+  const overview = quote?.children[0];
+  assert.ok(overview?.type === "paragraph");
+  assert.equal(literalText(overview.children), "> Build *mockups*.");
+  const heading = tree.children.find(
+    (node) => node.type === "heading" && node.depth === 2,
+  );
+  assert.ok(heading?.type === "heading");
+  assert.equal(literalText(heading.children), "Getting started #");
+});
+
+test("copy headings keep closing hashes and descriptions stay plain paragraphs", () => {
+  const title = "Read [this] and `that` #";
+  const descriptions = [
+    "> Quote",
+    "1. Numbered item",
+    "2) Numbered item",
+    "+ List item",
+    "# Heading",
+    "---",
+    "    Indented text",
+    "Use ~one~, &copy;, <b>, \\, [brackets], *stars*, _words_, `code`, and |.",
+  ];
+  for (const description of descriptions) {
+    const copy = markdownCopy(
+      { ...INSTALL, title, description },
+      "Body.\n",
+      ORIGIN,
+    );
+    const [heading, paragraph] = markdownToMdast(copy, {
+      features: { gfm: true },
+    }).children;
+    assert.ok(heading?.type === "heading");
+    assert.equal(literalText(heading.children), title);
+    assert.ok(paragraph?.type === "paragraph", description);
+    assert.equal(literalText(paragraph.children), description);
+  }
 });

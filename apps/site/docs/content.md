@@ -35,7 +35,9 @@ Each docs page links its Markdown copy at `index.md` from the HTML head.
 `/docs/index.md` and `/docs/llms.txt` hold the same index for coding agents.
 `/docs/llms-full.txt` contains the full copies in tree order.
 The copies come from the same page list as the tree, so a new page needs
-no extra step. A copy leaves out frontmatter and HTML comments.
+no extra step. A copy leaves out frontmatter and the text of its HTML comments.
+An empty comment marks where a comment block stood. The copy drops a standalone
+comment that opens the body.
 A root-relative link in a copy becomes an absolute URL on `SITE_ORIGIN`.
 The [Markdown copies](../../../docs/protocol/cloud/site-docs.md#markdown-copies)
 contract gives the format.

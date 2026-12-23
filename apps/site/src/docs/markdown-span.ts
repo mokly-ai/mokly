@@ -7,6 +7,7 @@ export interface Edit {
 export interface MarkdownContext {
   readonly quoteDepth: number;
   readonly tableCell: boolean;
+  readonly paragraph?: Pick<Edit, "start" | "end">;
 }
 
 export function quotePrefixEnd(

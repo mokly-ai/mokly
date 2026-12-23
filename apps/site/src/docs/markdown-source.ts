@@ -66,8 +66,14 @@ function editBody(
     }
     if ("children" in node) {
       const childContext = {
+        ...context,
         quoteDepth: context.quoteDepth + Number(node.type === "blockquote"),
         tableCell: context.tableCell || node.type === "tableCell",
+        ...(node.type === "paragraph" &&
+        start !== undefined &&
+        end !== undefined
+          ? { paragraph: { start, end } }
+          : {}),
       };
       node.children.forEach((child) => visit(child, childContext));
     }

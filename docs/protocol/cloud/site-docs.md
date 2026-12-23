@@ -126,8 +126,9 @@ their HTML. A generic HTML conversion at the edge was rejected, because it
 keeps the page chrome.
 
 - A copy starts with `# <title>` and the description as its first paragraph.
-  The source Markdown of the page follows, without its frontmatter and its
-  HTML comments.
+  The source Markdown follows without frontmatter or the text of its HTML
+  comments. An empty comment marks where a comment block stood. The copy
+  drops a standalone comment that opens the body.
 - A root-relative link becomes an absolute URL on `SITE_ORIGIN`. A published
   Reference document first takes the link rewriting of its HTML page, and its
   first `h1` gives way to the title. A link that has no absolute form stays as

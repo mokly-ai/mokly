@@ -78,22 +78,60 @@ export function destinationEdit(
   return undefined;
 }
 
-function removeComment(
+function keepsParagraph(
+  source: string,
+  edits: readonly Edit[],
+  context: MarkdownContext,
+): boolean {
+  const paragraph = context.paragraph;
+  if (!paragraph) return true;
+  const { start, end } = paragraph;
+  const localEdits = edits
+    .filter((edit) => edit.start >= start && edit.end <= end)
+    .map((edit) => ({
+      start: edit.start - start,
+      end: edit.end - start,
+      replacement: edit.replacement,
+    }));
+  const edited = applyEdits(source.slice(start, end), localEdits);
+  const span = markdownSpan(edited, 0, edited.length, context);
+  const [block, next] = markdownToMdast(span.text, {
+    features: { gfm: true },
+  }).children;
+  return block?.type === "paragraph" && next === undefined;
+}
+
+function commentEdit(
   source: string,
   start: number,
   end: number,
-  quoteDepth: number,
+  context: MarkdownContext,
+  edits: readonly Edit[],
 ): Edit {
+  const removal = { start, end, replacement: "" };
+  const marker = { start, end, replacement: "<!-- -->" };
   const lineStart = source.lastIndexOf("\n", start - 1) + 1;
-  const contentStart = quotePrefixEnd(source, lineStart, quoteDepth);
+  const contentStart = quotePrefixEnd(source, lineStart, context.quoteDepth);
+
+  if (!/^[ \t]*$/u.test(source.slice(contentStart, start))) {
+    return keepsParagraph(source, [...edits, removal], context)
+      ? removal
+      : marker;
+  }
+
   const lineEnding = /^[ \t]*(?:\r?\n|$)/u.exec(source.slice(end))?.[0];
   if (
     lineEnding !== undefined &&
-    /^[ \t]*$/u.test(source.slice(contentStart, start))
+    /^[ \t\r\n]*$/u.test(
+      applyEdits(
+        source.slice(0, start),
+        edits.filter((edit) => edit.end <= start),
+      ),
+    )
   ) {
     return { start: lineStart, end: end + lineEnding.length, replacement: "" };
   }
-  return { start, end, replacement: "" };
+  return marker;
 }
 
 function htmlDestinationEdit(
@@ -137,11 +175,12 @@ export function htmlEdits(
       sourceSpan.text.startsWith("<!--", position.startOffset)
     ) {
       edits.push(
-        removeComment(
+        commentEdit(
           source,
           sourceSpan.startAt(position.startOffset),
           sourceSpan.endAt(position.endOffset),
-          context.quoteDepth,
+          context,
+          edits,
         ),
       );
     }
