@@ -62,9 +62,15 @@ export function ViewerStage({
       slots={{
         ...viewerSlots(slots),
         comments: comments.hostTab,
+        pick: comments.pickPrompt,
         agent: agent.hostTab,
         ...liveStageSlots(entry),
       }}
+      markers={comments.markers}
+      onMarkerChange={comments.onMarkerChange}
+      onPickStart={comments.onPickStart}
+      onPickEnd={comments.onPickEnd}
+      onStageView={comments.onStageView}
       panel={panel.panel}
       viewerRef={panel.viewerRef}
       presence={presence}

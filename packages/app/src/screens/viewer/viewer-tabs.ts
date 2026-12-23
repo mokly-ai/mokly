@@ -33,6 +33,8 @@ export function useViewerTabs(input: {
     pullRequest: PullRequest | undefined;
     address: ViewerAddressState;
     selectScreen: (screen: string) => void;
+    /** Whether the bar draws its compact composition, as on a phone. */
+    compact: boolean;
   };
 }): {
   agent: ViewerAgent;
@@ -46,14 +48,14 @@ export function useViewerTabs(input: {
     catalogue.hosted?.kind === "publication"
       ? catalogue.hosted.index
       : undefined;
-  const titles = useMemo(
+  const entries = useMemo(
     () =>
       new Map(
         index === undefined
           ? []
-          : catalogueSearch(index, "").map((entry) => [
-              entry.path,
-              entry.title,
+          : catalogueSearch(index, "").map((found) => [
+              found.path,
+              { title: found.title, kind: found.kind },
             ]),
       ),
     [index],
@@ -75,7 +77,12 @@ export function useViewerTabs(input: {
     agentStage: entry.kind === "agent-branch",
     pullRequest: input.comments.pullRequest,
     selection,
-    screenTitle: titles.get(selection.screen ?? ""),
+    entries,
+    detail:
+      catalogue.hosted?.kind === "publication"
+        ? catalogue.hosted.detail
+        : undefined,
+    compact: input.comments.compact,
     pathname: address.pathname,
     search: address.search,
     selectScreen: input.comments.selectScreen,

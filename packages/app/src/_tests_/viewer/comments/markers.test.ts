@@ -1,0 +1,202 @@
+import "../../dom";
+
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { test } from "node:test";
+
+import { act, renderHook, waitFor } from "@testing-library/react";
+
+import type { ElementRef, MoklyViewerHandle } from "@mokly/viewer";
+
+import type { ThreadAnchor } from "../../../data/comments";
+import { thread } from "../../data/comment-fixtures";
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "expo-router")
+      return {
+        url: new URL("../../press-doubles.ts", import.meta.url).href,
+        shortCircuit: true,
+      };
+    return next(specifier, context);
+  },
+});
+const parts = () => import("../../../viewer/comments/parts");
+const picks = () => import("../../../viewer/comments/pick");
+
+const key = "a".repeat(64);
+const scope = {
+  publicationId: "publication",
+  screenPath: "app/home",
+  viewport: "mobile" as const,
+  colorScheme: "light" as const,
+};
+const onInstance: ThreadAnchor = {
+  ...scope,
+  part: { kind: "instance", key, title: "Button", instanceId: "hero" },
+};
+const element: ElementRef = {
+  screenPath: "app/home",
+  viewport: "mobile",
+  colorScheme: "light",
+  owner: { kind: "instance", key, copy: 0 },
+  path: [0, 1],
+  tag: "h2",
+  id: null,
+  className: "card-title",
+  text: 7,
+};
+
+test("each thread on a part has one marker, and the draft adds its own", async () => {
+  const { commentMarkers } = await import("../../../viewer/comments/pins");
+  const markers = commentMarkers({
+    threads: [
+      thread({ id: "on-screen" }),
+      thread({ id: "on-instance", anchor: onInstance }),
+    ],
+    places: () => "exact",
+    selected: undefined,
+    onOpen: () => undefined,
+    draft: {
+      anchor: {
+        ...scope,
+        part: {
+          kind: "element",
+          owner: null,
+          path: [2],
+          tag: "p",
+          id: null,
+          className: null,
+          text: 3,
+        },
+      },
+      reader: { name: "Cal", initials: "C", color: "pink" },
+    },
+  });
+  assert.deepEqual(
+    markers.map((marker) => [
+      marker.id,
+      "instance" in marker ? marker.instance : marker.element.tag,
+    ]),
+    [
+      [
+        "on-instance",
+        {
+          screenPath: "app/home",
+          viewport: "mobile",
+          colorScheme: "light",
+          key,
+        },
+      ],
+      ["draft", "p"],
+    ],
+  );
+});
+
+test("a marker's state gives the place words, and only an absent part is away", async () => {
+  const { threadPlace } = await parts();
+  const onPart = thread({ anchor: onInstance });
+  const place = (state: Parameters<typeof threadPlace>[1]) =>
+    threadPlace(onPart, state);
+  assert.equal(place({ id: "x", status: "visible", match: "guess" }), "guess");
+  assert.equal(place({ id: "x", status: "hidden" }), "exact");
+  assert.equal(
+    place({ id: "x", status: "unavailable", cause: "absent" }),
+    "away",
+  );
+  assert.equal(
+    threadPlace(thread({ anchor: onInstance, originExpired: true }), {
+      id: "x",
+      status: "unavailable",
+      cause: "absent",
+    }),
+    "expired",
+  );
+  assert.equal(
+    place({ id: "x", status: "unavailable", cause: "other-view" }),
+    "hidden",
+  );
+  for (const cause of ["comparison", "pending", "unknown"] as const)
+    assert.equal(place({ id: "x", status: "unavailable", cause }), "unknown");
+  assert.equal(place(undefined), "unknown");
+});
+
+/** A handle that records what the pick asks of the viewer. */
+function recorder(did: string[]): MoklyViewerHandle {
+  const nothing = async () => undefined;
+  return {
+    select: () => undefined,
+    highlightInstance: nothing,
+    highlightInstances: nothing,
+    highlightElements: nothing,
+    scrollToInstance: nothing,
+    scrollToElement: nothing,
+    startPick: async (target) => {
+      did.push("start " + String(target));
+    },
+    cancelPick: () => did.push("cancel"),
+    setStageView: () => undefined,
+    showPanel: () => did.push("show"),
+    hidePanel: () => did.push("hide"),
+  };
+}
+
+test("a pick closes the sheet, and its end opens it with the instance chosen", async () => {
+  const { useCommentPick } = await picks();
+  const did: string[] = [];
+  const viewer = recorder(did);
+  const { result } = renderHook(() =>
+    useCommentPick({
+      handle: () => viewer,
+      publicationId: "publication",
+      detail: async () =>
+        ({
+          entries: [
+            {
+              usage: {
+                instances: [{ key, id: "hero", componentId: "ui/button" }],
+              },
+            },
+          ],
+        }) as never,
+      titles: new Map([["ui/button", "Button"]]),
+      scope: "publication app/home",
+    }),
+  );
+  act(() => result.current.start());
+  assert.equal(result.current.picking, true);
+  assert.deepEqual(did, ["hide", "start element"]);
+  act(() => result.current.onPickEnd({ reason: "selected", element }));
+  assert.equal(result.current.picking, false);
+  assert.deepEqual(did.slice(2), ["show"]);
+  await waitFor(() => assert.equal(result.current.choice, "instance"));
+  assert.deepEqual(result.current.anchor?.part, {
+    kind: "instance",
+    key,
+    title: "Button",
+    instanceId: "hero",
+  });
+  act(() => result.current.choose("element"));
+  assert.equal(result.current.anchor?.part.kind, "element");
+});
+
+test("Cancel ends the pick, which opens the sheet with no part", async () => {
+  const { useCommentPick } = await picks();
+  const did: string[] = [];
+  const viewer = recorder(did);
+  const { result } = renderHook(() =>
+    useCommentPick({
+      handle: () => viewer,
+      publicationId: "publication",
+      detail: undefined,
+      titles: new Map(),
+      scope: "publication app/home",
+    }),
+  );
+  act(() => result.current.start());
+  act(() => result.current.cancel());
+  act(() => result.current.onPickEnd({ reason: "cancelled" }));
+  assert.deepEqual(did, ["hide", "start element", "cancel", "show"]);
+  assert.equal(result.current.picked, undefined);
+  assert.equal(result.current.anchor, undefined);
+});

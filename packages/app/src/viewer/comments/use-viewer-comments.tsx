@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
-import type { ViewerHostTab } from "@mokly/viewer";
+import type {
+  DetailSource,
+  MarkerState,
+  PickEnd,
+  StageViewEvent,
+  ViewerHostTab,
+  ViewerMarker,
+} from "@mokly/viewer";
 
 import type {
   Project,
@@ -9,14 +17,6 @@ import type {
   Session,
 } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
-import {
-  createThread,
-  deleteComment,
-  editComment,
-  replyToThread,
-  setThreadState,
-} from "../../data/comments";
-import type { ThreadAnchor } from "../../data/comments";
 import { useThreadWatch } from "../../data/use-thread-watch";
 import { MountSignal, useStartOpen } from "../agent/start-open";
 import type { ViewerSelection } from "../host";
@@ -25,10 +25,15 @@ import type { PanelOwner } from "../panel-owner";
 import { commentsAccess, probeAnswer } from "./access";
 import { threadHref, useThreadAddress } from "./address";
 import { CommentsContent } from "./content";
-import type { CommentCalls, Drafts } from "./content";
-import { commentCopy, screenField } from "./copy";
+import { commentCopy } from "./copy";
+import { screenAnchor, useDrafts, useNow } from "./drafts";
 import type { ThreadFilter } from "./list";
-import { threadPlace } from "./parts";
+import { apiCalls, newThreadParts } from "./new-thread";
+import { commentPerson } from "./parts";
+import { PickPrompt, useCommentPick } from "./pick";
+import { commentMarkers } from "./pins";
+import { originalHref, placeNote } from "./place-note";
+import { useCommentStage } from "./use-comment-stage";
 import { useOpenThread } from "./use-open-thread";
 
 /** The Comments tab's name in the right panel's strip. */
@@ -42,70 +47,22 @@ export interface ViewerComments {
   current: boolean;
   /** The tab that the address's thread names to the package for one render. */
   named: string | undefined;
-}
-
-const apiCalls: CommentCalls = {
-  createThread,
-  replyToThread,
-  setThreadState,
-  editComment,
-  deleteComment,
-};
-
-/**
- * The drafts of the shown screen, one for each target, which a change of the
- * screen or of the publication drops.
- */
-function useDrafts(scope: string): Drafts {
-  const [held, setHeld] = useState<{
-    scope: string;
-    texts: Readonly<Record<string, string>>;
-  }>({ scope, texts: {} });
-  const texts = held.scope === scope ? held.texts : {};
-  const set = useCallback(
-    (target: string, text: string) =>
-      setHeld((current) => ({
-        scope,
-        texts: {
-          ...(current.scope === scope ? current.texts : {}),
-          [target]: text,
-        },
-      })),
-    [scope],
-  );
-  return { text: (target) => texts[target] ?? "", set };
-}
-
-/** The anchor of a new thread on the whole shown screen. */
-function screenAnchor(
-  publicationId: string,
-  screenPath: string,
-  selection: ViewerSelection,
-): ThreadAnchor {
-  return {
-    publicationId,
-    screenPath,
-    viewport: selection.viewport === "mobile" ? "mobile" : "desktop",
-    colorScheme: selection.scheme,
-    part: { kind: "screen" },
-  };
-}
-
-/** The time that the ages count from, a minute at a time. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
+  /** The pins, while the Comments tab is current. */
+  markers: readonly ViewerMarker[];
+  onMarkerChange: (states: readonly MarkerState[]) => void;
+  onPickStart: () => void;
+  onPickEnd: (event: PickEnd) => void;
+  onStageView: (event: StageViewEvent) => void;
+  /** The prompt of a running pick, in the publication pill's place. */
+  pickPrompt: ReactNode;
 }
 
 /**
  * The comments of the viewer, as `screen-comments-viewer.md` gives them: the
  * access rule, the one watch of the shown screen's threads while the app
- * shows comments, the open thread of the address, and the Comments tab in the
- * right panel, after Changes and before Agent.
+ * shows comments, the open thread of the address, the pins and the pick of a
+ * part, and the Comments tab in the right panel, after Changes and before
+ * Agent.
  */
 export function useViewerComments(input: {
   session: Session;
@@ -117,23 +74,27 @@ export function useViewerComments(input: {
   pullRequest: PullRequest | undefined;
   /** What the stage shows: its screen, view and scheme. */
   selection: ViewerSelection;
-  /** The title of the shown screen, which the composer names. */
-  screenTitle: string | undefined;
+  /** The catalogue's entries: each one's title and kind, by its path. */
+  entries: ReadonlyMap<string, { title: string; kind: string }>;
+  /** The shown publication's entry details, for the picked instance. */
+  detail: DetailSource | undefined;
+  /** Whether the bar draws its compact composition, as on a phone. */
+  compact: boolean;
   pathname: string;
   search: string;
   /** Show another screen, and keep the `thread` key. */
   selectScreen: (screen: string) => void;
   panel: PanelOwner;
 }): ViewerComments {
-  const { project, publication, selection, panel } = input;
+  const { session, project, publication, selection, panel } = input;
   const { screen } = selection;
   const [probe, setProbe] = useState<{ project: string; member: boolean }>();
   const answered =
-    probe?.project === project.id
-      ? probe.member
+    probe?.project !== project.id
+      ? undefined
+      : probe.member
         ? ("member" as const)
-        : ("none" as const)
-      : undefined;
+        : ("none" as const);
   const access = commentsAccess({ ...input, probe: answered });
   const current = panel.tab === commentsTabId;
   const address = useThreadAddress(input.pathname);
@@ -179,6 +140,20 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
+  const scope = (publication?.id ?? "") + "\n" + (screen ?? "");
+  const drafts = useDrafts(scope);
+  const titles = useMemo(
+    () => new Map([...input.entries].map(([path, { title }]) => [path, title])),
+    [input.entries],
+  );
+  const pick = useCommentPick({
+    handle: panel.handle,
+    publicationId: publication?.id,
+    detail: input.detail,
+    titles,
+    scope,
+  });
+  const stage = useCommentStage({ handle: panel.handle, open: thread });
   const [filter, setFilter] = useState<ThreadFilter>("open");
   const now = useNow();
   const row = useMemo(
@@ -189,7 +164,23 @@ export function useViewerComments(input: {
     [input.pathname, input.search, address.open],
   );
   const closed = input.pullRequest?.state;
-  const drafts = useDrafts((publication?.id ?? "") + "\n" + (screen ?? ""));
+  const readOnly = closed === "merged" || closed === "closed" ? closed : null;
+  const reader = commentPerson(session.user.id, session.user.name);
+  const entry = screen === undefined ? undefined : input.entries.get(screen);
+
+  const markers =
+    shown && current && watch.state?.status === "ready"
+      ? commentMarkers({
+          threads: watch.state.value,
+          places: stage.place,
+          selected: thread?.id,
+          onOpen: address.open,
+          draft:
+            pick.anchor === undefined || thread !== undefined
+              ? undefined
+              : { anchor: pick.anchor, reader },
+        })
+      : [];
 
   const hostTab: ViewerHostTab | undefined = shown
     ? {
@@ -207,22 +198,31 @@ export function useViewerComments(input: {
               open={
                 thread === undefined
                   ? undefined
-                  : { thread, onBack: address.toList }
+                  : {
+                      thread,
+                      onBack: address.toList,
+                      note: placeNote({
+                        thread,
+                        place: stage.place(thread),
+                        original: originalHref(project, thread),
+                        onShowView: () => stage.showView(thread),
+                      }),
+                    }
               }
-              places={(item) => threadPlace(item, undefined)}
+              places={stage.place}
               row={row}
               retry={watch.refresh}
               now={now}
               drafts={drafts}
-              readOnly={
-                closed === "merged" || closed === "closed" ? closed : null
-              }
+              readOnly={readOnly}
               canComment={publication?.canComment === true}
-              newThread={{
-                name: screenField(input.screenTitle ?? screen ?? ""),
-                anchor: () =>
+              newThread={newThreadParts({
+                pick,
+                pickable: entry !== undefined && entry.kind !== "document",
+                screenTitle: entry?.title ?? screen ?? "",
+                screenAnchor: () =>
                   screenAnchor(publication?.id ?? "", screen ?? "", selection),
-              }}
+              })}
               calls={apiCalls}
             />
           </MountSignal>
@@ -234,5 +234,13 @@ export function useViewerComments(input: {
     hostTab,
     current: current && hostTab !== undefined,
     named: opening.named,
+    markers,
+    onMarkerChange: stage.onMarkerChange,
+    onPickStart: pick.onPickStart,
+    onPickEnd: pick.onPickEnd,
+    onStageView: stage.onStageView,
+    pickPrompt: pick.picking ? (
+      <PickPrompt compact={input.compact} onCancel={pick.cancel} />
+    ) : undefined,
   };
 }

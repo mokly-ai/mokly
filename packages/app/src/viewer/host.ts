@@ -4,7 +4,9 @@ import type {
   CatalogueReadModel,
   CatalogueReader,
   DetailSource,
+  MarkerState,
   MoklyViewerHandle,
+  PickEnd,
   RemoteCursor,
   RemoteSelection,
   StagePointer,
@@ -13,6 +15,7 @@ import type {
   ViewerError,
   ViewerHostTab,
   ViewerLiveTransport,
+  ViewerMarker,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -91,6 +94,11 @@ export interface ViewerSlots {
    * right panel, so it never draws it.
    */
   comments?: ViewerHostTab;
+  /**
+   * The prompt of a running pick of a part, which stands in the publication
+   * pill's place, while the compact bar hides More.
+   */
+  pick?: ReactNode;
   /**
    * The Agent tab, which the package's right panel lists after Browse,
    * Inspect, Changes and Comments. The cloud's own bar has no right panel, so it never
@@ -193,6 +201,13 @@ export interface ViewerHostProps {
    * palette.
    */
   onSearchKey?: () => void;
+  /** The host's markers on the stage, such as the pins of comments. */
+  markers?: readonly ViewerMarker[];
+  onMarkerChange?: (states: readonly MarkerState[]) => void;
+  onPickStart?: () => void;
+  onPickEnd?: (event: PickEnd) => void;
+  /** Hears each view of the stage, beside the presence's report. */
+  onStageView?: (event: StageViewEvent) => void;
 }
 
 /** The selection a route falls back to before any URL state is read. */

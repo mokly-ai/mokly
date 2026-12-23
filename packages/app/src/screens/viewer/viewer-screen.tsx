@@ -187,7 +187,14 @@ export function ViewerScreen({
       onRetryWorkspace,
       openSettings,
     },
-    comments: { entry, catalogue, pullRequest, address, selectScreen },
+    comments: {
+      entry,
+      catalogue,
+      pullRequest,
+      address,
+      selectScreen,
+      compact: placement.compact,
+    },
   });
   const { agent, comments } = tabs;
   const shared = publication?.id ?? build.publicationId;

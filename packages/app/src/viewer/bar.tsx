@@ -82,9 +82,10 @@ function EndTriggers({
       {own("history") && slots.history}
       {own("share") && slots.share}
       {own("account") && slots.account}
-      {placement.more.length > 0 && slots.more !== true && slots.more && (
-        <span className="fo-top-fixed">{slots.more}</span>
-      )}
+      {placement.more.length > 0 &&
+        slots.pick === undefined &&
+        slots.more !== true &&
+        slots.more && <span className="fo-top-fixed">{slots.more}</span>}
     </>
   );
 }
@@ -109,7 +110,8 @@ function PackageSlotStart({ slots }: { slots: ViewerSlots }) {
 
 /**
  * The centre slot: the publication, in the middle of the full bar and right
- * after the mark on the compact bar. Both compositions draw it in the same
+ * after the mark on the compact bar, or in its place the prompt of a running
+ * pick of a part. Both compositions draw it in the same
  * place, so a change of composition keeps its trigger mounted, with any focus
  * it holds.
  */
@@ -123,7 +125,9 @@ function PackageSlotCenter({ slots }: { slots: ViewerSlots }) {
           (placement.compact ? " fo-package-slot-compact" : "")
         }
       >
-        <span className="fo-package-publication">{slots.publication}</span>
+        {slots.pick ?? (
+          <span className="fo-package-publication">{slots.publication}</span>
+        )}
       </div>
     </ViewerSlotSourceBoundary>
   );
