@@ -2,7 +2,7 @@
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
-use crate::index_records::{ChangesCount, CountedRecord, Screen};
+use crate::index_records::{ChangesCount, CountedRecord, Entry, Screen};
 use crate::index_values::ChangesStatus;
 use crate::json::{self, SchemaVersion};
 use crate::limits::Limits;
@@ -23,6 +23,7 @@ pub struct CatalogueIndex {
     pub(crate) comparison_generation: Option<String>,
     pub(crate) counted_records: Vec<CountedRecord>,
     pub(crate) current_screens: Vec<Screen>,
+    pub(crate) entries: Vec<Entry>,
     pub(crate) counts: ChangesCount,
 }
 
@@ -78,6 +79,11 @@ impl CatalogueIndex {
     /// Current screens and variants with their views, in index order.
     pub fn current_screens(&self) -> &[Screen] {
         &self.current_screens
+    }
+
+    /// Current and removed entries, in index order within each entry kind.
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
     }
 }
 

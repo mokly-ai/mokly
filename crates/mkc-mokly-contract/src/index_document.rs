@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::index_records::ViewAxes;
-use crate::index_values::{ChangeKind, ChangesStatus};
+use crate::index_values::{ChangeKind, ChangesStatus, ColorScheme, EntryKind};
 use crate::json;
 
 #[derive(Debug, Deserialize)]
@@ -35,6 +35,14 @@ pub(crate) struct CurrentRecord {
     #[serde(default, deserialize_with = "json::optional")]
     pub(crate) previous_path: Option<String>,
     pub(crate) changes: Changes,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) variant_of: Option<String>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) views: Option<Vec<ViewAxes>>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) color_schemes: Option<Vec<ColorScheme>>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) steps: Option<Vec<Step>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -46,6 +54,8 @@ pub(crate) struct ScreenRecord {
     pub(crate) previous_path: Option<String>,
     pub(crate) changes: Changes,
     pub(crate) views: Vec<ViewAxes>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) variant_of: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -54,10 +64,41 @@ pub(crate) struct RemovedRecord {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct HistoricalRecord {
     pub(crate) path: String,
     pub(crate) title: String,
     pub(crate) changes: Changes,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) kind: Option<EntryKind>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) variant_of: Option<String>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) views: Option<Vec<ViewAxes>>,
+    #[serde(default, deserialize_with = "projected")]
+    pub(crate) steps: Option<Vec<Step>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Step {
+    pub(crate) screen_path: String,
+}
+
+/// New projection fields do not invalidate previously accepted indexes.
+fn projected<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Field<T> {
+        Read(T),
+        Ignored(IgnoredAny),
+    }
+    Ok(match Field::deserialize(deserializer)? {
+        Field::Read(value) => Some(value),
+        Field::Ignored(_) => None,
+    })
 }
 
 #[derive(Clone, Copy, Debug)]
