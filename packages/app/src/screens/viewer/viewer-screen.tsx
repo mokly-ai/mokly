@@ -15,6 +15,7 @@ import { ownReference } from "../../viewer/entry-parts";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useViewLatest } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
+import { panelProps, usePanelOwner } from "../../viewer/panel-owner";
 import { shareTarget } from "../../viewer/share-target";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
@@ -176,6 +177,7 @@ export function ViewerScreen({
       onOpenBilling: () => openSettings("billing", "stage-open-billing"),
     },
   });
+  const rightPanel = usePanelOwner();
   const agent = useViewerAgent({
     session,
     project,
@@ -184,6 +186,7 @@ export function ViewerScreen({
     publicationRef,
     publication,
     onRetryWorkspace,
+    panel: rightPanel,
     openSettings,
   });
   const shared = publication?.id ?? build.publicationId;
@@ -225,6 +228,7 @@ export function ViewerScreen({
       onSelectionChange={(selection) => go({ selection, panel }, false)}
       slots={slots}
       agent={agent}
+      panel={panelProps(rightPanel, [agent.named])}
       presence={catalogue.hosted?.kind === "live" ? undefined : presence.store}
     />
   );

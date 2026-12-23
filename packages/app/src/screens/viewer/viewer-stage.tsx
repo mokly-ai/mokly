@@ -2,7 +2,11 @@ import { useReaderScheme } from "../../theme/scheme";
 import { liveStageSlots } from "../../viewer/agent/live-stage";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { ViewerPresence, ViewerSelection } from "../../viewer/host";
+import type {
+  ViewerHostProps,
+  ViewerPresence,
+  ViewerSelection,
+} from "../../viewer/host";
 import { ViewerHost } from "../../viewer/published";
 import type { StageView } from "../../viewer/stage-view";
 
@@ -25,6 +29,7 @@ export function ViewerStage({
   onSelectionChange,
   slots,
   agent,
+  panel,
   presence,
 }: {
   entry: ViewerEntry;
@@ -35,6 +40,8 @@ export function ViewerStage({
   onSelectionChange: (selection: ViewerSelection) => void;
   slots: SlotInput;
   agent: ViewerAgent;
+  /** The right panel's tab and the package's handle, from the panel's owner. */
+  panel: Required<Pick<ViewerHostProps, "panel" | "viewerRef">>;
   presence?: ViewerPresence;
 }) {
   // The package draws its own chrome around the cloud's slots, so it takes
@@ -54,8 +61,8 @@ export function ViewerStage({
         agent: agent.hostTab,
         ...liveStageSlots(entry),
       }}
-      panel={agent.panel}
-      viewerRef={agent.viewerRef}
+      panel={panel.panel}
+      viewerRef={panel.viewerRef}
       presence={presence}
       onSearchKey={() => slots.onPanel("search")}
     />
