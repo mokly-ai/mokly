@@ -1,6 +1,6 @@
 # OAuth For Outside Apps
 
-Status: No outside app can sign in yet. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) builds the server rules in Milestone 4 (`plans/remote-mcp-server.md#milestone-4-oauth-for-outside-apps`), and the approval page in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
+Status: The approval page does not serve outside apps yet, so no outside app can sign in. The private plan Remote MCP server (`plans/remote-mcp-server.md` of `mokly-ai/mokly-cloud`) adds that page in Milestone 5 (`plans/remote-mcp-server.md#milestone-5-the-approval-page-and-signed-in-apps`).
 
 This is the sub-contract of the [OAuth server](./oauth-server.md) for apps that
 Mokly did not make. An outside app is any client that is not a
@@ -23,9 +23,9 @@ they hold no secret, and PKCE with `S256` proves each code.
 
 A `client_id` that is an HTTPS address is a
 [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/).
-The address has a path, and no user information, fragment, port or dot segment.
-The server reads the document when the approval page asks for the client, and
-again at **Allow**. It keeps no copy.
+The address has a path other than `/`, and no user information, fragment, port
+or dot segment, percent-encoded or not. The server reads the document when the
+approval page asks for the client, and again at **Allow**. It keeps no copy.
 
 The read uses HTTPS and refuses each address that is not public, also after the
 name resolves. It follows no redirect. It ends after 5 seconds or 64 KiB. The
@@ -45,18 +45,19 @@ addresses of the apps that Mokly has checked.
 [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591) for an app that has no client
 document. It is anonymous and takes a JSON object of at most 16 KiB:
 
-| Field           | Rule                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `client_name`   | Required. The server removes control and direction characters, trims it, and cuts it to 100 UTF-8 bytes. An empty result is refused. |
-| `redirect_uris` | Required. One to 10 [redirects](#redirects), each at most 2,048 bytes.                                                               |
+| Field           | Rule                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client_name`   | Required. The server removes control, direction and invisible characters, trims it, and cuts it to 100 UTF-8 bytes. An empty result is refused. |
+| `redirect_uris` | Required. One to 10 [redirects](#redirects), each at most 2,048 bytes.                                                                          |
 
 The server ignores the other fields. It answers 201 with `client_id`,
 `client_id_issued_at`, `client_name`, `redirect_uris`, and the grant types,
 response type and authentication method that it uses for every client. An app
 that asks for a secret gets `token_endpoint_auth_method` `none`, as RFC 7591
 allows. A refused redirect answers 400 `invalid_redirect_uri`. Every other
-refusal answers 400 `invalid_client_metadata`. No route reads or changes a
-registration.
+refusal answers 400 `invalid_client_metadata`. No route returns or changes a
+registration. Only the [read of the app](#what-the-server-says-about-an-app)
+gives its name and the host of a redirect.
 
 A registration proves nothing, so a registered app is never a checked app.
 
@@ -69,10 +70,11 @@ An outside app may use these redirects:
 - A private scheme with a host, such as
   `cursor://anysphere.cursor-mcp/oauth/callback`.
 
-No redirect has user information or a fragment. The server and the app both
-refuse a scheme that a browser runs or shows, such as `javascript`, `data`,
-`blob` and `file`, a scheme that starts a tool of the operating system, such as
-`intent` and each scheme that starts with `ms-`, and the schemes of Mokly.
+No redirect has user information or a fragment. The server and the app read one
+public list of refused schemes, and compare in lowercase. It holds the schemes
+that a browser runs or shows, such as `javascript`, `data`, `blob` and `file`,
+the schemes that start a tool of the operating system, such as `intent` and each
+scheme that starts with `ms-`, and the schemes of Mokly.
 
 A redirect of a request must equal one that the app gave. The port of a
 loopback address is the exception, as for the
@@ -109,8 +111,14 @@ outside app differs in these points:
   for, and grants both when the request names no scope. A request that names
   only other scopes gets `invalid_scope`.
 - `resource` may name the [endpoint](#resource).
+- The approval carries `client_name`, the name that the page showed. The API
+  refuses it when the app now gives another name, and the page then reads the
+  app again.
 - The server ignores a parameter that it does not know, `device_label`
   included.
+
+The approval API answers each request that breaks these rules with 400
+`validation-failed`, as for a [known client](./oauth-server.md#authorization).
 
 Decision: other scopes are dropped, because an app can ask for every scope that
 the discovery lists. A refusal would then stop it with no way to go on.
@@ -128,7 +136,8 @@ two scopes, `bearer_methods_supported` with `header`, and `resource_name`
 A login of an outside app always names the endpoint as its resource, also when
 the app sends no `resource`. The authorization request, the code exchange and
 the refresh accept a `resource` that equals the address of the endpoint. Any
-other value, and any `resource` of a known client, gets `invalid_target`.
+other value, and any `resource` of a known client, gets `invalid_target` from the
+page and the token route.
 
 The endpoint accepts only an access token that names it. Every REST route that
 takes a credential refuses such a token with 403 `permission-denied`. Decision:
@@ -146,7 +155,8 @@ has no device label. [Signed-in apps](./settings-mockups.md#api-keys-and-signed-
 shows them and revokes the login.
 
 A registration ends 30 days after its last login ended, or 30 days after it was
-made when it has no login. After that its `client_id` gets `invalid_client`.
+made when it has no login. After that the token and revoke routes answer
+`invalid_client`, and the read of the app answers 404 `not-found`.
 Decision: registrations end, because an app can register again at each sign-in.
 
 ## Rate Limits
