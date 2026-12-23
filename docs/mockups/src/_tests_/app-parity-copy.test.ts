@@ -4,11 +4,10 @@ import { test } from "node:test";
 import {
   causes,
   fieldRefusals,
-  notices,
   placeholders,
+  providerMessages,
 } from "../fixtures/product-states";
 
-import { allowedSentences } from "./app-parity-allowances";
 import { appSource } from "./app-parity-reads";
 
 /**
@@ -30,23 +29,11 @@ const causeHomes: Record<
 };
 
 /**
- * Where each sentence a screen says beside a control, and is not a refusal, is
- * written. A notice offers no way back, so it is never the fragment's cause;
- * it still has to be the product's own words.
+ * Where the entry screens write what their toast says about a provider's way
+ * in: the one table of their providers. A refused start's description is the
+ * refusal's own cause, which `causeHomes` places.
  */
-const noticeHomes: Record<
-  keyof typeof notices,
-  { file: string; quoted: boolean }
-> = {
-  githubOpensSoon: {
-    file: "screens/account/entry-screen.tsx",
-    quoted: false,
-  },
-  googleOpensSoon: {
-    file: "screens/account/entry-screen.tsx",
-    quoted: false,
-  },
-};
+const providerMessagesHome = "screens/account/entry-providers.tsx";
 
 /**
  * Where each sentence a field draws is written. A form declares its own beside
@@ -76,21 +63,17 @@ test("fixture copy is the application's own copy", () => {
       '"' + placeholders.name + '"',
     ),
   );
-  for (const [name, sentence] of Object.entries(notices)) {
-    const home = noticeHomes[name as keyof typeof notices];
-    // A notice the application does not say yet is written once the
-    // sentence allowance that names it leaves, and not before.
-    const pending = allowedSentences.some(
-      (entry) => entry.sentence === sentence,
+  for (const sentence of [
+    providerMessages.github.refused,
+    providerMessages.github.opensSoon,
+    providerMessages.google.refused,
+    providerMessages.google.opensSoon,
+    providerMessages.emailInstead,
+  ])
+    assert.ok(
+      appSource(providerMessagesHome).includes('"' + sentence + '"'),
+      sentence + " belongs to " + providerMessagesHome,
     );
-    assert.equal(
-      appSource(home.file).includes(
-        home.quoted ? '"' + sentence + '"' : sentence,
-      ),
-      !pending,
-      name + (pending ? " is still allowed in " : " belongs to ") + home.file,
-    );
-  }
   for (const [name, sentence] of Object.entries(fieldRefusals)) {
     const home = fieldHomes[name as keyof typeof fieldRefusals];
     assert.ok(

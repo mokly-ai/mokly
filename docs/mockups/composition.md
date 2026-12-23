@@ -219,6 +219,11 @@ a failure of its own; a failure raised in the browser passes no reference,
 draws no disclosure and keeps its own control's label, and a refusal the
 reader's own text produced is said on the field instead, so the fragment passes
 no cause and keeps the control's label with the reference still beneath it.
+`status/toast` is the one drawing of what sign in's and sign up's GitHub and
+Google actions are told instead of leaving: Firna's own `Toast` card in its
+settled form, fixed at the bottom centre of the surface, outside the account
+panel, because the live stack portals to the document. Its saved variants are
+a refused start and a way in that opens soon.
 `ErrorDetails` in `src/components/error-details.tsx` draws one closed disclosure
 for a state’s optional diagnostics and reference. `ErrorReference` uses that
 same component. Supplying both values never creates a second disclosure.

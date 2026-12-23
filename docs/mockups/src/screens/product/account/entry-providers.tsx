@@ -1,35 +1,27 @@
 import { MockLink } from "@mokly/mokly";
 
 import { Button } from "../../../entries/forms/button.mockup";
-import { WriteFailure } from "../../../entries/status/write-failure.mockup";
-import {
-  causes,
-  failureReference,
-  notices,
-} from "../../../fixtures/product-states";
+import { Toast } from "../../../entries/status/toast.mockup";
+import { causes, providerMessages } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
 import type { EntrySituation } from "./entry-layout";
 
 /** The ways in that leave the page for a provider, in the panel's order. */
 const providers = {
-  github: {
-    name: "GitHub",
-    mark: { icon: "github" },
-    opensSoon: notices.githubOpensSoon,
-  },
-  google: {
-    name: "Google",
-    mark: { brand: "google" },
-    opensSoon: notices.googleOpensSoon,
-  },
+  github: { name: "GitHub", mark: { icon: "github" } },
+  google: { name: "Google", mark: { brand: "google" } },
 } as const;
 
 type Provider = keyof typeof providers;
 
 /**
- * One provider's control in one situation. A situation that names another
- * provider, or the email form, asks nothing of this control, so it is at rest.
+ * One provider's control in one situation. Only its own write changes it:
+ * while that write runs, the control carries the wait until the page leaves.
+ * After a refused start, or an answer that the way in is not open yet, the
+ * control is back at rest with its own label, because the toast says what
+ * happened. A situation that names another provider, or the email form, asks
+ * nothing of this control, so it is at rest too.
  */
 function ProviderControl({
   provider,
@@ -38,7 +30,7 @@ function ProviderControl({
   provider: Provider;
   situation: EntrySituation;
 }) {
-  const { name, mark, opensSoon } = providers[provider];
+  const { name, mark } = providers[provider];
   const instance = "account-" + provider;
   if (situation === provider + "-connecting")
     // Connecting is a write that leaves the page for the provider, so the
@@ -54,43 +46,19 @@ function ProviderControl({
         busy={"Connecting to " + name}
       />
     );
-  const refused = situation === provider + "-refused";
-  // Connecting is a write of its own, so its refusal is reported here and
-  // never through another control: this one becomes the way back, and the
-  // others keep their resting labels.
   const control = (
     <Button
       moklyInstance={instance}
-      label={refused ? "Try again" : "Continue with " + name}
+      label={"Continue with " + name}
       tone="secondary"
       {...mark}
       block
     />
   );
-  if (refused)
-    return (
-      <WriteFailure
-        moklyInstance={instance + "-failure"}
-        cause={causes.busy}
-        reference={failureReference}
-        control={control}
-      />
-    );
-  if (situation === provider + "-opens-soon")
-    return (
-      <>
-        {/* Everything said about a control is said beside it, so this sits
-            where a cause for this control would. Nothing failed, there is no
-            request to send again and no reference worth reporting, so it is a
-            notice rather than a refused write: flush, and polite. A drawing
-            never offers what its own copy refuses, so the control opens
-            nothing; the running screen is a button in every situation. */}
-        <section className="fo-notice" role="status">
-          {opensSoon}
-        </section>
-        {control}
-      </>
-    );
+  // A drawing never offers what its own toast refuses, so the way in that is
+  // not open yet opens nothing; the running screen is a button in every
+  // situation.
+  if (situation === provider + "-opens-soon") return control;
   return (
     <MockLink asChild to="app/account/create-workspace">
       {control}
@@ -109,4 +77,35 @@ export function EntryProviders({ situation }: { situation: EntrySituation }) {
       <ProviderControl provider="google" situation={situation} />
     </div>
   );
+}
+
+/**
+ * What the screen's toast says about a provider's way in, or nothing in a
+ * situation that has no such message. A refused start is an alert whose
+ * description is the refusal's own cause. A way in that is not open yet is a
+ * polite notice that points to the email form.
+ */
+export function ProviderToast({ situation }: { situation: EntrySituation }) {
+  for (const provider of ["github", "google"] as const) {
+    const messages = providerMessages[provider];
+    if (situation === provider + "-refused")
+      return (
+        <Toast
+          moklyInstance="account-provider-toast"
+          tone="error"
+          title={messages.refused}
+          description={causes.busy}
+        />
+      );
+    if (situation === provider + "-opens-soon")
+      return (
+        <Toast
+          moklyInstance="account-provider-toast"
+          tone="info"
+          title={messages.opensSoon}
+          description={providerMessages.emailInstead}
+        />
+      );
+  }
+  return null;
 }

@@ -6,14 +6,6 @@
  * that each named item exists.
  */
 
-/**
- * The catalogue draws Continue with Google on sign in and sign up before the
- * application does: the application milestone of Google sign-in writes the
- * control, its three situations and its notice, and removes these lines.
- */
-const googleSignIn =
-  "google-sign-in-app-entry.md draws Continue with Google and its situations on the application's sign in and sign up";
-
 /** One allowed divergence: the screen, the label, and what closes it. */
 interface Allowance {
   screen: string;
@@ -33,36 +25,6 @@ interface Allowance {
  * a follow-up to redraw the catalogue's earlier state body beside Resend link.
  */
 export const allowed: readonly Allowance[] = [
-  ...[
-    "app/account/sign-in",
-    "app/account/sign-in/github-connecting",
-    "app/account/sign-in/github-refused",
-    "app/account/sign-in/github-opens-soon",
-    "app/account/sign-in/google-opens-soon",
-    "app/account/sign-in/address-refused",
-    "app/account/sign-in/preview-password",
-    "app/account/sign-in/preview-password/password-refused",
-    "app/account/sign-in/preview-password/failure",
-    "app/account/sign-in/preview-password/signing-in",
-    "app/account/sign-up",
-    "app/account/sign-up/github-connecting",
-    "app/account/sign-up/github-refused",
-    "app/account/sign-up/github-opens-soon",
-    "app/account/sign-up/google-opens-soon",
-    "app/account/sign-up/address-refused",
-  ].map((screen) => ({
-    screen,
-    label: "Continue with Google",
-    todo: googleSignIn,
-  })),
-  ...[
-    "app/account/sign-in/google-connecting",
-    "app/account/sign-up/google-connecting",
-  ].map((screen) => ({
-    screen,
-    label: "Connecting to Google",
-    todo: googleSignIn,
-  })),
   {
     screen: "app/account/magic-link",
     label: "We couldn’t send your link",
@@ -146,15 +108,4 @@ interface SentenceAllowance {
  * above holds here too: a line leaves when the application writes its
  * sentence, and nothing may be added without an item that removes it.
  */
-export const allowedSentences: readonly SentenceAllowance[] = [
-  {
-    screen: "app/account/sign-in/google-opens-soon",
-    sentence: "Google sign-in opens soon. Continue with your email address.",
-    todo: googleSignIn,
-  },
-  {
-    screen: "app/account/sign-up/google-opens-soon",
-    sentence: "Google sign-in opens soon. Continue with your email address.",
-    todo: googleSignIn,
-  },
-];
+export const allowedSentences: readonly SentenceAllowance[] = [];

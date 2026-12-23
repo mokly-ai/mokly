@@ -1,7 +1,5 @@
 # Google Sign-In
 
-Status: Sign in and sign up have no Google button yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 Google, [GitHub](./github-sign-in.md) and magic links authenticate the same
 Mokly user. The [session](./auth-sessions.md) cookie, expiry, rotation and
 CSRF contracts apply to all three. Google sign-in has one purpose: it signs a
@@ -155,8 +153,12 @@ fixed colours. [Product mockups: account](./product-mockups-account.md)
 defines the drawings, the busy state, the refusals and the notice. A press
 sends the start with the page's `returnTo`. On success the screen stores the
 flow record of [the landing](#landing) and leaves for `authorizeUrl` in the
-same window. `operation-unavailable` shows the notice "Google sign-in opens
-soon. Continue with your email address." beside the control.
+same window. A refused start shows in the app's toast, as the
+[provider message exception](./folio-chrome.md#compositions) defines:
+`operation-unavailable` as the notice "Google sign-in opens soon" with
+"Continue with your email address.", and every other reason as the alert
+"Google sign-in didn’t start" with the reason's own sentence. The control
+returns to rest with its own label.
 
 The desktop app's window and the CLI start no Google flow. Their browser step
 signs the browser in on the web sign-in screen, which offers Google, as

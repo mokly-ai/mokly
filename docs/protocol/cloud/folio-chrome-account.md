@@ -1,7 +1,5 @@
 # Folio Chrome: Account Entry
 
-Status: The running entry screens do not draw the Google action yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 The account entry composition of [Folio chrome](./folio-chrome.md): the one
 panel every account screen shares. Every value comes from
 [Design tokens](./design-tokens.md); the screens that draw it are listed in
@@ -58,7 +56,10 @@ it carries only the identity and the two legal links.
   into a stack of controls that crowds the form. Entry
   stacks the GitHub action in the `secondary` tone with its mark, the Google
   action 12px under it in the same tone with Google's "G", the `or` rule, the
-  email field, then the one `primary` submit. Where the
+  email field, then the one `primary` submit. What the two provider actions
+  are told instead of leaving is said in the toast at the bottom centre, as
+  the [provider message exception](./folio-chrome.md#compositions) defines,
+  so nothing is inserted between them. Where the
   configuration answer names a shared account, sign in adds a second `or`
   rule, the **Password** field and a `secondary` action named for that
   account, as [Preview sign-in](./preview-sign-in.md#sign-in-section)

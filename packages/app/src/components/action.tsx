@@ -13,6 +13,8 @@ import type { Write } from "../settings/write";
 
 import { LeadLabel } from "./action-label";
 import { agentIcons } from "./agent-icons";
+import { BrandImage } from "./brand-image";
+import type { ActionBrand } from "./brand-image";
 import { Icon, icons } from "./icons";
 import type { IconName } from "./icons";
 import { PendingName } from "./pending-name";
@@ -98,6 +100,8 @@ export type ActionProps = ActionSemantics &
      */
     content?: ReactNode;
     icon?: ActionIcon;
+    /** A brand's own image in place of the icon, such as the Google "G". */
+    brand?: ActionBrand;
     /**
      * Draw the icon alone in a square box, with the label as the accessible
      * name, unless an `accessibilityLabel` gives one, and that name as the
@@ -172,6 +176,7 @@ export function Action({
   block,
   disabled,
   icon,
+  brand,
   iconOnly,
   chevron,
   arrow,
@@ -217,6 +222,7 @@ export function Action({
       icon={
         icon ? actionGlyphs[icon] : semantics.pressed ? icons.check : undefined
       }
+      iconNode={brand === undefined ? undefined : <BrandImage brand={brand} />}
       shape={glyph ? "square" : undefined}
       // A compact surface clears the 44px touch target; a pointer surface
       // keeps the control's own scale and widens the hit area instead.

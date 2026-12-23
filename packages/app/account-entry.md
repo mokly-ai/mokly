@@ -3,7 +3,9 @@
 This is the account entry guide for the [App package](./README.md).
 
 Sign-in is one magic-link process for new and returning readers; GitHub
-sign-in, connection and App installation each land on their own route. Where
+sign-in, Google sign-in, connection and App installation each land on their
+own route. What the GitHub and Google actions are told instead of leaving
+shows in the app's toast. Where
 the API's configuration answer names a shared account, as a PR preview's
 does, sign in also takes that account's password under the email form, as
 [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md#sign-in-section)

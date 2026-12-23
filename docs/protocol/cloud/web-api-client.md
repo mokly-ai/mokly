@@ -1,7 +1,5 @@
 # Web API Client
 
-Status: Sign in does not draw Google sign-in yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 This is the session and API client sub-contract of
 [Web application](./web-app.md). The API boundary follows
 [REST API](./rest-api.md).
@@ -139,8 +137,8 @@ and never the headline.
 GitHub sign-in, Google sign-in, the account pane's GitHub connect, App
 installation and provider-backed repository selection are registered
 operations. The screens call them for real and render the documented recovery
-when a provider operation is unavailable: email sign-in beside GitHub and
-Google sign-in, and on the
+when a provider operation is unavailable: on sign in and sign up, the toast
+that points to email sign-in, and on the
 install and repository steps the refusal itself with Try again, because a
 project is a repository the App can read and there is no path around it. In
 the desktop shell, GitHub and Google sign-in happen on the browser page of

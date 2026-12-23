@@ -1,7 +1,5 @@
 # Desktop Application
 
-Status: The browser's sign-in page does not offer Google yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 `packages/desktop` is the installed desktop surface of Mokly Cloud: an Electron
 shell that ships the web application's export inside its package, serves it
 from its own origin and adds the operating-system integration a browser tab

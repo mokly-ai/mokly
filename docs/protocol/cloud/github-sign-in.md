@@ -87,6 +87,14 @@ Storage purposes, signed-in header selection, installation-flow handoff and
 recovery copy are defined in
 [Authentication callbacks](./auth-callbacks.md).
 
+On sign in and sign up, a refused start shows in the app's toast, as the
+[provider message exception](./folio-chrome.md#compositions) defines:
+`operation-unavailable` as the notice "GitHub sign-in opens soon" with
+"Continue with your email address.", and every other reason as the alert
+"GitHub sign-in didn’t start" with the reason's own sentence. **Continue with
+GitHub** returns to rest with its own label, and no **Details** disclosure is
+drawn.
+
 Use normal sign-in recovery for expired/invalid flow or provider outage;
 offer email sign-in when GitHub cannot verify the primary address. There is no
 API-hosted sign-in page; these endpoints define the transport contract of the

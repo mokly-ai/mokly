@@ -1,25 +1,23 @@
 # Product Mockups: Account
 
-Status: The running screens do not offer **Continue with Google** yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
 ## Account And Onboarding
 
-| Path                            | Canonical content and action                                                                                  | Empty / missing data                                               | Error recovery                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `app/account/sign-in`           | GitHub/Google/email sign-in                                                                                   | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon beside each |
-| `app/account/sign-up`           | GitHub/Google/email account entry                                                                             | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon beside each |
-| `app/account/magic-link`        | Check your email; resend/change email                                                                         | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
-| `app/account/callback`          | Signing in from an email link or from the desktop app's code                                                  | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
-| `app/account/oauth-authorize`   | The browser's account and what the client asks for; Allow, Use another account and Cancel                     | Unknown client or redirect; start again                            | Allow refused beside it; try again                                                              |
-| `app/account/oauth-code`        | The one-use code to paste into the terminal; Copy code                                                        | Address without a code; run mokly login again                      | Copy refused beside it; select the code by hand                                                 |
-| `app/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                                          | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
-| `app/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                                       | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
-| `app/account/choose-repository` | Repository select grouped by account, detected config path, slug/address and visibility; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
-| `app/account/project-created`   | Address, repository/config, visibility, publishing; Open project                                              | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                               |
-| `app/account/invitation-accept` | Accepting a pending invitation                                                                                | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
+| Path                            | Canonical content and action                                                                                  | Empty / missing data                                               | Error recovery                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `app/account/sign-in`           | GitHub/Google/email sign-in                                                                                   | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon in the toast |
+| `app/account/sign-up`           | GitHub/Google/email account entry                                                                             | Untouched account form                                             | Send refused beside it; address on its field; GitHub/Google refused or opening soon in the toast |
+| `app/account/magic-link`        | Check your email; resend/change email                                                                         | No pending link; enter email                                       | Link couldn't be sent; request another                                                           |
+| `app/account/callback`          | Signing in from an email link or from the desktop app's code                                                  | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                 |
+| `app/account/oauth-authorize`   | The browser's account and what the client asks for; Allow, Use another account and Cancel                     | Unknown client or redirect; start again                            | Allow refused beside it; try again                                                               |
+| `app/account/oauth-code`        | The one-use code to paste into the terminal; Copy code                                                        | Address without a code; run mokly login again                      | Copy refused beside it; select the code by hand                                                  |
+| `app/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                                          | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                 |
+| `app/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                                       | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                  |
+| `app/account/choose-repository` | Repository select grouped by account, detected config path, slug/address and visibility; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                        |
+| `app/account/project-created`   | Address, repository/config, visibility, publishing; Open project                                              | Nothing publishing; Open project leads                             | This project couldn't load; retry                                                                |
+| `app/account/invitation-accept` | Accepting a pending invitation                                                                                | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                         |
 
 Every workspace or project slug control uses the registered input's
 identifier type. It renders without automatic capitalization, correction or
@@ -42,28 +40,27 @@ full width, both the registered secondary Button, 12px apart, then the `or`
 rule and the email form. The Google "G" is the registered Button's `google`
 brand image, an 18px picture in Google's fixed colours on both schemes, and
 never a glyph of the single-colour icon set. Connecting GitHub and connecting
-Google are the screen's other writes, so a refusal of either is reported
-beside its own control through the same fragment and never through another
-control. Every other control keeps its resting label, the Email field stays
-unmarked and no disclosure is drawn beneath them. The running screen answers a
-GitHub or Google action that is not yet open with a notice of its own, which
-is not a refused write: it is one flush notice line, announced politely, and
-it sits beside that control where its causes sit, because everything said
-about a control is said beside it. It offers no way back and discloses no
-reference, because the same request cannot be made to succeed. Each situation
-beyond the four states is its own screen beside sign in and sign up, in their
-folders: `github-connecting`, `github-refused`, `github-opens-soon`,
+Google are the screen's other writes. What either is told instead of leaving
+for the provider is drawn by the registered `status/toast`, in the
+[provider message exception](./folio-chrome.md#compositions): the white card at
+the bottom centre, with its tone icon and its close control, and never beside
+the control. Every control keeps its resting label, the Email field stays
+unmarked and no disclosure is drawn. Each situation beyond the four states is
+its own screen beside sign in and sign up, in their folders:
+`github-connecting`, `github-refused`, `github-opens-soon`,
 `google-connecting`, `google-refused`, `google-opens-soon`, `address-refused`,
 the [desktop app's](./product-mockups-account-desktop.md) `desktop` and sign
 in's `preview-password`. `github-connecting` and `google-connecting` draw each
 write while it runs: the form with **Continue with GitHub** or **Continue with
 Google** busy with "Connecting…", heard as "Connecting to GitHub" or
 "Connecting to Google", until the page leaves, as
-[Write in progress](./folio-chrome.md#compositions) defines. In
-`google-refused`, the busy cause and the reference sit beside the Google
-control, which reads **Try again**. `google-opens-soon` says "Google sign-in
-opens soon. Continue with your email address." The catalogue draws no
-callback failure for GitHub sign-in, so it draws none for Google sign-in.
+[Write in progress](./folio-chrome.md#compositions) defines. `github-refused`
+and `google-refused` draw the toast as an alert, "GitHub sign-in didn’t start"
+or "Google sign-in didn’t start" over the busy cause. `github-opens-soon` and
+`google-opens-soon` draw it as a polite notice, "GitHub sign-in opens soon" or
+"Google sign-in opens soon" over "Continue with your email address.", and that
+provider's control opens nothing. The catalogue draws no callback failure for
+GitHub sign-in, so it draws none for Google sign-in.
 
 `app/account/sign-in/preview-password` draws the
 [password section](./preview-sign-in.md#sign-in-section) under the email

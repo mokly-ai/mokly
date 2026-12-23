@@ -2,98 +2,64 @@ import type { Owner } from "../app-regions";
 
 /**
  * Sign in's password section, which the application draws from a module of
- * its own once it reads its configuration answer. The entry screen writes the
- * rest of the panel: the GitHub action and the email form, which stay at rest
- * on every page of the section but its empty state, where the email form is
- * empty too. That state answers to the section, as every state answers to its
- * screen.
+ * its own once it reads its configuration answer. The entry screen and its
+ * provider module write the rest of the panel: the GitHub and Google actions
+ * and the email form, which stay at rest on every page of the section but its
+ * empty state, where the email form is empty too. That state answers to the
+ * section, as every state answers to its screen.
  */
 const passwordSection = {
   region: "panelled",
   files: [
     "screens/account/entry-screen.tsx",
+    "screens/account/entry-providers.tsx",
     "screens/account/preview-password.tsx",
   ],
 } as const satisfies Owner;
 
+/**
+ * The entry screen and its provider module, which write every control label of
+ * sign in and sign up and the provider toast's words.
+ */
+const entryScreen = {
+  region: "panelled",
+  files: [
+    "screens/account/entry-screen.tsx",
+    "screens/account/entry-providers.tsx",
+  ],
+} as const satisfies Owner;
+
 export const accountOwners = {
-  "app/account/sign-in": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
+  "app/account/sign-in": entryScreen,
+  "app/account/sign-up": entryScreen,
   // Continue with GitHub while its write runs. The same screen writes its
   // working word, the operation screen readers hear and the email control's
   // resting label.
-  "app/account/sign-in/github-connecting": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/github-connecting": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  // The connect Mokly refused. One screen writes every label on the page: the
-  // way back the fragment puts on Continue with GitHub, and the resting label
-  // the email control keeps because nothing was asked of it.
-  "app/account/sign-in/github-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/github-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
+  "app/account/sign-in/github-connecting": entryScreen,
+  "app/account/sign-up/github-connecting": entryScreen,
+  // The start Mokly refused. The screen writes every label on the page, each
+  // at rest, and the provider module writes the toast's title, because the
+  // toast says what happened and the control returns to rest.
+  "app/account/sign-in/github-refused": entryScreen,
+  "app/account/sign-up/github-refused": entryScreen,
   // GitHub sign-in before it is open. Nothing failed, so the page draws no way
-  // back; the same screen writes the notice and every control label on it.
-  "app/account/sign-in/github-opens-soon": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/github-opens-soon": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
+  // back; the provider module writes the toast's words, and the screen every
+  // control label on it.
+  "app/account/sign-in/github-opens-soon": entryScreen,
+  "app/account/sign-up/github-opens-soon": entryScreen,
   // Continue with Google's write, its refusal and its closed way in: the same
-  // screen writes them as it writes GitHub's.
-  "app/account/sign-in/google-connecting": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/google-connecting": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-in/google-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/google-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-in/google-opens-soon": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/google-opens-soon": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
+  // modules write them as they write GitHub's.
+  "app/account/sign-in/google-connecting": entryScreen,
+  "app/account/sign-up/google-connecting": entryScreen,
+  "app/account/sign-in/google-refused": entryScreen,
+  "app/account/sign-up/google-refused": entryScreen,
+  "app/account/sign-in/google-opens-soon": entryScreen,
+  "app/account/sign-up/google-opens-soon": entryScreen,
   // The address the API refused. The sentence the field draws is declared by
   // the same screen, beside the ownership it declares, so one file answers for
   // the whole page: the field's sentence and every control label on it.
-  "app/account/sign-in/address-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
-  "app/account/sign-up/address-refused": {
-    region: "panelled",
-    files: ["screens/account/entry-screen.tsx"],
-  },
+  "app/account/sign-in/address-refused": entryScreen,
+  "app/account/sign-up/address-refused": entryScreen,
   "app/account/sign-in/preview-password": passwordSection,
   "app/account/sign-in/preview-password/password-refused": passwordSection,
   "app/account/sign-in/preview-password/failure": passwordSection,

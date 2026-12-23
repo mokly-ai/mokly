@@ -22,13 +22,17 @@ import { nothingToDo, useWrite } from "../../settings/write";
  * back. Nothing about it reaches the email form. Success adopts the session
  * and replaces the route with the answer's destination, as the email and
  * desktop landings do, so the control stays busy until the page has changed.
+ * `onPress` hears each press first, as the entry screen's other sign-in
+ * controls do.
  */
 export function PasswordSection({
   account,
   returnTo,
+  onPress,
 }: {
   account: string;
   returnTo: string;
+  onPress: () => void;
 }) {
   const router = useRouter();
   const { adopt } = useSession();
@@ -38,18 +42,17 @@ export function PasswordSection({
   const typed = password.trim();
   const signIn = useWrite(nothingToDo, typed.length > 0);
 
-  const submit = useCallback(
-    () =>
-      signIn.run(async () => {
-        const issued = await exchangePreviewPassword({
-          password: typed,
-          returnTo,
-        });
-        adopt(issued.session);
-        replaceAddress(router, validateReturnTo(issued.returnTo));
-      }),
-    [signIn, typed, returnTo, adopt, router],
-  );
+  const submit = useCallback(() => {
+    onPress();
+    void signIn.run(async () => {
+      const issued = await exchangePreviewPassword({
+        password: typed,
+        returnTo,
+      });
+      adopt(issued.session);
+      replaceAddress(router, validateReturnTo(issued.returnTo));
+    });
+  }, [onPress, signIn, typed, returnTo, adopt, router]);
 
   const failure = formFailure(signIn, { "magic-link-invalid": "password" });
   return (
@@ -77,7 +80,7 @@ export function PasswordSection({
           block
           write={signIn}
           operation="Signing you in"
-          onPress={() => void submit()}
+          onPress={submit}
           testID="password-entry"
         />,
       )}

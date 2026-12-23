@@ -5,7 +5,7 @@ import { SignInGitHubRefusedScreen } from "../../../../screens/product/account/s
 export default defineScreen({
   title: "Sign in · GitHub refused",
   description:
-    "Sign in — the connect Mokly refused, reported beside Continue with GitHub while Continue with Google and the email form stay at rest. Static controls depict the documented action; no live writes occur.",
+    "Sign in — the start Mokly refused, reported in the toast at the bottom centre, with Continue with GitHub back at rest and Continue with Google and the email form at rest. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",

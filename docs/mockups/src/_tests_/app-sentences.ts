@@ -1,4 +1,4 @@
-import { notices } from "../fixtures/product-states";
+import { providerMessages } from "../fixtures/product-states";
 
 import type { ScreenId } from "./app-owners";
 
@@ -131,10 +131,29 @@ export const sentences: Partial<
   // Upgrade refused for a deployment with no billing: the notice in place of
   // a refusal's cause is the page's subject, and no label carries it.
   "app/account/choose-repository/private/opens-soon": ["Billing opens soon."],
-  // Google sign-in before it is open: the notice beside Continue with Google
-  // is the page's subject, and no label carries it.
-  "app/account/sign-in/google-opens-soon": [notices.googleOpensSoon],
-  "app/account/sign-up/google-opens-soon": [notices.googleOpensSoon],
+  // A provider's message on the entry screens: the toast is the page's
+  // subject, and no label carries it. A refused start's description is the
+  // refusal's own cause, which the shared copy of a form's failures says.
+  "app/account/sign-in/github-refused": [providerMessages.github.refused],
+  "app/account/sign-in/github-opens-soon": [
+    providerMessages.github.opensSoon,
+    providerMessages.emailInstead,
+  ],
+  "app/account/sign-in/google-refused": [providerMessages.google.refused],
+  "app/account/sign-in/google-opens-soon": [
+    providerMessages.google.opensSoon,
+    providerMessages.emailInstead,
+  ],
+  "app/account/sign-up/github-refused": [providerMessages.github.refused],
+  "app/account/sign-up/github-opens-soon": [
+    providerMessages.github.opensSoon,
+    providerMessages.emailInstead,
+  ],
+  "app/account/sign-up/google-refused": [providerMessages.google.refused],
+  "app/account/sign-up/google-opens-soon": [
+    providerMessages.google.opensSoon,
+    providerMessages.emailInstead,
+  ],
   "app/account/choose-repository/open": ["Publish with the CLI instead"],
   "app/account/choose-repository/one-account": ["Publish with the CLI instead"],
   "app/account/choose-repository/slug-taken": ["Publish with the CLI instead"],
@@ -186,6 +205,12 @@ const publicOnFree = {
   constant: { file: "api/labels.ts", name: "publicOnFree" },
 } as const;
 
+/** The one-line notices that stood beside the provider controls. */
+const githubNoticeLine =
+  "GitHub sign-in opens soon. Continue with your email address.";
+const googleNoticeLine =
+  "Google sign-in opens soon. Continue with your email address.";
+
 /**
  * Sentences deliberately removed from a drawing. Each must stay out of both the
  * generated page and the source that owns the running screen, whether that
@@ -200,4 +225,9 @@ export const droppedSentences: Partial<
   "app/account/project-created": [publicOnFree],
   "app/account/choose-repository": [publicOnFree],
   "app/account/choose-repository/cli": [publicOnFree],
+  // The notice line beside the provider control, which the toast replaced.
+  "app/account/sign-in/github-opens-soon": [githubNoticeLine],
+  "app/account/sign-up/github-opens-soon": [githubNoticeLine],
+  "app/account/sign-in/google-opens-soon": [googleNoticeLine],
+  "app/account/sign-up/google-opens-soon": [googleNoticeLine],
 };

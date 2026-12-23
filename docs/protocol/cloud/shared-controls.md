@@ -89,6 +89,13 @@ the package's rows cannot be links and its menu keyboard takes Enter and Space
 from the Theme choice. These are the two documented uses of `/popover`. Never
 import private implementation files or patch the package.
 
+The application mounts one `ToastProvider` from `/toast` at its root, pinned
+at the bottom centre. Sign in and sign up say what their GitHub and Google
+actions are told through it, in the `card` variant with its tone icon, as the
+[provider message exception](./folio-chrome.md#compositions) defines. The
+catalogue registers `status/toast`, which draws the package's own `Toast`
+card, as [Shared control overlays](./shared-control-overlays.md) defines.
+
 Keep `page-frame`, `header`, `card`, the comment-thread composition and the
 catalogue illustrations local. They arrange shared controls; they do not
 reimplement them. Common UI text uses `/typography`. Marketing editorial

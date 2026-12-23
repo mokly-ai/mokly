@@ -1,7 +1,5 @@
 # Architecture: Public Components
 
-Status: Sign in and sign up do not offer Google yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds the button in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. This page describes the components of Mokly Cloud whose source
 is public: the producer, the public site, the app, and the desktop app. It

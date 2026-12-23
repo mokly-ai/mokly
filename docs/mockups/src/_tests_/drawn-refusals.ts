@@ -1,7 +1,9 @@
 /**
  * Every refused write that a product page draws, as `product-refusals.spec.ts`
  * holds each one to the write-failure fragment: the cause, the way back and
- * the reference, beside the control that sent the request.
+ * the reference, beside the control that sent the request. The entry screens'
+ * provider controls report a refused start in the toast instead, which
+ * `drawn-toasts.ts` lists.
  */
 
 import { copyRefused } from "../fixtures/api-keys";
@@ -60,27 +62,6 @@ export const refusals: readonly DrawnRefusal[] = [
   { ...refusedSave, id: "app/account/create-workspace/error" },
   { ...refusedSave, id: "app/account/sign-in/error", address: true },
   { ...refusedSave, id: "app/account/sign-up/error", address: true },
-  // The screen's other write. Nothing about it reaches the email form, so the
-  // same address property holds: retained beside it and unmarked.
-  {
-    ...refusedSave,
-    id: "app/account/sign-in/github-refused",
-    address: true,
-    resting: "Continue with email",
-  },
-  // The same for Google's connect, with Continue with GitHub at rest too.
-  {
-    ...refusedSave,
-    id: "app/account/sign-in/google-refused",
-    address: true,
-    resting: "Continue with email",
-  },
-  {
-    ...refusedSave,
-    id: "app/account/sign-up/google-refused",
-    address: true,
-    resting: "Continue with email",
-  },
   // The reader's own text was refused, so the sentence is on the field and
   // nothing is said a second time above the control, which keeps its own
   // label: sending the same address again would be refused again. Mokly
@@ -90,12 +71,6 @@ export const refusals: readonly DrawnRefusal[] = [
     back: "Continue with email",
     reference: true,
     marks: fieldRefusals.email,
-  },
-  {
-    ...refusedSave,
-    id: "app/account/sign-up/github-refused",
-    address: true,
-    resting: "Continue with email",
   },
   {
     id: "app/account/sign-up/address-refused",

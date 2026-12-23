@@ -1,16 +1,17 @@
 import { tokens } from "@mokly-cloud/tokens/tokens";
 import { expect, test } from "@playwright/test";
 
-import { notices, onboarding } from "../fixtures/product-states";
+import { onboarding } from "../fixtures/product-states";
 import { site } from "../fixtures/site";
 
 import { rgb } from "./color-metrics";
+import { providerToasts } from "./drawn-toasts";
 import { productRun, productSchemes, productViewports } from "./product-runs";
 
 /**
  * The account family's shared panel and header, and what its entry screens
- * offer: links to the public site and a notice for a GitHub or Google way in
- * that is not open.
+ * offer: links to the public site, and the toast that says a refused start
+ * or a way in that is not open yet of GitHub or Google.
  */
 
 /** Every account screen, the identity its header names and the step it reports. */
@@ -39,27 +40,6 @@ const accountFrame = [
 
 /** The three setup steps, in the order the progress strip reports them. */
 const stepLabels = ["Workspace", "Install", "Repository"] as const;
-
-/** Each provider way in that the entry screens can draw as not open yet. */
-const closedWaysIn = [
-  { slug: "github", name: "GitHub", notice: notices.githubOpensSoon },
-  { slug: "google", name: "Google", notice: notices.googleOpensSoon },
-] as const;
-
-/** What the first provider control after the page's notice reads. */
-function firstControlAfterNotice() {
-  const notice = document.querySelector('[role="status"]');
-  const control = [
-    ...document.querySelectorAll('[data-testid="firna-button-secondary"]'),
-  ].find(
-    (candidate) =>
-      notice !== null &&
-      (notice.compareDocumentPosition(candidate) &
-        Node.DOCUMENT_POSITION_FOLLOWING) !==
-        0,
-  );
-  return control?.textContent?.trim() ?? null;
-}
 
 /** Elements painted with the one solid accent a screen is allowed to spend. */
 function accentFills(fill: string) {
@@ -106,65 +86,107 @@ for (const viewport of productViewports)
     );
 
     test(
-      "the entry screens answer a GitHub or Google way in that is not open: " +
+      "the entry screens say a provider's message in the toast at the bottom centre: " +
         label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        for (const screen of ["sign-in", "sign-up"])
-          for (const { slug, name, notice } of closedWaysIn) {
-            const where = screen + "/" + slug + "-opens-soon";
-            await page.goto(url("app/account/" + where));
-            // Nothing failed, so nothing is announced as an alert and there
-            // is no reference to disclose; the notice is polite and stands
-            // where that control's causes stand.
-            await expect(page.getByRole("status"), where).toHaveText(notice);
-            await expect(page.locator(".fo-write-failure"), where).toHaveCount(
-              0,
-            );
-            await expect(page.locator(".fo-error-details"), where).toHaveCount(
-              0,
-            );
-            expect(
-              await page.evaluate(firstControlAfterNotice),
-              where + ": the notice is above Continue with " + name,
-            ).toBe("Continue with " + name);
-            // Every control is at rest: there is nothing to send again. The
-            // provider controls are found by their test id because a control
-            // that navigates is an anchor, exactly as the fragment's own read
-            // does.
-            const providers = page.locator(
-              '[data-testid="firna-button-secondary"]',
-            );
-            await expect(providers, where).toHaveText([
-              "Continue with GitHub",
-              "Continue with Google",
-            ]);
-            // A drawing never offers what its own copy refuses: the control
-            // this notice is about opens nothing while it says it is not open
-            // yet, and the other way in still leads on.
-            for (const control of closedWaysIn)
-              if (control.slug === slug)
-                await expect(
-                  providers.filter({ hasText: control.name }),
-                  where + ": the closed way in opens nothing",
-                ).not.toHaveAttribute("data-mokly-link", /.*/);
-              else
-                await expect(
-                  providers.filter({ hasText: control.name }),
-                  where + ": the open way in leads on",
-                ).toHaveAttribute("data-mokly-link", /.+/);
-            await expect(
-              page.getByRole("button", {
-                name: "Continue with email",
-                exact: true,
-              }),
-              where,
-            ).toBeVisible();
-            await expect(
-              page.getByRole("textbox", { name: "Email", exact: true }),
-              where,
-            ).not.toHaveAttribute("aria-invalid", "true");
-          }
+        for (const drawn of providerToasts) {
+          const where = drawn.id;
+          await page.goto(url(where));
+          // One message, in the one toast, announced by its own role: an
+          // alert for a refused start and a status for a way in that is not
+          // open yet. Nothing else on the page announces it.
+          const region = page.getByRole("region", { name: "Notifications" });
+          const toast = region.getByTestId("firna-toast");
+          await expect(toast, where).toHaveCount(1);
+          await expect(toast, where).toHaveAttribute("role", drawn.role);
+          await expect(page.getByRole("alert"), where).toHaveCount(
+            drawn.role === "alert" ? 1 : 0,
+          );
+          await expect(page.getByRole("status"), where).toHaveCount(
+            drawn.role === "status" ? 1 : 0,
+          );
+          await expect(toast, where).toHaveText(
+            drawn.title + drawn.description,
+          );
+          // The card's own tone icon, and its close control in the tab order.
+          await expect(
+            toast.locator('[aria-hidden="true"] svg'),
+            where,
+          ).toHaveCount(1);
+          const close = toast.getByRole("button", {
+            name: "Dismiss " + drawn.title,
+            exact: true,
+          });
+          await expect(close, where).toHaveAttribute("tabindex", "0");
+          // Settled: the live regions spoke and cleared, so they hold nothing.
+          expect(
+            await page.evaluate(() =>
+              [
+                ...document.querySelectorAll(
+                  "[aria-live=polite], [aria-live=assertive]",
+                ),
+              ].map((live) => live.textContent),
+            ),
+            where,
+          ).toEqual(["", ""]);
+          // The card stands at the bottom centre of the viewport, 16px above
+          // its edge, whatever the panel above it holds.
+          const box = (await toast.boundingBox())!;
+          expect(
+            Math.abs(box.x + box.width / 2 - size.width / 2),
+            where,
+          ).toBeLessThanOrEqual(1);
+          expect(size.height - (box.y + box.height), where).toBe(16);
+          // Nothing is said beside a control: no fragment, no notice line and
+          // no reference.
+          for (const beside of [
+            ".fo-write-failure",
+            ".fo-error-details",
+            ".fo-notice",
+          ])
+            await expect(page.locator(beside), where).toHaveCount(0);
+          // Every control is at rest with its own label, the closed way in
+          // opens nothing and every other way in leads on. The provider
+          // controls are found by their test id because a control that
+          // navigates is an anchor.
+          const providers = page.locator(
+            '[data-testid="firna-button-secondary"]',
+          );
+          await expect(providers, where).toHaveText([
+            "Continue with GitHub",
+            "Continue with Google",
+          ]);
+          for (const name of ["Continue with GitHub", "Continue with Google"])
+            if (name === drawn.closed)
+              await expect(
+                providers.filter({ hasText: name }),
+                where + ": the closed way in opens nothing",
+              ).not.toHaveAttribute("data-mokly-link", /.*/);
+            else
+              await expect(
+                providers.filter({ hasText: name }),
+                where + ": " + name + " leads on",
+              ).toHaveAttribute("data-mokly-link", /.+/);
+          await expect(
+            page.getByRole("button", {
+              name: "Continue with email",
+              exact: true,
+            }),
+            where,
+          ).toBeVisible();
+          // The address is not what the message is about, so it is neither
+          // marked nor taken away from the reader.
+          const field = page.getByRole("textbox", {
+            name: "Email",
+            exact: true,
+          });
+          await expect(field, where).toHaveValue(onboarding.email);
+          await expect(field, where).not.toHaveAttribute(
+            "aria-invalid",
+            "true",
+          );
+        }
       },
     );
 

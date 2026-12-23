@@ -6,6 +6,7 @@ import { AccountEntry } from "./account-entry";
 import { AccountShell } from "./account-shell";
 import { entryCopy } from "./entry-layout";
 import type { EntryMode, EntrySituation } from "./entry-layout";
+import { ProviderToast } from "./entry-providers";
 import { passwordScreenPath } from "./preview-password";
 import type { PasswordSituation } from "./preview-password";
 
@@ -28,22 +29,27 @@ export function EntryPage({
   const copy = entryCopy[mode];
   const form = password === "empty" ? "empty" : situation;
   return (
-    <AccountShell
-      id={
-        password === undefined
-          ? stateScreenPath("app/account/" + mode, situation)
-          : passwordScreenPath(password)
-      }
-      title={copy.title}
-      identity={copy.identity}
-      below={
-        <p className="fo-account-switch">
-          {copy.switchCopy}
-          <MockLink to={copy.switchTo}>{copy.switchLabel}</MockLink>
-        </p>
-      }
-    >
-      <AccountEntry mode={mode} situation={form} password={password} />
-    </AccountShell>
+    <>
+      <AccountShell
+        id={
+          password === undefined
+            ? stateScreenPath("app/account/" + mode, situation)
+            : passwordScreenPath(password)
+        }
+        title={copy.title}
+        identity={copy.identity}
+        below={
+          <p className="fo-account-switch">
+            {copy.switchCopy}
+            <MockLink to={copy.switchTo}>{copy.switchLabel}</MockLink>
+          </p>
+        }
+      >
+        <AccountEntry mode={mode} situation={form} password={password} />
+      </AccountShell>
+      {/* The live toast portals to the document, so it is drawn outside the
+          panel, over the whole surface. */}
+      <ProviderToast situation={form} />
+    </>
   );
 }

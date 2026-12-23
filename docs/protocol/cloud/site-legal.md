@@ -1,7 +1,5 @@
 # Site Legal Documents
 
-Status: The Google sign-in text of the Privacy Policy and the Security page, and its effective date, wait for approval. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) records that approval in Milestone 2 (`plans/google-sign-in.md#milestone-2-documentation-and-protocol`).
-
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.

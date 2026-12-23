@@ -5,7 +5,7 @@ import { SignUpGitHubOpensSoonScreen } from "../../../../screens/product/account
 export default defineScreen({
   title: "Sign up · GitHub opens soon",
   description:
-    "Sign up — the notice beside Continue with GitHub before that way in is open, with the control at rest, Continue with Google at rest and the email form ready. Static controls depict the documented action; no live writes occur.",
+    "Sign up — the toast at the bottom centre that says GitHub sign-in opens soon, with Continue with GitHub at rest, Continue with Google at rest and the email form ready. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",

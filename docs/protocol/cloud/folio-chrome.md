@@ -172,6 +172,25 @@ overcome. The fragment still places the cause above the control and Details
 below it.
 `app/viewer/branch/build/refused/cancel` draws this exception.
 
+**Named exception: provider messages on account entry.** On sign in and sign
+up, what **Continue with GitHub** and **Continue with Google** are told
+instead of leaving for the provider is said in the app's toast, never beside
+the control: the white card at the bottom centre, with its tone icon and its
+close control. A refused start is an alert titled for the provider, such as
+"Google sign-in didn’t start", whose description is the refusal's own cause,
+such as "Mokly is busy. Try again in a moment." or a rate limit's retry
+sentence. It stays until the reader closes it or presses any sign-in control
+of the screen. A way in that is not open yet is a polite notice, such as
+"Google sign-in opens soon", with "Continue with your email address.", which
+closes after five seconds. The control returns to rest with its own label,
+never **Try again**, and keeps the focus; no disclosure is drawn. A press of a
+sign-in control removes the earlier provider message, so two never stack, and
+leaving the screen removes a message that stays. Decision: the toast, because
+a message beside the control stood between the two provider controls and
+pushed the second one down. Rejected: the message beside the control, a toast
+at the top, and the filled toast. The email form's own refusals stay beside
+its control and on its field.
+
 **Control with guide** (`.fo-control-guide`). One shared fragment holds a
 write control and its optional secondary guide in a wrapping row with a
 12px gap; without a guide the fragment is the control alone. The build card

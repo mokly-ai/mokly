@@ -81,6 +81,15 @@ close control land, so the frame can give the heading a fixed bar above a
 scrolling body without ever owning a heading of its own. See
 [Settings dialog](./settings-dialog.md) and [Viewer](./viewer.md).
 
+A toast is drawn with the package's own surface. `status/toast` renders
+Firna's `Toast` card in its settled form: its tone icon, title, description and
+close control, with the package's live regions empty, as they are after the
+announcement. The live `ToastViewport` portals to the document body and draws
+nothing in static markup, so the registration draws its region fixed over the
+whole surface, with the package's own inset, stack and layer for the bottom
+centre, where the application's provider pins it. The drawing holds no timer,
+and its close control does nothing.
+
 ## The Published Viewer Stage
 
 The workspace `@mokly/viewer` owns the ready stage, the catalogue and package
