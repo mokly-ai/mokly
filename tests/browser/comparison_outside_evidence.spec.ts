@@ -4,7 +4,7 @@
  * consuming component shows its consumed component's styles in Current
  * before any comparison. A changed component keeps its own sentence beside
  * its saved view's sentence under one file. A screen with an outside match
- * and an excluded-only screen each keep their own evidence sentences.
+ * keeps its own evidence sentences, and an excluded-only screen shows none.
  */
 
 import { expect } from "@playwright/test";
@@ -18,23 +18,17 @@ import {
   type EvidenceFile,
 } from "./comparison_evidence_cards.js";
 import {
-  BASE,
   COMPONENT_FILES_LEAD,
   COMPONENT_LEAD,
   DESKTOP_INSPECTOR,
-  EXAMINED_LEAD,
-  EXCLUDED_LEAD,
   FILES_LEAD,
   OUTSIDE_LEAD,
   VARIANT_UNRESOLVED_LEAD,
-  SCREEN_TERMINAL,
   UNRESOLVED_LEAD,
   VARIANT_SHARED_IMPACT,
   VARIANT_TERMINAL,
-  expectExcludedOnly,
-  expectNoStatusWords,
+  expectNoEvidence,
   openChangesEvidence,
-  openEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -79,6 +73,7 @@ test.describe("desktop component and screen evidence", () => {
     await expectEvidenceFiles(evidence, [
       [sheets.theme, [[COMPONENT_LEAD, [".accent"]]]],
     ]);
+    expect((await evidenceSpacing(evidence)).afterList).toBe("14px");
     await expect(
       evidence.getByRole("link", { name: "Card", exact: true }),
     ).toHaveAttribute("href", `/view/${comparisonPaths.component}/`);
@@ -133,23 +128,16 @@ test.describe("desktop component and screen evidence", () => {
     });
   });
 
-  test("an excluded-only screen shows its Details card and no comparison", async ({
+  test("an excluded-only screen shows no comparison details and no comparison", async ({
     page,
   }) => {
-    const sentences = [EXCLUDED_LEAD, EXAMINED_LEAD, SCREEN_TERMINAL];
     await page.goto(`/view/${comparisonPaths.unchanged}/`);
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    const evidence = await openEvidence(page);
-    await expect(evidence.locator("h3")).toHaveText(["Comparison details"]);
-    await expect(evidence.locator("p")).toHaveText([BASE, ...sentences]);
-    await expectExcludedOnly(evidence, [BASE, ...sentences], [sheets.theme]);
-    await expect(evidence.locator("li")).toHaveCount(1);
-    await expectNoStatusWords(evidence);
     // The canvas keeps the current frames, and no frame compares.
     await expect(page.locator(viewportFrame("mobile"))).toBeVisible();
-    await awaitRoutedDetail(page, comparisonPaths.unchanged);
+    await expectNoEvidence(page, comparisonPaths.unchanged);
     await expectNoCompareModes(page);
     await expect(
       page.getByRole("button", { name: "Side by side", exact: true }),

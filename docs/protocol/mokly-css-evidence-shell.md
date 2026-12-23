@@ -14,7 +14,7 @@ selector text appears only in the details list. Excluded resources never
 produce Changes rows.
 
 The comparison details of screens, component variants and whole-document
-pages show the shared heading and the branch-point sentence of the
+pages show the shared heading of the
 [presentation contract](./mokly-css-evidence-presentation.md#details-copy),
 also while the selected entry's detail loads.
 
@@ -27,8 +27,8 @@ variant, `app/viewer/evidence/page` with its `inspect` variant, and
 `app/viewer/evidence/ignored`. The affected screen of the component
 explorer, `app/viewer/components/affected`, recorded in the
 [component design inventory](./mokly-component-design-inventory.md),
-completes it. These designs draw the comparison details and the evidence of
-the Browse tab that these presentation rules fix:
+completes it. These designs draw the comparison details that these
+presentation rules fix, and the entries that show none:
 
 - The files list, under its lead sentence, names each retained file once, as
   one item. That item holds the file's outcome sentences, each followed by its
@@ -75,10 +75,9 @@ the Browse tab that these presentation rules fix:
 - An excluded resource leads with the outcome, "This stylesheet changed, but
   none of the changed styles apply to this screen", and lists the stylesheet
   under an "Examined and excluded" heading. An excluded-only screen is not in
-  Changes, offers no comparison, and shows no view heading; its evidence ends
-  with the terminal status line "No changes to this screen." A component
-  variant's terminal line reads "No changes to this variant." The wording
-  follows the entry kind.
+  Changes, offers no comparison, and shows no evidence. The
+  [status lines](./mokly-css-evidence-presentation.md#status-lines) say how
+  the evidence of an unmodified entry with a Changes tab ends.
 - The linked Excluded and Matched styles,
   `app/viewer/evidence/styles/excluded` and `app/viewer/evidence/styles`,
   show the same changed Welcome in All and in Changes. They show the same
@@ -86,13 +85,13 @@ the Browse tab that these presentation rules fix:
   excluded file. They add no explanatory sentence that the viewer does not
   show. `app/viewer/evidence/unchanged` depicts the excluded-only state for
   Details in the same branch: the Details row of the catalogue in the Excluded
-  styles opens it, and its evidence stays in the Browse tab after the head.
+  styles opens it. It has no Changes tab, so it shows no evidence.
 - The evidence container and the approved designs both render eight pixels
   above each paragraph or list outside the cards, and fourteen pixels between
   such a list and the paragraph that follows it. The cards of a list stand ten
   pixels apart. Inside each card, the spacing follows the approved designs.
-  The designs render that spacing in the Changes and Browse tabs, whatever
-  other stylesheets the design page loads.
+  The designs render that spacing whatever other stylesheets the design page
+  loads.
 - A screen or component that only changed components affect stays
   Unmodified with no Changes row, and its compare modes stay available. Its
   comparison details keep the full matched styles of each file, link each

@@ -6,67 +6,31 @@ import type { CatalogueReadModel } from "@mokly/model";
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 
 import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
-import {
-  CHANGED,
-  CHANGED_REASONS,
-  CHANGED_SECTION,
-  publishedDetails,
-  publishedIndex,
-} from "./page_evidence_fixture.js";
 import { embeddedMarkup } from "./presentation_v7_helpers.js";
 import { standaloneMarkup } from "./shell_markup.js";
 
-const HEADING = '<h3 class="mbk-reset">Comparison details</h3>';
+const OPENING =
+  '<section class="mbk-comparison-evidence mbk-reset" data-workspace-evidence="">' +
+  '<h3 class="mbk-reset">Comparison details</h3>';
+
+/** The published fixture's screen that Changes lists, and its Details after the heading. */
+const LISTED = {
+  id: "product/browse/details",
+  rest:
+    '<p class="mbk-reset">The previous version is at <code class="mbk-code mbk-reset">product/details</code>, where it was before the move.</p>' +
+    '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
+    examinedFiles("mockups/action.css") +
+    '<p class="mbk-reset">No changes to this screen.</p>',
+} as const;
 
 /**
- * The published fixture's screen, saved component view and document page,
- * with the Details that each shows after the shared heading, and whether
- * the Changes filter lists it, which moves its Details to its Changes tab.
+ * The fixture's unmodified entries, each of which links an examined and
+ * excluded stylesheet, so its detail carries evidence.
  */
-const ENTRIES = [
-  {
-    kind: "screen",
-    id: "product/browse/details",
-    changes: true,
-    evidence: "data-workspace-evidence",
-    rest:
-      '<p class="mbk-reset">The previous version is at <code class="mbk-code mbk-reset">product/details</code>, where it was before the move.</p>' +
-      '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
-      examinedFiles("mockups/action.css") +
-      '<p class="mbk-reset">No changes to this screen.</p>',
-  },
-  {
-    kind: "saved component view",
-    id: "components/action/default",
-    changes: false,
-    evidence: "data-workspace-evidence",
-    rest:
-      '<dl class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">Saved variant</dt><dd class="mbk-reset">Default</dd></div></dl>' +
-      '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this variant.</p>' +
-      examinedFiles("mockups/action.css") +
-      '<p class="mbk-reset">No changes to this variant.</p>',
-  },
-  {
-    kind: "document page",
-    id: "guide",
-    changes: false,
-    evidence: "data-page-evidence",
-    rest:
-      '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
-      examinedFiles("mockups/page.css") +
-      '<p class="mbk-reset">No changes to this page.</p>',
-  },
+const UNLISTED = [
+  ["saved component view", "components/action/default"],
+  ["document page", "guide"],
 ] as const;
-
-/** The entries without a Changes tab, whose Details name the branch point. */
-const INSPECTED = ENTRIES.filter((entry) => !entry.changes);
-
-/** The fixture index without a base ref: no delivery knows a branch name. */
-function nameless(): CatalogueReadModel {
-  const index = rawIndexFixture();
-  delete index.base;
-  return index;
-}
 
 /** Render one entry as an embedding host does, from the index alone. */
 function embedded(index: CatalogueReadModel, screenPath: string): string {
@@ -76,79 +40,58 @@ function embedded(index: CatalogueReadModel, screenPath: string): string {
   );
 }
 
-/** The comparison details in Details, or undefined when none render. */
+/** The comparison details, or undefined when none render. */
 const section = (markup: string) =>
   /<section class="mbk-comparison-evidence mbk-reset" data-(?:workspace|page)-evidence="">.*?<\/section>/.exec(
     markup,
   )?.[0];
 
-for (const entry of ENTRIES)
-  test(`a ${entry.kind} of an index without a base keeps its Details without the branch-point sentence`, () => {
-    const index = indexFixture((model) => {
-      delete model.base;
-    });
-    assert.equal(
-      section(standaloneMarkup({ index, path: `/view/${entry.id}/` })),
-      `<section class="mbk-comparison-evidence mbk-reset" ${entry.evidence}="">` +
-        `${HEADING}${entry.rest}</section>`,
-    );
-  });
-
-test("a changed page of an index without a base keeps each file and style without the sentence", () => {
-  const sentence =
-    '<p class="mbk-reset">Compared with the branch point on origin/main.</p>';
-  assert.ok(CHANGED_SECTION.includes(sentence));
-  const html = standaloneMarkup({
-    index: publishedIndex(
-      { changes: { status: "ready", kind: "changed", included: true } },
-      null,
-    ),
-    details: publishedDetails(CHANGED, CHANGED_REASONS),
-    path: "/view/guide/",
-  });
-  assert.equal(section(html), CHANGED_SECTION.replace(sentence, ""));
-});
-
-for (const entry of INSPECTED)
-  test(`a standalone ${entry.kind} names the index's branch point after the heading`, () => {
-    const details = section(standaloneMarkup({ path: `/view/${entry.id}/` }));
-    assert.ok(details);
-    assert.ok(
-      details.startsWith(
-        `<section class="mbk-comparison-evidence mbk-reset" ${entry.evidence}="">` +
-          `${HEADING}<p class="mbk-reset">Compared with the branch point on main.</p>`,
-      ),
-      details,
-    );
-  });
-
-test("an embedded entry names the branch point exactly when its index has a base", () => {
-  for (const entry of INSPECTED) {
-    const opening = `<section class="mbk-comparison-evidence mbk-reset" ${entry.evidence}="">${HEADING}`;
-    const named = section(embedded(rawIndexFixture(), entry.id));
-    const unnamed = section(embedded(nameless(), entry.id));
-    assert.ok(named && unnamed);
-    assert.ok(
-      named.startsWith(
-        `${opening}<p class="mbk-reset">Compared with the branch point on main.</p>`,
-      ),
-      named,
-    );
-    assert.ok(unnamed.startsWith(opening), unnamed);
-    assert.doesNotMatch(unnamed, /Compared with the branch point/);
-  }
-});
-
-test("a screen that the Changes filter lists names the branch point on its Compared rail, and its Details leave out the sentence", () => {
-  const [screen] = ENTRIES;
-  const markup = standaloneMarkup({ path: `/view/${screen.id}/` });
-  assert.match(
+/** The name of the version before on the Compared rail. */
+const railBase = (markup: string) =>
+  /Before<\/span> <span class="mbk-compared-name mbk-reset">(.*?)<\/span>/.exec(
     markup,
-    /<span class="mbk-compared-side mbk-reset">Before<\/span> <span class="mbk-compared-name mbk-reset">Branch point on <code class="mbk-reset">main<\/code><\/span>/,
-  );
-  assert.equal(
-    section(markup),
-    `<section class="mbk-comparison-evidence mbk-reset" ${screen.evidence}="">` +
-      `${HEADING}${screen.rest}</section>`,
-  );
-});
+  )?.[1];
+
+for (const [name, base, rail] of [
+  [
+    "with a base",
+    "main",
+    'Branch point on <code class="mbk-reset">main</code>',
+  ],
+  ["without a base", undefined, "Branch point"],
+] as const)
+  test(`a listed screen of an index ${name} names the branch point on its Compared rail alone`, () => {
+    const edit = (model: CatalogueReadModel) => {
+      if (base) model.base = base;
+      else delete model.base;
+    };
+    const path = `/view/${LISTED.id}/`;
+    const loaded = standaloneMarkup({ index: indexFixture(edit), path });
+    assert.equal(railBase(loaded), rail);
+    assert.equal(section(loaded), `${OPENING}${LISTED.rest}</section>`);
+    // The rail reads the index, so it names the base before the detail arrives.
+    const temporary = standaloneMarkup({
+      details: [],
+      index: indexFixture(edit),
+      path,
+    });
+    assert.equal(railBase(temporary), rail);
+    assert.ok(section(temporary)?.startsWith(OPENING), temporary);
+    const raw = rawIndexFixture();
+    edit(raw);
+    assert.equal(railBase(embedded(raw, LISTED.id)), rail);
+  });
+
+for (const [kind, id] of UNLISTED)
+  test(`a ${kind} without a Changes tab shows no comparison details`, () => {
+    const path = `/view/${id}/`;
+    for (const markup of [
+      standaloneMarkup({ path }),
+      standaloneMarkup({ details: [], path }),
+      embedded(rawIndexFixture(), id),
+    ]) {
+      assert.match(markup, /mbk-inspect-head/);
+      assert.doesNotMatch(markup, /Comparison details/);
+      assert.equal(section(markup), undefined);
+    }
+  });
