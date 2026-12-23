@@ -39,23 +39,18 @@ const LIGHT_ONLY_FRAMES = {
 
 /**
  * Invoice's Details rows after its path and source: the path that it moved
- * from, and its one scheme. Invoice declares no tags.
+ * from. Invoice declares no tags.
  */
 function InvoiceRows() {
   const subject = SUBJECTS.invoice;
   return (
-    <>
-      {subject.previousPath ? (
-        <MetaRow name="moved-from" label="Moved from">
-          <MetadataCode>
-            <WrappingPath path={subject.previousPath} />
-          </MetadataCode>
-        </MetaRow>
-      ) : null}
-      <MetaRow name="schemes" label="Schemes">
-        {subject.schemes}
+    subject.previousPath && (
+      <MetaRow name="moved-from" label="Moved from">
+        <MetadataCode>
+          <WrappingPath path={subject.previousPath} />
+        </MetadataCode>
       </MetaRow>
-    </>
+    )
   );
 }
 

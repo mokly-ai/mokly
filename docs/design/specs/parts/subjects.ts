@@ -22,14 +22,12 @@ interface SubjectMetadata {
   description: string;
   /** The path a moved entry had at the branch point. */
   previousPath?: string;
-  schemes: string;
   source: string;
   tags: readonly CatalogueTag[];
   tour: boolean;
 }
 
 const removed = {
-  schemes: "light",
   source: "Previous version",
   tags: [],
   tour: false,
@@ -40,7 +38,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   welcome: {
     address: "example.test/welcome",
     description: "A linked landing screen for the neutral fixture.",
-    schemes: "light, dark",
     source: "specs/catalogue.tsx",
     tags: ["forms", "onboarding"],
     tour: true,
@@ -48,7 +45,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   details: {
     address: "example.test/details",
     description: "Additional context for the example catalogue.",
-    schemes: "light, dark",
     source: "specs/catalogue.tsx",
     tags: ["forms"],
     tour: true,
@@ -75,7 +71,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   },
   welcomeError: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    schemes: "light, dark",
     source: "Previous version",
     tags: ["forms"],
     tour: false,
@@ -84,7 +79,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
     description:
       "An invoice with its line items, the amount due, and a way to pay.",
     previousPath: PREVIOUS_PATHS.invoice,
-    schemes: "light",
     source: "specs/account/billing/invoice.screen.html",
     tags: [],
     tour: false,
@@ -92,21 +86,18 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   profile: {
     description:
       "The account holder's name, email address, and photo, with the settings kept beside them.",
-    schemes: "light",
     source: "specs/account/profile/index.mockup.tsx",
     tags: [],
     tour: false,
   },
   profileSecurity: {
     description: "The password, two-step sign-in, and signed-in devices.",
-    schemes: "light",
     source: "specs/account/profile/security.mockup.tsx",
     tags: [],
     tour: false,
   },
   welcomeErrorReparented: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    schemes: "light, dark",
     source: "Previous version",
     tags: ["forms"],
     tour: false,

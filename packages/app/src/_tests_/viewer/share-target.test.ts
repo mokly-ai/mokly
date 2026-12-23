@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ViewerEntry } from "../../viewer/entry";
-import { ownReference } from "../../viewer/entry-parts";
+import { ownReference, shownRef } from "../../viewer/entry-parts";
 import { builtCatalogue, shareTarget } from "../../viewer/share-target";
 import { agentBranch } from "../data/agent-fixtures";
 
@@ -38,9 +38,7 @@ test("Share names the reference alone, and its commit only at an address that na
   );
   // The address's own reference wins, so a pull request keeps its number.
   assert.equal(target(entry, { ref: pull }), "/acme/web/pull-requests/4");
-  // A standalone address stands for the branch, and a publication's own
-  // address for the commit of that publication.
-  assert.equal(target(entry), "/acme/web/branches?branch=topic");
+  // A publication's own address stands for the commit of that publication.
   assert.equal(
     target(entry, { publicationId: ready.id }),
     `/acme/web/branches?branch=topic&commit=${sha}`,
@@ -50,27 +48,63 @@ test("Share names the reference alone, and its commit only at an address that na
 test("Share names a view sandbox's reference, at its pinned commit when it has one", () => {
   const sandbox = { kind: "starting" } as const;
   assert.equal(
-    target({ kind: "view-sandbox", reference: topic, commit: null, sandbox }),
+    target(
+      { kind: "view-sandbox", reference: topic, commit: null, sandbox },
+      { ref: topic },
+    ),
     "/acme/web/branches?branch=topic",
   );
   assert.equal(
-    target({ kind: "view-sandbox", reference: pull, commit: sha, sandbox }),
+    target(
+      { kind: "view-sandbox", reference: pull, commit: sha, sandbox },
+      { ref: pull, commit: sha },
+    ),
     `/acme/web/pull-requests/4?commit=${sha}`,
   );
 });
 
-test("Share names an agent branch, a reference with nothing to show, and the project of a standalone address", () => {
+test("Share names an agent branch and a reference with nothing to show", () => {
   const branch = agentBranch({ name: "sydney" });
   assert.equal(
-    target({ kind: "agent-branch", branch, stage: { kind: "live" } }),
+    target(
+      { kind: "agent-branch", branch, stage: { kind: "live" } },
+      { ref: { kind: "branch", name: "sydney" } },
+    ),
     "/acme/web/branches?branch=sydney",
   );
   const card = { kind: "unpublished", closed: undefined, fork: false } as const;
   assert.equal(
-    target({ ...card, reference: topic }, { commit: sha }),
+    target({ ...card, reference: topic }, { ref: topic, commit: sha }),
     `/acme/web/branches?branch=topic&commit=${sha}`,
   );
-  assert.equal(target(card), "/acme/web");
+});
+
+test("Share names the project at a project address, whatever branch it shows", () => {
+  const card = { kind: "unpublished", closed: undefined, fork: false } as const;
+  const sandbox = { kind: "starting" } as const;
+  const entries: [ViewerEntry, unknown][] = [
+    [
+      { kind: "publication", publication: publication(), reference: topic },
+      topic,
+    ],
+    [{ kind: "build", buildId: "b1", route: false, reference: topic }, topic],
+    [{ kind: "view-sandbox", reference: topic, commit: null, sandbox }, topic],
+    [
+      {
+        kind: "agent-branch",
+        branch: agentBranch({ name: "topic" }),
+        stage: { kind: "live" },
+      },
+      topic,
+    ],
+    [{ ...card, reference: topic }, topic],
+    [card, undefined],
+  ];
+  for (const [entry, reference] of entries) {
+    assert.equal(target(entry), "/acme/web", entry.kind);
+    // The chrome still names the branch that the project address shows.
+    assert.deepEqual(shownRef(undefined, entry), reference, entry.kind);
+  }
 });
 
 test("a build address shares its reference at its commit once it has published", () => {

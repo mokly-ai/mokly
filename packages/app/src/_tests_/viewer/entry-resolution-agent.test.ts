@@ -70,6 +70,28 @@ test("an agent branch keeps its branch entry and reads the first session's branc
   ]);
 });
 
+test("a project address shows an agent branch's own stage when that branch is the one it shows", async () => {
+  const branch = agentBranch();
+  const { double } = reads({
+    branches: [
+      branchRow("main"),
+      branchRow(branch.name, { latestPublicationId: "ready" }),
+    ],
+  });
+  double.listAgentSessions = async () => ({
+    items: [agentSession(branch, "first")],
+    nextCursor: null,
+  });
+  double.getAgentBranch = async () => branch;
+  const entry = await resolveEntry(
+    { ...agentAddress(branch), ref: undefined },
+    double,
+    noRouteList,
+    discoveryLeave(),
+  );
+  assert.equal(entry.kind === "agent-branch" && entry.branch, branch);
+});
+
 test("a not-found session list keeps the branch and its publication", async () => {
   const branch = agentBranch();
   const { double, calls } = reads({

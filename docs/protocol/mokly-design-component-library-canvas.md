@@ -109,7 +109,7 @@ its switch are native controls that work in place.
    control draws the tab's glyph and name, or the host tab's icon and label,
    and the glyph of the Browse tab is an open eye. Without a tab the dock
    holds Catalogue alone. Without a zoom it holds no Fit, as while the canvas
-   holds no section.
+   holds no section or a fixed document.
 9. **Change stepper:** the shown change's position and the total of changes,
    from 1 to 999, and optional Previous change and Next change destinations.
    Controls: position and total. The first change's Previous change and the

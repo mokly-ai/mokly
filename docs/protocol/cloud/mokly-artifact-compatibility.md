@@ -204,7 +204,7 @@ its own deploy, as catalogue hosting (`docs/protocol/cloud/catalogue-hosting.md#
 so the probe speaks the [listed](../mokly-format-versions.md#version-inventory)
 wire version. A frame in a version 7 or later session reports its own
 [element layers](../mokly-frame-elements.md#element-layers). Version 8 adds
-the pointer report. The adapter also runs
+the pointer report, and version 9 adds `scroll-by`. The adapter also runs
 [earlier sessions](../mokly-frame-probe-wire-earlier.md). The
 page data that the probe reads has no version of its own. A change to it
 raises a catalogue format version. Stored publications keep their original format.

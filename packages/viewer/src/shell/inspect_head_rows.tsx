@@ -2,8 +2,8 @@
  * The Details rows of Inspect's head, in the order of the shell design:
  * Path, whose folder segments are breadcrumbs, Source, Story and Storybook
  * of a stories entry, the address that a screen declares, Moved from,
- * Schemes, Changed views, Location, Variant of and Tags. The index gives every
- * row at once. `@mokly/ui/metadata-row` draws the rows.
+ * Location and Tags. The index gives every row at once.
+ * `@mokly/ui/metadata-row` draws the rows.
  */
 
 import {
@@ -13,23 +13,14 @@ import {
   type MetadataPathSegment,
 } from "@mokly/ui/metadata-row";
 
-import type {
-  ShellCatalogueRoutedEntry,
-  ShellCatalogueScreen,
-} from "../catalogue/scoped_types.js";
+import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
 import type { CatalogueCrumb } from "./crumbs.js";
-import { ChangedViewsRow, TagChips, VariantOfChip } from "./details_rows.js";
+import { TagChips } from "./details_rows.js";
 import { useShellStore, type ShellStore } from "./store_context.js";
 import { StoryRows } from "./story_rows.js";
-import { SCHEME_LABELS, type ChangedView } from "./view_marks.js";
-
-/** The schemes a screen renders in, named for the reader. */
-function schemeNames(screen: ShellCatalogueScreen): string {
-  return screen.colorSchemes.map((scheme) => SCHEME_LABELS[scheme]).join(", ");
-}
 
 /**
  * The segments of an entry's path, each folder segment with the crumb of its
@@ -59,12 +50,10 @@ function pathSegments(
 /** The Details rows of an entry, from its path on. */
 export function EntryDetailRows({
   catalogue,
-  changedViews,
   crumbs,
   entry,
 }: {
   catalogue: Catalogue;
-  changedViews: readonly ChangedView[] | undefined;
   /** The crumbs of the entry's folders, as its head gives them. */
   crumbs: readonly CatalogueCrumb[];
   entry: ShellCatalogueRoutedEntry;
@@ -95,18 +84,11 @@ export function EntryDetailRows({
           <MetadataCode>{movedFrom}</MetadataCode>
         </MetadataRow>
       ) : null}
-      {entry.kind === "screen" && catalogue.hasDarkFragments ? (
-        <MetadataRow label="Schemes">{schemeNames(entry)}</MetadataRow>
-      ) : null}
-      {entry.kind === "screen" || entry.kind === "component" ? (
-        <ChangedViewsRow views={changedViews ?? []} />
-      ) : null}
       {removed?.folderTitles.length ? (
         <MetadataRow label="Location">
           {removed.folderTitles.join(" › ")}
         </MetadataRow>
       ) : null}
-      <VariantOfChip catalogue={catalogue} entry={entry} />
       <TagChips values={entry.tags} />
     </>
   );

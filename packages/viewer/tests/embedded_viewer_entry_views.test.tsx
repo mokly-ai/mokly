@@ -69,10 +69,6 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
       html,
     )?.[0];
   assert.equal(path?.replace(/<[^>]+>/gu, ""), `Path${SECOND}`);
-  assert.match(
-    html,
-    /Variant of<\/span>[^]*?href="\/view\/components\/action\/"[^]*?Action<\/a>/u,
-  );
   // A saved variant's row links its own page, which is the current page.
   assert.match(
     html,

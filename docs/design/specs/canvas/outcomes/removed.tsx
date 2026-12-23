@@ -158,7 +158,7 @@ export const canvasRemovedScreen = defineScreen({
       removedState(
         "inspect",
         "Browse",
-        "Farewell's Browse keeps the record of the branch point: its description, path, source, schemes and folders. Highlight components is unavailable, and its panel has no Inspect tab, because a previous version has nothing to inspect. On a phone, the panel sheet is open.",
+        "Farewell's Browse keeps the record of the branch point: its description, path, source and folders. Highlight components is unavailable, and its panel has no Inspect tab, because a previous version has nothing to inspect. On a phone, the panel sheet is open.",
         (viewport) => <Farewell tab="browse" viewport={viewport} />,
       ),
       removedState(
@@ -204,7 +204,7 @@ export const canvasRemovedScreen = defineScreen({
         },
         {
           loading:
-            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes and folders, and Loading description… where the description stands. On a phone, the panel sheet is open.",
+            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source and folders, and Loading description… where the description stands. On a phone, the panel sheet is open.",
           unavailable:
             "Farewell on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },
