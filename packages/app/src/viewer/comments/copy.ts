@@ -65,6 +65,8 @@ export const commentCopy = {
   hiddenView: "This view is hidden.",
   showView: "Show it",
   hiddenMark: "Hidden view",
+  /** The name of an element whose tag has no word of its own. */
+  element: "Element",
   /** A version conflict: the thread reloaded and kept the reader's text. */
   conflict: "This thread changed. Check your text, then save again.",
   /** Leaving the screen with a draft that is not sent. */
@@ -89,4 +91,46 @@ export function replyCount(replies: number): string {
 /** The name of a comment's menu, which says whose comment it acts on. */
 export function commentMenuName(author: string): string {
   return "Actions for " + author + "’s comment";
+}
+
+/** The words of the common tags, which name an element part. */
+export const elementWords: Readonly<Record<string, string>> = {
+  a: "Link",
+  button: "Button",
+  form: "Form",
+  footer: "Footer",
+  header: "Header",
+  h1: "Heading",
+  h2: "Heading",
+  h3: "Heading",
+  h4: "Heading",
+  h5: "Heading",
+  h6: "Heading",
+  img: "Image",
+  input: "Field",
+  label: "Label",
+  li: "List item",
+  nav: "Navigation",
+  ol: "List",
+  p: "Paragraph",
+  section: "Section",
+  select: "Field",
+  svg: "Picture",
+  table: "Table",
+  textarea: "Field",
+  ul: "List",
+};
+
+/**
+ * A pin's name: the thread's author, what it is on, and, for a guessed place,
+ * that the part may have moved, such as "Maya Chen, Button · hero". A thread
+ * that names no author gives only the part.
+ */
+export function pinWords(
+  author: string | null,
+  part: string,
+  guess: boolean,
+): string {
+  const named = author === null ? part : `${author}, ${part}`;
+  return guess ? `${named}, ${commentCopy.guess.toLowerCase()}` : named;
 }

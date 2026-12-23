@@ -4,38 +4,10 @@ import type { Thread, ThreadAnchor } from "../../data/comments";
 import { personColor, personColors } from "../../presence/colors";
 import { readerInitials } from "../account-trigger";
 
-import { commentCopy } from "./copy";
+import { commentCopy, elementWords, pinWords } from "./copy";
 
 /** What a thread is on: the whole screen, an instance or an element. */
 export type ThreadPart = ThreadAnchor["part"];
-
-/** The words of the common tags; any other element is an Element. */
-const tagWords: Readonly<Record<string, string>> = {
-  a: "Link",
-  button: "Button",
-  form: "Form",
-  footer: "Footer",
-  header: "Header",
-  h1: "Heading",
-  h2: "Heading",
-  h3: "Heading",
-  h4: "Heading",
-  h5: "Heading",
-  h6: "Heading",
-  img: "Image",
-  input: "Field",
-  label: "Label",
-  li: "List item",
-  nav: "Navigation",
-  ol: "List",
-  p: "Paragraph",
-  section: "Section",
-  select: "Field",
-  svg: "Picture",
-  table: "Table",
-  textarea: "Field",
-  ul: "List",
-};
 
 /**
  * What a thread is on, as its row, its heading and its pin name it: an
@@ -45,7 +17,7 @@ const tagWords: Readonly<Record<string, string>> = {
 export function partName(part: ThreadPart): string {
   if (part.kind === "screen") return commentCopy.wholeScreen;
   if (part.kind === "instance") return part.title + " · " + part.instanceId;
-  return tagWords[part.tag.toLowerCase()] ?? "Element";
+  return elementWords[part.tag.toLowerCase()] ?? commentCopy.element;
 }
 
 const viewWords = {
@@ -122,8 +94,9 @@ export function partAway(place: ThreadPlace): boolean {
  * only the part.
  */
 export function pinName(thread: Thread, place: ThreadPlace): string {
-  const words = [partName(thread.anchor.part)];
-  if (thread.authorName !== null) words.unshift(thread.authorName);
-  if (place === "guess") words.push(commentCopy.guess.toLowerCase());
-  return words.join(", ");
+  return pinWords(
+    thread.authorName,
+    partName(thread.anchor.part),
+    place === "guess",
+  );
 }

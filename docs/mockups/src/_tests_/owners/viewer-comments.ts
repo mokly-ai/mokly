@@ -1,14 +1,13 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The Comments tab of the viewer's right panel, with its pins, which the app
- * does not draw yet. Each drawing answers to the tab's module once it
- * arrives, so the comparison waits for that file rather than crediting the
- * bar's.
+ * The Comments tab of the viewer's right panel, with its pins. Every word of
+ * its region, the name of its wait included, lives in
+ * `viewer/comments/copy.ts`, so that file answers for the tab's drawings.
  */
 const commentsPanel: Owner = {
   region: "comments",
-  pending: "viewer/comments/tab.tsx",
+  files: ["viewer/comments/copy.ts"],
 };
 
 export const viewerCommentsOwners = {
