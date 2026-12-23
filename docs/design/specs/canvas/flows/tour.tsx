@@ -134,11 +134,6 @@ function UseCase({
 
 export const canvasUseCaseScreen = defineScreen({
   ...canvasDesignMetadata,
-  relatedDocs: [
-    ...canvasDesignMetadata.relatedDocs,
-    "docs/protocol/mokly-shell-canvas-stage.md",
-    "docs/protocol/mokly-changes-controls.md",
-  ],
   description:
     "The Example tour as one section on the canvas: one Desktop · Light frame for each step, in a row from left to right, each named by its number and title, which opens its screen, above its description. The branch changed both step screens, so the tour reads Changed. On a phone, the frame picker shows one step at a time.",
   ...artboardStates(

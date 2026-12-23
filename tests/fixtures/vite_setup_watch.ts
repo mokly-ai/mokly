@@ -37,7 +37,7 @@ export function broadRebuildFixture(context: TestContext) {
     contents: string,
   ) => `${imports}
 import { defineScreen } from '@mokly/mokly';
-export default defineScreen({ path: '${name}', title: '${name}', description: '', relatedDocs: [],
+export default defineScreen({ path: '${name}', title: '${name}', description: '',
   render: () => <p>{${contents}}|{__COPY__}</p>,
 });`;
   return consumer(context, {

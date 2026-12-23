@@ -22,7 +22,7 @@ test("strict builds replace cached HTML after an earlier configDir paths target 
   await write(path.join(root, "mokly.config.json"), "{}");
   await write(
     path.join(root, "specs/home.mockup.ts"),
-    `import {definePage} from '@mokly/mokly'; import {value} from '../entry.mjs'; export default definePage({title:'Home',description:'',relatedDocs:[],render:()=>'<!doctype html><html><head><title>Home</title></head><body><main>'+value+'</main></body></html>'});`,
+    `import {definePage} from '@mokly/mokly'; import {value} from '../entry.mjs'; export default definePage({title:'Home',description:'',render:()=>'<!doctype html><html><head><title>Home</title></head><body><main>'+value+'</main></body></html>'});`,
   );
   const compile = async () => {
     const result = await command(

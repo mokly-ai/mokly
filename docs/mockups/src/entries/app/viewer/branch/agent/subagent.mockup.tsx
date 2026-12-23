@@ -15,17 +15,10 @@ const screens = {
   running: AgentSubagentRunningScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions-turns.md",
-];
-
 export default defineScreen({
   title: "Agent · Subagent",
   description:
     "Agent — Claude made the edits of Cal's first turn, then handed the check of Home in light and dark to a subagent. Cal opened the finished turn's work: under the step that started it, Ran Agent, the subagent's read-only thread stands folded, with its description and the count of its steps.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "subagent"],
   propSchema: {
     type: "object",

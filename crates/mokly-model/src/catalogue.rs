@@ -39,8 +39,6 @@ pub struct EntryMetadata {
     pub description: String,
     /// Unique authored tags, in authored order.
     pub tags: Vec<String>,
-    /// Authored repository document labels.
-    pub related_docs: Vec<String>,
     /// Validated prior complete path.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

@@ -62,7 +62,7 @@ impl DetailFileRead {
         }
     }
 
-    /// The entry detail version, 5.
+    /// The entry detail version.
     pub fn schema_version(&self) -> u32 {
         self.schema_version
     }

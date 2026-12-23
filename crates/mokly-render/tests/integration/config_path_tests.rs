@@ -18,7 +18,6 @@ export const badge = defineComponent({
   element: "app-badge",
   title: "Badge",
   description: "A component that declares a configured stylesheet.",
-  relatedDocs: [],
   propSchema: { type: "object", additionalProperties: false, properties: {} } as const,
   props: {},
   stylesheets: ["first.css"],

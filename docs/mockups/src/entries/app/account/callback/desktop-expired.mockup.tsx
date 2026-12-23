@@ -15,12 +15,6 @@ export default defineScreen({
   title: "Desktop sign-in · Expired",
   description:
     "The desktop landing in the app's window when the grant is expired, used or unmatched, or arrived without its verifier while the window is signed out. Back to sign in returns to the window's entry.",
-  relatedDocs: [
-    "docs/protocol/cloud/auth-callbacks.md",
-    "docs/protocol/cloud/desktop-sign-in.md",
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/product-mockups-account-desktop.md",
-  ],
   tags: ["product", "folio", "account", "callback", "desktop", "expired"],
   propSchema: {
     type: "object",

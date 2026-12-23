@@ -17,18 +17,10 @@ const screens = {
   failed: ViewSandboxFailedScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/view-sandboxes.md",
-  "docs/protocol/cloud/viewer-builds.md",
-  "docs/protocol/cloud/viewer-chrome-live-stage.md",
-  "docs/protocol/cloud/product-mockups-viewer-builds.md",
-];
-
 export default defineScreen({
   title: "Branch · Live",
   description:
     "Standalone — a new project's default branch with nothing published, opened by Cal, a member: the stage shows the live screens of the branch's view sandbox. The pill names the branch and the short SHA of the head that the sandbox checked out, and no state.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "live", "default"],
   propSchema: {
     type: "object",

@@ -93,8 +93,7 @@ must prove equal bytes before their relocation loses dependency evidence; edits
 keep that evidence. Missing source proof never suppresses a dependency reason.
 
 Reviewable references use the same paired identities: flow steps, memberships,
-variant parents, component usage and `relatedDocs` links to discovered documents.
-Unmatched repository document labels are literal metadata.
+variant parents and component usage.
 
 ## Similarity
 

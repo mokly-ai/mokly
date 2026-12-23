@@ -15,9 +15,9 @@ export type HistoricalDetailFile = {
  */
 snapshotId: string,
 /**
- * Must equal 5. Readers gate it first.
+ * Must equal 6. Readers gate it first.
  */
-schemaVersion: 5,
+schemaVersion: 6,
 /**
  * Catalogue identity.
  */

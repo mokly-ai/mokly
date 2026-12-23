@@ -11,7 +11,8 @@ import {
 } from "./canvas_veils.js";
 import { canvasFrame } from "./workspace_actions.js";
 
-const GUIDE = "/view/example/workspace-guide/";
+/** A page, whose one frame stands on a canvas that pans. */
+const PAGE = "/view/example/getting-started/";
 
 function section(page: Page): Locator {
   return page.locator("[data-mokly-stage] .mbk-canvas-section");
@@ -53,7 +54,8 @@ async function shownParagraph(reading: Locator, top: number) {
 test("the wheel pans the canvas around and over the frames, and scrolls the document of the frame that a press activates", async ({
   page,
 }) => {
-  await page.goto(GUIDE);
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.goto(PAGE);
   const reading = page.locator("[data-mokly-stage] iframe");
   await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
   const scrollY = () =>

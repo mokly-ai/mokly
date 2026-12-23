@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Sign up · Desktop app",
   description:
     "Sign up in the desktop app's window: Create your account and one action, Continue in browser, which opens the approval page for the Mokly app in the browser, with no email field, no GitHub action and no switch to sign in. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account-desktop.md",
-    "docs/protocol/cloud/desktop-sign-in.md",
-    "docs/protocol/cloud/desktop-app.md",
-  ],
   tags: ["product", "folio", "account", "desktop", "default"],
   propSchema: {
     type: "object",

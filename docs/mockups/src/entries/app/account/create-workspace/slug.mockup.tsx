@@ -18,11 +18,6 @@ export default defineScreen({
   description:
     "The attempted workspace address stays editable beside the API suggestion.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   tags: ["product", "folio", "account", "error"],
   propSchema: {
     type: "object",

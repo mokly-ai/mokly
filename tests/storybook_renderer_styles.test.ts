@@ -172,7 +172,7 @@ test("a later renderer stylesheet collides with an entry whose route has the sam
   files[`${ui}/dot-storybook/${renderer}`] = `import React from 'react';
     import { defineScreen } from '@mokly/mokly';
     import '../../../../src/entry.css';
-    export default defineScreen({ title: 'Collision', description: '', relatedDocs: [], render: () => <p>Collision</p> });`;
+    export default defineScreen({ title: 'Collision', description: '', render: () => <p>Collision</p> });`;
   const root = await consumer(context, files);
   const result = await command(
     root,

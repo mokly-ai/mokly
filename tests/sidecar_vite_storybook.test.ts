@@ -17,11 +17,11 @@ test("the Storybook viteFinal plugin transforms stories, screens, and components
   const root = await storyProject(context, {
     "packages/ui/specs/screen.mockup.tsx": `import React from 'react';
       import { defineScreen } from '@mokly/mokly';
-      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Screen', description: '',
         render: () => <output>{'__STORYBOOK_SETUP__'}</output> });`,
     "packages/ui/specs/component.mockup.tsx": `import React from 'react';
       import { defineComponent } from '@mokly/mokly';
-      export default defineComponent({ title: 'Component', description: '', relatedDocs: [],
+      export default defineComponent({ title: 'Component', description: '',
         propSchema: { type: 'object', properties: {}, additionalProperties: false },
         render: () => <output>{'__STORYBOOK_SETUP__'}</output> });`,
   });

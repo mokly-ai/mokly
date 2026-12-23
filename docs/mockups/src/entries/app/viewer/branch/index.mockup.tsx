@@ -19,10 +19,6 @@ export default defineScreen({
   title: "Branch",
   description: "Standalone — a ready publication for the selected branch.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   useCasePaths: ["app/flows/browse", "app/flows/agent"],
   propSchema: {

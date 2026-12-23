@@ -47,7 +47,7 @@ test("a Vite screen records another folder's story components by their declaring
       function Keep({ type, children }) {
         return Children.toArray(children).filter(child => child.type === type);
       }
-      export default defineScreen({ title: 'Uses cards', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Uses cards', description: '',
         render: () => <>
           <Keep type={Card}><Card key="use"><b key="label">Direct</b></Card></Keep>
           <Keep type={MemoCard}><MemoCard key="use"><b key="label">Memo</b></MemoCard></Keep>
@@ -145,7 +145,7 @@ test("a named Vite folder records a story use from the repository-root graph", a
       export default { title: 'Badge', component: Badge }; export const Primary = {};`,
     "app/specs/consumer.mockup.tsx": `import { defineScreen } from '@mokly/mokly';
       import { Badge } from '../../badge';
-      export default defineScreen({ title: 'Consumer', description: '', relatedDocs: [],
+      export default defineScreen({ title: 'Consumer', description: '',
         render: () => <Badge key="example"><i>Content</i></Badge> });`,
   });
   const result = await build(

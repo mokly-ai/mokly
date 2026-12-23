@@ -19,11 +19,6 @@ export default defineScreen({
   title: "Sign in · Preview password",
   description:
     "Sign in where the configuration answer names a shared account, as a pull request preview's does: under the email form, a second or rule, the Password field and Continue as preview@mokly.ai in the secondary tone, so Continue with email stays the one primary. Sign in elsewhere, sign up and the desktop app's window draw no section. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups-account.md",
-    "docs/protocol/cloud/folio-chrome-account.md",
-    "docs/protocol/cloud/preview-sign-in.md",
-  ],
   tags: ["product", "folio", "account", "preview-password"],
   propSchema: {
     type: "object",

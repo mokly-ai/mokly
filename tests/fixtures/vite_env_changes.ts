@@ -8,7 +8,7 @@ import { git, write } from "../helpers/static_changes.js";
 
 function screen(name: string) {
   return `export const ${name.toLowerCase()} = defineScreen({
-  path: '${name.toLowerCase()}', title: '${name}', description: '', relatedDocs: [],
+  path: '${name.toLowerCase()}', title: '${name}', description: '',
   render: () => <h1>{import.meta.env.VITE_TRACK_D_${name} ?? 'missing'}</h1>,
 });`;
 }

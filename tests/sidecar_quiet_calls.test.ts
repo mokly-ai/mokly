@@ -13,7 +13,7 @@ import {
 
 const page = `import {definePage} from '@mokly/mokly';
 let renders = 0;
-export default definePage({title:'Log',description:'',relatedDocs:[],render() {
+export default definePage({title:'Log',description:'',render() {
   renders += 1;
   console.log('console-' + renders);
   process.stdout.write('stdout-' + renders + '\\n');

@@ -5,6 +5,5 @@ import { definePage } from "@mokly/mokly";
 export default definePage({
   title: "Nested",
   description: "Nested registry",
-  relatedDocs: [],
   render: () => label,
 });

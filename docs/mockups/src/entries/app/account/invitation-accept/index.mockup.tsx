@@ -18,11 +18,6 @@ const screens = {
 export default defineScreen({
   title: "Accept invitation",
   description: "The invited reader signs in and joins the workspace.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/product-navigation.md",
-    "docs/protocol/cloud/product-accounts-and-roles.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   useCasePaths: ["app/flows/invitation"],
   propSchema: {

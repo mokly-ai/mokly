@@ -2,9 +2,9 @@ import { defineScreen } from "@mokly/mokly";
 
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { WelcomeBrowse } from "../parts/inspect_welcome.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
 import { BROWSE_PAGES as B } from "./parts/destinations.js";
-import { browseMetadata } from "./parts/metadata.js";
 import { WelcomeBrowseStage } from "./parts/stage.js";
 
 /**
@@ -30,7 +30,7 @@ function Link({ viewport }: { viewport: ArtboardViewport }) {
 }
 
 export const browseLinkScreen = defineScreen({
-  ...browseMetadata,
+  ...canvasDesignMetadata,
   description:
     "Welcome on Browse with the pointer on Open the details screen, a link outside every component: the canvas draws no outline and no tag, so a click follows the link, as it does in the page. On a phone, a tap on the link follows it too.",
   ...artboards({

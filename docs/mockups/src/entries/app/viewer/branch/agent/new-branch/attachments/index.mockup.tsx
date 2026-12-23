@@ -17,17 +17,10 @@ const screens = {
   "no-text": AgentNewBranchNoTextScreen,
 };
 
-const relatedDocs = [
-  "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-new-branch.md",
-  "docs/protocol/cloud/agent-sessions.md",
-];
-
 export default defineScreen({
   title: "Agent · New branch · Attachments",
   description:
     "Agent — Cal pressed the attach clip in the dialog's foot, and the device's file picker gave a screenshot of the hero in dark and the browser's console log. A chip for each file stands over his first message, as in the Agent tab's composer. Both files uploaded, so Create is ready, and the files go with the first message to the new branch's sandbox.",
-  relatedDocs,
   tags: ["product", "canvas", "viewer", "agent", "attach"],
   propSchema: {
     type: "object",

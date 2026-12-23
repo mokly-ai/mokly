@@ -32,7 +32,6 @@ is required because `title` is required; a missing block fails with
 | `tags`         | string list      | kebab-case tags, unique, authored order kept                                                      |
 | `path`         | string           | declared complete path replacing the derived one                                                  |
 | `movedFrom`    | string           | previous complete path for the [move contract](./mokly-moves.md)                                  |
-| `relatedDocs`  | string list      | related document links                                                                            |
 | `address`      | string           | screens: the address that the Address row of the Browse tab's Details shows                       |
 | `useCasePaths` | string list      | screens: use cases the screen belongs to                                                          |
 | `colorSchemes` | string list      | screens and components: non-empty subset including `light`                                        |
@@ -145,13 +144,13 @@ The [public closure](./mokly-public-closure.md) and Changes never see unknown at
 ## Variants
 
 A screen `variants` entry declares `slug` and `title` and may declare
-`description`, `tags`, `colorSchemes`, `address`, `relatedDocs`,
-`useCasePaths`, `movedFrom`, and `props`. A [removed field](./mokly-authoring.md#removed-fields) gives the `removed-field` warning. A variant `props`
-map replaces matching top-level keys and never deep merges, under the
-[entry props contract](./mokly-entry-props.md). Metadata inheritance follows the
-[variant contract](./mokly-variants.md). The body is shared: a variant changes
-what it shows through `$name`, `{{name}}`, and `mokly-if`, and a variant that
-needs another tree is a separate file.
+`description`, `tags`, `colorSchemes`, `address`, `useCasePaths`, `movedFrom`,
+and `props`. A [removed field](./mokly-authoring.md#removed-fields) gives the
+`removed-field` warning. A variant `props` map replaces matching top-level keys
+and never deep merges, under the [entry props contract](./mokly-entry-props.md).
+Metadata inheritance follows the [variant contract](./mokly-variants.md). The
+body is shared: a variant changes what it shows through `$name`, `{{name}}`, and
+`mokly-if`, and a variant that needs another tree is a separate file.
 
 ## Pages And Use Cases
 

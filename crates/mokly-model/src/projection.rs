@@ -44,31 +44,6 @@ pub struct Publication {
     pub live_generation: Option<String>,
 }
 
-/// Replace discovered document source paths with `mock:` references in authored order.
-/// Map resolved catalogue paths before writing references; keep unmatched labels unchanged.
-pub fn related_docs(
-    model: &CatalogueModel,
-    labels: &[String],
-    map_path: impl Fn(&str) -> String,
-) -> Vec<String> {
-    labels
-        .iter()
-        .map(|label| {
-            model
-                .entries
-                .iter()
-                .find(|entry| {
-                    matches!(entry.content, EntryContent::Document { .. })
-                        && entry.metadata.source.path == *label
-                })
-                .map_or_else(
-                    || label.clone(),
-                    |entry| format!("mock:{}", map_path(&entry.metadata.path)),
-                )
-        })
-        .collect()
-}
-
 /// Project a validated model without private source or render evidence.
 /// The writer assigns each file owner's ID after it encodes the file.
 pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> CatalogueReadModel {
@@ -258,7 +233,3 @@ pub(crate) fn key_index(keys: &[ViewKey]) -> BTreeMap<&str, Vec<&ViewKey>> {
     }
     result
 }
-
-#[cfg(test)]
-#[path = "_tests_/projection_related_docs_tests.rs"]
-mod projection_related_docs_tests;

@@ -38,7 +38,6 @@ const action = defineComponent({
   title: "Action",
   description: "The primary action for a task.",
   stylesheets: ["components/action.css"],
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -84,13 +83,13 @@ above is `components/action` under a root with the prefix `components`.
   `props`. They render the component's own views.
 - `variants` each declare `slug`, `title`, and `props` that replace top-level
   keys of the component's own props; `description`, `tags`, `movedFrom`, and
-  `slots` are optional. A variant's `slots` maps declared slot names to
-  React nodes shown on its page. The merged props must satisfy the schema.
-  Each variant flattens into a `kind: "component"` entry at the parent's path
-  plus the slug with `variantOf`, `props`, and `suppliedSlots`, inheriting the
-  parent's `colorSchemes`, `relatedDocs`, and `tags`, under the
-  [variant contract](./mokly-variants.md#authoring). Unknown variant fields
-  fail the general `invalid-field` rule after the parent's path is known.
+  `slots` are optional. A variant's `slots` maps declared slot names to React
+  nodes shown on its page. The merged props must satisfy the schema. Each
+  variant flattens into a `kind: "component"` entry at the parent's path plus
+  the slug with `variantOf`, `props`, and `suppliedSlots`, inheriting the
+  parent's `colorSchemes` and `tags`, under the [variant
+  contract](./mokly-variants.md#authoring). Unknown variant fields fail the
+  general `invalid-field` rule after the parent's path is known.
 - `render(props, { viewport, colorScheme })` receives the validated props
   and may choose a viewport-specific consumer component. Theme providers and
   styling are consumer-owned; the

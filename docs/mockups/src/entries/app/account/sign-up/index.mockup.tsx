@@ -20,10 +20,6 @@ export default defineScreen({
   description:
     "Sign up — default scenario. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/marketing-site.md",
-  ],
   tags: ["product", "folio", "account", "default"],
   useCasePaths: ["app/flows/onboarding"],
   propSchema: {

@@ -66,7 +66,6 @@ test("a replayed graph loads the renderer of the first part for a screen without
           default: defineScreen({
             title: "Home",
             description: "",
-            relatedDocs: [],
             render: () => null,
           }),
         },

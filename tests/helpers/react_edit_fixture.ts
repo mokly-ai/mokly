@@ -18,7 +18,7 @@ export const editSteps = [
 const card = (
   name: string,
 ) => `import React from 'react'; import {defineComponent} from '@mokly/mokly';
-export const ${name}=defineComponent({path:'card',element:'ui-card',title:'Card',description:'',relatedDocs:[],
+export const ${name}=defineComponent({path:'card',element:'ui-card',title:'Card',description:'',
 propSchema:{type:'object',additionalProperties:false,properties:{label:{type:'string'}},required:['label']},props:{label:'Saved'},slots:['children'],
 render:(props)=>React.createElement('button',null,props.label,props.children)});`;
 
@@ -26,7 +26,7 @@ function home(text: string, className: string, imported: boolean) {
   return `import React from 'react'; import {defineScreen} from '@mokly/mokly'; import * as components from './card.mockup.js';
 ${imported ? "import {message} from '../copy.js';" : `const message=${JSON.stringify(text)};`}
 const card=Object.values(components)[0];
-export const home=defineScreen({path:'home',title:'Home',description:'',relatedDocs:[],props:{},render:()=>React.createElement(React.Fragment,null,
+export const home=defineScreen({path:'home',title:'Home',description:'',props:{},render:()=>React.createElement(React.Fragment,null,
 React.createElement('h1',{className:${JSON.stringify(className)}},message),React.createElement(card.Component,{label:message},React.createElement('em',null,'Slot')),React.createElement('img',{src:'../../public.svg'}))});`;
 }
 
@@ -50,9 +50,9 @@ export async function reactEditFixture(context: TestContext) {
     "specs/home.mockup.ts": home("Original", "small", false),
     "specs/card.mockup.ts": card("card"),
     "specs/stable.mockup.ts":
-      "import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({path:'stable',title:'Stable',description:'',relatedDocs:[],props:{},render:()=>React.createElement('p',null,'Stable')});",
+      "import React from 'react'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({path:'stable',title:'Stable',description:'',props:{},render:()=>React.createElement('p',null,'Stable')});",
     "specs/retired.mockup.ts":
-      "import React from 'react'; import {defineComponent} from '@mokly/mokly'; export default defineComponent({path:'retired',title:'Retired',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},render:()=>React.createElement('aside',null,'Retired')});",
+      "import React from 'react'; import {defineComponent} from '@mokly/mokly'; export default defineComponent({path:'retired',title:'Retired',description:'',propSchema:{type:'object',additionalProperties:false,properties:{}},props:{},render:()=>React.createElement('aside',null,'Retired')});",
   });
   for (const args of [
     ["init", "-q", "-b", "main"],

@@ -6,7 +6,6 @@ export const settingsTools = defineComponent({
   slug: "index",
   title: "Settings tools",
   description: "A search field and optional workspace actions.",
-  relatedDocs: ["examples/basic/specs/example/workspace-guide.md"],
   propSchema: {
     type: "object",
     additionalProperties: false,

@@ -18,7 +18,7 @@ test("base package CSS and JavaScript use stable dependency graph names", async 
   const { head, base } = await sidecarSources(context);
   const pkg = await dependency(head, "pkg", 'export const value="Installed";');
   await fs.writeFile(path.join(pkg, "style.css"), ".installed {color:red}");
-  const source = `import {definePage} from '@mokly/mokly'; import {value} from 'pkg'; import 'pkg/style.css'; export default definePage({title:'Dependency',description:'',relatedDocs:[],render:()=>'<html>'+value+'</html>'});`;
+  const source = `import {definePage} from '@mokly/mokly'; import {value} from 'pkg'; import 'pkg/style.css'; export default definePage({title:'Dependency',description:'',render:()=>'<html>'+value+'</html>'});`;
   const sidecar = startSidecar(context);
   await sidecar.call("hello");
   const graphs: BundleResult["modules"][] = [];
@@ -142,7 +142,7 @@ test("base package JSX renders wrappers without catalogue source attribution", a
   );
   await fs.writeFile(
     path.join(base, "entry.mjs"),
-    `import {createElement} from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly'; import {Shell} from 'pkg'; export const card=defineComponent({title:'Card',description:'',relatedDocs:[],propSchema:{type:'object',additionalProperties:false},render:()=>createElement('b',null,'Dependency JSX')}); export const screen=defineScreen({title:'Screen',description:'',relatedDocs:[],render:()=>createElement(Shell,{Card:card.Component})});`,
+    `import {createElement} from 'react'; import {defineComponent,defineScreen} from '@mokly/mokly'; import {Shell} from 'pkg'; export const card=defineComponent({title:'Card',description:'',propSchema:{type:'object',additionalProperties:false},render:()=>createElement('b',null,'Dependency JSX')}); export const screen=defineScreen({title:'Screen',description:'',render:()=>createElement(Shell,{Card:card.Component})});`,
   );
   const sidecar = startSidecar(context);
   await sidecar.call("hello");

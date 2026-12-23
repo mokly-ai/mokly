@@ -21,11 +21,6 @@ export default defineScreen({
   title: "History",
   description:
     "History — the branch's publications and builds, newest first: a build publishing a newer push and a build that failed sit among the publications, read as Publishing now and Unable to publish, and each opens its own details.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/viewer.md",
-    "docs/protocol/cloud/viewer-builds.md",
-  ],
   tags: ["product", "canvas", "viewer", "default"],
   useCasePaths: ["app/flows/browse"],
   propSchema: {

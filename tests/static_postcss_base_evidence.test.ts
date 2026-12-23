@@ -118,7 +118,7 @@ root.walkDecls('color',declaration=>{declaration.value=value});
         `
 import fs from 'node:fs';
 import {definePage} from '@mokly/mokly';
-export default definePage({title:'Home',description:'',relatedDocs:[],render(){
+export default definePage({title:'Home',description:'',render(){
 if(!fs.existsSync('.git')) fs.writeFileSync(${JSON.stringify(marker)},'ran');
 return '<!doctype html><html><head><title>Home</title></head><body>Home</body></html>';
 }});`,

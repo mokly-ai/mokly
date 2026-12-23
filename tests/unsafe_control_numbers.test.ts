@@ -27,7 +27,7 @@ for (const [name, schema, control] of [
         "specs/number.mockup.ts": `import React from 'react';
 import {defineScreen} from '@mokly/mokly';
 const count=1000000000000000100;
-export default defineScreen({title:'Number',description:'',relatedDocs:[],
+export default defineScreen({title:'Number',description:'',
   propSchema:{type:'object',additionalProperties:false,properties:{count:${schema}}},
   props:{},variants:[{slug:'saved',title:'Saved',props:{}}],controls:{count:${control}},render:()=>React.createElement('p',null,'Number')});`,
       });

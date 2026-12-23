@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { build } from "esbuild";
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import { buildStaticCatalogue } from "../../../tests/helpers/build_site.js";
 import { repositoryRoot } from "../../../tests/helpers/fixture.js";
@@ -105,8 +105,8 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
       await fs.readFile(path.join(root, "mokly-viewer/index.json"), "utf8"),
     ) as CatalogueReadModel;
     const details: {
-      current: Record<string, EntryDetailV5>;
-      removed: Record<string, EntryDetailV5>;
+      current: Record<string, EntryDetailV6>;
+      removed: Record<string, EntryDetailV6>;
     } = { current: {}, removed: {} };
     for (const entry of [...index.screens, ...index.components]) {
       if ("variantOf" in entry) continue;
@@ -115,7 +115,7 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
           path.join(root, "mokly-viewer/entries", `${entry.path}.json`),
           "utf8",
         ),
-      ) as EntryDetailV5;
+      ) as EntryDetailV6;
     }
     await writeBrowserFile(
       root,

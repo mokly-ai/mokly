@@ -34,7 +34,7 @@ pub fn sources(emotion: bool, edit: Edit, changed: bool) -> Vec<(String, String)
             )
         };
         format!(
-            "import {{defineComponent}} from '@mokly/mokly'; {imports} {styles} export const {name}=defineComponent({{title:'{name}',description:'',relatedDocs:[],element:'ui-{name}',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:{},render:props=> <><Styles/>{body}</>}});",
+            "import {{defineComponent}} from '@mokly/mokly'; {imports} {styles} export const {name}=defineComponent({{title:'{name}',description:'',element:'ui-{name}',propSchema:{{type:'object',properties:{{}},additionalProperties:false}},props:{{}},slots:{},render:props=> <><Styles/>{body}</>}});",
             if slots { "['children']" } else { "[]" }
         )
     };
@@ -44,7 +44,7 @@ pub fn sources(emotion: bool, edit: Edit, changed: bool) -> Vec<(String, String)
         ("stack.mockup.tsx".into(), component("stack", &format!(".stack > * + *{{margin-top:{spacing}px}}"), "<div className='stack'>{props.children}</div>", "", true)),
         ("layout.mockup.tsx".into(), component("layout", &format!(".layout .card{{border:1px solid {border}}}"), "<section className='layout'><stack.Component><card.Component moklyInstance='a'/><card.Component moklyInstance='b'/></stack.Component></section>", "import {stack} from './stack.mockup'; import {card} from './card.mockup';", false)),
         ("home.screen.html".into(), "---\ntitle: Home\n---\n<ui-layout></ui-layout>".into()),
-        ("whole.mockup.tsx".into(), "import {defineScreen} from '@mokly/mokly'; import {layout} from './layout.mockup'; export const whole=defineScreen({title:'Whole',description:'',relatedDocs:[],render:()=> <layout.Component/>});".into()),
-        ("page.mockup.tsx".into(), "import {defineScreen} from '@mokly/mokly'; import {stack} from './stack.mockup'; import {card} from './card.mockup'; export const page=defineScreen({title:'Page',description:'',relatedDocs:[],render:()=> <stack.Component><card.Component moklyInstance='a'/><card.Component moklyInstance='b'/></stack.Component>});".into()),
+        ("whole.mockup.tsx".into(), "import {defineScreen} from '@mokly/mokly'; import {layout} from './layout.mockup'; export const whole=defineScreen({title:'Whole',description:'',render:()=> <layout.Component/>});".into()),
+        ("page.mockup.tsx".into(), "import {defineScreen} from '@mokly/mokly'; import {stack} from './stack.mockup'; import {card} from './card.mockup'; export const page=defineScreen({title:'Page',description:'',render:()=> <stack.Component><card.Component moklyInstance='a'/><card.Component moklyInstance='b'/></stack.Component>});".into()),
     ]
 }

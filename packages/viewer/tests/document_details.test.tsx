@@ -5,22 +5,12 @@ import type { CatalogueNode } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import {
-  catalogueFixture,
-  indexFixture,
-  decodedDetailFixtures,
-  heldFiles,
-} from "./catalogue_reader_fixture.js";
-import { fixtureDetailFiles } from "./detail_file_fixture.js";
-import {
-  publishedDocument,
-  publishedScreen,
-  removedEntry,
-} from "./published_entries_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { publishedDocument } from "./published_entries_fixture.js";
 import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
-/** The public fixture's index, with a screen that names the overview document. */
+/** The public fixture's index, with a tag on the overview document. */
 function index() {
   return indexFixture((model) => {
     model.documents[0]!.tags = ["guide"];
@@ -34,34 +24,13 @@ function catalogue() {
 
 function details(path: string): string {
   const model = index();
-  const fixtures = decodedDetailFixtures();
-  fixtures.current["product/browse/details"]!.details.relatedDocs = [
-    "mock:product",
-    "docs/notes.md",
-  ];
-  const shell = catalogueFixture(
-    model,
-    heldFiles(fixtureDetailFiles(model, fixtures)),
-  );
+  const shell = catalogueFixture(model);
   const entry = shell.byPath.get(path);
   assert.ok(entry, path);
   return storeMarkup(<EntryInspectHead catalogue={shell} entry={entry} />, {
     index: model,
   });
 }
-
-test("a related document opens its entry, labelled with its title", () => {
-  const html = details("product/browse/details");
-  assert.match(
-    html,
-    /<a class="mbk-meta-link mbk-reset" href="\/view\/product\/">Product overview<\/a>/u,
-  );
-  assert.match(
-    html,
-    /<code class="mbk-code mbk-reset">docs\/notes\.md<\/code>/u,
-  );
-  assert.doesNotMatch(html, /mock:product/u);
-});
 
 test("a document's head shows its tags and Markdown source, and no empty description", () => {
   const html = details("product");
@@ -91,40 +60,6 @@ const GUIDE: CatalogueNode = {
   path: "guide",
   title: "Guide",
 };
-
-test("the catalogue record's source path links its current document", () => {
-  const related = ["specs/guide/terms.md", "specs/guide/old.md", "x.md"];
-  const billing = publishedScreen("billing", "Billing");
-  const invoices = publishedScreen("invoices", "Invoices", "removed");
-  const shell = publishedCatalogue({
-    documents: [publishedDocument("guide/terms", "Payment terms")],
-    removedEntries: [
-      removedEntry(publishedDocument("guide/old", "Old terms", "removed"), [
-        "Guide",
-      ]),
-      removedEntry(invoices, []),
-    ],
-    screens: [billing],
-    relatedDocs: { billing: related, invoices: related },
-    tree: [{ kind: "entry", path: "billing" }, GUIDE],
-  });
-  const render = (path: string) => {
-    const entry = shell.byPath.get(path);
-    assert.ok(entry, path);
-    return storeMarkup(<EntryInspectHead catalogue={shell} entry={entry} />);
-  };
-  const current = render("billing");
-  assert.match(
-    current,
-    /<a class="mbk-meta-link mbk-reset" href="\/view\/guide\/terms\/">Payment terms<\/a><code class="mbk-code mbk-reset">specs\/guide\/old\.md<\/code><code class="mbk-code mbk-reset">x\.md<\/code>/u,
-  );
-  const removed = render("invoices");
-  assert.doesNotMatch(removed, /mbk-meta-link/u);
-  assert.match(
-    removed,
-    /<code class="mbk-code mbk-reset">specs\/guide\/terms\.md<\/code>/u,
-  );
-});
 
 test("a served document shows its source without the removed dependency list", () => {
   const shell = publishedCatalogue({
