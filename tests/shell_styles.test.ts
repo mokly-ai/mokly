@@ -118,7 +118,7 @@ test("tag chips select in the accent and the bar clears the scrim", () => {
   assert.match(STANDALONE_CSS, /\.mbk-nav \{[^}]*z-index: 10;/);
 });
 
-test("the tag picker drops from the field and sheets under the bar", () => {
+test("the tag picker drops from the search field, as wide as the field", () => {
   const css = flatCss(STANDALONE_CSS);
   assert.match(STANDALONE_CSS, /\.mbk-search \{[^}]*position: relative;/);
   assert.match(
@@ -136,13 +136,10 @@ test("the tag picker drops from the field and sheets under the bar", () => {
     STANDALONE_CSS,
     /\.mbk-tag-picker \{[^}]*position: absolute;[^}]*top: calc\(100% \+ 7px\);[^}]*border-radius: 10px;[^}]*background: var\(--chrome-surface\);[^}]*box-shadow: var\(--chrome-shadow\);/,
   );
-  // The picker keeps the field's end edge and its width, between 280px and
-  // 440px, so a picker wider than the field grows toward the bar's start.
-  assert.ok(
-    css.includes(
-      "right: -1px; left: auto; width: calc(100% + 2px); " +
-        "min-width: 280px; max-width: 440px;",
-    ),
+  // The picker keeps both edges of the field, so it stays in the column.
+  assert.match(
+    STANDALONE_CSS,
+    /\.mbk-tag-picker \{[^}]*right: -1px;[^}]*left: -1px;/,
   );
   assert.match(
     STANDALONE_CSS,
@@ -154,14 +151,6 @@ test("the tag picker drops from the field and sheets under the bar", () => {
     css.includes(
       ".mbk-tag-picker .mbk-chips { max-height: 218px; margin: -4px; " +
         "padding: 4px; scroll-padding: 4px; overflow-y: auto; }",
-    ),
-  );
-  assert.ok(css.includes(".mbk-search { position: static; }"));
-  assert.ok(
-    css.includes(
-      ".mbk-tag-picker { top: calc(100% + 1px); right: 0; left: 0; " +
-        "width: auto; min-width: 0; max-width: none; " +
-        "border-top: 0; border-radius: 0 0 12px 12px; }",
     ),
   );
 });

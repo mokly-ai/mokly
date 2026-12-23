@@ -1,7 +1,8 @@
 /* The catalogue navigation column, drawn as the Layers panel of a design file:
-   its head, the All and Changes filter, the scrolling pane, the status line,
-   and the resize separator. The narrow query is the shell's one layout
-   breakpoint, narrower than 900px, below which the column is a drawer. */
+   its head, the search field's row, the All and Changes filter, the scrolling
+   pane, the status line, and the resize separator. The narrow query is the
+   shell's one layout breakpoint, narrower than 900px, below which the column
+   is a drawer. */
 .mbk-nav {
   position: relative;
   display: flex;
@@ -39,6 +40,156 @@
   font-weight: 500;
   letter-spacing: 0;
   cursor: pointer;
+}
+
+/* The head's controls. The search's toggle ends them, and its box reaches
+   into the head's padding, so its glyph ends where the filter does. */
+.mbk-nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mbk-search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -7px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--chrome-ink-2);
+}
+
+.mbk-search-toggle.open {
+  background-color: var(
+    --mokly-accent-soft,
+    var(--_mokly-private-accent-soft-default)
+  );
+  color: var(--mokly-accent, var(--_mokly-private-accent-default));
+}
+
+/* The pointer and the hover fill mark a link or a button. The picture of a
+   static depiction acts on nothing, so it keeps the resting look. */
+.mbk-search-toggle:is(a, button),
+.mbk-search-close:is(a, button) {
+  cursor: pointer;
+}
+
+.mbk-search-toggle:is(a, button):not(.open):hover {
+  background-color: var(--chrome-hover);
+}
+
+/* The row of the search field, above the filter. It stands over the tree, so
+   the tag picker that drops from its field covers the rows. */
+.mbk-search-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  margin: 10px 10px 0;
+}
+
+.mbk-search-row[hidden] {
+  display: none;
+}
+
+.mbk-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 8px;
+  background: var(--cv-surface-muted);
+  color: var(--chrome-muted);
+}
+
+.mbk-search > svg {
+  flex-shrink: 0;
+}
+
+.mbk-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--chrome-ink);
+  font: inherit;
+  outline: none;
+}
+
+.mbk-search input::placeholder {
+  color: var(--chrome-muted);
+}
+
+/* Close search clears the field, so the field draws no clear control of the
+   browser beside it. */
+.mbk-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.mbk-search-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--chrome-muted);
+}
+
+.mbk-search-close:is(a, button):hover {
+  background: var(--chrome-border);
+  color: var(--chrome-ink-2);
+}
+
+/* The baseline focus rule leaves a search input to its field, so the field
+   draws the focus glow while its input holds focus. Forced colours drop the
+   glow, so there the field takes the system outline. */
+.mbk-search:has(> input:focus-visible) {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+@media (forced-colors: active) {
+  .mbk-search:has(> input:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Below the breakpoint the column stands in a sheet for a finger, so the
+   search's controls are larger. The toggle's fill keeps its 28px, and the
+   6px of padding around it takes the finger. */
+@media (width < 56.25rem) {
+  .mbk-search-toggle {
+    width: 40px;
+    height: 40px;
+    margin-right: -6px;
+    padding: 6px;
+    border-radius: 13px;
+    background-clip: content-box;
+  }
+
+  .mbk-search {
+    height: 38px;
+  }
+
+  .mbk-search-close {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 /* The filter spans the column, and its two segments share it equally. */

@@ -167,9 +167,8 @@ export interface ViewerEvents {
   /**
    * Takes the search keys, ⌘K, Ctrl+K and `/`, where the viewer hears them:
    * on its embedded root and from a canvas frame. The viewer calls it in
-   * place of moving focus to its search field, and the field then shows no
-   * key hint and names no keys. A host opens its own search with it, such as
-   * a command palette.
+   * place of opening the catalogue's search, which then names no key. A host
+   * opens its own search with it, such as a command palette.
    */
   onSearchKey?: () => void;
   onError?: (error: ViewerError) => void;

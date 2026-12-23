@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { hasMarker, markPage, shellRoot } from "./browse_assertions.js";
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import {
   documentMark,
   folder,
@@ -37,7 +38,7 @@ test("watched authored edits replace the changed document and retain Browse stat
     const archive = folder(page, "archive");
     await expect(screens).toHaveAttribute("open", "");
     await toggleFolder(screens);
-    await page.locator("[data-mokly-search]").fill("home");
+    await searchCatalogue(page, "home");
     await expect(screens).toHaveAttribute("open", "");
     await expect(archive).toHaveAttribute("open", "");
     await chooseViewport(page, "mobile");
@@ -81,7 +82,7 @@ test("watched authored edits replace the changed document and retain Browse stat
     expect(await documentMark(frame)).toBeUndefined();
     expect(await hasMarker(page)).toBe(true);
     await expect(page.locator("#mb-main h2")).toHaveText("Home");
-    await expect(page.locator("[data-mokly-search]")).toHaveValue("home");
+    await expect(searchField(page)).toHaveValue("home");
     await expect(screens).toHaveAttribute("open", "");
     await expect(archive).toHaveAttribute("open", "");
     await expect(page.locator(viewportFrame("desktop"))).toHaveCount(0);
@@ -104,7 +105,7 @@ test("watched authored edits replace the changed document and retain Browse stat
       "data-drawer",
       "open",
     );
-    await page.locator("[data-mokly-search]").fill("");
+    await searchCatalogue(page, "");
     await expect(screens).not.toHaveAttribute("open", "");
     await expect(archive).not.toHaveAttribute("open", "");
   } finally {
@@ -121,7 +122,7 @@ test("watched publications keep collapsed active ancestry until a route change r
   await markPage(page);
   const screens = folder(page, "screens");
   await toggleFolder(screens);
-  await page.locator("[data-mokly-search]").fill("home");
+  await searchCatalogue(page, "home");
   await expect(screens).toHaveAttribute("open", "");
   await toggleFolder(screens);
   const keys = await watched.screenKeys("screens/home");
@@ -139,9 +140,9 @@ test("watched publications keep collapsed active ancestry until a route change r
   const frame = page.frameLocator(canvasFrame("mobile"));
   await expect(frame.locator("h1")).toHaveText("Edited home");
   expect(await hasMarker(page)).toBe(true);
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("home");
+  await expect(searchField(page)).toHaveValue("home");
   await expect(screens).not.toHaveAttribute("open", "");
-  await page.locator("[data-mokly-search]").fill("");
+  await searchCatalogue(page, "");
   await expect(screens).not.toHaveAttribute("open", "");
   await frame.getByRole("link", { name: "Details", exact: true }).click();
   // The destination's address names the kept Mobile viewport.

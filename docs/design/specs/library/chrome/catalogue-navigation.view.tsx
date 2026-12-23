@@ -4,9 +4,12 @@ import { mockLink, type Viewport } from "@mokly/mokly";
 
 import {
   CatalogueNavigation,
+  type NavigationSearch,
   type NavigationStatus,
 } from "../../../../../packages/ui/src/catalogue-navigation/catalogue-navigation.js";
 import { useCurrentPage } from "../../parts/design_navigation.js";
+import { optional } from "../composition.js";
+import { tagPicker } from "../controls/tag-picker.js";
 
 import {
   navigationSections,
@@ -33,8 +36,43 @@ function navigationStatus(
 }
 
 /**
+ * The search of the column. Its toggle links to the artboard that shows the
+ * search opened or closed, as Close search does, and each without one is a
+ * picture. The field ends with the registered tag picker. Search has no key
+ * here, as in the cloud, whose command palette takes the search keys.
+ */
+function navigationSearch(
+  id: string,
+  search: CatalogueNavigationProps["search"],
+): NavigationSearch {
+  if (search === undefined) return { id, open: false };
+  const { activeTag, open, pickerDestination, pickerOpen, query, tags } =
+    search;
+  const toggle =
+    search.toggleDestination === undefined
+      ? undefined
+      : mockLink(search.toggleDestination);
+  return {
+    closeHref: open ? toggle : undefined,
+    id,
+    open,
+    query,
+    tagPicker: open ? (
+      <tagPicker.Component
+        tags={tags}
+        open={pickerOpen}
+        {...optional("activeTag", activeTag)}
+        {...optional("toggleDestination", pickerDestination)}
+      />
+    ) : null,
+    toggleHref: toggle,
+  };
+}
+
+/**
  * The shipped catalogue navigation. A static artboard runs no script, so the
- * filter links to the artboard that shows the other view, Collapse all and
+ * filter links to the artboard that shows the other view, and the search's
+ * toggle to the one that shows the search opened or closed. Collapse all and
  * the separator are pictures, and each section keeps its native disclosure.
  * Changes that is not ready shows its status line in place of the rows. Its
  * frame carries the drawer flag that this component's stylesheet draws: the
@@ -50,6 +88,7 @@ export function CatalogueNavigationView({
   showChanges = true,
   rows,
   presentation,
+  search,
   allDestination,
   changesDestination,
   viewport,
@@ -98,6 +137,7 @@ export function CatalogueNavigationView({
         maximumWidth={480}
         operable={false}
         resizable={!drawer}
+        search={navigationSearch(`${id}search`, search)}
         sections={navigationSections(shown, { current })}
         status={
           showChanges

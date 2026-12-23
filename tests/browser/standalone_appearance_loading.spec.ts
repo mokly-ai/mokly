@@ -39,7 +39,7 @@ for (const [layout, viewport] of [
       page,
     }) => {
       await page.goto(`/view/${GUIDE}/`);
-      await expect(page.locator("[data-mokly-search]")).toBeVisible();
+      await expect(page.getByRole("banner")).toBeVisible();
       const frame = page.locator(DOCUMENT_FRAME);
       await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
       let release = () => {};
@@ -80,7 +80,7 @@ for (const [layout, viewport] of [
       page,
     }) => {
       await page.goto(`/view/${GUIDE}/`);
-      await expect(page.locator("[data-mokly-search]")).toBeVisible();
+      await expect(page.getByRole("banner")).toBeVisible();
       const frame = page.locator(DOCUMENT_FRAME);
       await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
 

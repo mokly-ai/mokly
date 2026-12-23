@@ -16,6 +16,7 @@ import { navFilter, navStatus } from "./nav_filter.js";
 import { useNavigationResize } from "./nav_resize.js";
 import { navSection } from "./nav_rows.js";
 import { useNavigationScroll } from "./nav_scroll.js";
+import { useCatalogueSearch } from "./nav_search.js";
 import { useCatalogueReaders } from "./remote_presence.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
 
@@ -59,6 +60,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     ],
   );
   const scroll = useNavigationScroll(store, rows);
+  const catalogueSearch = useCatalogueSearch(store);
   const actions = useMemo(
     () => ({
       onCollapseAll: () => latest.current.collapseAll(),
@@ -84,6 +86,7 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
         filter={filter}
         id={navigationId}
         interactive={interactive}
+        search={catalogueSearch}
         sections={rows}
         status={navStatus(context, navSelection, rows)}
       />
@@ -97,5 +100,6 @@ export function CatalogueNav({ context }: { context: ShellContext }) {
     resize,
     rows,
     scroll,
+    catalogueSearch,
   ]);
 }
