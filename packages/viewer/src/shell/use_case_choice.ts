@@ -21,7 +21,7 @@ import { chosenUseCase } from "./frames_filter.js";
 export function useUseCaseChoice(
   path: string | undefined,
   wide: boolean,
-): [UseCaseFramesChoice, (name: FramesToggleName) => void] {
+): [UseCaseFramesChoice, (...names: FramesToggleName[]) => void] {
   const owner = `${path ?? ""}:${wide}`;
   const [stored, setStored] = useState<{
     choice: UseCaseFramesChoice;
@@ -31,6 +31,7 @@ export function useUseCaseChoice(
     stored?.owner === owner ? stored.choice : openingUseCaseChoice(wide);
   return [
     choice,
-    (name) => setStored({ choice: chosenUseCase(choice, name), owner }),
+    (...names) =>
+      setStored({ choice: names.reduce(chosenUseCase, choice), owner }),
   ];
 }

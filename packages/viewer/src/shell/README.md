@@ -532,7 +532,9 @@ without Changes, Variants, Frames, and Used by. Inspect of
 top and, under the tree's separator, the details, which scroll apart from it.
 Selection fills the details. `workspace_inspect.tsx` keeps its chosen icon tab,
 Detail or Props, and gives a selected frame the edit form of
-`workspace_props.tsx` on Props and the count of its components on Detail. A page, a Markdown document, a use case, and a removed screen's previous version have
+`workspace_props.tsx` on Props and the count of its components on Detail. A
+selected component takes the form of `component_instance_controls.tsx` in Serve,
+and the list of its props elsewhere. A page, a Markdown document, a use case, and a removed screen's previous version have
 no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
 a removed one, the Browse tab, with Changes while the Changes filter lists the
 entry, and `workspace_panel.tsx` gives a removed screen's previous version the
@@ -556,7 +558,10 @@ starts to apply or changes, and each time that tab becomes current, also
 from another host tab, and the reader's drag and a sheet pan's lowering hold
 between these. The handle's `showPanel` of `viewer/host_bridge_handle.ts` opens the
 panel's sheet in the compact layout, which `inCompactLayout` of
-`canvas_layout.ts` reads, while an entry shows.
+`canvas_layout.ts` reads, while an entry shows, and `hidePanel` closes it.
+Its `showFrame` goes through `frame_chooser.ts`, where the shown entry's view
+registers how it shows one of its frames: `workspace_picks.ts` for a screen or
+a component, and `views.tsx` for a use case.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or a component's
@@ -601,7 +606,9 @@ layer marks the selected instance or element as the selection whose depth
 its labels show, also where the selected copy's own label gives way to its
 name tag, and never for a frame, with `canvasSelectionBoxes`,
 `labelLayerBoxes`, and `labelLayerDepth` of
-`@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
+`@mokly/ui` and the sheet's compact top from `compactSheetTop`,
+`sheetCentreOffset` gives the middle of the canvas above the sheet's place for
+`showMarker`, whose steps `marker_reveal.ts` holds, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
 do not fit, the move that brings their own top, the name tag or a selected
@@ -641,7 +648,14 @@ shown frame on the wide canvas, and the picked frame in the compact
 layout, so a pick of another frame changes the contexts and cancels
 the old render. A component's own route in the compact layout shows its
 whole set, so an edit of its row renders both of its frames.
-`withEditPreviews` gives the frames the edit's renders. The workspace passes
+`withEditPreviews` gives the frames the edit's renders. `component_controls.tsx`
+holds the edits of the entry and of the components on it as the one value of
+`component_edits.ts`, and one render sends them all in the form of
+`edit_overrides.ts`. `component_instance_target.ts` gives the selected
+component as a target of the form, with the schema that
+`component_details.ts` loads from its family file, and `layers_edited.ts` names
+the Layers rows that mark an edit. While edits exist, the canvas selection
+keeps its instance when a render replaces the frame's document. The workspace passes
 the frames with the stage, and its highlights draw on every shown frame. `canvas_workspace.tsx` mounts each frame
 with `canvas_live_frame.tsx`, which shares the mount hook of `stage_frame.tsx`
 and names its frame `{title} — {viewport} — {scheme}`, with

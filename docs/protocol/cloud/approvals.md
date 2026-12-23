@@ -1,8 +1,8 @@
 # Publication Approvals
 
-Approvals are outside the initial scope, with
-[Screen comments](./screen-comments.md): this contract is the draft for the
+Approvals are outside the initial scope: this contract is the draft for the
 review phase, and its API routes answer 503.
+[Screen comments](./screen-comments.md) ship without approvals.
 
 Approval records a reviewer's decision on an immutable publication. It is
 separate from resolving a thread and never implies that every thread is resolved.
@@ -80,7 +80,7 @@ confirmation show “Approved” with reviewer and time. Required state says
 “Ready for your review” and keeps Review changes available. Stale state retains
 the earlier decision with its warning and a View latest action. Empty means no
 eligible PR/decision; loading uses skeletons; submission failure retains the
-summary and offers Retry. No automatic approval on page open, comment
+summary and offers Try again. No automatic approval on page open, comment
 submission or share. Buttons, the summary field, avatars and the single dotted
 status badge are the [shared controls](./shared-controls.md) through the shared
 control theme. Approval is never a color-only signal.

@@ -2,6 +2,11 @@
 export interface GestureGuard {
   /** The address the surface is displayed at, as the browser records it. */
   home: () => string;
+  /**
+   * Whether an address away from `home` still shows what the surface holds,
+   * such as another panel over the same screen. Without it, none does.
+   */
+  keeps?: (at: string) => boolean;
   /** Whether a gesture must be answered before the surface may be left. */
   holds: () => boolean;
   /** Ask the reader what the gesture should mean. Answering more than once is
@@ -81,7 +86,8 @@ export function judgeGesture(at: string): GestureVerdict {
     return { stop: false, restore: false };
   }
   if (!guard || !guard.holds()) return { stop: false, restore: false };
-  if (at === guard.home()) return { stop: false, restore: false };
+  if (at === guard.home() || guard.keeps?.(at) === true)
+    return { stop: false, restore: false };
   guard.ask();
   return { stop: true, restore: true };
 }

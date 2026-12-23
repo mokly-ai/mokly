@@ -19,6 +19,14 @@ export const SHEET_EXPANDED = 0.88;
 export function compactSheetTop(sheet: HTMLElement): number {
   const area = sheet.offsetParent;
   if (!(area instanceof HTMLElement)) return sheet.getBoundingClientRect().top;
+  return compactSheetTopIn(area);
+}
+
+/**
+ * Where the top of a sheet over an area stands at its compact height, in CSS
+ * pixels from the viewport's top, also while the sheet is closed.
+ */
+export function compactSheetTopIn(area: HTMLElement): number {
   const bottom =
     area.getBoundingClientRect().top + area.clientTop + area.clientHeight;
   return bottom - area.clientHeight * SHEET_COMPACT;

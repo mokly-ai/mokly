@@ -1,107 +1,209 @@
 # Screen Comments
 
-Comments are outside the initial scope (see
-[Product direction](../../product-direction.md)): this contract is the draft for
-the review phase, and its API routes answer 503.
+Members of a project comment on the screens of its publications. A thread is
+a conversation about one screen, or about one part of a screen. Mokly Cloud
+stores the threads and checks who reads and writes them. The app places each
+thread on the frames that the viewer shows. This page gives the model.
+[Screen comments: routes](./screen-comments-routes.md) gives the API contract.
+[Screen comments: notices](./screen-comments-notices.md) gives the live
+notices and the reads that follow them.
+[Screen comments: viewer](./screen-comments-viewer.md) gives what the app
+shows. [Approvals](./approvals.md) stay a separate draft.
 
-Comments attach to a publication and an explicit catalogue view. The cloud
-owns persistence and permissions; Mokly owns the screen. See
-[Viewer](./viewer.md), [Approvals](./approvals.md), and
-[API schemas](../../api/openapi.json).
+## Threads And Comments
 
-## Anchor And Thread Model
+A thread has an anchor, a state and one or more comments. The state is
+`open` or `resolved`. The first comment starts the thread. Each later comment
+is a reply to the thread. A reply has no anchor of its own. A thread orders
+its comments by their creation, oldest first.
 
-A thread's original anchor has `publicationId`, `screenPath`, `viewport`
-(`mobile`/`desktop`), `colorScheme` (`light`/`dark`) and optional `elementPath`.
-`screenPath` is the anchor identity: a complete entry path with the grammar
-and the length limits of the shared `EntryPath` schema in the
-[API definitions](../../api/openapi.json), the same path `catalogueScreen`
-carries. Share handlers validate device names and the reserved first segment;
-comment handlers use those same server checks. Publication IDs and entry paths
-come from validated metadata. The `listThreads` filter is `screenPath` and
-references the same `EntryPath` schema as the anchor.
+The first release gives these actions:
 
-`elementPath` length is 1–1,024 characters. It is an opaque identifier from the
-negotiated bridge, not a CSS selector, source path or HTML. Element anchors
-are component instances of the published viewer, which exposes
-`InstanceRef.screenPath` and picking.
+- start a thread on a screen or on a part of a screen;
+- reply to a thread;
+- resolve and reopen a thread;
+- edit and delete your own comments;
+- delete any comment as a project admin;
+- see each change live, as the
+  [live notices](./screen-comments-notices.md) say.
 
-Each thread has an ID, project/review identity, original anchor, author,
-creation/update time, version, lifecycle (`open`/`resolved`), and comments.
-A comment has ID, author display name, body, creation/update time and optional
-GitHub link/sync state. Bodies are plain text, 1–5000 characters after trimming;
-preserve line breaks, escape HTML, and linkify only safe HTTP(S) URLs. Replies
-share the thread anchor. Show chronological replies, author and time; timestamps
-use viewer locale with an absolute time accessible on request.
+[Later Work](#later-work) lists the actions that the first release does not
+give.
 
-`outdated` is separate from resolved/open. Compare the original anchor to the
-selected publication using validated per-view material evidence. An unchanged
-screen/view carries its thread forward; a changed/removed screen, missing
-viewport/scheme, or unresolved element path marks it outdated. Unknown comparison
-is `unverified`, never assumed unchanged. Source-file movement alone is not
-visual change. Do not mutate the original anchor when carrying forward.
-Outdated threads offer View original; a new comment on the current screen
-creates a new thread. Replies and resolution remain available on an old thread
-while its PR is open and the author still has access.
+## Anchor And Parts
 
-## Panel And Composer
+The anchor of a thread holds where the thread started:
 
-Comments sit below the catalogue stage. The panel names the selected
-screen, viewport and scheme; desktop can show the two thread summaries side by
-side, while mobile stacks them. A full discussion opens as a document-width
-page in the soft-sidebar shell, with replies, composer and approval following
-in reading order. Open/Resolved filters use the registered Firna segmented
-control and counts from thread status. A separate Outdated filter includes
-outdated open and resolved threads without collapsing lifecycle. The canonical
-viewer shows All, Open, Resolved and Outdated options with counts derived from
-the same thread snapshots as its cards. All is initially selected; outdated
-remains orthogonal to open/resolved. The thread card stretches to its
-available container width (bounded by the owning layout) and has one status
-pill with the badge's built-in decorative dot and no second status dot.
+- the origin publication: the publication where the thread started;
+- the path of the screen;
+- the index of the use-case step, when the screen shows in a use case;
+- the viewport and the colour scheme of the view;
+- the part.
 
-Selecting a thread sets `thread` in the URL and opens Comments. Composer has
-a labelled multi-line field and “Post comment”; Reply is a separate action
-inside an existing thread. Empty text disables submission. Pending writes
-retain text and disable duplicate submission. Failed writes retain the draft
-and offer Retry; success clears it only after the server confirms. Changing
-selection with a draft asks Discard/Keep writing. Empty comments says “Start
-the conversation” with “Add comment”. Loading uses skeletons; fetch failure
-says “Comments couldn’t load” and Retry. Required fields announce errors
-adjacent to the control and through their accessible associations.
+The part is one of these:
 
-## Permissions And Concurrency
+- the whole screen;
+- a component instance, by its instance key, as an
+  [`InstanceRef`](../mokly-instances.md#identity-and-scope) names it, with
+  the component's title and the instance id. The app takes the title and the
+  id from the usage of the picked frame when the reader starts the thread.
+  The thread keeps them, so the name of the part outlives the origin
+  publication;
+- any element, by its element description: the fields of an
+  [`ElementRef`](../mokly-element-references.md#element-reference) that
+  describe the element in its owner region, without a position.
 
-Authenticated project reviewers, members and admins may post/reply. Authors may
-edit/delete their own comments; project admins may moderate any comment with
-an audit reason. Authors and project admins may resolve/reopen a thread. Other
-reviewers can reply without impersonating the thread author. An approval grants
-no extra editing permission. Public read access alone never grants write access.
-Removing membership takes effect on the next request.
+The anchor never changes. A thread on a part needs a pick and a marker from
+the viewer. Where the viewer gives neither, as on a page or a document entry,
+the reader starts a thread on the screen. A component and a use case take
+comments as a screen does. Their path then stands as the path of the screen.
 
-Thread edits/resolution require the latest integer `version`; stale writes
-return HTTP 400 `version-conflict` with `{currentVersion}`. The UI reloads
-before retrying and retains
-draft text. Creation/replies use an `Idempotency-Key` UUID scoped to user and
-operation; retries return the same stored result. Do not optimistically invent
-server IDs or delivered-sync status. Requests name the publication explicitly;
-the server rejects cross-project, absent and invalid anchors with typed errors.
+The anchor names a use-case step by its index only, as `InstanceRef.stepIndex`
+does. So a thread on a step also shows on that step of each other use case
+that shows the same screen at that index. The follow-up item A marker
+reference matches another use case
+(`plans/follow-ups/instance-refs-share-use-case-steps.md`) holds this gap.
 
-Deleting a comment leaves a tombstone when replies or audit links depend on it.
-Deleting the last unreplied comment may hide the thread from ordinary lists;
-audit history remains. Closed/merged PR reviews are read-only. Standalone
-publication threads have no GitHub sync and remain editable subject to access
-and retention. Expired publications keep comment metadata only for authorized
-audit access; their viewer cannot promise the original screen is still available.
+The server refuses an anchor whose publication is in another project, is not
+ready or has expired. It also refuses an anchor whose path names no current
+entry of the stored catalogue index of that publication, and an anchor on a
+screen or a component whose view that index does not hold. A page, a document
+and a use case name no view there, so they take each view, but the server
+refuses a part on them. It checks only the form of an instance key, of an
+element description and of a use-case step. When the stored index has an older
+format, it checks only the form of the anchor.
+[Anchors](./screen-comments-routes.md#anchors) gives the fields, the limits
+and the refusals.
 
-## Two-Way GitHub Sync
+## Part Names
 
-The UI distinguishes Saved,
-Syncing, Synced and Sync failed in secondary details, with a GitHub link when
-known. A remote failure never removes a saved comment. A user retry requests
-delivery of the same record. Remote authors keep their GitHub identity
-even when they have no cloud account. Imported remote comments do not confer
-project access. Approval
-reviews use the separate contract rather than masquerading as thread comments.
-Review GitHub sync
-(`docs/protocol/cloud/review-github-sync.md#screen-comments`) defines how a
-comment reaches GitHub and how GitHub's comments come back.
+An instance shows as `{title} · {instanceId}` from its part, such as
+`Button · hero`, as the [rows of Layers](../mokly-viewer-layers.md#rows) name it. It shows
+so in every place, whether the shown publication places the part or not. An
+element shows a word for its tag, such as Heading. A thread on the screen shows
+Whole screen. Each part name has the glyph of its kind.
+
+## Places In Other Publications
+
+A thread follows its part across the publications in its [scope](#scope).
+Each publication can show the part in another place, or not at all. The app
+gives the viewer one [marker](../mokly-viewer-markers.md) for each thread on
+an instance or an element in the scope of the shown publication. The viewer
+places the markers on its mounted frames, and it gives the
+[cause](../mokly-viewer-markers.md#causes) of each marker that it cannot place.
+Each such thread then has one place in the shown publication:
+
+| Place                   | Viewer marker                                           | What the app shows                                       |
+| ----------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
+| Exact                   | `visible` or `hidden`: an instance marker, or `exact`   | The pin                                                  |
+| Guess                   | `visible` or `hidden`, with an element marker's `guess` | The pin, with a mark that the part may have moved        |
+| Not in this publication | `unavailable`, with the cause `absent`                  | No pin. The thread stays in the list, with View original |
+| On a hidden view        | `unavailable`, with the cause `other-view`              | No pin. The thread stays in the list, with Show it       |
+| Not known               | `unavailable`, with another cause                       | No pin. The thread stays in the list                     |
+
+A thread on the screen has no marker and no pin. It shows on its screen.
+
+Decision: the app places each thread in each publication. Rejected: a thread
+that becomes outdated when a comparison finds a change of its screen, because
+the reader wants the comment on its part wherever the part now is.
+
+View original opens the origin publication of the thread at its screen and
+view. After the origin publication expires, View original is unavailable.
+
+## Scope
+
+A thread keeps the project, the branch name and the pull request number of
+its origin publication. The number is empty when that publication has no pull
+request. The pull request of a publication is the one that its upload
+admitted, as [History and publication
+context](./viewer-read-model.md#history-and-publication-context) says.
+
+The list of a publication holds the threads with its project, its branch name
+and its pull request number. An empty number matches only an empty number. A
+thread never changes its scope. So:
+
+- the threads of a merged pull request stay on its publications;
+- a later pull request that reuses the branch name starts with no threads;
+- a thread from a publication without a pull request shows only on the
+  publications of its branch without a pull request.
+
+## Read-Only Threads
+
+A thread is read-only when the stored state of its pull request is closed or
+merged. A read-only thread takes no reply, no resolve, no reopen and no edit.
+A new thread on a publication of such a pull request is refused too. The
+server refuses each of these writes with the reason `review-closed`. A
+[delete](#deletes) still works, so a person can remove their words from a
+closed discussion. A thread without a pull request, or whose pull request has
+no stored state, takes every write.
+
+## Access And Writes
+
+Only readers with [member access](./cloud-build-api.md#access) read comments,
+as for builds. A personal key or an OAuth token also needs `reviews:read`. A
+project key holds no review scope, so it reads no comments. Read access to a
+public project gives no comments.
+
+Each reader with member access writes comments, whatever the role: reviewer,
+member or admin. A personal key or an OAuth token also needs `reviews:write`.
+A writer can:
+
+- start a thread on a publication that is ready, has not expired, and whose
+  pull request is not read-only;
+- reply to a thread that is not read-only;
+- edit their own comments on a thread that is not read-only;
+- delete their own comments, also on a read-only thread.
+
+The [thread author](#thread-author) and the members with project
+administration resolve and reopen a thread. The members with project
+administration also delete any comment, and they edit only their own. A removed member loses access on
+the next request. [Flags](./screen-comments-routes.md#flags) gives the flags
+that tell the app what the reader can do.
+
+## Thread Author
+
+The thread author is the member who started the thread. A thread keeps its
+author apart from its comments, so the author stays also after the delete of the
+first comment. The row and the pin of the thread then still name that member.
+The thread author and the members with project administration resolve and reopen
+the thread.
+
+## Deletes
+
+An author deletes their own comment, and a member with project administration
+deletes any comment. So a comment goes also when its author left the project
+or has no account any more. The product records no reason for such a delete.
+Deleting a reply removes it. Deleting the
+first comment of a thread that has replies keeps a tombstone in its place, so
+the replies keep their sense. The tombstone keeps only its ID, its thread, its
+place in the thread, its creation time, its version and that it is deleted. It
+forgets its author, its text and its edit time. Only the first comment of a
+thread can become a tombstone. When no comment with text stays, the thread goes.
+So deleting the only comment of a thread deletes the thread.
+
+A retry of the request that started a thread or added a comment returns that
+record, also when a delete keeps the comment as a tombstone. When a delete
+removes the record, a later retry makes it again, as
+[Versions and retries](./screen-comments-routes.md#versions-and-retries) says.
+
+## Bodies And Authors
+
+A body is plain text of 1 to 5,000 characters after trimming. The app keeps
+its line breaks, escapes its HTML, and makes links only of HTTP and HTTPS
+URLs. A comment shows the `authorName` that the API gives, which is the
+display name of the account. It is the account email until the person edits it.
+The comments of a
+removed member stay, with their author. When a user account goes, its
+comments stay without an author name.
+
+## Retention
+
+Threads and comments stay until their author or a project admin deletes them,
+or until their project or workspace is deleted. They stay when their origin publication
+expires. View original is then unavailable.
+
+## Later Work
+
+The first release does not give other moderation by admins, mentions,
+notifications, two-way sync with GitHub, approvals, or writes by agents.
+Each is later work.

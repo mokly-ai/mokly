@@ -238,8 +238,10 @@ host that adds tabs passes its own union, such as `PanelTab | "notes"`, to
 tab and receives each choice through `onSelect`. The arrow keys, Home, and End move
 between the tabs and select them, and `tabId` and `panelId` give the ids that
 join each tab to its body. `selectedRef` receives the selected tab's button,
-so the host can move focus there. Tabs that pass the strip's width scroll
-sideways with no scroll bar, under a 24px fade at each edge past which tabs
+so the host can move focus there. A strip of five tabs or more takes less
+space round each label, and a smaller label in a narrowed panel and in a
+sheet on a screen narrower than 390px, so that five tabs fit. Tabs that pass the strip's
+width scroll sideways with no scroll bar, under a 24px fade at each edge past which tabs
 stand, and the strip scrolls the least distance that shows the selected tab
 whole, clear of the fade, when the selected tab changes and when the strip
 shows or changes its width. It does the same after a change of its tabs that
@@ -595,7 +597,9 @@ keeps a width only when it changed the width, and a separator that unmounts
 or turns static during a drag ends it.
 `compactSheetTop` gives where a sheet's top
 stands at its compact height, also while it is expanded or on its way
-between its heights, so a host can place the canvas above it. `CanvasDock` draws the compact
+between its heights, so a host can place the canvas above it.
+`compactSheetTopIn` gives the same place from the area that the sheet covers,
+also while the sheet is closed. `CanvasDock` draws the compact
 layout's dock, a group named `Canvas controls` with Catalogue, the right
 panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
@@ -1202,7 +1206,7 @@ override the desktop layout rules.
   its head, and its bottom sheet, with the grabber of `sheet-grab.tsx` and
   the close control, or their pictures in a static depiction, the resize
   separator of `panel-resize.tsx`, which the catalogue's separator also
-  draws, and `compactSheetTop`, from the sheet heights of `sheet-heights.ts`
+  draws, and `compactSheetTop` and `compactSheetTopIn`, from the sheet heights of `sheet-heights.ts`
 - [`src/icons/canvas-icons.tsx`](./src/icons/canvas-icons.tsx) — `CanvasIcon`,
   the glyphs of the frames' kinds, the zoom pill, the dock, the sheet, the
   frame picker, the external link, an element and the entry that a

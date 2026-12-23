@@ -140,7 +140,12 @@
   cursor: pointer;
 }
 
-.mbk-agent-attachment-control:hover {
+.mbk-agent-attachment-control:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mbk-agent-attachment-control:enabled:hover {
   background: var(--cv-surface-muted);
   color: var(--cv-text);
 }
