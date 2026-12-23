@@ -51,9 +51,10 @@ background.
    changed or moved.
 2. Open each listed entry, then its Changes tab. Use Side by side, Swipe, or
    Difference to find each difference. The number keys 1 to 5 choose a mode.
-3. Read Changed views in the Browse tab. A change can affect one viewport or
-   one color scheme only. A dot on a Frames toggle marks a hidden changed
-   frame.
+3. Read the Frames toggles in the Browse tab. A change can affect one viewport
+   or one color scheme only. A dot on a toggle marks a hidden changed frame.
+   On a narrow screen, turn on each marked toggle, then choose each frame in
+   the frame picker.
 4. Confirm that each change is intended. An unexpected change is a regression
    until you find its cause, often a shared component or style.
 5. Confirm that each intended change appears. For a component change, look

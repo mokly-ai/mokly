@@ -7,15 +7,13 @@ import type { CanvasEntry } from "../../parts/entries.js";
  * A removed entry as its artboards show it: the entry that the section head
  * names, the key of its row in the Changes filter, and the metadata of its
  * base-commit record, which Browse keeps: the description, the source file,
- * the schemes of its historical views, the folders that held it, and its
- * tags.
+ * the folders that held it, and its tags.
  */
 export interface RemovedRecord {
   entry: CanvasEntry;
   key: string;
   description: string;
   source: string;
-  schemes: "light" | "light, dark";
   location: string;
   tags?: readonly CatalogueTag[] | undefined;
 }
@@ -50,7 +48,6 @@ function removedScreen(
     entry: removed(screen.title, screen.path, "screen"),
     key: screen.key,
     source: "specs/catalogue.tsx",
-    schemes: "light",
     location: "Example › Screens",
   };
 }
@@ -87,7 +84,6 @@ export const REMOVED_VARIANT_RECORD: RemovedRecord = {
   key: "welcome-error",
   description: "Welcome after its workspace could not be saved.",
   source: "specs/catalogue.tsx",
-  schemes: "light, dark",
   location: "Example › Screens",
   tags: ["forms"],
 };
@@ -104,7 +100,6 @@ function removedPage(
     key: path,
     description,
     source: "specs/example/handbook.tsx",
-    schemes: "light",
     location: "Example › Handbook",
   };
 }
@@ -149,6 +144,5 @@ export const LIGHT_ONLY_RECORD: RemovedRecord = {
   key: "payment-terms",
   description: "When an invoice is due, and what happens once it is late.",
   source: "specs/account/billing/payment-terms.md",
-  schemes: "light",
   location: "Account › Billing & Payments",
 };

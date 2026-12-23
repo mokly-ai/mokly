@@ -46,9 +46,6 @@ export function SubjectRows({
           </MetadataCode>
         </MetaRow>
       ) : null}
-      <MetaRow name="schemes" label="Schemes">
-        {metadata.schemes}
-      </MetaRow>
       {metadata.tags.length > 0 ? (
         <MetaRow name="tags" label="Tags">
           <TagChips activeTag={activeTag} tags={metadata.tags} />

@@ -196,9 +196,8 @@ endpoint.
 Current is the default after navigation and reload. Browsing, Changes
 filtering, and scheme or viewport switches request no snapshot file. A build
 with Changes carries the same per-view states as Serve, so its shell marks
-hidden changed views and lists them in Details from the index and the
-details. Added entries keep their current preview without
-comparison modes. Removed screens and pages have no comparison modes;
+the Frames toggles that hide changed views. Added entries keep their current
+preview without comparison modes. Removed screens and pages have no comparison modes;
 selecting one requests the packaged historical version under removed previews.
 Every compare mode other than Current keeps the UI and the missing-current
 state for removed component variants. Refresh and retry reload

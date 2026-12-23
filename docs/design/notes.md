@@ -38,7 +38,7 @@ notes outside the rendered screens.
   as `example/screens/welcome/empty`; `Save failed` remains a design-only
   scenario.
 - A variant's Details rows show the metadata it inherits from its parent, as
-  a variant inherits the parent's address, schemes, tags, and related docs. It
+  a variant inherits the parent's address, tags, and related docs. It
   supplies its own title, description, render, and any reciprocal flow
   membership; omitted `useCasePaths` defaults to an empty list. The removed
   variant has its own recorded details, like every removed screen. Color

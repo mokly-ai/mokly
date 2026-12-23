@@ -19,8 +19,7 @@ Unmodified. Comparison eligibility follows
 that shown status under the kind rule: Changed is eligible, and
 Removed is eligible only for a component. Thus an entry with
 changes can show Unmodified with no compare modes while the marks on the
-Frames filter's toggles and the `Changed views` row point to the views that
-changed. Changed
+Frames filter's toggles point to the views that changed. Changed
 components make the one exception: when the entry detail marks the entry
 comparison-eligible, an Unmodified view whose usage holds a changed component
 that the detail's `relatedComponents` names stays eligible while it shows
@@ -111,8 +110,7 @@ When a ready classification marks only some of a screen's views changed, the
 [Browse tab](./mokly-component-inspector-design.md#browse) says so rather than
 leaving the reviewer to find the difference. A toggle of its
 [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) that hides a
-changed view is marked. Its head lists the same views as
-`Changed views`. A click under Changes never changes the Browse tab's
+changed view is marked. A click under Changes never changes the Browse tab's
 selection: a row, a Variants link, or a stepper step that the reader activates
 while the Changes filter is selected keeps the sticky viewport and scheme, as
 an activation under All does. Only a viewport or a scheme that the link's URL
@@ -122,8 +120,7 @@ Decision by Cal on 2026-12-21: a click under Changes keeps the Browse
 selection (rejected: open the destination's first changed view), because the
 Frames choice is the reader's, and its marks already name a changed view that
 the choice hides.
-These marks and the `Changed views` row apply in a static build with Changes as
-well as in Serve.
+These marks apply in a static build with Changes as well as in Serve.
 
 Diffs render in the frames of the canvas, with the catalogue and the right
 panel retained. Each shown frame of a compared row compares its own view, and

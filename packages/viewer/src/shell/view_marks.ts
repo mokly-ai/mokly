@@ -1,6 +1,7 @@
-// Per-view change evidence: the two axes that name a generated view, their
-// labels, the wording of the marks that the Frames filter's toggles carry
-// while they hide a changed view, and the id of the Appearance's mark.
+// Per-view change evidence: the two axes that name a generated view, the
+// labels of the schemes, the wording of the marks that the Frames filter's
+// toggles carry while they hide a changed view, and the id of the
+// Appearance's mark.
 
 import type { ColorScheme, Viewport } from "@mokly/model";
 
@@ -25,16 +26,5 @@ export const VIEW_CHANGED_TEXT = {
   viewport: "Other viewport changed",
 } as const;
 
-const VIEWPORT_LABELS = { desktop: "Desktop", mobile: "Mobile" } as const;
 /** Each colour scheme named for the reader. */
 export const SCHEME_LABELS = { dark: "Dark", light: "Light" } as const;
-
-/** The changed views named for a reader, for example `Mobile · Dark, Desktop · Dark`. */
-export function changedViewsLabel(views: readonly ChangedView[]): string {
-  return views
-    .map(
-      (view) =>
-        `${VIEWPORT_LABELS[view.viewport]} · ${SCHEME_LABELS[view.colorScheme]}`,
-    )
-    .join(", ");
-}

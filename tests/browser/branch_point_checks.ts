@@ -145,11 +145,11 @@ async function reusedParent(page: Page, host: BranchPointHost): Promise<void> {
     ["branch [text]", "reused [text]", "action [text]", "default [text]"],
     "Branch › Reused",
   );
-  // No eligible parent remains, so the head names the stored parent title
-  // as plain text, under the branch-point lookup.
-  await expect(page.locator('[data-inspect-section="details"]')).toContainText(
-    "Former action",
-  );
+  // No eligible parent remains, so the Path row above names the former parent
+  // as text, and the head does not repeat its stored title.
+  await expect(
+    page.locator('[data-inspect-section="details"]'),
+  ).not.toContainText("Former action");
   // No Variants list can name it, so it keeps a flat row of its own.
   const nav = await openChanges(page);
   await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(1);

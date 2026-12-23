@@ -36,7 +36,7 @@ function StorybookLink() {
  * entry's path and the stories file, then the Story row, which names the
  * story that the page renders, then the Storybook link, which the page of
  * an added story leaves out, because the published Storybook does not hold
- * that story yet, and the schemes. The stories file declares no tags.
+ * that story yet. The stories file declares no tags.
  */
 function StoryHead({ story }: { story: MenuStory }) {
   return (
@@ -53,9 +53,6 @@ function StoryHead({ story }: { story: MenuStory }) {
               <StorybookLink />
             </MetaRow>
           ) : null}
-          <MetaRow name="schemes" label="Schemes">
-            light, dark
-          </MetaRow>
         </>
       }
       source={MENU.source}

@@ -65,5 +65,4 @@ test("1280px: a document page keeps its title, location, and path in both scheme
     metaRow(page, "Tags").locator('[data-mokly-tag="guide"]'),
   ).toHaveCount(1);
   await expect(metaRow(page, "Dependencies")).toHaveCount(0);
-  await expect(metaRow(page, "Schemes")).toHaveCount(0);
 });
