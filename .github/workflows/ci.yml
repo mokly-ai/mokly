@@ -135,7 +135,7 @@ jobs:
           npm cache add npm@11.21.0 || npm cache add npm@11.21.0
           npm install --global npm@11.21.0 || npm install --global npm@11.21.0
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       # The checks shard builds Clippy metadata and installs the audit tool. The
       # test shards build full Mokly test builds. Each keeps its own entry.
       - name: Restore Rust build cache
@@ -220,7 +220,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -299,7 +299,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -463,7 +463,8 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        shell: bash
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       # Every shard restores the test build entry of its host. Only the first
       # test shard saves it: its library unit tests and doc tests build every
       # crates.io dependency of the Rust tests. The lint shard never saves, and
@@ -542,7 +543,7 @@ jobs:
       - name: Set up npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -690,7 +691,7 @@ jobs:
       - name: Install npm
         run: *install-npm
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust dependencies
         if: matrix.rust_cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -826,7 +827,7 @@ jobs:
           chrome_path=$(node scripts/chromium-path.mjs)
           printf 'CHROME_PATH=%s\n' "$chrome_path" >> "$GITHUB_ENV"
       - name: Set up Rust
-        run: rustup toolchain install
+        run: if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:

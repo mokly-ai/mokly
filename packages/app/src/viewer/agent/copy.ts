@@ -183,6 +183,8 @@ export const noticeCopy = {
     askOwnerFree: "Ask an owner to upgrade to Team.",
     askOwnerTeam: "Ask an owner to raise the overage limit.",
   },
+  /** The line over the composer while the operator pauses agent messages. */
+  paused: "Agent messages are paused for now",
   skipped: {
     personal: "Your Claude login stopped working",
     workspace: "This workspace’s Claude login stopped working",

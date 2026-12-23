@@ -46,6 +46,7 @@ pub(super) struct Doc;
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_LOGIN_REQUIRED,
+        reasons::AGENT_MESSAGES_PAUSED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
@@ -78,6 +79,7 @@ fn create_branch() {}
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_LOGIN_REQUIRED,
+        reasons::AGENT_MESSAGES_PAUSED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
@@ -224,6 +226,7 @@ fn events() {}
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_LOGIN_REQUIRED,
+        reasons::AGENT_MESSAGES_PAUSED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,

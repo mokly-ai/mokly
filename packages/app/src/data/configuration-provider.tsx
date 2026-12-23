@@ -14,6 +14,9 @@ import { api, correlationHeader, expectBody } from "../api/client";
 import { asApiError, unexpectedError } from "../api/errors";
 import type { Configuration } from "../api/types";
 
+import { browserSchedule } from "./agent-reader";
+import { useConfigurationRefresh } from "./configuration-refresh";
+import type { ConfigurationSchedule } from "./configuration-refresh";
 import type { Resource } from "./use-resource";
 
 /**
@@ -42,11 +45,31 @@ export interface ConfigurationRead {
 interface ConfigurationValue extends ConfigurationRead {
   /** Read again, only after a failed read and while no read runs. */
   retryFailed: () => void;
+  /** Read again now, as a refresh: a failed read changes nothing. */
+  refresh: () => void;
 }
 
 const ConfigurationContext = createContext<ConfigurationValue | undefined>(
   undefined,
 );
+
+/** Whether two settled answers say the same, so a refresh keeps the first. */
+function sameAnswer(
+  last: Resource<Configuration>,
+  next: Resource<Configuration>,
+): boolean {
+  return (
+    last.status === "ready" &&
+    next.status === "ready" &&
+    JSON.stringify(last.value) === JSON.stringify(next.value)
+  );
+}
+
+/** The browser tab's visibility, timers and clock. */
+const browserConfigurationSchedule: ConfigurationSchedule = {
+  ...browserSchedule,
+  now: () => Date.now(),
+};
 
 /**
  * Reads the configuration answer once per page load, beside the session read,
@@ -54,46 +77,104 @@ const ConfigurationContext = createContext<ConfigurationValue | undefined>(
  * has normally settled before they mount. The answer needs no session, and
  * the API builds it in memory.
  *
+ * An open tab reads the answer again, as `configuration-refresh.ts` says, so
+ * it learns of a new notice or a changed switch without a reload. Such a read
+ * never turns a settled answer back into a pending one, and a failed one
+ * changes nothing.
+ *
  * A failed read stays failed, which every surface treats as off, until a
  * surface that uses the answer mounts: that surface reads it again. The
  * failed state stays while that read runs, so a settled answer never turns
  * back into a pending one, and `retrying` says that the read runs.
  */
-export function ConfigurationProvider({ children }: { children: ReactNode }) {
+export function ConfigurationProvider({
+  children,
+  schedule = browserConfigurationSchedule,
+}: {
+  children: ReactNode;
+  /** The tab's visibility, timers and clock, which a test replaces. */
+  schedule?: ConfigurationSchedule;
+}) {
   const [held, setHeld] = useState<ConfigurationRead>({
     state: { status: "loading" },
     retrying: false,
   });
   const reading = useRef(false);
   const failed = useRef(false);
-  const read = useCallback(() => {
-    if (reading.current) return;
-    reading.current = true;
-    if (failed.current) setHeld((last) => ({ ...last, retrying: true }));
-    void readConfiguration()
-      .then(
-        (value): Resource<Configuration> => ({ status: "ready", value }),
-        (caught: unknown): Resource<Configuration> => ({
-          status: "error",
-          error: asApiError(caught) ?? unexpectedError(),
-        }),
-      )
-      .then((state) => {
-        reading.current = false;
-        failed.current = state.status === "error";
-        setHeld({ state, retrying: false });
-      });
-  }, []);
-  useEffect(() => read(), [read]);
+  const readAt = useRef(0);
+  const queued = useRef(false);
+  const read = useCallback(
+    function run(kind: "page" | "refresh"): void {
+      // A refresh asked for while a read runs follows that read, because
+      // the answer that runs may predate what asked for it.
+      if (reading.current) {
+        if (kind === "refresh") queued.current = true;
+        return;
+      }
+      reading.current = true;
+      if (kind === "page" && failed.current)
+        setHeld((last) => ({ ...last, retrying: true }));
+      void readConfiguration()
+        .then(
+          (value): Resource<Configuration> => ({ status: "ready", value }),
+          (caught: unknown): Resource<Configuration> => ({
+            status: "error",
+            error: asApiError(caught) ?? unexpectedError(),
+          }),
+        )
+        .then((state) => {
+          reading.current = false;
+          readAt.current = schedule.now();
+          // A refresh that fails keeps the answer that the page has.
+          if (kind === "page" || state.status === "ready") {
+            failed.current = state.status === "error";
+            setHeld((last) =>
+              sameAnswer(last.state, state) && !last.retrying
+                ? last
+                : { state, retrying: false },
+            );
+          }
+          if (queued.current) {
+            queued.current = false;
+            run("refresh");
+          }
+        });
+    },
+    [schedule],
+  );
+  useEffect(() => read("page"), [read]);
+  const refresh = useCallback(() => read("refresh"), [read]);
+  useConfigurationRefresh(refresh, readAt, schedule);
   const retryFailed = useCallback(() => {
-    if (failed.current) read();
+    if (failed.current) read("page");
   }, [read]);
-  const value = useMemo(() => ({ ...held, retryFailed }), [held, retryFailed]);
+  const value = useMemo(
+    () => ({ ...held, retryFailed, refresh }),
+    [held, retryFailed, refresh],
+  );
   return (
     <ConfigurationContext.Provider value={value}>
       {children}
     </ConfigurationContext.Provider>
   );
+}
+
+function useConfigurationValue(): ConfigurationValue {
+  const value = useContext(ConfigurationContext);
+  if (!value) {
+    throw new Error(
+      "[app/configuration] the configuration answer was read outside ConfigurationProvider",
+    );
+  }
+  return value;
+}
+
+/**
+ * Read the answer again now, for a surface whose write the API refused for a
+ * switch that the page's answer does not show yet.
+ */
+export function useConfigurationRefreshNow(): () => void {
+  return useConfigurationValue().refresh;
 }
 
 /**
@@ -104,15 +185,17 @@ export function ConfigurationProvider({ children }: { children: ReactNode }) {
  * draws the failure first.
  */
 export function useConfigurationRead(): ConfigurationRead {
-  const value = useContext(ConfigurationContext);
-  if (!value) {
-    throw new Error(
-      "[app/configuration] the configuration answer was read outside ConfigurationProvider",
-    );
-  }
-  const { state, retrying, retryFailed } = value;
+  const { state, retrying, retryFailed } = useConfigurationValue();
   useLayoutEffect(() => retryFailed(), [retryFailed]);
   return { state, retrying };
+}
+
+/**
+ * The answer that the page holds, for a surface that reads nothing again
+ * after a failed read, such as sign up, which never waits for the answer.
+ */
+export function useHeldConfiguration(): Resource<Configuration> {
+  return useConfigurationValue().state;
 }
 
 /**

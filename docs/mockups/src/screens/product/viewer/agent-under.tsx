@@ -6,6 +6,7 @@ import type { LoginScope } from "../../../fixtures/agent-logins";
 import {
   CreditNotice,
   LimitRefusal,
+  PausedNotice,
   RunsLine,
   SkippedLoginNotice,
 } from "./agent-notices";
@@ -19,9 +20,10 @@ import type { StopNotice } from "./agent-stop-notices";
  * What stands under the log of the Agent tab, by its kind, which also
  * decides the height of the tab's sheet on a phone:
  *
- * - `composer`: the reader's own composer, with the line of a skipped login
- *   and the credit line over it, or on a branch that Mokly did not make the
- *   line that its first message starts a new branch from `startsFrom`.
+ * - `composer`: the reader's own composer, with the line of paused agent
+ *   messages, the line of a skipped login and the credit line over it, or on
+ *   a branch that Mokly did not make the line that its first message starts
+ *   a new branch from `startsFrom`.
  * - `notice`: a notice that stops the next message, in place of the
  *   reader's composer.
  * - `limit`: the refusal of the reader's message at the workspace's limit,
@@ -35,6 +37,7 @@ export type UnderLog =
   | {
       kind: "composer";
       composer?: ComposerState;
+      paused?: boolean;
       skipped?: LoginScope;
       credits?: CreditLine;
       startsFrom?: string;
@@ -80,6 +83,7 @@ export function UnderLogParts({ under }: { under: UnderLog }) {
     case "composer":
       return (
         <>
+          {under.paused === true && <PausedNotice />}
           {under.skipped && <SkippedLoginNotice login={under.skipped} />}
           {under.credits && <CreditNotice line={under.credits} />}
           {under.startsFrom !== undefined && (

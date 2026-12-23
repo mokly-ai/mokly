@@ -32,6 +32,11 @@ export function SignUpGitHubOpensSoonScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-up" situation="github-opens-soon" />;
 }
 
+/** Sign up while the operator closes new accounts: the notice, no form. */
+export function SignUpClosedScreen(_props: { viewport: Viewport }) {
+  return <EntryPage mode="sign-up" situation="closed" />;
+}
+
 export function SignUpAddressRefusedScreen(_props: { viewport: Viewport }) {
   return <EntryPage mode="sign-up" situation="address-refused" />;
 }

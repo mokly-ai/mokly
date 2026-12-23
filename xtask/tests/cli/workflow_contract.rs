@@ -182,10 +182,12 @@ pub(super) fn validate(text: &str) -> Vec<Violation> {
             .steps
             .iter()
             .any(|step| step.with.node_version_file.as_deref() == Some(".nvmrc"))
-        || !check
-            .steps
-            .iter()
-            .any(|step| step.run.as_deref() == Some("rustup toolchain install"))
+        || !check.steps.iter().any(|step| {
+            step.run.as_deref()
+                == Some(
+                    "if ! rustup toolchain install; then sleep 60; rustup toolchain install; fi",
+                )
+        })
         || !check.steps.iter().any(|step| {
             step.run
                 .as_deref()
