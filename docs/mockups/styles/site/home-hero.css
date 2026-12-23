@@ -1,8 +1,8 @@
 /* The home hero: the selected heading layer with its handles, its name tag,
-   its type badge and its size tag, the green redline that measures the gap
-   to the lead, Maya's cursor on the resize handle, then the lead and the
-   actions as one left-aligned group. The heading runs at 10.125rem, 162px
-   at the 16px base, on one line on the desktop composition.
+   its type badge and its size tag, Maya's cursor on the resize handle, then
+   the lead and the actions as one left-aligned group. The heading runs at
+   10.125rem, 162px at the 16px base, on one line on the desktop
+   composition.
 
    The heading and the lead are set in rem, so they grow with the reader's
    text size. The heading stops where the window cannot hold its line: at
@@ -53,16 +53,6 @@
   flex-direction: column;
   gap: 36px;
   margin-top: 60px;
-}
-
-.site-home-hero-copy {
-  position: relative;
-}
-
-.site-home-hero-redline {
-  bottom: 100%;
-  height: 60px;
-  left: 6px;
 }
 
 .site-hero-lead {

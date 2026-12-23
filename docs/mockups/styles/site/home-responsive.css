@@ -38,10 +38,6 @@
   margin-top: 52px;
 }
 
-[data-site-viewport="mobile"] .site-home-hero-redline {
-  height: 52px;
-}
-
 [data-site-viewport="mobile"] .site-hero-lead {
   font-size: 1.1875rem;
 }
