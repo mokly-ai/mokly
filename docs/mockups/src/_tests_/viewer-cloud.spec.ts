@@ -63,10 +63,27 @@ test.describe("with motion", () => {
   }) => {
     const glyph = await openCloud(page, status + "/starting", "light");
     const { width } = (await glyph.boundingBox())!;
-    const [from, middle, to] = await bandAt(page, [0, 650, 1299]);
+    const [from, middle, to, again] = await bandAt(page, [0, 650, 1299, 1300]);
     expect(from).toBe(-width);
     expect(middle).toBeCloseTo(0, 0);
     expect(to).toBeCloseTo(width, 0);
+    // The next sweep starts again. One that ended would rest in the middle.
+    expect(again).toBeCloseTo(-width, 0);
+    // Only the band paints: without its mask, the bright copy covers the
+    // whole outline, and the picture is the same at each time.
+    const picture = async (time: number) => {
+      await bandAt(page, [time]);
+      return (await glyph.screenshot({ animations: "allow" })).toString(
+        "base64",
+      );
+    };
+    const [left, centre, next] = [
+      await picture(0),
+      await picture(650),
+      await picture(1300),
+    ];
+    expect(centre).not.toBe(left);
+    expect(next).toBe(left);
   });
 });
 

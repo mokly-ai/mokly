@@ -46,12 +46,14 @@ menus. It starts with "Cloud machine" and the state, and then shows:
 | Starting | The [setup steps](#setup-steps)                                                                                   |
 | Paused   | "Showing", with "Published screens", "Commit", with the short SHA, and "Send Claude a message to start it again." |
 
-- "Showing" and "Commit" stand only while the stage shows the live screens or a
-  ready publication. While the stage still opens them, and after they could not
-  open, the status leaves these rows out, because the stage says so itself.
+- "Showing" and "Commit" name the catalogue that the stage opened. While the
+  stage opens it, and after it could not open, the status leaves these rows
+  out, because the stage says so itself. One preview that does not load changes
+  neither row.
 - The sentence about the message shows only to a reader whose message starts
   the machine: a reader who can start sessions, with a usable GitHub sign-in,
-  while the workspace has session minutes and messages are not paused.
+  while the workspace has session minutes, messages are not paused, and no
+  notice of a refused message stands.
 - The 10 minutes are those of
   [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume) and of
   [Pause and minutes](./view-sandboxes.md#pause-and-minutes).

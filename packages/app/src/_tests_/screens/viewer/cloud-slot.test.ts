@@ -18,7 +18,11 @@ const running = {
 test("the status closes when its machine goes away, and stays open while the machine changes", () => {
   const opened: boolean[] = [];
   const onOpen = (open: boolean) => void opened.push(open);
-  const agent = { access: { kind: "read-only" }, paused: false } as const;
+  const agent = {
+    access: { kind: "read-only" },
+    paused: false,
+    refused: false,
+  } as const;
   const project = { repository: "acme/storefront" };
   const catalogue = { shown: { kind: "live" } } as const;
   const hook = renderHook(

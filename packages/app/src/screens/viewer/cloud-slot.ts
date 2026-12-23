@@ -16,7 +16,7 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
 export function useCloudSlot(
   viewed: { entry: ViewerEntry; project: Pick<Project, "repository"> },
   { shown }: Pick<ViewerCatalogue, "shown">,
-  agent: Pick<ViewerAgent, "access" | "paused">,
+  agent: Pick<ViewerAgent, "access" | "paused" | "refused">,
   onOpen: (open: boolean) => void,
 ): CloudStatusInput | undefined {
   const machine = cloudMachine(viewed.entry, viewed.project.repository, shown);
@@ -24,5 +24,5 @@ export function useCloudSlot(
   useEffect(() => {
     if (gone) onOpen(false);
   }, [gone, onOpen]);
-  return machine && { machine, canWake: canWake(agent.access, agent.paused) };
+  return machine && { machine, canWake: canWake(agent) };
 }

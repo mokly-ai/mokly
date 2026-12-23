@@ -163,9 +163,18 @@ test("only a reader whose message goes through can start a paused machine", () =
     minutes: 60,
     resetsAt: "2027-01-01T00:00:00Z",
   };
-  assert.equal(canWake(access, false), true);
-  assert.equal(canWake(access, true), false, "messages are paused");
-  assert.equal(canWake({ ...access, signInRequired: true }, false), false);
-  assert.equal(canWake({ ...access, spent }, false), false);
-  assert.equal(canWake({ kind: "read-only" }, false), false);
+  const free = { access, paused: false, refused: false };
+  assert.equal(canWake(free), true);
+  assert.equal(canWake({ ...free, paused: true }), false, "paused");
+  assert.equal(canWake({ ...free, refused: true }), false, "refused");
+  for (const blocked of [
+    { ...access, signInRequired: true },
+    { ...access, spent },
+    { kind: "read-only" },
+  ] as const)
+    assert.equal(
+      canWake({ ...free, access: blocked }),
+      false,
+      JSON.stringify(blocked),
+    );
 });

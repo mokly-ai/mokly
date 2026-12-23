@@ -98,13 +98,23 @@ export function cloudMachine(
 
 /**
  * Whether a message of this reader starts a paused machine again: they can
- * start sessions, nothing refuses their message, and messages are not paused.
+ * start sessions, nothing refuses their message, also not the last one that
+ * they sent, and messages are not paused.
  */
-export function canWake(access: AgentAccess, paused: boolean): boolean {
+export function canWake({
+  access,
+  paused,
+  refused,
+}: {
+  access: AgentAccess;
+  paused: boolean;
+  refused: boolean;
+}): boolean {
   return (
     access.kind === "can-start" &&
     !access.signInRequired &&
     !access.spent &&
-    !paused
+    !paused &&
+    !refused
   );
 }
