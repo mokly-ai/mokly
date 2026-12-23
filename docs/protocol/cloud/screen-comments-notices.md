@@ -2,9 +2,7 @@
 
 Status: No write sends a `thread` notice, until Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan. The app makes none of the [reads](#reads) until
-Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of
-that plan.
+the screen comments plan.
 
 This is the notices sub-contract of [Screen comments](./screen-comments.md):
 the live notices of threads and comments, and the reads of the app that

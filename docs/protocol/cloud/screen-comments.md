@@ -3,9 +3,7 @@
 Status: The comment routes still answer 503 `operation-unavailable`, until
 Milestone 6
 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of
-the screen comments plan builds them. The app shows no comments and places no
-thread until Milestone 7
-(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of that plan.
+the screen comments plan builds them.
 
 Members of a project comment on the screens of its publications. A thread is
 a conversation about one screen, or about one part of a screen. Mokly Cloud

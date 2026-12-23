@@ -1,9 +1,5 @@
 # Screen Comments: Viewer
 
-Status: The app shows no comments until Milestone 7
-(`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen
-comments plan.
-
 This is the app sub-contract of [Screen comments](./screen-comments.md): what
 the [viewer](./viewer.md) of the app shows of comments. The
 [routes](./screen-comments-routes.md) give the reads and the writes. The

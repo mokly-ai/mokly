@@ -1,6 +1,6 @@
 # Viewer Address State
 
-Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit. The follow-up item Presence names a publication (`plans/follow-ups/presence-names-a-publication.md`) in `mokly-ai/mokly-cloud` moves it to the reference address. The app reads and writes no `thread` key, and Share adds none, until Milestone 7 (`plans/screen-comments.md#milestone-7-comments-in-the-app`) of the screen comments plan. `getShareLink` refuses `thread` until Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of that plan.
+Status: Following a person in presence still opens the publication address, which then redirects to its reference at its commit. The follow-up item Presence names a publication (`plans/follow-ups/presence-names-a-publication.md`) in `mokly-ai/mokly-cloud` moves it to the reference address. `getShareLink` refuses `thread` until Milestone 6 (`plans/screen-comments.md#milestone-6-comment-service-routes-and-notices`) of the screen comments plan.
 
 The cloud route owns the controlled selection supplied to the workspace
 `@mokly/viewer` of [Viewer host](./viewer-host.md). This contract defines
