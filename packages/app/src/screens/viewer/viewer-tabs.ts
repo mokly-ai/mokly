@@ -3,8 +3,8 @@ import { useMemo } from "react";
 import type { PullRequest } from "../../api/types";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
-import { catalogueSearch } from "../../viewer/catalogue-search";
 import type { DraftGuard } from "../../viewer/comments/discard";
+import { commentEntries } from "../../viewer/comments/entries";
 import { useViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
@@ -45,14 +45,7 @@ export function useViewerTabs(
       : undefined;
   const entries = useMemo(
     () =>
-      new Map(
-        index === undefined
-          ? []
-          : catalogueSearch(index, "").map((found) => [
-              found.path,
-              { title: found.title, kind: found.kind },
-            ]),
-      ),
+      index === undefined ? new Map<string, never>() : commentEntries(index),
     [index],
   );
   const owner = usePanelOwner();

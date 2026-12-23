@@ -47,7 +47,7 @@ name gives that person and the part, such as "Maya Chen, Button · hero". A
 thread that names no author gets a pin without initials, and its name gives only
 the part. A guessed place adds a warning mark to the pin and "may have moved" to
 its name. A press on a pin opens its thread. The pin of the open thread shows as
-selected, with an outline around its part. A thread on the screen has no pin.
+selected, with an outline around its part. A thread on the screen has no pin. The pins of one part stand side by side, so that each can be pressed.
 
 While the reader writes a new thread on a picked part, a draft pin with the
 reader's initials shows as selected over that part, with its outline. The
@@ -67,7 +67,7 @@ gives these words, each beside the view of the thread, such as "Mobile · Light"
   expired." and offers no control.
 - A hidden view: the row has an eye-off mark beside the view name, named "hidden
   view" for screen readers, and no other word. The open thread says "This view is
-  hidden." with Show it, which shows that view with `setStageView`. In the
+  hidden." with Show it, which shows that view with `showFrame`. The stage then moves to the part, as when the thread opens. In the
   compact layout, the stage shows one view, so each other view is hidden.
 - A place that the viewer does not know: no words. The row and the open thread
   show the part and its view alone, also while a frame loads and while a
@@ -95,8 +95,11 @@ Open starts selected. Each count is the number of threads of the shown screen in
 that state. Then come the rows, and at the foot the composer of a [new
 thread](#a-new-thread).
 
-The list holds the threads of the screen that the stage shows, in the chosen
-state. The list keeps the order of the read: newest first.
+The list holds the threads of the entry that the stage shows, in the chosen
+state. This page calls each entry a screen. A component shows its whole variant
+set, so its list holds the threads of each row. A use case holds the threads on
+its steps. A thread on a step shows in the list of its screen only when no use
+case of the publication has that step. The list keeps the order of the read: newest first.
 
 Each row is one link, which opens its thread. A row shows the avatar, the name
 and the age of the thread author, the first comment on two lines at most, the
@@ -206,7 +209,10 @@ while the screen stays. Leaving a thread keeps its draft. When the reader
 changes the screen or the publication while a draft is unsent, the app first
 asks "Discard this draft?" above the composer, with Keep writing and Discard.
 Discard drops the draft and makes the change. Keep writing keeps the draft, the
-screen and the publication.
+screen and the publication. Back and Forward ask the same question, and the
+browser's own prompt covers a reload, as [Web product
+shell](./web-product-shell.md#settings) says for each draft. A changed text of
+an edit is a draft too.
 
 ## Address, Share And Reads
 
@@ -215,8 +221,7 @@ The `thread` key of the
 open thread by its UUID. Opening a thread pushes one entry, as opening a panel
 does. Moving to another thread replaces that entry. The way back of the thread
 removes it. An address that names a thread opens the viewer on the Comments tab.
-When the address names a thread on a screen that the stage does not show, the app
-first selects that screen. When the address names
+When the address names a thread on a screen that the stage does not show, the app first selects that screen, or the use case that has the step of the thread. When the address names
 a thread that the reader cannot read, or that is outside the scope of the
 publication, the app removes `thread` with a correction that keeps every other
 key. While a thread is open, Share adds its `thread` to the

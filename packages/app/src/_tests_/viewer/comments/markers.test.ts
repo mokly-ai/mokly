@@ -7,6 +7,8 @@ import { test } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import type { ReactElement } from "react";
+
 import type {
   ElementRef,
   EntryDetailV5,
@@ -153,6 +155,7 @@ function recorder(did: string[]): MoklyViewerHandle {
     setStageView: () => undefined,
     showPanel: () => did.push("show"),
     hidePanel: () => did.push("hide"),
+    showFrame: () => did.push("show frame"),
   };
 }
 
@@ -206,4 +209,34 @@ test("Cancel ends the pick, which opens the sheet with no part", async () => {
   assert.deepEqual(did, ["hide", "start element", "cancel", "show"]);
   assert.equal(result.current.picked, undefined);
   assert.equal(result.current.anchor, undefined);
+});
+
+test("the pins of one part stand side by side", async () => {
+  const { commentMarkers } = await import("../../../viewer/comments/pins");
+  const markers = commentMarkers({
+    threads: [
+      thread({ id: "one", anchor: onInstance }),
+      thread({ id: "two", anchor: onInstance }),
+      thread({ id: "dark", anchor: { ...onInstance, colorScheme: "dark" } }),
+    ],
+    places: () => "exact",
+    selected: undefined,
+    onOpen: () => undefined,
+    draft: undefined,
+  });
+  const before = markers.map(
+    ({ content }) => (content as ReactElement<{ before: number }>).props.before,
+  );
+  assert.deepEqual(before, [0, 1, 0]);
+});
+
+test("Show it asks the viewer for the thread's view", async () => {
+  const { useCommentStage } =
+    await import("../../../viewer/comments/use-comment-stage");
+  const did: string[] = [];
+  const { result } = renderHook(() =>
+    useCommentStage({ handle: () => recorder(did), open: undefined }),
+  );
+  act(() => result.current.showView(thread({ anchor: onInstance })));
+  assert.deepEqual(did, ["show frame"]);
 });

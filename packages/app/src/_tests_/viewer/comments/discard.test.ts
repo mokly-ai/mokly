@@ -67,6 +67,7 @@ async function drawQuestion(unsent: boolean) {
   function Host() {
     const panel = usePanelOwner();
     const question = useDiscardQuestion({
+      shown: true,
       guard,
       drafts,
       panel,
@@ -104,4 +105,43 @@ test("with no unsent draft, the change goes at once", async () => {
   act(() => guard.hold(() => did.push("change")));
   assert.deepEqual(did, ["change"]);
   assert.equal(screen.queryByText("Discard this draft?"), null);
+});
+
+test("only the keys that name the screen and the publication make another stage", async () => {
+  const { sameStage } = await import("../../../viewer/comments/discard");
+  const at = (path: string) => "https://mokly.test" + path;
+  const home = at("/acme/site/branches?branch=main&catalogueScreen=app%2Fhome");
+  assert.equal(sameStage(home, home + "&thread=1&viewport=mobile"), true);
+  assert.equal(
+    sameStage(home, at("/acme/site/branches?branch=main&catalogueScreen=b")),
+    false,
+  );
+  assert.equal(
+    sameStage(home, home.replace("branch=main", "branch=next")),
+    false,
+  );
+  assert.equal(sameStage(home, at("/dashboard")), false);
+});
+
+test("Back to another screen asks first, and a step on the same screen does not", async () => {
+  const { judgeGesture } = await import("../../../settings/gestures");
+  await drawQuestion(true);
+  const here = new URL(window.location.href);
+  const same = new URL(here);
+  same.searchParams.set("thread", "one");
+  assert.equal(judgeGesture(same.href).stop, false);
+  const other = new URL(here);
+  other.searchParams.set("catalogueScreen", "app/settings");
+  act(() => {
+    assert.deepEqual(judgeGesture(other.href), { stop: true, restore: true });
+  });
+  assert.ok(screen.getByText("Discard this draft?"));
+  assert.notEqual(window.onbeforeunload, null);
+});
+
+test("without an unsent draft, Back and a reload go at once", async () => {
+  const { judgeGesture } = await import("../../../settings/gestures");
+  await drawQuestion(false);
+  assert.equal(judgeGesture("https://mokly.test/dashboard").stop, false);
+  assert.equal(window.onbeforeunload, null);
 });

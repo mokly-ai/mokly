@@ -85,7 +85,7 @@ one replaces, so there is never more than one to undo. A traversal the reader
 makes themselves forgets which entries were the application's, so a close
 after one replaces instead — which is safe, never leaving the application.
 
-A draft is defended against two kinds of exit. The ones that stay inside the
+A draft of settings, or of a [comment](./screen-comments-viewer.md#writes), is defended against two kinds of exit. The ones that stay inside the
 running document — the back and forward gestures over entries the application
 itself created — are stopped before the router acts on them: the reader is
 returned to where the gesture started and asked, and choosing to discard

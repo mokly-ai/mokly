@@ -6,7 +6,13 @@ import { test } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import { createElement, useState } from "react";
 
 import { ApiError } from "../../../api/errors";
@@ -65,11 +71,13 @@ async function drawContent(
   over: Partial<CommentsContentProps> = {},
 ) {
   const { CommentsContent } = await import("../../../viewer/comments/content");
+  const { useCommands } = await import("../../../viewer/comments/commands");
   const did: string[] = [];
   const unused = async () => {
     throw new Error("not called");
   };
   function Host() {
+    const commands = useCommands("scope");
     const [texts, setTexts] = useState<Record<string, string>>({});
     const props: CommentsContentProps = {
       projectId: "project",
@@ -97,6 +105,7 @@ async function drawContent(
         unsent: false,
         clear: () => setTexts({}),
       },
+      commands,
       readOnly: null,
       canComment: true,
       newThread: {
@@ -227,4 +236,97 @@ test("a resolve that meets a version conflict shows the thread as it now is, wit
   );
   assert.deepEqual(did, ["read t"]);
   assert.equal(screen.queryByRole("alert"), null);
+});
+
+test("the same text on another part is a new command with a new key", async () => {
+  const create = held<Thread>();
+  let scheme: "light" | "dark" = "light";
+  await drawContent(
+    { createThread: create.call as CommentCalls["createThread"] },
+    {
+      newThread: {
+        name: "Comment on Home",
+        anchor: () => ({
+          publicationId: "publication",
+          screenPath: "app/home",
+          viewport: "desktop",
+          colorScheme: scheme,
+          part: { kind: "screen" },
+        }),
+      },
+    },
+  );
+  fireEvent.change(field("Comment on Home"), { target: { value: "Same" } });
+  fireEvent.click(screen.getByRole("button", { name: "Post comment" }));
+  await act(async () => create.answer().fail(refusal("unavailable")));
+  scheme = "dark";
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  assert.notEqual(create.sent[0][2], create.sent[1][2]);
+});
+
+test("a post still runs for the composer that comes back, and sends once", async () => {
+  const { useCommands } = await import("../../../viewer/comments/commands");
+  const sent: string[] = [];
+  let confirm: () => void = () => undefined;
+  const { result } = renderHook(() => useCommands("scope"));
+  const command = {
+    request: "text",
+    work: (key: string) =>
+      new Promise<void>((done) => {
+        sent.push(key);
+        confirm = done;
+      }),
+    done: () => sent.push("done"),
+  };
+  act(() => result.current.send("new", command));
+  assert.equal(result.current.write("new", true).working, true);
+  assert.equal(result.current.write("another", true).working, false);
+  act(() => result.current.send("new", command));
+  assert.equal(sent.length, 1);
+  await act(async () => confirm());
+  assert.equal(sent[1], "done");
+  assert.equal(result.current.write("new", true).working, false);
+});
+
+test("an unsent edit is a draft, which opens the edit again with its text", async () => {
+  const own = comment({ id: "own", canEdit: true });
+  const texts: Record<string, string> = { "edit:own": "Half an edit" };
+  await drawContent(
+    {},
+    {
+      open: {
+        thread: thread({ id: "t", comments: [own] }),
+        onBack: () => undefined,
+      },
+      drafts: {
+        text: (target) => texts[target] ?? "",
+        set: (target, text) => {
+          texts[target] = text;
+        },
+        unsent: true,
+        clear: () => undefined,
+      },
+    },
+  );
+  assert.equal(field("Edit comment").value, "Half an edit");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  assert.equal(texts["edit:own"], "");
+  assert.equal(screen.queryByRole("textbox", { name: "Edit comment" }), null);
+});
+
+test("a comment without an author names its menu without one", async () => {
+  await drawContent(
+    {},
+    {
+      open: {
+        thread: thread({
+          comments: [
+            comment({ authorId: null, authorName: null, canDelete: true }),
+          ],
+        }),
+        onBack: () => undefined,
+      },
+    },
+  );
+  assert.ok(screen.getByRole("button", { name: "Actions for this comment" }));
 });

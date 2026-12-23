@@ -15,6 +15,7 @@ import type { ThreadWatchRead } from "../../data/use-thread-watch";
 import { useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 
+import type { Drafts } from "./content";
 import { commentCopy } from "./copy";
 import type { CommentChanges } from "./thread";
 
@@ -123,23 +124,39 @@ function DeleteQuestion(props: {
   );
 }
 
+/** The key of the draft of a comment's edit. */
+function editDraft(commentId: string): string {
+  return "edit:" + commentId;
+}
+
 type Change =
-  | { kind: "edit"; comment: Comment; text: string; conflict: boolean }
+  | { kind: "edit"; comment: Comment; conflict: boolean }
   | { kind: "delete"; comment: Comment };
 
 /**
  * The writes of one open thread: Resolve and Reopen, the edit and the delete
  * of a comment. On `version-conflict` the thread is read again. An edit keeps
  * the reader's text and says so; a resolve, a reopen or a delete shows the
- * thread as it now is and does not write again.
+ * thread as it now is and does not write again. A changed text of an edit is a
+ * draft like the composers' text, so the edit is there again when the reader
+ * comes back to the thread, and the reader is asked before it goes.
  */
-export function useThreadWrites(
-  thread: Thread,
-  watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">,
-  calls: ThreadCalls = apiCalls,
-): { lifecycle: ReactNode; changes: CommentChanges } {
-  const [change, setChange] = useState<Change>();
+export function useThreadWrites(input: {
+  thread: Thread;
+  watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">;
+  drafts: Pick<Drafts, "text" | "set">;
+  calls?: ThreadCalls;
+}): { lifecycle: ReactNode; changes: CommentChanges } {
+  const { thread, watch, drafts, calls = apiCalls } = input;
+  const [change, setChange] = useState<Change | undefined>(() => {
+    const comment = thread.comments.find(
+      ({ id }) => drafts.text(editDraft(id)) !== "",
+    );
+    return comment && { kind: "edit", comment, conflict: false };
+  });
   const end = useCallback(() => setChange(undefined), []);
+  /** Whether the reader emptied the edit's field, which leaves no draft. */
+  const [emptied, setEmptied] = useState(false);
   const lifecycle = useWrite(() => undefined, true);
   const edit = useWrite(end, true);
   const remove = useWrite(end, true);
@@ -172,10 +189,11 @@ export function useThreadWrites(
           body: text,
           version: versionOf(thread, comment.id) ?? comment.version,
         });
+        drafts.set(editDraft(comment.id), "");
         await watch.putComment(thread.id, saved);
       } catch (caught) {
         if (conflicted(caught))
-          setChange({ kind: "edit", comment, text, conflict: true });
+          setChange({ kind: "edit", comment, conflict: true });
         readAgain(caught);
         throw caught;
       }
@@ -195,17 +213,27 @@ export function useThreadWrites(
     });
 
   let editor: ReactNode = undefined;
-  if (change?.kind === "edit")
+  if (change?.kind === "edit") {
+    const { comment, conflict } = change;
+    const draft = editDraft(comment.id);
+    const text = emptied ? "" : drafts.text(draft) || comment.body;
     editor = (
       <EditField
-        text={change.text}
-        onText={(text) => setChange({ ...change, text })}
-        conflict={change.conflict}
+        text={text}
+        onText={(next) => {
+          setEmptied(next === "");
+          drafts.set(draft, next === comment.body ? "" : next);
+        }}
+        conflict={conflict}
         write={edit}
-        onCancel={end}
-        onSave={() => save(change.comment, change.text)}
+        onCancel={() => {
+          drafts.set(draft, "");
+          end();
+        }}
+        onSave={() => save(comment, text)}
       />
     );
+  }
   if (change?.kind === "delete")
     editor = (
       <DeleteQuestion
@@ -241,12 +269,8 @@ export function useThreadWrites(
       editor,
       onEdit: (comment) => {
         edit.clearError();
-        setChange({
-          kind: "edit",
-          comment,
-          text: comment.body,
-          conflict: false,
-        });
+        setEmptied(false);
+        setChange({ kind: "edit", comment, conflict: false });
       },
       onDelete: (comment) => {
         remove.clearError();

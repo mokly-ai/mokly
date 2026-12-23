@@ -195,8 +195,20 @@ export function ThreadComments({
 
 /**
  * The line in the composer's place on a pull request that takes no new
- * comments: merged, or closed without a merge.
+ * comments: merged, or closed without a merge. `above` stands over it, such
+ * as the question before a draft that the close left is discarded.
  */
-export function ReadOnlyLine({ state }: { state: "merged" | "closed" }) {
-  return <p className="fo-comments-read-only">{commentCopy[state]}</p>;
+export function ReadOnlyLine({
+  state,
+  above,
+}: {
+  state: "merged" | "closed";
+  above?: ReactNode;
+}) {
+  return (
+    <>
+      {above}
+      <p className="fo-comments-read-only">{commentCopy[state]}</p>
+    </>
+  );
 }

@@ -88,9 +88,14 @@ export function replyCount(replies: number): string {
   return replies === 1 ? "1 reply" : String(replies) + " replies";
 }
 
-/** The name of a comment's menu, which says whose comment it acts on. */
+/**
+ * The name of a comment's menu, which says whose comment it acts on, where
+ * the comment names an author.
+ */
 export function commentMenuName(author: string): string {
-  return "Actions for " + author + "’s comment";
+  return author === ""
+    ? "Actions for this comment"
+    : "Actions for " + author + "’s comment";
 }
 
 /** The words of the common tags, which name an element part. */

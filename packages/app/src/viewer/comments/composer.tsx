@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import { Action } from "../../components/action";
 import { MessageField, sendOnEnter } from "../../components/message-field";
-import type { Write } from "../../settings/write";
 
+import type { CommandWrite } from "./commands";
 import { commentCopy } from "./copy";
 
 /**
@@ -19,7 +19,7 @@ import { commentCopy } from "./copy";
 export interface ComposerWrite {
   text: string;
   onText: (next: string) => void;
-  write: Write;
+  write: CommandWrite;
   send: () => void;
 }
 

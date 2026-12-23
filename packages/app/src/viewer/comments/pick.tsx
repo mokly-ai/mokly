@@ -138,11 +138,16 @@ export function useCommentPick(input: {
   const [picked, setPicked] = useState<PickedParts>();
   const [choice, setChoice] = useState<PickChoice>("element");
   const own = useRef(false);
+  const { scope } = input;
+  const shown = useRef(scope);
+  shown.current = scope;
+  // A post that ends on another screen leaves the pick of that screen.
   const clear = useCallback(() => {
+    if (shown.current !== scope) return;
     setPicked(undefined);
     setChoice("element");
-  }, []);
-  useEffect(clear, [input.scope, clear]);
+  }, [scope]);
+  useEffect(clear, [clear]);
 
   const start = useCallback(() => {
     const viewer = handle();

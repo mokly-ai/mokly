@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { keepQueryKeys } from "../../navigation/query";
+import { useBackGuard } from "../../settings/back-guard";
+import type { HeldDrafts } from "../../settings/back-guard";
 import { useStartOpen } from "../agent/start-open";
 import type { PanelOwner } from "../panel-owner";
 
@@ -79,14 +82,55 @@ export function useDraftGuard(router: {
   }, [router]);
 }
 
+/** The query keys that name what the viewer shows. */
+const namingKeys: ReadonlySet<string> = new Set([
+  "branch",
+  "commit",
+  "catalogueScreen",
+  "catalogueSnapshot",
+]);
+
+/** Whether two addresses show the same screen of the same publication. */
+export function sameStage(one: string, other: string): boolean {
+  const named = (href: string) => {
+    const { pathname, search } = new URL(href);
+    const keys = keepQueryKeys(search, namingKeys).split("&").sort();
+    return pathname + "?" + keys.join("&");
+  };
+  return one === other || named(one) === named(other);
+}
+
+/** Whether a draft is unsent, as the guard of Back, Forward and reload asks. */
+function useHeldDrafts(unsent: boolean): HeldDrafts {
+  const now = useRef(unsent);
+  now.current = unsent;
+  const listeners = useRef(new Set<() => void>());
+  useEffect(() => {
+    for (const listener of listeners.current) listener();
+  }, [unsent]);
+  return useMemo(
+    () => ({
+      isDirty: () => now.current,
+      watch: (listener) => {
+        listeners.current.add(listener);
+        return () => listeners.current.delete(listener);
+      },
+    }),
+    [],
+  );
+}
+
 /**
  * The question before a change of the screen or of the publication while a
- * draft is unsent: "Discard this draft?" above the composer, with the
+ * draft is unsent, also by Back and Forward: "Discard this draft?" above the composer, with the
  * Comments tab current and, on a phone, its sheet open. Keep writing keeps
  * the draft, the screen and the publication. Discard drops the drafts and
- * makes the change.
+ * makes the change. A reload and a typed address leave the page, so the
+ * browser's own prompt covers them.
  */
 export function useDiscardQuestion(input: {
+  /** Whether the reader sees comments, and so can answer the question. */
+  shown: boolean;
   guard: DraftGuard;
   drafts: Drafts;
   panel: PanelOwner;
@@ -104,18 +148,25 @@ export function useDiscardQuestion(input: {
     panel: input.panel,
   });
   const ask = asker.request;
-  const { unsent } = drafts;
+  const unsent = input.shown && drafts.unsent;
+  const question = useCallback(
+    (change: () => void) => {
+      setAsking({ change });
+      ask("discard");
+    },
+    [ask],
+  );
+  const gesture = useBackGuard({
+    armed: input.shown,
+    drafts: useHeldDrafts(unsent),
+    keeps: sameStage,
+    isAsking: () => asking !== undefined,
+    onBlocked: () => question(() => gesture.release()),
+  });
   useEffect(() => {
-    guard.ask(
-      unsent
-        ? (change) => {
-            setAsking({ change });
-            ask("discard");
-          }
-        : undefined,
-    );
+    guard.ask(unsent ? question : undefined);
     return () => guard.ask(undefined);
-  }, [guard, unsent, ask]);
+  }, [guard, unsent, question]);
   const discard = useCallback(() => {
     if (asking === undefined) return;
     drafts.clear();

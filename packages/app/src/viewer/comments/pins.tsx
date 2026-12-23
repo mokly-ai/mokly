@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import type { ElementRef, InstanceRef, ViewerMarker } from "@mokly/viewer";
 
 import { Action } from "../../components/action";
@@ -9,6 +11,13 @@ import type { CommentPerson, ThreadPlace } from "./parts";
 
 /** The ID of the draft's marker, which no thread ID can take. */
 export const draftMarkerId = "draft";
+
+/** Where a pin stands when `before` other pins of its part come first. */
+function pinShift(before: number): CSSProperties | undefined {
+  return before === 0
+    ? undefined
+    : { transform: `translateX(${-100 * before}%)` };
+}
 
 /** The bubble with a person's initials, in their colour. */
 function PinFace({ person }: { person: CommentPerson }) {
@@ -29,17 +38,20 @@ function PinFace({ person }: { person: CommentPerson }) {
  * the part's top end corner. The open thread's pin is pressed and draws an
  * outline round its part. A guessed place adds the warning mark at the
  * bubble's corner. The bubble, the outline and the mark are pictures; the
- * Button's name says what they show.
+ * Button's name says what they show. The pins of one part stand side by side:
+ * `before` counts the pins between this one and the part's corner.
  */
 function Pin({
   thread,
   place,
   selected,
+  before,
   onOpen,
 }: {
   thread: Thread;
   place: ThreadPlace;
   selected: boolean;
+  before: number;
   onOpen: () => void;
 }) {
   const name = pinName(thread, place);
@@ -53,7 +65,7 @@ function Pin({
       {selected && (
         <span className="fo-comment-mark-outline" aria-hidden="true" />
       )}
-      <span className="fo-comment-pin" title={name}>
+      <span className="fo-comment-pin" style={pinShift(before)} title={name}>
         <Action
           label={name}
           tone="quiet"
@@ -79,11 +91,17 @@ function Pin({
  * the reader's initials in the selected bubble, with the outline round the
  * part. It is a picture, because the composer names the part.
  */
-function DraftPin({ person }: { person: CommentPerson }) {
+function DraftPin({
+  person,
+  before,
+}: {
+  person: CommentPerson;
+  before: number;
+}) {
   return (
     <span className="fo-comment-mark" data-selected="" aria-hidden="true">
       <span className="fo-comment-mark-outline" />
-      <span className="fo-comment-pin">
+      <span className="fo-comment-pin" style={pinShift(before)}>
         <PinFace person={person} />
       </span>
     </span>
@@ -133,6 +151,14 @@ export function commentMarkers(input: {
   onOpen: (threadId: string) => void;
   draft: { anchor: ThreadAnchor; reader: CommentPerson } | undefined;
 }): ViewerMarker[] {
+  const pins = new Map<string, number>();
+  /** The count of the pins that already stand on the target's part. */
+  const taken = (target: object) => {
+    const part = JSON.stringify(target);
+    const before = pins.get(part) ?? 0;
+    pins.set(part, before + 1);
+    return before;
+  };
   const markers = input.threads.flatMap((thread): ViewerMarker[] => {
     const target = anchorTarget(thread.anchor);
     if (target === undefined) return [];
@@ -141,6 +167,7 @@ export function commentMarkers(input: {
         thread={thread}
         place={input.places(thread)}
         selected={thread.id === input.selected}
+        before={taken(target)}
         onOpen={() => input.onOpen(thread.id)}
       />
     );
@@ -149,6 +176,6 @@ export function commentMarkers(input: {
   const { draft } = input;
   const target = draft === undefined ? undefined : anchorTarget(draft.anchor);
   if (draft === undefined || target === undefined) return markers;
-  const content = <DraftPin person={draft.reader} />;
+  const content = <DraftPin person={draft.reader} before={taken(target)} />;
   return [...markers, { id: draftMarkerId, ...target, content }];
 }

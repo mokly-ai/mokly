@@ -62,6 +62,7 @@ function handleOf(mount: number, did: string[]): MoklyViewerHandle {
       did.push(`show ${mount}`);
     },
     hidePanel: () => {},
+    showFrame: () => {},
   };
 }
 

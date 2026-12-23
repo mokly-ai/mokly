@@ -34,8 +34,9 @@ export function filtered(
 }
 
 /**
- * The filter above the list: Open, Resolved and All in one radio group,
- * each with the count of its threads of the shown screen, Open first. While
+ * The filter above the list: Open, Resolved and All in one group of buttons,
+ * where the chosen one is the current item, each with the count of its
+ * threads of the shown screen, Open first. While
  * the read runs, a bar stands in each count's place, and a failed read
  * draws no count.
  */
@@ -51,7 +52,7 @@ export function ThreadFilterControl({
   return (
     <div
       className="fo-comments-filter"
-      role="radiogroup"
+      role="group"
       aria-label={commentCopy.filter}
     >
       {choices.map((choice) => {
@@ -60,8 +61,6 @@ export function ThreadFilterControl({
           <button
             key={choice.value}
             type="button"
-            role="radio"
-            aria-checked={current}
             aria-current={current ? "true" : undefined}
             className="fo-comments-choice"
             onClick={() => onChange(choice.value)}

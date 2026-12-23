@@ -25,13 +25,14 @@ function commandHeaders(key: string) {
 }
 
 /**
- * Every thread of one screen in every state, newest first, to the last page.
- * The counts of the filter need the whole list, so the read has no cap.
+ * Every thread of a publication in every state, newest first, to the last page,
+ * or only those of one screen. The counts of the filter need the whole list, so
+ * the read has no cap.
  */
 export async function listScreenThreads(
   projectId: string,
   publicationId: string,
-  screenPath: string,
+  screenPath: string | undefined,
 ): Promise<Thread[]> {
   const { items } = await followPages<Thread>(
     (cursor) =>

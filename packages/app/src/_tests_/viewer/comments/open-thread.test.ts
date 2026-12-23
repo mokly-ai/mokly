@@ -11,13 +11,13 @@ import type { Resource } from "../../../data/use-resource";
 import type { ThreadAddress } from "../../../viewer/comments/address";
 import { useOpenThread } from "../../../viewer/comments/use-open-thread";
 import type { OpenThreadInput } from "../../../viewer/comments/use-open-thread";
-import { thread, threadScope } from "../../data/comment-fixtures";
+import { shownScreen, thread, threadScope } from "../../data/comment-fixtures";
 
 const id = "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b";
 
 /** The open thread of an address that names `id`, and what it asked for. */
 function opened(over: {
-  list: Resource<readonly Thread[]>;
+  list?: Resource<readonly Thread[]>;
   read?: OpenThreadInput["read"];
   screen?: string;
 }) {
@@ -29,21 +29,26 @@ function opened(over: {
     toList: () => undefined,
     drop: () => did.push("drop"),
   };
-  const input = (screen: string, list: Resource<readonly Thread[]>) => ({
+  const input = (
+    screen: string | undefined,
+    list: OpenThreadInput["list"],
+  ) => ({
     address,
+    shown: true,
     list,
     branch: threadScope.branch,
     screen,
+    home: (found: Thread) => found.anchor.screenPath,
     selectScreen: (path: string) => did.push("select " + path),
-    put: (made: Thread) => did.push("put " + made.id),
+    refresh: () => did.push("refresh"),
     ...(over.read === undefined ? {} : { read: over.read }),
   });
   const hook = renderHook(
-    ({ screen, list }: { screen: string; list: Resource<readonly Thread[]> }) =>
+    ({ screen, list }: Pick<OpenThreadInput, "screen" | "list">) =>
       useOpenThread(input(screen, list)),
     {
       initialProps: {
-        screen: over.screen ?? threadScope.screenPath,
+        screen: "screen" in over ? over.screen : shownScreen,
         list: over.list,
       },
     },
@@ -72,13 +77,7 @@ test("a thread that the reader cannot read, or outside the publication's scope, 
   const refused = opened({
     list: { status: "ready", value: [] },
     read: async () => {
-      throw new ApiError({
-        code: "not-found",
-        reason: "not-found",
-        message: "Gone",
-        requestId: "request",
-        status: 404,
-      });
+      throw failure("not-found");
     },
   });
   await waitFor(() => assert.deepEqual(refused.did, ["drop"]));
@@ -99,4 +98,67 @@ test("once the thread showed open, a change of the screen closes it", async () =
     list: { status: "ready", value: [] },
   });
   await waitFor(() => assert.deepEqual(did, ["drop"]));
+});
+
+const empty: Resource<readonly Thread[]> = { status: "ready", value: [] };
+
+function failure(reason: "not-found" | "unavailable") {
+  return new ApiError({
+    code: reason,
+    reason,
+    message: "Refused",
+    requestId: "request",
+    status: reason === "not-found" ? 404 : 503,
+  });
+}
+
+test("the list decides on a thread of the shown screen: a second list without it leaves the address", async () => {
+  const { hook, did } = opened({
+    list: empty,
+    read: async () => thread({ id }),
+  });
+  await waitFor(() => assert.deepEqual(did, ["refresh"]));
+  hook.rerender({
+    screen: shownScreen,
+    list: { status: "ready", value: [thread({ id })] },
+  });
+  assert.equal(hook.result.current?.id, id);
+  assert.deepEqual(did, ["refresh"]);
+  const other = opened({ list: empty, read: async () => thread({ id }) });
+  await waitFor(() => assert.deepEqual(other.did, ["refresh"]));
+  other.hook.rerender({ screen: shownScreen, list: { ...empty } });
+  assert.deepEqual(other.did, ["refresh", "drop"]);
+});
+
+test("a read that fails for a while keeps the address, and runs again with the next list", async () => {
+  let reads = 0;
+  const { hook, did } = opened({
+    list: empty,
+    read: async () => {
+      reads += 1;
+      if (reads === 1) throw failure("unavailable");
+      return thread({ id });
+    },
+  });
+  await waitFor(() => assert.equal(reads, 1));
+  await new Promise((done) => setTimeout(done, 0));
+  assert.deepEqual(did, []);
+  hook.rerender({ screen: shownScreen, list: { ...empty } });
+  await waitFor(() => assert.deepEqual(did, ["refresh"]));
+});
+
+test("a delete of the open thread closes it", () => {
+  const { hook, did } = opened({
+    list: { status: "ready", value: [thread({ id })] },
+  });
+  hook.rerender({ screen: shownScreen, list: empty });
+  assert.deepEqual(did, ["drop"]);
+});
+
+test("an address without a screen first selects the thread's screen", async () => {
+  const { did } = opened({
+    screen: undefined,
+    read: async () => thread({ id }),
+  });
+  await waitFor(() => assert.deepEqual(did, ["select " + shownScreen]));
 });

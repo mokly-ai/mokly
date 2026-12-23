@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement } from "react";
 
 import { ApiError } from "../../../api/errors";
@@ -83,12 +83,14 @@ async function drawTab(over: Partial<CommentsTabProps> = {}) {
 
 test("the filter counts each state, and the list shows the open threads as links", async () => {
   const asked = await drawTab();
-  const choices = screen.getAllByRole("radio");
+  const choices = within(
+    screen.getByRole("group", { name: "Show" }),
+  ).getAllByRole("button");
   assert.deepEqual(
     choices.map((choice) => choice.textContent),
     ["Open1", "Resolved1", "All2"],
   );
-  assert.equal(choices[0].getAttribute("aria-checked"), "true");
+  assert.equal(choices[0].getAttribute("aria-current"), "true");
   const row = screen.getByRole("link");
   assert.equal(row.getAttribute("href"), "/viewer?thread=open");
   assert.match(row.textContent ?? "", /Maya Chen2hCould it fill the width\?/);

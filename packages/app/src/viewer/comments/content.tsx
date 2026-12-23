@@ -8,8 +8,9 @@ import type {
 } from "../../data/comments";
 import type { ThreadWatchRead } from "../../data/use-thread-watch";
 
-import { useCommand } from "./command";
+import type { Commands } from "./commands";
 import { NewComposer, ReplyComposer } from "./composer";
+import type { ComposerWrite } from "./composer";
 import type { CommentsTabProps } from "./tab";
 import { CommentsTab } from "./tab";
 import { ReadOnlyLine } from "./thread";
@@ -55,6 +56,8 @@ export interface CommentsContentProps extends Omit<
   /** The open thread, with its way back and its note. */
   open: { thread: Thread; onBack: () => void; note?: ReactNode } | undefined;
   drafts: Drafts;
+  /** The composers' writes, which outlive the composer that sent them. */
+  commands: Commands;
   /** The line of a pull request that takes no new comments, for the list. */
   readOnly: "merged" | "closed" | null;
   /** Whether the reader can start a thread, from `canComment`. */
@@ -65,43 +68,57 @@ export interface CommentsContentProps extends Omit<
   calls: CommentCalls;
 }
 
+/** What one composer writes to its target, from the target's draft. */
+function composerWrite(
+  { drafts, commands }: CommentsContentProps,
+  target: string,
+  command: (text: string) => {
+    request: unknown;
+    work: (key: string) => Promise<unknown>;
+  },
+): ComposerWrite {
+  const text = drafts.text(target);
+  return {
+    text,
+    onText: (next) => {
+      if (next.trim().length === 0) commands.clearError(target);
+      drafts.set(target, next);
+    },
+    write: commands.write(target, text.trim().length > 0),
+    send: () =>
+      commands.send(target, {
+        ...command(text),
+        done: () => drafts.set(target, ""),
+      }),
+  };
+}
+
 /** The writes of the open thread and its reply composer. */
 function OpenThreadContent(
   props: CommentsContentProps & {
     open: NonNullable<CommentsContentProps["open"]>;
   },
 ) {
-  const { open, drafts, watch, calls } = props;
+  const { open, drafts, watch, calls, above } = props;
   const { thread } = open;
-  const writes = useThreadWrites(thread, watch, calls);
-  const text = drafts.text(thread.id);
-  const reply = useCommand(
-    () => drafts.set(thread.id, ""),
-    text.trim().length > 0,
-  );
-  const readOnly = thread.readOnly;
+  const writes = useThreadWrites({ thread, watch, drafts, calls });
   const foot =
-    readOnly !== null ? (
-      <ReadOnlyLine state={readOnly} />
+    thread.readOnly !== null ? (
+      <ReadOnlyLine above={above} state={thread.readOnly} />
     ) : thread.canReply ? (
       <ReplyComposer
-        above={props.above}
-        composer={{
-          text,
-          onText: (next) => drafts.set(thread.id, next),
-          write: reply.write,
-          send: () =>
-            reply.send(text, async (key) => {
-              const made = await calls.replyToThread(
-                thread.id,
-                { body: text },
-                key,
-              );
-              await watch.putComment(thread.id, made);
-            }),
-        }}
+        above={above}
+        composer={composerWrite(props, thread.id, (body) => ({
+          request: body,
+          work: async (key) => {
+            const made = await calls.replyToThread(thread.id, { body }, key);
+            await watch.putComment(thread.id, made);
+          },
+        }))}
       />
-    ) : undefined;
+    ) : (
+      above
+    );
   return (
     <CommentsTab
       {...props}
@@ -113,38 +130,35 @@ function OpenThreadContent(
 
 /** The list and the composer of a new thread. */
 function ListContent(props: CommentsContentProps) {
-  const { drafts, watch, calls, newThread } = props;
-  const text = drafts.text(newThreadDraft);
-  const post = useCommand(
-    () => drafts.set(newThreadDraft, ""),
-    text.trim().length > 0,
-  );
+  const { watch, calls, newThread, above } = props;
   const foot =
     props.readOnly !== null ? (
-      <ReadOnlyLine state={props.readOnly} />
+      <ReadOnlyLine above={above} state={props.readOnly} />
     ) : props.canComment ? (
       <NewComposer
         name={newThread.name}
         choice={newThread.choice}
         pick={newThread.pick}
-        above={props.above}
-        composer={{
-          text,
-          onText: (next) => drafts.set(newThreadDraft, next),
-          write: post.write,
-          send: () =>
-            post.send(text, async (key) => {
+        above={above}
+        composer={composerWrite(props, newThreadDraft, (body) => {
+          const request = { anchor: newThread.anchor(), body };
+          return {
+            request,
+            work: async (key) => {
               const made = await calls.createThread(
                 props.projectId,
-                { anchor: newThread.anchor(), body: text },
+                request,
                 key,
               );
               watch.put(made);
               newThread.onPosted?.(made);
-            }),
-        }}
+            },
+          };
+        })}
       />
-    ) : undefined;
+    ) : (
+      above
+    );
   return <CommentsTab {...props} open={undefined} foot={foot} />;
 }
 

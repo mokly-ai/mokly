@@ -56,7 +56,10 @@ export interface CommentStage {
   place: (thread: Thread) => ThreadPlace;
   onMarkerChange: (states: readonly MarkerState[]) => void;
   onStageView: (event: StageViewEvent) => void;
-  /** Show the view of a thread whose view the stage hides: Show it. */
+  /**
+   * Show the view of a thread whose view the stage hides: Show it. The stage
+   * then moves to the part, as at the open, once the viewer places it.
+   */
   showView: (thread: Thread) => void;
 }
 
@@ -108,13 +111,10 @@ export function useCommentStage(input: {
   }, [open, placed, handle]);
 
   const showView = useCallback(
-    (thread: Thread) =>
-      handle()?.setStageView({
-        zoom: last.current?.zoom ?? 1,
-        frame: threadFrame(thread),
-        x: last.current?.x ?? 0,
-        y: last.current?.y ?? 0,
-      }),
+    (thread: Thread) => {
+      moved.current = undefined;
+      handle()?.showFrame(threadFrame(thread));
+    },
     [handle],
   );
   return { place, onMarkerChange, onStageView, showView };

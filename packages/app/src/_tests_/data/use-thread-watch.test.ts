@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import type { Thread } from "../../data/comments";
+import { pathEntry } from "../../data/thread-entry";
 import { useThreadWatch } from "../../data/use-thread-watch";
 import type {
   ThreadWatchParts,
@@ -21,8 +22,15 @@ function parts() {
   const read: ThreadWatchParts = {
     reads: {
       listScreenThreads: async (_project, _publication, screenPath) => {
-        calls.lists.push(screenPath);
-        return [thread({ id: "thread-" + screenPath })];
+        const path = screenPath ?? "every";
+        calls.lists.push(path);
+        const { anchor } = thread();
+        return [
+          thread({
+            id: "thread-" + path,
+            anchor: { ...anchor, screenPath: path },
+          }),
+        ];
       },
       getThread: async (id) => thread({ id }),
     },
@@ -54,7 +62,7 @@ test("the watch reads the shown screen, and a new screen shows no list of the ol
   await waitFor(() =>
     assert.deepEqual(ids(result.current.state), ["thread-app/home"]),
   );
-  rerender({ scope: { ...threadScope, screenPath: "app/settings" } });
+  rerender({ scope: { ...threadScope, entry: pathEntry("app/settings") } });
   assert.equal(ids(result.current.state), "loading");
   await waitFor(() =>
     assert.deepEqual(ids(result.current.state), ["thread-app/settings"]),

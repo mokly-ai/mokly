@@ -5,6 +5,8 @@ import type { AgentWatchSchedule } from "./agent-reader";
 import type { Comment, getThread, listScreenThreads, Thread } from "./comments";
 import { heldThreads } from "./held-threads";
 import type { LiveClient, LiveState } from "./live-client";
+import { entryHolds, listedPath } from "./thread-entry";
+import type { ThreadEntry } from "./thread-entry";
 import type { Resource } from "./use-resource";
 
 export interface ThreadWatchInput {
@@ -12,7 +14,8 @@ export interface ThreadWatchInput {
   /** The shown publication, and the branch of its scope. */
   publicationId: string;
   branch: string;
-  screenPath: string;
+  /** The shown entry, whose threads the watch follows. */
+  entry: ThreadEntry;
   reads: {
     listScreenThreads: typeof listScreenThreads;
     getThread: typeof getThread;
@@ -41,13 +44,13 @@ const pollIntervalMs = 15_000;
 const refusals: readonly string[] = ["not-found", "scope-missing"];
 
 /**
- * Follow the threads of one screen of a publication: the list, the notices of
+ * Follow the threads of one entry of a publication: the list, the notices of
  * its project, and the poll while no socket is open. The
  * [reads](../../../../docs/protocol/cloud/screen-comments-notices.md#reads)
  * give the rules.
  */
 export function watchThreads(input: ThreadWatchInput): ThreadWatch {
-  const { projectId, publicationId, branch, screenPath } = input;
+  const { projectId, publicationId, branch, entry } = input;
   const { reads, schedule, live, show } = input;
   const held = heldThreads();
   /** The threads outside the scope or on another screen. */
@@ -78,9 +81,9 @@ export function watchThreads(input: ThreadWatchInput): ThreadWatch {
       const threads = await reads.listScreenThreads(
         projectId,
         publicationId,
-        screenPath,
+        listedPath(entry),
       );
-      take(threads);
+      take(threads.filter(({ anchor }) => entryHolds(entry, anchor)));
       ready = true;
       for (const id of wanted) if (!held.has(id)) ignored.add(id);
       showHeld();

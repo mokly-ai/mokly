@@ -1,10 +1,13 @@
 import type { Comment, Thread } from "../../data/comments";
+import { pathEntry } from "../../data/thread-entry";
+
+export const shownScreen = "app/home";
 
 export const threadScope = {
   projectId: "project",
   publicationId: "publication",
   branch: "cal/hero",
-  screenPath: "app/home",
+  entry: pathEntry(shownScreen),
 };
 
 export function comment(over: Partial<Comment> = {}): Comment {
@@ -29,7 +32,7 @@ export function thread(over: Partial<Thread> = {}): Thread {
     branch: threadScope.branch,
     anchor: {
       publicationId: threadScope.publicationId,
-      screenPath: threadScope.screenPath,
+      screenPath: shownScreen,
       viewport: "mobile",
       colorScheme: "light",
       part: { kind: "screen" },

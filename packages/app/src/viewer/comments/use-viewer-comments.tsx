@@ -17,6 +17,7 @@ import type {
   Session,
 } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
+import { pathEntry } from "../../data/thread-entry";
 import { useThreadWatch } from "../../data/use-thread-watch";
 import { MountSignal, useStartOpen } from "../agent/start-open";
 import type { ViewerSelection } from "../host";
@@ -24,11 +25,14 @@ import type { PanelOwner } from "../panel-owner";
 
 import { commentsAccess, probeAnswer } from "./access";
 import { threadHref, useThreadAddress } from "./address";
+import { useCommands } from "./commands";
 import { CommentsContent } from "./content";
 import { commentCopy } from "./copy";
 import { useDiscardQuestion } from "./discard";
 import type { DraftGuard } from "./discard";
-import { screenAnchor, useDrafts, useNow } from "./drafts";
+import { useDrafts, useNow } from "./drafts";
+import { screenAnchor, threadHome } from "./entries";
+import type { CommentEntries } from "./entries";
 import type { ThreadFilter } from "./list";
 import { apiCalls, newThreadParts } from "./new-thread";
 import { commentPerson } from "./parts";
@@ -76,8 +80,8 @@ export function useViewerComments(input: {
   pullRequest: PullRequest | undefined;
   /** What the stage shows: its screen, view and scheme. */
   selection: ViewerSelection;
-  /** The catalogue's entries: each one's title and kind, by its path. */
-  entries: ReadonlyMap<string, { title: string; kind: string }>;
+  /** The catalogue's entries, by their path. */
+  entries: CommentEntries;
   /** The shown publication's entry details, for the picked instance. */
   detail: DetailSource | undefined;
   /** Whether the bar draws its compact composition, as on a phone. */
@@ -90,8 +94,9 @@ export function useViewerComments(input: {
   /** The guard of the changes of the screen and of the publication. */
   guard: DraftGuard;
 }): ViewerComments {
-  const { session, project, publication, selection, panel } = input;
+  const { session, project, publication, selection, panel, entries } = input;
   const { screen } = selection;
+  const entry = screen === undefined ? undefined : entries.get(screen);
   const [probe, setProbe] = useState<{ project: string; member: boolean }>();
   const answered =
     probe?.project !== project.id
@@ -115,7 +120,7 @@ export function useViewerComments(input: {
           projectId: project.id,
           publicationId: publication.id,
           branch,
-          screenPath: screen,
+          entry: entry?.threads ?? pathEntry(screen),
         }
       : undefined,
   );
@@ -128,11 +133,13 @@ export function useViewerComments(input: {
   const shown = access === "shown";
   const thread = useOpenThread({
     address,
+    shown,
     list: shown ? watch.state : undefined,
     branch,
     screen,
+    home: ({ anchor }) => threadHome(entries, anchor, screen),
     selectScreen: input.selectScreen,
-    put: watch.put,
+    refresh: watch.refresh,
   });
   const opening = useStartOpen({
     tab: commentsTabId,
@@ -144,11 +151,12 @@ export function useViewerComments(input: {
     if (shown && address.thread !== undefined) request(address.thread);
   }, [shown, address.thread, request]);
 
-  const scope = (publication?.id ?? "") + "\n" + (screen ?? "");
+  const scope = [session.user.id, publication?.id, screen].join("\n");
   const drafts = useDrafts(scope);
+  const commands = useCommands(scope);
   const titles = useMemo(
-    () => new Map([...input.entries].map(([path, { title }]) => [path, title])),
-    [input.entries],
+    () => new Map([...entries].map(([path, { title }]) => [path, title])),
+    [entries],
   );
   const pick = useCommentPick({
     handle: panel.handle,
@@ -160,6 +168,7 @@ export function useViewerComments(input: {
   const stage = useCommentStage({ handle: panel.handle, open: thread });
 
   const question = useDiscardQuestion({
+    shown,
     guard: input.guard,
     drafts,
     panel,
@@ -186,7 +195,6 @@ export function useViewerComments(input: {
   const closed = input.pullRequest?.state;
   const readOnly = closed === "merged" || closed === "closed" ? closed : null;
   const reader = commentPerson(session.user.id, session.user.name);
-  const entry = screen === undefined ? undefined : input.entries.get(screen);
 
   const markers =
     shown && current && watch.state?.status === "ready"
@@ -234,14 +242,20 @@ export function useViewerComments(input: {
               retry={watch.refresh}
               now={now}
               drafts={drafts}
+              commands={commands}
               readOnly={readOnly}
               canComment={publication?.canComment === true}
               newThread={newThreadParts({
                 pick,
-                pickable: entry !== undefined && entry.kind !== "document",
+                pickable: entry?.pickable === true,
                 screenTitle: entry?.title ?? screen ?? "",
                 screenAnchor: () =>
-                  screenAnchor(publication?.id ?? "", screen ?? "", selection),
+                  screenAnchor(
+                    publication?.id ?? "",
+                    screen ?? "",
+                    selection,
+                    entry?.views ?? [],
+                  ),
               })}
               calls={apiCalls}
               above={question.above}
