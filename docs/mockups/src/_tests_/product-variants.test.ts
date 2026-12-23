@@ -96,7 +96,8 @@ test("each product screen keeps its states and situations within four variants",
     "app/settings/personal-keys/create/reveal",
   ]);
   // The desktop app's window draws the pane with its own sign-in marked, and
-  // revoking that sign-in is a drawing of the revoke confirmation.
+  // revoking that sign-in, or a connected outside app, is a drawing of the
+  // revoke confirmation.
   assert.deepEqual(byId.get("app/settings/signed-in-apps"), [
     "app/settings/signed-in-apps/empty",
     "app/settings/signed-in-apps/loading",
@@ -107,6 +108,7 @@ test("each product screen keeps its states and situations within four variants",
     "app/settings/signed-in-apps/revoke/loading",
     "app/settings/signed-in-apps/revoke/menu",
     "app/settings/signed-in-apps/revoke/current",
+    "app/settings/signed-in-apps/revoke/outside",
   ]);
   assert.deepEqual(byId.get("app/settings/workspace/slug-recovery"), [
     "app/settings/workspace/slug-recovery/error",

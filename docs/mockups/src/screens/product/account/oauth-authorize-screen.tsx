@@ -84,7 +84,7 @@ function AuthorizePage({
     >
       {state === "empty" ? (
         <StateMessage error>
-          Start again from the Mokly CLI or app.
+          Start again from the app that sent you here.
         </StateMessage>
       ) : state === "done" ? (
         <div className="fo-account-actions">

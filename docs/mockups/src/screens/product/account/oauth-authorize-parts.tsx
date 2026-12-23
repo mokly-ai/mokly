@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { ButtonIcon } from "../../../components/button";
 import { WriteFailure } from "../../../entries/status/write-failure.mockup";
 import { clients, cliScopes } from "../../../fixtures/api-keys";
@@ -26,6 +28,8 @@ export type Client = {
   path: string;
   name: string;
   scopes: readonly Scope[];
+  /** What screen readers hear while Allow runs. */
+  allowing: string;
   /** The glyph of a control that hands the answer to the client. */
   glyph?: ButtonIcon;
   /** Where Allow leads in the catalogue, when the catalogue draws it. */
@@ -38,12 +42,14 @@ export const cli: Client = {
   path: "app/account/oauth-authorize",
   name: clients.cli,
   scopes: cliScopes,
+  allowing: "Allowing the " + clients.cli,
 };
 
 export const desktop: Client = {
   path: "app/account/oauth-authorize/desktop",
   name: clients.desktop,
   scopes,
+  allowing: "Allowing the " + clients.desktop,
   glyph: "external",
   allowed: "app/account/oauth-authorize/desktop/done",
   cancelled: "app/account/sign-in/desktop",
@@ -55,21 +61,21 @@ export const desktop: Client = {
  * only Signed-in apps shows it.
  */
 export function Request({ client }: { client: Client }) {
-  return (
-    <Facts
-      ruled
-      rows={[
-        [
-          "Access",
-          <ul className="fo-access-list" key="access">
-            {accessLines(client.scopes).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>,
-        ],
-      ]}
-    />
-  );
+  return <Facts ruled rows={[accessFact(client.scopes)]} />;
+}
+
+/** The Access fact: one line for each area that the scopes reach. */
+export function accessFact(
+  held: readonly Scope[],
+): readonly [string, ReactNode] {
+  return [
+    "Access",
+    <ul className="fo-access-list" key="access">
+      {accessLines(held).map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>,
+  ];
 }
 
 /** The glyph props of a control that hands the answer to this client. */
@@ -97,7 +103,7 @@ export function Allow({
         label="Allowing…"
         tone="primary"
         block
-        busy={"Allowing the " + client.name}
+        busy={client.allowing}
         {...handOff(client)}
       />
     ) : (

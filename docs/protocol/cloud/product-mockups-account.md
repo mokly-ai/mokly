@@ -132,19 +132,46 @@ Its canonical page draws the confirmation: **Sign in to the Mokly CLI**,
 "Signed in as" with the reader's email, the **Access** fact with one line for
 each area that the CLI asks for, then **Allow**, **Use another account** and a
 quiet **Cancel**. Its Empty variant draws the invalid request: **This link
-isn’t valid**, "Start again from the Mokly CLI or app." and no action. Its
+isn’t valid**, "Start again from the app that sent you here." and no action.
+That invalid request is the page's one drawing of it for every client, an
+outside app included. Its
 Loading variant draws **Allow** busy with "Allowing…". Its Error variant draws
 the refused authorization beside the control, which reads **Try again**, with
 the reference beneath. The page draws no done state for the CLI, because the
 CLI's loopback listener answers after **Allow** or **Cancel** with a page of
 its own, which the catalogue does not draw.
 
-Two screens stand beside it in its folder:
+Five screens stand beside it in its folder, and one stands beside `outside` in
+the folder that `outside` owns:
 
-| Path                                          | What it draws                                                                                                                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/account/oauth-authorize/session-loading` | The page while the session read runs: the confirmation's layout, "Loading your account…" in the line, the three controls disabled and the identity's placeholder in the header |
-| `app/account/oauth-authorize/desktop`         | The same page for the Mokly app, with its `done` variant, as [Product mockups: desktop app](./product-mockups-account-desktop.md) lists                                        |
+| Path                                                  | What it draws                                                                                                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/account/oauth-authorize/session-loading`         | The page while the session read runs: the confirmation's layout, "Loading your account…" in the line, the three controls disabled and the identity's placeholder in the header |
+| `app/account/oauth-authorize/desktop`                 | The same page for the Mokly app, with its `done` variant, as [Product mockups: desktop app](./product-mockups-account-desktop.md) lists                                        |
+| `app/account/oauth-authorize/outside`                 | The page for an outside app, Capy, which Mokly has not checked, with Allow at work and refused as its states and its `verified` variant                                        |
+| `app/account/oauth-authorize/outside/local`           | The page for an app on the reader's computer, Cursor, with its `done` variant, a screen beside the page in its folder                                                          |
+| `app/account/oauth-authorize/outside-session-loading` | The outside page while the session read runs, before the server names the app                                                                                                  |
+| `app/account/oauth-authorize/outside-unreadable`      | The outside page after a failed read of the app: **This app couldn’t load**, the reference and **Try again**                                                                   |
+
+`app/account/oauth-authorize/outside` draws **Connect Capy**, "Signed in as"
+with the reader's email, then the ruled facts **App**, the name with a **Not
+verified** badge, **Sends access to**, `capy.ai`, and **Access**, "Projects:
+read" and "Publications: read", then **Allow**, **Use another account** and a
+quiet **Cancel**, with no notice and no checkbox. Its `verified` variant
+draws Claude, which Mokly has checked: no badge, and no **App** fact, because
+the title already names it. Capy's and Claude's redirects answer in the
+browser, so **Allow** and **Cancel** carry no glyph, and no done state
+follows. `app/account/oauth-authorize/outside/local` draws Cursor, an app on
+the reader's computer whose redirect is the custom scheme `cursor://`: the
+badge, and **Sends access to** reads "An app on this computer". The custom
+scheme opens the app, so **Allow** and **Cancel** carry the external glyph.
+Its `done` variant draws the page that the browser keeps after **Allow**:
+**Continue in Cursor**, with no line, no control and the reader in the
+header. An app with a loopback redirect keeps no glyph and no done state.
+The outside page's session wait says **Connect an app** with "Loading your
+account…" in the line, holds bars for **App** and **Sends access to**, keeps
+**Access**, draws the three controls disabled and holds the identity's
+placeholder in the header.
 
 `app/account/oauth-code` draws the [code page](./oauth-pages.md#code-page):
 **Paste this code into your terminal**, "Use it only where you ran mokly

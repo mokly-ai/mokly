@@ -124,6 +124,7 @@ export const refusals: readonly DrawnRefusal[] = [
   },
   // The approval page's authorization request, beside its account link.
   { ...refusedSave, id: "app/account/oauth-authorize/error" },
+  { ...refusedSave, id: "app/account/oauth-authorize/outside/error" },
   { ...refusedSave, id: "app/settings/account/error" },
   { ...refusedSave, id: "app/settings/danger/error" },
   { ...refusedSave, id: "app/settings/project/error" },

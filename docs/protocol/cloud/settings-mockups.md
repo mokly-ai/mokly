@@ -155,3 +155,12 @@ again.", and offers **Revoke {client}** and **Keep signed in**. In the desktop
 app's window, the app's own sign-in carries a **This app** badge, and its
 revoke says "This signs you out of this app." A browser runs on its session,
 which is no sign-in of the list, so the browser marks none.
+
+An outside app that connects to the MCP endpoint is a row of the same list,
+which is sorted by last use, newest first. Its row names the app by the name
+that it gave, then the domain that receives its access, or "An app on a
+computer" for an app with no domain, because the list can be read on another
+computer. An app that Mokly has not checked carries a **Not verified** badge
+beside its name, as on the approval page. A revoke asks **Revoke {app}?**, says
+"It stops working until you connect it again.", and offers **Revoke {app}**
+and **Keep signed in**.

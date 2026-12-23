@@ -122,6 +122,16 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+/* A value with a badge beside it, such as an app that Mokly has not checked:
+   the two stay together at the value's end, and the badge wraps beneath the
+   value where the row is too narrow. */
+.fo-account .fo-fact-badged {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--mk-space-2);
+}
 /* The panel is already the card a state body would draw for itself, and two
    borders around one sentence is two frames for one message. */
 .fo-account .fo-state {

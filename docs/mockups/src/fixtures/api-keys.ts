@@ -113,7 +113,53 @@ export const clients = { cli: "Mokly CLI", desktop: "Mokly app" } as const;
  */
 export const devices = { laptop: "cal-macbook", server: "build-box" } as const;
 
-/** One signed-in app: one approval, with what it holds. */
+/**
+ * What an outside app may hold: reading projects and publications. The server
+ * drops every other scope that such an app asks for, so its approval and its
+ * row always say these two.
+ */
+export const outsideScopes = [
+  "projects:read",
+  "publications:read",
+] as const satisfies readonly Scope[];
+
+/**
+ * An app outside Mokly, which connects to the MCP endpoint by OAuth and names
+ * itself. A web app sends the access to its own domain, and Mokly may have
+ * checked it. An app on the person's computer sends it to a loopback address
+ * or a custom scheme, which any program there can use, so it is never checked.
+ * A custom scheme opens the app, so the browser keeps the page after the
+ * answer.
+ */
+export type OutsideApp =
+  | { name: string; host: string; verified: boolean }
+  | { name: string; local: "loopback" | "custom-scheme" };
+
+/** The outside apps that the drawings connect, by the names they give. */
+export const outsideApps = {
+  capy: { name: "Capy", host: "capy.ai", verified: false },
+  claude: { name: "Claude", host: "claude.ai", verified: true },
+  cursor: { name: "Cursor", local: "custom-scheme" },
+} as const satisfies Record<string, OutsideApp>;
+
+/**
+ * The words for an outside app. Its own name proves nothing, so an app that
+ * Mokly has not checked carries the badge beside it. A local app has no domain:
+ * the approval page names the computer that the reader is on, and Signed-in
+ * apps, which another computer can read, names a computer.
+ */
+export const outsideWords = {
+  notVerified: "Not verified",
+  onThisComputer: "An app on this computer",
+  onAComputer: "An app on a computer",
+} as const;
+
+/** Whether an outside app is one that Mokly has checked. */
+export function verified(app: OutsideApp): boolean {
+  return "host" in app && app.verified;
+}
+
+/** One signed-in Mokly client: one approval, with what it holds. */
 export type Login = {
   client: string;
   device: string;
@@ -127,7 +173,17 @@ export type Login = {
   current?: boolean;
 };
 
-/** Cal's signed-in apps, the most recently used first. */
+/**
+ * One connected outside app: one approval, which keeps the name and the
+ * domain that the app gave when the reader allowed it.
+ */
+export type OutsideLogin = {
+  app: OutsideApp;
+  scopes: readonly Scope[];
+  used: string;
+};
+
+/** Cal's signed-in Mokly clients, the most recently used first. */
 export const logins = [
   {
     client: clients.cli,
@@ -149,6 +205,26 @@ export const logins = [
     used: "Last used 12 Sep",
   },
 ] as const satisfies readonly Login[];
+
+/** Cal's connected outside apps, the most recently used first. */
+export const outsideLogins = [
+  { app: outsideApps.claude, scopes: outsideScopes, used: "Last used today" },
+  { app: outsideApps.capy, scopes: outsideScopes, used: "Last used 14 Sep" },
+  { app: outsideApps.cursor, scopes: outsideScopes, used: "Last used 3 Sep" },
+] as const satisfies readonly OutsideLogin[];
+
+/**
+ * Every row of Signed-in apps, the most recently used first: the Mokly
+ * clients and the outside apps in one list.
+ */
+export const signedInApps: readonly (Login | OutsideLogin)[] = [
+  logins[0],
+  logins[1],
+  outsideLogins[0],
+  outsideLogins[1],
+  logins[2],
+  outsideLogins[2],
+];
 
 /** A deliberately nonfunctional one-time key secret; never a credential. */
 export const exampleKey = "mkc_example_not_a_credential";
