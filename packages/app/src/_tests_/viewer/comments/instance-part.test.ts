@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 
-import type { EntryDetailV5 } from "@mokly/viewer";
+import type { EntryDetailV6 } from "@mokly/viewer";
 
 import type { ThreadAnchor } from "../../../data/comments";
 
@@ -28,7 +28,7 @@ const family = JSON.parse(
     ),
     "utf8",
   ),
-) as EntryDetailV5;
+) as EntryDetailV6;
 
 const innerKey =
   "ce104703a9377d67fc4d0f77b09cd80d2b54b51c433441eed266133081c1b94e";

@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import type { ElementRef, EntryDetailV5 } from "@mokly/viewer";
+import type { ElementRef, EntryDetailV6 } from "@mokly/viewer";
 
 import { recorder } from "./viewer-harness";
 
@@ -21,7 +21,7 @@ const family = JSON.parse(
     ),
     "utf8",
   ),
-) as EntryDetailV5;
+) as EntryDetailV6;
 const key = "ce104703a9377d67fc4d0f77b09cd80d2b54b51c433441eed266133081c1b94e";
 const element: ElementRef = {
   screenPath: "app/home",
@@ -69,7 +69,7 @@ test("a pick closes the sheet, and its end opens it with the instance chosen", a
 test("the late answer of an earlier pick changes nothing of the newer one", async () => {
   const { useCommentPick } = await picks();
   await import("@mokly/viewer");
-  const answers: ((file: EntryDetailV5) => void)[] = [];
+  const answers: ((file: EntryDetailV6) => void)[] = [];
   const viewer = recorder([]);
   const { result } = renderHook(() =>
     useCommentPick({
@@ -98,7 +98,7 @@ test("the late answer of an earlier pick changes nothing of the newer one", asyn
 
 test("a choice of the reader ends the wait for the picked instance and stays", async () => {
   const { useCommentPick } = await picks();
-  let answer: (file: EntryDetailV5) => void = () => undefined;
+  let answer: (file: EntryDetailV6) => void = () => undefined;
   const viewer = recorder([]);
   const { result } = renderHook(() =>
     useCommentPick({
