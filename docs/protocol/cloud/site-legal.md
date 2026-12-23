@@ -79,6 +79,13 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   expired sessions
   and rate-limit records are normally pruned after one day; sessions have a
   30-day absolute and seven-day idle lifetime.
+- Days of use: the service records each UTC day on which a person used Mokly in
+  a browser or a signed-in app, and nothing about what the person did. A day is
+  normally pruned after 60 days, except the most recent day of each person,
+  which stays until the account is deleted. The Privacy Policy names the
+  record, its purpose, which is to count the people who use Mokly and to see
+  when an account was last used, its lawful basis and its periods. It says that
+  the application runs no other product analytics.
 - Publication wording states that successful publications remain until their
   project or workspace is deleted, whatever their age, branch or pull request
   state. Failed-attempt records become eligible for removal 30 days after the

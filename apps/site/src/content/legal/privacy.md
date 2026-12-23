@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-effective: 2026-12-14
+effective: 2026-12-23
 ---
 
 This Privacy Policy explains how Mokly handles personal data.
@@ -33,6 +33,8 @@ We collect and process these categories where relevant:
   session, API key and signed-in app credentials; session and
   CSRF records; authentication events; GitHub identity; invitation state; and
   rate-limit or abuse-prevention records.
+- **Days of use:** the calendar days, in UTC, on which you used Mokly in a
+  browser or in a signed-in app. This record does not say what you did.
 - **Workspace and project data:** workspace and project names,
   repository identity, configuration path, visibility, access grants and the
   metadata of API keys and signed-in apps.
@@ -128,6 +130,8 @@ We use personal data:
   contract, legal obligation or legitimate interests;
 - to prevent misuse, diagnose failures, monitor reliability and protect users,
   providers and the service, relying on legitimate interests;
+- to count how many people use Mokly and to see when an account was last used,
+  from the days of use, relying on legitimate interests;
 - to establish, exercise or defend legal claims and meet legal, tax,
   regulatory, security and fraud-prevention obligations, relying on legal
   obligation or legitimate interests; and
@@ -139,8 +143,10 @@ preventing fraud and misuse, supporting users, maintaining integrations and
 improving reliability. We balance those interests against the rights and
 interests of affected people.
 
-We do not sell personal data, use customer content for advertising or run
-product analytics on the public site or application.
+We do not sell personal data or use customer content for advertising. We count
+the people who use Mokly from the days of use that section 2 describes. We run
+no other product analytics on the application, and no analytics on the public
+site.
 
 ## 5. Hosting and international transfers
 
@@ -230,6 +236,8 @@ Current service records follow these specific boundaries:
   first. Its record is normally removed seven days after that end.
 - Sessions last no more than 30 days and expire after seven days without
   activity. Expired session records are normally removed after one day.
+- Days of use are normally removed after 60 days. The most recent day on which
+  you used Mokly remains until your account is deleted.
 - Authentication rate-limit records are normally removed one day after their
   window resets.
 - GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
