@@ -226,9 +226,10 @@ automatic detection and `sourcePackages`.
 
 An invalid entry causes a `config-invalid` error. An entry that names one
 build folder twice, such as `esm` and `./esm`, is invalid. The
-`ignored-module` warning means an import or the PostCSS configuration loaded
-a repository file that Git ignores or that lies in a nested checkout or
-tracked submodule. A later base cannot load that file.
+`ignored-module` warning means that Mokly loaded a repository file that Git
+ignores or that lies in a nested checkout or tracked submodule. The file can
+be an import, a configured renderer, PostCSS module, or stylesheet, or a file
+that the PostCSS configuration loads. A later base cannot load that file.
 
 ## Review and watch
 

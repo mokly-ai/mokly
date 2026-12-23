@@ -26,7 +26,13 @@ pub(crate) fn warnings(
     let Some(imports) = head.module_imports() else {
         return Ok(Vec::new());
     };
-    let loaded = loaded_paths(&imports);
+    let configured = configured_modules(config, &imports);
+    let mut loaded = loaded_paths(&imports);
+    loaded.extend(
+        configured
+            .iter()
+            .map(|path| (path.as_str(), ImportKind::Configured)),
+    );
     let resolution = working_layout(config);
     let root = &config.repo_root;
     let packages: BTreeMap<_, _> = loaded
@@ -186,6 +192,30 @@ fn loaded_paths<'a>(imports: &ModuleImports<'a>) -> BTreeMap<&'a str, ImportKind
                 .entry(path.as_str())
                 .and_modify(|current| *current = (*current).max(kind))
                 .or_insert(kind);
+        }
+    }
+    paths
+}
+
+/// The renderers and PostCSS modules that the head loaded, under their configured
+/// paths and their link targets.
+fn configured_modules(config: &ResolvedConfig, imports: &ModuleImports<'_>) -> BTreeSet<String> {
+    let mut paths = BTreeSet::new();
+    for (index, part) in config.parts().iter().enumerate() {
+        for (setting, target) in [
+            (&part.renderer, config.part_renderer(index)),
+            (&part.postcss, config.part_postcss(index)),
+        ] {
+            let (Some(setting), Some(target)) = (setting, target) else {
+                continue;
+            };
+            let bundled = imports
+                .javascript
+                .is_some_and(|generation| generation.modules.contains_key(target));
+            if bundled || imports.stylesheet_inputs.contains_key(target) {
+                paths.extend(config.part_repository_path(index, setting));
+                paths.insert(target.to_owned());
+            }
         }
     }
     paths

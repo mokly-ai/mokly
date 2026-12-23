@@ -94,7 +94,7 @@ fs.writeFileSync('helper.ts', "export const value = 'changed';");
       result.dependencies.find((dependency) => dependency.path === file),
     ),
     [
-      { kind: "file", path: config },
+      { kind: "file", path: config, source: "bundled-import" },
       { kind: "file", path: helper, source: "bundled-import" },
     ],
   );

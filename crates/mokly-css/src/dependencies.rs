@@ -1,7 +1,7 @@
 //! Consumer plugin provenance and directory watch recipes.
 
 /// How the head loaded a file that Changes must check against Git.
-/// In a conflict, an exact plugin stylesheet report takes priority.
+/// In a conflict, the last kind takes priority.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum ImportKind {
     /// A synchronous package require that may recover its source in the base.
@@ -12,6 +12,8 @@ pub enum ImportKind {
     Package,
     /// An exact plugin stylesheet dependency needs the reported file.
     PluginStylesheet,
+    /// A configured or declared file, which always loads at its exact path.
+    Configured,
 }
 
 /// A protected stylesheet input reported by a consumer plugin.
