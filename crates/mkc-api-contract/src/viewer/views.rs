@@ -154,9 +154,13 @@ pub struct Publication {
     pub failure_code: Option<PublicationFailureView>,
     #[schema(required, format = "uri")]
     pub catalogue_url: Option<String>,
+    /// Null until approvals ship.
     #[schema(required, format = Uuid)]
     pub review_id: Option<String>,
     pub changes: Changes,
+    /// True when the caller has member access and the publication is ready and unexpired.
+    /// The stored pull request state must be neither closed nor merged.
+    /// A bearer also needs `reviews:write`.
     pub can_comment: bool,
     /// Observed PR matching the admitted PR number and bound repository; null without
     /// either identity or observation.

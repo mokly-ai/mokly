@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import { CanvasDock } from "@mokly/ui/canvas-dock";
 import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
+import type { CanvasView } from "@mokly/ui/canvas-stage";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
+import type { MarkerRecord } from "@mokly/ui/embedded-layout";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
 import { MainRegion } from "@mokly/ui/shell-layout";
 import { TopBar } from "@mokly/ui/top-bar";
@@ -12,15 +14,18 @@ import "@mokly/ui/styles.css";
 import "../../../../styles/product/viewer-depiction.css";
 import { staticNoop } from "../../../components/static-controls";
 import { agentCopy } from "../../../fixtures/agent-copy";
+import { commentCopy } from "../../../fixtures/comment-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 import { useMockupRenderContext } from "../../../render-context";
 import { AgentGlyph } from "../agent-icons";
+import { CommentGlyph } from "../comment-icons";
 
-import { defaultReader } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { defaultReader, signedOut } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import type { BarPresence } from "./presence-person";
+import type { ScreenFrame } from "./published-frames";
 import {
   catalogueFilter,
   catalogueSections,
@@ -68,19 +73,39 @@ export interface AgentTab {
   cover?: ReactNode;
 }
 
+/**
+ * What a comments drawing adds to the ready viewer: the right panel on the
+ * cloud's Comments tab, the pins in the `markers` slot, which show while
+ * the tab is current, also with a phone's sheet closed, the canvas's view,
+ * the frames that the stage shows, and, while a pick runs, its prompt in
+ * the bar's centre in place of the publication pill. A drawing without it
+ * draws no pin.
+ */
+export interface CommentsView {
+  panel: ReactNode;
+  markers: readonly MarkerRecord[];
+  view: CanvasView;
+  frames: readonly ScreenFrame[];
+  /** While a pick runs: the drawing that its Cancel leads to. */
+  pickCancelTo?: string;
+}
+
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
   meta: { sha: publication.sha },
   kind: "branch",
 };
 
-/**
- * The Agent tab as the compact layout's dock names it while the tab is the
- * right panel's current tab: the panel's host tab, with the agent glyph.
- */
+/** The Agent tab as the dock names it while it is the current tab. */
 const agentDockTab: CanvasDockHostTab = {
   icon: <AgentGlyph name="agent" size={19} />,
   label: agentCopy.tab,
+};
+
+/** The Comments tab as the dock names it while it is the current tab. */
+const commentsDockTab: CanvasDockHostTab = {
+  icon: <CommentGlyph name="comment" size={19} />,
+  label: commentCopy.title,
 };
 
 /** The ids of the one embedded viewer a drawing holds, unique in its document. */
@@ -112,12 +137,18 @@ const ids = {
  * does.
  *
  * `access` says what the reader has of the agents panel: New branch's +
- * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
- * Changes in the right panel, the panel's host tab. `agent` opens the panel
- * on that tab: the right panel over the canvas's edge on desktop, at the
- * width that every tab shares, and its sheet on a phone, whose dock then
- * names the Agent tab with
- * its glyph. The stage then shows what the tab's branch gives it.
+ * joined to the pill, and the cloud's Agent tab after Browse, Inspect,
+ * Changes and Comments in the right panel, the panel's last host tab.
+ * `agent` opens the panel on that tab: the right panel over the canvas's
+ * edge on desktop, at the width that every tab shares, and its sheet on a
+ * phone, whose dock then names the Agent tab with its glyph. The stage then
+ * shows what the tab's branch gives it. A reader who is not signed in has
+ * neither the + nor these two tabs.
+ *
+ * `commentsTab` gives a member the Comments tab before Agent; by default a
+ * reader with the Agent tab has it. `comments` opens the panel on that tab
+ * and draws its pins, its view, its frames and the pick's prompt. The bar
+ * draws no control of comments, and the side panel stays empty.
  */
 export function PublishedViewer({
   viewport,
@@ -128,12 +159,14 @@ export function PublishedViewer({
   view = "all",
   layered = false,
   presence,
-  access = "start",
+  access = account === signedOut ? "none" : "start",
   agent,
+  comments,
+  commentsTab = access !== "none",
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
-  account?: AccountLabel;
+  account?: DrawnAccount;
   workspace?: string;
   project?: string;
   view?: CatalogueView;
@@ -144,9 +177,19 @@ export function PublishedViewer({
   access?: AgentAccess;
   /** The open agents panel on its tab, and the stage under it. */
   agent?: AgentTab;
+  /** The Comments tab, its pins, the canvas's view and the pick. */
+  comments?: CommentsView;
+  /** Whether the reader has the Comments tab: a reader with member access. */
+  commentsTab?: boolean;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "browse";
+  const hostTab =
+    agent !== undefined
+      ? agentDockTab
+      : comments !== undefined
+        ? commentsDockTab
+        : undefined;
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
@@ -159,7 +202,7 @@ export function PublishedViewer({
             onCatalogue={staticNoop}
             onFit={staticNoop}
             onTab={staticNoop}
-            tab={agent === undefined ? shownTab(tab) : agentDockTab}
+            tab={hostTab ?? shownTab(tab)}
           />
         }
         drawerOpen={false}
@@ -175,18 +218,26 @@ export function PublishedViewer({
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
+              commentsTab={commentsTab}
               agentTab={access !== "none"}
+              {...(comments === undefined
+                ? {}
+                : {
+                    hostPanel: comments.panel,
+                    view: comments.view,
+                    frames: comments.frames,
+                  })}
               {...(agent === undefined
                 ? {}
                 : {
-                    agentPanel: agent.panel,
+                    hostPanel: agent.panel,
                     edited: agent.edited ?? false,
                   })}
             />
           </MainRegion>
         }
         mainHref={"#" + ids.main}
-        markerLayer={<MarkerLayer markers={[]} />}
+        markerLayer={<MarkerLayer markers={comments?.markers ?? []} />}
         navigation={
           <CatalogueNavigation
             busy={false}
@@ -208,6 +259,7 @@ export function PublishedViewer({
               viewport={viewport}
               workspace={workspace}
               project={project}
+              signedIn={account !== signedOut}
             />
           ),
           topBarCenter: (
@@ -216,14 +268,18 @@ export function PublishedViewer({
               subject={subject}
               {...(presence === undefined ? {} : { presence })}
               newBranch={access === "start"}
+              {...(comments?.pickCancelTo === undefined
+                ? {}
+                : { pickCancelTo: comments.pickCancelTo })}
             />
           ),
           topBarEnd: (
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
-              layered={layered || agent !== undefined}
+              layered={layered || hostTab !== undefined}
               {...(presence === undefined ? {} : { presence })}
+              picking={comments?.pickCancelTo !== undefined}
             />
           ),
         }}

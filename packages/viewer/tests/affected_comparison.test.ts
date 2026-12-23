@@ -74,7 +74,7 @@ function shown(
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
   assert.ok(entry?.kind === "screen" || entry?.kind === "component");
-  const data = publicWorkspace(catalogue, model, entry, true, undefined, "");
+  const data = publicWorkspace(catalogue, model, entry, true);
   return {
     data,
     view: resolveWorkspaceView(data, selectedVariant(data), viewport, "light"),
@@ -182,7 +182,7 @@ test("an affected-only entry without its detail offers no comparison yet", () =>
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(SCREEN);
   assert.ok(entry?.kind === "screen");
-  const data = publicWorkspace(catalogue, model, entry, true, undefined, "");
+  const data = publicWorkspace(catalogue, model, entry, true);
   assert.equal(data.affectedComparison, false);
   assert.equal(
     resolveWorkspaceView(data, selectedVariant(data), "both", "light")

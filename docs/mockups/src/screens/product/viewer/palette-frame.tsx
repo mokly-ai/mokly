@@ -19,7 +19,7 @@ import { icons } from "../icons";
 import { Action } from "../page-parts";
 
 import { ViewerChrome } from "./chrome";
-import { KeyStrip } from "./screen";
+import { KeyStrip } from "./panel-screen";
 
 /** The palette's name, which its dialog and its heading carry. */
 const title = "Search";

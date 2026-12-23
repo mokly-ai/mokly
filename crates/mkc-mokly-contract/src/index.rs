@@ -2,8 +2,8 @@
 
 use crate::error::{ArtifactKind, Error, Rejection, Result, invalid};
 use crate::index_document::Document;
-use crate::index_records::{ChangesCount, CountedRecord, Screen};
-use crate::index_values::ChangesStatus;
+use crate::index_records::{ChangesCount, CountedRecord, Screen, ViewAxes};
+use crate::index_values::{ChangesStatus, ColorScheme, Viewport};
 use crate::json::{self, SchemaVersion};
 use crate::limits::Limits;
 use crate::{index_projection, index_validation};
@@ -23,7 +23,17 @@ pub struct CatalogueIndex {
     pub(crate) comparison_generation: Option<String>,
     pub(crate) counted_records: Vec<CountedRecord>,
     pub(crate) current_screens: Vec<Screen>,
+    pub(crate) components: Vec<EntryViews>,
+    /// Pages, documents and use cases, which name no view of their own.
+    pub(crate) whole_entries: Vec<String>,
     pub(crate) counts: ChangesCount,
+}
+
+/// A current component or component variant with its views.
+#[derive(Debug)]
+pub(crate) struct EntryViews {
+    pub(crate) path: String,
+    pub(crate) views: Vec<ViewAxes>,
 }
 
 impl CatalogueIndex {
@@ -78,6 +88,33 @@ impl CatalogueIndex {
     /// Current screens and variants with their views, in index order.
     pub fn current_screens(&self) -> &[Screen] {
         &self.current_screens
+    }
+
+    /// Whether a comment can start on this view of a current entry. A screen or a component
+    /// takes it on each view that the index names, on the whole or on a part. A page, a document
+    /// or a use case names no view and takes it on the whole alone, because a part of a use case
+    /// belongs to the screen of its step.
+    pub fn takes_comment(
+        &self,
+        path: &str,
+        viewport: Viewport,
+        color_scheme: ColorScheme,
+        on_part: bool,
+    ) -> bool {
+        let view = ViewAxes {
+            viewport,
+            color_scheme,
+        };
+        self.current_screens
+            .iter()
+            .map(|screen| (&screen.path, &screen.views))
+            .chain(
+                self.components
+                    .iter()
+                    .map(|entry| (&entry.path, &entry.views)),
+            )
+            .any(|(entry, views)| entry == path && views.contains(&view))
+            || (!on_part && self.whole_entries.iter().any(|entry| entry == path))
     }
 }
 

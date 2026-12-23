@@ -54,6 +54,11 @@ test("the hero and foundation publish the four home actions", () => {
     ],
     "hero actions",
   );
+  assert.equal(
+    byClass(one(home, "site-home-hero-inner"), "site-redline").length,
+    0,
+    "hero redlines",
+  );
   assert.deepEqual(
     namedLinks(byId(home, "foundation")),
     [

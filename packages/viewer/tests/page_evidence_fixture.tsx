@@ -72,7 +72,6 @@ export const CHANGED_REASONS: EntryChangeReason[] = [
 export const CHANGED_SECTION =
   '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
   '<h3 class="mbk-reset">Comparison details</h3>' +
-  `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>` +
   '<p class="mbk-reset">Changes to these files may affect this page:</p>' +
   changedFileList(
     evidenceCard("mockups/actions.css", {
@@ -99,17 +98,12 @@ export const CHANGED_SECTION =
   ) +
   "</section>";
 
-/**
- * The published index with its one page record edited and `base` as its
- * branch name; `null` publishes no branch name.
- */
+/** The published index with its one page record edited. */
 export function publishedIndex(
   page: Partial<CataloguePage>,
-  base: string | null = BASE,
 ): CatalogueReadModel {
   return indexFixture((index) => {
-    if (base === null) delete index.base;
-    else index.base = base;
+    index.base = BASE;
     index.pages = index.pages.map((guide) => ({ ...guide, ...page }));
   });
 }
@@ -142,8 +136,15 @@ export function published(
   );
 }
 
-/** Render the routed `guide` page through the shell's main region. */
-export function renderPage(catalogue: Catalogue): string {
+/**
+ * Render the routed `guide` page through the shell's main region, in the
+ * store of `index`, whose Changes filter decides whether the page has a
+ * Changes tab. The fixture's index does not list the page.
+ */
+export function renderPage(
+  catalogue: Catalogue,
+  index?: CatalogueReadModel,
+): string {
   const entry = catalogue.byPath.get("guide");
   assert.ok(entry?.kind === "page");
   return storeMarkup(
@@ -152,6 +153,7 @@ export function renderPage(catalogue: Catalogue): string {
       context={{ base: BASE }}
       view={{ kind: "target", target: { entry, kind: "entry" } }}
     />,
+    index ? { index } : {},
   );
 }
 
@@ -171,3 +173,13 @@ export const section = (markup: string) =>
   /<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">.*?<\/section>/.exec(
     markup,
   )?.[0];
+
+/** The page's comparison details in its Changes tab; it needs a registered DOM. */
+export function changesSection(markup: string): string | undefined {
+  document.body.innerHTML = markup;
+  const tab = document.querySelector(
+    '[role="tabpanel"][id$="mb-panel-body-changes"]',
+  );
+  assert.ok(tab, "the page has a Changes tab");
+  return tab.querySelector("[data-page-evidence]")?.outerHTML;
+}

@@ -104,6 +104,26 @@ test("each composer chip gives its file and size, or its cause, with Try again o
   assert.deepEqual([retried, removed], [["trace"], ["shot"]]);
 });
 
+test("a composer whose files cannot change disables every control of its chips", () => {
+  render(
+    <AgentComposerAttachments
+      attachments={DRAFT}
+      disabled
+      label="Attachments"
+      onRemove={() => assert.fail("a disabled control removed a file")}
+      onRetry={() => assert.fail("a disabled control uploaded a file")}
+      removeGlyph={<svg />}
+      retryGlyph={<svg />}
+    />,
+  );
+  const controls = screen.getAllByRole("button");
+  assert.equal(controls.length, 5);
+  for (const control of controls) {
+    assert.equal((control as HTMLButtonElement).disabled, true);
+    fireEvent.click(control);
+  }
+});
+
 test("an uploading chip reads its progress as a whole percent, and only that chip has a progress bar", () => {
   render(
     <AgentComposerAttachments

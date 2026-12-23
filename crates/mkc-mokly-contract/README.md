@@ -58,7 +58,8 @@ added, removed and moved counts, or `None` without a ready comparison.
 `counted_records()` preserves check order: current components, documents,
 pages, screens and use cases, then removed records. Each record keeps its
 path and title. `current_screens()` returns current screens and variants with
-the axes of each view in index order. No consumer needs to validate these
+the axes of each view in index order. `takes_comment()` says whether a comment
+can start on a view of a current entry, on its whole or on a part. No consumer needs to validate these
 facts again. The reader has no review types or derived snapshot list.
 
 `error::Error` maps invalid bundles to 400, limits to 413, unsupported

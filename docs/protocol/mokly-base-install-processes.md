@@ -84,7 +84,9 @@ every process that descends from the manager through parent links when the
 stop starts. This includes a process in a new session, such as a dependency
 script that Yarn Classic starts in a new session on Linux and macOS. On Linux,
 a stop while the manager runs also signals a descendant whose parent exited
-before the stop. Windows uses the manager's owned job. Decision: signal every
+before the stop. On macOS, a kill repeats its signal while a process lives, as
+the [shutdown rule](./mokly-runtime.md#shutdown) says. Windows uses the
+manager's owned job. Decision: signal every
 descendant. Rejected: scripts off for Yarn Classic on Unix, because Classic
 projects would lose the opt-in. Rejected: a documented limit in place of this
 signal, because the runtime shutdown rule says that no orphan process survives.

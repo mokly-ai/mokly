@@ -9,6 +9,7 @@ import { publication, pullRequest } from "../fixtures/publications";
 
 import { screenFile } from "./catalogue-paths";
 import { rgb } from "./color-metrics";
+import { pinOffsets, pinnedDrawings } from "./comments-pins";
 import { viewerDocumentViolations } from "./viewer-document-policy";
 import {
   accentFills,
@@ -22,7 +23,8 @@ import {
  * ready stage is checked in `viewer-ready-stage.spec.ts`, the stage's recovery
  * in `viewer-recovery.spec.ts`, its build cards in `viewer-builds.spec.ts`,
  * the panels' rows in `viewer-panels.spec.ts` and the narrowing full bar in
- * `viewer-narrowing.spec.ts`.
+ * `viewer-narrowing.spec.ts`. The comments pins, last, each mark their
+ * thread's part.
  */
 
 /**
@@ -239,3 +241,27 @@ for (const viewport of ["desktop", "mobile"] as const)
       },
     );
   }
+
+/** The window of each form for the pins' check. */
+const pinWindows = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+} as const;
+
+for (const viewport of ["desktop", "mobile"] as const)
+  for (const [path, pins] of Object.entries(pinnedDrawings[viewport]))
+    test(
+      "each comments pin marks its thread's part: " + path + " " + viewport,
+      async ({ page }) => {
+        await page.setViewportSize(pinWindows[viewport]);
+        await page.goto(pathToFileURL(screenFile(path, viewport)).href);
+        await expect(page.locator(".fo-comment-pin")).toHaveCount(
+          Object.keys(pins).length,
+        );
+        for (const [name, offsets] of Object.entries(
+          await pinOffsets(page, pins),
+        ))
+          for (const offset of offsets)
+            expect(offset, name).toBeLessThanOrEqual(1);
+      },
+    );

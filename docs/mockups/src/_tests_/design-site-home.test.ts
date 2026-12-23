@@ -24,7 +24,7 @@ const HEADING = "Design";
 
 /** Cal's hero lead, word for word. */
 const LEAD =
-  "Move fast in the right direction. Work with your agents to create stunning designs, built from your existing code.";
+  "Work with your agents to create stunning designs, built from your existing code.";
 
 /** Cal's Review body, word for word. */
 const REVIEW_BODY =
@@ -82,6 +82,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
       ["Get started →", "app/account/sign-up"],
       ["Download for Mac", "marketing-site/download"],
     ]);
+    const copy = only(hero, "site-home-hero-inner");
+    assert.equal(byClass(copy, "site-redline").length, 0, "hero redlines");
   });
 
   test(`${viewport}: the open foundation closes with Docs, View on GitHub and the steps`, () => {

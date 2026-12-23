@@ -1,4 +1,5 @@
 @import "overlays.css";
+@import "comment-thread.css";
 
 .card {
   display: grid;
@@ -122,38 +123,6 @@
   justify-content: end;
   gap: 0 var(--mk-space-5);
   max-width: 60%;
-}
-.comment-thread {
-  width: 100%;
-  min-width: 0;
-  background: var(--mk-color-surface);
-  border: 1px solid var(--mk-color-border);
-  border-radius: var(--mk-radius-large);
-  padding: var(--mk-space-5);
-  font-size: var(--mk-type-small-size);
-}
-.comment-heading {
-  display: flex;
-  gap: var(--mk-space-3);
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: var(--mk-space-4);
-}
-.thread-status-layout {
-  display: flex;
-  align-items: center;
-  gap: var(--mk-space-2);
-  margin-left: auto;
-}
-.replies {
-  list-style: none;
-  border-left: 1px solid var(--mk-color-border);
-  padding-left: var(--mk-space-4);
-  margin: var(--mk-space-4) 0 0 var(--mk-space-4);
-}
-.replies li {
-  display: grid;
-  gap: var(--mk-space-1);
 }
 @media (max-width: 767px) {
   .page-frame {

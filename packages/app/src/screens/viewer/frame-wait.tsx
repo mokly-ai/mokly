@@ -4,7 +4,7 @@ import { Pending } from "../../components/page-parts";
 import { StatePlaceholder } from "../../components/placeholders";
 import { useConfiguration } from "../../data/configuration-provider";
 import { useDocumentTitle } from "../../layout/document-title";
-import { AccountMenuWait } from "../../viewer/account-menu";
+import { AccountMenuWait, SignInControl } from "../../viewer/account-menu";
 import { routeWaitShowsNewBranch } from "../../viewer/agent/new-branch-access";
 import { SlotBar } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
@@ -28,7 +28,8 @@ import { accountLabel } from "./slots";
  * form: the triggers the project names wait as placeholders in their own
  * frames, History, Share and More keep their labels and draw themselves
  * disabled, and the account names the reader once the session read has said
- * who that is. `newBranch` says whether the reads still to come decide New
+ * who that is, or offers Sign in in its waiting form where nobody is signed
+ * in. `newBranch` says whether the reads still to come decide New
  * branch's +.
  */
 function waitingSlots(
@@ -45,6 +46,8 @@ function waitingSlots(
     account:
       identity.kind === "signed-in" ? (
         <AccountMenuWait reader={accountLabel(identity.user)} />
+      ) : identity.kind === "none" ? (
+        <SignInControl />
       ) : (
         <AccountTriggerWait />
       ),

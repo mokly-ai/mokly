@@ -49,3 +49,32 @@ fn counted_records_and_screens_keep_the_published_order_and_titles() {
         ]
     );
 }
+
+#[test]
+fn a_comment_starts_on_a_view_of_a_screen_or_a_component() {
+    let index = parse(&valid()).unwrap();
+    for path in [
+        "product/browse/home",
+        "components/action",
+        "components/action/default",
+    ] {
+        for on_part in [false, true] {
+            let takes = |scheme| index.takes_comment(path, Viewport::Desktop, scheme, on_part);
+            assert!(takes(ColorScheme::Light), "{path}");
+            assert!(!takes(ColorScheme::Dark), "{path}");
+        }
+    }
+}
+
+#[test]
+fn an_entry_without_views_takes_a_comment_on_the_whole_alone() {
+    let index = parse(&valid()).unwrap();
+    let takes =
+        |path, on_part| index.takes_comment(path, Viewport::Desktop, ColorScheme::Dark, on_part);
+    for path in ["guide", "tour"] {
+        assert!(takes(path, false), "{path}");
+        assert!(!takes(path, true), "{path}");
+    }
+    assert!(!takes("product/removed-page", false));
+    assert!(!takes("absent", false));
+}

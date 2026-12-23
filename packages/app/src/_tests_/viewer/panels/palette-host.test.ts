@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { renderHook } from "@testing-library/react";
 
 import { ApiError } from "../../../api/errors";
+import type { Session } from "../../../api/types";
 import type { ViewerAddressState } from "../../../screens/viewer/address-state";
 import type { ViewerCatalogue } from "../../../screens/viewer/viewer-catalogue";
 import type { AccessState } from "../../../viewer/access";
@@ -13,6 +14,7 @@ import type { ViewerSelection } from "../../../viewer/host";
 import { openingOpener } from "../../../viewer/panels/palette-tabs";
 import { readViewerState } from "../../../viewer/selection";
 import type { PanelId } from "../../../viewer/selection";
+import { session } from "../../session/fixture";
 import { publication } from "../fixtures";
 
 import { index } from "./palette-fixtures";
@@ -109,6 +111,7 @@ test("a change of the palette's tab keeps the control that opened the palette", 
     ["search", "switcher", undefined],
     ["switcher", "share", "share"],
     ["share", "switcher", "switcher"],
+    ["search", "feedback", undefined],
   ];
   for (const [open, next, opener] of cases)
     assert.equal(openingOpener(open, next), opener, `${open} to ${next}`);
@@ -139,7 +142,12 @@ test("a screen choice replaces the palette's entry with the selection of that sc
       opened({ status: "open" }),
       { newBranch: { kind: "hidden" }, shareable: true },
       {
-        account: { onSettings: nothing, onSignOut: nothing, onLeave: nothing },
+        account: {
+          onSettings: nothing,
+          onSignOut: nothing,
+          onSignIn: nothing,
+          onLeave: nothing,
+        },
         go: (next, push) => writes.push([next, push]),
         openPanel: nothing,
         closePanel: nothing,
@@ -152,4 +160,69 @@ test("a screen choice replaces the palette's entry with the selection of that sc
   assert.equal(push, false);
   assert.equal(next.panel, undefined);
   assert.equal(next.selection.screen, "product/browse/start");
+});
+
+test("the palette offers the projects, Settings and Sign out to a signed-in reader, and Sign in, which takes its entry, to anybody else", async () => {
+  const { usePaletteHost } =
+    await import("../../../screens/viewer/palette-host");
+  const { forget, seen } = await import("../../press-doubles");
+  const defaults = { scheme: "light" as const };
+  const { state } = readViewerState(
+    { panel: "actions", catalogueScreen: "home" },
+    defaults,
+  );
+  const address: ViewerAddressState = {
+    pathname: "/acme/catalogue",
+    search: "?viewport=both&label=A%20B&panel=actions",
+    state,
+    corrected: false,
+    defaults,
+    panel: state.panel,
+    settingsRequested: false,
+    comparable: true,
+  };
+  const done: string[] = [];
+  const does = (name: string) => () => void done.push(name);
+  const host = (reader?: Session) =>
+    renderHook(() =>
+      usePaletteHost(
+        address,
+        "Catalogue",
+        opened({ status: "open" }),
+        { newBranch: { kind: "hidden" }, shareable: true, session: reader },
+        {
+          account: {
+            onSettings: does("settings"),
+            onSignOut: does("sign out"),
+            onSignIn: does("sign in"),
+            onLeave: does("leave"),
+          },
+          go: does("go"),
+          openPanel: does("open"),
+          closePanel: does("close"),
+        },
+      ),
+    ).result.current.actions;
+  const signedIn = host(session(false));
+  assert.equal(signedIn.signIn, undefined);
+  assert.ok(signedIn.projects && signedIn.settings && signedIn.feedback);
+  signedIn.signOut?.();
+  assert.deepEqual(done, ["close", "sign out"]);
+
+  const signedOut = host();
+  assert.deepEqual(
+    [
+      signedOut.projects,
+      signedOut.settings,
+      signedOut.feedback,
+      signedOut.signOut,
+    ],
+    [undefined, undefined, undefined, undefined],
+  );
+  forget();
+  signedOut.signIn?.();
+  assert.deepEqual(seen.replaced, [
+    "/sign-in?returnTo=" +
+      encodeURIComponent("/acme/catalogue?viewport=both&label=A%20B"),
+  ]);
 });

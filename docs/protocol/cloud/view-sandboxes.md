@@ -1,6 +1,6 @@
 # View Sandboxes
 
-Status: The app still requires a session, so a signed-out reader of a public project cannot open the viewer and its view sandbox yet. The follow-up item Signed-out readers cannot open the viewer (`plans/follow-ups/signed-out-readers-cannot-open-the-viewer.md`) in `mokly-ai/mokly-cloud` builds it. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the end of a view sandbox 14 days after its pause.
+Status: Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` adds the end of a view sandbox 14 days after its pause.
 
 A view sandbox shows the live screens of a branch or a pull request that has
 no ready publication, or of one commit of it that has none, so that a project

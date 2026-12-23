@@ -143,11 +143,14 @@ Mac app's window.
 
 ## Comments And Approvals
 
-Deferred to the review phase with [Comments](./screen-comments.md) and
-[Approvals](./approvals.md). The registered `comment-thread` and
-`review-illustration` Design components stay registered, along with the
-registered `textarea` wrapper whose owning screen arrives with that phase. The
-registered `switch` draws the project pane's Automatic builds setting.
+The comment drawings are in
+[Product mockups: viewer comments](./product-mockups-viewer-comments.md).
+Approvals stay deferred to the review phase with [Approvals](./approvals.md).
+The registered `comment-thread` Design component draws the open thread of the
+Comments tab. The registered `review-illustration` Design component stays
+registered. The registered `textarea` wrapper draws the composer of the
+agents panel and of the Comments tab. The registered `switch` draws the
+project pane's Automatic builds setting.
 
 ## Flows
 
