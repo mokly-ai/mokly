@@ -16,7 +16,8 @@ pub(crate) fn select(
     ImportNames::select(path, source, |specifier| {
         Ok(resolver
             .workspace_source(path, specifier)?
-            .map(|target| name(side, path, &target)))
+            .map(|target| name(side, path, &target))
+            .filter(|name| !misread(name)))
     })
 }
 
@@ -36,4 +37,13 @@ fn name(side: &SideInputs, importer: &str, target: &str) -> String {
         depth => "../".repeat(depth),
     };
     up + &to[common..].join("/")
+}
+
+/// Plugin resolvers read `#` and `?` as the end of a path and `//` as one separator, and
+/// Tailwind does not unescape a CSS string. The plugin's own lookup then stays the better one.
+fn misread(name: &str) -> bool {
+    name.starts_with("//")
+        || name
+            .chars()
+            .any(|part| matches!(part, '#' | '?' | '"' | '\\') || part.is_control())
 }

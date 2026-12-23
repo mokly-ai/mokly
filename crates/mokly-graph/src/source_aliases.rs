@@ -23,3 +23,10 @@ pub(crate) fn source_aliases(
     }
     aliases
 }
+
+/// List the target of each listed link too. Stylesheet inputs join the inventory after this
+/// step, so an unlisted target of the complete inventory comes only from a stylesheet.
+pub(crate) fn list(tree: &dyn SourceTree, repo_root: &Path, sources: &mut Vec<String>) {
+    let aliases = source_aliases(tree, repo_root, sources);
+    sources.extend(aliases);
+}

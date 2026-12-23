@@ -22,7 +22,7 @@ impl ImportNames {
     ) -> Result<(String, Self)> {
         let mut names = Self::default();
         let mut edits = Vec::new();
-        for reference in imports(source) {
+        for reference in imports(source).filter(|import| !paths::external(&import.value)) {
             if let Some(name) = select(&reference.value)? {
                 edits.push(edit(source, &reference, &name));
                 names.authored.insert(name, reference.value);
@@ -49,7 +49,7 @@ impl ImportNames {
 fn imports(source: &str) -> impl Iterator<Item = syntax::Reference> {
     syntax::references(source)
         .into_iter()
-        .filter(|reference| reference.import && !paths::external(&reference.value))
+        .filter(|reference| reference.import)
 }
 
 /// Keep the string or `url()` form, because an inlining plugin can treat them differently.

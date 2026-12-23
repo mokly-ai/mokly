@@ -267,6 +267,10 @@ impl PostCss {
 }
 
 #[cfg(test)]
+#[path = "_tests_/postcss_imports_tests.rs"]
+mod postcss_imports_tests;
+
+#[cfg(test)]
 #[path = "_tests_/postcss_request_tests.rs"]
 mod postcss_request_tests;
 

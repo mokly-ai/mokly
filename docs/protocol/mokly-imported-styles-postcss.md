@@ -69,8 +69,10 @@ codes.
 In the text that the plugins receive, each kept `@import` that the
 [workspace package source rule](./mokly-configuration-imported-styles.md#workspace-package-imports)
 maps to a source names that source by a path. Its `layer()`, `supports()`,
-and media parts stay. Every other import, `@reference`, and `@config` keep
-their authored names. An import that the plugins leave in the output gets its
+and media parts stay. An import keeps its authored name when the path holds
+`#`, `?`, `"`, `\`, or a control character, or starts with `//`, because plugin
+resolvers misread such a path. Every other import, `@reference`, and `@config`
+keep their authored names. An import that the plugins leave in the output gets its
 authored name again. Decision: the plugin reads the selected source at its
 own path, so the relative URLs and `@source` paths of that source stay
 correct. Rejected: the text of the source in place of the import, because it

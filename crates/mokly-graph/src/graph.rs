@@ -25,7 +25,7 @@ use crate::key::{NodeKind, key};
 use crate::policy::{FilePolicy, PublicPolicy};
 use crate::route_inventory::RouteInventory;
 use crate::session::{Session, SessionInput};
-use crate::source_aliases::source_aliases;
+use crate::source_aliases;
 use crate::stylesheet_text::StylesheetTexts;
 use crate::types::{RenderGeneration, RenderGraph, ResourcePlan};
 use crate::workers::{RenderWorkers, check_cancelled};
@@ -88,12 +88,6 @@ impl Graph {
             &catalogue,
             self.tree.as_ref(),
         ));
-        let aliases = source_aliases(
-            self.tree.as_ref(),
-            &config.repo_root,
-            &catalogue.model.sources,
-        );
-        catalogue.model.sources.extend(aliases);
         let original_sources: BTreeSet<_> = catalogue.model.sources.iter().cloned().collect();
         catalogue.dependency_directories.clear();
         if let Some(generation) = &catalogue.javascript.generation {
@@ -106,6 +100,7 @@ impl Graph {
         let mut names = RouteInventory::default();
         let mut module_names = ModuleNames::default();
         let mut resources: BTreeMap<String, ResourcePlan> = BTreeMap::new();
+        let mut stylesheet_sources = Vec::new();
         let mut imported_by = BTreeMap::new();
         let mut plugin_inputs = BTreeMap::new();
         let mut directories = BTreeSet::new();
@@ -180,7 +175,7 @@ impl Graph {
                     }),
             );
             stylesheet_jobs::register_assets(&root, bundle.assets, &mut names, &mut resources)?;
-            catalogue.model.sources.extend(
+            stylesheet_sources.extend(
                 bundle
                     .inputs
                     .into_keys()
@@ -219,11 +214,11 @@ impl Graph {
             &mut resources,
             &mut imported_by,
         )?;
-        catalogue
-            .model
-            .sources
-            .sort_by(|left, right| compare_utf16(left, right));
-        catalogue.model.sources.dedup();
+        let sources = &mut catalogue.model.sources;
+        source_aliases::list(self.tree.as_ref(), &config.repo_root, sources);
+        sources.extend(stylesheet_sources);
+        sources.sort_by(|left, right| compare_utf16(left, right));
+        sources.dedup();
         let (rebuild, reload) =
             watch_rules::inputs(&config, self.tree.as_ref(), &catalogue.model.sources)?;
         let config_key = if rebuild.is_empty() {
