@@ -77,9 +77,9 @@ impl ServerRuntime for TokioServer {
     }
 }
 
-/// Whether the next port can still bind. Windows refuses a port that it reserves,
-/// or that a service holds exclusively, with `WSAEACCES`. On other platforms, a
-/// refused permission is final.
+/// Whether the error means that this port is unavailable, so that Serve tries the
+/// next one. Windows refuses a port that it reserves, or that a service holds
+/// exclusively, with `WSAEACCES`. On other platforms, a refused permission is final.
 fn unavailable(error: &io::Error) -> bool {
     match error.kind() {
         io::ErrorKind::AddrInUse => true,
