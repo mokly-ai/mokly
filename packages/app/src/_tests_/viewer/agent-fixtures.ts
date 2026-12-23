@@ -6,6 +6,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     projectId: "project",
     name: "agent/topic",
     startBranch: "main",
+    adopted: false,
     creator: { id: "agent-owner", name: "Agent owner" },
     createdAt: "2026-12-01T00:00:00Z",
     commits: 0,

@@ -164,6 +164,11 @@ export function useViewerAgent(input: {
 
   const onStarted = useCallback(
     (created: AgentBranchCreated) => {
+      // An adopted branch is the shown branch, so the viewer stays on it.
+      if (created.branch.name === branch) {
+        setStarted(created);
+        return;
+      }
       handOffStart(created);
       const name = created.branch.name;
       const address = branchPath(project.workspaceSlug, project.slug, name);
@@ -171,7 +176,7 @@ export function useViewerAgent(input: {
       const query = startedQuery(currentSearch());
       router.push(query === "" ? address : address + "&" + query);
     },
-    [router, project.workspaceSlug, project.slug],
+    [router, project.workspaceSlug, project.slug, branch],
   );
   const tab = useAgentTab({
     projectId: project.id,

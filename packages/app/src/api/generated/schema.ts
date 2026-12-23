@@ -1773,6 +1773,8 @@ export interface components {
             projectId: string;
             name: string;
             startBranch: string;
+            /** @description True when the branch existed before its first session, so Mokly did not make it. */
+            adopted: boolean;
             creator: components["schemas"]["AgentSessionActor"];
             /** Format: date-time */
             createdAt: string;
@@ -2574,8 +2576,17 @@ export interface components {
             codeVerifier: string;
         };
         CreateAgentBranch: {
-            /** @description The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes. */
-            startBranch: string;
+            /**
+             * @description The branch from which Mokly makes a new agent branch: a valid Git branch name of at most
+             *     255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.
+             */
+            startBranch?: string;
+            /**
+             * @description An existing branch of the linked repository, other than its default branch, that becomes
+             *     the agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is
+             *     the default branch. Give exactly one of `startBranch` and `branch`.
+             */
+            branch?: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
             /** @description IDs of attachments in message order. Defaults to an empty list. */

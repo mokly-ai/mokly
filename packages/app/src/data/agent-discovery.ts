@@ -51,14 +51,16 @@ export function discoveryAnswer(
  */
 export function useBranchSandboxes(signedIn: boolean): {
   discovery: DiscoveryAnswer;
-  viewSandbox: boolean;
+  /** Undefined while no configuration answer decides it. */
+  viewSandbox: boolean | undefined;
 } {
   const configuration = useConfiguration();
   return {
     discovery: discoveryAnswer(configuration, signedIn),
     viewSandbox:
-      configuration.status === "ready" &&
-      configuration.value.branchSandboxes === true,
+      configuration.status === "ready"
+        ? configuration.value.branchSandboxes === true
+        : undefined,
   };
 }
 

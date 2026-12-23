@@ -1,9 +1,11 @@
 # Agent Sessions
 
 An agent branch lets a member change a project's mockups from the viewer. The
-member writes a message in the New branch dialog. That message makes a new
-branch from the branch that the member picks, starts a Mokly sandbox for it,
-and starts a Claude session there. Claude edits the mockup source in the
+member writes a message in the New branch dialog, or in the Agent tab of a
+branch with no sessions. A message in the dialog makes a new branch from the
+branch that the member picks. A message in the Agent tab of a branch other
+than the default branch makes that branch an agent branch. The message then
+starts a Mokly sandbox for the branch, and starts a Claude session there. Claude edits the mockup source in the
 sandbox, the stage shows the branch's live screens, and Claude commits and
 pushes with `git` and `gh`. **Open pull request** opens the branch's pull
 request.
@@ -48,24 +50,43 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
 
 ## Agent Branches
 
-- An agent branch is a Git branch that Mokly makes for Claude. It belongs to
-  one project, and it has a start branch and the member who made it.
+- An agent branch is a Git branch with Claude sessions. Mokly makes it for
+  Claude, or a member adopts an existing branch. It belongs to one project,
+  and it has a start branch and the member who made or adopted it.
 - Each agent branch has one Mokly sandbox, and any number of sessions run on
   the branch in that sandbox.
 - The first message of the New branch dialog makes the agent branch, its
-  first session and its sandbox. The first message of the Agent tab's draft
-  on a branch that Mokly did not make does the same, with the shown branch as
-  the start branch.
+  first session and its sandbox.
+- The Agent tab's draft on a branch with no sessions has two forms. On the
+  default branch, its first message makes a new agent branch, with the
+  default branch as the start branch. On every other branch of the
+  repository, its first message adopts the shown branch: the branch becomes
+  an agent branch with its own name, and the default branch is its start
+  branch. Claude then works on that branch.
+- When the shown branch is no branch of the repository, such as a pull
+  request from a fork, "This build" or "This project", the draft makes a new
+  agent branch from the default branch.
+- Decision by Cal on 2026-12-21: the Agent tab works on the branch that it
+  shows, rather than on a new branch, because the reader asks for a change
+  to that branch. The default branch keeps a new agent branch, so that a
+  change reaches it only through a pull request (decision 1 A of
+  2026-12-22). The + beside the branch selector still makes a new branch.
+- Decision by Cal on 2026-12-22: the draft on an adopted branch shows no
+  line over the composer, rather than "Claude works on {branch}" or "Claude
+  commits and pushes to {branch}" (decision 3 B).
 - Decision: the first message makes the records, rather than the opening of
   the dialog, because the first message starts the work and an empty record
   would need a cleanup of its own. A draft lives in the app only.
-- The agent branch starts at the newest commit of its start branch. A start
-  needs no publication of the start branch. Claude works on the agent branch,
-  not on the start branch.
-- Decision: each change goes to a new agent branch, rather than to the branch
-  on screen through Publish by the GitHub App, so that Claude commits and
-  pushes with `git` and `gh`, and the change reaches its start branch only
-  through a pull request.
+- A new agent branch starts at the newest commit of its start branch. An
+  adopted branch keeps its own commits. A start needs no publication of the
+  start branch. Claude works on the agent branch, not on the start branch.
+- Decision: Claude commits and pushes with `git` and `gh`, rather than
+  through Publish by the GitHub App, and a change reaches the start branch
+  only through a pull request.
+- The start branch of an adopted branch is the default branch, so Open pull
+  request targets the default branch. When the adopted branch already has an
+  open pull request, the branch line links that pull request (decision 2 A of
+  2026-12-22).
 - [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
   name of an agent branch.
 - No agent branch and no session ends. A branch's sandbox pauses when it is
