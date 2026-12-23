@@ -37,20 +37,17 @@ import { actionInput, index } from "./palette-fixtures";
 /** The address that Share's link names. */
 const target = "/acme/catalogue/branches?branch=main&commit=abc123";
 
+const headers = { "content-type": "application/json" };
+
 /** A JSON answer of the API. */
 function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
-  });
+  return new Response(JSON.stringify(body), { headers });
 }
 
 /** The API is busy. */
 function busy(): Response {
   const { status, body } = apiFailure("unavailable");
-  return new Response(body, {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return new Response(body, { status, headers });
 }
 
 /** The project's branches, or a failed read of them. */

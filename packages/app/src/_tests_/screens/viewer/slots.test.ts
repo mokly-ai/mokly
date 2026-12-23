@@ -271,10 +271,8 @@ test("a reader who is not signed in gets the project's name with no control, and
   assert.equal(pressed, 1);
   forget();
   renderToStaticMarkup(viewerSlots(signedIn).account);
-  assert.deepEqual(
-    seen.buttons.map(({ testID }) => testID),
-    ["viewer-account"],
-  );
+  const drawnIds = seen.buttons.map(({ testID }) => testID);
+  assert.deepEqual(drawnIds, ["viewer-account"]);
 });
 
 test("Share is filled only while no overlay is open, the New branch dialog included, and the Agent tab is not current", async () => {
