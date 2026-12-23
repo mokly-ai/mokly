@@ -35,7 +35,7 @@ import { actionInput, index } from "./palette-fixtures";
  */
 
 /** The address that Share's link names. */
-const target = "/acme/catalogue/branches?branch=main&commit=abc123";
+const target = "/acme/catalogue/branches/main?commit=abc123";
 
 const headers = { "content-type": "application/json" };
 

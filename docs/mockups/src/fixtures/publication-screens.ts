@@ -81,17 +81,16 @@ export const publicationAddress = siteOrigin + publicationPath;
 export function publicationLink(
   selection: Partial<ScreenView> & { screen?: string },
 ): string {
-  const query = new URLSearchParams({ branch: "calummoore/sydney-v1" });
-  if (selection.screen) query.set("catalogueScreen", selection.screen);
+  const query = new URLSearchParams();
   if (selection.viewport) query.set("viewport", selection.viewport);
   if (selection.scheme) query.set("scheme", selection.scheme);
-  return (
+  const address =
     siteOrigin +
     "/" +
     workspace.slug +
     "/" +
     project.slug +
-    "/branches?" +
-    query.toString()
-  );
+    "/branches/calummoore/sydney-v1" +
+    (selection.screen ? "/screens/" + selection.screen : "");
+  return query.size > 0 ? `${address}?${query}` : address;
 }

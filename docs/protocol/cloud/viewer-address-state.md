@@ -24,10 +24,10 @@ shares the branch, and a project address stays in the address bar (Cal,
 | Standalone          | Default branch's ready target, otherwise newest ready publication          |
 | Reference at commit | The project's newest ready publication of that commit, else a view sandbox |
 
-Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
-contain slashes) and `/:workspaceSlug/:projectSlug/pull-requests/:number`. An
-alias at one commit adds `commit=<SHA>`, a full lowercase SHA of 40 or 64
-hexadecimal characters, such as `?branch=main&commit=<SHA>`. Any other `commit`
+Aliases are `/:workspaceSlug/:projectSlug/branches/<name>` and
+`/:workspaceSlug/:projectSlug/pull-requests/:number`, whose path [Viewer
+paths](./viewer-paths.md) defines. An alias at one commit adds `commit=<SHA>`,
+a full lowercase SHA of 40 or 64 hexadecimal characters. Any other `commit`
 value is corrected away, and the alias remains. An alias or a standalone
 address that has a ready target stays and shows the target in place. A
 standalone address acts as the branch that it shows, whose switcher row says
@@ -97,8 +97,8 @@ The address maps losslessly to the package selection:
 
 | Package field | URL representation                                     |
 | ------------- | ------------------------------------------------------ |
-| `screenPath`  | `catalogueScreen`; absent maps to package `null`       |
-| `snapshotId`  | `catalogueSnapshot`, only beside `catalogueScreen`     |
+| `screenPath`  | `/screens/<entry path>`; absent maps to package `null` |
+| `snapshotId`  | `catalogueSnapshot`, only beside an entry path         |
 | `view`        | `view=changes`; All is omitted                         |
 | `viewport`    | `viewport=desktop` or `mobile`; Both is omitted        |
 | `colorScheme` | `scheme=light` or `dark`; system preference is omitted |
@@ -120,7 +120,7 @@ complete `onSelectionChange` proposal is mapped back without dropping or
 recreating fields.
 
 Selected identities have a 2048 UTF-8 byte limit.
-`catalogueScreen` is a complete entry path with one or more `/`-joined
+The entry path has one or more `/`-joined
 `^[A-Za-z0-9_-]+$` segments. Preserve case. Reject empty
 segments, dots, spaces, controls, backslashes and case-insensitive Windows
 device names (`aux`, `con`, `nul`, `prn`, `com1`–`com9`, `lpt1`–`lpt9`).
@@ -133,17 +133,17 @@ The host does not subscribe to `onScreenNavigate`.
 `onSelectionChange` is the only package URL writer.
 
 A screen or component variant is a catalogue entry with its own path, so
-`catalogueScreen` names it. There is no variant key.
+the entry path names it. There is no variant key.
 `catalogueSnapshot` names one previous version:
 the 64-character lowercase hexadecimal `snapshotId` the package publishes for a
 removed record. Absent, the address names current content. Two shapes are
 corrected away, keeping the rest of the address:
 
 - a repeated, empty or otherwise malformed `catalogueSnapshot`, keeping its
-  screen, and a `catalogueSnapshot` with no valid `catalogueScreen`, because
+  screen, and a `catalogueSnapshot` with no valid entry path, because
   the package answers either with its unavailable view in place of the whole
   viewer;
-- a `variantId` key, keeping its `catalogueScreen`. Only the catalogue knows
+- a `variantId` key, keeping its entry path. Only the catalogue knows
   which entry a variant name became, so the cloud never composes one from the
   parent and the variant.
 
@@ -161,9 +161,9 @@ replacement selection; the address therefore remains the host's requested value
 while the visible filter hides it. Cloud does not guess package membership,
 deep-import its normalizer or rewrite that address.
 
-`catalogueScreen` is the only screen key because React Navigation reserves
-`screen`. Cloud neither reads nor writes `screen`, and alias resolution drops
-it. A copied address and the package's controlled state therefore agree.
+Where a [path cannot name the entry](./viewer-paths.md#names-that-stay-in-the-query),
+`catalogueScreen` holds it. React Navigation reserves `screen`, so Cloud neither
+reads nor writes that key, and alias resolution drops it.
 `catalogueSnapshot` takes the same prefix rather than the package's own
 `snapshot`, so the two halves of one catalogue record read as a pair beside the
 app's own keys.
@@ -174,7 +174,7 @@ Syntactically invalid optional values are replaced with defaults. Routed-entry
 and snapshot membership belong to the package, whose catalogue covers screens,
 components, their variants, pages, documents, use cases and removed records. The cloud's
 `listScreens` response covers only API-shareable screens and therefore never
-validates or rewrites `catalogueScreen` or `catalogueSnapshot`: loading, a
+validates or rewrites the entry path or `catalogueSnapshot`: loading, a
 successful nonempty list, `operation-unavailable` for current-only data and
 other failures all preserve the complete package selection. A selected
 component variant or previous version stays intact even when it does not
@@ -224,7 +224,7 @@ and the app replaces it with both current slugs without changing the
 reference, the commit or the selection. Share does not call `getShareLink`,
 whose link names a publication.
 
-The link carries only `catalogueScreen`, `viewport=desktop|mobile`, `scheme` and
+The link carries only the entry path, `viewport=desktop|mobile`, `scheme` and
 an open `thread`. Search, tags, view, snapshot, panels and settings are working
 state and are not carried. For a comparison-backed publication, Share may offer
 a screen that `listScreens` lists and its single viewport/scheme view. A view

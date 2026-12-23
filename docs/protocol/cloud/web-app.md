@@ -79,7 +79,8 @@ Each build records its origins, its catalogue domain and its Git revision in
 one nonsecret build configuration.
 
 These rules apply to every request of the web app. A path with a file
-extension resolves from the export root, and a missing file returns 404. The
+extension resolves from the export root, and a missing file returns 404. A
+[branch address](./viewer-paths.md#hosts) is never a path with a file extension. The
 static host may redirect a path that ends in `.html` to its form without the
 suffix, such as `/404.html` to `/404` or `/index.html` to `/`, and the new
 path then gets its own answer. `/_health` returns `{"status":"ok"}` and `/_config` returns the build

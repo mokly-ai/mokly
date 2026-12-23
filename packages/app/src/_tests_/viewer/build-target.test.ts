@@ -58,7 +58,7 @@ test("a head already publishing or published opens what answers for it", async (
       ),
   );
   // The app never links a publication: the reference opens what it shows.
-  assert.equal(published, "/mokly-team/mokly-cloud/branches?branch=main");
+  assert.equal(published, "/mokly-team/mokly-cloud/branches/main");
 });
 
 test("every other refusal is the control's to report", async () => {
