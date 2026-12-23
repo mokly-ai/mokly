@@ -15,6 +15,7 @@ import {
   judged,
   nextToRead,
   readFile,
+  roomed,
 } from "./feedback-files";
 import type { FeedbackFile, JudgedFile } from "./feedback-files";
 
@@ -100,7 +101,7 @@ export function useFeedback(onSent: () => void): FeedbackState {
   }, []);
   const remove = useCallback(
     (key: string) =>
-      setFiles((held) => held.filter((file) => file.key !== key)),
+      setFiles((held) => roomed(held.filter((file) => file.key !== key))),
     [],
   );
 
@@ -109,14 +110,12 @@ export function useFeedback(onSent: () => void): FeedbackState {
   const next = nextToRead(judgedFiles);
   useEffect(() => {
     if (next === undefined) return;
-    let wanted = true;
-    void readFile(next).then((read) => {
-      if (wanted)
+    const stop = new AbortController();
+    void readFile(next, stop.signal).then((read) => {
+      if (!stop.signal.aborted)
         setFiles((held) => held.map((file) => (file === next ? read : file)));
     });
-    return () => {
-      wanted = false;
-    };
+    return () => stop.abort();
   }, [next]);
 
   const text = message.trim();
@@ -126,10 +125,12 @@ export function useFeedback(onSent: () => void): FeedbackState {
     !tooLong &&
     next === undefined &&
     judgedFiles.every(({ cause }) => cause === undefined);
+  // The cause of a refused send stands while the message does: a file that the
+  // dialog still reads holds Send, but it ends no wait of the daily limit.
   const write = useWrite(() => {
     toast({ title: feedbackCopy.sent, tone: "success", variant: "solid" });
     if (shown.current) onSent();
-  }, sendable);
+  }, text !== "");
   const send = () =>
     void write.run(async () => {
       try {

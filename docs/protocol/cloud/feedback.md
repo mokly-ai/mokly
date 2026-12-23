@@ -26,7 +26,8 @@ Postmark template synchronization
 - After the send, the dialog closes and a toast says "Feedback sent".
 - After a refused send, the cause stands over the message, which keeps its
   text and its files, and Send says Try again. The cause of the
-  [daily limit](#daily-limit) gives the wait in hours or minutes.
+  [daily limit](#daily-limit) gives the wait in hours or minutes. The cause
+  stays while the reader changes the files.
 - A close drops the text and the files. A send that runs goes on, and a toast
   says how it ended.
 
@@ -46,6 +47,8 @@ Postmark template synchronization
 - A refused file keeps its chip, with the cause in place of the size, and
   holds Send until the reader removes it. Reason: a send that leaves out a
   file with no word is worse than one more tap.
+- The dialog says the name and the cause of each refused file to a screen
+  reader.
 
 ## Allowed Files
 
@@ -112,7 +115,9 @@ JSON body can hold 10,000,000 bytes.
   user, and the address of the page. That address names the workspace, the
   project and the branch.
 - Mokly stores no copy of the message or its files, and writes neither to a
-  log in production. The [REST API](./rest-api.md) stores only the count of the
+  log in production. Postmark, the mail provider, keeps the content of a
+  delivered email for the retention time of the account, which is 45 days by
+  default, as it does for every email of Mokly. The [REST API](./rest-api.md) stores only the count of the
   daily limit.
 
 ## Related Docs

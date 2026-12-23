@@ -11,6 +11,7 @@ import {
   nextToRead,
   pastedFiles,
   readFile,
+  roomed,
   sizeWords,
 } from "../../../viewer/panels/feedback-files";
 import type { FeedbackFile } from "../../../viewer/panels/feedback-files";
@@ -110,6 +111,12 @@ test("the files share 7 MB and 20 places in their order, and a removal makes roo
   );
   assert.equal(next([first, unread[1] as FeedbackFile, third]), undefined);
   assert.equal(next(unread.slice(1)), "second", "a removal made room");
+
+  const wide = { ...(unread[1] as FeedbackFile), bytes: 5_000_000 };
+  const [admitted, displaced] = roomed([wide, third]);
+  assert.equal(admitted, wide);
+  assert.equal(displaced?.data, undefined, "a displaced file keeps no bytes");
+  assert.equal(roomed([first, third])[1], third);
 });
 
 /** What a paste carries, as the browser's clipboard event gives it. */
@@ -121,6 +128,10 @@ test("pasted pictures take numbered names, and a paste with text attaches nothin
   const shot = file("image.png", png);
   const named = file("chart.png", png);
   const names = (files: File[]) => files.map(({ name }) => name);
+  const notes = file("image.txt", [0x68]);
+  assert.deepEqual(names(pastedFiles(clipboard(["Files"], [notes]), [])), [
+    "image.txt",
+  ]);
   assert.deepEqual(
     names(pastedFiles(clipboard(["Files"], [shot, shot, named]), [])),
     ["Pasted image.png", "Pasted image 2.png", "chart.png"],

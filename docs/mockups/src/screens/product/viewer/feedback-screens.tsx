@@ -144,6 +144,7 @@ function Composer({ state }: { state: FeedbackState }) {
           iconOnly
           tone="quiet"
           size="sm"
+          disabled={state === "sending"}
           {...(state === "blank" ? { to: feedbackPath } : {})}
         />
       }

@@ -81,6 +81,19 @@ function AttachClip({ state }: { state: FeedbackState }) {
   );
 }
 
+/** Says each refused file and its cause to a reader who does not see the chip. */
+function Refusals({ files }: { files: readonly JudgedFile[] }) {
+  return (
+    <p className="fo-sr-only" role="status">
+      {files
+        .flatMap(({ file, cause }) =>
+          cause === undefined ? [] : [`${file.name}: ${cause}`],
+        )
+        .join(". ")}
+    </p>
+  );
+}
+
 /** The message with its files, inside the frame of a refused send. */
 function Message({ state }: { state: FeedbackState }) {
   const compact = useCompact();
@@ -183,6 +196,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="fo-new-branch-body" onPaste={paste}>
         <Message state={state} />
+        <Refusals files={state.files} />
         {over && (
           <div className="fo-feedback-drop">
             <AgentDropZone

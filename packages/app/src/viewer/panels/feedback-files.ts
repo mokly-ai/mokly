@@ -101,11 +101,13 @@ function holds(kind: FileKind, bytes: Uint8Array): boolean {
   }
 }
 
-function dataAddress(file: File): Promise<string> {
+function dataAddress(file: File, stop?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(reader.error);
+    stop?.addEventListener("abort", () => reader.abort());
     reader.readAsDataURL(file);
   });
 }
@@ -131,11 +133,17 @@ export function addedFile(key: string, source: File): FeedbackFile {
   return added;
 }
 
-/** The file with its bytes, or with the cause that they refuse it for. */
-export async function readFile(file: FeedbackFile): Promise<FeedbackFile> {
+/**
+ * The file with its bytes, or with the cause that they refuse it for. `stop`
+ * ends the read of a file that the dialog no longer wants.
+ */
+export async function readFile(
+  file: FeedbackFile,
+  stop?: AbortSignal,
+): Promise<FeedbackFile> {
   let data: string;
   try {
-    data = await dataAddress(file.source);
+    data = await dataAddress(file.source, stop);
   } catch {
     // A folder with a file's ending, or a file that went away.
     return { ...file, cause: feedbackCopy.unreadable };
@@ -165,6 +173,18 @@ export function judged(files: readonly FeedbackFile[]): JudgedFile[] {
 }
 
 /**
+ * The files without the bytes of each one that has no room now. A removal can
+ * make room for an earlier file, which then takes the room of a later one.
+ */
+export function roomed(files: readonly FeedbackFile[]): FeedbackFile[] {
+  return judged(files).map(({ file, cause }) => {
+    if (cause === undefined || file.data === undefined) return file;
+    const { data: _data, ...unread } = file;
+    return unread;
+  });
+}
+
+/**
  * The files of a paste, or none when the paste holds text: a copy from a
  * document carries a picture of the text beside it. A pasted screenshot,
  * which browsers name `image.png`, becomes `Pasted image.png`, and the next
@@ -178,6 +198,7 @@ export function pastedFiles(
   const taken = [...names];
   return [...clipboard.files].map((file) => {
     if (!/^image\.\w+$/.test(file.name)) return file;
+    if (kindOf(extensionOf(file.name)) !== "picture") return file;
     const ending = file.name.slice("image".length);
     let name = `Pasted image${ending}`;
     for (let next = 2; taken.includes(name); next += 1)

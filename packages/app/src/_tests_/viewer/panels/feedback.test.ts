@@ -95,6 +95,36 @@ test("a send above the daily limit keeps the message and its files, and says whe
   assert.deepEqual(sent[1], sent[0], "Try again sends both again");
 });
 
+test("the wait of the daily limit stands while the reader adds a file", async (t) => {
+  reduceMotion(t);
+  answering(t, [() => limited(17_000)]);
+  await drawDialog();
+  write("One more thing");
+  await press();
+  const wait = "You’ve sent 30 messages today. Try again in 5 hours.";
+  await screen.findByText(wait);
+  await pick(shot());
+  assert.ok(screen.getByText(wait), "while the dialog reads the file");
+  await ready();
+  assert.ok(screen.getByText(wait));
+  assert.equal(send().label, "Try again");
+});
+
+test("a refused file is said, and the removal of a file stops its read", async (t) => {
+  reduceMotion(t);
+  t.mock.method(FileReader.prototype, "readAsDataURL", () => {});
+  const stops = t.mock.method(FileReader.prototype, "abort");
+  await drawDialog();
+  await pick(new File(["x"], "screen.mov"), shot());
+  assert.equal(
+    screen.getByText("screen.mov: Can’t send this type").role,
+    "status",
+  );
+  assert.equal(stops.mock.callCount(), 0);
+  fireEvent.click(screen.getByRole("button", { name: "Remove shot.png" }));
+  assert.equal(stops.mock.callCount(), 1);
+});
+
 test("a message above 10,000 characters says so and cannot be sent", async (t) => {
   reduceMotion(t);
   await drawDialog();
