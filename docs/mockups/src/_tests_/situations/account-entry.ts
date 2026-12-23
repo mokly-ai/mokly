@@ -63,8 +63,8 @@ export const accountEntrySituations = [
     states: ["default"],
   },
   // The approval page for an app outside Mokly, with Allow at work and
-  // refused as its states, and the checked app and the app on this computer
-  // as its variants.
+  // refused as its states, and the checked app as its variant. The app on
+  // this computer has a done state, so it is a screen beside the page.
   {
     path: "app/account/oauth-authorize/outside",
     family: "account",
@@ -86,6 +86,16 @@ export const accountEntrySituations = [
     screen: "oauth-authorize",
     name: "local",
     parent: "app/account/oauth-authorize/outside",
+    states: ["default"],
+  },
+  // The page that the browser keeps once Allow has opened an app through its
+  // custom scheme, so the drawing of that app is a screen beside the page.
+  {
+    path: "app/account/oauth-authorize/outside/local/done",
+    family: "account",
+    screen: "oauth-authorize",
+    name: "done",
+    parent: "app/account/oauth-authorize/outside/local",
     states: ["default"],
   },
   // The outside approval while the session read runs, before the server

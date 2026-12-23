@@ -1,6 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
-import { OAuthAuthorizeOutsideUnreadableScreen } from "../../../../screens/product/account/oauth-authorize-outside";
+import { OAuthAuthorizeOutsideUnreadableScreen } from "../../../../screens/product/account/oauth-authorize-outside-screens";
 
 export default defineScreen({
   title: "Connect an outside app · Couldn’t load",

@@ -40,6 +40,10 @@ export const oauthOwners = {
     region: "panelled",
     pending: "api/outside_clients.ts",
   },
+  "app/account/oauth-authorize/outside/local/done": {
+    region: "panelled",
+    pending: "api/outside_clients.ts",
+  },
   "app/account/oauth-authorize/outside-session-loading": {
     region: "panelled",
     pending: "api/outside_clients.ts",

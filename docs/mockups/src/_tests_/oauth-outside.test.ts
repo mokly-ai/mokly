@@ -160,3 +160,33 @@ test("a failed read of the app gives its reference and Try again, and nothing to
     assert.deepEqual(facts(drawing), [], where);
   }
 });
+
+test("once Allow has opened an app through its custom scheme, the page says where to go on and offers nothing", () => {
+  for (const [where, drawing] of drawings(page + "/local/done")) {
+    assert.deepEqual(
+      heading(drawing),
+      ["Continue in Cursor", undefined],
+      where,
+    );
+    assert.deepEqual(actions(drawing), [], where);
+    assert.deepEqual(facts(drawing), [], where);
+    assert.match(
+      drawing.html,
+      /<header class="fo-account-header"><div class="review-account"(?! aria-hidden)/,
+      where,
+    );
+  }
+  // Cursor's Allow leads to that page, and a web app's leads nowhere.
+  for (const [where, drawing] of drawings(page + "/local"))
+    assert.deepEqual(
+      panelLinks(drawing).filter(([name]) => name === "Allow"),
+      [["Allow", page + "/local/done"]],
+      where,
+    );
+  for (const [where, drawing] of drawings(page))
+    assert.deepEqual(
+      panelLinks(drawing).filter(([name]) => name === "Allow"),
+      [],
+      where,
+    );
+});

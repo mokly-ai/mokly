@@ -128,16 +128,18 @@ export const outsideScopes = [
  * itself. A web app sends the access to its own domain, and Mokly may have
  * checked it. An app on the person's computer sends it to a loopback address
  * or a custom scheme, which any program there can use, so it is never checked.
+ * A custom scheme opens the app, so the browser keeps the page after the
+ * answer.
  */
 export type OutsideApp =
   | { name: string; host: string; verified: boolean }
-  | { name: string; local: true };
+  | { name: string; local: "loopback" | "custom-scheme" };
 
 /** The outside apps that the drawings connect, by the names they give. */
 export const outsideApps = {
   capy: { name: "Capy", host: "capy.ai", verified: false },
   claude: { name: "Claude", host: "claude.ai", verified: true },
-  cursor: { name: "Cursor", local: true },
+  cursor: { name: "Cursor", local: "custom-scheme" },
 } as const satisfies Record<string, OutsideApp>;
 
 /**
