@@ -1,9 +1,33 @@
+import { PackageJson, parsePackageJson } from "./package-json.js";
+
 export function jsonObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Parse the JSON comments and trailing commas accepted in TypeScript configurations. */
 export function parseJson(text: string): unknown {
+  return JSON.parse(plainJson(text));
+}
+
+/** esbuild keeps the first of the repeated keys of a TypeScript configuration. */
+export function parseEsbuildConfig(text: string): Record<string, unknown> {
+  return firstValues(
+    parsePackageJson(plainJson(text), ["compilerOptions", "extends"]),
+  );
+}
+
+function firstValues(json: PackageJson): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  for (const [key, value] of json.entries)
+    if (!Object.hasOwn(values, key))
+      Object.defineProperty(values, key, {
+        value: value instanceof PackageJson ? firstValues(value) : value,
+        enumerable: true,
+      });
+  return values;
+}
+
+function plainJson(text: string): string {
   let cleaned = "";
   let quoted = false;
   for (let index = 0; index < text.length; index++) {
@@ -50,5 +74,5 @@ export function parseJson(text: string): unknown {
         result += character;
     }
   }
-  return JSON.parse(result.replace(/^\uFEFF/, ""));
+  return result.replace(/^\uFEFF/, "");
 }
