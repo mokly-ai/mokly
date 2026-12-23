@@ -78,14 +78,16 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const discovery = discoveryAnswer(useConfiguration());
+  const configuration = useConfiguration();
+  const discovery = discoveryAnswer(configuration);
   const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
       projectId: project.id,
       publishingAllowed: project.publishingAllowed,
-      viewSandbox: discovery.kind === "on",
+      viewSandbox:
+        configuration.status === "ready" ? discovery.kind === "on" : undefined,
     },
     discovery,
     pullRequests,
