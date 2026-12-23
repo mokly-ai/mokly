@@ -79,14 +79,16 @@ export function ViewerScreen({
   const bar = useViewerBarWidth(root);
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const discovery = discoveryAnswer(useConfiguration());
+  const configuration = useConfiguration();
+  const discovery = discoveryAnswer(configuration);
   const named = { publicationId, ref: addressRef, commit, buildId };
   const { entry, reload, onLatest } = useViewerEntry(
     {
       ...named,
       projectId: project.id,
       publishingAllowed: project.publishingAllowed,
-      viewSandbox: discovery.kind === "on",
+      viewSandbox:
+        configuration.status === "ready" ? discovery.kind === "on" : undefined,
     },
     discovery,
     pullRequests,
@@ -104,10 +106,8 @@ export function ViewerScreen({
   const { pathname, search, state, corrected, defaults, panel } = address;
 
   const guard = useDraftGuard(router);
-  const { follow } = guard;
   const redirect = entry.kind === "redirect" ? entry : undefined;
   useReferenceRedirect(redirect, project, router, address);
-
   useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
@@ -124,7 +124,7 @@ export function ViewerScreen({
   const inPlace = guard.inPlace(leaveSnapshot);
   const screenGo = guard.screenGo(go, state.selection.screen);
   const pick = guard.screenSelect(selectScreen, state.selection.screen);
-  const actions = { follow, reload: inPlace(reload) };
+  const actions = { follow: guard.follow, reload: inPlace(reload) };
   const seen = { ref: publicationRef, commit };
   const latest = useViewLatest(project, entry, seen, actions);
 
@@ -141,7 +141,7 @@ export function ViewerScreen({
     menuOpen: menus.slots.menuOpen,
     catalogue: catalogue.hosted,
     go: screenGo,
-    open: follow,
+    open: guard.follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
   const { openSettings, account } = useViewerSettings(closeMenus, {
@@ -274,7 +274,7 @@ export function ViewerScreen({
           comparable={address.comparable}
           thread={comments.thread}
           onClose={closePanel}
-          onFollow={follow}
+          onFollow={guard.follow}
           onFollowAgent={agent.onFollowAgent}
           palette={palette}
           onSelectScreen={pick}

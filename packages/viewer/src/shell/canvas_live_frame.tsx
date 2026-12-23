@@ -132,6 +132,7 @@ export function CanvasLiveFrame({
       scheme={scheme}
       selected={plan.selected}
       width={size.width}
+      wheelPans={input.forwardScroll}
     >
       {frame.source ? (
         <PreviewIframe

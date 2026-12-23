@@ -104,6 +104,7 @@ export function CanvasUseCaseFrame({
       scheme={scheme}
       step={step.number}
       width={size.width}
+      wheelPans={input.forwardScroll}
     >
       {frame.source ? (
         <PreviewIframe
