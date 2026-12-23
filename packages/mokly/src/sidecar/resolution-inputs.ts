@@ -8,7 +8,7 @@ import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { FRAME_LIMIT } from "./transport.js";
 
-/** esbuild also loads a FIFO, a socket, or a device as a file. */
+/** esbuild also selects a FIFO, a socket, or a device as a file. */
 const loadable = (entry: fs.Dirent) => !entry.isDirectory();
 
 /** Capture file membership without retaining source contents. */
