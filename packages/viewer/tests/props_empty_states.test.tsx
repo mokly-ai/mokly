@@ -32,7 +32,7 @@ function data(kind: "screen" | "component", pending = false): WorkspaceData {
   } as unknown as WorkspaceData;
 }
 
-/** The Props section of an entry without an edit form, as markup. */
+/** The Props tab of an entry without an edit form, as markup. */
 function section(input: WorkspaceData, { unavailable = false } = {}): string {
   return renderToStaticMarkup(
     <WorkspacePropsSection

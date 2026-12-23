@@ -67,7 +67,7 @@ export interface WorkspaceCanvasSelection {
    * scrolls Inspect to Selection.
    */
   selectElement(frame: string, element: number, reveal: boolean): void;
-  /** Select a frame of a variant set. */
+  /** Select a frame. */
   selectFrame(frame: string): void;
   /**
    * Select an instance on a frame, with `copy` as its chosen copy, else the
@@ -80,6 +80,13 @@ export interface WorkspaceCanvasSelection {
     copy?: string,
   ): void;
 }
+
+/**
+ * The selection that the workspace gives its canvas and Inspect. A frame is
+ * chosen through the workspace's one frame choice, which also picks it in the
+ * compact layout, so `selectFrame` is not here.
+ */
+export type WorkspacePicks = Omit<WorkspaceCanvasSelection, "selectFrame">;
 
 /**
  * The state of the canvas selection, which the workspace holds. `routed`

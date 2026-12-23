@@ -109,7 +109,7 @@ function Workspace({
   const views = useWorkspaceSelection({
     data,
     frames: plans,
-    onPick: () => undefined,
+    chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
     previewViews: [],
     tab: mode,

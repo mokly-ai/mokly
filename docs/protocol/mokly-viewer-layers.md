@@ -59,8 +59,8 @@ section says when it shows these lines below its own head.
 The tree lists one row for each frame that the canvas shows, in the order of
 the canvas. The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter)
 sets the frames of the wide canvas, and the
-[compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one frame
-at a time, so a phone's tree has one frame row. A frame row stands at the top
+[compact layout](./mokly-shell-device-chrome.md#compact-layout) says which
+frames a phone shows. A frame row stands at the top
 level of the tree. It holds the glyph of its viewport, or a frame glyph in a
 variant set, and the frame's label, such as `Mobile · Light` or
 `Disabled · Dark`. The rows of its page stand one level below it. While the

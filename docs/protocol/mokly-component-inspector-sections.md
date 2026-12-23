@@ -57,9 +57,8 @@ the props of the selected item, and it edits them where the item is the entry:
   instance's owner supplies, each value as code. They are read-only.
 - For a selected element, Props is off, because an element has no props.
 
-The page of a removed variant has no frame on the canvas. While nothing is
-selected there, Selection names the variant with `· Removed`, and its Props
-shows the saved props of the variant, read-only.
+On the page of a removed variant, Props shows the saved props of that variant,
+read-only.
 
 The edits stay while the reader opens Detail or shows the Browse tab. On a
 screen, they stay also while the reader selects another item. On a variant set,

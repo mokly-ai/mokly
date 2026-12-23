@@ -18,7 +18,7 @@
  * reaches an embedded viewer's host.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import type { PanelStripTab } from "@mokly/ui/panel-tabs";
@@ -53,7 +53,7 @@ import {
 } from "./selection_details.js";
 import { selectionOverlay } from "./selection_overlay.js";
 import { useShellStore } from "./store_context.js";
-import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import type { WorkspacePicks } from "./use_canvas_selection.js";
 import { useSheetPan } from "./use_sheet_pan.js";
 import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 import { holderPress, useWorkspaceElement } from "./workspace_element.js";
@@ -73,24 +73,24 @@ function nominalSize(
 }
 
 export function useWorkspaceSelection({
+  chooseFrame,
   data,
   frames,
-  onPick,
   picks,
   previewViews,
   removedRow,
   tab,
   wide,
 }: {
+  /** Choose a frame, by its label, its Layers row, or its variant's row. */
+  chooseFrame(frame: CanvasFramePlan): void;
   data: WorkspaceData;
   /**
    * The frames of the canvas, with the edit's renders. The hook gives them
    * back as `frames`, each marked when the canvas draws it selected.
    */
   frames: readonly CanvasFramePlan[];
-  /** Pick a frame in the compact layout, as its frame picker does. */
-  onPick(frame: CanvasFramePlan): void;
-  picks: WorkspaceCanvasSelection;
+  picks: WorkspacePicks;
   previewViews: readonly GeneratedComponentView[];
   /** The routed removed variant of a set, which has no frame on the canvas. */
   removedRow?: WorkspaceVariant | undefined;
@@ -160,15 +160,6 @@ export function useWorkspaceSelection({
     selected,
     sourceOf,
   });
-  // A frame of a set selects in place on the wide canvas, and in the
-  // compact layout it is the frame that the picker shows.
-  const chooseFrame = useCallback(
-    (frame: CanvasFramePlan) => {
-      if (wide) picks.selectFrame(frame.key);
-      else onPick(frame);
-    },
-    [onPick, picks, wide],
-  );
   // The frames that the Layers tree lists. A removed variant's page shows its
   // state in place of the set, so no frame shows there.
   const listed = useMemo(
@@ -231,6 +222,7 @@ export function useWorkspaceSelection({
     ),
     layers: {
       ...workspaceLayersInput({
+        chooseFrame,
         frame: tree,
         frames: listed,
         onHover: setRow,

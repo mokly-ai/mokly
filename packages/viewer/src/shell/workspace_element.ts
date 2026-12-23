@@ -22,7 +22,7 @@ import type {
   ShellFrameSession,
 } from "./frame_registry.js";
 import { useCanvasHover } from "./use_canvas_hover.js";
-import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import type { WorkspacePicks } from "./use_canvas_selection.js";
 import {
   useSelectedElement,
   type SelectedElementView,
@@ -43,7 +43,7 @@ export function useWorkspaceElement({
   data: WorkspaceData;
   /** The canvas mode of the shown tab, which the canvas's clicks read. */
   mode: CanvasMode;
-  picks: WorkspaceCanvasSelection;
+  picks: WorkspacePicks;
   /** The frame that holds the selection. */
   plan: CanvasFramePlan | undefined;
   registry: ShellFrameRegistry | undefined;
@@ -96,7 +96,7 @@ export function useWorkspaceElement({
 export function holderPress(
   element: SelectedElementView | undefined,
   selected: CanvasSelected | undefined,
-  picks: WorkspaceCanvasSelection,
+  picks: WorkspacePicks,
   sheetPan: SheetPan,
 ): (() => void) | undefined {
   const owner = element?.details.owner;

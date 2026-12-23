@@ -31,6 +31,9 @@ import {
   setFrames,
 } from "./workspace_actions.js";
 
+/** The page of the example's Action component, which draws a variant set. */
+const ACTION = "/view/example/components/action/";
+
 /** The heading that Welcome shows with its Empty workspace prop on. */
 const EMPTY = "Create your first workspace";
 
@@ -131,4 +134,38 @@ test("on a phone the Layers tree lists the one shown frame, whose props the shee
       .frameLocator(canvasFrame("mobile"))
       .getByRole("heading", { name: EMPTY }),
   ).toBeVisible();
+});
+
+test("on a phone in Light a Dark frame row of a variant set opens its variant on the Dark frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(ACTION);
+  await openPanelTab(page, "Inspect");
+  // The whole set shows until a selection picks a frame.
+  await expect(layer(page, "Disabled · Light")).toBeVisible();
+  await layer(page, "Disabled · Dark").click();
+  await expect(page).toHaveURL(/\/components\/action\/disabled\//u);
+  await expect(frameRows(page)).toHaveText(["Disabled · Dark"]);
+  await expectMarkedLayer(page, "Disabled · Dark");
+});
+
+test("the whole separator takes the pointer while a frame is selected", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await layer(page, "Mobile · Dark").click();
+  await expect(propsTab(page)).toBeVisible();
+  const separator = page.getByRole("separator", { name: "Resize Layers" });
+  const before = Number(await separator.getAttribute("aria-valuenow"));
+  const grip = (await separator.boundingBox())!;
+  // The lowest pixel stands over the strip of Selection.
+  const start = { x: grip.x + 40, y: grip.y + grip.height - 0.5 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x, start.y + 80, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Number(await separator.getAttribute("aria-valuenow")))
+    .toBeGreaterThan(before);
 });

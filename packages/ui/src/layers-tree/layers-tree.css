@@ -279,7 +279,10 @@
   max-height: calc(100% - 36px);
 }
 
+/* The details stack on their own, so nothing in them, such as the sticky
+   strip, covers the part of the separator that reaches over them. */
 .mbk-inspect-details {
+  isolation: isolate;
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;

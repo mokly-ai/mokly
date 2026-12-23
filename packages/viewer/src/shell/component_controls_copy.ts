@@ -22,7 +22,7 @@ function characters(count: number): string {
 }
 
 /**
- * The settled copy of the Props section's controls. It equals the design
+ * The settled copy of the Props tab's controls. It equals the design
  * catalogue's controls copy, which a tooling test compares with it. The alert
  * of a failed render and the notice of an invalid value each name the props
  * that the preview shows: the last valid props of an edit that rendered, or

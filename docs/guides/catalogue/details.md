@@ -128,6 +128,11 @@ rows, Right opens a row, Left closes it or moves to its parent, and Enter
 acts as a press. Until a frame's element details are ready, and on a frame
 without them, Layers lists component rows only.
 
+While Highlight components is on, selecting a nested component in Inspect
+focuses the highlight on that component and the other components inside the
+same component, and dims the rest. Opening or closing a row in Layers selects
+nothing, so it leaves the highlight as it is.
+
 ## View and change props
 
 Select a frame in Layers, and then select Props under the separator. Props
@@ -138,11 +143,6 @@ no source file. A published catalogue shows the saved props to read.
 
 Select a component inside a page to read the props that the page gives it. To
 change the component's own props, open its page from its chip.
-
-While Highlight components is on, selecting a nested component in Inspect
-focuses the highlight on that component and the other components inside the
-same component, and dims the rest. Opening or closing a row in Layers selects
-nothing, so it leaves the highlight as it is.
 
 ## Stylesheet evidence
 

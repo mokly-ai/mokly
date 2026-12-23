@@ -71,7 +71,10 @@
   display: none;
 }
 
+/* The details stack on their own, so nothing in them, such as the sticky
+   strip, covers the part of the separator that reaches over them. */
 .cv-ins-details {
+  isolation: isolate;
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;

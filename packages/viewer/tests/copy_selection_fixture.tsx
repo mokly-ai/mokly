@@ -162,7 +162,7 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
   seen.views = useWorkspaceSelection({
     data: WORKSPACE,
     frames: [plan],
-    onPick: () => undefined,
+    chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
     previewViews: [],
     tab: "inspect",

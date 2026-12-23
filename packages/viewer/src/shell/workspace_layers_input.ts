@@ -1,7 +1,7 @@
 /**
  * What a workspace gives its Layers tree: the frames that the tree lists,
  * the selection, and what a press and a hover of a row do. A press on a
- * frame row selects the frame. A press on a component row selects the
+ * frame row chooses the frame. A press on a component row selects the
  * instance with the row's `select` copy and scrolls the frame's page to that
  * copy, and a press on an element row selects the element and scrolls the
  * page to it. Each press shows the selection in Selection, makes the frame
@@ -25,7 +25,7 @@ import type {
 import type { LayersLayer } from "./layers_rows.js";
 import type { SheetPanRequest } from "./sheet_pan_request.js";
 import type { ShellStore } from "./store_context.js";
-import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import type { WorkspacePicks } from "./use_canvas_selection.js";
 import type { SheetPan } from "./use_sheet_pan.js";
 import type { WorkspaceLayersInput } from "./workspace_layers.js";
 
@@ -72,6 +72,7 @@ function pageScroll(
 }
 
 export function workspaceLayersInput({
+  chooseFrame,
   frame,
   frames,
   onHover,
@@ -81,13 +82,15 @@ export function workspaceLayersInput({
   store,
   titles,
 }: {
+  /** Choose the frame of a pressed frame row. */
+  chooseFrame(frame: CanvasFramePlan): void;
   /** The current frame, which holds the selection, else is the first one. */
   frame: CanvasFramePlan | undefined;
   /** The frames that the canvas shows. */
   frames: readonly CanvasFramePlan[];
   /** Receives what a press of the row under the pointer selects, or none. */
   onHover(target: CanvasHoverTarget | undefined): void;
-  picks: WorkspaceCanvasSelection;
+  picks: WorkspacePicks;
   registry: ShellFrameRegistry | undefined;
   sheetPan: SheetPan;
   store: ShellStore;
@@ -103,7 +106,7 @@ export function workspaceLayersInput({
       onHover(layer ? layerTarget(at.key, layer) : undefined),
     select: (at, layer) => {
       if (!layer) {
-        picks.selectFrame(at.key);
+        chooseFrame(at);
         sheetPan.request({ target: { kind: "frame", frame: at.key } });
         return;
       }

@@ -328,6 +328,24 @@ describes an element without its place on the page.
   text changed can match no element among such siblings, and the state of its
   marker is then `unavailable`. An earlier release gave a guess in this case.
 
+## Update the Layers tree and the Selection section
+
+`LayersTree` of `@mokly/ui/layers-tree` lists the frames of the canvas, not
+the page of one frame. `InspectSelection` of `@mokly/ui/inspect-selection` has
+the icon tabs Detail and Props. Code that draws either component needs a change
+before it compiles.
+
+- Pass `count`, such as `4 frames`, to `LayersTree` in place of `frame`.
+- Give each frame a row of the new layer kind `frame` at depth 0, and give the
+  rows of its page from depth 1.
+- Write `usage` of a `LayersTreeHead` as `"waiting"` or `"unavailable"`, and
+  leave it out for a frame with ready usage. The type `LayersUsageLine` is
+  removed, because the head draws no count line and no empty line.
+- Give a selected frame of `InspectSelection` its `entry` and its `frame`
+  label, in place of its `variant` and its `scheme`.
+- Hold the shown tab in your state. Pass it as `tab`, change it in `onTab`,
+  and pass the content of Props for a selected frame as `frameProps`.
+
 ## Upgrade to frame wire version 7
 
 Frame wire version 7 lets each preview report its own HTML elements. Mokly

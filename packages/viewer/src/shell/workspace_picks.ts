@@ -21,6 +21,7 @@ import { useShellStore } from "./store_context.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
+  type WorkspacePicks,
 } from "./use_canvas_selection.js";
 import { pickFrame, useWorkspaceCanvas } from "./workspace_canvas.js";
 import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
@@ -60,7 +61,7 @@ export function useWorkspacePicks({
     pickFrame(store, frame, entry.path);
   };
   const canvas = useWorkspaceCanvas(data, picked.selected, onPick);
-  const picks = useCanvasSelection({
+  const selection = useCanvasSelection({
     dispatch,
     mode,
     plans: canvas.frames,
@@ -74,6 +75,17 @@ export function useWorkspacePicks({
     set,
     state: picked,
   });
+  // The one frame choice of the canvas and of Inspect. It selects the frame in
+  // place, and in the compact layout it also picks a set's frame as the frame
+  // picker does: the preview scheme follows the frame, and the frame of
+  // another row opens that row's entry. A compact screen shows its picked
+  // frame alone, so its choice picks nothing.
+  const chooseFrame = (frame: CanvasFramePlan) => {
+    const picking = !wide && frame.kind === "component";
+    if (!picking || frame.variantPath === entry.path)
+      selection.selectFrame(frame.key);
+    if (picking) pickFrame(store, frame, entry.path);
+  };
   const scheme = store.state.selection.colorScheme;
   const selectedFrame =
     picked.selected?.kind === "frame" ? picked.selected.frame : undefined;
@@ -94,5 +106,6 @@ export function useWorkspacePicks({
       ? data.variants.find((row) => row.value.path === chosen.variantPath)
       : removed
     : undefined;
-  return { canvas, chosenRow, onPick, picks, wide };
+  const picks: WorkspacePicks = selection;
+  return { canvas, chooseFrame, chosenRow, picks, wide };
 }

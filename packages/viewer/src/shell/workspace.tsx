@@ -77,7 +77,7 @@ export function ComponentWorkspace({
   // The tab needs the canvas's frames, which decide a set's compare, so a
   // click and the Escape key read the views' canvas mode when they arrive.
   const mode = useRef<CanvasMode>("browse");
-  const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
+  const { canvas, chooseFrame, chosenRow, picks, wide } = useWorkspacePicks({
     data,
     entry,
     mode: () => mode.current,
@@ -146,9 +146,9 @@ export function ComponentWorkspace({
     [canvas.frames, controls.previewViews],
   );
   const views = useWorkspaceSelection({
+    chooseFrame,
     data,
     frames: edited,
-    onPick,
     picks,
     previewViews: controls.previewViews,
     removedRow: chosenRow?.removed ? chosenRow : undefined,
