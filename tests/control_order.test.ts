@@ -25,11 +25,11 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
 <p>{{zulu}} {{alpha}}</p>`,
       "specs/entries.mockup.ts": `import React from 'react'; import {defineScreen} from '@mokly/mokly';
       const render = () => React.createElement('p',null,'Order');
-      export const declared = defineScreen({path:'declared',title:'Declared',description:'',relatedDocs:[],
+      export const declared = defineScreen({path:'declared',title:'Declared',description:'',
         props:{alpha:1,zulu:1},controls:{zulu:{kind:'number'},alpha:{kind:'number'}},render});
-      export const inferred = defineScreen({path:'inferred',title:'Inferred',description:'',relatedDocs:[],
+      export const inferred = defineScreen({path:'inferred',title:'Inferred',description:'',
         props:{zulu:1,alpha:1},variants:[{slug:'other',title:'Other',props:{middle:true}}],render});
-      export const schema = defineScreen({path:'schema',title:'Schema',description:'',relatedDocs:[],
+      export const schema = defineScreen({path:'schema',title:'Schema',description:'',
         propSchema:{type:'object',additionalProperties:false,properties:{zulu:{type:'number'},alpha:{type:'number'}}},
         props:{alpha:1,zulu:1},render});`,
       "specs/story.stories.ts": `import React from 'react';

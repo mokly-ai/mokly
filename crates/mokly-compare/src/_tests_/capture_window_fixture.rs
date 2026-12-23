@@ -216,7 +216,7 @@ pub(super) fn generation(
             ModelEntry {
         metadata: serde_json::from_value(json!({
             "path": index.to_string(), "title": index.to_string(), "description": "", "tags": [],
-            "relatedDocs": [], "isIndex": false, "rootIndex": 0,
+            "isIndex": false, "rootIndex": 0,
             "source": { "path": format!("{index}.html"), "line": 1, "column": 1 },
         })).unwrap(), content: EntryContent::Page,
     }

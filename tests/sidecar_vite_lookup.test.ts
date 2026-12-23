@@ -50,7 +50,7 @@ test("a Vite alias to an installed CommonJS file loads the package in Node", asy
         `
       import { parse } from "fixture-parser";
       import { definePage } from "@mokly/mokly";
-      export const page = definePage({title: "Alias", description: "", relatedDocs: [],
+      export const page = definePage({title: "Alias", description: "",
         render: () => "<html><head></head><body>" + parse("aliased").program.body[0].expression.name + "</body></html>",
       });
     `,

@@ -12,7 +12,6 @@ export const chip = defineComponent({
   slug: "chip",
   title: "Chip",
   description: "A label that can link to another screen.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -35,7 +34,6 @@ export const picker = defineComponent({
   slug: "picker",
   title: "Picker",
   description: "A group of filters.",
-  relatedDocs: [],
   propSchema: emptySchema,
   render: () => (
     <nav>
@@ -48,7 +46,6 @@ export const searchBar = defineComponent({
   slug: "search-bar",
   title: "Search bar",
   description: "A search field and its filters.",
-  relatedDocs: [],
   stylesheets: ["styles/search-bar.css"],
   propSchema: {
     type: "object",
@@ -75,7 +72,6 @@ export const guidance = defineComponent({
   slug: "guidance",
   title: "Guidance",
   description: "A heading that explains the next step.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -90,7 +86,6 @@ export const statusBadge = defineComponent({
   slug: "status",
   title: "Status",
   description: "The state of a search.",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -105,7 +100,6 @@ export const field = defineComponent({
   slug: "field",
   title: "Field",
   description: "A label and caller-supplied input.",
-  relatedDocs: [],
   propSchema: emptySchema,
   slots: ["control"],
   render: ({ control }) => <label>Filter {control}</label>,
@@ -115,7 +109,6 @@ export const row = defineComponent({
   slug: "row",
   title: "Row",
   description: "A row of caller-supplied content.",
-  relatedDocs: [],
   propSchema: emptySchema,
   slots: ["children"],
   render: ({ children }) => <p>{children}</p>,

@@ -5,33 +5,33 @@ expression: position_table(&nodes)
 html -
   head -
   body -
-    div 13:1
-      workspace-nav 14:3
-      main 15:3
-        header 16:5
-          h1 17:7
-          p 18:7
-        div 23:5
-          workspace-panel 24:7
-            form 25:9
-              label 26:11
-                input 28:13
-              label 30:11
-                input 32:13
-              label 40:11
-                select 42:13
+    div 12:1
+      workspace-nav 13:3
+      main 14:3
+        header 15:5
+          h1 16:7
+          p 17:7
+        div 22:5
+          workspace-panel 23:7
+            form 24:9
+              label 25:11
+                input 27:13
+              label 29:11
+                input 31:13
+              label 39:11
+                select 41:13
+                  option 42:15
                   option 43:15
-                  option 44:15
-            p 48:9
-              a 49:11
-            a 51:9
-            button 52:9
-          aside 61:7
-            h2 62:9
+            p 47:9
+              a 48:11
+            a 50:9
+            button 51:9
+          aside 60:7
+            h2 61:9
+            p 62:9
+              strong 62:12
             p 63:9
               strong 63:12
-            p 64:9
-              strong 64:12
-            a 65:9
-          p 67:7
-            a 68:9
+            a 64:9
+          p 66:7
+            a 67:9

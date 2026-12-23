@@ -27,7 +27,7 @@ fn screen(index: usize) -> String {
     format!(
         "import {{ defineScreen }} from \"@mokly/mokly\";\n\nimport \"../styles/screen-{index:02}.css\";\n\n\
          export default defineScreen({{\n  title: \"Screen {index:02}\",\n  description: \"A screen.\",\n  \
-         relatedDocs: [],\n  props: {{}},\n  render: () => <p className=\"screen-{index:02}\">Screen</p>,\n}});\n"
+         \n  props: {{}},\n  render: () => <p className=\"screen-{index:02}\">Screen</p>,\n}});\n"
     )
 }
 

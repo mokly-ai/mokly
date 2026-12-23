@@ -10,6 +10,7 @@ import {
 } from "../parts/changes_sketches.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { VIEW_OUTCOMES, frameOutcomes } from "../parts/frame_outcomes.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 import { useOpeningFrame } from "../parts/picked_frames.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS } from "../parts/sketches.js";
@@ -27,7 +28,7 @@ import {
   UNRESOLVED_STYLES,
   type EvidenceFacts,
 } from "./parts/evidence.js";
-import { evidenceMetadata, evidenceState } from "./parts/metadata.js";
+import { evidenceState } from "./parts/metadata.js";
 import {
   PLAIN_WELCOME_VIEW,
   styledWelcomeFrames,
@@ -140,7 +141,7 @@ function stylesState(
 }
 
 export const canvasEvidenceStylesScreen = defineScreen({
-  ...evidenceMetadata,
+  ...canvasDesignMetadata,
   description:
     "Welcome on a branch that changed two linked stylesheets: generated/styles.css, whose changed styles apply to Welcome, and generated/excluded.css, whose changed styles apply to neither Welcome nor Details. Changes lists Welcome alone, which compares Desktop · Light in Side by side. Its comparison details name the changed stylesheet once, with the styles that apply to Welcome under it, then list the other stylesheet as examined and excluded. On a phone, the Changes sheet opens at the comparison details.",
   ...artboardStates(

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::catalogue::{CatalogueModel, EntryContent, ModelEntry};
 use crate::controls::ComponentControl;
-use crate::projection::{ViewKey, key_index, related_docs};
+use crate::projection::{ViewKey, key_index};
 use crate::public_detail::{DetailEntry, DetailMetadata, DetailView, DocumentKey, EntryDetail};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::CatalogueUsage;
@@ -46,7 +46,6 @@ pub fn pending_details(
                         .get(metadata.path.as_str())
                         .map_or(&[], Vec::as_slice),
                     None,
-                    related_docs(model, &metadata.related_docs, str::to_owned),
                     parent_controls,
                 ),
             )
@@ -60,9 +59,8 @@ pub fn historical_detail(
     index: &CatalogueReadModel,
     keys: &[&ViewKey],
     snapshot_id: &str,
-    related_docs: Vec<String>,
 ) -> EntryDetail {
-    detail(entry, index, keys, Some(snapshot_id), related_docs, None)
+    detail(entry, index, keys, Some(snapshot_id), None)
 }
 
 /// Project one entry. `parent_controls` are the controls of a component variant's parent.
@@ -71,7 +69,6 @@ fn detail(
     index: &CatalogueReadModel,
     keys: &[&ViewKey],
     snapshot_id: Option<&str>,
-    related_docs: Vec<String>,
     parent_controls: Option<&BTreeMap<String, ComponentControl>>,
 ) -> EntryDetail {
     let mut views: Vec<_> = keys
@@ -103,7 +100,6 @@ fn detail(
         },
         details: DetailMetadata {
             description: entry.metadata.description.clone(),
-            related_docs,
         },
         views,
         reasons: None,

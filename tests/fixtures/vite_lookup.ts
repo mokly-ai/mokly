@@ -71,7 +71,7 @@ export async function lookupFixture(
     import cjs from "root-cjs";
     import { definePage } from "@mokly/mokly";
     export const page = definePage({
-      title: "Lookup", description: "", relatedDocs: [],
+      title: "Lookup", description: "",
       render: () => "<html><head></head><body>" + esm + "|" + cjs + "|" + __SETUP__ + "</body></html>",
     });
   `,

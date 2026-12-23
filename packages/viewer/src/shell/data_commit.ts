@@ -1,6 +1,6 @@
 /** Pure adoption of a new index and its details into the shell's state. */
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV6 } from "@mokly/model";
 
 import {
   currentEntry,
@@ -51,7 +51,7 @@ export function dataSnapshot(
 /** The first snapshot: an index and the details already held for it. */
 export function initialSnapshot(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV5])[] = [],
+  details: readonly (readonly [DetailRequest, EntryDetailV6])[] = [],
 ): ShellDataSnapshot {
   return dataSnapshot(
     index,

@@ -41,14 +41,13 @@ interface EntryInput {
   description: string;
   movedFrom?: string;
   path?: string;
-  relatedDocs: readonly string[];
   slug?: string;
   tags?: readonly string[];
   title: string;
 }
 ```
 
-Each entry provides a title, description and related docs. Changes compares
+Each entry provides a title and a description. Changes compares
 rendered output, rendered resources and reviewable metadata, pairs moved
 entries, and propagates directly changed screens to their flows under the
 [Changes contract](./mokly-changes.md). Source paths supply attribution and
@@ -121,9 +120,10 @@ is that entry or that variant, at its complete resolved path. The rule applies
 to HTML front matter, HTML screen variants, JavaScript definitions, and
 JavaScript screen variants.
 
-| Field       | Message                                                      |
-| ----------- | ------------------------------------------------------------ |
-| `rationale` | `rationale was removed. Move its text into the description.` |
+| Field         | Message                                                      |
+| ------------- | ------------------------------------------------------------ |
+| `rationale`   | `rationale was removed. Move its text into the description.` |
+| `relatedDocs` | `relatedDocs was removed. Delete the field.`                 |
 
 Decision: a removed field gives a warning, not a failure, because Mokly can
 ignore the value and the catalogue stays correct. A failure as an unknown key

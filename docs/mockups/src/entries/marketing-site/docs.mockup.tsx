@@ -6,7 +6,6 @@ import {
   SiteDocsLayersScreen,
   SiteDocsScreen,
 } from "../../screens/design/site/docs_screen";
-import { SITE_METADATA } from "../../screens/design/site/parts/metadata";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -17,7 +16,6 @@ const screens = {
 };
 
 export default defineScreen({
-  ...SITE_METADATA,
   description:
     "The Install guide as a selected page frame on the canvas, between the Layers panel, with search, the CLI version and every section, and the Inspect panel, with the page's properties, Edit on GitHub and On this page. Below the breakpoint a sub-bar names the section and the page and opens search, and On this page sits under the lead as a disclosure.",
   propSchema: {

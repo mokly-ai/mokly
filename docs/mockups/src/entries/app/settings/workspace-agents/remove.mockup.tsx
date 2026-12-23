@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Remove the workspace's Claude login",
   description:
     "Remove the workspace's Claude login — the question asked over Mokly Team's Claude row, from its menu's Remove, read by Cal, an owner, naming the turns that stop. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/agent-logins.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

@@ -122,7 +122,6 @@ fn record(entry: &ModelEntry) -> Option<EntryRecord> {
         title: fields.title.clone(),
         description: fields.description.clone(),
         moved_from: fields.moved_from.clone(),
-        related_docs: fields.related_docs.clone(),
         source_path: fields.source.path.clone(),
         tags: Some(fields.tags.clone()),
     };

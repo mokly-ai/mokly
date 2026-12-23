@@ -14,10 +14,6 @@ export default defineScreen({
   description:
     "Revoke a personal key — the question asked over the row it belongs to, with what stops when the key ends. Its write draws as the project key's does. Static controls depict the documented action; no live writes occur.",
 
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-  ],
   tags: ["product", "folio", "settings", "default"],
   propSchema: {
     type: "object",

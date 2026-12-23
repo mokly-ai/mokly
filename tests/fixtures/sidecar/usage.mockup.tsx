@@ -3,7 +3,6 @@ import { defineComponent, defineScreen, MockLink } from "@mokly/mokly";
 export const leaf = defineComponent({
   title: "Leaf",
   description: "",
-  relatedDocs: [],
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -16,7 +15,6 @@ export const leaf = defineComponent({
 export const box = defineComponent({
   title: "Box",
   description: "",
-  relatedDocs: [],
   propSchema: { type: "object", additionalProperties: false },
   slots: ["children", "unused"],
   render: (props) => (
@@ -29,7 +27,6 @@ export const box = defineComponent({
 export const relay = defineComponent({
   title: "Relay",
   description: "",
-  relatedDocs: [],
   propSchema: { type: "object", additionalProperties: false },
   slots: ["children"],
   render: (props) => (
@@ -41,7 +38,6 @@ export const relay = defineComponent({
 export const screen = defineScreen({
   title: "Screen",
   description: "",
-  relatedDocs: [],
   render: () => (
     <main>
       <relay.Component>

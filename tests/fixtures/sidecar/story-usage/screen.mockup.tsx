@@ -9,7 +9,6 @@ const saved = <Button key="saved" label="Saved before discovery" />;
 export default defineScreen({
   title: "Usage",
   description: "",
-  relatedDocs: [],
   render() {
     const spread = { label: "Key after spread" };
     return (

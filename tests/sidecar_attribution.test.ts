@@ -22,7 +22,7 @@ test("installed packages use an unattributed facade with intact definition ident
   );
   await fs.writeFile(
     path.join(installed, "index.js"),
-    'import {definePage} from "@mokly/mokly"; export const page = definePage({title:"Installed",description:"Installed page",relatedDocs:[],render:()=>"document"});',
+    'import {definePage} from "@mokly/mokly"; export const page = definePage({title:"Installed",description:"Installed page",render:()=>"document"});',
   );
   await fs.writeFile(
     path.join(root, "entry.mjs"),

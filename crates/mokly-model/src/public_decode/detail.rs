@@ -4,13 +4,13 @@ use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 
 use crate::public_detail_file::{
-    DetailFileUsage, DetailInputOwner, DetailRangeTarget, EntryDetailV5, FamilyDetailFile,
+    DetailFileUsage, DetailInputOwner, DetailRangeTarget, EntryDetailV6, FamilyDetailFile,
     HistoricalDetailFile,
 };
 
 use super::raw::Record;
 
-impl<'de> Deserialize<'de> for EntryDetailV5 {
+impl<'de> Deserialize<'de> for EntryDetailV6 {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let mut raw = Record::read(deserializer)?;
         let revision = raw.optional("revision")?;

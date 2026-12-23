@@ -107,11 +107,11 @@ for (const { name, vite, forceProductionJsx } of [
       label: ["string", "Memo"],
     });
     const sites = [
-      [17, 9],
+      [16, 9],
+      [22, 9],
       [23, 9],
       [24, 9],
       [25, 9],
-      [26, 9],
       [7, 15],
     ];
     assert.deepEqual(

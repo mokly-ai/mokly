@@ -64,7 +64,7 @@ fn interrupt(signal: &str, shim: bool) {
         r#"{"roots":[{"dir":"specs"}]}"#,
     )
     .unwrap();
-    fs::write(directory.path().join("specs/hang.mockup.ts"), "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Hang',description:'',relatedDocs:[],props:{},render(){process.stderr.write('fixture-render-ready:'+process.pid+'\\n'); while(true){} }});\n").unwrap();
+    fs::write(directory.path().join("specs/hang.mockup.ts"), "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Hang',description:'',props:{},render(){process.stderr.write('fixture-render-ready:'+process.pid+'\\n'); while(true){} }});\n").unwrap();
     let mut command = if shim {
         let mut command = Command::new("node");
         command.arg(install_shim(directory.path(), &workspace));

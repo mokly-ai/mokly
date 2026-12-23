@@ -36,7 +36,7 @@ shared version and re-exports the rules that its `./data` entry lists.
 - `isRegionKey`, the key form of an `instance` or a `slot` region, which the
   frame probe and the viewer both check.
 - The generated TypeScript types of the Rust model crate, such as
-  `CatalogueReadModel`, `EntryDetailV5`, one detail file, and `EntryDetail`,
+  `CatalogueReadModel`, `EntryDetailV6`, one detail file, and `EntryDetail`,
   one decoded entry of that file.
 - Nothing else. The routes, the other delivery paths, and the prop schema
   validators stay in `@mokly/viewer`. The package has no dependency and no

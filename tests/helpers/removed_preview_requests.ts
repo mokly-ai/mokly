@@ -26,10 +26,10 @@ export const pagePath = `mokly-viewer/diffs/generations/${GENERATION}/previews/r
 /** The removed detail address of screen `removed-screen` inside the generation. */
 export const screenPath = `mokly-viewer/diffs/generations/${GENERATION}/entries/removed-screen.json`;
 
-/** The entry detail v5 of the removed screen `removed-screen` with these captured views. */
+/** The entry detail v6 of the removed screen `removed-screen` with these captured views. */
 export function removedDetail(views: ReviewView[]): EntryDetail {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     identity: { id: "c".repeat(64), title: "Mokly" },
     detailId: "d".repeat(64),
     entry: {
@@ -37,7 +37,7 @@ export function removedDetail(views: ReviewView[]): EntryDetail {
       path: "removed-screen",
       snapshotId: "e".repeat(64),
     },
-    details: { description: "", relatedDocs: [] },
+    details: { description: "" },
     props: {},
     propSchema: { type: "object", additionalProperties: false },
     controls: {},

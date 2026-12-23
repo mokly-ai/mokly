@@ -43,7 +43,6 @@ export type ControlFor<T> = unknown extends T
 export interface EntryInput {
   title: string;
   description: string;
-  relatedDocs: readonly string[];
   slug?: string;
   path?: string;
   movedFrom?: string;
@@ -59,7 +58,6 @@ export interface ScreenVariantInput<P = Record<string, unknown>> {
   movedFrom?: string;
   colorSchemes?: readonly ColorScheme[];
   address?: string;
-  relatedDocs?: readonly string[];
   useCasePaths?: readonly EntryReference[];
 }
 

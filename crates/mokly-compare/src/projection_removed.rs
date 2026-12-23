@@ -97,13 +97,8 @@ fn details_with(
             .map(|plan| projection_index::view_key(path, plan))
             .collect();
         let keys = keys.iter().collect::<Vec<_>>();
-        let mut detail = projection::historical_detail(
-            entries[path],
-            historical,
-            &keys,
-            &removed.snapshot_id,
-            metadata.related_docs.clone(),
-        );
+        let mut detail =
+            projection::historical_detail(entries[path], historical, &keys, &removed.snapshot_id);
         for plan in plans {
             let artifact;
             let before_usage = if let Some(usage) = usage {

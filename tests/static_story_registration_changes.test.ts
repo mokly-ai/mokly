@@ -57,7 +57,7 @@ for (const [name, vite, components] of [
       `
       import { defineScreen } from "@mokly/mokly";
       import { Badge } from "./components.js";
-      export default defineScreen({ title: "Consumer", description: "", relatedDocs: [],
+      export default defineScreen({ title: "Consumer", description: "",
         render: () => <Badge /> });`,
     );
     for (const args of [

@@ -21,7 +21,7 @@ import { defineComponent } from "@mokly/mokly";
 import logo from "../media/logo.png";
 
 export const gallery = defineComponent({
-  path: "gallery", element: "ui-gallery", title: "Gallery", description: "", relatedDocs: [],
+  path: "gallery", element: "ui-gallery", title: "Gallery", description: "",
   propSchema: { type: "object", additionalProperties: false, properties: {} }, props: {},
   render: () => React.createElement("img", { src: logo, alt: "Logo" }),
 });`,

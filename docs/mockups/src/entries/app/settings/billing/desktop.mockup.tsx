@@ -15,12 +15,6 @@ export default defineScreen({
   title: "Billing · Desktop app",
   description:
     "Billing in the desktop app's window on the free plan: Upgrade to Team keeps its label, carries the external glyph and opens Stripe's Checkout in the browser. Static controls depict the documented action; no live writes occur.",
-  relatedDocs: [
-    "docs/protocol/cloud/product-mockups.md",
-    "docs/protocol/cloud/settings-dialog.md",
-    "docs/protocol/cloud/billing.md",
-    "docs/protocol/cloud/desktop-app.md",
-  ],
   tags: ["product", "folio", "settings", "billing", "desktop"],
   propSchema: {
     type: "object",

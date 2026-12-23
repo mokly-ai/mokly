@@ -9,7 +9,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
 catalogue index, read model v11, and the
-[entry detail v5](../../../../docs/protocol/mokly-entry-details.md) files. Each
+[entry detail v6](../../../../docs/protocol/mokly-entry-details.md) files. Each
 current family, a parent entry with its variants or an entry without variants,
 has one family file. Each removed entry has one historical file. The index
 record of each current entry that is not a variant, and of each removed entry,
@@ -227,7 +227,7 @@ and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-ho
 
 ## Live controls
 
-Entry detail v5 supplies control declaration order. The Props section follows it
+Entry detail v6 supplies control declaration order. The Props section follows it
 for editable fields and saved values. Saved props appear when the detail loads.
 
 Saved props must satisfy their schema. A saved value outside its narrower

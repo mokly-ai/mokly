@@ -6,10 +6,10 @@ use crate::readers;
 use crate::review::EntryChangeReason;
 
 fn detail() -> Value {
-    json!({"schemaVersion":5,"kind":"component","path":"sample","propSchema":{"type":"object","additionalProperties":false},
+    json!({"schemaVersion":6,"kind":"component","path":"sample","propSchema":{"type":"object","additionalProperties":false},
         "controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},"detailId":"c".repeat(64),"revision":0,
         "records":{"instances":[],"slots":[],"ranges":[]},
-        "entries":[{"path":"sample","props":{},"details":{"description":"","relatedDocs":[]},"views":[]}]})
+        "entries":[{"path":"sample","props":{},"details":{"description":""},"views":[]}]})
 }
 
 /// The reasons of the file's first entry, as the strict reader reads them.

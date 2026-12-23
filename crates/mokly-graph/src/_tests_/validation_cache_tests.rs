@@ -117,7 +117,7 @@ pub(super) fn configured_probe(retain: bool, missing_dark_mobile: bool, bound: u
     let entry = |path, content| {
         serde_json::from_value(json!({
             "metadata":{"path":path,"title":"Target","description":"","tags":[],
-                "relatedDocs":[],"isIndex":false,"rootIndex":0,
+                "isIndex":false,"rootIndex":0,
                 "source":{"path":"target.mockup.tsx","line":1,"column":1}},
             "content":content
         }))

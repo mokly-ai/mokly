@@ -123,7 +123,6 @@ import { defineScreen } from "@mokly/mokly";
 export default defineScreen({
   title: "Account home",
   description: "The account landing screen.",
-  relatedDocs: [],
   movedFrom: "account/overview",
   render: () => <main>Account</main>,
 });

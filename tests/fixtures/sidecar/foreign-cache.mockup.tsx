@@ -13,7 +13,6 @@ const propSchema = { type: "object", additionalProperties: false } as const;
 export const alpha = defineComponent({
   title: "Alpha",
   description: "",
-  relatedDocs: [],
   propSchema,
   props: {},
   render: () => jsx("div", { css: shared, children: "Alpha" }),
@@ -21,7 +20,6 @@ export const alpha = defineComponent({
 export const beta = defineComponent({
   title: "Beta",
   description: "",
-  relatedDocs: [],
   propSchema,
   props: {},
   render: () => jsx("div", { css: shared, children: "Beta" }),
@@ -29,7 +27,6 @@ export const beta = defineComponent({
 export default defineScreen({
   title: "Foreign cache",
   description: "",
-  relatedDocs: [],
   props: { reverse: false },
   render: ({ reverse }) => (
     <CacheProvider value={createCache({ key: "product" })}>
@@ -54,7 +51,6 @@ const Styled = styled.div`
 export const styledAlpha = defineComponent({
   title: "Styled Alpha",
   description: "",
-  relatedDocs: [],
   propSchema,
   props: {},
   render: () => <Styled>Alpha</Styled>,
@@ -62,7 +58,6 @@ export const styledAlpha = defineComponent({
 export const styledBeta = defineComponent({
   title: "Styled Beta",
   description: "",
-  relatedDocs: [],
   propSchema,
   props: {},
   render: () => <Styled>Beta</Styled>,
@@ -70,7 +65,6 @@ export const styledBeta = defineComponent({
 export const styledScreen = defineScreen({
   title: "Foreign sheet",
   description: "",
-  relatedDocs: [],
   props: { reverse: false },
   render: ({ reverse }) => {
     const sheet = new ServerStyleSheet();

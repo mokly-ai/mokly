@@ -15,11 +15,6 @@ export default defineScreen({
   title: "Pull request · Closed",
   description:
     "Pull request — a closed pull request with nothing published. A closed pull request gets no new build, so the stage names its state and offers the switcher, never a way to publish it.",
-  relatedDocs: [
-    "docs/protocol/cloud/viewer-builds.md",
-    "docs/protocol/cloud/viewer.md",
-    "docs/protocol/cloud/product-mockups-viewer.md",
-  ],
   tags: ["product", "canvas", "viewer", "closed"],
   propSchema: {
     type: "object",

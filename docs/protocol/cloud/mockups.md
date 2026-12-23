@@ -75,18 +75,17 @@ leaf. Directory owners use `index.mockup.tsx`. The four product flows live in
 `app/flows/private-project.mockup.tsx`.
 
 Each parent draws its canonical screen. Its at most four states use required
-`slug` values such as `empty`, `loading`, `error`, in authored order. Each
-state is a variant that overrides top-level props of its parent, such as a
-state prop, and shares the parent's render instead of declaring its own.
-A variant path is `<parent-path>/<slug>`; variant `index` does
-not collapse. A variant cannot declare `path` or nested variants. Screen
-variants inherit address, color schemes, related docs and tags unless they
-override them; flow membership never inherits. A further situation is a sibling
-screen in that owner's directory. A situation can own a directory too:
-`app/viewer/branch/build/index.mockup.tsx` owns the build details, and
-the situations declared its siblings are screens beside it, never its
-variants. Component variants use slugs such as
-`primary`, with the same path rule.
+`slug` values such as `empty`, `loading`, `error`, in authored order. Each state
+is a variant that overrides top-level props of its parent, such as a state prop,
+and shares the parent's render instead of declaring its own. A variant path is
+`<parent-path>/<slug>`; variant `index` does not collapse. A variant cannot
+declare `path` or nested variants. Screen variants inherit address, color
+schemes and tags unless they override them; flow membership never inherits. A
+further situation is a sibling screen in that owner's directory. A situation can
+own a directory too: `app/viewer/branch/build/index.mockup.tsx` owns the build
+details, and the situations declared its siblings are screens beside it, never
+its variants. Component variants use slugs such as `primary`, with the same path
+rule.
 
 The catalogue uses slug-derived titles and default order for App, Email,
 Marketing site, Account, Settings, Flows, Viewer, Branch, Menus and Pull

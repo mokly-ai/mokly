@@ -1,17 +1,9 @@
-import { mockLink } from "@mokly/mokly";
-
-import {
-  MetadataChips,
-  MetadataCode,
-  MetadataLink,
-} from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
+import { MetadataCode } from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
 import { NoPropsPanel } from "../../../components/controls/parts/limits.js";
 import type { FramesFilterProps } from "../../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { SUBJECTS } from "../../../parts/subjects.js";
-import { CANVAS_PAGES } from "../../parts/destinations.js";
 import type { CanvasElement } from "../../parts/elements.js";
-import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import {
   InspectFrames,
   InspectHead,
@@ -47,28 +39,18 @@ const LIGHT_ONLY_FRAMES = {
 
 /**
  * Invoice's Details rows after its path and source: the path that it moved
- * from, and the related Payment terms document, which opens its reading
- * frame. Invoice declares no tags.
+ * from. Invoice declares no tags.
  */
 function InvoiceRows() {
   const subject = SUBJECTS.invoice;
   return (
-    <>
-      {subject.previousPath ? (
-        <MetaRow name="moved-from" label="Moved from">
-          <MetadataCode>
-            <WrappingPath path={subject.previousPath} />
-          </MetadataCode>
-        </MetaRow>
-      ) : null}
-      <MetaRow name="related-docs" label="Related docs">
-        <MetadataChips>
-          <MetadataLink href={mockLink(CANVAS_PAGES.document)}>
-            {CANVAS_ENTRIES.paymentTerms.title}
-          </MetadataLink>
-        </MetadataChips>
+    subject.previousPath && (
+      <MetaRow name="moved-from" label="Moved from">
+        <MetadataCode>
+          <WrappingPath path={subject.previousPath} />
+        </MetadataCode>
       </MetaRow>
-    </>
+    )
   );
 }
 

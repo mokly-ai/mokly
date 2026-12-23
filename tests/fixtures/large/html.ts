@@ -4,7 +4,6 @@ import path from "node:path";
 import { areaPaths } from "./dimensions.js";
 import type { LargeSize } from "./dimensions.js";
 
-const metadata = { relatedDocs: ["notes.md"] };
 async function write(root: string, name: string, front: object, body?: string) {
   const file = path.join(root, "specs", name);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -22,7 +21,6 @@ export async function htmlArea(root: string, area: string, size: LargeSize) {
     root,
     `${area}/components/action.component.html`,
     {
-      ...metadata,
       title: "Action",
       description: "A reusable action.",
       element: action,
@@ -57,7 +55,6 @@ export async function htmlArea(root: string, area: string, size: LargeSize) {
     root,
     `${area}/components/panel.component.html`,
     {
-      ...metadata,
       title: "Panel",
       description: "A summary with caller-owned content.",
       element: panel,
@@ -98,7 +95,6 @@ export async function htmlArea(root: string, area: string, size: LargeSize) {
   const { screens, flows } = areaPaths(area, size.screens);
   for (const [i, group] of flows.entries())
     await write(root, `${area}/flows/flow-${i + 1}.use-case.yaml`, {
-      ...metadata,
       title: `Activity journey ${i + 1}`,
       description: "Review connected activities.",
       steps: group.map((screenPath) => ({ screenPath })),
@@ -113,7 +109,6 @@ export async function htmlArea(root: string, area: string, size: LargeSize) {
       root,
       `${screen}.screen.html`,
       {
-        ...metadata,
         title: `Activity ${i + 1}`,
         description: "Review and manage workspace activity.",
         tags: ["activity", i % 2 ? "complete" : "in-progress"],
@@ -128,7 +123,6 @@ export async function htmlArea(root: string, area: string, size: LargeSize) {
     root,
     `${area}/guide.page.html`,
     {
-      ...metadata,
       title: "Getting started",
       description: "A guide to workspace activity.",
     },

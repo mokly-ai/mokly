@@ -48,7 +48,6 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
       import {defineComponent} from "@mokly/mokly";
       export const ordinary = defineComponent({
         path: "ordinary", title:"Ordinary", description:"An ordinary component.",
-        relatedDocs: [],
         propSchema: { type: "object", additionalProperties: false, properties: {} },
         render: () => <p>ordinary</p>,
       });

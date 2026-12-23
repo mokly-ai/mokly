@@ -1,13 +1,14 @@
 import { defineScreen } from "@mokly/mokly";
 
 import { artboardStates } from "../../parts/artboards.js";
+import { canvasDesignMetadata } from "../parts/metadata.js";
 
 import {
   DefaultStateArtboard,
   type DefaultState,
 } from "./parts/default_state.js";
 import { PROPS_PAGES as P } from "./parts/destinations.js";
-import { propsDesignMetadata, propsState } from "./parts/metadata.js";
+import { propsState } from "./parts/metadata.js";
 import { DEFAULT_EDITS, DEFAULT_SAVED } from "./parts/values.js";
 
 /** The edits while their render is in flight: the frames keep the saved props. */
@@ -75,7 +76,7 @@ const EXPIRED: DefaultState = {
 };
 
 export const canvasPropsStatesScreen = defineScreen({
-  ...propsDesignMetadata,
+  ...canvasDesignMetadata,
   description:
     "Edited props of Default while their preview updates: each Default frame keeps its last valid preview, and Updating preview stands at its top. On a phone, the status is a pill at the top of the shown frame, above the open Inspect sheet.",
   ...artboardStates(

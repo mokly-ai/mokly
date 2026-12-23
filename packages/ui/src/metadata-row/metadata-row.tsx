@@ -129,7 +129,7 @@ export function MetadataPath({
   );
 }
 
-/** A link in a metadata value, such as a related document. */
+/** A link in a metadata value, such as a document. */
 export function MetadataLink({
   children,
   href,

@@ -95,7 +95,7 @@ export async function nativePeerFixture(
     const own = createRequire(import.meta.url);
     const side = [React, DOM, JSX, own("react/jsx-dev-runtime"), own("react-dom/client")];
     export const screen = defineScreen({
-      path:"native", title:"Native", description:"", relatedDocs:[],
+      path:"native", title:"Native", description:"",
       render: () => <p>{inspect(side, ${JSON.stringify(anchor)})}</p>,
     });
   `,
