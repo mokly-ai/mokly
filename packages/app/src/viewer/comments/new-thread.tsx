@@ -64,6 +64,7 @@ export function newThreadParts(input: {
         <Choice
           label={commentCopy.on}
           field
+          compact
           value={pick.choice}
           options={options}
           onChange={pick.choose}
