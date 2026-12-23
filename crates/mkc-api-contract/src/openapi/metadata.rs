@@ -2,7 +2,6 @@
 
 use std::iter::empty;
 
-use serde_json::Value;
 use utoipa::Modify;
 use utoipa::openapi::info::LicenseBuilder;
 use utoipa::openapi::security::{
@@ -13,7 +12,6 @@ use utoipa::openapi::{OpenApi, RefOr, Required};
 use crate::operation::Operation;
 
 use super::operations::operations_mut;
-use super::reasons::PERMISSION_DENIED;
 
 pub(super) struct Metadata;
 
@@ -123,22 +121,6 @@ impl Modify for DeferredOperations {
             if operation.implemented() {
                 if let Some(extensions) = &mut contract.extensions {
                     extensions.remove("x-deferred");
-                    if operation.refuses_resource_bound_access()
-                        && let Some(reasons) = extensions
-                            .get_mut("x-reasons")
-                            .and_then(Value::as_array_mut)
-                        && !reasons.iter().any(|reason| reason == PERMISSION_DENIED)
-                    {
-                        let position = reasons.iter().position(|reason| {
-                            reason
-                                .as_str()
-                                .is_some_and(|reason| reason > PERMISSION_DENIED)
-                        });
-                        reasons.insert(
-                            position.unwrap_or(reasons.len()),
-                            Value::from(PERMISSION_DENIED),
-                        );
-                    }
                 }
             } else {
                 contract

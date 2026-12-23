@@ -194,11 +194,6 @@ impl Operation {
         self.scope_requirement().scope().is_some()
     }
 
-    /// A valid access token of the MCP resource is not a credential for this route.
-    pub fn refuses_resource_bound_access(self) -> bool {
-        !matches!(self.scope_requirement(), ScopeRequirement::Anonymous)
-    }
-
     /// Apply the scope check to a request with a verified credential.
     pub fn require_scope(self, scopes: ScopeSet) -> Result<()> {
         if let Some(scope) = self.scope_requirement().scope()

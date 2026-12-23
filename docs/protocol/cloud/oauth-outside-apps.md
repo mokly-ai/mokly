@@ -137,10 +137,11 @@ the refresh accept a `resource` that equals the address of the endpoint. Any
 other value, and any `resource` of a known client, gets `invalid_target` from the
 page and the token route.
 
-The endpoint accepts only an access token that names it. Every REST route that
-takes a credential refuses such a token with 403 `permission-denied`. Decision:
-one token opens one side only, so an app that a person connected for reading
-cannot use the REST API.
+The endpoint accepts only an access token that names it. Every REST route
+answers such a token as it answers an unknown one. Decision: one token opens one
+side only, so an app that a person connected for reading cannot use the REST
+API. Rejected: a refusal of its own, because it tells the caller that the token
+is live.
 
 ## Tokens And Logins
 
