@@ -14,14 +14,17 @@ import { isScreenPath } from "./screen-path";
  * command palette's tabs are panels too: All is `search`, Branches is
  * `switcher`, History is `history`, and Screens and Actions are their own.
  */
-export type PanelId =
-  | "projects"
-  | "switcher"
-  | "history"
-  | "share"
-  | "search"
-  | "screens"
-  | "actions";
+const panels = [
+  "projects",
+  "switcher",
+  "history",
+  "share",
+  "search",
+  "screens",
+  "actions",
+  "feedback",
+] as const;
+export type PanelId = (typeof panels)[number];
 
 /** The viewer's complete URL state: what the stage shows, and what is over it. */
 export interface ViewerUrlState {
@@ -38,25 +41,22 @@ export interface SelectionDefaults {
    * than opened over nothing.
    */
   publication?: boolean;
-  /** Whether the reader has projects to switch between: a signed-in one. */
-  projects?: boolean;
+  /**
+   * Whether the reader is signed in. Only that reader has projects to switch
+   * between and can send feedback.
+   */
+  account?: boolean;
 }
 
 const views: readonly ViewerView[] = ["all", "changes"];
 const viewports: readonly ViewerViewport[] = ["desktop", "mobile", "both"];
 const schemes: readonly ViewerScheme[] = ["light", "dark"];
-const panels: readonly PanelId[] = [
-  "projects",
-  "switcher",
-  "history",
-  "share",
-  "search",
-  "screens",
-  "actions",
-];
 
 /** The panels that can only act on a link the address has. */
 const publicationPanels: readonly PanelId[] = ["share"];
+
+/** The panels that need a signed-in reader. */
+const accountPanels: readonly PanelId[] = ["projects", "feedback"];
 
 /** The grammar of a package snapshot identity: 64 lowercase hex digits. */
 const snapshotIdentity = /^[0-9a-f]{64}$/;
@@ -71,7 +71,7 @@ const retiredKeys = ["variantId"] as const;
 function unavailable(panel: PanelId, defaults: SelectionDefaults) {
   return (
     (publicationPanels.includes(panel) && defaults.publication === false) ||
-    (panel === "projects" && defaults.projects === false)
+    (accountPanels.includes(panel) && defaults.account === false)
   );
 }
 

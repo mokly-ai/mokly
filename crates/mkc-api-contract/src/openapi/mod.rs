@@ -24,6 +24,7 @@ mod deferred;
 pub mod document;
 mod enum_values;
 pub(crate) mod error;
+mod feedback;
 mod github;
 mod grants;
 mod health;
@@ -57,6 +58,10 @@ mod agent_attachment_message_tests;
 #[cfg(test)]
 #[path = "_tests_/agent_attachment_tests.rs"]
 mod agent_attachment_tests;
+
+#[cfg(test)]
+#[path = "_tests_/feedback_tests.rs"]
+mod feedback_tests;
 
 #[cfg(test)]
 #[path = "_tests_/shape_tests.rs"]
