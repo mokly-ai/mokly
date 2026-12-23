@@ -8,7 +8,7 @@ import type { BundleResult } from "../packages/mokly/src/generated/sidecar/Bundl
 import { viteFixture } from "./fixtures/vite/support.js";
 import { startSidecar } from "./helpers/sidecar.js";
 
-/** Serves `virtual:theme`, and gives `panel.js` other imports for each query. */
+/** Serves three virtual modules, and gives `panel.js` other imports for each query. */
 const setup = `import path from "node:path";
 import { defineConfig } from "vite";
 
@@ -26,7 +26,10 @@ export default defineConfig({
           import \${file("theme.css")};
           export const load = () => import(\${file("theme-late.css")});\`;
       if (id === "\\0virtual:nested")
-        return \`export const nested = () => import(\${file("nested-late.css")});\`;
+        return \`export const nested = () =>
+          [import(\${file("nested-late.css")}), import("virtual:late")];\`;
+      if (id === "\\0virtual:late")
+        return \`import \${file("virtual-late.css")};\`;
     },
     transform(code, id) {
       if (id.endsWith("panel.js?first"))
@@ -52,6 +55,7 @@ test("Vite graphs keep static imports first through virtual modules and query va
     "shared",
     "theme",
     "theme-late",
+    "virtual-late",
   ])
     await fs.writeFile(source(`${name}.css`), `.${name} { color: red; }\n`);
   await fs.writeFile(source("panel.js"), "export {};\n");
@@ -74,6 +78,7 @@ test("Vite graphs keep static imports first through virtual modules and query va
     "src/panel.js",
     "src/screen.css",
     "src/nested-late.css",
+    "src/virtual-late.css",
     "src/theme-late.css",
     "src/lazy.ts",
   ]);
