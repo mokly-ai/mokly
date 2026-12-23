@@ -24,7 +24,7 @@ const HEADING = "Design";
 
 /** Cal's hero lead, word for word. */
 const LEAD =
-  "Move fast in the right direction. Work with your agents to create stunning designs, built from your existing code.";
+  "Work with your agents to create stunning designs, built from your existing code.";
 
 /** Cal's Review body, word for word. */
 const REVIEW_BODY =

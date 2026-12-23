@@ -47,8 +47,8 @@ export function HomeHero({ viewport }: { viewport: "mobile" | "desktop" }) {
           <div className="site-home-hero-copy">
             <SiteRedline className="site-home-hero-redline" value={layer.gap} />
             <p className="site-hero-lead">
-              Move fast in the right direction. Work with your agents to create
-              stunning designs, built from your existing code.
+              Work with your agents to create stunning designs, built from your
+              existing code.
             </p>
           </div>
           <SiteActions secondary="download" />
