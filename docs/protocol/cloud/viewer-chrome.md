@@ -93,7 +93,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and its short SHA | The palette's Branches: the default first, then pull requests, each with its short SHA, a pull request's author and no state    |
 | `newBranch`   | The + joined to the publication pill                               | The New branch dialog                                                                                                           |
 | `history`     | History                                                            | The palette's History: this branch's publications and, for members, its builds, each an immutable link, in History's order      |
-| `share`       | Share                                                              | The link of the reference, or of the one commit that the address names, its screen/view projection and Copy link                |
+| `share`       | Share                                                              | The link of the project, reference or one commit that the address names, its screen/view projection and Copy link               |
 | `account`     | The reader's avatar                                                | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized

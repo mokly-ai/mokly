@@ -10,9 +10,8 @@ import { referenceResolutionHref } from "../../viewer/selection";
 import type { ViewerAddressState } from "./address-state";
 
 /**
- * Replace a standalone address with its branch's address, or a publication
- * address with its reference at its commit. The app never leaves a reader at
- * a publication address.
+ * Replace a ready publication's address with its reference at its commit. The
+ * app never leaves a reader at that address.
  *
  * Everything the reader's link named travels — the screen, the settings
  * pane, the viewport and scheme — because a reader who opens a link with a
@@ -21,7 +20,7 @@ import type { ViewerAddressState } from "./address-state";
  * turn a query value into navigator state.
  */
 export function useReferenceRedirect(
-  redirect: { ref: PublicationRef; commit?: string } | undefined,
+  redirect: { ref: PublicationRef; commit: string } | undefined,
   project: Project,
   router: AddressRouter,
   address: Pick<
