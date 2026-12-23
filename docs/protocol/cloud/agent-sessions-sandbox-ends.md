@@ -1,7 +1,5 @@
 # Agent Sessions: Ended Sandboxes
 
-Status: Mokly does not remove a paused sandbox yet, so a paused sandbox stays until it is lost. Milestone 4 of the Branch sandbox cleanup plan (`plans/branch-sandbox-cleanup.md#milestone-4-passes`) in `mokly-ai/mokly-cloud` builds the removal and its causes `idle`, `branch-merged` and `branch-deleted`.
-
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the end of a branch's sandbox. It owns a lost sandbox, the removal of a
 paused sandbox, the turns and the waiting messages at the end, and the line
