@@ -119,7 +119,12 @@ function ThreadRow({
   };
   return (
     <li className="fo-comment-row-item">
-      <a className="fo-comment-row" href={row.href(thread.id)} onClick={press}>
+      <a
+        className="fo-comment-row"
+        data-thread={thread.id}
+        href={row.href(thread.id)}
+        onClick={press}
+      >
         <CommentAvatar person={person} />
         <span className="fo-comment-main">
           <span className="fo-comment-by">

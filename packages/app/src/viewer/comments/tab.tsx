@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
 
 import type { Thread } from "../../data/comments";
 import type { Resource } from "../../data/use-resource";
@@ -29,14 +29,16 @@ export function CommentsColumn({
   children,
   foot,
   kind,
+  column,
 }: {
   top: ReactNode;
   children: ReactNode;
   foot?: ReactNode;
   kind: "list" | "thread";
+  column?: Ref<HTMLDivElement>;
 }) {
   return (
-    <div className="fo-comments-tab" data-kind={kind}>
+    <div className="fo-comments-tab" data-kind={kind} ref={column}>
       <div className="fo-comments-top">{top}</div>
       <div className="fo-comments-body">{children}</div>
       {foot != null && <div className="fo-comments-foot">{foot}</div>}
@@ -69,6 +71,8 @@ export interface CommentsTabProps {
   foot: ReactNode;
   /** The time that the ages count from. */
   now: number;
+  /** The tab's column, whose controls take a focus that a press lost. */
+  column?: RefObject<HTMLDivElement | null>;
 }
 
 /** The words of a choice of the filter that holds no thread. */
@@ -111,6 +115,7 @@ export function CommentsTab(props: CommentsTabProps) {
     return (
       <CommentsColumn
         kind="thread"
+        column={props.column}
         top={
           <ThreadTop
             thread={open.thread}
@@ -135,6 +140,7 @@ export function CommentsTab(props: CommentsTabProps) {
   return (
     <CommentsColumn
       kind="list"
+      column={props.column}
       top={
         <ThreadFilterControl
           value={props.filter}

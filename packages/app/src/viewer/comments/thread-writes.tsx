@@ -1,10 +1,8 @@
-import { useCallback, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { asApiError } from "../../api/errors";
 import { Action } from "../../components/action";
-import { MessageField } from "../../components/message-field";
-import { writeFailure } from "../../components/write-failure";
 import {
   deleteComment,
   editComment,
@@ -13,10 +11,12 @@ import {
 import type { Comment, Thread } from "../../data/comments";
 import type { ThreadWatchRead } from "../../data/use-thread-watch";
 import { useWrite } from "../../settings/write";
-import type { Write } from "../../settings/write";
 
-import type { Drafts } from "./content";
+import { DeleteQuestion, EditField } from "./change-fields";
 import { commentCopy } from "./copy";
+import { changedEdit, editOf } from "./drafts";
+import type { Drafts } from "./drafts";
+import { useFocusHandoff } from "./focus";
 import type { CommentChanges } from "./thread";
 
 /** The writes of an open thread, which a test replaces. */
@@ -33,140 +33,70 @@ function conflicted(caught: unknown): boolean {
   return asApiError(caught)?.reason === "version-conflict";
 }
 
-/** The comment's version as the thread now holds it. */
-function versionOf(thread: Thread, commentId: string): number | undefined {
-  return thread.comments.find((comment) => comment.id === commentId)?.version;
-}
-
-/**
- * The edit of the reader's own comment: its text in the field named Edit
- * comment, then Cancel and Save. After a version conflict, the thread was
- * read again and the field kept the reader's text; the write failure says so
- * above Save.
- */
-function EditField(props: {
-  text: string;
-  onText: (next: string) => void;
-  conflict: boolean;
-  write: Write;
-  onCancel: () => void;
-  onSave: () => void;
-}) {
-  const { write } = props;
-  const save = (
-    <Action
-      label={commentCopy.save}
-      tone="primary"
-      size="sm"
-      write={write}
-      operation={commentCopy.savingHeard}
-      onPress={props.onSave}
-    />
-  );
-  return (
-    <div className="fo-comments-edit">
-      <div className="fo-comments-box">
-        <MessageField
-          name={commentCopy.editField}
-          value={props.text}
-          onChange={props.onText}
-          rows={2}
-          disabled={write.working}
-        />
-      </div>
-      <div className="fo-comments-edit-foot">
-        <Action
-          label={commentCopy.cancel}
-          tone="quiet"
-          size="sm"
-          onPress={props.onCancel}
-        />
-        {props.conflict
-          ? writeFailure(commentCopy.conflict, write.error, save)
-          : write.around(save)}
-      </div>
-    </div>
-  );
-}
-
-/** The question before a delete, under the comment's text, which stays. */
-function DeleteQuestion(props: {
-  text: string;
-  write: Write;
-  onCancel: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <div className="fo-comments-delete">
-      <div className="comment-text">{props.text}</div>
-      <div className="fo-comments-ask">
-        <p className="fo-comments-question">{commentCopy.deleteQuestion}</p>
-        <div className="fo-comments-edit-foot">
-          <Action
-            label={commentCopy.cancel}
-            tone="quiet"
-            size="sm"
-            onPress={props.onCancel}
-          />
-          {props.write.around(
-            <Action
-              label={commentCopy.delete}
-              tone="danger"
-              size="sm"
-              write={props.write}
-              operation={commentCopy.deletingHeard}
-              onPress={props.onDelete}
-            />,
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** The key of the draft of a comment's edit. */
-function editDraft(commentId: string): string {
-  return "edit:" + commentId;
-}
-
 type Change =
   | { kind: "edit"; comment: Comment; conflict: boolean }
   | { kind: "delete"; comment: Comment };
 
+/** Whether the comment of an open edit was deleted, which ends the edit. */
+function editGone(thread: Thread, change: Change | undefined): boolean {
+  if (change?.kind !== "edit") return false;
+  const known = thread.comments.find(({ id }) => id === change.comment.id);
+  return known === undefined || known.deleted;
+}
+
 /**
  * The writes of one open thread: Resolve and Reopen, the edit and the delete
- * of a comment. On `version-conflict` the thread is read again. An edit keeps
- * the reader's text and says so; a resolve, a reopen or a delete shows the
- * thread as it now is and does not write again. A changed text of an edit is a
- * draft like the composers' text, so the edit is there again when the reader
- * comes back to the thread, and the reader is asked before it goes.
+ * of a comment. An edit and a delete send the version of the comment that the
+ * reader saw when they started, so a newer text is a conflict. On
+ * `version-conflict` the thread is read again. An edit then keeps the reader's
+ * text and says so, and a second Save changes the text that the read gave. A
+ * resolve, a reopen or a delete shows the thread as it now is and does not
+ * write again. A changed edit is a draft like the composers' text, so the edit
+ * is there again when the reader comes back to the thread, and the reader is
+ * asked before it goes.
  */
 export function useThreadWrites(input: {
   thread: Thread;
   watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">;
-  drafts: Pick<Drafts, "text" | "set">;
+  drafts: Pick<Drafts, "edit" | "setEdit">;
   calls?: ThreadCalls;
+  /** The tab's column, whose controls take a focus that a press lost. */
+  column: RefObject<HTMLElement | null>;
 }): { lifecycle: ReactNode; changes: CommentChanges } {
   const { thread, watch, drafts, calls = apiCalls } = input;
   const [change, setChange] = useState<Change | undefined>(() => {
-    const comment = thread.comments.find(
-      ({ id }) => drafts.text(editDraft(id)) !== "",
+    const comment = thread.comments.find(({ id }) =>
+      changedEdit(drafts.edit(id)),
     );
     return comment && { kind: "edit", comment, conflict: false };
   });
-  const end = useCallback(() => setChange(undefined), []);
-  /** Whether the reader emptied the edit's field, which leaves no draft. */
-  const [emptied, setEmptied] = useState(false);
-  const lifecycle = useWrite(() => undefined, true);
-  const edit = useWrite(end, true);
-  const remove = useWrite(end, true);
-  const { refreshThread } = watch;
-  const readAgain = useCallback(
-    (caught: unknown) => {
-      if (conflicted(caught)) void refreshThread(thread.id);
-    },
-    [refreshThread, thread.id],
+  const changing = change?.comment.id;
+  const focusOn = useFocusHandoff(
+    changing === undefined ? "" : change?.kind + changing,
+    input.column,
   );
+  const end = useCallback(() => {
+    focusOn(
+      `[data-comment="${changing}"] .comment-menu button`,
+      ".fo-comments-line button",
+    );
+    setChange(undefined);
+  }, [focusOn, changing]);
+  const draft =
+    change?.kind === "edit"
+      ? (drafts.edit(change.comment.id) ?? editOf(change.comment))
+      : undefined;
+  const lifecycle = useWrite(() => undefined, true);
+  const edit = useWrite(end, (draft?.text.trim().length ?? 0) > 0);
+  const remove = useWrite(end, true);
+
+  const { setEdit } = drafts;
+  const gone = editGone(thread, change);
+  useEffect(() => {
+    if (!gone || changing === undefined) return;
+    setEdit(changing, undefined);
+    setChange(undefined);
+  }, [gone, changing, setEdit]);
 
   const resolved = thread.state === "resolved";
   const changeState = () =>
@@ -178,59 +108,54 @@ export function useThreadWrites(input: {
         });
         watch.put(next);
       } catch (caught) {
-        readAgain(caught);
         if (!conflicted(caught)) throw caught;
+        await watch.refreshThread(thread.id);
       }
     });
-  const save = (comment: Comment, text: string) =>
+  const save = (comment: Comment, sent: NonNullable<typeof draft>) =>
     void edit.run(async () => {
       try {
         const saved = await calls.editComment(comment.id, {
-          body: text,
-          version: versionOf(thread, comment.id) ?? comment.version,
+          body: sent.text,
+          version: sent.version,
         });
-        drafts.set(editDraft(comment.id), "");
-        await watch.putComment(thread.id, saved);
+        drafts.setEdit(comment.id, undefined);
+        void watch.putComment(thread.id, saved);
       } catch (caught) {
-        if (conflicted(caught))
+        if (conflicted(caught)) {
+          const now = await watch.refreshThread(thread.id);
+          const known = now?.comments.find(({ id }) => id === comment.id);
+          if (known !== undefined && !known.deleted)
+            drafts.setEdit(comment.id, { ...editOf(known), text: sent.text });
           setChange({ kind: "edit", comment, conflict: true });
-        readAgain(caught);
+        }
         throw caught;
       }
     });
   const erase = (comment: Comment) =>
     void remove.run(async () => {
       try {
-        await calls.deleteComment(comment.id, {
-          version: versionOf(thread, comment.id) ?? comment.version,
-        });
-        await refreshThread(thread.id);
+        await calls.deleteComment(comment.id, { version: comment.version });
       } catch (caught) {
-        readAgain(caught);
         if (!conflicted(caught)) throw caught;
-        end();
       }
+      await watch.refreshThread(thread.id);
     });
 
   let editor: ReactNode = undefined;
-  if (change?.kind === "edit") {
+  if (change?.kind === "edit" && draft !== undefined) {
     const { comment, conflict } = change;
-    const draft = editDraft(comment.id);
-    const text = emptied ? "" : drafts.text(draft) || comment.body;
     editor = (
       <EditField
-        text={text}
-        onText={(next) => {
-          setEmptied(next === "");
-          drafts.set(draft, next === comment.body ? "" : next);
-        }}
+        text={draft.text}
+        onText={(text) => drafts.setEdit(comment.id, { ...draft, text })}
         conflict={conflict}
         write={edit}
         onCancel={() => {
-          drafts.set(draft, "");
+          drafts.setEdit(comment.id, undefined);
           end();
         }}
-        onSave={() => save(comment, text)}
+        onSave={() => save(comment, draft)}
       />
     );
   }
@@ -265,15 +190,18 @@ export function useThreadWrites(input: {
           )
         : undefined,
     changes: {
-      changing: change?.comment.id,
+      changing,
       editor,
       onEdit: (comment) => {
         edit.clearError();
-        setEmptied(false);
+        focusOn(".fo-comments-edit textarea");
+        if (!changedEdit(drafts.edit(comment.id)))
+          drafts.setEdit(comment.id, editOf(comment));
         setChange({ kind: "edit", comment, conflict: false });
       },
       onDelete: (comment) => {
         remove.clearError();
+        focusOn(".fo-comments-delete button");
         setChange({ kind: "delete", comment });
       },
       readOnly,

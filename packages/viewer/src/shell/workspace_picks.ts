@@ -17,6 +17,7 @@ import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { CanvasMode } from "./canvas_modes.js";
 import { schemeFrame } from "./canvas_selection_frames.js";
+import { framePlan } from "./canvas_stage_geometry.js";
 import { useFrameChooser } from "./frame_chooser.js";
 import { useShellStore } from "./store_context.js";
 import {
@@ -61,14 +62,8 @@ export function useWorkspacePicks({
     pickFrame(store, frame, entry.path);
   };
   const canvas = useWorkspaceCanvas(data, picked.selected, onPick);
-  useFrameChooser(({ colorScheme, screenPath, stepIndex, viewport }) => {
-    if (stepIndex !== undefined) return;
-    const frame = canvas.frames.find(
-      (plan) =>
-        (plan.variantPath ?? plan.entry.path) === screenPath &&
-        plan.scheme === colorScheme &&
-        plan.viewport === viewport,
-    );
+  useFrameChooser((wanted) => {
+    const frame = framePlan(canvas.frames, wanted);
     if (!frame) return;
     store.toggleFrame(frame.scheme, true);
     if (!wide) onPick(frame);

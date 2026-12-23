@@ -33,6 +33,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
     threads: new Map(listed.map((item) => [item.id, item])),
     refusal,
     hold: undefined as Promise<void> | undefined,
+    broken: false,
   };
   const calls = { list: 0, threads: [] as string[], left: false };
   const watch = watchThreads({
@@ -58,6 +59,7 @@ function watcher(t: TestContext, refusal?: ApiReason) {
       },
       getThread: async (id) => {
         calls.threads.push(id);
+        if (stored.broken) throw refused("unavailable");
         const found = stored.threads.get(id);
         if (!found) throw refused("not-found");
         return found;
@@ -172,6 +174,41 @@ test("a visible tab reads the list every 15 seconds only while no socket is open
   page.clock.tick(15_000);
   await setImmediate();
   assert.equal(page.calls.list, 3);
+});
+
+test("a notice whose read fails for a while is caught up by the poll, also with an open socket", async (t) => {
+  const page = watcher(t);
+  await setImmediate();
+  page.socket("up");
+  page.stored.listed = [thread({ version: 2, state: "resolved" })];
+  page.stored.broken = true;
+  await page.notice("thread-1");
+  page.stored.refusal = "unavailable";
+  page.clock.tick(15_000);
+  await setImmediate();
+  assert.equal(page.calls.list, 2);
+  page.stored.refusal = undefined;
+  page.clock.tick(15_000);
+  await setImmediate();
+  const shown = page.shown();
+  assert.equal(shown.status === "ready" && shown.value[0].state, "resolved");
+  page.clock.tick(15_000);
+  await setImmediate();
+  assert.equal(page.calls.list, 3);
+});
+
+test("a failed list keeps the threads that asked for it", async (t) => {
+  const page = watcher(t);
+  await setImmediate();
+  page.socket("up");
+  page.stored.threads.set("elsewhere", thread({ id: "elsewhere" }));
+  page.stored.refusal = "unavailable";
+  await page.notice("elsewhere");
+  page.stored.refusal = undefined;
+  page.clock.tick(15_000);
+  await setImmediate();
+  await page.notice("elsewhere");
+  assert.deepEqual(page.calls.threads, ["elsewhere"]);
 });
 
 test("a failed first read shows its error, and a failed later read keeps the threads", async (t) => {

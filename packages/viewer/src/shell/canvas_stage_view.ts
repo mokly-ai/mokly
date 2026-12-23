@@ -4,6 +4,7 @@ import type {
 } from "@mokly/ui/canvas-stage";
 
 import type {
+  FrameRef,
   StageView,
   StageViewEvent,
   StageViewOptions,
@@ -13,6 +14,7 @@ import {
   readStageView,
   stageCentre,
   stageMove,
+  type Point,
   type StageFrame,
   type StageFrameGeometry,
   type StageLayout,
@@ -60,19 +62,28 @@ export class CanvasStageView {
 
   setView(target: StageView, options?: StageViewOptions): void {
     const exactFrame = options?.exactFrame === true;
-    const offset = options?.aboveSheet === true ? this.sheetOffset() : 0;
     this.handle.applyHostView?.(
-      (view, extent, room, frames) => {
-        const { x, y } = stageCentre(room);
-        const centre = { x, y: y + offset };
-        return stageMove(
-          { view, extent, room, frames },
-          target,
-          exactFrame,
-          centre,
-        );
-      },
+      (view, extent, room, frames) =>
+        stageMove({ view, extent, room, frames }, target, exactFrame),
       this.reportsView() ? this.reportedReaderRevision : undefined,
     );
+  }
+
+  /**
+   * Place a point of a shown frame where the reader sees it: at the stage's
+   * centre, or above the sheet's place in the compact layout. The reader asked
+   * for the point, so the move also follows a reader move without a report.
+   */
+  showPoint(frame: FrameRef, point: Point): void {
+    const offset = this.sheetOffset();
+    this.handle.applyHostView?.((view, extent, room, frames) => {
+      const { x, y } = stageCentre(room);
+      return stageMove(
+        { view, extent, room, frames },
+        { frame, zoom: view.zoom, ...point },
+        true,
+        { x, y: y + offset },
+      );
+    });
   }
 }

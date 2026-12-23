@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { asApiError, unexpectedError } from "../../api/errors";
 import type { ApiError } from "../../api/errors";
@@ -14,8 +14,11 @@ export type CommandWrite = Pick<
 
 /** One command that a composer sends. */
 export interface Command {
-  /** The whole request, which names the command: equal requests are one. */
-  request: unknown;
+  /**
+   * What the reader sends: the text and the part that they picked. Commands
+   * with equal intents are one command, also when the stage changed since.
+   */
+  intent: unknown;
   /** The write, with the `Idempotency-Key` of the command. */
   work: (key: string) => Promise<unknown>;
   /** What follows once the server confirmed the write. */
@@ -24,78 +27,107 @@ export interface Command {
 
 /**
  * The composers' writes, one for each target: a thread, or a new thread. They
- * outlive the composer that sent them, so a reader who opens a thread or
- * another tab during a write finds it still running, and cannot send it twice.
+ * outlive the composer that sent them and the viewer, so a reader who opens a
+ * thread, another tab or a page over the viewer during a write finds it still
+ * running, and cannot send it twice.
  */
 export interface Commands {
   write: (target: string, sendable: boolean) => CommandWrite;
   /**
    * Send a target's command, unless one runs for it. A new command takes a
    * new `Idempotency-Key`. The same command after a refusal, such as at Try
-   * again, takes the same key, so the server runs it at most once.
+   * again, sends its first request with the same key, so the server runs it at
+   * most once.
    */
   send: (target: string, command: Command) => void;
   /** Forget a refusal, once the reader empties the field. */
   clearError: (target: string) => void;
 }
 
-interface CommandState {
+/** A command that the server did not confirm yet. */
+interface SentCommand {
+  scope: string;
+  intent: string;
+  key: string;
+  /** The first request, which each retry sends again. */
+  work: Command["work"];
   working: boolean;
   error: ApiError | undefined;
 }
 
-const resting: CommandState = { working: false, error: undefined };
+let sent: ReadonlyMap<string, SentCommand> = new Map();
+const listeners = new Set<() => void>();
+const read = () => sent;
 
-/** The writes of the composers under one screen of one publication. */
+function listen(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function hold(name: string, command: SentCommand | undefined): void {
+  const next = new Map(sent);
+  if (command === undefined) next.delete(name);
+  else next.set(name, command);
+  sent = next;
+  for (const listener of [...listeners]) listener();
+}
+
+const nameOf = (scope: string, target: string) => scope + "\n" + target;
+
+async function send(
+  scope: string,
+  target: string,
+  { intent, work, done }: Command,
+): Promise<void> {
+  const name = nameOf(scope, target);
+  const known = sent.get(name);
+  if (known?.working) return;
+  const text = JSON.stringify(intent);
+  const command: SentCommand = {
+    ...(known?.intent === text
+      ? known
+      : { scope, intent: text, key: globalThis.crypto.randomUUID(), work }),
+    working: true,
+    error: undefined,
+  };
+  hold(name, command);
+  try {
+    await command.work(command.key);
+  } catch (caught) {
+    const error = asApiError(caught) ?? unexpectedError();
+    hold(name, { ...command, working: false, error });
+    return;
+  }
+  hold(name, undefined);
+  done();
+}
+
+/**
+ * The writes of the composers under one screen of one publication. A change of
+ * the screen forgets the refused commands of the last one, whose drafts go too.
+ */
 export function useCommands(scope: string): Commands {
-  const [states, setStates] = useState<Readonly<Record<string, CommandState>>>(
-    {},
-  );
-  const running = useRef(new Set<string>());
-  const keys = useRef(new Map<string, { request: string; key: string }>());
-  const set = useCallback(
-    (name: string, state: CommandState) =>
-      setStates((current) => ({ ...current, [name]: state })),
-    [],
-  );
-  const send = useCallback(
-    async (target: string, { request, work, done }: Command) => {
-      const name = scope + "\n" + target;
-      if (running.current.has(name)) return;
-      running.current.add(name);
-      set(name, { ...resting, working: true });
-      const body = JSON.stringify(request);
-      const known = keys.current.get(name);
-      const key =
-        known?.request === body ? known.key : globalThis.crypto.randomUUID();
-      keys.current.set(name, { request: body, key });
-      let state = resting;
-      try {
-        await work(key);
-        keys.current.delete(name);
-      } catch (caught) {
-        state = { ...resting, error: asApiError(caught) ?? unexpectedError() };
-      }
-      running.current.delete(name);
-      set(name, state);
-      if (state.error === undefined) done();
-    },
-    [scope, set],
-  );
+  const now = useSyncExternalStore(listen, read, read);
+  useEffect(() => {
+    for (const [name, command] of sent)
+      if (command.scope !== scope && !command.working) hold(name, undefined);
+  }, [scope]);
   return useMemo(
     () => ({
       write(target, sendable) {
-        const { working, error } = states[scope + "\n" + target] ?? resting;
+        const { working = false, error } = now.get(nameOf(scope, target)) ?? {};
         const shown = failureAfterInput(error, sendable);
         const { around } = formFailure({ pending: working, error: shown }, {});
         return { working, error: shown, sendable, around };
       },
-      send: (target, command) => void send(target, command),
+      send: (target, command) => void send(scope, target, command),
       clearError(target) {
-        const name = scope + "\n" + target;
-        if (!running.current.has(name)) set(name, resting);
+        const name = nameOf(scope, target);
+        const known = sent.get(name);
+        if (known !== undefined && !known.working)
+          hold(name, { ...known, error: undefined });
       },
     }),
-    [scope, states, send, set],
+    [scope, now],
   );
 }

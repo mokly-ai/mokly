@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import type {
@@ -8,23 +9,16 @@ import type {
 } from "../../data/comments";
 import type { ThreadWatchRead } from "../../data/use-thread-watch";
 
-import type { Commands } from "./commands";
+import type { Command, Commands } from "./commands";
 import { NewComposer, ReplyComposer } from "./composer";
 import type { ComposerWrite } from "./composer";
+import type { Drafts } from "./drafts";
+import { useFocusHandoff } from "./focus";
 import type { CommentsTabProps } from "./tab";
 import { CommentsTab } from "./tab";
 import { ReadOnlyLine } from "./thread";
 import { useThreadWrites } from "./thread-writes";
 import type { ThreadCalls } from "./thread-writes";
-
-/** The drafts of the shown screen: one for each target, by its key. */
-export interface Drafts {
-  text: (target: string) => string;
-  set: (target: string, text: string) => void;
-  /** Whether a draft of the shown screen holds text that is not sent. */
-  unsent: boolean;
-  clear: () => void;
-}
 
 /** The key of the draft of a new thread. */
 export const newThreadDraft = "new";
@@ -39,8 +33,12 @@ export interface CommentCalls extends ThreadCalls {
 export interface NewThreadInput {
   /** The field's words: Comment on the screen, or Add a comment. */
   name: string;
-  /** Where the new thread starts, at the moment of the post. */
-  anchor: () => ThreadAnchor;
+  /** The part that the reader chose, or nothing for the whole screen. */
+  part: ThreadAnchor | undefined;
+  /** The whole screen, in the view that shows at the moment of the post. */
+  screenAnchor: () => ThreadAnchor;
+  /** Whether the post waits until the picked part is known. */
+  waiting?: boolean;
   choice?: ReactNode;
   pick?: ReactNode;
   /** Hears the thread that the server made. */
@@ -49,7 +47,7 @@ export interface NewThreadInput {
 
 export interface CommentsContentProps extends Omit<
   CommentsTabProps,
-  "foot" | "open"
+  "foot" | "open" | "column"
 > {
   projectId: string;
   watch: Pick<ThreadWatchRead, "put" | "putComment" | "refreshThread">;
@@ -68,14 +66,19 @@ export interface CommentsContentProps extends Omit<
   calls: CommentCalls;
 }
 
+/** The content with the column that it draws. */
+type ColumnProps = CommentsContentProps &
+  Required<Pick<CommentsTabProps, "column">>;
+
+/** The way back to the list, the first control of an open thread. */
+const wayBack = ".fo-comments-line button";
+
 /** What one composer writes to its target, from the target's draft. */
 function composerWrite(
   { drafts, commands }: CommentsContentProps,
   target: string,
-  command: (text: string) => {
-    request: unknown;
-    work: (key: string) => Promise<unknown>;
-  },
+  command: (text: string) => Pick<Command, "intent" | "work">,
+  waiting = false,
 ): ComposerWrite {
   const text = drafts.text(target);
   return {
@@ -84,7 +87,7 @@ function composerWrite(
       if (next.trim().length === 0) commands.clearError(target);
       drafts.set(target, next);
     },
-    write: commands.write(target, text.trim().length > 0),
+    write: commands.write(target, text.trim().length > 0 && !waiting),
     send: () =>
       commands.send(target, {
         ...command(text),
@@ -95,13 +98,19 @@ function composerWrite(
 
 /** The writes of the open thread and its reply composer. */
 function OpenThreadContent(
-  props: CommentsContentProps & {
+  props: ColumnProps & {
     open: NonNullable<CommentsContentProps["open"]>;
   },
 ) {
-  const { open, drafts, watch, calls, above } = props;
+  const { open, drafts, watch, calls, above, column } = props;
   const { thread } = open;
-  const writes = useThreadWrites({ thread, watch, drafts, calls });
+  const writes = useThreadWrites({
+    thread,
+    watch,
+    drafts,
+    calls,
+    column,
+  });
   const foot =
     thread.readOnly !== null ? (
       <ReadOnlyLine above={above} state={thread.readOnly} />
@@ -109,7 +118,7 @@ function OpenThreadContent(
       <ReplyComposer
         above={above}
         composer={composerWrite(props, thread.id, (body) => ({
-          request: body,
+          intent: body,
           work: async (key) => {
             const made = await calls.replyToThread(thread.id, { body }, key);
             await watch.putComment(thread.id, made);
@@ -129,7 +138,7 @@ function OpenThreadContent(
 }
 
 /** The list and the composer of a new thread. */
-function ListContent(props: CommentsContentProps) {
+function ListContent(props: ColumnProps) {
   const { watch, calls, newThread, above } = props;
   const foot =
     props.readOnly !== null ? (
@@ -140,21 +149,27 @@ function ListContent(props: CommentsContentProps) {
         choice={newThread.choice}
         pick={newThread.pick}
         above={above}
-        composer={composerWrite(props, newThreadDraft, (body) => {
-          const request = { anchor: newThread.anchor(), body };
-          return {
-            request,
-            work: async (key) => {
-              const made = await calls.createThread(
-                props.projectId,
-                request,
-                key,
-              );
-              watch.put(made);
-              newThread.onPosted?.(made);
-            },
-          };
-        })}
+        composer={composerWrite(
+          props,
+          newThreadDraft,
+          (body) => {
+            const { part, screenAnchor } = newThread;
+            const request = { anchor: part ?? screenAnchor(), body };
+            return {
+              intent: { part: part ?? null, body },
+              work: async (key) => {
+                const made = await calls.createThread(
+                  props.projectId,
+                  request,
+                  key,
+                );
+                watch.put(made);
+                newThread.onPosted?.(made);
+              },
+            };
+          },
+          newThread.waiting,
+        )}
       />
     ) : (
       above
@@ -166,13 +181,39 @@ function ListContent(props: CommentsContentProps) {
  * The content of the Comments tab: the list with the composer of a new
  * thread, or the open thread with its writes and its reply composer. The
  * field clears only after the server confirms the write, and a refused write
- * keeps the draft.
+ * keeps the draft. A row that opens its thread hands the focus to the way
+ * back, and the way back hands it to the thread's row, or to the filter when
+ * the list does not show the thread.
  */
 export function CommentsContent(props: CommentsContentProps) {
-  const { open } = props;
-  return open === undefined ? (
-    <ListContent {...props} />
-  ) : (
-    <OpenThreadContent key={open.thread.id} {...props} open={open} />
+  const { open, row } = props;
+  const column = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusHandoff(open?.thread.id ?? "", column);
+  if (open === undefined)
+    return (
+      <ListContent
+        {...props}
+        column={column}
+        row={{
+          ...row,
+          open: (id) => {
+            focusOn(wayBack);
+            row.open(id);
+          },
+        }}
+      />
+    );
+  const { id } = open.thread;
+  const onBack = () => {
+    focusOn(`[data-thread="${id}"]`, ".fo-comments-choice[aria-current]");
+    open.onBack();
+  };
+  return (
+    <OpenThreadContent
+      key={id}
+      {...props}
+      column={column}
+      open={{ ...open, onBack }}
+    />
   );
 }

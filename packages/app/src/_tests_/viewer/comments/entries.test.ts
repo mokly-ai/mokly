@@ -9,6 +9,7 @@ import { entryHolds, listedPath } from "../../../data/thread-entry";
 import {
   commentEntries,
   screenAnchor,
+  shownView,
   threadHome,
 } from "../../../viewer/comments/entries";
 
@@ -89,23 +90,31 @@ test("a thread opens on the shown entry that holds it, else on its own", () => {
 });
 
 test("a comment on the screen names a view that the screen has", () => {
-  const selection = {
-    view: "all",
-    viewport: "both",
-    scheme: "dark",
-    search: "",
-    tags: [],
-  } as const;
+  const wanted = { viewport: "desktop", colorScheme: "dark" } as const;
   const views = [
     { viewport: "mobile", colorScheme: "light" },
     { viewport: "desktop", colorScheme: "light" },
   ] as const;
   assert.deepEqual(
-    screenAnchor("publication", home, selection, views),
+    screenAnchor("publication", home, wanted, views),
     anchor(home),
   );
   assert.equal(
-    screenAnchor("publication", "guide", selection, []).colorScheme,
+    screenAnchor("publication", "guide", wanted, []).colorScheme,
     "dark",
   );
+});
+
+test("a comment on the screen names the one view that the stage shows", () => {
+  const both = { viewport: "both", scheme: "dark" } as const;
+  const stage = { viewport: "mobile", colorScheme: "light" } as const;
+  const screen = entries.get(home);
+  const desktop = { viewport: "desktop", colorScheme: "dark" };
+  assert.deepEqual(shownView(both, stage, screen, true), stage);
+  assert.deepEqual(shownView(both, undefined, screen, true), {
+    ...desktop,
+    viewport: "mobile",
+  });
+  assert.deepEqual(shownView(both, stage, screen, false), desktop);
+  assert.deepEqual(shownView(both, stage, entries.get("tour"), false), stage);
 });

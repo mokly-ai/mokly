@@ -5,6 +5,7 @@ import { MessageField, sendOnEnter } from "../../components/message-field";
 
 import type { CommandWrite } from "./commands";
 import { commentCopy } from "./copy";
+import { useComposerFocus } from "./focus";
 
 /**
  * The composers of the Comments tab, at its foot: the composer of a new
@@ -27,7 +28,8 @@ export interface ComposerWrite {
  * The send control at the box's end: the up arrow alone at rest, named by
  * what it sends; while its write runs, the same control widens to its
  * working word with the busy spinner; and after a refusal, the write failure
- * stands in its place, with the cause above Try again and Details under it.
+ * stands around it, with the cause above Try again and Details under it. It
+ * is one control throughout, so it keeps the reader's focus.
  */
 function SendControl({
   label,
@@ -41,38 +43,21 @@ function SendControl({
   composer: ComposerWrite;
 }) {
   const { write, send } = composer;
-  if (write.error !== undefined && !write.working)
-    return write.around(
-      <Action
-        label={commentCopy.retry}
-        icon="retry"
-        tone="secondary"
-        size="sm"
-        singleLine
-        onPress={send}
-      />,
-    );
-  if (write.working)
-    return (
-      <Action
-        label={working}
-        tone="secondary"
-        size="sm"
-        singleLine
-        write={write}
-        operation={heard}
-      />
-    );
-  return (
+  const refused = write.error !== undefined && !write.working;
+  return write.around(
     <Action
-      label={label}
-      icon="send"
-      iconOnly
+      label={write.working ? working : refused ? commentCopy.retry : label}
+      {...(write.working
+        ? {}
+        : { icon: refused ? ("retry" as const) : ("send" as const) })}
+      iconOnly={!write.working && !refused}
       tone="secondary"
       size="sm"
-      disabled={!write.sendable}
+      singleLine
+      write={write}
+      operation={heard}
       onPress={send}
-    />
+    />,
   );
 }
 
@@ -93,22 +78,30 @@ function Composer({
   composer: ComposerWrite;
 }) {
   const { write } = composer;
+  const { box, onSend } = useComposerFocus({
+    working: write.working,
+    refused: write.error !== undefined,
+  });
+  const press = () => {
+    onSend();
+    composer.send();
+  };
   return (
     <div className="fo-comments-composer">
       {above}
       {over}
-      <div className="fo-comments-box">
+      <div className="fo-comments-box" ref={box}>
         <MessageField
           name={name}
           value={composer.text}
           onChange={composer.onText}
-          onSubmit={sendOnEnter(false, write, composer.send)}
+          onSubmit={sendOnEnter(false, write, press)}
           rows={1}
           disabled={write.working}
         />
         <div className="fo-comments-box-foot">
           <span className="fo-comments-box-start">{start}</span>
-          <SendControl {...send} composer={composer} />
+          <SendControl {...send} composer={{ ...composer, send: press }} />
         </div>
       </div>
     </div>

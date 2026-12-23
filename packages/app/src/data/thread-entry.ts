@@ -11,7 +11,17 @@ export interface ThreadEntry {
   steps: readonly string[];
   /** The steps of the use cases that show this screen, by their index. */
   elsewhere: readonly number[];
+  /** Whether every thread of the publication belongs to it. */
+  every?: true;
 }
+
+/** Every thread of a publication, for an address that names no entry. */
+export const everyEntry: ThreadEntry = {
+  paths: [],
+  steps: [],
+  elsewhere: [],
+  every: true,
+};
 
 /** An entry that the catalogue does not describe: its path alone. */
 export function pathEntry(path: string): ThreadEntry {
@@ -27,6 +37,7 @@ export function entryHolds(
   entry: ThreadEntry,
   anchor: Pick<ThreadAnchor, "screenPath" | "stepIndex">,
 ): boolean {
+  if (entry.every) return true;
   const { screenPath, stepIndex } = anchor;
   if (stepIndex === undefined) return entry.paths.includes(screenPath);
   if (entry.steps[stepIndex] === screenPath) return true;

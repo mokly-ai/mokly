@@ -47,4 +47,26 @@ its pull request has no stored record.
 On each socket open and on each [resync](./live-channel.md#resync), the app
 reads the list again. The list holds the open thread too, because the open
 thread is on the shown screen. While a visible tab has no open socket, the app
-reads the list every 15 seconds.
+reads the list every 15 seconds. When a read of the list or of one thread fails
+for a reason other than a refusal, the app does the same until a list read
+succeeds, also with an open socket.
+
+The answers of reads and writes can arrive in any order. A thread never goes
+back to an older `version`. A comment that a write confirmed stays until a read
+that started after that write answers. A read that started before the write
+never takes the comment back.
+
+## The Thread Address
+
+The `thread` key of the
+[address](./viewer-address-state.md#panels-settings-and-history) names the
+open thread by its UUID. Opening a thread pushes one entry, as opening a panel
+does. Moving to another thread replaces that entry. The way back of the thread
+removes it. An address that names a thread opens the viewer on the Comments tab.
+When the address names a thread that the list of the shown screen does not hold,
+the app reads the list of the whole publication. Only when that list holds the
+thread does the app select its screen, or the use case that has the step of the
+thread. When the list does not hold it, or when the API refuses the reader the
+comments, the app removes `thread` with a correction that keeps every other
+key. While a thread shows open, Share adds its `thread` to the
+[link](./viewer-address-state.md#sharing) that the app copies.

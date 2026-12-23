@@ -67,11 +67,21 @@ reference matches another use case
 The server refuses an anchor whose publication is in another project, is not
 ready or has expired. It also refuses an anchor whose path names no current
 entry of the stored catalogue index of that publication, and an anchor on a
-screen whose view that index does not hold. It checks only the form of an
-instance key, of an element description and of a use-case step. When the stored index
-has an older format, it checks only the form of the anchor.
+screen or a component whose view that index does not hold. A page, a document
+and a use case name no view there, so they take each view, but the server
+refuses a part on them. It checks only the form of an instance key, of an
+element description and of a use-case step. When the stored index has an older
+format, it checks only the form of the anchor.
 [Anchors](./screen-comments-routes.md#anchors) gives the fields, the limits
 and the refusals.
+
+## Part Names
+
+An instance shows as `{title} · {instanceId}` from its part, such as
+`Button · hero`, as the [rows of Layers](../mokly-viewer-layers.md#rows) name it. It shows
+so in every place, whether the shown publication places the part or not. An
+element shows a word for its tag, such as Heading. A thread on the screen shows
+Whole screen. Each part name has the glyph of its kind.
 
 ## Places In Other Publications
 

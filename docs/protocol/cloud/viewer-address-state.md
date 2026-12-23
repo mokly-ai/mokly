@@ -200,7 +200,7 @@ Package selection proposals replace the current entry so typing search does not
 create one history entry per keystroke. Opening and closing cloud overlays does
 not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged. `thread` names the
-[open thread](./screen-comments-viewer.md#address-share-and-reads).
+[open thread](./screen-comments-notices.md#the-thread-address).
 
 On a newer-publication notification, keep the current publication and complete
 selection mounted and offer **View latest**. At an alias it shows the newer

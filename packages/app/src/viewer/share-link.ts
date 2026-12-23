@@ -6,9 +6,7 @@ import { listScreens } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import { useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
-import { useAddressSearch } from "../navigation/address";
 
-import { readThreadKey } from "./comments/address";
 import type { ViewerSelection } from "./host";
 import type { SelectionDefaults } from "./selection";
 import { shareLinkState } from "./share-state";
@@ -26,6 +24,8 @@ export interface ShareLinkInput {
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
+  /** The ID of the thread that the Comments tab shows open. */
+  thread?: string;
 }
 
 /** The screen list and the decision that shows the link. */
@@ -39,15 +39,13 @@ export interface ShareLinkRead {
  * The one link to what the reader is looking at, which Share shows and the
  * palette's Copy link copies: `shareLinkState` composes it from the target
  * address and the selection, after the publication's screen list when it has
- * a comparison. While the address names an open thread, the link names it
- * too. With `enabled` false nothing is read.
+ * a comparison. While a thread is open, the link names it too. With `enabled` false nothing is read.
  */
 export function useShareLink(
   input: ShareLinkInput,
   enabled = true,
 ): ShareLinkRead {
   const { projectId, publicationId, comparable } = input;
-  const { thread } = readThreadKey(useAddressSearch());
   const screens = useResource(
     () =>
       publicationId === undefined
@@ -68,7 +66,7 @@ export function useShareLink(
       live: input.live,
       origin: appOrigin,
       visibility: input.visibility,
-      thread,
+      thread: input.thread,
     }),
   };
 }

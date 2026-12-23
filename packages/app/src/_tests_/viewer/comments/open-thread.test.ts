@@ -20,6 +20,7 @@ function opened(over: {
   list?: Resource<readonly Thread[]>;
   read?: OpenThreadInput["read"];
   screen?: string;
+  refused?: boolean;
 }) {
   const did: string[] = [];
   const address: ThreadAddress = {
@@ -34,14 +35,14 @@ function opened(over: {
     list: OpenThreadInput["list"],
   ) => ({
     address,
-    shown: true,
+    refused: over.refused === true,
     list,
-    branch: threadScope.branch,
+    scope: threadScope,
     screen,
     home: (found: Thread) => found.anchor.screenPath,
     selectScreen: (path: string) => did.push("select " + path),
     refresh: () => did.push("refresh"),
-    ...(over.read === undefined ? {} : { read: over.read }),
+    read: over.read ?? (async () => []),
   });
   const hook = renderHook(
     ({ screen, list }: Pick<OpenThreadInput, "screen" | "list">) =>
@@ -68,12 +69,12 @@ test("a thread on another screen first selects that screen", async () => {
   const { did } = opened({
     list: { status: "ready", value: [] },
     screen: "app/settings",
-    read: async () => thread({ id }),
+    read: async () => [thread({ id })],
   });
   await waitFor(() => assert.deepEqual(did, ["select app/home"]));
 });
 
-test("a thread that the reader cannot read, or outside the publication's scope, leaves the address", async () => {
+test("a thread outside the publication, or a list that the reader cannot read, leaves the address and keeps the screen", async () => {
   const refused = opened({
     list: { status: "ready", value: [] },
     read: async () => {
@@ -83,7 +84,7 @@ test("a thread that the reader cannot read, or outside the publication's scope, 
   await waitFor(() => assert.deepEqual(refused.did, ["drop"]));
   const elsewhere = opened({
     list: { status: "ready", value: [] },
-    read: async () => thread({ id, branch: "other" }),
+    read: async () => [thread()],
   });
   await waitFor(() => assert.deepEqual(elsewhere.did, ["drop"]));
 });
@@ -91,7 +92,7 @@ test("a thread that the reader cannot read, or outside the publication's scope, 
 test("once the thread showed open, a change of the screen closes it", async () => {
   const { hook, did } = opened({
     list: { status: "ready", value: [thread({ id })] },
-    read: async () => thread({ id }),
+    read: async () => [thread({ id })],
   });
   hook.rerender({
     screen: "app/settings",
@@ -115,7 +116,7 @@ function failure(reason: "not-found" | "unavailable") {
 test("the list decides on a thread of the shown screen: a second list without it leaves the address", async () => {
   const { hook, did } = opened({
     list: empty,
-    read: async () => thread({ id }),
+    read: async () => [thread({ id })],
   });
   await waitFor(() => assert.deepEqual(did, ["refresh"]));
   hook.rerender({
@@ -124,7 +125,7 @@ test("the list decides on a thread of the shown screen: a second list without it
   });
   assert.equal(hook.result.current?.id, id);
   assert.deepEqual(did, ["refresh"]);
-  const other = opened({ list: empty, read: async () => thread({ id }) });
+  const other = opened({ list: empty, read: async () => [thread({ id })] });
   await waitFor(() => assert.deepEqual(other.did, ["refresh"]));
   other.hook.rerender({ screen: shownScreen, list: { ...empty } });
   assert.deepEqual(other.did, ["refresh", "drop"]);
@@ -137,7 +138,7 @@ test("a read that fails for a while keeps the address, and runs again with the n
     read: async () => {
       reads += 1;
       if (reads === 1) throw failure("unavailable");
-      return thread({ id });
+      return [thread({ id })];
     },
   });
   await waitFor(() => assert.equal(reads, 1));
@@ -155,10 +156,18 @@ test("a delete of the open thread closes it", () => {
   assert.deepEqual(did, ["drop"]);
 });
 
-test("an address without a screen first selects the thread's screen", async () => {
-  const { did } = opened({
+test("the catalogue's home selects the thread's screen from the list of the publication", () => {
+  const { hook, did } = opened({
     screen: undefined,
-    read: async () => thread({ id }),
+    list: { status: "ready", value: [thread({ id })] },
   });
-  await waitFor(() => assert.deepEqual(did, ["select " + shownScreen]));
+  assert.deepEqual(did, ["select " + shownScreen]);
+  assert.equal(hook.result.current, undefined);
+  const absent = opened({ screen: undefined, list: empty });
+  assert.deepEqual(absent.did, ["drop"]);
+});
+
+test("a reader whom the API refused the comments loses the key, also without a list", () => {
+  assert.deepEqual(opened({ refused: true }).did, ["drop"]);
+  assert.deepEqual(opened({}).did, []);
 });

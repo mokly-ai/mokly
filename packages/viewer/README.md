@@ -181,8 +181,9 @@ Use `onStagePointer` to read the pointer's position relative to a frame. Use
 `onStageViewChange` to read the canvas zoom and centre. Its `reader` flag
 identifies changes from reader input. Call `setStageView` on the viewer ref
 to apply a view from the host. Pass `{ exactFrame: true }` to restore a view
-only when its frame is visible. Pass `{ aboveSheet: true }` to keep the point
-above the panel sheet of the compact layout. A reader move takes priority until its report.
+only when its frame is visible. A reader move takes priority until its report.
+Call `showMarker` with the id of one of your markers to move the stage to its
+part.
 The viewer clears its active reports when it unmounts.
 [Viewer presence](../../docs/protocol/mokly-viewer-presence.md)
 

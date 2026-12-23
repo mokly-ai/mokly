@@ -4,7 +4,7 @@ import { registerHooks } from "node:module";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { createElement, useState } from "react";
 
 import { ApiError } from "../../../api/errors";
@@ -60,13 +60,18 @@ export async function drawContent(
 ) {
   const { CommentsContent } = await import("../../../viewer/comments/content");
   const { useCommands } = await import("../../../viewer/comments/commands");
+  const { useDrafts } = await import("../../../viewer/comments/drafts");
+  const scope = globalThis.crypto.randomUUID();
   const did: string[] = [];
+  let change: (next: Partial<CommentsContentProps>) => void = () => undefined;
   const unused = async () => {
     throw new Error("not called");
   };
   function Host() {
-    const commands = useCommands("scope");
-    const [texts, setTexts] = useState<Record<string, string>>({});
+    const [now, set] = useState(over);
+    change = (next) => set((known) => ({ ...known, ...next }));
+    const commands = useCommands(scope);
+    const drafts = useDrafts(scope);
     const props: CommentsContentProps = {
       projectId: "project",
       list: { status: "ready", value: [] },
@@ -77,6 +82,7 @@ export async function drawContent(
         },
         refreshThread: async (id) => {
           did.push("read " + id);
+          return undefined;
         },
       },
       filter: "open",
@@ -86,19 +92,14 @@ export async function drawContent(
       row: { href: () => "/", open: () => undefined },
       retry: () => undefined,
       now: Date.parse("2026-12-22T11:00:00Z"),
-      drafts: {
-        text: (target) => texts[target] ?? "",
-        set: (target, text) =>
-          setTexts((current) => ({ ...current, [target]: text })),
-        unsent: false,
-        clear: () => setTexts({}),
-      },
+      drafts,
       commands,
       readOnly: null,
       canComment: true,
       newThread: {
         name: "Comment on Home",
-        anchor: () => ({
+        part: undefined,
+        screenAnchor: () => ({
           publicationId: "publication",
           screenPath: "app/home",
           viewport: "desktop",
@@ -114,17 +115,23 @@ export async function drawContent(
         deleteComment: unused,
         ...calls,
       },
-      ...over,
+      ...now,
     };
     return createElement(CommentsContent, props);
   }
-  render(
+  const view = () =>
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(Host),
-    }),
-  );
-  return did;
+    });
+  const drawn = render(view());
+  return {
+    did,
+    change: (next: Partial<CommentsContentProps>) => act(() => change(next)),
+    /** Take the viewer away, and draw it again. */
+    leave: drawn.unmount,
+    enter: () => render(view()),
+  };
 }
 
 export const field = (name: string) =>

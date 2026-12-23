@@ -19,9 +19,9 @@ export interface ThreadWatchRead {
   /** The threads of the screen, or nothing while no watch runs. */
   state: Resource<readonly Thread[]> | undefined;
   refresh: () => void;
-  refreshThread: (threadId: string) => Promise<void>;
+  refreshThread: (threadId: string) => Promise<Thread | undefined>;
   put: (thread: Thread) => void;
-  putComment: (threadId: string, comment: Comment) => Promise<void>;
+  putComment: (threadId: string, comment: Comment) => Promise<unknown>;
 }
 
 /** The parts of the watch that the hook passes in, which a test replaces. */
@@ -80,7 +80,8 @@ export function useThreadWatch(
   }, [key]);
   const refresh = useCallback(() => own()?.refresh(), [own]);
   const refreshThread = useCallback(
-    (threadId: string) => own()?.refreshThread(threadId) ?? Promise.resolve(),
+    (threadId: string) =>
+      own()?.refreshThread(threadId) ?? Promise.resolve(undefined),
     [own],
   );
   const put = useCallback((thread: Thread) => own()?.put(thread), [own]);

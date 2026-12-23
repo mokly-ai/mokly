@@ -3,6 +3,9 @@ import { test } from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
+import { framePlan } from "../src/shell/canvas_stage_geometry.js";
+
 import { DESKTOP, HOME, stageViewer } from "./stage_presence_fixture.js";
 
 const MOBILE = { ...DESKTOP, viewport: "mobile" } as const;
@@ -62,6 +65,47 @@ test("showFrame shows a use case's step in the frame's viewport, and picks the s
   act(() => handle.current!.showFrame(step));
   nextFrame();
   assert.deepEqual(views.at(-1)?.view?.frame, step);
+});
+
+test("a view that a use case's step does not have changes neither its choice nor its step", async (t) => {
+  const { handle, nextFrame, viewer, views } = await stageViewer(
+    t,
+    "tour",
+    false,
+    true,
+  );
+  const before = views.at(-1);
+  const count = views.length;
+  const bar = () =>
+    viewer.container.querySelector(".mbk-entry-bar")?.textContent;
+  const name = bar();
+  act(() =>
+    handle.current!.showFrame({
+      screenPath: "product/browse/details",
+      stepIndex: 1,
+      viewport: "desktop",
+      colorScheme: "dark",
+    }),
+  );
+  nextFrame();
+  assert.equal(views.length, count);
+  assert.equal(views.at(-1), before);
+  assert.equal(bar(), name);
+});
+
+test("a planned frame without a view of its own is no frame to show", () => {
+  const view = { viewport: "mobile", colorScheme: "light" };
+  const plan = (scheme: "light" | "dark", own: object | undefined) =>
+    ({
+      entry: { path: HOME },
+      key: `mobile-${scheme}`,
+      scheme,
+      view: own,
+      viewport: "mobile",
+    }) as unknown as CanvasFramePlan;
+  const plans = [plan("light", view), plan("dark", undefined)];
+  assert.equal(framePlan(plans, MOBILE), plans[0]);
+  assert.equal(framePlan(plans, { ...MOBILE, colorScheme: "dark" }), undefined);
 });
 
 test("a frame that the shown entry does not have changes nothing", async (t) => {

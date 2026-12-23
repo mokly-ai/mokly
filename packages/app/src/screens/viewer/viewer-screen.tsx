@@ -137,7 +137,7 @@ export function ViewerScreen({
     menu: menus.people,
     menuOpen: menus.slots.menuOpen,
     catalogue: catalogue.hosted,
-    go,
+    go: screenGo,
     open: follow,
   });
   const beneath = overlaid.beneath || Boolean(presence.sheet);
@@ -269,6 +269,7 @@ export function ViewerScreen({
           selection={state.selection}
           defaults={defaults}
           comparable={address.comparable}
+          thread={comments.thread}
           onClose={closePanel}
           onFollow={follow}
           onFollowAgent={agent.onFollowAgent}

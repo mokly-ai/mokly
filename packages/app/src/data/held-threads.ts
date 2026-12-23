@@ -7,7 +7,9 @@ export interface HeldThreads {
   threads: () => readonly Thread[];
   /** Note the start of a list read, and take its answer when it comes. */
   startList: () => (threads: readonly Thread[]) => void;
-  /** Take one thread that a read or a write answered. */
+  /** Note the start of a read of one thread, and take its answer. */
+  startThread: () => (thread: Thread) => void;
+  /** Take one thread that a write answered. */
   put: (thread: Thread) => void;
   /** Take one new or edited comment, before the next read of its thread. */
   putComment: (threadId: string, comment: Comment) => void;
@@ -15,33 +17,72 @@ export interface HeldThreads {
   remove: (threadId: string) => void;
 }
 
+/**
+ * A time as its whole seconds and the digits of its fraction. `Date` drops the
+ * digits after the third, which the API gives and orders by.
+ */
+function instant(at: string): [number, string] {
+  const [, fraction = ""] = /\.(\d+)/.exec(at) ?? [];
+  return [Math.floor(Date.parse(at) / 1000), fraction.padEnd(9, "0")];
+}
+
 /** Newest first by the first comment, then by ID descending, as the API lists. */
 function newestFirst(a: Thread, b: Thread): number {
-  const started =
-    Date.parse(b.comments[0].createdAt) - Date.parse(a.comments[0].createdAt);
-  return started || (a.id < b.id ? 1 : -1);
+  const [seconds, fraction] = instant(a.comments[0].createdAt);
+  const [others, digits] = instant(b.comments[0].createdAt);
+  if (seconds !== others) return others - seconds;
+  if (fraction !== digits) return fraction < digits ? 1 : -1;
+  return a.id < b.id ? 1 : -1;
 }
+
+/** A thread as a read or a write gave it, with what later writes confirmed. */
+interface Entry {
+  thread: Thread;
+  arrived: number;
+  /** The comments that a write confirmed and that no later read covers. */
+  confirmed: readonly { comment: Comment; at: number }[];
+}
+
+/** The thread with a comment of a known form, unless it holds a newer one. */
+function withComment(thread: Thread, comment: Comment): Thread {
+  const { comments } = thread;
+  const place = comments.findIndex(({ id }) => id === comment.id);
+  if (place >= 0 && comments[place].version >= comment.version) return thread;
+  return {
+    ...thread,
+    comments:
+      place < 0 ? [...comments, comment] : comments.with(place, comment),
+  };
+}
+
+const formOf = ({ thread, confirmed }: Entry): Thread =>
+  confirmed.reduce((form, { comment }) => withComment(form, comment), thread);
 
 /**
  * Hold the newest known form of each thread. The answers of several reads and
  * writes can arrive in any order, so a thread never goes back to an older
  * version, a deleted thread never returns, and a thread that arrived during a
- * list read outlives the answer of that read.
+ * list read outlives the answer of that read. A comment that a write confirmed
+ * stays until a read that started after the write answers, so an older read
+ * never undoes the write, and a later one can take the comment away.
  */
 export function heldThreads(): HeldThreads {
-  let held = new Map<string, { thread: Thread; arrived: number }>();
+  let held = new Map<string, Entry>();
   const removed = new Set<string>();
   let clock = 0;
 
-  function newest(thread: Thread): Thread {
-    const known = held.get(thread.id)?.thread;
-    return known && known.version > thread.version ? known : thread;
+  /** The entry of an answer whose read started at `started`. */
+  function newest(thread: Thread, started: number, arrived: number): Entry {
+    const known = held.get(thread.id);
+    if (known === undefined) return { thread, arrived, confirmed: [] };
+    if (known.thread.version > thread.version) return { ...known, arrived };
+    const confirmed = known.confirmed.filter(({ at }) => at > started);
+    return { thread, arrived, confirmed };
   }
 
   return {
     has: (threadId) => held.has(threadId),
-    threads: () =>
-      [...held.values()].map(({ thread }) => thread).sort(newestFirst),
+    threads: () => [...held.values()].map(formOf).sort(newestFirst),
     startList() {
       const started = ++clock;
       return (threads) => {
@@ -50,28 +91,30 @@ export function heldThreads(): HeldThreads {
           if (entry.arrived > started) next.set(id, entry);
         for (const thread of threads)
           if (!removed.has(thread.id))
-            next.set(thread.id, { thread: newest(thread), arrived: started });
+            next.set(thread.id, newest(thread, started, started));
         held = next;
       };
     },
+    startThread() {
+      const started = ++clock;
+      return (thread) => {
+        if (!removed.has(thread.id))
+          held.set(thread.id, newest(thread, started, ++clock));
+      };
+    },
     put(thread) {
-      if (removed.has(thread.id)) return;
-      held.set(thread.id, { thread: newest(thread), arrived: ++clock });
+      if (!removed.has(thread.id))
+        held.set(thread.id, newest(thread, 0, ++clock));
     },
     putComment(threadId, comment) {
       const entry = held.get(threadId);
-      if (!entry) return;
-      const { comments } = entry.thread;
-      const place = comments.findIndex(({ id }) => id === comment.id);
-      if (place >= 0 && comments[place].version >= comment.version) return;
-      held.set(threadId, {
-        ...entry,
-        thread: {
-          ...entry.thread,
-          comments:
-            place < 0 ? [...comments, comment] : comments.with(place, comment),
-        },
-      });
+      if (entry === undefined) return;
+      const others = entry.confirmed.filter(
+        ({ comment: { id, version } }) =>
+          id !== comment.id || version > comment.version,
+      );
+      const confirmed = [...others, { comment, at: ++clock }];
+      held.set(threadId, { ...entry, confirmed });
     },
     remove(threadId) {
       removed.add(threadId);

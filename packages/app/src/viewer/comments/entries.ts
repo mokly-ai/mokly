@@ -83,22 +83,49 @@ export function threadHome(
   return [...entries.keys()].find(holds) ?? anchor.screenPath;
 }
 
+/** One viewport and one scheme. */
+type CommentView = Pick<ThreadAnchor, "viewport" | "colorScheme">;
+
+/**
+ * Whether the viewer draws its compact layout, which shows one frame at a time:
+ * the query of the canvas frames contract, asked at the moment of a post.
+ */
+function compactViewer(): boolean {
+  return globalThis.matchMedia?.("(width < 56.25rem)").matches === true;
+}
+
+/**
+ * The view that a comment on the whole shown entry is about. Where the stage
+ * shows one view, as in the compact layout and on a use case, it is that view.
+ * A stage with several views gives the selected one, and Desktop for Both.
+ */
+export function shownView(
+  selection: Pick<ViewerSelection, "viewport" | "scheme">,
+  stage: CommentView | undefined,
+  entry: CommentEntry | undefined,
+  compact: boolean = compactViewer(),
+): CommentView {
+  const one = compact || (entry?.threads.steps.length ?? 0) > 0;
+  if (one && stage !== undefined) return stage;
+  const both = compact ? "mobile" : "desktop";
+  return {
+    viewport: selection.viewport === "both" ? both : selection.viewport,
+    colorScheme: selection.scheme,
+  };
+}
+
 /**
  * The anchor of a new thread on the whole shown entry, on a view that the
- * entry has: the selected one, or the nearest, because the stage falls back
+ * entry has: the wanted one, or the nearest, because the stage falls back
  * the same way, such as to Light on a screen without a dark view.
  */
 export function screenAnchor(
   publicationId: string,
   screenPath: string,
-  selection: ViewerSelection,
+  wanted: CommentView,
   views: CommentEntry["views"],
 ): ThreadAnchor {
-  const wanted = {
-    viewport: selection.viewport === "mobile" ? "mobile" : "desktop",
-    colorScheme: selection.scheme,
-  } as const;
-  const rank = (view: (typeof views)[number]) =>
+  const rank = (view: CommentView) =>
     2 * Number(view.viewport === wanted.viewport) +
     Number(view.colorScheme === wanted.colorScheme);
   const [nearest = wanted] = [...views].sort((a, b) => rank(b) - rank(a));

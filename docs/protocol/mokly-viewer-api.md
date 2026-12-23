@@ -118,6 +118,7 @@ interface MoklyViewerHandle {
   showPanel(): void;
   hidePanel(): void;
   showFrame(frame: FrameRef): void;
+  showMarker(id: string): void;
 }
 type SourceProps = { detail: DetailSource } & (
   | { index: CatalogueReadModel; baseUrl: string | URL }
@@ -217,9 +218,8 @@ Without it, or with an empty list, the panel has no host tab.
   destination has it. While any host tab is current, a click on a frame
   follows the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
 
-Decision 2800 A, by Cal on 2026-12-10: a host names any tab through
-`panelTab` and adds more than one tab of its own, not `panelTab` for one host
-tab alone, nor no prop for the tab, so a host's control opens any tab. Host
+Decision 2800 A, by Cal on 2026-12-10: a host names any tab through `panelTab`
+and adds more than one tab of its own, so a host's control opens any tab. Host
 tabs share the right panel, beside `sidePanel`, so the canvas keeps its room.
 
 Decision by Cal on 2026-12-16: the right panel has one width for all its

@@ -58,7 +58,9 @@ export function newThreadParts(input: {
       picked === undefined
         ? screenField(input.screenTitle)
         : commentCopy.partField,
-    anchor: () => pick.anchor ?? input.screenAnchor(),
+    part: pick.anchor,
+    screenAnchor: input.screenAnchor,
+    waiting: pick.pending,
     choice:
       picked === undefined ? undefined : (
         <Choice

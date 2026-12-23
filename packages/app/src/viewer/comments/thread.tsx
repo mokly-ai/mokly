@@ -5,6 +5,7 @@ import { StatusBadge } from "../../components/controls";
 import type { Comment, Thread } from "../../data/comments";
 import { RowMenu } from "../../settings/row-menu";
 
+import { CommentText } from "./comment-text";
 import { commentCopy, commentMenuName } from "./copy";
 import { CommentAvatar, PartLine } from "./part-line";
 import { commentPerson } from "./parts";
@@ -159,7 +160,7 @@ export function ThreadComments({
           const time = commentTime(comment.createdAt, now);
           const changing = changes.changing === comment.id;
           return (
-            <li key={comment.id} className="comment">
+            <li key={comment.id} className="comment" data-comment={comment.id}>
               <CommentAvatar person={person} />
               <div className="comment-body">
                 <div className="comment-heading">
@@ -182,7 +183,7 @@ export function ThreadComments({
                 {changing ? (
                   changes.editor
                 ) : (
-                  <div className="comment-text">{comment.body}</div>
+                  <CommentText>{comment.body}</CommentText>
                 )}
               </div>
             </li>

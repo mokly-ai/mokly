@@ -23,8 +23,17 @@ pub struct CatalogueIndex {
     pub(crate) comparison_generation: Option<String>,
     pub(crate) counted_records: Vec<CountedRecord>,
     pub(crate) current_screens: Vec<Screen>,
-    pub(crate) other_entries: Vec<String>,
+    pub(crate) components: Vec<EntryViews>,
+    /// Pages, documents and use cases, which name no view of their own.
+    pub(crate) whole_entries: Vec<String>,
     pub(crate) counts: ChangesCount,
+}
+
+/// A current component or component variant with its views.
+#[derive(Debug)]
+pub(crate) struct EntryViews {
+    pub(crate) path: String,
+    pub(crate) views: Vec<ViewAxes>,
 }
 
 impl CatalogueIndex {
@@ -81,17 +90,31 @@ impl CatalogueIndex {
         &self.current_screens
     }
 
-    /// Whether a current entry has this path and shows this view. Only a screen names its
-    /// views here, so the path alone decides for a component, a page, a document or a use case.
-    pub fn holds_view(&self, path: &str, viewport: Viewport, color_scheme: ColorScheme) -> bool {
+    /// Whether a comment can start on this view of a current entry. A screen or a component
+    /// takes it on each view that the index names, on the whole or on a part. A page, a document
+    /// or a use case names no view and takes it on the whole alone, because a part of a use case
+    /// belongs to the screen of its step.
+    pub fn takes_comment(
+        &self,
+        path: &str,
+        viewport: Viewport,
+        color_scheme: ColorScheme,
+        on_part: bool,
+    ) -> bool {
         let view = ViewAxes {
             viewport,
             color_scheme,
         };
         self.current_screens
             .iter()
-            .any(|screen| screen.path == path && screen.views.contains(&view))
-            || self.other_entries.iter().any(|entry| entry == path)
+            .map(|screen| (&screen.path, &screen.views))
+            .chain(
+                self.components
+                    .iter()
+                    .map(|entry| (&entry.path, &entry.views)),
+            )
+            .any(|(entry, views)| entry == path && views.contains(&view))
+            || (!on_part && self.whole_entries.iter().any(|entry| entry == path))
     }
 }
 

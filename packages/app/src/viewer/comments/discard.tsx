@@ -8,7 +8,7 @@ import { useStartOpen } from "../agent/start-open";
 import type { PanelOwner } from "../panel-owner";
 
 import { DiscardQuestion } from "./composer";
-import type { Drafts } from "./content";
+import type { Drafts } from "./drafts";
 
 /**
  * The guard of the viewer's changes of the screen and of the publication

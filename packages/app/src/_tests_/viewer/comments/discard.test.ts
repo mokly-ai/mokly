@@ -15,7 +15,7 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 
-import type { Drafts } from "../../../viewer/comments/content";
+import type { Drafts } from "../../../viewer/comments/drafts";
 import { usePanelOwner } from "../../../viewer/panel-owner";
 
 /*
@@ -60,6 +60,8 @@ async function drawQuestion(unsent: boolean) {
   const drafts: Drafts = {
     text: () => "",
     set: () => undefined,
+    edit: () => undefined,
+    setEdit: () => undefined,
     unsent,
     clear: () => did.push("clear drafts"),
   };

@@ -17,21 +17,18 @@ import type {
   Session,
 } from "../../api/types";
 import { CommentGlyph } from "../../components/comment-icons";
-import { pathEntry } from "../../data/thread-entry";
-import { useThreadWatch } from "../../data/use-thread-watch";
 import { MountSignal, useStartOpen } from "../agent/start-open";
 import type { ViewerSelection } from "../host";
 import type { PanelOwner } from "../panel-owner";
 
-import { commentsAccess, probeAnswer } from "./access";
-import { threadHref, useThreadAddress } from "./address";
+import { threadHref } from "./address";
 import { useCommands } from "./commands";
 import { CommentsContent } from "./content";
 import { commentCopy } from "./copy";
 import { useDiscardQuestion } from "./discard";
 import type { DraftGuard } from "./discard";
 import { useDrafts, useNow } from "./drafts";
-import { screenAnchor, threadHome } from "./entries";
+import { screenAnchor, shownView } from "./entries";
 import type { CommentEntries } from "./entries";
 import type { ThreadFilter } from "./list";
 import { apiCalls, newThreadParts } from "./new-thread";
@@ -40,7 +37,7 @@ import { PickPrompt, useCommentPick } from "./pick";
 import { commentMarkers } from "./pins";
 import { originalHref, placeNote } from "./place-note";
 import { useCommentStage } from "./use-comment-stage";
-import { useOpenThread } from "./use-open-thread";
+import { useCommentsReads, useReadOnlyState } from "./use-comments-reads";
 
 /** The Comments tab's name in the right panel's strip. */
 export const commentsTabId = "comments";
@@ -53,6 +50,8 @@ export interface ViewerComments {
   current: boolean;
   /** The tab that the address's thread names to the package for one render. */
   named: string | undefined;
+  /** The ID of the open thread, which Share adds to its link. */
+  thread: string | undefined;
   /** The pins, while the Comments tab is current. */
   markers: readonly ViewerMarker[];
   onMarkerChange: (states: readonly MarkerState[]) => void;
@@ -97,49 +96,11 @@ export function useViewerComments(input: {
   const { session, project, publication, selection, panel, entries } = input;
   const { screen } = selection;
   const entry = screen === undefined ? undefined : entries.get(screen);
-  const [probe, setProbe] = useState<{ project: string; member: boolean }>();
-  const answered =
-    probe?.project !== project.id
-      ? undefined
-      : probe.member
-        ? ("member" as const)
-        : ("none" as const);
-  const access = commentsAccess({ ...input, probe: answered });
   const current = panel.tab === commentsTabId;
-  const address = useThreadAddress(input.pathname);
-  const following =
-    access === "probing" ||
-    (access === "shown" && (current || address.thread !== undefined));
-  const branch = publication?.branch ?? undefined;
-  const watch = useThreadWatch(
-    following &&
-      publication !== undefined &&
-      branch !== undefined &&
-      screen !== undefined
-      ? {
-          projectId: project.id,
-          publicationId: publication.id,
-          branch,
-          entry: entry?.threads ?? pathEntry(screen),
-        }
-      : undefined,
-  );
-  const said = probeAnswer(watch.state);
-  useEffect(() => {
-    if (said !== undefined && access === "probing")
-      setProbe({ project: project.id, member: said === "member" });
-  }, [said, access, project.id]);
-
-  const shown = access === "shown";
-  const thread = useOpenThread({
-    address,
-    shown,
-    list: shown ? watch.state : undefined,
-    branch,
+  const { shown, address, watch, thread } = useCommentsReads({
+    ...input,
     screen,
-    home: ({ anchor }) => threadHome(entries, anchor, screen),
-    selectScreen: input.selectScreen,
-    refresh: watch.refresh,
+    current,
   });
   const opening = useStartOpen({
     tab: commentsTabId,
@@ -192,8 +153,12 @@ export function useViewerComments(input: {
     }),
     [input.pathname, input.search, address.open],
   );
-  const closed = input.pullRequest?.state;
-  const readOnly = closed === "merged" || closed === "closed" ? closed : null;
+  const readOnly = useReadOnlyState({
+    project,
+    publication,
+    state: input.pullRequest?.state,
+    shown,
+  });
   const reader = commentPerson(session.user.id, session.user.name);
 
   const markers =
@@ -233,7 +198,8 @@ export function useViewerComments(input: {
                       note: placeNote({
                         thread,
                         place: stage.place(thread),
-                        original: originalHref(project, thread),
+                        onViewOriginal: () =>
+                          input.guard.follow(originalHref(project, thread)),
                         onShowView: () => stage.showView(thread),
                       }),
                     }
@@ -254,7 +220,7 @@ export function useViewerComments(input: {
                   screenAnchor(
                     publication?.id ?? "",
                     screen ?? "",
-                    selection,
+                    shownView(selection, stage.view(), entry),
                     entry?.views ?? [],
                   ),
               })}
@@ -270,6 +236,7 @@ export function useViewerComments(input: {
     hostTab,
     current: current && hostTab !== undefined,
     named: opening.named ?? question.named,
+    thread: thread?.id,
     markers,
     onMarkerChange: stage.onMarkerChange,
     onPickStart: pick.onPickStart,

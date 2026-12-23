@@ -40,32 +40,3 @@ test("an exact view of a hidden desktop frame leaves the compact mobile stage in
     reader: false,
   });
 });
-
-test("a view above the sheet places its point in the middle of the free canvas, before the sheet opens", async (t) => {
-  const { handle, nextFrame, views } = await stageViewer(t, HOME, false, true);
-  const boxes: Record<string, { top: number; bottom: number }> = {
-    "mbk-canvas-stage": { top: 48, bottom: 848 },
-    "mbk-entry-bar": { top: 48, bottom: 100 },
-  };
-  t.mock.method(
-    Element.prototype,
-    "getBoundingClientRect",
-    function (this: Element) {
-      const name = [...this.classList].find((name) => name in boxes);
-      const { top, bottom } = (name && boxes[name]) || { top: 0, bottom: 0 };
-      return new DOMRect(0, top, name ? 420 : 0, bottom - top);
-    },
-  );
-  const frame = { ...DESKTOP, viewport: "mobile" } as const;
-  const target = { frame, zoom: 1, x: 100, y: 200 };
-  act(() =>
-    handle.current!.setStageView(target, {
-      exactFrame: true,
-      aboveSheet: true,
-    }),
-  );
-  nextFrame();
-  // The sheet is closed, and its place takes 64% of the stage, from y 336. The
-  // free canvas spans y 100 to 336, so its middle is 230px above the centre.
-  assert.deepEqual(views.at(-1)?.view, { ...target, y: 200 + 230 });
-});

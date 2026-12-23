@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type {
   DetailSource,
@@ -13,6 +13,7 @@ import type { ThreadAnchor } from "../../data/comments";
 import { decodedDetail } from "../catalogue-source.web";
 
 import { commentCopy } from "./copy";
+import { scopedStore } from "./scoped-store";
 
 /** What "Comment on" offers after a pick: the screen and the picked parts. */
 export type PickChoice = "screen" | "instance" | "element";
@@ -103,6 +104,18 @@ export async function instancePart(
   };
 }
 
+/** One pick: its parts, and the choice of "Comment on" among them. */
+interface PickRecord {
+  parts: PickedParts;
+  /** The read of the instance runs, whose answer gives the first choice. */
+  pending: boolean;
+  /** The choice, or nothing until the reader or the read makes one. */
+  choice: PickChoice | undefined;
+}
+
+/** The pick of the shown screen, which outlives the viewer as its draft does. */
+const usePickRecord = scopedStore<PickRecord | undefined>(undefined);
+
 /** The pick of a part for a new thread, and the part that it chose. */
 export interface CommentPick {
   picking: boolean;
@@ -112,6 +125,8 @@ export interface CommentPick {
   onPickEnd: (event: PickEnd) => void;
   picked: PickedParts | undefined;
   choice: PickChoice;
+  /** Whether the part that the pick selects first is not known yet. */
+  pending: boolean;
   choose: (next: PickChoice) => void;
   /** The anchor that the choice names, or nothing for the screen. */
   anchor: ThreadAnchor | undefined;
@@ -123,7 +138,9 @@ export interface CommentPick {
  * compact layout, closes the panel's sheet, so the stage shows. The end of
  * the pick, or Cancel, opens the sheet again with the draft. A pick inside
  * an instance offers the screen, the instance and the element, with the
- * instance chosen; any other offers the screen and the element.
+ * instance chosen; any other offers the screen and the element. The choice, the
+ * parts and their read are one record, so the late answer of an earlier pick
+ * changes nothing.
  */
 export function useCommentPick(input: {
   handle: () => MoklyViewerHandle | null;
@@ -135,19 +152,14 @@ export function useCommentPick(input: {
 }): CommentPick {
   const { handle, publicationId, detail, titles } = input;
   const [picking, setPicking] = useState(false);
-  const [picked, setPicked] = useState<PickedParts>();
-  const [choice, setChoice] = useState<PickChoice>("element");
+  const { value: record, change } = usePickRecord(input.scope);
   const own = useRef(false);
-  const { scope } = input;
-  const shown = useRef(scope);
-  shown.current = scope;
-  // A post that ends on another screen leaves the pick of that screen.
-  const clear = useCallback(() => {
-    if (shown.current !== scope) return;
-    setPicked(undefined);
-    setChoice("element");
-  }, [scope]);
-  useEffect(clear, [clear]);
+  const clear = useCallback(() => change(() => undefined), [change]);
+  const choose = useCallback(
+    (choice: PickChoice) =>
+      change((current) => current && { ...current, choice }),
+    [change],
+  );
 
   const start = useCallback(() => {
     const viewer = handle();
@@ -173,30 +185,31 @@ export function useCommentPick(input: {
       handle()?.showPanel();
       if (!("element" in event) || publicationId === undefined) return;
       const element = elementAnchor(publicationId, event.element);
-      setPicked({ element });
-      setChoice("element");
+      const parts: PickedParts = { element };
+      const pending = detail !== undefined;
+      change(() => ({ parts, pending, choice: undefined }));
       if (detail === undefined) return;
-      void instancePart(element, detail, titles).then(
-        (instance) => {
-          if (instance === undefined) return;
-          setPicked((current) =>
-            current?.element === element ? { element, instance } : current,
-          );
-          setChoice((current) =>
-            current === "element" ? "instance" : current,
-          );
-        },
-        () => undefined,
+      const settle = (instance: ThreadAnchor | undefined) =>
+        change((current) =>
+          current?.parts === parts
+            ? {
+                ...current,
+                pending: false,
+                parts: instance === undefined ? parts : { element, instance },
+              }
+            : current,
+        );
+      void instancePart(element, detail, titles).then(settle, () =>
+        settle(undefined),
       );
     },
-    [handle, publicationId, detail, titles],
+    [handle, publicationId, detail, titles, change],
   );
+  const picked = record?.parts;
+  const choice =
+    record?.choice ?? (picked?.instance === undefined ? "element" : "instance");
   const anchor =
-    picked === undefined || choice === "screen"
-      ? undefined
-      : choice === "instance"
-        ? (picked.instance ?? picked.element)
-        : picked.element;
+    picked === undefined || choice === "screen" ? undefined : picked[choice];
   return {
     picking,
     start,
@@ -205,7 +218,8 @@ export function useCommentPick(input: {
     onPickEnd,
     picked,
     choice,
-    choose: setChoice,
+    pending: record?.pending === true && record.choice === undefined,
+    choose,
     anchor,
     clear,
   };

@@ -16,6 +16,8 @@ import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
 
 import { useCanvasLayout } from "./canvas_layout.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
+import { framePlan } from "./canvas_stage_geometry.js";
+import { useCaseFrames } from "./canvas_use_case_frames.js";
 import { useUseCasePick } from "./canvas_use_case_pick.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
@@ -77,12 +79,18 @@ function TargetView(props: {
     removed ? undefined : target.entry,
     choice,
   );
-  useFrameChooser(({ colorScheme, screenPath, stepIndex, viewport }) => {
+  useFrameChooser((wanted) => {
+    const { colorScheme: scheme, viewport } = wanted;
     const entry = target.entry;
-    if (removed || entry.kind !== "use-case" || stepIndex === undefined) return;
-    if (entry.steps[stepIndex]?.screenPath !== screenPath) return;
-    choose(colorScheme, ...(viewport === undefined ? [] : [viewport]));
-    useCase?.picker.onChange(`step-${stepIndex}`);
+    if (removed || entry.kind !== "use-case" || viewport === undefined) return;
+    const { screens } = props.catalogue.publicModel;
+    const frame = framePlan(
+      useCaseFrames(screens, entry, { scheme, viewport }),
+      wanted,
+    );
+    if (!frame) return;
+    choose(scheme, viewport);
+    useCase?.picker.onChange(frame.key);
   });
   const previous = usePreviousVersionLabel(preview, colorScheme);
   // The entry bar stands for the canvas section's head, which names a use

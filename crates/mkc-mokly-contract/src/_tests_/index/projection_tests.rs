@@ -51,19 +51,30 @@ fn counted_records_and_screens_keep_the_published_order_and_titles() {
 }
 
 #[test]
-fn an_index_holds_a_screen_by_its_views_and_each_other_entry_by_its_path() {
+fn a_comment_starts_on_a_view_of_a_screen_or_a_component() {
     let index = parse(&valid()).unwrap();
-    let holds = |path, scheme| index.holds_view(path, Viewport::Desktop, scheme);
-    assert!(holds("product/browse/home", ColorScheme::Light));
-    assert!(!holds("product/browse/home", ColorScheme::Dark));
     for path in [
+        "product/browse/home",
         "components/action",
         "components/action/default",
-        "guide",
-        "tour",
     ] {
-        assert!(holds(path, ColorScheme::Dark), "{path}");
+        for on_part in [false, true] {
+            let takes = |scheme| index.takes_comment(path, Viewport::Desktop, scheme, on_part);
+            assert!(takes(ColorScheme::Light), "{path}");
+            assert!(!takes(ColorScheme::Dark), "{path}");
+        }
     }
-    assert!(!holds("product/removed-page", ColorScheme::Light));
-    assert!(!holds("absent", ColorScheme::Light));
+}
+
+#[test]
+fn an_entry_without_views_takes_a_comment_on_the_whole_alone() {
+    let index = parse(&valid()).unwrap();
+    let takes =
+        |path, on_part| index.takes_comment(path, Viewport::Desktop, ColorScheme::Dark, on_part);
+    for path in ["guide", "tour"] {
+        assert!(takes(path, false), "{path}");
+        assert!(!takes(path, true), "{path}");
+    }
+    assert!(!takes("product/removed-page", false));
+    assert!(!takes("absent", false));
 }

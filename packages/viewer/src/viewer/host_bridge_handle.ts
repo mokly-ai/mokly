@@ -185,6 +185,7 @@ export function useViewerHostHandle({
         if (current.state.sheet === "panel") current.setSheet(undefined);
       },
       showFrame: (frame) => frames?.show(frame),
+      showMarker: (id) => presence?.showMarker(id),
     }),
     [
       cancellation,

@@ -160,6 +160,14 @@ export interface MoklyViewerHandle {
    * entry does not have changes nothing.
    */
   showFrame(frame: FrameRef): void;
+  /**
+   * Move the stage to the part of one of the host's markers, by the marker's
+   * id: the middle of the part stands at the stage's centre, and in the
+   * compact layout in the middle of the canvas above the place of the panel
+   * sheet. The page of the frame scrolls first when the frame shows another
+   * place. The zoom stays. An `unavailable` marker changes nothing.
+   */
+  showMarker(id: string): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;

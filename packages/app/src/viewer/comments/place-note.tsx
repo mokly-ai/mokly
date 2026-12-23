@@ -39,7 +39,7 @@ export function originalHref(
 export function placeNote(input: {
   thread: Thread;
   place: ThreadPlace;
-  original: string;
+  onViewOriginal: () => void;
   onShowView: () => void;
 }): ReactNode {
   switch (input.place) {
@@ -60,7 +60,7 @@ export function placeNote(input: {
             tone="secondary"
             size="sm"
             singleLine
-            href={input.original}
+            onPress={input.onViewOriginal}
           />
         </PlaceNote>
       );

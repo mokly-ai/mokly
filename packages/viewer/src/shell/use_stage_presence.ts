@@ -108,6 +108,7 @@ export function useStagePresence(
       readPointer: () => pointer.read(current.layout()),
       readView: () => current.readView(),
       setView: (target, options) => current.setView(target, options),
+      showPoint: (frame, point) => current.showPoint(frame, point),
     });
     const stopCursors = feedCursors(cursors, current, stage, registry);
     return () => {

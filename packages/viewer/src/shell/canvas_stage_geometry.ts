@@ -38,6 +38,21 @@ export function sameFrameRef(first: FrameRef, second: FrameRef): boolean {
   );
 }
 
+/**
+ * The plan of a frame that shows its own view: no plan without a view, and no
+ * step that shows its Light view in the place of a missing dark one.
+ */
+export function framePlan<Plan extends CanvasFramePlan>(
+  plans: readonly Plan[],
+  frame: FrameRef,
+): Plan | undefined {
+  return plans.find(
+    (plan) =>
+      (plan.preview ?? plan.view) !== undefined &&
+      sameFrameRef(stageFrameRef(plan), frame),
+  );
+}
+
 export interface Point {
   x: number;
   y: number;

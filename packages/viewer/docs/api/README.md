@@ -150,6 +150,7 @@ the viewer follows revisions and keeps the selection if Serve restarts.
 | `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout            |
 | `hidePanel()`                   | Close the right panel's sheet in the compact layout                              |
 | `showFrame(frame)`              | Show a frame of the shown entry that the reader's choices hide                   |
+| `showMarker(id)`                | Move the stage to the part of one of the host's markers                          |
 
 `showPanel()` opens the panel's sheet only in the compact layout while an entry
 shows, in place of an open catalogue sheet, and at the current host tab's
@@ -162,11 +163,15 @@ the full layout as they are.
 scheme in the Frames filter, or picks the frame in the compact layout. It
 changes nothing when the shown entry does not have the frame.
 
+`showMarker(id)` moves the stage to the part of one of your `markers`, at the
+same zoom. It scrolls the frame's page first when the page shows another place.
+In the compact layout the part stands above the place of the panel sheet. An
+`unavailable` marker changes nothing.
+[Show a marker](../../../../docs/protocol/mokly-viewer-markers.md#show-a-marker)
+
 The default when a frame is absent is to take the zoom about the stage's
 centre. With `{ exactFrame: true }`, the viewer applies the view only when
-its frame is displayed. With `{ aboveSheet: true }`, the panel sheet of the
-compact layout does not cover the point: it stands in the middle of the canvas
-above the sheet, also when the sheet opens after the call. A reader move takes priority until its report.
+its frame is displayed. A reader move takes priority until its report.
 [Stage view](../../../../docs/protocol/mokly-viewer-presence.md#stage-view)
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
