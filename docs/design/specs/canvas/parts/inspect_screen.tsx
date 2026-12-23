@@ -55,6 +55,10 @@ export interface ScreenInspectState<
   hover?: LayerNode | undefined;
   /** The rows of the Layers tree that the reader opened. */
   openRows?: readonly LayerNode[] | undefined;
+  /** The body of the Props tab of the selected instance; its record to read by default. */
+  instanceProps?: ReactNode;
+  /** The rows of the components whose props the reader edited. */
+  edited?: readonly LayerNode[] | undefined;
   /** The rows of the Layers tree that open another artboard than their own. */
   rowLinks?: ReadonlyMap<LayerNode, CanvasDestination> | undefined;
   /** The share of Inspect's height where the reader dragged the separator. */
@@ -89,6 +93,7 @@ function ScreenSelectionSection<Id extends string>({
   elementDetails,
   frame,
   initial,
+  instanceProps,
   instances,
   layers,
   otherTab,
@@ -119,6 +124,7 @@ function ScreenSelectionSection<Id extends string>({
       initial={initial}
       instance={instances[selected]}
       otherTab={otherTab}
+      props={instanceProps}
       tab={tab}
     />
   );
@@ -177,6 +183,7 @@ export function ScreenInspect<Id extends string>(
       <DesignInstances name="cleared">
         <div className="cv-ins-copy" data-cv-copy="cleared">
           <ScreenInspectBody
+            edited={state.edited}
             elementDetails={
               state.elementDetails === "loading" ? "loading" : undefined
             }
@@ -235,6 +242,7 @@ function ScreenInspectBody<Id extends string>(
           view={{
             selected: layerAt(layers, instance?.page ?? element?.page),
             hover: state.hover,
+            edited: state.edited,
             open: state.openRows,
             links: state.rowLinks,
             design,

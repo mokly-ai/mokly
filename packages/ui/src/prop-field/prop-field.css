@@ -1,48 +1,62 @@
-/* A field of the Props tab: a row with the name in a label column, then the
-   control, the help, and the error. A control frames its surface, its border,
-   and its invalid state. Below the breakpoint, the label column narrows. */
-.mbk-control-field {
+/* A field of the Props tab: a compact row with the name in a label column,
+   the value in code, and the undo of an edited value in a last column. The
+   help and the error stand under the value. A control frames its surface,
+   its border, its edit, and its invalid state. */
+.mbk-control-rows {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px;
+  gap: 4px;
+  margin: 0;
+}
+
+.mbk-control-field {
+  --mbk-control-height: 26px;
+
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 24px;
+  gap: 6px;
   align-items: start;
   position: relative;
   min-width: 0;
-  padding: 9px 0;
-  border-top: 1px solid var(--chrome-border);
 }
 
 .mbk-control-label {
-  padding-top: 8px;
+  padding: calc((var(--mbk-control-height) - 16px) / 2) 0;
   color: var(--chrome-ink-2);
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
   overflow-wrap: anywhere;
 }
 
-.mbk-control-optional {
-  display: block;
-  margin-top: 3px;
-  color: var(--chrome-muted);
-  font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 400;
+/* An edited prop: its name and the edge of its control in the amber of a
+   change, beside its Undo. */
+.mbk-control-field[data-prop-edited] > .mbk-control-label {
+  color: var(--mbk-status-changed-ink);
+  font-weight: 600;
 }
 
 .mbk-control-value {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
+  margin: 0;
 }
 
-.mbk-control-field input:not([type="checkbox"]),
-.mbk-control-field select {
+.mbk-control-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
-  width: 100%;
-  height: 32px;
-  padding: 5px 8px;
-  font: inherit;
+  min-height: var(--mbk-control-height);
+}
+
+.mbk-control-line > input:not([type="checkbox"]),
+.mbk-control-line > select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--mbk-control-height);
+  padding: 2px 7px;
+  font-family: var(--mono);
   font-size: 12px;
   color: var(--chrome-ink);
   border: 1px solid var(--chrome-control-edge);
@@ -50,21 +64,32 @@
   background: var(--chrome-surface);
 }
 
-.mbk-control-field input[type="checkbox"] {
+.mbk-control-line > input[type="checkbox"] {
+  flex: none;
   margin: 0;
   accent-color: var(--mbk-accent-deep);
   width: 16px;
   height: 16px;
 }
 
-.mbk-control-value > input[type="checkbox"] {
-  margin: 8px 0;
+.mbk-control-line > [hidden] {
+  display: none;
 }
 
-/* Each selector adds the invalid attribute to its control's border selector,
-   so the invalid border outranks the control edge. */
-.mbk-control-field input:not([type="checkbox"])[aria-invalid="true"],
-.mbk-control-field select[aria-invalid="true"] {
+.mbk-control-field[data-prop-edited]
+  > .mbk-control-value
+  > .mbk-control-line
+  > :is(input:not([type="checkbox"]), select) {
+  border-color: var(--mbk-status-changed-ink);
+}
+
+/* Each selector adds the invalid attribute to the selector of an edited
+   control's border, so the invalid border outranks the control edge and the
+   edit. */
+.mbk-control-field
+  > .mbk-control-value
+  > .mbk-control-line
+  > :is(input:not([type="checkbox"]), select)[aria-invalid="true"] {
   border-color: var(--mbk-danger-ink);
 }
 
@@ -74,39 +99,127 @@
 }
 
 .mbk-control-field small {
+  padding-left: 8px;
   color: var(--chrome-muted);
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
-.mbk-control-set,
-.mbk-control-check {
-  display: flex;
+/* The Set check box of an optional field, which stays in the document for
+   the keyboard and the reader's tools, under its visible label: Set while
+   the prop has no value, and the cross that clears it while it has one. */
+.mbk-control-set {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 11px;
+  justify-content: center;
+  position: relative;
+  min-width: 24px;
+  min-height: 24px;
+  margin-left: auto;
+  border-radius: 5px;
+  color: var(--chrome-ink-2);
+  cursor: pointer;
+}
+
+/* The check box covers its label unseen, so it takes each press itself. */
+.mbk-control-set > input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.mbk-control-set:hover {
+  color: var(--chrome-ink);
+}
+
+.mbk-control-set:has(> input:focus-visible) {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+.mbk-control-set:has(> input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mbk-control-supply {
+  padding: 0 8px;
+  color: var(--mbk-accent-deep);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mbk-control-set > input:checked ~ .mbk-control-supply,
+.mbk-control-set > input:not(:checked) ~ svg {
+  display: none;
+}
+
+/* A prop without a value is a dashed line in place of its control. */
+.mbk-control-line:has(> .mbk-control-set > input:not(:checked)) {
+  border: 1px dashed var(--chrome-control-edge);
+  border-radius: 5px;
 }
 
 .mbk-control-unset {
-  margin: 0;
+  padding-left: 7px;
   color: var(--chrome-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* A static depiction runs no script, so the Set check box of an optional
-   field shows the field's state in place: the control while checked, and the
-   Not set line while not. The static frame draws both under its marker. */
-.mbk-control-field[data-native-supply]:has(
-    > .mbk-control-value > .mbk-control-set > input:checked
-  )
-  > .mbk-control-value
+   field shows the field's state in place: the control and its help while
+   checked, and the Not set line while not. The static frame draws both under
+   its marker. */
+.mbk-control-field[data-native-supply]
+  .mbk-control-line:has(> .mbk-control-set > input:checked)
   > .mbk-control-unset,
-.mbk-control-field[data-native-supply]:has(
-    > .mbk-control-value > .mbk-control-set > input:not(:checked)
-  )
-  > .mbk-control-value
-  > :not(.mbk-control-set, .mbk-control-unset, small) {
+.mbk-control-field[data-native-supply]
+  .mbk-control-line:has(> .mbk-control-set > input:not(:checked))
+  > :not(.mbk-control-set, .mbk-control-unset),
+.mbk-control-field[data-native-supply]
+  .mbk-control-line:has(> .mbk-control-set > input:not(:checked))
+  ~ small {
   display: none;
+}
+
+.mbk-control-undo {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: calc((var(--mbk-control-height) - 24px) / 2) 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--chrome-ink-2);
+}
+
+:is(a, button).mbk-control-undo {
+  cursor: pointer;
+}
+
+:is(a, button).mbk-control-undo:hover {
+  background: var(--chrome-hover);
+  color: var(--chrome-ink);
+}
+
+/* The value of a prop that no control edits. */
+.mbk-control-read {
+  padding: calc((var(--mbk-control-height) - 16px) / 2) 8px;
+  color: var(--chrome-ink-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mbk-control-read + .mbk-control-read {
+  padding-top: 0;
 }
 
 .mbk-control-field .mbk-control-error,
@@ -115,8 +228,16 @@
   font-size: 11px;
 }
 
+/* Forced colours drop the glow and the amber, so a focused Set takes the
+   system outline. */
+@media (forced-colors: active) {
+  .mbk-control-set:has(> input:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+}
+
 @media (width < 56.25rem) {
   .mbk-control-field {
-    grid-template-columns: 100px minmax(0, 1fr);
+    --mbk-control-height: 32px;
   }
 }

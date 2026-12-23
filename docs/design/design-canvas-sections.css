@@ -209,18 +209,6 @@ a.cv-ins-chip:hover {
   margin-bottom: 0;
 }
 
-/* Props: the shipped form in the panel's width. */
-.cv-tab-body .mbk-controls-heading h3 {
-  color: var(--cv-text);
-  font-size: 12px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.cv-tab-body .mbk-control-field {
-  grid-template-columns: 112px minmax(0, 1fr);
-}
-
 /* ---- The selection pill --------------------------------------------- */
 
 /* On a phone, the pill above the dock names the selection: the component's

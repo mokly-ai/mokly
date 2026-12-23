@@ -5,16 +5,23 @@ import {
   type ControlsAlert,
   type ControlsStart,
 } from "../../../../../packages/ui/src/controls-panel/controls-panel.js";
-import { PropFields } from "../../../../../packages/ui/src/prop-field/prop-field.js";
+import {
+  PropFields,
+  ReadOnlyRows,
+  type ReadOnlyRow,
+} from "../../../../../packages/ui/src/prop-field/prop-field.js";
 import { CONTROLS_COPY } from "../../components/controls/parts/copy.js";
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { propField } from "../../library/inspector/prop-field.js";
+
+import type { CanvasDestination } from "./destinations.js";
 
 /**
  * One field of a saved variant's edit form, as the component's definition
  * declares its control: the prop, the control's label, its help, whether the
  * prop is optional and the variant leaves it out, why its value is not
- * valid, and the native input that holds the variant's value.
+ * valid, the native input that holds the variant's value, whether that value
+ * is an edit, and the artboard without the edit, if any.
  */
 export interface VariantField {
   name: string;
@@ -23,6 +30,8 @@ export interface VariantField {
   optional?: boolean | undefined;
   unset?: boolean | undefined;
   error?: string | undefined;
+  edited?: boolean | undefined;
+  undo?: CanvasDestination | undefined;
   input: (id: string) => ReactNode;
 }
 
@@ -144,13 +153,37 @@ export function actionFields(
 const ACTION_DISABLED = actionFields(ACTION_SAVED.disabled);
 
 /**
- * The state of an edit form: whether its props differ from the saved props,
- * the alert above its fields, the status after a reset, and the start of
- * editing. A static artboard runs no script, so Reset, the alert's action,
+ * The fields with the edits marked: each field whose value is not the saved
+ * one. The Undo of a single edit opens the artboard of the saved props.
+ */
+export function editedFields<Values extends object>(
+  fields: readonly VariantField[],
+  values: Values,
+  saved: Values,
+  savedPage: CanvasDestination,
+): readonly VariantField[] {
+  const before = new Map<string, unknown>(Object.entries(saved));
+  const now = new Map<string, unknown>(Object.entries(values));
+  const edited = fields.filter(
+    ({ name }) => now.get(name) !== before.get(name),
+  );
+  return fields.map((field) =>
+    edited.includes(field)
+      ? {
+          ...field,
+          edited: true,
+          undo: edited.length === 1 ? savedPage : undefined,
+        }
+      : field,
+  );
+}
+
+/**
+ * The state of an edit form: the alert above its fields, the status after a
+ * reset, and the start of editing. A static artboard runs no script, so Reset, the alert's action,
  * and the action of a failed start each open the artboard of their outcome.
  */
 export interface VariantEdit {
-  dirty?: boolean | undefined;
   alert?: ControlsAlert | undefined;
   restored?: string | undefined;
   start?: ControlsStart | undefined;
@@ -160,40 +193,46 @@ export interface VariantEdit {
 }
 
 /**
- * The shipped edit form of one saved variant: its title with its saved
- * props, Reset, which stays disabled until a prop changes, and its fields,
- * each in the registered prop field around its native input. The edit's
- * state adds the badge of edited props, an alert, the reset status, or the
- * start of editing, which keeps the fields read-only.
+ * The shipped edit form of one saved variant, or of one component on a page:
+ * its fields, each in the registered prop field around its native input, the
+ * props without a control below them, and, while fields hold edits, the foot
+ * with their count and Reset. The edit's state adds an alert, the reset
+ * status, or the start of editing, which keeps the fields read-only.
  */
 export function VariantControls({
   edit = {},
   fields,
   id,
+  readOnly = [],
   title,
 }: {
   edit?: VariantEdit | undefined;
   fields: readonly VariantField[];
   /** The prefix of the fields' ids, unique in the document. */
   id: string;
+  /** The props that no control edits. */
+  readOnly?: readonly ReadOnlyRow[] | undefined;
+  /** What Reset restores, such as the variant's title. */
   title: string;
 }) {
   const scope = useDesignInstance(id);
+  const edited = fields.filter((field) => field.edited).length;
   return (
     <ControlsPanel
-      dirty={edit.dirty ?? false}
+      dirty={edited > 0}
+      extra={
+        <ReadOnlyRows label={CONTROLS_COPY.uncontrolled} rows={readOnly} />
+      }
       {...optional("alert", edit.alert)}
       {...optional("restored", edit.restored)}
       {...optional("start", edit.start)}
       {...optional("resetHref", edit.resetHref)}
       {...optional("retryHref", edit.retryHref)}
       {...optional("startHref", edit.startHref)}
-      title={title}
       wording={{
-        edited: CONTROLS_COPY.edited,
+        edited: CONTROLS_COPY.edited(edited),
         heading: CONTROLS_COPY.heading,
         reset: CONTROLS_COPY.reset(title),
-        saved: CONTROLS_COPY.saved,
       }}
     >
       <PropFields>
@@ -209,6 +248,8 @@ export function VariantControls({
               supplied={!field.unset}
               {...optional("description", field.description)}
               {...optional("error", field.error)}
+              {...optional("edited", field.edited)}
+              {...optional("undo", field.undo)}
               control={field.input(inputId)}
             />
           );

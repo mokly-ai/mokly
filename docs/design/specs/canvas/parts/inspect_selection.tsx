@@ -66,8 +66,9 @@ function SourceFile({ path }: { path: string }) {
 
 /**
  * The Selection section with an instance selected. Detail holds its
- * size, its box model, and its component's source file, and Props the props
- * that the instance record holds. The Layers tree above
+ * size, its box model, and its component's source file, and Props the form
+ * that edits the instance's props in place, or, without one, the props that
+ * the instance record holds, to read. The Layers tree above
  * the section shows where the instance sits, and its row stands open on what
  * it holds. On a frame whose element details load or are not available, a
  * line under the head says so.
@@ -76,6 +77,7 @@ export function InspectSelected({
   elementDetails,
   initial,
   instance,
+  props,
   ...tabs
 }: SelectionTabsState & {
   /** Why the frame's element details are not ready, if they are not. */
@@ -83,6 +85,8 @@ export function InspectSelected({
   /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   instance: CanvasInstance;
+  /** The body of Props; the props of the instance record to read by default. */
+  props?: ReactNode;
 }) {
   const box = useDesignInstance("box-model");
   return (
@@ -113,18 +117,20 @@ export function InspectSelected({
         )
       }
       props={
-        <dl className="cv-props">
-          {instance.props.map((prop) => (
-            <MetaRow
-              key={prop.name}
-              label={prop.name}
-              name={`prop-${prop.name}`}
-              presentation="props"
-            >
-              <code className="cv-value">{prop.value}</code>
-            </MetaRow>
-          ))}
-        </dl>
+        props ?? (
+          <dl className="cv-props">
+            {instance.props.map((prop) => (
+              <MetaRow
+                key={prop.name}
+                label={prop.name}
+                name={`prop-${prop.name}`}
+                presentation="props"
+              >
+                <code className="cv-value">{prop.value}</code>
+              </MetaRow>
+            ))}
+          </dl>
+        )
       }
     />
   );

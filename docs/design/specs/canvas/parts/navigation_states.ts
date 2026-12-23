@@ -4,6 +4,7 @@ import { EXPLORER_NAVIGATION_STATES } from "../components/parts/navigation.js";
 import { ELEMENT_NAVIGATION_STATES } from "../elements/parts/navigation.js";
 import { EVIDENCE_NAVIGATION_STATES } from "../evidence/parts/navigation.js";
 import { FLOW_NAVIGATION_STATES } from "../flows/parts/navigation.js";
+import { INSTANCE_NAVIGATION_STATES } from "../instances/parts/navigation.js";
 import { LAYERS_NAVIGATION_STATES } from "../layers/parts/navigation.js";
 import { LOADING_NAVIGATION_STATES } from "../loading/parts/navigation.js";
 import { OUTCOME_NAVIGATION_STATES } from "../outcomes/parts/navigation.js";
@@ -149,6 +150,7 @@ export const CANVAS_NAVIGATION_STATES = {
   ...SEARCH_NAVIGATION_STATES,
   ...EXPLORER_NAVIGATION_STATES,
   ...PROPS_NAVIGATION_STATES,
+  ...INSTANCE_NAVIGATION_STATES,
   ...EVIDENCE_NAVIGATION_STATES,
   ...FLOW_NAVIGATION_STATES,
   ...BROWSE_NAVIGATION_STATES,

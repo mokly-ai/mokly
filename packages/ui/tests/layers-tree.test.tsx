@@ -184,3 +184,18 @@ test("a tree without a separator draws none", () => {
   );
   assert.equal(container.querySelectorAll("[data-layers-separator]").length, 0);
 });
+
+test("a row whose props the reader edited has the Edited dot, and no other row has one", () => {
+  render(
+    <LayersTree
+      count="1 frame"
+      head={READY}
+      rows={ROWS.map((row) => ({ ...row, edited: row.id === "action" }))}
+    />,
+  );
+  const dot = screen.getByRole("img", { name: "Edited" });
+  assert.equal(
+    dot.closest('[role="treeitem"]')?.textContent,
+    "Action · primary",
+  );
+});

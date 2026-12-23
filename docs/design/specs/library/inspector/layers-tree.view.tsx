@@ -57,6 +57,7 @@ function treeRow(
           : { kind: "element", name: row.name },
     marked: row.state === "selected",
     hovered: row.state === "hover",
+    edited: row.edited,
     ...(row.destination === undefined
       ? {}
       : {
@@ -81,6 +82,7 @@ function frameRow(
     id: `${form ?? "frame"}-${frame.id}`,
     depth: 0,
     ...row,
+    edited: frame.edited,
     layer: {
       kind: "frame",
       glyph: frame.kind,

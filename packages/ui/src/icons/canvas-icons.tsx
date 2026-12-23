@@ -6,9 +6,8 @@
 // and switch, the chip of a selected frame, and the arrow of a link that
 // leaves the catalogue, the glyphs of what a selection names: an element's
 // tag and the entry's screen, the slot glyph of a Layers row, the glyphs of
-// the Detail and Props tabs, and the
-// parts of presence: Go to, Follow, and the retry of a reconnect. They stroke
-// at 1.5 units in `currentColor`, as the Canvas design library draws them,
+// the Detail and Props tabs, the undo of an edited prop, and the parts of
+// presence: Go to, Follow, and the retry of a reconnect. They stroke at 1.5 units in `currentColor`, as the Canvas design library draws them,
 // and the icons entry exports them.
 
 import type { ReactNode } from "react";
@@ -41,6 +40,7 @@ export type CanvasIconName =
   | "screen"
   | "sliders"
   | "slot"
+  | "undo"
   | "zoom-in"
   | "zoom-out";
 
@@ -186,6 +186,8 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       y={3.4}
     />
   ),
+  // An arrow that turns back: a changed value returns to its saved value.
+  undo: () => <path d="M5.5 3 2.5 6l3 3M2.8 6h6.4a3.8 3.8 0 0 1 0 7.6H6" />,
   "zoom-in": () => <path d="M8 3.5v9M3.5 8h9" />,
   "zoom-out": () => <path d="M3.5 8h9" />,
 };

@@ -8,9 +8,9 @@
  * or the page or the component of a selected frame. Detail holds the
  * selection's own facts: its size, its box model, the components on a
  * selected frame, and its source file. Props holds the props of a selected
- * instance, as its owner supplies them, with the slots that it fills, or, for
- * a frame, what the host gives it, such as the edit form of the entry. A
- * plain element has no props, so its Props tab is off and Detail shows. The
+ * instance, as its owner supplies them, with the slots that it fills, or what
+ * the host gives in their place, such as the edit form of the entry or of the
+ * instance. A frame has no props of its own without it. A plain element has no props, so its Props tab is off and Detail shows. The
  * host keeps the chosen tab, so it stays from one selection to the next, and
  * both bodies stay mounted, so a form keeps its state while Detail shows.
  *
@@ -87,7 +87,7 @@ interface SelectedParts {
 
 function selectedParts(
   selection: Exclude<InspectSelectionState, { kind: "none" }>,
-  frameProps: ReactNode,
+  props: ReactNode,
   onSelectHolder: (() => void) | undefined,
 ): SelectedParts {
   if (selection.kind === "frame")
@@ -99,7 +99,7 @@ function selectedParts(
           {selection.entry.title}
         </SelectionChip>
       ),
-      props: frameProps,
+      props,
     };
   if (selection.kind === "element")
     return {
@@ -120,7 +120,7 @@ function selectedParts(
         {selection.component.title}
       </SelectionChip>
     ),
-    props: <InstanceProps selection={selection} />,
+    props: props ?? <InstanceProps selection={selection} />,
   };
 }
 
@@ -136,10 +136,10 @@ export function selectionTabs(
 
 export function InspectSelection({
   elementDetails,
-  frameProps,
   hint = "Click an element on a frame, or select a row in Layers.",
   onSelectHolder,
   onTab,
+  props,
   sectionRef,
   selection,
   tab = "detail",
@@ -150,10 +150,11 @@ export function InspectSelection({
    */
   elementDetails?: ElementDetailsStatus | undefined;
   /**
-   * What Props holds for a selected frame, such as the edit form of the page
-   * or the variant that the frame shows. Without it, Props is off there.
+   * What Props holds for the selected frame or instance, such as the edit
+   * form of the page, of the variant, or of the component. Without it, Props
+   * is off for a frame and lists the supplied props of an instance to read.
    */
-  frameProps?: ReactNode;
+  props?: ReactNode;
   /** The line while nothing is selected. */
   hint?: string | undefined;
   /**
@@ -186,7 +187,7 @@ export function InspectSelection({
         <InspectHint>{hint}</InspectHint>
       </InspectSection>
     );
-  const parts = selectedParts(selection, frameProps, onSelectHolder);
+  const parts = selectedParts(selection, props, onSelectHolder);
   const hasProps = parts.props !== undefined && parts.props !== null;
   const shown = hasProps ? tab : "detail";
   const tabId = (name: SelectionTab) => `${id}-${name}-tab`;

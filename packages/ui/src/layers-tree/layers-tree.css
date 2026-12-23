@@ -147,6 +147,20 @@
   color: var(--cv-text-muted);
 }
 
+/* The dot of a component, a page, or a variant whose props the reader
+   edited, in the amber of a change. It is all border, which forced colours
+   keep. It stays at the region's right edge when the rows scroll sideways. */
+.mbk-layer-edited {
+  position: sticky;
+  right: 10px;
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: auto;
+  border: 3px solid var(--mbk-status-changed-ink);
+  border-radius: 50%;
+}
+
 :is(a, [role="treeitem"]).mbk-layer:not([data-layer-marked]):hover,
 .mbk-layer[data-layer-hovered] {
   background-color: var(--chrome-hover);

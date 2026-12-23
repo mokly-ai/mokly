@@ -332,8 +332,3 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
   color: var(--cv-text-secondary);
   font-size: 12.5px;
 }
-
-/* A folded section sets the shipped props form in the panel's width. */
-.mbk-inspect-fold-body .mbk-control-field {
-  grid-template-columns: 112px minmax(0, 1fr);
-}

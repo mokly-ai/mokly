@@ -35,6 +35,11 @@ export interface LayersTreeRow {
   layer: LayersTreeLayer;
   /** Whether the row is the selection's row. */
   marked?: boolean | undefined;
+  /**
+   * Whether the reader edited the props of what the row names: a component
+   * instance, or the page or the variant that a frame shows.
+   */
+  edited?: boolean | undefined;
   /** Whether a static depiction draws the row under the pointer. */
   hovered?: boolean | undefined;
   /**

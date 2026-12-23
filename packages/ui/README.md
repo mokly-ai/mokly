@@ -209,7 +209,9 @@ without user info. For any other string, such as a `mailto:` address from a
 published index, `webAddress` gives `undefined`, and the caller draws no
 link.
 `PropField` draws one field of Inspect's Props with the native control of its
-kind; its help and its error take the ids `{id}-help` and `{id}-error`.
+kind; its help and its error take the ids `{id}-help` and `{id}-error`. A field
+with `edited` offers Undo, and `ReadOnlyRows` lists the props that no control
+edits in rows of the same form.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
 and `EditStatus` draws the status of a render
 of edited props over the preview. `PropsPanel` and `UsageList` draw the
@@ -745,7 +747,7 @@ through `slotRef`.
 
 In a static mockup, `PropFieldFrame` frames a native control that the mockup
 draws itself in the field's label column, Set check box, Not set line, help,
-and error. An optional field draws both its control and its Not set line under
+error, and Undo, which is a link with an `undoHref`. An optional field draws both its control and its Not set line under
 `data-native-supply`, and the package stylesheet shows the one that matches
 the Set check box. `TextButton` with an `href` is a link with the button's
 look, and the controls panel takes `resetHref`, `retryHref`, and `startHref`,
@@ -1077,9 +1079,10 @@ override the desktop layout rules.
   — `SelectionPill`: the compact layout's pill of the selected instance or
   element
 - [`src/prop-field/prop-field.tsx`](./src/prop-field/prop-field.tsx) —
-  `PropField` and `PropFields`: a field with its label, help, error, and
+  `PropField` and `PropFields`: a field with its label, help, error, Undo, and
   optional supply, and the native control of each kind in `prop-input.tsx`;
-  `PropFieldFrame` frames a static depiction's own control
+  `PropFieldFrame` frames a static depiction's own control, and
+  `ReadOnlyRows` lists the props without a control
 - [`src/controls-panel/controls-panel.tsx`](./src/controls-panel/controls-panel.tsx)
   — `ControlsPanel` and `SavedPropsPanel`: the edit form with its alerts and
   focus targets, and the saved props

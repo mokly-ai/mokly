@@ -31,12 +31,17 @@ const ELEMENT = {
   tag: "main",
 } as const satisfies InspectSelectionState;
 
-/** The section as a host holds it, which keeps the chosen tab. */
+/**
+ * The section as a host holds it, which keeps the chosen tab. The host gives
+ * the form of a frame, and not one of an instance, whose props are then a list.
+ */
 function Host({ selection }: { selection: InspectSelectionState }) {
   const [tab, setTab] = useState<SelectionTab>("detail");
   return (
     <InspectSelection
-      frameProps={<input aria-label="Empty workspace" />}
+      {...(selection.kind === "frame" && {
+        props: <input aria-label="Empty workspace" />,
+      })}
       onTab={setTab}
       selection={selection}
       tab={tab}
@@ -83,6 +88,19 @@ test("the chosen tab stays from one selection to the next, and an element, which
   assert.equal(shownBody(), "detail");
   rerender(<Host selection={FRAME} />);
   assert.equal(shownBody(), "props");
+});
+
+test("the form that the host gives for an instance takes the place of its list of props", () => {
+  render(
+    <InspectSelection
+      onTab={() => undefined}
+      props={<input aria-label="Label" />}
+      selection={INSTANCE}
+      tab="props"
+    />,
+  );
+  assert.equal(screen.getAllByLabelText("Label").length, 1);
+  assert.equal(screen.queryAllByText("No props supplied.").length, 0);
 });
 
 test("with nothing selected the section has no tabs", () => {

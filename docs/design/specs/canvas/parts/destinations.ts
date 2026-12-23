@@ -3,6 +3,7 @@ import { EXPLORER_PAGES } from "../components/parts/destinations.js";
 import { ELEMENT_PAGES } from "../elements/parts/destinations.js";
 import { EVIDENCE_PAGES } from "../evidence/parts/destinations.js";
 import { FLOW_PAGES } from "../flows/parts/destinations.js";
+import { INSTANCE_PAGES } from "../instances/parts/destinations.js";
 import { LAYERS_PAGES } from "../layers/parts/destinations.js";
 import { LOADING_PAGES } from "../loading/parts/destinations.js";
 import { OUTCOME_PAGES } from "../outcomes/parts/destinations.js";
@@ -76,6 +77,7 @@ export const CANVAS_PAGES = {
   ...SEARCH_PAGES,
   ...EXPLORER_PAGES,
   ...PROPS_PAGES,
+  ...INSTANCE_PAGES,
   ...EVIDENCE_PAGES,
   ...FLOW_PAGES,
   ...BROWSE_PAGES,

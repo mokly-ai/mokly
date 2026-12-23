@@ -7,6 +7,7 @@ import { DefaultEditForm, type EditState } from "./forms.js";
 import { ChosenVariantInspect } from "./inspect.js";
 import { defaultFrames, pendingOverlays } from "./sketches.js";
 import { ChosenVariantArtboard } from "./stage.js";
+import { DEFAULT_SAVED } from "./values.js";
 
 /** A depicted state of an edit of Default, the Action's chosen variant. */
 export interface DefaultState {
@@ -22,6 +23,11 @@ export interface DefaultState {
   preview: ActionValues;
   /** A render of the edits is in flight. */
   pending?: boolean | undefined;
+}
+
+/** Whether the values differ from Default's saved props. */
+function isEdited(values: ActionValues): boolean {
+  return JSON.stringify(values) !== JSON.stringify(DEFAULT_SAVED);
 }
 
 /**
@@ -48,6 +54,7 @@ export function DefaultStateArtboard({
       panel={
         <ChosenVariantInspect
           chosen="default"
+          edited={isEdited(state.values)}
           frame={frame}
           frames={frames}
           props={<DefaultEditForm state={state.form} values={state.values} />}

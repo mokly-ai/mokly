@@ -84,6 +84,8 @@ export interface LayersView {
   hover?: LayerNode | undefined;
   /** Rows that the reader opened beyond the default depth. */
   open?: readonly LayerNode[] | undefined;
+  /** The rows of the components whose props the reader edited. */
+  edited?: readonly LayerNode[] | undefined;
   /**
    * Rows that open another artboard than their node's own in this view,
    * such as a row whose selection keeps the view's highlight.
@@ -184,6 +186,7 @@ function layerRows(
       ...(node.detail === undefined ? {} : { detail: node.detail }),
       ...(parent ? { disclosure: open ? "open" : "closed" } : {}),
       ...rowState(node, view),
+      ...(view.edited?.includes(node) ? { edited: true } : {}),
       ...(to === undefined ? {} : { destination: to }),
     });
     if (open) for (const child of node.children) visit(child, depth + 1);

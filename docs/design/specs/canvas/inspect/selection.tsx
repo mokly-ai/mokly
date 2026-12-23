@@ -8,6 +8,7 @@ import {
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { DetailsControls } from "../parts/instance_controls.js";
 import {
   WELCOME_INSTANCES,
   type WelcomeInstanceId,
@@ -52,8 +53,8 @@ function Selection({
 }
 
 /**
- * The View details Action on the Props tab: the props that Welcome gives it,
- * to read. On a phone, the Inspect sheet is open.
+ * The View details Action on the Props tab: the form that edits the props that
+ * Welcome gives it, in place. On a phone, the Inspect sheet is open.
  */
 function SelectionProps({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -67,6 +68,7 @@ function SelectionProps({ viewport }: { viewport: ArtboardViewport }) {
         <WelcomeInspect
           design={CANVAS_PAGES.selectionProps}
           initial
+          instanceProps={<DetailsControls />}
           otherTab={CANVAS_PAGES.sections}
           selected="details"
           tab="props"
@@ -110,7 +112,7 @@ export const canvasSelectionScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The View details Action on the Props tab: the props that Welcome gives it. They are read-only here, because Welcome's source sets them. On a phone, the Inspect sheet is open.",
+          "The View details Action on the Props tab: the form that edits the props that Welcome gives it, in place on the page. Its destination has no control, so it reads as code. On a phone, the Inspect sheet is open.",
         desktop: <SelectionProps viewport="desktop" />,
         mobile: <SelectionProps viewport="mobile" />,
         slug: "props",

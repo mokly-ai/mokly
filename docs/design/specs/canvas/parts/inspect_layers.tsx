@@ -45,14 +45,22 @@ export interface ListedFrames {
   picks?: readonly ListedFrame[] | undefined;
 }
 
-/** The frames of a stage, each with the glyph of its kind. */
+/**
+ * The frames of a stage, each with the glyph of its kind. An edited frame
+ * shows a page or a variant whose props the reader edited.
+ */
 export function listedFrames(
   frames: readonly CanvasFrameSpec[],
+  edited: (frame: CanvasFrameSpec) => boolean = () => false,
 ): readonly ListedFrame[] {
-  return frames.map(({ id, kind, label }) => ({
-    id,
-    kind: kind === "desktop" || kind === "mobile" ? kind : "frame",
-    label,
+  return frames.map((frame) => ({
+    id: frame.id,
+    kind:
+      frame.kind === "desktop" || frame.kind === "mobile"
+        ? frame.kind
+        : "frame",
+    label: frame.label,
+    ...(edited(frame) ? { edited: true } : {}),
   }));
 }
 

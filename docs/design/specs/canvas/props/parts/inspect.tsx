@@ -38,6 +38,7 @@ const LAYERS: Record<ChosenVariant, readonly LayerNode[]> = {
 export function ChosenVariantInspect({
   chosen,
   details,
+  edited = false,
   frame,
   frames,
   props,
@@ -45,6 +46,8 @@ export function ChosenVariantInspect({
   chosen: ChosenVariant;
   /** The route's details while they load or failed; they arrived by default. */
   details?: PendingDetails | undefined;
+  /** The reader edited the variant's props, which its frames' rows mark. */
+  edited?: boolean | undefined;
   /** The chosen variant's frame, which choosing the variant selected. */
   frame: CanvasFrameSpec;
   /** The set's frames. */
@@ -60,7 +63,12 @@ export function ChosenVariantInspect({
         <InspectLayers
           alone
           current={frame.id}
-          frames={{ frames: listedFrames(frames) }}
+          frames={{
+            frames: listedFrames(
+              frames,
+              ({ variant }) => edited && variant === chosen,
+            ),
+          }}
           nodes={nodes}
           selected
           status={ready ? "elements" : "waiting"}

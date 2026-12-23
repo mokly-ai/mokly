@@ -19,6 +19,7 @@ const row = {
     detail: text,
     disclosure: { enum: ["open", "closed"] },
     state: { enum: ["selected", "hover"] },
+    edited: flag,
     destination,
   },
 } as const;
@@ -52,7 +53,10 @@ const tree = {
     },
   ],
 } as const;
-/** A frame that has a row: its id, its label, and the glyph of its kind. */
+/**
+ * A frame that has a row: its id, its label, the glyph of its kind, and
+ * whether the reader edited the props of the page or the variant on it.
+ */
 const frame = {
   type: "object",
   additionalProperties: false,
@@ -61,6 +65,7 @@ const frame = {
     id: text,
     label: text,
     kind: { enum: ["desktop", "mobile", "frame"] },
+    edited: flag,
     destination,
   },
 } as const;
@@ -101,7 +106,7 @@ export type LayersTreeRow = Extract<
   { rows: unknown }
 >["rows"][number];
 
-const { nodes, primaryLink, slotParagraph, toolbar } = WELCOME_LAYERS;
+const { details, nodes, primaryLink, slotParagraph, toolbar } = WELCOME_LAYERS;
 
 /** The four frames of a screen, in the order of the canvas. */
 const FRAMES = [
@@ -161,6 +166,18 @@ export const layersTree = defineComponent({
       props: {
         ...welcome,
         tree: frameLayers(nodes, "elements", { hover: toolbar }),
+      },
+    },
+    {
+      slug: "edited",
+      title: "Edited props",
+      props: {
+        ...welcome,
+        frames: FRAMES.map((frame) => ({ ...frame, edited: true })),
+        tree: frameLayers(nodes, "elements", {
+          selected: details,
+          edited: [details, toolbar],
+        }),
       },
     },
     {
