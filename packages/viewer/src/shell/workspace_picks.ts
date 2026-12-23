@@ -46,19 +46,24 @@ export function useWorkspacePicks({
       ? { kind: "frame", frame: `${entry.path}:${routedScheme}` }
       : undefined,
   );
-  // A compact pick of a frame of the routed row selects that frame, and the
-  // selection names it. A pick of another row opens that row's entry, whose
-  // route then selects its frame, so a controlled host's proposal stays
-  // inert until the host commits it.
-  const onPick = (frame: CanvasFramePlan) => {
-    if (frame.kind === "component" && frame.variantPath === entry.path)
-      dispatch({
-        type: "select",
-        generation: undefined,
-        selected: { kind: "frame", frame: frame.key },
-        reveal: false,
-      });
-    pickFrame(store, frame, entry.path);
+  // The one frame choice of the canvas and of Inspect. It selects the frame in
+  // place, and in the compact layout it also picks a set's frame: the preview
+  // scheme follows the frame, and the frame of another row opens that row's
+  // entry, whose route then selects the frame, so a controlled host's proposal
+  // stays inert until the host commits it. A compact screen shows its picked
+  // frame alone, so its choice picks nothing.
+  const chooseFrame = (frame: CanvasFramePlan): void => {
+    const picking = !wide && frame.kind === "component";
+    if (picking && frame.variantPath && frame.variantPath !== entry.path)
+      selection.selectFrameOnRoute(frame.variantPath, frame.key);
+    else selection.selectFrame(frame.key);
+    if (picking) pickFrame(store, frame, entry.path);
+  };
+  // The frame picker chooses a set's frame. On a screen or a use case it shows
+  // another frame and selects none.
+  const onPick = (frame: CanvasFramePlan): void => {
+    if (frame.kind === "component") chooseFrame(frame);
+    else pickFrame(store, frame, entry.path);
   };
   const canvas = useWorkspaceCanvas(data, picked.selected, onPick);
   const selection = useCanvasSelection({
@@ -75,17 +80,6 @@ export function useWorkspacePicks({
     set,
     state: picked,
   });
-  // The one frame choice of the canvas and of Inspect. It selects the frame in
-  // place, and in the compact layout it also picks a set's frame as the frame
-  // picker does: the preview scheme follows the frame, and the frame of
-  // another row opens that row's entry. A compact screen shows its picked
-  // frame alone, so its choice picks nothing.
-  const chooseFrame = (frame: CanvasFramePlan) => {
-    const picking = !wide && frame.kind === "component";
-    if (!picking || frame.variantPath === entry.path)
-      selection.selectFrame(frame.key);
-    if (picking) pickFrame(store, frame, entry.path);
-  };
   const scheme = store.state.selection.colorScheme;
   const selectedFrame =
     picked.selected?.kind === "frame" ? picked.selected.frame : undefined;

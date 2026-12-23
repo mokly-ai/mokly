@@ -150,6 +150,31 @@ test("on a phone in Light a Dark frame row of a variant set opens its variant on
   await expectMarkedLayer(page, "Disabled · Dark");
 });
 
+for (const scheme of ["Light", "Dark"])
+  test(`on a phone the ${scheme} frame row of a component's own example, pressed on a saved variant's page, opens the set on that frame`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${ACTION}disabled/`);
+    await openPanelTab(page, "Inspect");
+    await expectMarkedLayer(page, "Disabled · Light");
+    // With the sheet closed, a tap on the empty canvas under the frame clears
+    // the selection, so the whole set shows.
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(layersTree(page)).toBeHidden();
+    const shown = (await page.locator(".mbk-canvas-section").boundingBox())!;
+    await page.mouse.click(
+      shown.x + shown.width / 2,
+      shown.y + shown.height + 24,
+    );
+    await expect(page.getByRole("combobox", { name: "Frame" })).toHaveCount(0);
+    await openPanelTab(page, "Inspect");
+    await layer(page, `Action · ${scheme}`).click();
+    await expect(page).toHaveURL(/\/components\/action\/$/u);
+    await expect(frameRows(page)).toHaveText([`Action · ${scheme}`]);
+    await expectMarkedLayer(page, `Action · ${scheme}`);
+  });
+
 test("the whole separator takes the pointer while a frame is selected", async ({
   page,
 }) => {

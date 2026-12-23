@@ -70,8 +70,8 @@ A mounted viewer keeps this shell state:
   picker panel reset on a full page load.
 - **Scroll** of comparison-document regions and the Scroll together choice
   follow their [scrolling contracts](./mokly-comparison-scrolling.md).
-- **Workspace** state (props under edit, the unfolded sections of Inspect, the
-  canvas selection and its box model, active pick, highlight scope) lives with
+- **Workspace** state (props under edit, the chosen tab of Selection, the open
+  rows of Layers, the canvas selection and its box model, active pick, highlight scope) lives with
   the mounted view and is discarded on route change or source replacement.
 - **Data** is the installed index and the details the shell holds for the
   page's lifetime. The standalone Serve shell and a viewer with live delivery
