@@ -1,6 +1,6 @@
 # Google Sign-In
 
-Status: The API does not yet serve Google sign-in, and the app has no Google button or landing. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds the server in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`) and the app in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
+Status: The app has no Google button or landing yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
 
 Google, [GitHub](./github-sign-in.md) and magic links authenticate the same
 Mokly user. The [session](./auth-sessions.md) cookie, expiry, rotation and

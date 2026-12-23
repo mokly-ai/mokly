@@ -1,7 +1,5 @@
 # Route Scopes
 
-Status: The API does not serve the two Google sign-in routes yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds their server in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
-
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names

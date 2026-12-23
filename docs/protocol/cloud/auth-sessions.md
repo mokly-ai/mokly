@@ -1,7 +1,5 @@
 # Authentication And Sessions
 
-Status: The API does not perform the Google sign-in exchange yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
-
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
 links by verified primary email, and [Google sign-in](./google-sign-in.md)
 links by an address that Google marks as verified. Both use the same session
