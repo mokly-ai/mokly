@@ -23,18 +23,30 @@ const root = path.resolve(import.meta.dirname, "../..");
 const destination = path.join(root, ".context/release-tools");
 await fs.mkdir(destination, { recursive: true });
 const name = `zig-${architecture}-linux-0.15.2`;
-const response = await fetch(
+const archive = path.join(destination, `${name}.tar.xz`);
+await runCommand("curl", [
+  "-fsSL",
+  "--retry",
+  "5",
+  "--retry-all-errors",
+  "--connect-timeout",
+  "30",
+  "--speed-limit",
+  "1000",
+  "--speed-time",
+  "60",
   `https://ziglang.org/download/0.15.2/${name}.tar.xz`,
-);
-assert.equal(response.status, 200, "Zig download failed");
-const bytes = Buffer.from(await response.arrayBuffer());
+  "-o",
+  archive,
+]);
 assert.equal(
-  crypto.createHash("sha256").update(bytes).digest("hex"),
+  crypto
+    .createHash("sha256")
+    .update(await fs.readFile(archive))
+    .digest("hex"),
   checksum,
   "Zig checksum differs",
 );
-const archive = path.join(destination, `${name}.tar.xz`);
-await fs.writeFile(archive, bytes);
 await runCommand("tar", ["-xf", archive, "-C", destination]);
 await fs.rm(archive);
 await runCommand(
