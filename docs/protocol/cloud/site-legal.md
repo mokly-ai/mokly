@@ -1,5 +1,7 @@
 # Site Legal Documents
 
+Status: The Google sign-in text of the Privacy Policy and the Security page, and its effective date, wait for approval. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) records that approval in Milestone 2 (`plans/google-sign-in.md#milestone-2-documentation-and-protocol`).
+
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.
@@ -40,7 +42,8 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   region in Iowa, United States.
 - Cloudflare handles the public site, DNS, TLS and limited request metadata at
   its edge. GitHub processes authentication and repository-integration data;
-  Postmark processes service email.
+  Google processes the authentication data of Google sign-in; Postmark
+  processes service email.
 - The public site sets no cookies and runs no analytics. It keeps two items in
   browser storage and sends neither to Mokly: the scheme choice of
   [Site chrome](./site-chrome.md#scheme-control) and the tree position of
@@ -89,6 +92,9 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
 - Expired GitHub OAuth-flow hashes are retained for one day. Terminal raw
   webhook deliveries are retained for 30 days; active queue records are not
   deleted by age.
+- Google OAuth flows expire after ten minutes, and their hashes are retained
+  for one day after expiry, as the [Google sign-in](#google-sign-in) section
+  says.
 - Backup wording matches seven daily Cloud SQL backups, seven days of
   point-in-time recovery, versioned file storage for publication files and
   attached files, a seven-day provider soft-delete window and 30-day
@@ -194,3 +200,34 @@ contract and the affected Markdown in the same change.
   Privacy Policy names the screen cookie of the session host, which lets a
   member view an agent branch's live screens, and says that it is partitioned,
   Secure and HttpOnly and lasts five minutes.
+
+## Google Sign-In
+
+- The Privacy Policy and the Security page state each fact of
+  [Google sign-in](./google-sign-in.md) with the act that starts it: "when
+  you sign in with Google". Decision: the act condition, rather than a text
+  that names an environment, because the site publishes one text for every
+  environment, and Google sign-in is off in PR previews and wherever no Google
+  client is configured.
+- The Privacy Policy names Google as a source and a recipient of
+  authentication data. Mokly sends Google the sign-in request. Google sends
+  Mokly the Google account identifier, the email address, whether Google has
+  verified that address and, for an account of a Google organization, its
+  domain. Google also sends a short-lived access token, which Mokly does not
+  use.
+- The Privacy Policy says that Mokly keeps the Google account identifier,
+  linked to the Mokly account, while that account exists. It says that the
+  verified address signs in to the Mokly account with that email, or creates
+  that account. It says that Mokly keeps no Google token and no other Google
+  profile data, and that a changed Google address does not change the Mokly
+  email.
+- The Privacy Policy gives the purpose, sign-in, with the lawful basis of
+  contract. It says that Mokly uses Google user data only to sign the person
+  in, because Google's brand verification requires the policy to disclose how
+  the app accesses, uses, stores and shares Google user data.
+- Both pages state the retention of the flow: it expires after ten minutes,
+  and Mokly stores its state and verifier only as digests, whose records are
+  normally removed one day after expiry.
+- The Security page says that Google sign-in uses OAuth state, an S256
+  challenge and an exact redirect address, and that Mokly accepts only an
+  address that Google marks as verified.

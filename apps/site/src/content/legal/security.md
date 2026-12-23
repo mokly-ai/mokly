@@ -57,6 +57,13 @@ replaces them, and disconnecting GitHub or deleting the account deletes them.
 The GitHub App installation flow keeps no token, and Mokly discards every other
 provider credential after the callback.
 
+When you sign in with Google, Mokly uses OAuth state, an S256 PKCE challenge
+and an exact callback address, and accepts only an email address that Google
+marks as verified. Mokly stores the state and the verifier of the flow only as
+SHA-256 digests. The flow expires after 10 minutes, and its records are
+normally removed one day after expiry. Mokly keeps no Google token: it
+discards the tokens that Google sends when the sign-in completes.
+
 Signed-in sessions use a cryptographically random credential whose digest is
 stored in the database. The cookie is Secure, HttpOnly and SameSite=Lax, is
 revocable and rotates after authentication and explicit session rotation.
@@ -181,6 +188,6 @@ No online service can guarantee perfect security. Mokly uses technical and
 organizational measures designed to protect the service and customer data and
 continues to improve them as the product and its infrastructure develop.
 
-Protect your devices, email and GitHub accounts, sessions, invitations, API
-keys and signed-in apps. Report suspected compromise promptly so we can
-investigate.
+Protect your devices, email, GitHub and Google accounts, sessions,
+invitations, API keys and signed-in apps. Report suspected compromise promptly
+so we can investigate.

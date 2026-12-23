@@ -1,6 +1,6 @@
 # REST API Surface
 
-Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first.
+Status: Without GitHub, the GitHub webhook still answers a request that lacks one of its three headers with 400 `validation-failed`, not 503 `operation-unavailable`. The webhook check order item (`plans/follow-ups/github-webhook-checks-headers-before-configuration.md`) checks the configuration first. Neither the Google sign-in operations nor the `google` field of the configuration answer exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 3 (`plans/google-sign-in.md#milestone-3-public-api-contract`) and their server in Milestone 4 (`plans/google-sign-in.md#milestone-4-server`).
 
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
@@ -30,7 +30,9 @@ including every comment and approval route, return HTTP 503 `unavailable` /
 `operation-unavailable`; no fake provider or publication data is returned.
 GitHub App and sign-in operations follow [GitHub App](./github-app.md) and
 [GitHub sign-in](./github-sign-in.md); GitHub configuration is optional, and
-absent configuration returns the same unavailable response.
+absent configuration returns the same unavailable response. The two Google
+sign-in operations follow [Google sign-in](./google-sign-in.md); Google
+configuration is optional in the same way.
 A callback for an installation that another workspace owns returns
 `github-installation-conflict` with the description "Installation already
 belongs to another workspace".
@@ -52,12 +54,12 @@ as GitHub deliveries.
 
 An operation that needs runtime configuration checks availability before it
 checks the credential. For preview sign-in, agent logins, agent branch and
-session starts, agent session messages, and every implemented GitHub
-operation, absent configuration returns 503 `operation-unavailable` before
+session starts, agent session messages, every implemented GitHub
+operation and the Google sign-in operations, absent configuration returns 503 `operation-unavailable` before
 operation-specific Origin, CSRF or JSON-body validation. A configured
 operation checks the credential and any required Origin and CSRF token
 before it validates the body. It consumes admission after JSON decoding and
-body-shape checks pass. The preview, OAuth and GitHub authentication
+body-shape checks pass. The preview, OAuth, GitHub and Google authentication
 operations follow the same precedence. The OAuth token and revoke routes
 decode a form body.
 
@@ -182,15 +184,17 @@ the app can draw a feature before a reader acts. Like `GET /v1/health`, it has
 explicit OpenAPI `security: []`, needs no session or token and never sets a
 session cookie. Its 200 JSON has one required field for each optional
 configuration of the operation gate that answers 503 `operation-unavailable`:
-`github`, `billing`, `agentLogins` and `branchSandboxes` are true when that
-configuration is present, and `previewPassword` follows
+`github`, `google`, `billing`, `agentLogins` and `branchSandboxes` are true
+when that configuration is present, and `previewPassword` follows
 [Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
 reads the key that seals [agent logins](./agent-logins.md#routes).
 `branchSandboxes` is true only with both the branch sandbox settings and the
 key that seals agent logins, which
 [agent session starts and messages](./agent-sessions-routes.md) need.
+`google` is true only with both the client ID and the client secret of
+[Google sign-in](./google-sign-in.md#availability).
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "google": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map

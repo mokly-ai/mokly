@@ -1,5 +1,7 @@
 # Architecture: Public Components
 
+Status: Google sign-in does not exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. This page describes the components of Mokly Cloud whose source
 is public: the producer, the public site, the app, and the desktop app. It
@@ -136,8 +138,8 @@ matching product screens change.
 
 ### Sign-In And Accounts
 
-A reader signs in with a magic link or with GitHub OAuth. Either path
-issues one session cookie. Browser mutations also carry a CSRF token.
+A reader signs in with a magic link, with GitHub OAuth or with Google. Each
+path issues one session cookie. Browser mutations also carry a CSRF token.
 The desktop app and the CLI sign in on the approval page in the browser, as
 known clients of the API's OAuth server. The desktop app receives a one-use
 code through the `mokly` scheme, and the CLI receives it on its loopback

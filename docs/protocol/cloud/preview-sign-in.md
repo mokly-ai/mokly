@@ -1,5 +1,7 @@
 # Preview Sign-In
 
+Status: Sign in does not draw Google sign-in yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
+
 A PR preview signs in one shared account with one shared password, the
 preview password. [Authentication](./auth-sessions.md#sessions) defines the
 sessions that a sign-in issues. The preview account, the verifier and its
@@ -53,8 +55,8 @@ answer `null`. The field holds nothing secret.
 
 Sign in draws the password section only when the configuration answer names
 an account. While the answer is read, Sign in draws its waiting form, which
-has no section. When the read fails, Sign in draws email and GitHub sign-in
-only. Sign up and the desktop app's window never draw the section, because
+has no section. When the read fails, Sign in draws email, GitHub and Google
+sign-in only. Sign up and the desktop app's window never draw the section, because
 the password signs in an account that already exists and the window signs in
 through the browser. A build flag in the app build was rejected, because it
 can disagree with the API.

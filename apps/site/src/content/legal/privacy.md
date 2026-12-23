@@ -40,6 +40,11 @@ We collect and process these categories where relevant:
   repository names and identifiers, default branches, branch and commit
   references, pull request numbers, titles and authors, check runs and webhook
   event payloads needed to keep the integration current.
+- **Google sign-in data:** when you sign in with Google, your Google account
+  identifier, your email address, whether Google has verified that address
+  and, for an account of a Google organization, its domain. Mokly keeps only
+  the Google account identifier, linked to your Mokly account. It keeps no
+  Google token and no other Google profile data.
 - **Publication content:** generated HTML, CSS, JavaScript, images, fonts and
   other catalogue files; screen and view identifiers; branch, commit and pull
   request references; publication state; comparison metadata; and related
@@ -70,8 +75,8 @@ We collect and process these categories where relevant:
 - **Technical data:** IP address, browser and device information, request
   metadata, timestamps, service logs, error details and security events.
 
-Mokly does not accept a user password. Authentication uses an email magic link
-or GitHub, and Mokly stores digests rather than plaintext session, link,
+Mokly does not accept a user password. Authentication uses an email magic link,
+GitHub or Google, and Mokly stores digests rather than plaintext session, link,
 sign-in code, API key and signed-in app credentials. Mokly must be able
 to use the GitHub tokens and agent logins that it keeps, so it stores them
 encrypted rather than as digests.
@@ -97,6 +102,7 @@ We receive personal data:
   replies and steps Mokly records;
 - from GitHub when you sign in, connect an account or installation, select a
   repository or use a connected repository workflow;
+- from Google when you sign in with Google;
 - automatically from your browser, device and requests to the service; and
 - from providers that help us host, protect and operate Mokly or deliver
   service email.
@@ -112,6 +118,11 @@ We use personal data:
   interests;
 - to authenticate with GitHub, maintain repository metadata and publish pull
   request checks, relying on contract;
+- when you sign in with Google, to sign you in to the Mokly account with the
+  email address that Google has verified, or to create that account, relying
+  on contract. Mokly uses the data that it receives from Google only for this
+  purpose, and a later change of your Google address does not change the
+  email of your Mokly account;
 - when you upload a file to attach to a message to an agent, to store it and
   to attach it to the message that names it, relying on contract;
 - where Mokly offers agent sessions, to run them, including storing their
@@ -152,10 +163,10 @@ service identities.
 
 Cloudflare provides DNS and TLS transport and may process limited request
 metadata at its global edge. It is not the system of record for customer
-content. GitHub and Postmark process the account, integration and email data
-needed to provide their services. Where Mokly offers agent sessions, Anthropic
-processes the turns of agent sessions and the requests that name them, as
-section 6 describes.
+content. GitHub, Google and Postmark process the account, sign-in, integration
+and email data needed to provide their services. Where Mokly offers agent
+sessions, Anthropic processes the turns of agent sessions and the requests
+that name them, as section 6 describes.
 
 Because Firna Ltd is in the United Kingdom and providers
 may process data elsewhere, personal data can be transferred outside the UK.
@@ -174,6 +185,8 @@ Recipients may include:
 - **GitHub**, when you choose GitHub authentication or connect a repository or
   installation, and when an agent session pushes its branch or opens a pull
   request;
+- **Google**, when you sign in with Google, which receives the sign-in request
+  and confirms your Google account to Mokly;
 - **Postmark**, for magic links, invitations and other service email;
 - **Anthropic**, where Mokly offers agent sessions, for the turns of agent
   sessions and to name sessions;
@@ -234,6 +247,11 @@ Current service records follow these specific boundaries:
   window resets.
 - GitHub OAuth flows expire after 10 minutes. Expired OAuth flow records
   become eligible after one day, and daily cleanup removes eligible records.
+- When you sign in with Google, the sign-in flow expires after 10 minutes.
+  Mokly stores its values only as digests, and its records are normally
+  removed one day after expiry. Mokly discards the tokens that Google sends
+  when the sign-in completes. The link between your Google account identifier
+  and your Mokly account remains while your Mokly account exists.
 - Where Mokly offers agent sessions or agent logins, a GitHub sign-in or
   connection can keep your GitHub user access token, its refresh token and its
   expiry. A later sign-in or connection that keeps a token replaces them.
@@ -334,8 +352,8 @@ one preference:
 - where Mokly offers agent sessions, a Secure, HttpOnly, host-only,
   partitioned cookie lasting five minutes on the host of an agent branch's
   live screens, so that a member can view them;
-- tab-scoped session storage for GitHub authorization state and a PKCE
-  verifier, removed after the callback;
+- tab-scoped session storage for GitHub or Google authorization state and a
+  PKCE verifier, removed after the callback;
 - tab-scoped session storage in the desktop app for a sign-in verifier,
   removed when the app's window completes sign-in;
 - local storage under `mokly.signed-in`, which holds only the value `1`, so
@@ -371,8 +389,8 @@ isolated publication origins, private cloud storage, encrypted transport,
 provider encryption at rest, backups and security monitoring.
 
 Our [Security page](/security/) explains these controls and how to report a
-concern. No online service is perfectly secure, so protect your devices, email
-and GitHub accounts, sessions, invitations, API keys and signed-in apps.
+concern. No online service is perfectly secure, so protect your devices, email,
+GitHub and Google accounts, sessions, invitations, API keys and signed-in apps.
 
 ## 12. Changes to this policy
 

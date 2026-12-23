@@ -1,5 +1,7 @@
 # Route Scopes
 
+Status: The two Google sign-in routes do not exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds them in Milestone 3 (`plans/google-sign-in.md#milestone-3-public-api-contract`).
+
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the
 operation names. A credential-only route takes its own credential and names
@@ -27,6 +29,8 @@ gets 403 `permission-denied` on these routes when it holds the required scope.
 | `POST /v1/auth/preview`                       | Anonymous; the preview password in the body     |
 | `POST /v1/auth/github`                        | Anonymous                                       |
 | `POST /v1/auth/github/callback`               | Anonymous; the GitHub flow in the body          |
+| `POST /v1/auth/google`                        | Anonymous                                       |
+| `POST /v1/auth/google/callback`               | Anonymous; the Google flow in the body          |
 | `POST /v1/connect/exchange`                   | Anonymous; the connect code in the body         |
 | `GET /v1/connect/link`                        | Credential-only; the link token                 |
 | `POST /v1/github/webhooks`                    | Anonymous; the signature of the delivery        |

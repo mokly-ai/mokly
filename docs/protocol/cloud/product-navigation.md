@@ -1,5 +1,7 @@
 # Product Navigation
 
+Status: The Google landing `/auth/google/callback` does not exist yet. The private plan Google sign-in (`plans/google-sign-in.md` of `mokly-ai/mokly-cloud`) adds it in Milestone 5 (`plans/google-sign-in.md#milestone-5-application`).
+
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See
@@ -26,6 +28,7 @@ workspace slugs. See [Marketing site](./marketing-site.md).
 | `/auth/email/callback`                                     | Consume a one-use email link; restore the stored return destination                   |
 | `/workspaces/:uuid/invitations/:uuid/accept`               | Accept a pending invitation for the signed-in address                                 |
 | `/auth/github/callback`, `/auth/github/install`            | Complete GitHub authorization or installation                                         |
+| `/auth/google/callback`                                    | Complete Google sign-in; restore the stored return destination                        |
 | `/oauth/authorize`                                         | Approve a known client, such as the CLI or the desktop app, for the signed-in account |
 | `/oauth/code`                                              | Show a one-use code to paste into a CLI on another computer                           |
 | `/auth/desktop/callback`                                   | Exchange the desktop app's code in the app; restore the stored destination            |

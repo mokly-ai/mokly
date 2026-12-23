@@ -37,7 +37,8 @@ drawings. Copy follows [Product copy](./product-copy.md).
 ## Entry Screen
 
 Inside the shell, `/sign-in` and `/sign-up` render the entry screen in the
-account-entry panel, in place of the email form and the GitHub action. The
+account-entry panel, in place of the email form and the GitHub and Google
+actions. The
 screen keeps `returnTo`. It draws no switch to the other entry screen, because
 the browser page offers every way in.
 
