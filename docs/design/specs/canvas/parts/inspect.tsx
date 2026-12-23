@@ -185,7 +185,7 @@ export function InspectHead({
    */
   details?: PendingDetails | undefined;
   entry: CanvasEntry;
-  /** The entry's other Details rows, such as Schemes and Tags. */
+  /** The entry's other Details rows, such as Tags. */
   rows?: ReactNode;
   source: string;
 }) {

@@ -37,7 +37,6 @@ import {
 } from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
 import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
-import type { ChangedView } from "./view_marks.js";
 import type { EntryStatus } from "./view_status.js";
 import { WorkspaceBrowse } from "./workspace_browse.js";
 import type { WorkspaceComparison } from "./workspace_comparison.js";
@@ -53,7 +52,6 @@ export interface WorkspacePanelInput {
   catalogue: Catalogue;
   /** What Variants marks its rows by: the change context and the filter. */
   marks: VariantMarks;
-  changedViews: readonly ChangedView[];
   /** Whether the Changes tab offers the entry's comparison. */
   changes: boolean;
   /** The compare on the canvas, whose modes and outcomes Changes shows. */
@@ -144,7 +142,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             head: (
               <EntryInspectHead
                 catalogue={input.catalogue}
-                changedViews={input.changedViews}
                 entry={input.routed}
                 status={
                   <ChangeStatus
