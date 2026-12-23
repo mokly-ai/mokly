@@ -15,6 +15,7 @@ import {
 } from "../resolution";
 import { publicationStatus } from "../state-words";
 
+import { useKeptPaletteReads } from "./kept-reads";
 import type { PanelRow } from "./panel-rows";
 
 /**
@@ -159,28 +160,29 @@ export interface HistoryPlace {
 /**
  * The read of this reference's history, which the palette's History tab and
  * All's search share, and its rows, each row that leads somewhere with the
- * press that follows it. No row is listed until the read answers. Nothing is
- * read until `enabled`.
+ * press that follows it. The rows are listed once the read answers, or at once
+ * from the reference's kept answer when a palette opens again, also when the
+ * stage shows another entry since then. Nothing is read until `enabled`.
  */
 export function useHistoryRead(place: HistoryPlace, enabled = true) {
   const { projectId, publicationRef, currentId, currentBuildId } = place;
+  const answers = useKeptPaletteReads()?.history;
   const key = publicationRef
     ? publicationRef.kind + ":" + place.refLabel
     : "everything";
+  // The shown entry only adds the pinned row, so the kept answer is the
+  // reference's, whatever the stage shows.
+  const reference = ["viewer-history", projectId, key].join(":");
   const history = useResource(
     () =>
       readHistory(projectId, publicationRef, {
         publicationId: currentId,
         buildId: currentBuildId,
       }),
-    [
-      "viewer-history",
-      projectId,
-      key,
-      currentId ?? "",
-      currentBuildId ?? "",
-    ].join(":"),
+    [reference, currentId ?? "", currentBuildId ?? ""].join(":"),
     enabled,
+    [],
+    { kept: answers && { answers, key: reference } },
   );
   const read =
     history.state.status === "ready" ? history.state.value : undefined;
