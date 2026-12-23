@@ -33,7 +33,7 @@ const ACTION_STATES = [
   setState(
     "inspect",
     "Inspect",
-    "The Action's set on Inspect with nothing selected: the Layers tree lists the page of Action · Light, the set's first frame, Selection holds its hint, Props asks for a variant, and Usage lists the Action's consumers. On a phone, the Inspect sheet is open.",
+    "The Action's set on Inspect with nothing selected: the Layers tree lists the page of Action · Light, the set's first frame, and Selection holds its hint. On a phone, the Inspect sheet is open.",
     (viewport) => <ActionSet tab="inspect" viewport={viewport} />,
   ),
   setState(
@@ -55,7 +55,7 @@ const ACTION_STATES = [
   setState(
     "disabled-inspect",
     "Variant chosen on Inspect",
-    "Disabled's frame selected on Inspect: the Layers tree lists that frame's page, Selection names the frame with its size, its variant, and its scheme, and Props edits the Disabled variant, which the details open scrolled to. On a phone, the Inspect sheet is open at Props.",
+    "Disabled's frame selected on Inspect: the Layers tree lists that frame's page, and Selection names the frame with its size, its variant, and its scheme. On a phone, the Inspect sheet is open.",
     (viewport) => (
       <ActionSet chosen="disabled" tab="inspect" viewport={viewport} />
     ),
@@ -73,13 +73,13 @@ const TOOLBAR_STATES = [
   setState(
     "toolbar-inspect",
     "Toolbar on Inspect",
-    "The Toolbar's set on Inspect with nothing selected: the Layers tree lists the page of Toolbar · Light, the set's first frame, open down to its two Actions, Selection holds its hint, Props asks for a variant, and Usage lists the Toolbar's consumers. On a phone, the Inspect sheet is open.",
+    "The Toolbar's set on Inspect with nothing selected: the Layers tree lists the page of Toolbar · Light, the set's first frame, open down to its two Actions, and Selection holds its hint. On a phone, the Inspect sheet is open.",
     (viewport) => <ToolbarSet tab="inspect" viewport={viewport} />,
   ),
   setState(
     "toolbar-primary",
     "Toolbar's primary Action",
-    "The Toolbar's first Action selected on the Toolbar · Light frame, the set's first frame: Inspect's Layers tree lists that frame's page with the Action's row marked, and Props edits the Toolbar's own props.",
+    "The Toolbar's first Action selected on the Toolbar · Light frame, the set's first frame: Inspect's Layers tree lists that frame's page with the Action's row marked.",
     (viewport) => (
       <ToolbarSet selected="primary" tab="inspect" viewport={viewport} />
     ),
@@ -87,7 +87,7 @@ const TOOLBAR_STATES = [
   setState(
     "toolbar-secondary",
     "Toolbar's secondary Action",
-    "The Toolbar's second Action selected on the Toolbar · Light frame, the set's first frame: Inspect's Layers tree lists that frame's page with the Action's row marked, and Props edits the Toolbar's own props.",
+    "The Toolbar's second Action selected on the Toolbar · Light frame, the set's first frame: Inspect's Layers tree lists that frame's page with the Action's row marked.",
     (viewport) => (
       <ToolbarSet selected="secondary" tab="inspect" viewport={viewport} />
     ),
@@ -113,7 +113,7 @@ const TOOLBAR_STATES = [
 export const canvasComponentSetScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "A component opens as its variant set: a row for its own example, then one row per saved variant, Light beside Dark, inside a dashed outline. Browse names the component, its own example and its variants, and its frames.",
+    "A component opens as its variant set: a row for its own example, then one row per saved variant, Light beside Dark, inside a dashed outline. Browse names the component, its own example and its variants, its frames, and its consumers.",
   ...artboardStates(
     {
       state: "action",

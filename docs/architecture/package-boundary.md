@@ -1,6 +1,6 @@
 # Package And Consumer Boundary
 
-Status: No receiver checks the catalogue content of an upload yet. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud.
+Status: No receiver checks the catalogue content of an upload yet. The receiver read-model validation item (`plans/follow-ups/receiver-read-model-validation.md`) adds that check to Mokly Cloud. Inspect does not show the [Props section](../protocol/mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 ## Rule
 

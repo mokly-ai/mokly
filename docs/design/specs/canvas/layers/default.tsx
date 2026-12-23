@@ -19,8 +19,7 @@ import { LoadingInspect, LoadingSelected } from "./parts/loading.js";
 /**
  * Welcome's four frames on Inspect with nothing selected: the Layers tree at
  * the top lists the page of the first shown frame at its default depth, and
- * the details under it hold the Selection hint and the folded Props and
- * Usage. On a phone, the expanded Inspect sheet lists the page of the frame
+ * the details under it hold the Selection hint. On a phone, the expanded Inspect sheet lists the page of the frame
  * that the compact form shows, or, once the reader closes the sheet, the
  * dock names Inspect over the canvas.
  */
@@ -66,7 +65,7 @@ function Default({
 export const layersDefaultScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Inspect with nothing selected: the Layers tree at the top lists the page of Desktop · Light, the first shown frame, at its default depth. Only the rows that hold a component stand open, so the paths down to Welcome's outermost components show, the View details Action and the Toolbar, and each row opens its selection. The details below hold the Selection hint, Props, and Usage. On a phone, the expanded Inspect sheet lists the page of the shown frame.",
+    "Inspect with nothing selected: the Layers tree at the top lists the page of Desktop · Light, the first shown frame, at its default depth. Only the rows that hold a component stand open, so the paths down to Welcome's outermost components show, the View details Action and the Toolbar, and each row opens its selection. The details below hold the Selection hint. On a phone, the expanded Inspect sheet lists the page of the shown frame.",
   ...artboardStates(
     {
       state: "default",

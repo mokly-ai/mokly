@@ -29,8 +29,10 @@ import {
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
+import { showPropsSection } from "./props_section_on.js";
 
 test("the embedded viewer reads the live descriptor and sends edited props with the render token", async (t) => {
+  showPropsSection(t);
   const serve = editableEmbeddedServe(5);
   const { reads } = serve;
   const view = await renderEmbeddedServe(t, serve, {
@@ -237,10 +239,8 @@ for (const scenario of ["before navigation", "during refresh"] as const) {
       ({ entry }) => entry.kind === "screen",
     );
     assert.ok(record?.snapshotId);
-    const {
-      snapshotId,
-      entry: { path },
-    } = record;
+    const { snapshotId } = record;
+    const { path } = record.entry;
     const detail = serve.details.removed[snapshotId];
     assert.ok(detail && serve.index.comparisonUrl);
     const opening = serve.index.comparisonUrl;

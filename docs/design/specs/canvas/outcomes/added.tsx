@@ -185,7 +185,7 @@ export const canvasAddedScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Details on Inspect with nothing selected: the Layers tree lists the page of the first shown frame at its default depth, above the Selection hint and the folded Props and Usage. On a phone, the reader closed the Inspect sheet, and the dock still names Inspect, so a tap on the page still selects.",
+          "Details on Inspect with nothing selected: the Layers tree lists the page of the first shown frame at its default depth, above the Selection hint. On a phone, the reader closed the Inspect sheet, and the dock still names Inspect, so a tap on the page still selects.",
         desktop: <Added state="inspect" viewport="desktop" />,
         mobile: <Added state="inspect" viewport="mobile" />,
         slug: "inspect",
@@ -194,7 +194,7 @@ export const canvasAddedScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "Details on Inspect with nothing selected and the Inspect sheet open on a phone, as the dock opens it again: the Layers tree lists the page of the shown frame at its default depth, above the Selection hint and the folded Props and Usage. The sheet's close returns to the closed sheet. A desktop shows the same Inspect.",
+          "Details on Inspect with nothing selected and the Inspect sheet open on a phone, as the dock opens it again: the Layers tree lists the page of the shown frame at its default depth, above the Selection hint. The sheet's close returns to the closed sheet. A desktop shows the same Inspect.",
         desktop: <Added state="inspect-sheet" viewport="desktop" />,
         mobile: <Added state="inspect-sheet" viewport="mobile" />,
         slug: "inspect-sheet",

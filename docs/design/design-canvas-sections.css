@@ -1,11 +1,11 @@
 /* The Canvas viewer's Inspect: its split between the Layers tree and the
    details, the Selection section with the selected instance's chip, props,
-   size, and source, the bodies of Props and Usage, and the pill that names
-   the selection on a phone. The supplied props' message, the usage list,
-   and the props form are the shipped ones, from their @mokly/ui
-   stylesheets, in the package's order; the rules below set them in
-   Inspect's type. A selected element's source line comes from
-   `design-canvas-elements.css`. */
+   size, and source, the body of Props, and the pill that names the selection
+   on a phone. The supplied props' message, Browse's Used by section, and the
+   props form are the shipped ones, from their @mokly/ui stylesheets, in the
+   package's order; the rules below set the props in Inspect's type. A
+   selected element's source line comes from `design-canvas-elements.css`. */
+@import "../../packages/ui/src/inspect-panel/inspect-panel.css";
 @import "../../packages/ui/src/props-panel/props-panel.css";
 @import "../../packages/ui/src/usage-list/usage-list.css";
 @import "../../packages/ui/src/controls-panel/controls-panel.css";
@@ -158,8 +158,7 @@ a.cv-ins-chip:hover {
   font-size: 12.5px;
 }
 
-.cv-fold-body > p,
-.cv-fold-body [data-usage-section] > p {
+.cv-fold-body > p {
   color: var(--cv-text-secondary);
   font-size: 12px;
   margin: 0 0 6px;
@@ -167,14 +166,6 @@ a.cv-ins-chip:hover {
 
 .cv-fold-body > p:last-child {
   margin-bottom: 0;
-}
-
-/* Usage: each section's heading in Inspect's small type. */
-.cv-fold-body [data-usage-section] > h3 {
-  color: var(--cv-text);
-  font-size: 12px;
-  font-weight: 560;
-  margin: 0 0 4px;
 }
 
 /* Props: the shipped form in the panel's width. */

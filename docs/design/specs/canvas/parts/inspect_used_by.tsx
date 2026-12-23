@@ -15,15 +15,26 @@ import {
 import type { CanvasInstance } from "./instances.js";
 
 /**
- * The Usage section of a screen in the shipped list: a screen has no
- * recorded consumer, as its Usage tab says today.
+ * The Used by section of a screen that the Example tour shows: the use case,
+ * which opens its artboard. A screen has no recorded consumer.
  */
-export function ScreenUsage() {
-  return <UsageList affected={[]} usedBy={[]} />;
+export function TourUsedBy() {
+  return (
+    <UsageList
+      affected={[]}
+      usedBy={[
+        {
+          href: mockLink(CANVAS_PAGES.useCase),
+          id: "Example tour",
+          key: "Example tour",
+          kind: "use-case",
+          removed: false,
+          title: "Example tour",
+        },
+      ]}
+    />
+  );
 }
-
-/** The views of a consumer that renders in both viewports and schemes. */
-const CONSUMER_VIEWS = 4;
 
 /** The number of an entry's instances of one component, by its records. */
 export function instancesOf(
@@ -40,16 +51,16 @@ export function usageConsumer(
   title: string,
   to: CanvasDestination,
   instances: number,
+  kind: UsageRow["kind"] = "screen",
 ): UsageRow {
   return {
-    direct: true,
     href: mockLink(to),
     id: title,
-    instances,
     key: title,
+    kind,
     removed: false,
     title,
-    views: CONSUMER_VIEWS,
+    use: { direct: true, instances },
   };
 }
 
@@ -106,17 +117,18 @@ export function actionUsedBy(): UsageRow[] {
       COMPONENT_IDENTITIES.toolbar.title,
       CANVAS_PAGES.componentSetPrimary,
       instancesOf(TOOLBAR_INSTANCES, action),
+      "component",
     ),
   ];
 }
 
-/** The Usage section of the Action in the shipped list: its consumers. */
-export function ActionUsage() {
+/** The Used by section of the Action in the shipped list: its consumers. */
+export function ActionUsedBy() {
   return <UsageList affected={[]} usedBy={actionUsedBy()} />;
 }
 
-/** The Usage section of the Toolbar: Welcome and Details render one each. */
-export function ToolbarUsage() {
+/** The Used by section of the Toolbar: Welcome and Details render one each. */
+export function ToolbarUsedBy() {
   return (
     <UsageList
       affected={[]}

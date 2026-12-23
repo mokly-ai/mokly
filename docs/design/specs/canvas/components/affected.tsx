@@ -94,7 +94,7 @@ function SideBySideScreen({
 }
 
 /**
- * A screen that the changed Action affects, opened from the Action's Usage:
+ * A screen that the changed Action affects, opened from the Action's Used by:
  * unmodified and outside Changes, so the catalogue in All selects it, yet
  * its Changes tab compares it in Side by side, where only its Actions
  * differ. Each compared frame renders the Action, so its outcome reads that

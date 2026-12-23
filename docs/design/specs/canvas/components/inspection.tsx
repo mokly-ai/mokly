@@ -88,7 +88,7 @@ function Inspection({
 export const canvasExplorerInspectionScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Screen inspection before a view's usage is ready: the head of Details' Layers tree reads Waiting for the component preview. until the frame adopts its usage, and Props waits with it.",
+    "Screen inspection before a view's usage is ready: the head of Details' Layers tree reads Waiting for the component preview. until the frame adopts its usage.",
   ...artboardStates(
     {
       state: "waiting",
@@ -100,7 +100,7 @@ export const canvasExplorerInspectionScreen = defineScreen({
       explorerState(
         "unavailable",
         "Inspection unavailable",
-        "The view has no inspection metadata: the Layers tree's head says that inspection is unavailable, Props that props are unavailable, and Usage that the catalogue has not been checked. Nothing claims an empty list.",
+        "The view has no inspection metadata: the Layers tree's head says that inspection is unavailable, and never claims an empty list.",
         (viewport) => (
           <Inspection state="unavailable" tab="inspect" viewport={viewport} />
         ),

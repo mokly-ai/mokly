@@ -119,7 +119,7 @@ function NoProps({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={P.propsNoProps}
       entry={entry}
-      panel={<DetailsInspect frames={shown} initial="props" open={["props"]} />}
+      panel={<DetailsInspect frames={shown} initial="props" />}
       sheet="panel"
       tab="inspect"
       viewport={viewport}

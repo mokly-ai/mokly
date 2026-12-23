@@ -278,7 +278,7 @@ export function outcomeLines(scope: Page | Locator): Locator {
  * Wait until the shell shows `entryPath` and has applied its entry detail.
  * The Path row of the entry's head names the routed entry in the same render
  * that starts the detail load, in either layout and while another tab is
- * selected, and the stage and the Usage fold show that load until it
+ * selected, and the stage and the Used by section show that load until it
  * settles. The detail can still make an entry comparison-eligible, so every
  * check that the comparison band is absent waits for this first.
  */

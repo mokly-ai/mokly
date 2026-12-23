@@ -215,6 +215,11 @@ subpaths and exports:
 - `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
   rationale.
 
+A `UsageRow` of `@mokly/ui/usage-list` takes the `kind` of its consumer, and
+it holds `direct` and `instances` in `use`. It no longer takes `views`.
+`UsageList` and `UsageStatus` draw their own section and heading, so show them
+outside a fold, at the end of the Browse tab.
+
 Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
 each `switch` or `Record` that covers every tab.
 

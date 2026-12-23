@@ -32,7 +32,7 @@ const EXPANDED = MENU_STORIES.expanded;
  * frame of the appearance's scheme alone. Each of Expanded's frames holds
  * the error document in its own scheme. Browse shows the story's head with
  * its Storybook link, and Inspect the error document's Layers tree and the
- * story's args in Props. A phone opens the panel sheet over the frame.
+ * selected frame. A phone opens the panel sheet over the frame.
  */
 function FailedStory({
   tab,
@@ -113,7 +113,7 @@ export const canvasStoryFailedScreen = defineScreen({
       explorerState(
         "inspect",
         "Failed story on Inspect",
-        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component, and Props edits the story's args, so a reader can try args that render.",
+        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component.",
         (viewport) => <FailedStory tab="inspect" viewport={viewport} />,
       ),
       explorerState(

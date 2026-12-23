@@ -13,7 +13,8 @@ import { serveCatalogue } from "./catalogue_fixture.js";
 import {
   chooseViewport,
   NARROW_WINDOW,
-  openInspectFold,
+  openUsage,
+  usageRow,
 } from "./workspace_actions.js";
 
 const SCREENS = `
@@ -36,8 +37,8 @@ test.afterAll(async () => server?.close());
 
 /** Press the Used by link of a consumer on the Action page. */
 async function openUsedBy(page: Page, title: string): Promise<void> {
-  const usage = await openInspectFold(page, "usage");
-  await usage.getByRole("link", { name: title, exact: true }).first().click();
+  const usage = await openUsage(page);
+  await usageRow(usage, title).first().click();
   await expect(page).toHaveURL(
     /\/view\/[a-z]+\/\?(viewport=[a-z]+&)?instance=/u,
   );

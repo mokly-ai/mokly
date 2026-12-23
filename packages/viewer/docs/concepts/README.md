@@ -1,5 +1,7 @@
 # Core concepts
 
+Status: Inspect does not show the [Props section](../../../../docs/protocol/mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how the viewer reads a catalogue, what a selection holds, and how a host connects to the viewer.
 
 ## Catalogue sources
@@ -225,14 +227,14 @@ and the [element marker rules](../../../../docs/protocol/mokly-viewer-element-ho
 
 ## Live controls
 
-Entry detail v6 supplies control declaration order. The Props tab follows it
+Entry detail v6 supplies control declaration order. The Props section follows it
 for editable fields and saved values. Saved props appear when the detail loads.
 
 Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits
 must satisfy the complete merged props and control bounds.
 
-The Props tab derives its controls from the entry's prop schema. The
+The Props section derives its controls from the entry's prop schema. The
 standalone shell of `mokly serve` and an embedded viewer with an active
 `live` source send temporary edits through Serve's render route. Both
 follow the event stream of publications. The static output and an embedded
