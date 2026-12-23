@@ -186,7 +186,9 @@ export function useAgentTab(input: {
           onStarted(
             await noteSpent(
               createAgentBranch(projectId, {
-                startBranch: place.branch,
+                ...(place.adopt
+                  ? { branch: place.branch }
+                  : { startBranch: place.branch }),
                 message,
                 model: chosen,
                 effort,

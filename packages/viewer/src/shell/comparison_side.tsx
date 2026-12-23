@@ -62,6 +62,7 @@ export function SideComparisonFrame({
       scheme={cell.scheme}
       side={side}
       width={cell.size.width}
+      wheelPans={input.forwardScroll}
     >
       <FrameComparison mode="side">
         {document ? (
