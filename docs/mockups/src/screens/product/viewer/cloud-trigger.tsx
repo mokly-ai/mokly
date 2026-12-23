@@ -28,10 +28,10 @@ export interface BarCloud {
 function CloudGlyph({ state }: { state: CloudState }) {
   return (
     <span className="fo-cloud-glyph" data-cloud={state} aria-hidden="true">
-      <Icon name="cloud" size={17} />
+      <Icon name="cloud" />
       {state === "starting" && (
         <span className="fo-cloud-sheen">
-          <Icon name="cloud" size={17} />
+          <Icon name="cloud" />
         </span>
       )}
     </span>

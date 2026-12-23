@@ -7,6 +7,7 @@ import { keepSignOutFailure } from "../session/sign-out-failure";
 import type { SurfaceId } from "../settings/panes";
 
 import type { AccountActions } from "./account-menu";
+import { inFrame } from "./focus";
 import type { MenuChoice } from "./presence-menu";
 
 /**
@@ -51,6 +52,15 @@ export function useViewerMenus(compactBar: boolean, overlaid: boolean) {
     if (overlaid) setMenu(undefined);
   }, [overlaid]);
   const closeMenus = useCallback(() => setMenu(undefined), []);
+  // A press in a preview frame reaches no listener of this document, but the
+  // frame takes the focus, so the window loses it.
+  useEffect(() => {
+    const left = () => {
+      if (inFrame()) closeMenus();
+    };
+    window.addEventListener("blur", left);
+    return () => window.removeEventListener("blur", left);
+  }, [closeMenus]);
   const onMoreOpen = useCallback((open: boolean) => {
     setMenu((current) => (open ? { kind: "more" } : closing(current, "more")));
   }, []);

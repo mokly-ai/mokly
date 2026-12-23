@@ -25,14 +25,27 @@ function Facts({ facts }: { facts: readonly CloudFact[] }) {
   );
 }
 
-/** The setup steps of a start, done up to the one that runs. */
+/**
+ * The setup steps of a start, done up to the one that runs. The glyph is a
+ * picture, so each step also says its state to assistive technology.
+ */
 function Steps() {
   return (
-    <ol className="fo-cloud-steps" aria-busy="true">
+    <ol className="fo-cloud-steps">
       {cloudCopy.steps.map(({ label, state }) => (
-        <li key={label} className="fo-cloud-step" data-step={state}>
+        <li
+          key={label}
+          className="fo-cloud-step"
+          data-step={state}
+          aria-current={state === "running" ? "step" : undefined}
+        >
           <span className="fo-cloud-step-glyph">{stepGlyphs[state]}</span>
-          {label}
+          <span>
+            {label}
+            <span className="fo-sr-only">
+              {", " + cloudCopy.stepStates[state]}
+            </span>
+          </span>
         </li>
       ))}
     </ol>

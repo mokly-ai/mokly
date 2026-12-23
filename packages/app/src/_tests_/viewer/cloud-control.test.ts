@@ -92,6 +92,14 @@ test("a press opens the status, which takes the focus, and Escape returns it", a
   assert.equal(focused(), "button Cloud machine, Running");
 });
 
+test("a second press on the cloud closes the status", async () => {
+  const bar = await loaded;
+  render(bar({ people: [], cloud: running }));
+  await open("Cloud machine, Running");
+  press("Cloud machine, Running");
+  assert.equal(words(), undefined);
+});
+
 test("the open status follows the machine, and names a message only for a reader who can send", async () => {
   const bar = await loaded;
   const view = render(bar({ people: [], cloud: running }));
@@ -116,8 +124,39 @@ test("the open status follows the machine, and names a message only for a reader
   );
   assert.equal(
     words(),
-    "Cloud machine | Starting | Cloning acme/shop | Installing dependencies | Starting live screens",
+    "Cloud machine | Starting | Cloning acme/shop, Done | Installing dependencies, Running | Starting live screens, Waiting",
   );
+  assert.equal(
+    document.querySelector('.fo-cloud-status [aria-current="step"]')
+      ?.textContent,
+    "Installing dependencies, Running",
+  );
+});
+
+test("a press in a preview frame closes the bar's open menu, and the focus stays in the frame", async () => {
+  const bar = await loaded;
+  render(bar({ people: [], cloud: running }));
+  const frame = document.createElement("iframe");
+  frame.srcdoc = "<p>Preview</p>";
+  document.body.append(frame);
+  const enter = () =>
+    act(() => {
+      frame.focus();
+      window.dispatchEvent(new Event("blur"));
+    });
+  await open("Cloud machine, Running");
+  // The window also loses the focus when the reader leaves the tab.
+  act(() => void window.dispatchEvent(new Event("blur")));
+  assert.notEqual(words(), undefined);
+  enter();
+  assert.equal(words(), undefined);
+  assert.equal(document.activeElement === frame, true);
+  press(reader);
+  await screen.findByRole("menu", { name: "Account" }, { timeout: 10_000 });
+  enter();
+  assert.equal(screen.queryByRole("menu", { name: "Account" }) === null, true);
+  assert.equal(document.activeElement === frame, true);
+  frame.remove();
 });
 
 test("the account menu opened over the status closes it", async () => {

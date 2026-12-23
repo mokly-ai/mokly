@@ -29,11 +29,6 @@
 [data-color-scheme] .fo-cloud-glyph[data-cloud="running"] {
   color: var(--mk-color-accent);
 }
-/* A single outline carries the state's colour, so it is a step heavier than
-   the bar's other glyphs. */
-[data-color-scheme] .fo-cloud-glyph path {
-  stroke-width: 2;
-}
 /* While the machine starts, the skeleton's sheen sweeps over the muted
    outline: a brighter copy shows only where the moving band is. At rest, for
    a reader who asks for reduced motion, the band stands in the middle. */
@@ -53,10 +48,10 @@
 }
 @keyframes fo-cloud-sheen {
   from {
-    mask-position: -17px 0;
+    mask-position: -16px 0;
   }
   to {
-    mask-position: 17px 0;
+    mask-position: 16px 0;
   }
 }
 

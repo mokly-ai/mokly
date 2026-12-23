@@ -41,6 +41,8 @@ export const cloudCopy = {
           ? "running"
           : "waiting",
   })),
+  /** The state of each step, which only assistive technology hears. */
+  stepStates: { done: "Done", running: "Running", waiting: "Waiting" },
   /** How a paused machine starts again, for a reader who can send. */
   wake: "Send Claude a message to start it again.",
 } as const satisfies {
@@ -49,5 +51,6 @@ export const cloudCopy = {
   running: readonly CloudFact[];
   paused: readonly CloudFact[];
   steps: readonly { label: string; state: "done" | "running" | "waiting" }[];
+  stepStates: Record<"done" | "running" | "waiting", string>;
   wake: string;
 };

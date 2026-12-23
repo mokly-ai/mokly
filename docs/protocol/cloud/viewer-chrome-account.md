@@ -128,7 +128,9 @@ opens as the registered panel's bottom sheet, titled More, with Close, over the
 inert viewer, exactly as a panel opens: the sheet takes the document's `main`
 landmark and `h1`. Escape and a press outside dismiss a menu, and so does the
 sheet's Close; each returns focus to the menu's trigger, which draws its focus
-ring only when the reader opened the menu from the keyboard. In the desktop
+ring only when the reader opened the menu from the keyboard. A preview frame
+that takes the focus from a press dismisses a menu too, and keeps the focus. In
+the desktop
 app, choosing Docs or Changelog also returns focus to the menu's trigger,
 because the window keeps the viewer. When a settings dialog that a menu's
 Settings opened closes, focus returns to that menu's trigger: the avatar on the

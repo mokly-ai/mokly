@@ -61,6 +61,9 @@ export function ViewerBar({
   project: string;
   waiting?: boolean;
 }) {
+  // More starts with the machine's status, so it opens the cloud's drawing.
+  const statusPath = cloud === undefined ? undefined : cloudStatusPath(cloud);
+  const morePath = statusPath ?? accountMenuPath;
   if (viewport === "mobile")
     return (
       <div className="fo-top-bar">
@@ -69,7 +72,7 @@ export function ViewerBar({
           {publication}
         </span>
         <span className="fo-top-slot fo-top-trail">
-          <MoreTrigger to={accountMenuPath} disabled={waiting} />
+          <MoreTrigger to={morePath} disabled={waiting} />
         </span>
       </div>
     );
@@ -97,10 +100,7 @@ export function ViewerBar({
       <span className="fo-top-slot fo-top-trail">
         {cloud !== undefined && (
           <span className="fo-top-fixed fo-full-bar-only">
-            <CloudTrigger
-              cloud={{ state: cloud }}
-              to={cloudStatusPath(cloud)}
-            />
+            <CloudTrigger cloud={{ state: cloud }} to={statusPath} />
           </span>
         )}
         <span className="fo-top-fixed fo-full-bar-only fo-bar-label-only">
@@ -128,7 +128,7 @@ export function ViewerBar({
           />
         </span>
         <span className="fo-top-fixed fo-compact-bar-only">
-          <MoreTrigger to={accountMenuPath} disabled={waiting} />
+          <MoreTrigger to={morePath} disabled={waiting} />
         </span>
       </span>
     </div>

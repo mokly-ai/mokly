@@ -1,6 +1,5 @@
 import type { AgentAccess } from "./agent-access";
 import type { AgentBranchEntry, ViewSandboxEntry, ViewerEntry } from "./entry";
-import { shortSha } from "./resolution";
 import { setupSteps } from "./setup-steps";
 import type { SetupStep } from "./setup-steps";
 
@@ -13,33 +12,44 @@ export type CloudMachine =
   | { state: "starting"; steps: readonly SetupStep[] }
   | { state: "paused"; showing?: "published"; sha?: string };
 
-/** The short SHA of the ready publication on the stage, or none without one. */
-function publishedSha(stage: AgentBranchEntry["stage"]): string | undefined {
-  if (stage.kind !== "publication" || stage.publication.state !== "ready")
-    return undefined;
-  return shortSha(stage.publication.headSha);
+/**
+ * The screens that the stage shows now: the live screens, or a publication
+ * with the short SHA of its commit. A stage that still opens its screens, or
+ * that could not open them, shows none.
+ */
+export type ShownScreens =
+  { kind: "live" } | { kind: "published"; sha: string | undefined };
+
+/** A machine that runs, with the screens that the stage shows. */
+function running(shown: ShownScreens | undefined): CloudMachine {
+  return shown === undefined
+    ? { state: "running" }
+    : { state: "running", showing: shown.kind };
 }
 
 /**
- * An agent branch's sandbox. The live screens on the stage say that it runs,
- * also over a link that is offline for a moment.
+ * An agent branch's sandbox. A stage that chose the live screens says that it
+ * runs, also over a link that is offline for a moment.
  */
 function agentMachine(
   { branch, stage }: AgentBranchEntry,
   repository: string,
+  shown: ShownScreens | undefined,
 ): CloudMachine | undefined {
   const { state, step } = branch.sandbox;
-  if (stage.kind === "live") return { state: "running", showing: "live" };
-  const sha = publishedSha(stage);
-  const published =
-    sha === undefined ? {} : ({ showing: "published" } as const);
+  if (stage.kind === "live") return running(shown);
   switch (state) {
     case "running":
-      return { state, ...published };
+      return running(shown);
     case "starting":
       return { state, steps: setupSteps(repository, step) };
     case "paused":
-      return { state, ...published, ...(sha === undefined ? {} : { sha }) };
+      if (shown?.kind !== "published") return { state };
+      return {
+        state,
+        showing: "published",
+        ...(shown.sha === undefined ? {} : { sha: shown.sha }),
+      };
     case "lost":
       return undefined;
   }
@@ -52,10 +62,11 @@ function agentMachine(
 function viewMachine(
   { sandbox }: ViewSandboxEntry,
   repository: string,
+  shown: ShownScreens | undefined,
 ): CloudMachine | undefined {
   switch (sandbox.kind) {
     case "live":
-      return { state: "running", showing: "live" };
+      return running(shown);
     case "starting":
       return {
         state: "starting",
@@ -76,9 +87,12 @@ function viewMachine(
 export function cloudMachine(
   entry: ViewerEntry,
   repository: string,
+  shown: ShownScreens | undefined,
 ): CloudMachine | undefined {
-  if (entry.kind === "agent-branch") return agentMachine(entry, repository);
-  if (entry.kind === "view-sandbox") return viewMachine(entry, repository);
+  if (entry.kind === "agent-branch")
+    return agentMachine(entry, repository, shown);
+  if (entry.kind === "view-sandbox")
+    return viewMachine(entry, repository, shown);
   return undefined;
 }
 

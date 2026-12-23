@@ -4,6 +4,7 @@ import { Action } from "../components/action";
 import { AgentIcon } from "../components/agent-icons";
 import { Icon } from "../components/icons";
 
+import { stepWords } from "./build-copy";
 import { Slot } from "./chrome";
 import { cloudCopy } from "./cloud-copy";
 import type { CloudMachine, CloudState } from "./cloud-machine";
@@ -33,10 +34,10 @@ export interface CloudStatusInput {
 function CloudGlyph({ state }: { state: CloudState }) {
   return (
     <span className="fo-cloud-glyph" data-cloud={state} aria-hidden="true">
-      <Icon name="cloud" size={17} />
+      <Icon name="cloud" />
       {state === "starting" && (
         <span className="fo-cloud-sheen">
-          <Icon name="cloud" size={17} />
+          <Icon name="cloud" />
         </span>
       )}
     </span>
@@ -82,14 +83,25 @@ function Facts({
   );
 }
 
-/** The setup steps of a start, done up to the one that runs. */
+/**
+ * The setup steps of a start, done up to the one that runs. The glyph is a
+ * picture, so each step also says its state to assistive technology.
+ */
 function Steps({ steps }: { steps: readonly SetupStep[] }) {
   return (
-    <ol className="fo-cloud-steps" aria-busy="true">
+    <ol className="fo-cloud-steps">
       {steps.map(({ label, state }) => (
-        <li key={label} className="fo-cloud-step" data-step={state}>
+        <li
+          key={label}
+          className="fo-cloud-step"
+          data-step={state}
+          aria-current={state === "running" ? "step" : undefined}
+        >
           <span className="fo-cloud-step-glyph">{stepGlyphs[state]}</span>
-          {label}
+          <span>
+            {label}
+            <span className="fo-sr-only">{", " + stepWords[state]}</span>
+          </span>
         </li>
       ))}
     </ol>

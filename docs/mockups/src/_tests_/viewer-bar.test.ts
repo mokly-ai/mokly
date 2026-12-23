@@ -269,9 +269,22 @@ test("the cloud's bar leads each control to its screen and draws no Settings", (
       ["History", "app/viewer/menus/history"],
       ["Share", "app/viewer/menus/share"],
       [sample.viewer.name, menuPath],
-      ["More", menuPath],
+      ["More", "app/viewer/menus/cloud-machine/starting"],
     ],
   );
+  // More starts with the machine's status, so it opens the status where the
+  // reference has a machine, and the account menu where it has none.
+  for (const [id, path] of [
+    [liveStarting, "app/viewer/menus/cloud-machine/starting"],
+    ["app/viewer/branch/empty", menuPath],
+  ] as const)
+    for (const viewport of ["desktop", "mobile"] as const) {
+      const more = linksIn(one(page(id, viewport), "fo-top-bar")).find(
+        (link) => label(link) === "More",
+      );
+      assert.ok(more, id + " " + viewport);
+      assert.equal(destination(more), path, id + " " + viewport);
+    }
   for (const id of ["app/viewer/branch", liveStarting])
     for (const viewport of ["desktop", "mobile"] as const)
       assert.equal(

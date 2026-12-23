@@ -7,6 +7,11 @@ import { splitDialogQuery } from "../settings/routes";
 
 import type { ViewerAction } from "./bar";
 
+/** Whether a frame, such as a preview on the stage, has the focus. */
+export function inFrame(): boolean {
+  return document.activeElement?.tagName === "IFRAME";
+}
+
 /**
  * What an overlay was opened from: one of the bar's cloud actions, whichever
  * control carried it, or a control beside the stage that is none of them,

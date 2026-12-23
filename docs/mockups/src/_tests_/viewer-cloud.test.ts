@@ -89,7 +89,9 @@ test("a branch without a cloud machine, and a phone's bar, draw no cloud", () =>
 test("the popover and More show one status with the facts of its state", () => {
   const words = {
     running: cloudCopy.running.map((fact) => fact.label + fact.value),
-    starting: cloudCopy.steps.map((step) => step.label),
+    starting: cloudCopy.steps.map(
+      ({ label: step, state }) => step + ", " + cloudCopy.stepStates[state],
+    ),
     paused: [
       ...cloudCopy.paused.map((fact) => fact.label + fact.value),
       cloudCopy.wake,

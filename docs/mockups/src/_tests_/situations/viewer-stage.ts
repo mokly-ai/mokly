@@ -41,7 +41,8 @@ export const viewerStageSituations = [
     states: ["default"],
   },
   // The status of the branch's cloud machine, open under the bar's cloud, and
-  // at the start of More on a narrow bar and on a phone.
+  // at the start of More on a narrow bar and on a phone. Send waits for the
+  // start.
   {
     path: "app/viewer/menus/cloud-machine",
     family: "viewer",
@@ -56,6 +57,7 @@ export const viewerStageSituations = [
     screen: "branch",
     name: "starting",
     parent: "app/viewer/menus/cloud-machine",
+    gated: "Send",
     states: ["default"],
   },
   {

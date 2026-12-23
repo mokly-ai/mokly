@@ -18,7 +18,7 @@ is the sandbox behind the open reference: the
 
 | State    | When                                                                                                       | The outline                |
 | -------- | ---------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Running  | The sandbox is `running`, or the stage shows its live screens                                              | `signalDeep`, the green    |
+| Running  | The sandbox is `running`, or its live screens are ready to open                                            | `signalDeep`, the green    |
 | Starting | The sandbox is `starting`, or it is a view sandbox whose live screens are not ready, also while it resumes | Muted, with a moving sheen |
 | Paused   | The branch sandbox is `paused`                                                                             | Muted                      |
 
@@ -46,8 +46,9 @@ menus. It starts with "Cloud machine" and the state, and then shows:
 | Starting | The [setup steps](#setup-steps)                                                                                   |
 | Paused   | "Showing", with "Published screens", "Commit", with the short SHA, and "Send Claude a message to start it again." |
 
-- "Showing" and "Commit" stand only while the stage shows live screens or a
-  ready publication.
+- "Showing" and "Commit" stand only while the stage shows the live screens or a
+  ready publication. While the stage still opens them, and after they could not
+  open, the status leaves these rows out, because the stage says so itself.
 - The sentence about the message shows only to a reader whose message starts
   the machine: a reader who can start sessions, with a usable GitHub sign-in,
   while the workspace has session minutes and messages are not paused.
@@ -63,7 +64,8 @@ menus. It starts with "Cloud machine" and the state, and then shows:
 - The trigger uses `aria-haspopup="dialog"` and says whether the status is
   open. The status is one of the bar's menus, so one of them is open at most.
   It takes the focus as it opens. Escape and a press outside close it and
-  return the focus to the cloud.
+  return the focus to the cloud. A preview frame that takes the focus from a
+  press closes it too, and keeps the focus.
 
 ## Setup Steps
 
@@ -78,7 +80,9 @@ from the step of the newest read:
 | `starting-screens` or `installing` | Installing dependencies |
 | null                               | Starting live screens   |
 
-The steps before it are done, and the steps after it wait. Reason: the sandbox
+The steps before it are done, and the steps after it wait. In the status, each
+step also says its state to assistive technology, as "Done", "Running" or
+"Waiting", and the one that runs is the current step. Reason: the sandbox
 connects before it installs, so the read names `starting-screens` before
 `installing`, and it names no step while the live screens build. With one step
 for the first two, no step goes back.

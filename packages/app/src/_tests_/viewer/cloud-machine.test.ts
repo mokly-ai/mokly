@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { AgentBranch, Project } from "../../api/types";
 import type { AgentAccess } from "../../viewer/agent-access";
 import { canWake, cloudMachine } from "../../viewer/cloud-machine";
+import type { ShownScreens } from "../../viewer/cloud-machine";
 import type { AgentBranchEntry, ViewerEntry } from "../../viewer/entry";
 import type { ViewSandboxStage } from "../../viewer/view-sandbox";
 
@@ -22,18 +23,25 @@ const ready = {
   kind: "publication",
   publication: publication({ state: "ready", headSha }),
 } as const;
+const live: ShownScreens = { kind: "live" };
+const published: ShownScreens = { kind: "published", sha: "3e1f9a4" };
 
-/** What an agent branch's machine is for one sandbox and one stage. */
+/** An agent branch's machine for one sandbox, one stage and its screens. */
 function agent(
   sandbox: AgentBranch["sandbox"],
   stage: AgentBranchEntry["stage"],
+  shown?: ShownScreens,
 ) {
-  const branch = agentBranch({ sandbox });
-  return cloudMachine({ kind: "agent-branch", branch, stage }, repository);
+  const entry = {
+    kind: "agent-branch",
+    branch: agentBranch({ sandbox }),
+    stage,
+  } as const;
+  return cloudMachine(entry, repository, shown);
 }
 
-/** What a view sandbox's machine is for one stage. */
-function view(sandbox: ViewSandboxStage) {
+/** A view sandbox's machine for one stage and its screens. */
+function view(sandbox: ViewSandboxStage, shown?: ShownScreens) {
   return cloudMachine(
     {
       kind: "view-sandbox",
@@ -42,19 +50,27 @@ function view(sandbox: ViewSandboxStage) {
       sandbox,
     },
     repository,
+    shown,
   );
 }
 
 test("a running agent sandbox says what the stage shows", () => {
   const sandbox = { state: "running", step: null, link } as const;
-  assert.deepEqual(agent(sandbox, { kind: "live" }), {
+  assert.deepEqual(agent(sandbox, { kind: "live" }, live), {
     state: "running",
     showing: "live",
   });
-  assert.deepEqual(agent({ ...sandbox, link: null }, ready), {
+  assert.deepEqual(agent({ ...sandbox, link: null }, ready, published), {
     state: "running",
     showing: "published",
   });
+});
+
+test("a stage that does not show its screens yet, or could not, names none", () => {
+  const sandbox = { state: "running", step: null, link } as const;
+  assert.deepEqual(agent(sandbox, { kind: "live" }), { state: "running" });
+  const paused = { state: "paused", step: null, link: null } as const;
+  assert.deepEqual(agent(paused, ready), { state: "paused" });
 });
 
 test("live screens on the stage say that the machine runs before its start ends", () => {
@@ -77,18 +93,13 @@ test("a starting agent sandbox lists its setup steps", () => {
   assert.equal(machine.steps[0]?.label, "Cloning acme/storefront");
 });
 
-test("a paused agent sandbox names the commit of a ready publication only", () => {
+test("a paused agent sandbox names the commit that the stage shows", () => {
   const paused = { state: "paused", step: null, link: null } as const;
-  assert.deepEqual(agent(paused, ready), {
+  assert.deepEqual(agent(paused, ready, published), {
     state: "paused",
     showing: "published",
     sha: "3e1f9a4",
   });
-  const failed = {
-    kind: "publication",
-    publication: publication({ state: "failed", headSha }),
-  } as const;
-  assert.deepEqual(agent(paused, failed), { state: "paused" });
 });
 
 test("a lost sandbox and a refused or failed start have no machine", () => {
@@ -124,7 +135,7 @@ test("a view sandbox starts, also while its resume runs, and then runs", () => {
     "done",
     "running",
   ]);
-  assert.deepEqual(view({ kind: "live", sandbox }), {
+  assert.deepEqual(view({ kind: "live", sandbox }, live), {
     state: "running",
     showing: "live",
   });
@@ -133,7 +144,11 @@ test("a view sandbox starts, also while its resume runs, and then runs", () => {
 test("a reference that shows its publication has no machine", () => {
   const entries: ViewerEntry[] = [ready, { kind: "loading" }];
   for (const entry of entries)
-    assert.equal(cloudMachine(entry, repository), undefined, entry.kind);
+    assert.equal(
+      cloudMachine(entry, repository, published),
+      undefined,
+      entry.kind,
+    );
 });
 
 test("only a reader whose message goes through can start a paused machine", () => {
