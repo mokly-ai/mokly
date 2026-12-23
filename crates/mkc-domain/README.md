@@ -13,7 +13,7 @@ application paths, the admitted client origins, roles, visibility, the typed
 billing catalogue, plan and seat kinds, agent session values, email/name/config
 validation and safe return destinations, SHA-256 blob hashes and fenced object
 keys, validated entry paths, the publication lifecycle state, the scope
-inventory of API credentials, and the list of registered OAuth clients.
+inventory of API credentials, and the lists of known and checked OAuth clients.
 
 ## What This Crate Does
 
@@ -60,8 +60,11 @@ Its Rust test reads desktop-origin.json (`fixtures/desktop-origin.json`),
 the shared fixture for the web-app and shell readers.
 
 `oauth_clients::OAUTH_CLIENTS_JSON` is the text of `data/oauth-clients.json`,
-the registered OAuth clients with their redirects and scopes. `mkc-auth`
+the known OAuth clients with their redirects and scopes. `mkc-auth`
 parses it into its client registry, and the app imports the same file.
+`VERIFIED_OAUTH_CLIENTS_JSON` lists the exact document addresses that Mokly
+has checked. `MCP_OAUTH_SCOPES` and `MCP_RESOURCE_PATH` describe the outside
+app's access on the API origin.
 
 `entry_path` owns the portable Mokly entry grammar. `entry_path::entry_path`
 checks the grammar without a byte or segment quota, for the contract receiver
@@ -112,8 +115,9 @@ tree with `slug`.
 - [data/site-first-segments.json](./data/site-first-segments.json) — the site's first segments, which the site's route generator writes from its route declaration. `slug::site_first_segments`, the origin router, the app and the desktop shell read it.
 - [data/github-reserved-names.txt](./data/github-reserved-names.txt) — the attributed GitHub reserved-name list that `slug::github_reserved_slugs` reads; [data/README.md](./data/README.md) records its source and license.
 - [app_paths.rs](./src/app_paths.rs) — the root-relative account and callback landing paths the API issues and the app routes, and the slug-based workspace, project and publication addresses.
-- [oauth_clients.rs](./src/oauth_clients.rs) — `OAUTH_CLIENTS_JSON`, the text of the registered OAuth client list, which `mkc-auth` parses.
-- [data/oauth-clients.json](./data/oauth-clients.json) — each registered OAuth client with its name, its redirects and its scopes. `mkc-auth` and the app read it.
+- [oauth_clients.rs](./src/oauth_clients.rs) — the OAuth client lists and the MCP resource's path and scopes.
+- [data/oauth-clients.json](./data/oauth-clients.json) — the known Mokly clients with their redirects and scopes.
+- [data/verified-oauth-clients.json](./data/verified-oauth-clients.json) — the client document addresses that Mokly has checked.
 - [client_origins.rs](./src/client_origins.rs) — `AdmittedOrigins`, which classifies an exact `Origin` as the app or the desktop shell and lists the same origins for CORS and framing, and `DESKTOP_ORIGIN`.
 - [billing.rs](./src/billing.rs) — `CATALOGUE`, the typed plan catalogue, with `SeatKind::of_role`, `Plan::allows_private_projects` and `Plan::allows_publication`, the public/private publication gate; `src/_tests_/billing_tests.rs` checks its typed catalogue values.
 - [pull_request.rs](./src/pull_request.rs) — `PullRequestRepositories`, the bound, head and base GitHub repository IDs of a pull request, and `is_fork`, the shared fork rule.

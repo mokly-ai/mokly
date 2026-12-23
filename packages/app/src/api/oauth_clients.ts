@@ -10,7 +10,7 @@ type AuthorizationReturn = Pick<
 >;
 
 type AuthorizationResult =
-  | components["schemas"]["AuthorizationCodeView"]
+  | Pick<components["schemas"]["AuthorizationCodeView"], "code">
   | {
       error:
         | "access_denied"

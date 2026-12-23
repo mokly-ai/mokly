@@ -185,6 +185,7 @@
         "x-reasons": [
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -245,6 +246,7 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -297,6 +299,7 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -677,6 +680,7 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -745,6 +749,7 @@
           "internal-error",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -832,6 +837,7 @@
           "internal-error",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -900,6 +906,7 @@
           "internal-error",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -978,6 +985,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -1195,6 +1203,183 @@
         ]
       }
     },
+    "/.well-known/oauth-protected-resource/mcp": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read the OAuth protected resource metadata for the MCP endpoint.",
+        "operationId": "getMcpResourceMetadata",
+        "responses": {
+          "200": {
+            "description": "Protected resource metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResourceMetadata"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "internal-error",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/oauth/register": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Register an outside app as a public OAuth client.",
+        "operationId": "registerOAuthClient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthRegistrationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Public client registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthRegistrationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The redirect or client metadata was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds before another attempt is admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthErrorView"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "internal-error"
+        ]
+      }
+    },
+    "/v1/oauth/client": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Read the identity and redirect host of an outside app before approval.",
+        "operationId": "getOAuthClient",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "Client identifier from the authorization request.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "redirectUri",
+            "in": "query",
+            "description": "Exact redirect address requested by this client.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Outside app and redirect verified against its metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthClientView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds before another attempt is admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "permission-denied",
+          "rate-limited",
+          "session-expired",
+          "unauthenticated",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/oauth/authorizations": {
       "post": {
         "tags": [
@@ -1274,9 +1459,11 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "rate-limited",
           "session-expired",
           "unauthenticated",
+          "unavailable",
           "validation-failed"
         ]
       }
@@ -1468,6 +1655,7 @@
         "x-reasons": [
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -1536,6 +1724,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -1701,6 +1890,7 @@
         "x-reasons": [
           "connect-token-invalid",
           "internal-error",
+          "permission-denied",
           "unavailable",
           "validation-failed"
         ]
@@ -1967,6 +2157,7 @@
           "internal-error",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2189,6 +2380,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2335,6 +2527,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2530,6 +2723,7 @@
         "x-reasons": [
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2667,6 +2861,7 @@
         "x-reasons": [
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2724,6 +2919,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -2782,6 +2978,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -3468,6 +3665,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -3545,6 +3743,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -3772,6 +3971,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4012,6 +4212,7 @@
         "x-reasons": [
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4085,6 +4286,7 @@
           "csrf-rejected",
           "internal-error",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4153,6 +4355,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4460,6 +4663,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -4912,6 +5116,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5076,6 +5281,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5165,6 +5371,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5330,6 +5537,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5592,6 +5800,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5679,6 +5888,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5746,6 +5956,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -5835,6 +6046,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6250,6 +6462,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6340,6 +6553,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6524,6 +6738,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6611,6 +6826,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6691,6 +6907,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6769,6 +6986,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -6857,6 +7075,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7021,6 +7240,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7103,6 +7323,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7192,6 +7413,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7269,6 +7491,7 @@
           "internal-error",
           "not-found",
           "operation-unavailable",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7347,6 +7570,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7425,6 +7649,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7530,6 +7755,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7597,6 +7823,7 @@
         "x-reasons": [
           "internal-error",
           "not-found",
+          "permission-denied",
           "validation-failed",
           "scope-missing",
           "upload-unsupported-version",
@@ -7672,6 +7899,7 @@
           "internal-error",
           "not-found",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7760,6 +7988,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7871,6 +8100,7 @@
           "not-found",
           "operation-unavailable",
           "payload-too-large",
+          "permission-denied",
           "scope-missing",
           "session-expired",
           "unauthenticated",
@@ -7951,6 +8181,7 @@
         "x-reasons": [
           "internal-error",
           "not-found",
+          "permission-denied",
           "validation-failed",
           "scope-missing",
           "upload-invalid-bundle",
@@ -8037,6 +8268,7 @@
         "x-reasons": [
           "internal-error",
           "not-found",
+          "permission-denied",
           "validation-failed",
           "scope-missing",
           "upload-invalid-bundle",
@@ -11184,12 +11416,16 @@
         "type": "object",
         "description": "The one-use code returned once after approval.",
         "required": [
-          "code"
+          "code",
+          "iss"
         ],
         "properties": {
           "code": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "iss": {
+            "type": "string"
           }
         }
       },
@@ -11199,7 +11435,6 @@
         "required": [
           "client_id",
           "response_type",
-          "scope",
           "code_challenge",
           "code_challenge_method"
         ],
@@ -11214,6 +11449,10 @@
             "type": "string"
           },
           "scope": {
+            "type": "string",
+            "description": "Requested scopes. Built-in Mokly clients must supply this field. Outside apps may omit it."
+          },
+          "resource": {
             "type": "string"
           },
           "state": {
@@ -11229,7 +11468,28 @@
             "type": "string"
           }
         },
-        "additionalProperties": false
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "client_id"
+              ],
+              "properties": {
+                "client_id": {
+                  "enum": [
+                    "mokly-cli",
+                    "mokly-desktop"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope"
+              ]
+            }
+          }
+        ]
       },
       "BearerSession": {
         "type": "object",
@@ -11889,6 +12149,9 @@
             "type": "string"
           },
           "code_verifier": {
+            "type": "string"
+          },
+          "resource": {
             "type": "string"
           }
         }
@@ -13415,6 +13678,43 @@
         },
         "additionalProperties": false
       },
+      "McpResourceMetadata": {
+        "type": "object",
+        "description": "Public RFC 9728 metadata for the MCP resource.",
+        "required": [
+          "resource",
+          "authorization_servers",
+          "scopes_supported",
+          "bearer_methods_supported",
+          "resource_name"
+        ],
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "authorization_servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bearer_methods_supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resource_name": {
+            "type": "string"
+          }
+        }
+      },
       "Member": {
         "type": "object",
         "required": [
@@ -13488,6 +13788,32 @@
           }
         }
       },
+      "OAuthClientView": {
+        "type": "object",
+        "description": "The outside app's identity as shown to the person.",
+        "required": [
+          "name",
+          "host",
+          "verified"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Cleaned display name supplied by the app."
+          },
+          "host": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Host of the selected HTTPS redirect, null for a local app."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether Mokly checked this app and the code goes to an HTTPS redirect."
+          }
+        }
+      },
       "OAuthDiscovery": {
         "type": "object",
         "description": "OAuth authorization server metadata defined by RFC 8414.",
@@ -13496,6 +13822,9 @@
           "authorization_endpoint",
           "token_endpoint",
           "revocation_endpoint",
+          "registration_endpoint",
+          "client_id_metadata_document_supported",
+          "authorization_response_iss_parameter_supported",
           "response_types_supported",
           "grant_types_supported",
           "code_challenge_methods_supported",
@@ -13514,6 +13843,15 @@
           },
           "revocation_endpoint": {
             "type": "string"
+          },
+          "registration_endpoint": {
+            "type": "string"
+          },
+          "client_id_metadata_document_supported": {
+            "type": "boolean"
+          },
+          "authorization_response_iss_parameter_supported": {
+            "type": "boolean"
           },
           "response_types_supported": {
             "type": "array",
@@ -13554,6 +13892,9 @@
           "invalid_request",
           "invalid_client",
           "invalid_grant",
+          "invalid_target",
+          "invalid_client_metadata",
+          "invalid_redirect_uri",
           "unsupported_grant_type",
           "temporarily_unavailable"
         ]
@@ -13634,6 +13975,95 @@
           },
           "current": {
             "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OAuthRegistrationInput": {
+        "type": "object",
+        "description": "Client metadata accepted by dynamic registration. Other metadata is ignored.",
+        "required": [
+          "client_name",
+          "redirect_uris"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string",
+            "description": "Display name, cleaned before storage."
+          },
+          "redirect_uris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The app's redirects, in preference order.",
+            "maxItems": 10,
+            "minItems": 1
+          }
+        }
+      },
+      "OAuthRegistrationView": {
+        "type": "object",
+        "description": "The public client and metadata that the server registered.",
+        "required": [
+          "client_id",
+          "client_id_issued_at",
+          "client_name",
+          "redirect_uris",
+          "grant_types",
+          "response_types",
+          "token_endpoint_auth_method"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "Public identifier assigned by the server.",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "client_id_issued_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "UTC creation time in seconds since the Unix epoch."
+          },
+          "client_name": {
+            "type": "string",
+            "description": "Cleaned display name."
+          },
+          "redirect_uris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Accepted redirects as supplied."
+          },
+          "grant_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Supported grants."
+          },
+          "response_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Supported response types."
+          },
+          "token_endpoint_auth_method": {
+            "type": "string",
+            "description": "Public clients need no secret."
           }
         }
       },
@@ -13645,9 +14075,7 @@
           "token_type",
           "expires_in",
           "refresh_token",
-          "scope",
-          "account",
-          "login_expires_at"
+          "scope"
         ],
         "properties": {
           "access_token": {
@@ -15421,6 +15849,9 @@
           },
           "refresh_token": {
             "type": "string"
+          },
+          "resource": {
+            "type": "string"
           }
         }
       },
@@ -16872,12 +17303,12 @@
         "type": "apiKey",
         "in": "header",
         "name": "Sec-WebSocket-Protocol",
-        "description": "Offer mokly.bearer.{token} beside mokly.live.v1. Use an OAuth access token or API key with projects:read."
+        "description": "Offer mokly.bearer.{token} beside mokly.live.v1. Use an API key or an OAuth access token with no MCP resource, with projects:read."
       },
       "oauthAccessToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "OAuth access token with the operation's scope."
+        "description": "OAuth access token with the operation's scope and no MCP resource."
       },
       "session": {
         "type": "apiKey",
