@@ -3,7 +3,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
-/// The public configuration of optional API operations.
+/// The public configuration of optional API operations, and the switches and
+/// the notice that the operator sets while the service runs.
 #[expect(missing_docs, reason = "doc comments become OpenAPI descriptions")]
 #[derive(Debug, Default, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -15,6 +16,13 @@ pub struct ConfigurationView {
     pub branch_sandboxes: bool,
     #[schema(required, inline)]
     pub preview_password: Option<PreviewPassword>,
+    /// Whether a person without an account can make one.
+    pub sign_ups: bool,
+    /// Whether a person can send a message to an agent or start a session with one.
+    pub agent_messages: bool,
+    /// The operator's notice to every signed-in person, or null.
+    #[schema(required)]
+    pub notice: Option<Notice>,
 }
 
 /// The public identity of the shared account that accepts a preview password.
@@ -24,4 +32,16 @@ pub struct ConfigurationView {
 pub struct PreviewPassword {
     #[schema(format = Email)]
     pub account: String,
+}
+
+/// A short notice of the operator to every signed-in person.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[schema(as = OperatorNotice)]
+pub struct Notice {
+    /// Changes with each new notice. The app keeps the closed notice closed until it changes.
+    pub id: String,
+    /// Plain text, never HTML.
+    #[schema(min_length = 1, max_length = 280)]
+    pub text: String,
 }
