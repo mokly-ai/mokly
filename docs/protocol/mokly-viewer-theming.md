@@ -1,5 +1,7 @@
 # Viewer Theming And Ownership
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 This continues the [embeddable viewer contract](./mokly-viewer.md#theming-and-ownership)
 with its theme, its stylesheet and the space that the host gives it.
 

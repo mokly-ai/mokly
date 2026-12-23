@@ -47,8 +47,8 @@ nothing.
 The ready drawing is a static depiction composed of workspace `@mokly/ui` parts.
 Its embedded layout holds the cloud chrome in the `topBarStart`, `topBarCenter`
 and `topBarEnd` host slots of the package top bar, which takes no end control,
-because the cloud's bar has no theme toggle, and whose search field ends with
-the `⌘K` hint. The cloud controls take the looks of [Viewer
+because the cloud's bar has no theme toggle. The search's toggle stands in the
+head of the catalogue, with the search closed. The cloud controls take the looks of [Viewer
 compositions](./folio-viewer.md#compositions), in the ready drawing and in the
 cloud's own bar alike: the project switcher led by its workspace in muted ink,
 the publication pill, History with its history glyph, Share, the avatar, and

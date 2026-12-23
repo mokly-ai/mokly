@@ -8,9 +8,7 @@ import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
-import type { ReactNode, RefObject } from "react";
-
-import type { TopBarHandle } from "@mokly/ui/top-bar";
+import type { ReactNode } from "react";
 
 import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
@@ -98,9 +96,9 @@ export function Selection({
   return null;
 }
 
-/** The top bar's search keys, for a bar that the test gives. */
-export function SearchKeys({ bar }: { bar: RefObject<TopBarHandle | null> }) {
-  useSearchKeys(bar);
+/** The catalogue's search keys, for a focus request that the test gives. */
+export function SearchKeys({ focusSearch }: { focusSearch: () => void }) {
+  useSearchKeys(focusSearch);
   return null;
 }
 

@@ -5,7 +5,8 @@ import { componentExplorer } from "./component_explorer_fixture.js";
 import { expectMarkedLayer, layer, openLayer } from "./layers_actions.js";
 import {
   chooseViewport,
-  openInspectFold,
+  openUsage,
+  usageRow,
   openPanelTab,
 } from "./workspace_actions.js";
 
@@ -18,8 +19,8 @@ test("Used by links select a real screen instance and clear stale selection on n
   page,
 }) => {
   await page.goto(`${server.url}/view/action/`);
-  const usage = await openInspectFold(page, "usage");
-  await usage.getByRole("link", { name: "Home", exact: true }).first().click();
+  const usage = await openUsage(page);
+  await usageRow(usage, "Home").first().click();
   // The link names no view, so the destination keeps the reader's view.
   await expect(page).toHaveURL(/view\/home\/\?instance=[a-f0-9]{64}$/);
   // The row's link names the first of its instances in the catalogue's

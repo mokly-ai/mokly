@@ -1,10 +1,9 @@
-import { UsageList } from "../../../../../../packages/ui/src/usage-list/usage-list.js";
 import {
   VariantControls,
   type VariantField,
 } from "../../parts/component_props.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectFold } from "../../parts/inspect.js";
+import { InspectProps } from "../../parts/inspect.js";
 import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
 import { layerElement as el, type LayerNode } from "../../parts/layers.js";
@@ -76,10 +75,9 @@ const ERROR_LAYERS: readonly LayerNode[] = [
  * Inspect for the failed Expanded story, with its frame selected: the Layers
  * tree of the error document that the frame holds, which renders no
  * registered component, so the tree's head says so above the element rows;
- * then the selected frame; then Props, unfolded, which edits the story's
+ * then the selected frame. Where Inspect draws Props, it edits the story's
  * args in place, as for any entry with controls, so a reader can try args
- * that render, and which the details open scrolled to; and Usage, which
- * lists no consumers, because no screen uses the Menu.
+ * that render.
  */
 export function FailedStoryInspect({ frame }: { frame: CanvasFrameSpec }) {
   const story = MENU_STORIES.expanded;
@@ -89,22 +87,13 @@ export function FailedStoryInspect({ frame }: { frame: CanvasFrameSpec }) {
       layers={<InspectLayers frames={[frame]} nodes={ERROR_LAYERS} />}
     >
       <InspectFrameSelected frame={frame} variant={story.title} />
-      <InspectFold
-        count={fields.length}
-        initial
-        name="props"
-        open
-        title="Props"
-      >
+      <InspectProps count={fields.length} initial open>
         <VariantControls
           fields={fields}
           id={`menu-${story.slug}`}
           title={story.title}
         />
-      </InspectFold>
-      <InspectFold count={0} name="usage" title="Usage">
-        <UsageList affected={[]} usedBy={[]} />
-      </InspectFold>
+      </InspectProps>
     </InspectBody>
   );
 }

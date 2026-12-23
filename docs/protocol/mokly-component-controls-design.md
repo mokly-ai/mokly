@@ -1,19 +1,20 @@
 # Component Controls Design
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so a reader reaches none of these controls. The section, its form and its states stay. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 ## Controls Panel
 
 The Props and controls artboards on Inspect, except the one of a screen
 without props, show the Action's variant set on the canvas with a saved
 variant chosen: its Light frame is selected, and Inspect's Props section holds
 the controls of that variant. Their Inspect holds the Layers tree of the
-selected frame's page at its top, then the Selection section, Props, and
-Usage. The Action renders no registered component, so its Layers tree lists
+selected frame's page at its top, then the Selection section and Props. The Action renders no registered component, so its Layers tree lists
 elements alone. A desktop render draws the right panel beside the canvas, and
 a mobile render opens the panel sheet at Props over the chosen frame. The two
 states of the static build on the Browse tab show the same chosen frame, as
 the [owning catalogue](#owning-catalogue) says. The controls fill Inspect's
 Props section under the
-[inspector design](./mokly-component-inspector-design.md#inspect), and the
+[inspector sections](./mokly-component-inspector-sections.md#props-section), and the
 [workspace design](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
 gives the Frames filter and highlighting.
 
@@ -119,16 +120,9 @@ and both schemes, and its files derive from its path under the
 The catalogue provides state navigation without adding a footer to the
 rendered artboard.
 
-Other Canvas artboards show the same Props section in their own context:
-
-| Entry                                              | Props state                                           |
-| -------------------------------------------------- | ----------------------------------------------------- |
-| `app/viewer/inspect/props`                         | A screen's own props, with no instance selected       |
-| `app/viewer/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                     |
-| `app/viewer/components/compare/props`              | Editable props on the current frames during Overlay   |
-| `app/viewer/components/removed`                    | A removed saved variant's saved props, read-only      |
-| `app/viewer/components/usage/loading` and `failed` | Props waiting for the family file, or failing with it |
-| `app/viewer/stories/failed/inspect`                | Editable props of a story that could not render       |
+One other Canvas artboard shows the Props section: `app/viewer/inspect/props`,
+a screen's own props with no instance selected. The other artboards of Inspect
+show the panel as it is now, without the section.
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

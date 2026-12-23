@@ -34,9 +34,9 @@ import {
  * its parent's variant set, its own example and its current variants, with
  * the Compact row after them, whose frames hold the missing current version,
  * and its Light frame selected; on a phone, its frame of the appearance's
- * scheme alone. Inspect keeps Compact's saved props and its usage. Browse
- * names Compact with its Removed status and checks it in Variants, which a
- * phone shows in the open Browse sheet.
+ * scheme alone. Browse names Compact with its Removed status, checks it in
+ * Variants, and keeps its consumers, which a phone shows in the open Browse
+ * sheet.
  */
 function RemovedSet({
   tab,
@@ -110,7 +110,7 @@ export const canvasExplorerRemovedScreen = defineScreen({
     "docs/protocol/mokly-removed-previews.md",
   ],
   description:
-    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected, while Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen.",
+    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected.",
   ...artboardStates(
     {
       state: "inspect",
@@ -122,7 +122,7 @@ export const canvasExplorerRemovedScreen = defineScreen({
       explorerState(
         "browse",
         "Removed variant on Browse",
-        "The removed Compact on Browse: its frame stays selected, the head names Compact with its Removed status, and Variants checks Compact · Removed after the current variants. On a phone, the Browse sheet is open.",
+        "The removed Compact on Browse: its frame stays selected, the head names Compact with its Removed status, and Variants checks Compact · Removed after the current variants. Used by keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen. On a phone, the Browse sheet is open.",
         (viewport) => <RemovedSet tab="browse" viewport={viewport} />,
       ),
       explorerState(

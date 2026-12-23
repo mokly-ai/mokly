@@ -10,6 +10,7 @@ import {
 import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "./entries.js";
 import { InspectFrames, InspectHead } from "./inspect.js";
+import { ActionUsedBy, ToolbarUsedBy } from "./inspect_used_by.js";
 import { InspectVariants } from "./inspect_variants.js";
 import {
   CHOSEN_PAIRS,
@@ -78,7 +79,7 @@ export function ComponentHead({
  * set of the same build with that variant chosen, so a static build's rows
  * open only states of a static build. No artboard shows Secondary chosen,
  * so it is a picture. A leaf renders no registered component, so Highlight
- * components is unavailable.
+ * components is unavailable. Used by lists the Action's consumers.
  */
 export function ActionBrowse({
   build = "serve",
@@ -116,6 +117,7 @@ export function ActionBrowse({
         count={8}
         filter={{ ...SET_FILTER, unavailable: "empty" }}
       />
+      <ActionUsedBy />
     </>
   );
 }
@@ -128,7 +130,8 @@ export function ActionBrowse({
  * frame, checks the Toolbar itself. Default opens the set with Default
  * chosen, where Browse checks it. No artboard shows the own example chosen
  * from the list, so it is a picture. The Toolbar renders two registered
- * Actions, so Highlight components is available.
+ * Actions, so Highlight components is available. Used by lists the Toolbar's
+ * consumers.
  */
 export function ToolbarBrowse({
   chosen,
@@ -159,6 +162,7 @@ export function ToolbarBrowse({
         ]}
       />
       <InspectFrames count={4} filter={SET_FILTER} />
+      <ToolbarUsedBy />
     </>
   );
 }

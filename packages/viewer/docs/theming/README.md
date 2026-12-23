@@ -1,5 +1,7 @@
 # Theming
 
+Status: Inspect does not show the [Props section](../../../../docs/protocol/mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains the interface appearance, the accent and top-bar inset properties, and the preferences that the standalone shell stores.
 
 `theme` accepts `"auto"`, `"light"`, or `"dark"`. Auto is the default and
@@ -34,21 +36,21 @@ both appearances. Unset overrides use the current palette defaults. These
 properties tune the accent only; the Mokly logo in the top bar keeps its brand
 colours in each appearance.
 
-A host that draws its own window controls over the top bar, such as the
-buttons of a desktop window, sets `--mokly-top-bar-inset-start` and
+A host that draws its own window controls over the top bar, such as the buttons
+of a desktop window, sets `--mokly-top-bar-inset-start` and
 `--mokly-top-bar-inset-end` to the room that those controls take. Each is a
 length, `0` by default, and the bar keeps at least its own padding on each
 side. In a desktop window without a title bar, such as a frameless Electron
 window, a drag on any part of the bar that takes no click moves the window.
-Each control, the search field and each host slot keep their clicks. A host
-marks the parts of its own slot content that move the window, with
-`-webkit-app-region: drag`, and turns that mark off where the open compact
-search or the focused skip link covers them. Viewer styles are scoped away from the surrounding application and host
-slot content. Internal selectors, DOM structure, geometry, and other custom
-properties are not extension APIs.
+Each control and each host slot keep their clicks. A host marks the parts of
+its own slot content that move the window, with `-webkit-app-region: drag`, and
+turns that mark off where the focused skip link covers them. Viewer styles are
+scoped away from the surrounding application and host slot content. Internal
+selectors, DOM structure, geometry, and other custom properties are not
+extension APIs.
 
-At a container width of 560px or less, the viewer switches to its compact
-search control. This follows the viewer container, not the browser viewport.
+At a container width of 560px or less, the top bar switches to its compact
+row. This follows the viewer container, not the browser viewport.
 
 ## Standalone reader preferences
 

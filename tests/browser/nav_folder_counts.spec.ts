@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { openSearch } from "./catalogue_search.js";
 let host: Awaited<ReturnType<typeof serveCatalogue>>;
 test.beforeAll(async () => {
   const screen = (title: string, tags: string[] = []) => `---
@@ -83,7 +84,7 @@ test("search and tags count only the child rows they keep", async ({
   page,
 }) => {
   await page.goto(`${host.url}/view/home/`);
-  const search = page.locator("[data-mokly-search]");
+  const search = await openSearch(page);
   for (const [query, expected] of [
     ["checkout", { shop: { count: "1", rows: ["Checkout"] } }],
     [

@@ -10,7 +10,7 @@ import {
   copiedComparisonDirectory,
   test,
 } from "./comparison_test.js";
-import { openInspectFold } from "./workspace_actions.js";
+import { openUsage, usageTitles } from "./workspace_actions.js";
 
 test("the native comparison copy remains usable after its two-commit source repository is removed", async ({
   page,
@@ -53,9 +53,9 @@ test("the native comparison copy remains usable after its two-commit source repo
     parentDetail.workspace?.affected,
   );
   await page.goto(`/view/${comparisonPaths.changedVariant}/`);
-  const usage = await openInspectFold(page, "usage");
+  const usage = await openUsage(page);
   await expect(
-    usage.locator('[data-usage-section="used-by"]').getByRole("link"),
+    usageTitles(usage.locator('[data-inspect-section="used-by"]')),
   ).toHaveText(["Toolbar", "Changed screen", "Consumer screen"]);
   expect(
     index.screens.find(
@@ -161,7 +161,7 @@ test("the native comparison copy remains usable after its two-commit source repo
   await page.goto(
     `/view/${comparisonPaths.removedVariant}/?snapshot=${removed.snapshotId}`,
   );
-  const removedUsage = await openInspectFold(page, "usage");
+  const removedUsage = await openUsage(page);
   await expect(
     removedUsage.getByRole("heading", { name: "Used by" }),
   ).toBeVisible();

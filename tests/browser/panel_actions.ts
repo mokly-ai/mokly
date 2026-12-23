@@ -60,19 +60,47 @@ export async function openPanelTab(
 }
 
 /**
- * Open one of Inspect's folded sections, Props or Usage, and return its
- * content; a press on an open section's head would fold it.
+ * Show Inspect's Props section on this page, whatever the product's switch
+ * says. A spec calls it before the page loads the shell.
  */
-export async function openInspectFold(
-  scope: Page | Locator,
-  name: "props" | "usage",
-): Promise<Locator> {
-  const section = scope.locator(`[data-inspect-section="${name}"]`);
+export async function showPropsSection(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    globalThis.moklyPropsSection = true;
+  });
+}
+
+/**
+ * Open Inspect's folded Props section, and return its content; a press on an
+ * open section's head would fold it. The spec shows the section first, with
+ * `showPropsSection`.
+ */
+export async function openPropsFold(scope: Page | Locator): Promise<Locator> {
+  const section = scope.locator('[data-inspect-section="props"]');
   const head = section.locator(":scope > summary");
   await revealInPanel(scope, head);
   if ((await section.getAttribute("open")) === null) await head.click();
   await expect(section).toHaveAttribute("open", "");
   return section.locator(":scope > .mbk-inspect-fold-body");
+}
+
+/** Show the Used by section at the end of the Browse tab, and return it. */
+export async function openUsage(scope: Page | Locator): Promise<Locator> {
+  const usage = scope.locator('[data-inspect-section="usage"]');
+  await revealInPanel(scope, usage);
+  await expect(usage).toBeVisible();
+  return usage;
+}
+
+/** The titles of the rows that link their consumers, in one list or in both. */
+export function usageTitles(list: Locator): Locator {
+  return list.locator("a .mbk-usage-title");
+}
+
+/** The row that links the consumer of this title, whatever its use says. */
+export function usageRow(list: Locator, title: string): Locator {
+  return list.getByRole("link", {
+    name: new RegExp(`^${title}(?: (?:Nested use, )?\\d+ instances?)?$`, "u"),
+  });
 }
 
 /**

@@ -1,9 +1,8 @@
 /**
  * The Details rows of the entry's head that read the catalogue: the views a
- * classification marked changed, the related docs, the tags, the use cases a
- * screen belongs to, and the parent of a variant. These containers resolve
- * the entries and their addresses, and `@mokly/ui/metadata-row` renders the
- * rows and their chips.
+ * classification marked changed, the related docs, the tags, and the parent of
+ * a variant. These containers resolve the entries and their addresses, and
+ * `@mokly/ui/metadata-row` renders the rows and their chips.
  */
 
 import { parseLogicalTarget } from "@mokly/model";
@@ -15,10 +14,7 @@ import {
   MetadataRow,
 } from "@mokly/ui/metadata-row";
 
-import type {
-  ShellCatalogueRoutedEntry,
-  ShellCatalogueUseCase,
-} from "../catalogue/scoped_types.js";
+import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
@@ -108,36 +104,6 @@ export function TagChips(props: { values: readonly string[] }) {
       <MetadataChips>
         {props.values.map((tag) => (
           <TagChip key={tag} tag={tag} />
-        ))}
-      </MetadataChips>
-    </MetadataRow>
-  );
-}
-
-/** The use cases whose ordered steps include this screen. */
-export function UsedByChips(props: {
-  catalogue: Catalogue;
-  useCasePaths: readonly string[];
-}) {
-  const useCases = props.useCasePaths
-    .map((id) => props.catalogue.byPath.get(id))
-    .filter(
-      (entry): entry is ShellCatalogueUseCase =>
-        entry !== undefined && entry.kind === "use-case",
-    );
-  if (useCases.length === 0) {
-    return null;
-  }
-  return (
-    <MetadataRow label="Used by">
-      <MetadataChips>
-        {useCases.map((useCase) => (
-          <EntryChip
-            href={viewHref(useCase.path)}
-            key={useCase.path}
-            kind="use-case"
-            title={useCase.title}
-          />
         ))}
       </MetadataChips>
     </MetadataRow>

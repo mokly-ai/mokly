@@ -19,7 +19,11 @@ import {
   startNavigationFixture,
   type NavigationFixture,
 } from "./navigation_fixture.js";
-import { canvasFrame, openPanelTab } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  openPanelTab,
+  showPropsSection,
+} from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
 
@@ -85,6 +89,7 @@ test("a Props reset that loads the exact resource the frame shows keeps the old 
     release = resolve;
   });
   let requests = 0;
+  await showPropsSection(page);
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   const element = page.locator(canvasFrame("mobile"));
   const frame = page.frameLocator(canvasFrame("mobile"));

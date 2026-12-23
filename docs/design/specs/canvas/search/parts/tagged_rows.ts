@@ -27,11 +27,24 @@ const ROW_TAGS: Readonly<Record<string, readonly CatalogueTag[]>> = {
  */
 export function taggedRows(tag: CatalogueTag): NavigationRows {
   let parentTags: readonly CatalogueTag[] = [];
-  const matches = CANVAS_ALL_ROWS.map((row) => {
-    if (row.kind === "folder") return false;
+  return rowsWithFolders((row) => {
     if (row.kind !== "variant") parentTags = ROW_TAGS[row.key] ?? [];
     return parentTags.includes(tag);
   });
+}
+
+/** The canonical catalogue that a title filters, with the matches' folders. */
+export function titledRows(title: string): NavigationRows {
+  return rowsWithFolders((row) => row.label === title);
+}
+
+/** The entries that match, asked in tree order, and the folders above them. */
+function rowsWithFolders(
+  matching: (row: NavigationRows[number]) => boolean,
+): NavigationRows {
+  const matches = CANVAS_ALL_ROWS.map(
+    (row) => row.kind !== "folder" && matching(row),
+  );
   const holdsMatch = (index: number, depth: number) => {
     const after = CANVAS_ALL_ROWS.slice(index + 1);
     const end = after.findIndex((row) => row.depth <= depth);
