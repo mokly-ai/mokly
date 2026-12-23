@@ -11,7 +11,7 @@ import type { AccountLabel } from "./account-trigger";
 import { StartCover } from "./agent-stage";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
-import type { AgentAccess, AgentTab } from "./published-viewer";
+import type { AgentAccess, AgentTab } from "./published-viewer-types";
 import type { SampleSelection } from "./sample-screen";
 import { ViewerScreen } from "./screen";
 
