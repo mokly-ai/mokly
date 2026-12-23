@@ -47,7 +47,8 @@ details instead of opening a catalogue that is not there.
 ## What a viewer link carries
 
 The address of what you are reading holds the branch or pull request and your
-place in it. Without a commit, it follows the branch as it moves. It
+place in it. The project's own address holds neither, and shows the default
+branch. Without a commit, an address follows the branch as it moves. It
 holds one commit after you open that commit in History, or when you come from
 a build, a GitHub check or the link that `mokly publish` prints.
 

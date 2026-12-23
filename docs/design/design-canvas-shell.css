@@ -77,6 +77,33 @@
   right: 0;
 }
 
+/* A Markdown document stands fixed: its section runs from the top of the
+   floating panels to their bottom, because no zoom pill needs the room, and
+   its frame fills the section up to its reading width. */
+@container cv (width >= 56.25rem) {
+  .cv-view[data-cv-fixed] {
+    align-items: stretch;
+    bottom: 8px;
+    padding-inline: 16px;
+    top: 8px;
+  }
+
+  .cv-view[data-cv-fixed] > .cv-section {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .cv-view[data-cv-fixed] .cv-frames {
+    height: 100%;
+  }
+
+  .cv-view[data-cv-fixed] .cv-frame,
+  .cv-view[data-cv-fixed] .cv-frame-scale {
+    height: 100%;
+    max-width: 100%;
+  }
+}
+
 /* A view that the shell highlights shows its highlight also where the
    artboard draws no Highlight components switch, as on Inspect, where the
    highlight that the reader turned on in Browse stays on. */

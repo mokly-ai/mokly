@@ -54,9 +54,9 @@ export default defineScreen({
     },
     {
       slug: "loading",
-      title: "Agent · Starting the sandbox",
+      title: "Agent · Sandbox starting",
       description:
-        "Agent — Create made the branch, and its sandbox starts: the steps in the log, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
+        "Agent — Create made the branch, and its sandbox starts: the log shows the message and Working, and the stage keeps the start branch's screens, dimmed, under their note. The composer stays ready.",
       tags: ["product", "canvas", "viewer", "agent", "loading"],
       useCasePaths: ["app/flows/agent"],
       props: { state: "loading" },

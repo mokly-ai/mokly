@@ -1,18 +1,18 @@
 /**
  * Inspect for a screen's or a component's workspace, in the order of the
  * inspector design: the Layers tree at the top, and under its separator the
- * details, which scroll apart from it: Selection, and the folded Props and
- * Usage. A removed screen's previous version has no current bindings, props
- * or usage, so it has no Inspect; a removed variant of a set keeps its saved
- * props and its own lists. A request to show the selection scrolls the
- * details to their Selection section, and only the details: the tree, the
- * shell around it, and the host's page stay in place. A request that arrives
- * while another tab shows, such as a frame chosen in the Browse tab's
- * Variants, waits until Inspect shows, so the shown tab keeps its place. The
- * Layers model of the frame that Inspect lists gives the tree's head and
- * Selection one element-details line, so Selection says that element details
- * load, or that a selected instance's frame has none, below its head
- * whenever the head says so.
+ * details, which scroll apart from it and hold Selection. The folded Props
+ * follows Selection while `props_section.ts` shows it. A removed screen's
+ * previous version has no current bindings or props, so it has no Inspect; a
+ * removed variant of a set keeps its saved props. A request to show the
+ * selection scrolls the details to their Selection section, and only the
+ * details: the tree, the shell around it, and the host's page stay in place.
+ * A request that arrives while another tab shows, such as a frame chosen in
+ * the Browse tab's Variants, waits until Inspect shows, so the shown tab
+ * keeps its place. The Layers model of the frame that Inspect lists gives the
+ * tree's head and Selection one element-details line, so Selection says that
+ * element details load, or that a selected instance's frame has none, below
+ * its head whenever the head says so.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -24,6 +24,7 @@ import {
 } from "@mokly/ui/inspect-selection";
 import { InspectSplit } from "@mokly/ui/layers-tree";
 
+import { propsSectionShown } from "./props_section.js";
 import { scrollToStartWithin } from "./scroll_within.js";
 import { useFrameLayers } from "./use_frame_layers.js";
 import type { WorkspaceData } from "./workspace_data.js";
@@ -50,7 +51,6 @@ export interface WorkspaceInspectModel {
   selection: InspectSelectionState;
   /** Whether the panel shows Inspect, whose Selection a request scrolls to. */
   shown: boolean;
-  usage: InspectFoldModel;
 }
 
 /**
@@ -85,12 +85,11 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
           sectionRef={selection}
           selection={model.selection}
         />
-        <InspectFold count={model.props.count} name="props" title="Props">
-          {model.props.body}
-        </InspectFold>
-        <InspectFold count={model.usage.count} name="usage" title="Usage">
-          {model.usage.body}
-        </InspectFold>
+        {propsSectionShown() ? (
+          <InspectFold count={model.props.count} name="props" title="Props">
+            {model.props.body}
+          </InspectFold>
+        ) : null}
       </InspectPanel>
     </InspectSplit>
   );

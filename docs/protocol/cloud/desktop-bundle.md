@@ -95,14 +95,13 @@ Every screen has a top area that moves the window when the reader drags it:
 its whole top bar, or a 48px band at the top of a screen without one. In the
 viewer's top bar this is every part that takes no click: the cloud's slots,
 the free room between the controls, and the padding beside the buttons. Every
-control in that area stays clickable, the whole search field included, and
-so does every dialog, sheet or menu over it. The area stays active while a
-dialog or a menu is open, so the window still moves. While a surface that the
-viewer package draws, such as its open search, or a focused skip link covers
-a cloud slot, that slot does not move the window, so the surface's controls
-take presses. The slot moves the window again when the surface goes.
-The page title still names the window in the Window menu and in Mission
-Control.
+control in that area stays clickable, and so does every dialog, sheet or menu
+over it. The area stays active while a dialog or a menu is open, so the window
+still moves. While a surface that the viewer package draws, such as its
+focused skip link, covers a cloud slot, that slot does not move the window, so
+the surface's controls take presses. The slot moves the window again when the
+surface goes. The page title still names the window in the Window menu and in
+Mission Control.
 
 Decision: the buttons sit in the app's own top bar rather than in a native
 title bar or in a separate strip that the app draws, because a second bar

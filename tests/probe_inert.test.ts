@@ -41,8 +41,8 @@ test("before a valid handshake only the bounded message listener exists", () => 
     envelopeText(nonce, { type: "hello" }, 5),
     envelopeText(nonce, { type: "hello" }, 6),
     envelopeText(nonce, { type: "hello" }, 7),
-    envelopeText(nonce, { type: "hello" }, 8),
     envelopeText(nonce, { type: "hello", extra: true }),
+    envelopeText(nonce, { type: "hello", extra: true }, 8),
   ])
     fixture.send(data);
   fixture.send(envelopeText(nonce, { type: "hello" }), "https://wrong.test");
@@ -63,6 +63,32 @@ test("before a valid handshake only the bounded message listener exists", () => 
   fixture.send(envelopeText(nonce, { type: "dispose" }));
   assert.equal(fixture.listeners.size, 0);
   assert.equal(fixture.facts().trapped, 0);
+});
+
+test("the first hello sets the session to version 9, or to version 8 for an earlier viewer", () => {
+  const clear = (requestId: number) =>
+    ({ type: "highlight", keys: [], mode: "off", requestId }) as const;
+  for (const [version, other] of [
+    [9, 8],
+    [8, 9],
+  ] as const) {
+    const fixture = harness("?mokly-host=https%3A%2F%2Fapp.test");
+    const versions = () =>
+      fixture.messages.map(({ data }) => {
+        const message = JSON.parse(data) as Record<string, unknown>;
+        return [message.type, message.version];
+      });
+    fixture.send(envelopeText(nonce, { type: "hello" }, version));
+    fixture.send(envelopeText(nonce, { type: "hello" }, other));
+    fixture.send(envelopeText(nonce, clear(1), version));
+    fixture.send(envelopeText(nonce, clear(2), other));
+    assert.deepEqual(versions(), [
+      ["ready", version],
+      ["ack", version],
+    ]);
+    fixture.send(envelopeText(nonce, { type: "dispose" }, version));
+    assert.equal(fixture.listeners.size, 0);
+  }
 });
 
 test("the probe answers a host of any scheme with an authority at its exact origin", () => {

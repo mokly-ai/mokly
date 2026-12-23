@@ -1,11 +1,16 @@
 /**
  * The example's React components in the shell on the example Serve host,
  * under the component explorer and controls contracts: live edits through
- * the sidecar with their Usage consumers, each view's actual render context,
- * and Inspect's folded sections.
+ * the sidecar, the Used by consumers, each view's actual render context, and
+ * Inspect's sections.
  */
 
-import { expect, type FrameLocator, type Page } from "@playwright/test";
+import {
+  expect,
+  type FrameLocator,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { layersHead } from "./layers_actions.js";
@@ -14,16 +19,19 @@ import {
   canvasFrame,
   chooseScheme,
   NARROW_WINDOW,
-  openInspectFold,
+  openUsage,
   openPanelTab,
+  usageRow,
+  showPropsSection,
 } from "./workspace_actions.js";
 
 const ACTION = "/view/example/components/action/";
 
-test("desktop: the example's React action renders live edits and lists its Usage consumers", async ({
+test("desktop: the example's React action renders live edits", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  await showPropsSection(page);
   await page.goto(`${ACTION}?viewport=desktop`);
   // Props edits the row of the selected frame, the component's own one.
   const props = await showProps(page);
@@ -49,12 +57,17 @@ test("desktop: the example's React action renders live edits and lists its Usage
   await expect(dark.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(ready(dark)).toHaveCSS("border-radius", "24px");
   await expect(label).toHaveValue("Ready to continue");
+});
 
-  const usage = await openInspectFold(page, "usage");
+test("desktop: the example's React action lists the consumers that use it, and a row opens one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${ACTION}?viewport=desktop`);
+  await chooseScheme(page, "dark");
+  const usage = await openUsage(page);
   for (const name of ["Welcome", "Details", "Toolbar"])
-    await expect(
-      usage.getByRole("link", { name, exact: true }).first(),
-    ).toBeVisible();
+    await expect(usageRow(usage, name).first()).toBeVisible();
   await usage
     .locator('a[href^="/view/example/components/toolbar/default/"]')
     .click();
@@ -62,9 +75,11 @@ test("desktop: the example's React action renders live edits and lists its Usage
     /\/view\/example\/components\/toolbar\/default\/\?/u,
   );
   await expect(
-    rowFrame("example/components/toolbar/default", "dark").locator(
-      ".example-toolbar",
-    ),
+    page
+      .frameLocator(
+        `${canvasFrame("desktop", "dark")}[data-workspace-variant="example/components/toolbar/default"]`,
+      )
+      .locator(".example-toolbar"),
   ).toHaveCSS("border-radius", "12px");
   // The Layers tree counts the Actions that the Toolbar's view nests.
   await openPanelTab(page, "Inspect");
@@ -125,23 +140,52 @@ test("below the layout breakpoint, each frame of a component renders its desktop
   await expectComponentViews(page);
 });
 
-test("Inspect holds the Layers tree above Selection and folds Props and Usage", async ({
+test("Inspect holds the Layers tree above Selection, which takes the rest of the panel, and folds no section", async ({
   page,
 }) => {
-  // A leaf component's tree says that its view uses no registered
-  // component, and Inspect folds only Props and Usage.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(ACTION);
   await openPanelTab(page, "Inspect");
+  // A leaf component's tree says that its view uses no registered component.
   await expect(layersHead(page)).toContainText(
     "No registered components are used in this view.",
   );
-  const folds = page.locator(".mbk-inspect-fold > summary");
-  await expect(folds).toHaveText([/^Props\b/u, /^Usage\b/u]);
-  const usage = page.locator('[data-inspect-section="usage"]');
-  await expect(usage).not.toHaveAttribute("open", "");
-  await usage.locator(":scope > summary").click();
-  await expect(usage).toHaveAttribute("open", "");
-  await expect(usage.locator("[data-usage-section]").first()).toBeVisible();
-  await usage.locator(":scope > summary").click();
-  await expect(usage).not.toHaveAttribute("open", "");
+  const inspect = page.locator('[role="tabpanel"]:not([hidden])');
+  await expect(inspect.locator(".mbk-inspect-fold")).toHaveCount(0);
+  const details = page.locator(".mbk-inspect-details");
+  await expect(
+    details.locator("[data-inspect-section]").first(),
+  ).toHaveAttribute("data-inspect-section", "selection");
+  // The details reach the end of the panel, under the Layers tree.
+  const end = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+    return box.y + box.height;
+  };
+  await expect
+    .poll(async () => Math.abs((await end(inspect)) - (await end(details))))
+    .toBeLessThan(2);
+});
+
+test("the Browse tab ends with Used by, which shows the use case of a screen and no section for a screen without one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/view/example/screens/welcome/");
+  const usage = await openUsage(page);
+  const sections = page.locator(
+    '[role="tabpanel"]:not([hidden]) [data-inspect-section]',
+  );
+  await expect(sections.last()).toHaveAttribute(
+    "data-inspect-section",
+    "used-by",
+  );
+  await expect(usage.getByRole("heading")).toHaveText("Used by 1");
+  await page.goto("/view/example/screens/workspace-settings/");
+  await expect(
+    page.locator('[role="tabpanel"]:not([hidden]) [data-inspect-section]'),
+  ).not.toHaveCount(0);
+  await expect(page.locator('[data-inspect-section="usage"]')).toHaveCount(0);
+  await page.goBack();
+  await usage.getByRole("link", { name: "Example tour", exact: true }).click();
+  await expect(page).toHaveURL(/\/view\/example\/tour\/$/u);
 });

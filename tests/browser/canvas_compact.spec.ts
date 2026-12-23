@@ -181,7 +181,7 @@ test("a use case opens on its first step, and the picker shows each step alone",
   await expect(useCaseStep(page, 2)).toBeInViewport();
 });
 
-test("a reading frame takes the canvas's width and has no picker", async ({
+test("a document's reading frame takes the canvas's width and has no picker and no Fit", async ({
   page,
 }) => {
   await page.goto("/view/example/workspace-guide/");
@@ -192,4 +192,8 @@ test("a reading frame takes the canvas's width and has no picker", async ({
     "Workspace guide",
   );
   near((await box(frame)).width, 390 - 32);
+  await expect(
+    dock(page).getByRole("button", { name: "Catalogue" }),
+  ).toBeVisible();
+  await expect(dock(page).getByRole("button", { name: "Fit" })).toHaveCount(0);
 });

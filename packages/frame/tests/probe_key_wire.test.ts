@@ -3,17 +3,14 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { validFrameMessage } from "../dist/probe/frame_messages.js";
-import { encodeMessage, validHostMessage } from "../dist/probe/schema.js";
+import { validHostMessage, type WireVersion } from "../dist/probe/schema.js";
 
+import { envelope, envelopeText } from "./probe_envelope.js";
 import { probeHarness } from "./probe_wire_fixture.js";
 
 const nonce = "1".repeat(32);
-const wire = (fields: object, version = 9) => ({
-  channel: "mokly-frame-probe",
-  version,
-  nonce,
-  ...fields,
-});
+const wire = (fields: object, version?: WireVersion) =>
+  envelope(nonce, fields, version);
 
 const values = [
   ..."abcdefghijklmnopqrstuvwxyz0123456789/?+=-",
@@ -31,7 +28,7 @@ const fullList = ["", "Mod+", "Ctrl+"].flatMap((mod) => [
 ]);
 
 test("version 9 accepts the full key set and rejects invalid or equivalent names", () => {
-  const request = (keys: unknown, version = 9) =>
+  const request = (keys: unknown, version?: WireVersion) =>
     wire({ type: "canvas-keys", requestId: 1, keys }, version);
   assert.equal(validHostMessage(request(fullList), nonce, 9), true);
   assert.equal(validHostMessage(request([]), nonce, 9), true);
@@ -90,11 +87,7 @@ test("the built probe accepts a long key list without a published map and report
     new URL("../dist/browser/frame-probe.js", import.meta.url),
     "utf8",
   );
-  const probe = probeHarness(bundle, "?mokly-host=https://app.test", false);
-  const send = (body: Parameters<typeof encodeMessage>[1]) =>
-    probe.send(encodeMessage(nonce, body, 9));
-  const messages = () =>
-    probe.messages.splice(0).map(({ data }) => JSON.parse(data));
+  const { send, messages, press } = keyProbe(bundle);
   send({ type: "hello" });
   assert.deepEqual(messages(), [wire({ type: "ready" })]);
   send({ type: "canvas-keys", requestId: 1, keys: fullList });
@@ -103,28 +96,6 @@ test("the built probe accepts a long key list without a published map and report
     wire({ type: "ack", requestId: 1 }),
     wire({ type: "ack", requestId: 2 }),
   ]);
-  const press = (input: KeyboardEventInit) => {
-    let prevented = false;
-    const event = {
-      altKey: false,
-      ctrlKey: false,
-      metaKey: false,
-      shiftKey: false,
-      repeat: false,
-      ...input,
-      target: null,
-      composedPath: () => [],
-      get defaultPrevented() {
-        return prevented;
-      },
-      preventDefault: () => {
-        prevented = true;
-      },
-    } as unknown as KeyboardEvent;
-    probe.documentListeners.get("keydown")?.(event);
-    probe.listeners.get("keydown")?.(event);
-    return prevented;
-  };
   assert.equal(
     press({
       key: "Z",
@@ -162,4 +133,65 @@ test("the built probe accepts a long key list without a published map and report
       repeat: false,
     }),
   ]);
+});
+
+function keyProbe(bundle: string, version?: WireVersion) {
+  const probe = probeHarness(bundle, "?mokly-host=https://app.test", false);
+  const send = (body: object) => probe.send(envelopeText(nonce, body, version));
+  const messages = () =>
+    probe.messages.splice(0).map(({ data }) => JSON.parse(data));
+  const press = (input: KeyboardEventInit) => {
+    let prevented = false;
+    const event = {
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+      repeat: false,
+      ...input,
+      target: null,
+      composedPath: () => [],
+      get defaultPrevented() {
+        return prevented;
+      },
+      preventDefault: () => {
+        prevented = true;
+      },
+    } as unknown as KeyboardEvent;
+    probe.documentListeners.get("keydown")?.(event);
+    probe.listeners.get("keydown")?.(event);
+    return prevented;
+  };
+  return { send, messages, press };
+}
+
+test("a version 8 session keeps fixed canvas keys and ignores both version 9 requests", async () => {
+  const bundle = await readFile(
+    new URL("../dist/browser/frame-probe.js", import.meta.url),
+    "utf8",
+  );
+  const version = 8;
+  const { send, messages, press } = keyProbe(bundle, version);
+  send({ type: "hello" });
+  send({ type: "canvas-keys", requestId: 1, keys: ["m"] });
+  send({ type: "scroll-by", deltaY: 10 });
+  send({ type: "subscribe", requestId: 1, events: ["canvas-key"] });
+  assert.deepEqual(messages(), [
+    wire({ type: "ready" }, version),
+    wire({ type: "ack", requestId: 1 }, version),
+  ]);
+
+  for (const [input, key] of [
+    [{ key: "=" }, "zoom-in"],
+    [{ key: "-" }, "zoom-out"],
+    [{ key: ")", code: "Digit0", shiftKey: true }, "zoom-100"],
+    [{ key: "!", code: "Digit1", shiftKey: true }, "fit"],
+    [{ key: "Escape" }, "escape"],
+    [{ key: "/", code: "Slash" }, "search"],
+  ] as const) {
+    assert.equal(press(input), key === "search");
+    assert.deepEqual(messages(), [wire({ type: "canvas-key", key }, version)]);
+  }
+  assert.equal(press({ key: "m", code: "KeyM" }), false);
+  assert.deepEqual(messages(), []);
 });

@@ -31,6 +31,7 @@ export const probeRuntime = (
     layersChanged = false,
     onDispose,
     pointerState = {},
+    earlierCanvasKeys,
   }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
@@ -165,7 +166,7 @@ export const probeRuntime = (
       if (link) emit(link);
     }
   };
-  const keyboard = canvasKeyInput(send);
+  const keyboard = canvasKeyInput(send, earlierCanvasKeys);
   const forward = (event: KeyboardEvent, capture: boolean) => {
     if (events.includes("canvas-key")) keyboard.__forward(event, capture);
   };
@@ -267,6 +268,10 @@ export const probeRuntime = (
         active = mode !== "off";
       }),
     __scroll: (key: string) => run(() => reader.__scroll(key)),
+    // A browser can return a promise here, which no caller may clone.
+    __scrollBy(top: number) {
+      win.scrollBy({ top, behavior: "instant" });
+    },
     __boxModel: reader.__boxModel,
     __contentBox: () => contentBox(doc),
     ...runtimeElementRequests(

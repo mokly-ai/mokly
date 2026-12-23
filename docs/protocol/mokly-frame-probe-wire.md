@@ -225,7 +225,8 @@ element layers, the element messages, and the `layers` event.
 Version 9 keeps the messages and rules of
 [version 8](./mokly-frame-probe-wire-v8.md), with new `canvas-key` fields.
 The [frame probe wire protocol v9](./mokly-frame-probe-wire-v9.md)
-defines the key list and the keydown report.
+defines `scroll-by`, the key list and the keydown report. The probe also
+answers a version 8 `hello`; the first accepted `hello` sets its session version.
 
 ## Earlier Probes
 

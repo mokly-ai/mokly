@@ -115,21 +115,3 @@ export const pickerFrames: readonly EntryBarFrame[] = (
 export function shownStatus(frames: readonly ScreenFrame[]): ChangeStatusValue {
   return frames.some(({ changed }) => changed) ? "Changed" : "Unmodified";
 }
-
-/**
- * The changed views of the current screen named for the reader, as the
- * Browse tab's Changed views row lists them, such as
- * `Desktop · Light, Mobile · Light`.
- */
-export const changedViews: string = currentScreen.views
-  .filter(({ change }) => change === "changed")
-  .map(
-    ({ viewport, scheme }) =>
-      viewportNames[viewport] + " · " + schemeNames[scheme],
-  )
-  .join(", ");
-
-/** The schemes that the current screen renders in, named for the reader. */
-export const screenSchemes: string = schemes
-  .map((scheme) => schemeNames[scheme])
-  .join(", ");

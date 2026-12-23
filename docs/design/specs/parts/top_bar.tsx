@@ -9,10 +9,7 @@ import { optional, useDesignInstance } from "../library/composition.js";
 
 import { useRenderedAppearance } from "./appearance.js";
 import type { ArtboardViewport } from "./artboards.js";
-import { useDesignNavigation } from "./design_navigation.js";
 import type { DesignDestination } from "./destinations.js";
-import { tagPickerTarget } from "./navigation_states.js";
-import { designTagRecords } from "./tag_filter.js";
 
 /**
  * The brand's destination of a family whose artboards link only to each
@@ -50,41 +47,25 @@ export function TopBarHostScope({
 }
 
 interface TopBarProps {
-  activeTag?: string | undefined;
   /** The family's own brand destination; the Canvas home by default. */
   links?: TopBarLinks | undefined;
   /** The others who have the project open, before the cloud bar's actions. */
   people?: TopBarPeople | undefined;
-  searchValue?: string | undefined;
-  tagPickerOpen?: boolean | undefined;
   viewport: ArtboardViewport;
 }
 
-/** Map this screen's navigation and query into recorded top-bar inputs. */
-export function TopBar({
-  activeTag,
-  links,
-  people,
-  searchValue,
-  tagPickerOpen,
-  viewport,
-}: TopBarProps) {
-  const navigation = useDesignNavigation();
+/** Map this screen's host and appearance into recorded top-bar inputs. */
+export function TopBar({ links, people, viewport }: TopBarProps) {
   const appearance = useRenderedAppearance();
   const host = useContext(TopBarHostContext);
   return (
     <topBar.Component
       moklyInstance={useDesignInstance("top-bar")}
       viewport={viewport}
-      tags={designTagRecords(navigation.tags)}
-      pickerOpen={tagPickerOpen ?? false}
       appearance={appearance}
       brandDestination={links?.brand ?? CANVAS_PAGES.home}
       host={host}
       {...optional("people", host === "cloud" ? people : undefined)}
-      {...optional("query", searchValue)}
-      {...optional("activeTag", activeTag)}
-      {...optional("pickerDestination", tagPickerTarget(navigation.tags))}
     />
   );
 }

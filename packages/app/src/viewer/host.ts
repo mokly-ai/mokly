@@ -186,7 +186,7 @@ export interface ViewerHostProps {
   hostKeys?: readonly ViewerHostKey[];
   /**
    * Takes the search keys, ⌘K, Ctrl+K and `/`, where the package hears them,
-   * in place of the catalogue's search field, such as to open the command
+   * in place of the catalogue's search, such as to open the command
    * palette.
    */
   onSearchKey?: () => void;

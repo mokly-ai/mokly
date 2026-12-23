@@ -19,10 +19,10 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
+import { CatalogueNav } from "../src/shell/nav.js";
 import { useShellRoot } from "../src/shell/root_context.js";
 import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
 import { useShellStore } from "../src/shell/store_context.js";
-import { TopBar } from "../src/shell/top_bar.js";
 import {
   useCanvasSelection,
   useCanvasSelectionState,
@@ -99,9 +99,9 @@ export function Selection({
   return null;
 }
 
-/** The shell's bar registers the Search command. */
-export function SearchBar() {
-  return <TopBar catalogue={useShellStore().catalogue} />;
+/** The catalogue registers Search with the shell's key table. */
+export function SearchCatalogue() {
+  return <CatalogueNav context={useShellStore().context} />;
 }
 
 /**

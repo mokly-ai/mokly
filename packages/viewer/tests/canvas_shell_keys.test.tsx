@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { act, getByRole } from "@testing-library/react";
+import { act } from "@testing-library/react";
 
 import type { EmbeddedShellEnvironment } from "../src/shell/store_host.js";
 
@@ -19,7 +19,7 @@ import {
 } from "./canvas_frame_fixture.js";
 import {
   Root,
-  SearchBar,
+  SearchCatalogue,
   selectionInShell,
 } from "./canvas_shell_keys_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -88,18 +88,23 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <SearchBar />
+      <SearchCatalogue />
     </Root>,
   );
   try {
     await act(flush);
-    const field = getByRole(view.container, "searchbox", {
-      name: "Search catalogue",
-    });
+    const field = view.container.querySelector<HTMLInputElement>(
+      "[data-mokly-search]",
+    );
+    assert.ok(field);
+    const row = field.closest("[data-mokly-search-row]");
+    assert.ok(row);
+    assert.ok(row.hasAttribute("hidden"));
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "escape" }));
     assert.notEqual(document.activeElement, field);
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
     assert.equal(document.activeElement, field);
+    assert.equal(row.hasAttribute("hidden"), false);
   } finally {
     view.unmount();
   }
@@ -134,7 +139,7 @@ test("a host that takes the search keys hears them from the root and from inside
     adapter,
     plan.entry.path,
     <Root plan={plan}>
-      <SearchBar />
+      <SearchCatalogue />
     </Root>,
     "",
     undefined,
@@ -142,9 +147,13 @@ test("a host that takes the search keys hears them from the root and from inside
   );
   try {
     await act(flush);
-    const field = getByRole(view.container, "searchbox", {
-      name: "Search catalogue",
-    });
+    const field = view.container.querySelector<HTMLInputElement>(
+      "[data-mokly-search]",
+    );
+    assert.ok(field);
+    const row = field.closest("[data-mokly-search-row]");
+    assert.ok(row);
+    assert.ok(row.hasAttribute("hidden"));
     assert.equal(field.getAttribute("aria-keyshortcuts"), null);
     act(() => mounts[0]!.onEvent!({ type: "canvas-key", key: "search" }));
     assert.equal(requests, 1);
@@ -180,6 +189,7 @@ test("a host that takes the search keys hears them from the root and from inside
       assert.equal(requests, before + 2);
     }
     assert.notEqual(document.activeElement, field);
+    assert.ok(row.hasAttribute("hidden"));
 
     const slash = new KeyboardEvent("keydown", {
       bubbles: true,

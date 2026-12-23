@@ -24,7 +24,8 @@ beside the branch selector and the New branch dialog.
   no short SHA, because the list gives no publication of the stage.
 - The row says Current by the
   [Current row rule](./viewer-chrome-switcher.md#current-row) of every row.
-  Only the branch's own address shows its live screens.
+  Only the branch's own address, or a project address that shows the branch,
+  shows its live screens.
 - A press on the row opens the branch's address. While the Agent tab is
   current, it stays current there once the branch's viewer shows an entry,
   with no sheet opened on a phone. Reason: a reader who follows sessions keeps
@@ -185,9 +186,10 @@ beside the branch selector and the New branch dialog.
   calls came after it (call 2871).
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
-- While the sandbox starts, the log shows **Starting the sandbox** with its
-  steps: "Created the branch {name}", "Cloning {repository}", "Installing
-  dependencies" and "Starting live screens".
+- While a message waits for its turn, as while the sandbox starts, the log ends
+  with "Working" and the time since that message, which goes on in the turn.
+  Decision: no steps of the start (Calum, 2026-12-22), rather than one start
+  line or the message alone, so that the log looks the same until the reply.
 - The composer's field says "Message Claude", which names the field. While a
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".

@@ -7,8 +7,9 @@
  * on the empty canvas, the canvas's Escape and a change between the compact
  * and the wide layout end it. The canvas's Escape first asks its owner, such
  * as a workspace's canvas selection, what the Escape does: an Escape that
- * steps the selection up keeps the frame active. In the compact layout every
- * frame is active. While one frame is active, every other frame dims.
+ * steps the selection up keeps the frame active. In the compact layout, and on
+ * a canvas that holds one document fixed, every frame is active. While one
+ * frame is active, every other frame dims.
  */
 
 import {
@@ -36,9 +37,9 @@ export interface CanvasActiveFrame {
   /**
    * Whether the frame of `key` dims: while another frame is active and
    * shown. No frame dims while no frame is active, while the active frame is
-   * hidden, such as by the Frames filter, nor in the compact layout, where
-   * every frame is active. The frames that share the active key, such as
-   * both versions of one comparison frame, stay clear.
+   * hidden, such as by the Frames filter, nor in the compact layout or on
+   * a fixed canvas, where every frame is active. The frames that share the
+   * active key, such as both versions of one comparison frame, stay clear.
    */
   dimmed(key: string): boolean;
   /**
@@ -83,7 +84,7 @@ function count(
  * selection does; without it, each Escape ends the active frame.
  */
 export function useCanvasActiveFrame(
-  compact: boolean,
+  everyActive: boolean,
   path: string,
   onEscape?: (() => boolean) | undefined,
 ): {
@@ -118,17 +119,18 @@ export function useCanvasActiveFrame(
     if (!onEscape?.()) end();
   });
   // A change between the compact and the wide layout ends the active frame.
-  useEffect(() => end, [compact, end]);
+  useEffect(() => end, [everyActive, end]);
   const context = useMemo(() => {
     // The key of the active frame of this entry, if any, in the wide layout.
-    const key = !compact && current?.path === path ? current.key : undefined;
+    const key =
+      !everyActive && current?.path === path ? current.key : undefined;
     const clear = key === undefined || !shown.has(key);
     return {
-      active: (frame: string) => compact || key === frame,
+      active: (frame: string) => everyActive || key === frame,
       activate,
       dimmed: (frame: string) => !clear && key !== frame,
       show,
     };
-  }, [activate, compact, current, path, show, shown]);
+  }, [activate, current, everyActive, path, show, shown]);
   return { context, end };
 }

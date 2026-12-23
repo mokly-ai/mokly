@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 
 const WELCOME = "/view/example/screens/welcome/";
 
@@ -12,11 +13,11 @@ test("F6 cycles visible panes in both directions from the catalogue search", asy
   const catalogue = page.getByRole("button", { name: "Collapse all" });
   const canvas = page.getByRole("main");
   const panel = page.getByRole("tab", { name: "Browse" });
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
   await expect(panel).toBeVisible();
+  const search = await openSearch(page);
   await search.focus();
 
-  for (const pane of [catalogue, canvas, panel, catalogue]) {
+  for (const pane of [canvas, panel, catalogue, canvas]) {
     await page.keyboard.press("F6");
     await expect(pane).toBeFocused();
   }

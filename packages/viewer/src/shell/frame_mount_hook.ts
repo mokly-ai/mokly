@@ -10,29 +10,23 @@ import {
 } from "react";
 import type { RefObject } from "react";
 
-import type { FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
+import type { FrameEvent } from "@mokly/frame";
 import {
   cancelFrameMount,
   watchSameOriginRemount,
 } from "@mokly/frame/internal";
-import type { CatalogueUsage } from "@mokly/model";
 
 import { sameJsonValue } from "../catalogue/json_values.js";
 
-import {
-  isCanvasInput,
-  updateCanvasSettings,
-  type CanvasInputListener,
-} from "./canvas_input.js";
+import { isCanvasInput, updateCanvasSettings } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
 import { useFrameHold } from "./frame_inspect_state.js";
-import type { FrameLayout } from "./frame_layout_context.js";
 import { disposeSession } from "./frame_mount_cleanup.js";
+import type { MountedFrameInput } from "./frame_mount_types.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
 import {
   sameFrameIdentity,
-  type ShellFrameIdentity,
   useOptionalShellFrameRegistry,
 } from "./frame_registry.js";
 import {
@@ -44,44 +38,7 @@ import {
 import { useHostCleanupMark } from "./host_cleanup.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
 
-interface MountedFrameInput {
-  adapter?: FrameAdapter;
-  enabled: boolean;
-  /** Advances when the frame element is replaced to load changed bytes. */
-  generation?: number;
-  identity: ShellFrameIdentity;
-  layout?: FrameLayout;
-  sources?: readonly string[];
-  /**
-   * Receives the canvas input that the frame's document forwards, with the
-   * frame element. With it, each mount asks its adapter for canvas input,
-   * and no other listener receives that input. When the hook disposes of or
-   * replaces the mount, the listener hears `canvas-blur`, so the frame's
-   * focus state ends with its document: disposal itself sends nothing.
-   */
-  onCanvasInput?: CanvasInputListener | undefined;
-  /**
-   * With `onCanvasInput`, whether the frame's document forwards its plain
-   * wheel to the canvas in place of its own scroll, because the frame is
-   * not the canvas's active frame. A change reaches the mounted document.
-   */
-  forwardScroll?: boolean | undefined;
-  onEvent?(event: FrameEvent): void;
-  /**
-   * Hears once for each document that the frame mounts, when the document's
-   * session is ready. `signal` aborts when that session ends, such as when
-   * the frame loads another document. The listener must not throw.
-   */
-  onReady?: FrameReadyListener | undefined;
-  source: string | undefined;
-  usage: CatalogueUsage;
-}
-
-/** Hears of a mounted document whose session is ready. */
-export type FrameReadyListener = (
-  mounted: MountedFrame,
-  signal: AbortSignal,
-) => void;
+export type { FrameReadyListener } from "./frame_mount_types.js";
 
 /**
  * Mount one frame and adopt evidence without replacing its DOM element.
@@ -92,6 +49,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   /** Whether the frame's page takes no input, as `useFrameHold` says. */
   held: boolean;
   retry(): void;
+  /** Scroll the mounted document by a distance in CSS pixels. */
+  scrollBy(deltaY: number): void;
   status: ShellFrameStatus;
 } {
   const registry = useOptionalShellFrameRegistry();
@@ -271,8 +230,13 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     if (input.sources) session.sources = input.sources;
     const layout = input.layout;
     const layoutChanged = layout?.stage !== session.layout?.stage;
+    const awayChanged = layout?.away !== session.layout?.away;
     if (layout) session.layout = layout;
-    if (layoutChanged || !sameFrameIdentity(session.identity, input.identity)) {
+    if (
+      layoutChanged ||
+      awayChanged ||
+      !sameFrameIdentity(session.identity, input.identity)
+    ) {
       session.identity = input.identity;
       registry?.changed();
       if (layoutChanged) registry?.refreshGeometry();
@@ -287,5 +251,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
     setStatus("loading");
     replace();
   }, []);
-  return { frameRef, held, retry, status };
+  const scrollBy = useCallback((deltaY: number) => {
+    void active.current?.mounted?.scrollBy?.(deltaY).catch(() => {});
+  }, []);
+  return { frameRef, held, retry, scrollBy, status };
 }

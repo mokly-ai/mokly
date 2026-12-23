@@ -206,6 +206,16 @@ subpaths and exports:
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
 - `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
   rationale.
+- `SearchShortcut` and `TopBarHandle` of `@mokly/ui/top-bar`. The search now
+  stands in the catalogue, so `TopBar` no longer takes `onSearch`, `query`,
+  `ref`, `searchId`, `searchShortcut`, `searchKeys`, or `tagPicker`. Pass a `search` record to
+  `CatalogueNavigation` of `@mokly/ui/catalogue-navigation`, which also
+  exports `SearchShortcut`.
+
+A `UsageRow` of `@mokly/ui/usage-list` takes the `kind` of its consumer, and
+it holds `direct` and `instances` in `use`. It no longer takes `views`.
+`UsageList` and `UsageStatus` draw their own section and heading, so show them
+outside a fold, at the end of the Browse tab.
 
 Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
 each `switch` or `Record` that covers every tab.
@@ -326,17 +336,14 @@ then choose which shortcuts a frame forwards.
 - Update listeners for the `canvas-key` event of `@mokly/frame`. Check for
   `"code" in event` before you read the keydown fields. A current frame gives
   the typed `key`, the physical `code`, the `shift` and `repeat` flags,
-  and `mod` with value `"ctrl"`, `"meta"` or `null`. A frame with a probe
-  of wire version 8 or earlier still gives one of the six fixed values in
-  `key`.
-- If you wrote a custom adapter that sends messages directly to the frame
-  probe, update it before you deploy the new probe. Send `hello` and every
-  later message of the session in version 9. A version 9 probe ignores
-  version 8 messages, including `hello`. To keep pages with an earlier
-  probe, also send a version 8 `hello` with the same nonce. Run the session
-  in the version of the `ready` that comes back, as `postMessageAdapter`
-  does. Send `canvas-keys` only in a version 9 session. This message sets
-  the keys that the frame forwards.
+  and `mod` with value `"ctrl"`, `"meta"` or `null`. A session in version 8
+  or earlier gives one of the six fixed values in `key`.
+- A version 9 probe also answers a version 8 `hello`. A custom adapter can
+  keep sending version 8 and get the six fixed key values. Use version 9
+  to set the forwarded keys with `canvas-keys` and to scroll the document
+  with `scroll-by`. To support both probes, send the version 9 `hello` first
+  and a version 8 `hello` with the same nonce. Use the version of the
+  `ready` for every later message, as `postMessageAdapter` does.
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says
   where each host gets the probe.
 

@@ -2,11 +2,19 @@ import { defineComponent } from "@mokly/mokly";
 
 import { CANVAS_PAGES } from "../../canvas/parts/destinations.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../canvas/parts/nav_rows.js";
+import { taggedRows } from "../../canvas/search/parts/tagged_rows.js";
 import { PROFILE_CHANGES_ROWS } from "../../parts/account_nav_data.js";
 import { NAV_TREE, NAV_TREE_PROFILE_OPEN } from "../../parts/nav_data.js";
 import { CHANGED_VARIANT_ROWS } from "../../parts/variant_nav_data.js";
+import { formsEnteredTags, libraryTags } from "../controls/tag-picker.js";
 import { libraryMetadata } from "../metadata.js";
-import { destination, flag, text, type LibraryProps } from "../schemas.js";
+import {
+  destination,
+  flag,
+  tagRecords,
+  text,
+  type LibraryProps,
+} from "../schemas.js";
 
 import { CatalogueNavigationView } from "./catalogue-navigation.view.js";
 
@@ -54,6 +62,20 @@ const propSchema = {
     changesStatus: { enum: ["ready", "pending", "preparing", "unavailable"] },
     showChanges: flag,
     presentation: { enum: ["responsive", "drawer"] },
+    search: {
+      type: "object",
+      additionalProperties: false,
+      required: ["open", "pickerOpen", "tags"],
+      properties: {
+        open: flag,
+        query: text,
+        tags: tagRecords,
+        activeTag: text,
+        pickerOpen: flag,
+        pickerDestination: destination,
+        toggleDestination: destination,
+      },
+    },
     allDestination: destination,
     changesDestination: destination,
   },
@@ -81,6 +103,20 @@ function pictures(rows: NavigationRows): NavigationRows {
   return rows.map((row) => retarget(row, undefined));
 }
 
+/** The closed search, whose toggle opens it. */
+const closedSearch = {
+  open: false,
+  pickerOpen: false,
+  tags: libraryTags,
+  toggleDestination: CANVAS_PAGES.searchField,
+} as const;
+/** The open search with no query, whose toggle closes it. */
+const openSearch = {
+  ...closedSearch,
+  open: true,
+  pickerDestination: CANVAS_PAGES.tagPicker,
+  toggleDestination: CANVAS_PAGES.searchClosed,
+} as const;
 /**
  * Own props hold only keys that every variant sets, so no variant inherits a
  * selection. Welcome's catalogue opens the Canvas artboards: each filter the
@@ -96,6 +132,7 @@ const base = {
 } as const;
 const sample = {
   ...base,
+  search: closedSearch,
   activeDestination: CANVAS_PAGES.overview,
 } as const;
 export const catalogueNavigation = defineComponent({
@@ -103,7 +140,7 @@ export const catalogueNavigation = defineComponent({
     "chrome",
     "catalogue-navigation",
     "Catalogue navigation",
-    "The catalogue tree and its All or Changes filter.",
+    "The catalogue tree, its search and its All or Changes filter.",
   ),
   propSchema,
   props: base,
@@ -136,6 +173,38 @@ export const catalogueNavigation = defineComponent({
       slug: "all",
       title: "All entries",
       props: sample,
+    },
+    {
+      slug: "search",
+      title: "Search",
+      props: { ...sample, search: openSearch },
+    },
+    {
+      slug: "tag-search",
+      title: "Tag search",
+      props: {
+        ...sample,
+        rows: taggedRows("forms"),
+        search: {
+          ...openSearch,
+          activeTag: "forms",
+          pickerDestination: CANVAS_PAGES.tagFormsPicker,
+          query: "tag:forms",
+          tags: formsEnteredTags,
+        },
+      },
+    },
+    {
+      slug: "tag-picker",
+      title: "Tag picker",
+      props: {
+        ...sample,
+        search: {
+          ...openSearch,
+          pickerDestination: CANVAS_PAGES.searchField,
+          pickerOpen: true,
+        },
+      },
     },
     {
       slug: "changes",

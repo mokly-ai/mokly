@@ -101,15 +101,17 @@ panels, the selected entry's section, pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame, the
 preview scheme and the compact layout.
 
-- **Top bar** — one 48px row with the Mokly mark, the host slots, the search
-  field and its keys, and the end control, under the
-  [top bar design](./mokly-shell-design-top-bar.md).
-- **Tag picker** — the tag-icon control at the trailing edge of the search
-  field and the panel of tag chips that it opens, under the
-  [tag picker design](./mokly-shell-design-tag-picker.md).
-- **Catalogue** — the floating catalogue panel with its All/Changes filter and
-  its tree, under the
+- **Top bar** — one 48px row with the Mokly mark, the host slots, and the end
+  control, under the [top bar design](./mokly-shell-design-top-bar.md).
+- **Catalogue** — the floating catalogue panel with its search, its
+  All/Changes filter and its tree, under the
   [navigation design](./mokly-shell-design-navigation.md).
+- **Search** — the toggle in the catalogue's head, the field that it opens and
+  the search keys, under the
+  [catalogue search design](./mokly-shell-design-search.md).
+- **Tag picker** — the tag-icon control in the search field and the panel of
+  tag chips that it opens, under the
+  [tag picker design](./mokly-shell-design-tag-picker.md).
 - **Canvas** — the selected entry's section and its frames on the dot grid,
   with the zoom pill at the bottom centre, under the
   [canvas stage](./mokly-shell-canvas-stage.md).
@@ -127,15 +129,16 @@ preview scheme and the compact layout.
 The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
 names the entry, its kind and its change status, and shows its
 description and its Details rows: Path, Source, Story, Storybook, Address,
-Moved from, Schemes,
-Changed views, Tags, Related docs, Dependencies and Used by, in that order.
-Paths render as monospace chips that may wrap after each `/`; use
-cases render as pill chips with the flow icon; a related doc that is itself a
-catalogue document links to its entry; the Schemes row is plain text naming the
-schemes the screen renders in (`light, dark`). The Changed views row is plain
-text naming the views a ready classification marked changed
-(`Mobile · Dark, Desktop · Dark`), mobile before desktop and light before dark;
-it is hidden while no view is named. The Tags row lists the tags the entry
+Moved from, Tags, Related docs and Dependencies, in that order. The use
+cases of a screen are rows of
+[Used by](./mokly-component-inspector-sections.md#used-by).
+Decision: no Details row names the schemes that an entry renders in, its
+changed views, or the parent of a variant. The
+[Frames filter](./mokly-shell-canvas-stage.md#frames-filter) of the same tab
+shows the schemes and marks a toggle that hides a changed view, and its
+Variants list names the parent first.
+Paths render as monospace chips that may wrap after each `/`; a related doc that is itself a
+catalogue document links to its entry. The Tags row lists the tags the entry
 declares as pill chips with the tag icon: selecting one enters `tag:<tag>` in
 the search field, so the filter stays visible and clearable there, and the chip
 whose tag is in the entered query carries the accent active state with contrast
@@ -220,5 +223,6 @@ mode. See [Changes](./mokly-changes.md),
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell focus design](./mokly-shell-design-focus.md)
 - [Shell top bar design](./mokly-shell-design-top-bar.md)
+- [Shell catalogue search design](./mokly-shell-design-search.md)
 - [Shell tag picker design](./mokly-shell-design-tag-picker.md)
 - [Canvas design inventory](./mokly-shell-canvas-inventory.md)

@@ -151,7 +151,7 @@ of its variant set compares under the
 [screen controls](./mokly-changes-controls.md#screen-controls). When only
 another row compares, the entry's own row keeps its current frames while a
 [comparison shows](./mokly-changes-controls.md#changes-tab). An Unmodified
-entry uses control marks plus `Changed views` for
+entry uses control marks for
 changes elsewhere. Removed screens show their badge
 without modes over their previous version under
 [removed previews](./mokly-removed-previews.md). Temporary prop

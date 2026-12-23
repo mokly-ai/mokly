@@ -26,7 +26,7 @@ function Props({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.props}
       entry={entry}
-      panel={<WelcomeInspect frames={shown} initial="props" open={["props"]} />}
+      panel={<WelcomeInspect frames={shown} initial="props" />}
       sheet="panel"
       tab="inspect"
       viewport={viewport}

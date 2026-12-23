@@ -35,8 +35,7 @@ as a bottom sheet.
 - A hint state draws the pointer on one control and that control's key
   tooltip. A phone shows no tooltip, so the mobile render of a hint state
   draws the overview alone.
-- Each artboard draws the keys of an Apple platform, as its top bar's `⌘K`
-  does.
+- Each artboard draws the keys of an Apple platform.
 - The Keyboard shortcuts button of the overview, and of each hint state,
   opens `app/viewer/keys/sheet`. Their zoom controls and tabs open what
   they open from the overview.

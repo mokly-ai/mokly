@@ -18,7 +18,6 @@ import {
   inspectVariant,
   navRow,
 } from "./comparison_ui.js";
-import { inspectHead } from "./inspect_head.js";
 import { previousVersionLabel } from "./previous_version.js";
 
 test("Changes opens an unmodified screen parent, and the Variants list marks its changed variant and opens it", async ({
@@ -103,11 +102,11 @@ test("a removed screen variant of a surviving parent opens from the Variants lis
   await expect(
     page.frameLocator("[data-mokly-preview] iframe").first().locator("h1"),
   ).toHaveText("Workspace deleted");
-  // The entry's head names the surviving parent in its Variant of row.
-  await expect(
-    inspectHead(page).getByRole("link", {
-      name: "Workspace screen",
-      exact: true,
-    }),
-  ).toHaveAttribute("href", `/view/${comparisonPaths.screenParent}/`);
+  // The Variants list links back to the surviving parent.
+  const survivor = inspectVariant(page, comparisonPaths.screenParent);
+  await expect(survivor).toHaveText("Workspace screen");
+  await expect(survivor).toHaveAttribute(
+    "href",
+    `/view/${comparisonPaths.screenParent}/`,
+  );
 });

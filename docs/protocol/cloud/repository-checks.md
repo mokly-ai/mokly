@@ -50,8 +50,8 @@ the site, the shards hold these checks:
 
 | Shard                     | Checks                                             |
 | ------------------------- | -------------------------------------------------- |
-| Mockup 1                  | Determinism, without a browser                     |
-| Mockup 2                  | Policy tests and the served browser suite          |
+| Mockup 1                  | Determinism and policy tests, without a browser    |
+| Mockup 2                  | The served browser suite                           |
 | Mockup `n`, from 3 to `N` | Shard `n - 2` of `N - 2` of the disk browser suite |
 | Site 1                    | Unit tests, links, and browser shard 1 of `N`      |
 | Site `n`, from 2 to `N`   | Browser shard `n` of `N`                           |
@@ -60,6 +60,9 @@ With two mockup shards, shard 1 runs the checks without a browser and shard 2
 runs both browser suites. One shard runs the complete suite. The mockup and
 site browser suites run their tests in parallel mode, so a browser shard is
 Playwright's even split by test count.
+
+Decision: the policy tests run beside the determinism check, because beside the
+served suite they made Mockup 2 the longest job of CI.
 
 ## CI Jobs
 

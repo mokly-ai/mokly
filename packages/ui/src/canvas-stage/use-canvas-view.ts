@@ -80,6 +80,7 @@ function openedView(
  * The view of a canvas whose stage `box` covers, for the shown section. A
  * section that opens, by its first measurement or a new `fitKey`, takes the
  * view that `kept` gives when its tracks are the same, and fits otherwise.
+ * A `fixed` view is always Fit's, also as it turns fixed, and nothing moves it.
  */
 export function useCanvasView<Frame extends CanvasCell>(
   box: RefObject<HTMLDivElement | null>,
@@ -93,6 +94,7 @@ export function useCanvasView<Frame extends CanvasCell>(
   fitKey: string,
   kept: (() => CanvasKeptView | undefined) | undefined,
   fitFilter: CanvasFitFilter | undefined,
+  fixed = false,
 ): {
   change(next: CanvasViewChange): void;
   extent: CanvasExtent | undefined;
@@ -105,8 +107,8 @@ export function useCanvasView<Frame extends CanvasCell>(
   const stage = useMeasuredStage(box);
   const compact = section?.compact ?? false;
   const reading = useMemo(
-    () => readingSize(stage ?? { height: 0, width: 0 }, compact),
-    [compact, stage],
+    () => readingSize(stage ?? { height: 0, width: 0 }, compact, fixed),
+    [compact, fixed, stage],
   );
   const computed = section
     ? sectionExtent(section.kind, section.frames, reading, compact)
@@ -144,13 +146,16 @@ export function useCanvasView<Frame extends CanvasCell>(
   alignment.current = align;
 
   const keep = useRef(kept);
-  keep.current = kept;
+  keep.current = fixed ? undefined : kept;
+  const held = useRef(fixed);
+  held.current = fixed;
   const fitted = useRef<
     | {
         align: FitAlign;
         extent: CanvasExtent;
         fitKey: string;
         filter: CanvasFitFilter | undefined;
+        fixed: boolean;
         stage: CanvasRect;
       }
     | undefined
@@ -158,8 +163,8 @@ export function useCanvasView<Frame extends CanvasCell>(
   useLayoutEffect(() => {
     if (!extent || !isMeasuredStage(stage)) return;
     const previous = fitted.current;
-    const opens = previous?.fitKey !== fitKey;
-    fitted.current = { align, extent, fitKey, filter: fitFilter, stage };
+    const opens = previous?.fitKey !== fitKey || (fixed && !previous.fixed);
+    fitted.current = { align, extent, fitKey, filter: fitFilter, fixed, stage };
     if (
       !opens &&
       previous.extent === extent &&
@@ -186,11 +191,11 @@ export function useCanvasView<Frame extends CanvasCell>(
             ? fitView(extent, stage, align)
             : current,
     });
-  }, [align, extent, fitFilter, fitKey, stage]);
+  }, [align, extent, fitFilter, fitKey, fixed, stage]);
 
   const change = useCallback(
     (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
-      dispatch({ source, move });
+      if (!held.current) dispatch({ source, move });
     },
     [],
   );
@@ -198,12 +203,14 @@ export function useCanvasView<Frame extends CanvasCell>(
     () => ({
       ...viewCommands(change, () => alignment.current),
       ...pageZooms(change, box),
-      applyHostView: (move, reportedReaderRevision) =>
+      applyHostView: (move, reportedReaderRevision) => {
+        if (held.current) return;
         dispatch({
           source: "host",
           afterCommit: committedHost.current,
           request: { move, reportedReaderRevision },
-        }),
+        });
+      },
     }),
     [box, change],
   );

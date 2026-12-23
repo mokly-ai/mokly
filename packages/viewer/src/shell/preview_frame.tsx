@@ -4,7 +4,7 @@
  * `@mokly/ui/preview-frame` draws the `<iframe>` element.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -14,8 +14,10 @@ import {
   type FrameCanvasInput,
 } from "../previews/canvas_input.js";
 import type { SnapshotPresentation } from "../previews/presentation.js";
+import { presentedDocument } from "../previews/presented_document.js";
 import { enforcePreviewReadOnly } from "../previews/read_only.js";
 
+import { useDocumentScroll } from "./canvas_document_scroll.js";
 import type { CanvasInputListener } from "./canvas_input.js";
 import { useRetryContent } from "./retry_focus.js";
 import { useCanvasKeys } from "./shell_key_sheet.js";
@@ -112,6 +114,14 @@ export function SnapshotFrame(props: {
     [frame, props.presentation, reveal],
   );
   useCanvasInput(frame, props.canvasInput, props.forwardScroll ?? false);
+  const scrollBy = useCallback(
+    (top: number) => {
+      const doc = frame.current && presentedDocument(frame.current);
+      doc?.defaultView?.scrollBy({ top, behavior: "instant" });
+    },
+    [frame],
+  );
+  useDocumentScroll(scrollBy);
   const comparison = props.comparison !== undefined;
   // A comparison pane's frame follows the recovery of its comparison stage.
   useRetryContent(comparison ? undefined : own);

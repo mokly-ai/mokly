@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { openSearch } from "./catalogue_search.js";
 import { readDisclosureStorage } from "./disclosure_storage.js";
 import { test } from "./watch_fixture.js";
 
@@ -55,7 +56,7 @@ for (const [key, activation] of [
       await expect(group).not.toHaveAttribute("open", "");
       await expect(group).toHaveAttribute("data-test-toggle-held", "true");
 
-      const search = page.locator("[data-mokly-search]");
+      const search = await openSearch(page);
       await search.fill("home");
       await expect(group).toHaveAttribute("data-filter-open", "0");
       await expect(group).toHaveAttribute("open", "");

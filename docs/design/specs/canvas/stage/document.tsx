@@ -25,24 +25,25 @@ import {
 /**
  * The Payment terms document as one reading frame. A document has no
  * Inspect, so its panel shows Browse, and it moved under Account on the
- * canonical branch, so its panel also has Changes.
+ * canonical branch, so its panel also has Changes. The canvas holds the
+ * document fixed, so it has no zoom pill and the dock has no Fit.
  */
 function Document({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.paymentTerms;
   return (
     <CanvasShell
       catalogue={{ filter: "all", activeKey: "payment-terms" }}
-      compactZoom={FITS.document}
       design={CANVAS_PAGES.document}
       entry={entry}
+      fixed
       panel={<PaymentTermsBrowse />}
       tab="browse"
       viewport={viewport}
-      zoom={FITS.document}
     >
       <CanvasStage
         entry={entry}
         frames={paymentTermsFrames(useRenderedAppearance())}
+        fixed
         zoom={FITS.document}
       />
     </CanvasShell>
@@ -58,17 +59,17 @@ function LightOnlyDocument({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <CanvasShell
       catalogue={LIGHT_ONLY_CATALOGUE}
-      compactZoom={FITS.document}
       design={CANVAS_PAGES.documentLightOnly}
       entry={LIGHT_ONLY_TERMS}
+      fixed
       panel={<LightOnlyTermsBrowse />}
       tab="browse"
       viewport={viewport}
-      zoom={FITS.document}
     >
       <CanvasStage
         entry={LIGHT_ONLY_TERMS}
         frames={lightOnlyTermsFrames(useRenderedAppearance() === "dark")}
+        fixed
         zoom={FITS.document}
       />
     </CanvasShell>
@@ -123,7 +124,7 @@ function PendingDocument({
 export const canvasDocumentScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "A Markdown document opens as one reading frame in the catalogue's own type, instead of four device frames, and its right panel shows Browse with no Inspect tab. On a phone, the frame takes the canvas width and the text reflows.",
+    "A Markdown document opens as one reading frame in the catalogue's own type, instead of four device frames, and its right panel shows Browse with no Inspect tab. The canvas holds the frame fixed, from the top of the panels to their bottom, with no zoom controls, and the wheel scrolls the document. On a phone, the frame takes the canvas width and the text reflows.",
   ...artboardStates(
     {
       state: "document",

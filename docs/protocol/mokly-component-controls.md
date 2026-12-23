@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices.
+Status: The select option builder (`plans/follow-ups/select-option-builder.md`) repairs duplicate or unusable select choices from Storybook and schema choices. Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader reaches these controls. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
 
 ## Scope And User Behaviour
 

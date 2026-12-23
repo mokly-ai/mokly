@@ -89,6 +89,7 @@ const cases: Case[] = [
   ["canvas-key of version 8 and earlier", earlierKey, earlier],
   ["canvas-key", currentKey, [CURRENT_WIRE_VERSION]],
   ["canvas-keys", keyList, [CURRENT_WIRE_VERSION]],
+  ["scroll-by", { type: "scroll-by", deltaY: -20 }, [CURRENT_WIRE_VERSION]],
 ];
 const wire = (body: object) => envelope(nonce, body);
 

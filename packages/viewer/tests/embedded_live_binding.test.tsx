@@ -170,17 +170,12 @@ test("a live Used by link selects the instance in the reader's Desktop viewport"
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
     defaultSelection: { screenPath: COMPONENT_FAMILY, viewport: "desktop" },
   });
-  const viewer = within(view.container);
-  await act(async () => {
-    fireEvent.click(viewer.getByRole("tab", { name: "Inspect" }));
-    await flush();
-  });
   const usedBy = view.container.querySelector<HTMLElement>(
-    '[data-usage-section="used-by"]',
+    '[data-inspect-section="used-by"]',
   );
   assert.ok(usedBy);
   await act(async () => {
-    fireEvent.click(within(usedBy).getByRole("link", { name: "Home" }));
+    fireEvent.click(within(usedBy).getByRole("link", { name: /^Home/ }));
     await flush();
   });
   const selection = view.container.querySelector<HTMLElement>(

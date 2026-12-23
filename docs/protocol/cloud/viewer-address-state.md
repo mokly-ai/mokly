@@ -10,11 +10,12 @@ resolution, URL round trips, panels and browser history. See
 
 ## Entry And Resolution
 
-Every address and link of the app names a branch, a pull request, or one of
-them at one commit, never a publication (Cal, 2026-12-21). An address without
-a commit follows its reference as it moves and never gains a commit. Decision:
-only a commit opened in History pins one, because a reader shares the branch
-(Cal, 2026-12-22). A build page and a GitHub check still lead to one commit.
+Every address and link of the app names a project, a branch, a pull request, or
+one of the last two at one commit, never a publication (Cal, 2026-12-21). An
+address without a commit follows what it names and never gains a branch or a
+commit. Decision: only a commit opened in History pins one, because a reader
+shares the branch, and a project address stays in the address bar (Cal,
+2026-12-22). A build page and a GitHub check still lead to one commit.
 
 | Entry               | Resolution                                                                 |
 | ------------------- | -------------------------------------------------------------------------- |
@@ -27,13 +28,10 @@ Aliases are `/:workspaceSlug/:projectSlug/branches?branch=<name>` (names can
 contain slashes) and `/:workspaceSlug/:projectSlug/pull-requests/:number`. An
 alias at one commit adds `commit=<SHA>`, a full lowercase SHA of 40 or 64
 hexadecimal characters, such as `?branch=main&commit=<SHA>`. Any other `commit`
-value is corrected away, and the alias remains. An alias that has a ready
-target stays and shows the target in place. Resolution replaces the standalone
-address with the alias of the branch whose target it shows. A replacement uses
-both current slugs, carries the complete viewer selection, an open cloud
-`panel` and any settings pane, and drops the router-reserved `screen`. For
-example, `?panel=history` on the project becomes
-`/branches?branch=main&panel=history`.
+value is corrected away, and the alias remains. An alias or a standalone
+address that has a ready target stays and shows the target in place. A
+standalone address acts as the branch that it shows, whose switcher row says
+Current. A switcher row opens a reference's own address.
 
 An address at one commit reads the project's publications with
 `listPublications` and its `commit` filter, and shows the newest ready one
@@ -51,7 +49,9 @@ address that `mokly publish` prints and the GitHub check name the reference at
 the publication's head SHA, with `view=changes`. The route reads the
 publication with `getPublication` and replaces the address with its reference
 at its head SHA: the pull request when the publication has `pullRequest`, and
-its branch otherwise. The app writes no such address. Without a ready target an
+its branch otherwise. The replacement uses both current slugs, carries the
+viewer selection, an open `panel` and any settings pane, and drops the
+router-reserved `screen`. The app writes no such address. Without a ready target an
 alias remains and shows the reference's view sandbox, build, failed newest
 publication or Nothing to show yet, as [Viewer
 builds](./viewer-builds.md#references-without-a-ready-publication) orders them.
@@ -64,15 +64,15 @@ apply. If the list names an agent branch and its branch read fails, the app
 shows the error at the branch address. Authorization uses the resolved project
 UUID for both current and retired slugs.
 
-The app reads the session list of a branch alias only where the
+The app reads the session list of a branch only where the
 [configuration answer](./rest-api-surface.md#configuration-answer) says
 `branchSandboxes: true`. The app reads that answer once per page load, beside
 the session read, and gives it to every surface that uses it, Sign in
 included. While the last read of the answer failed, a surface that uses it
-reads it again when it mounts. While the answer is pending, a branch alias
-waits, because an agent branch has a stage of its own. Where the
-answer says false, has no such field, or its read failed, the branch alias
-makes only the reads of the ordinary rules. Reason: ordinary branch
+reads it again when it mounts. While the answer is pending, a branch alias and
+a standalone address wait, because an agent branch has a stage of its own.
+Where the answer says false, has no such field, or its read failed, the branch
+alias makes only the reads of the ordinary rules. Reason: ordinary branch
 navigation then depends on no agent read in a deployment that runs no branch
 sandboxes.
 
@@ -203,9 +203,9 @@ not reset package state. Alias resolution and settings query writes carry every
 selection key unchanged.
 
 On a newer-publication notification, keep the current publication and complete
-selection mounted and offer **View latest**. At an alias it shows the newer
+selection mounted and offer **View latest**. At an alias or a project it shows the newer
 publication in place and keeps the selection without its snapshot. At one
-commit it opens the reference's alias. The visible tab polls the address's
+commit it opens the reference's alias. The visible tab polls the shown
 reference every sixty seconds; a hidden tab does not. Never move a reader silently.
 
 ## Sharing
@@ -215,8 +215,8 @@ tokens. Sharing changes no visibility and grants no access. Private sharing
 says “Project members can open this link.” Public sharing says “Anyone with the
 link can view.”
 
-Share copies the reference that the reader is on, which the app composes with
-the workspace and project slugs current at that moment. The link names a commit
+Share copies the project or the reference that the address names, with the
+workspace and project slugs current at that moment. The link names a commit
 only when the address names a commit, a publication or a build. Renaming
 either subject retains its old claim, so an already-copied link still resolves
 and the app replaces it with both current slugs without changing the

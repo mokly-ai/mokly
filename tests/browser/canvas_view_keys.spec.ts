@@ -14,6 +14,7 @@ import {
   openWelcome,
   toolbar,
 } from "./canvas_selection_actions.js";
+import { openSearch } from "./catalogue_search.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 /** The stage's box: the canvas between the panels and above the zoom pill. */
@@ -132,7 +133,7 @@ test("Space held over a frame lets a drag pan the canvas with the grab cursor, a
   await page.keyboard.up("Space");
 
   // A text field types its space.
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   await search.focus();
   await page.mouse.move(over.x, over.y);
   await page.keyboard.press("Space");

@@ -7,16 +7,19 @@ order: 2
 
 ## Search the tree
 
-Press ⌘K or Ctrl+K, or `/`, to move to the search field. Type in it to
-narrow the navigation tree. Outside Changes, `n` and Shift+N then open the
-next and the previous entry that the tree shows, as
-[Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains. An entry matches when
+Press the search icon at the top of the catalogue, or press `⌘K`, `Ctrl+K` or
+`/`, and type to narrow the navigation tree. Close the search, or press Escape
+in it, to clear it and see the whole tree again. An entry matches when
 the text you type appears, ignoring letter case, in its path, its title, one
 of its tags, the name of the Storybook story that its page renders, or the
 title of a folder that contains it. A matching variant keeps its parent's row
 in the tree. Open the variant from the Browse tab's **Variants** list. A
 folder hidden by its folder record stays out of the results. The
 [navigation reference](/docs/reference/navigation/) links to the complete rule.
+
+Outside Changes, `n` and Shift+N open the next and the previous entry that
+the tree shows, as [Keyboard shortcuts](/docs/catalogue/keyboard-shortcuts/) explains.
+Slash follows the Single-key shortcuts switch.
 
 ## Search by tag
 

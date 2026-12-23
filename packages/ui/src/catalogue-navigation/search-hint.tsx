@@ -6,11 +6,7 @@
  * draws the character.
  */
 
-/**
- * The shortcut that the hint names: `command` names `⌘K`, the key of a Mac,
- * and `control` names `Ctrl K`, the key of the other platforms.
- */
-export type SearchShortcut = "command" | "control";
+import type { SearchShortcut } from "./navigation-records.js";
 
 /** The `⌘` key, on a 16-unit grid, in the current colour. */
 function CommandGlyph() {

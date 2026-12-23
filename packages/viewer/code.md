@@ -13,9 +13,14 @@ The [package README](./README.md) describes the public entry points and usage.
   bar and the catalogue navigation, and the title and the folder crumbs of a
   view; `nav_rows.ts` and `nav_leaf_rows.ts` build the navigation's records
   from the shell state
-- [`src/shell/shell_key_table.ts`](./src/shell/shell_key_table.ts) — the
-  shell's commands. [`src/shell/top_bar.tsx`](./src/shell/top_bar.tsx)
-  registers Search to focus the field or call the host's `onSearchKey`.
+- [`src/shell/shell_key_table.ts`](./src/shell/shell_key_table.ts) and
+  [`src/shell/search_key_host.ts`](./src/shell/search_key_host.ts) — the
+  search keys, which open the catalogue's search on its field, or go to a host
+  that passes `onSearchKey`
+- [`src/shell/nav_search.tsx`](./src/shell/nav_search.tsx) and
+  [`src/shell/store_search.ts`](./src/shell/store_search.ts) — the record of
+  the catalogue's search with its focus requests, and the store actions of its
+  open state, its query and its tag picker
 - [`src/shell/tags.tsx`](./src/shell/tags.tsx) — the container of the tag
   picker and the tag chips of the Details rows; `tag_selection.ts`
   returns focus to the picker's button after a tag of the rows, and

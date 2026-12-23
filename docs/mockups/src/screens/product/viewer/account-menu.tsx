@@ -139,8 +139,7 @@ function AccountRows({
 
 /**
  * More's own rows, above the account rows: the project, History and Share.
- * The package keeps its own search control in the compact bar, so More
- * carries no Search.
+ * The package keeps its search in the catalogue, so More carries no Search.
  */
 function MoreRows({ marked }: { marked: boolean }) {
   return (

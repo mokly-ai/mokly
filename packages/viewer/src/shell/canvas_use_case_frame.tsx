@@ -18,6 +18,7 @@ import type { ShellCatalogueScreen } from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 
 import { useCanvasFrameInput } from "./canvas_frame_input.js";
+import { useFrameAway } from "./canvas_frame_shown.js";
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasStepPlan } from "./canvas_frames.js";
 import type { UseCaseFramePlan } from "./canvas_use_case_frames.js";
@@ -53,6 +54,7 @@ export function CanvasUseCaseFrame({
 }) {
   const stage = useContext(FrameStageContext);
   const input = useCanvasFrameInput(plan.key);
+  const away = useFrameAway(plan);
   const { entry, scheme, step, viewport } = plan;
   const view = (colorScheme: "dark" | "light") =>
     entry.views.find(
@@ -61,6 +63,7 @@ export function CanvasUseCaseFrame({
         candidate.colorScheme === colorScheme,
     );
   const frame = useViewFrame({
+    away,
     entry,
     forwardScroll: input.forwardScroll,
     fragment,

@@ -120,13 +120,7 @@ export function chromeSubject(input: {
       status: agentStageShows(entry).pill,
     };
   }
-  const ref =
-    publicationRef ??
-    (publication
-      ? refOf(publication)
-      : entry.kind === "unpublished" || entry.kind === "view-sandbox"
-        ? entry.reference
-        : undefined);
+  const ref = publicationRef ?? (publication && refOf(publication));
   const resolving = entry.kind === "loading" || entry.kind === "redirect";
   const pull = namedPullRequest(publication, pullRequest, publicationRef);
   const named = pull
@@ -153,8 +147,7 @@ export function chromeSubject(input: {
  * The chrome for a build in the stage. Once read, the build names its own
  * branch or pull request — with number, title and author — and the short SHA
  * of its head. Until then a build address names This build,
- * a reference showing its build keeps the reference's own name, and the
- * standalone entry, whose address names no reference, names none.
+ * and a reference showing its build keeps the reference's own name.
  */
 function buildSubject(
   route: boolean,

@@ -7,13 +7,12 @@ import {
 } from "../dist/probe/frame_messages.js";
 import { validHostMessage, type WireVersion } from "../dist/probe/schema.js";
 
-const wire = (fields: object, version: WireVersion = 8) => ({
-  channel: "mokly-frame-probe",
-  version,
-  nonce: "1".repeat(32),
-  ...fields,
-});
-const valid = (fields: object, version: WireVersion = 8) =>
+import { CURRENT_WIRE_VERSION, envelope } from "./probe_envelope.js";
+
+const nonce = "1".repeat(32);
+const wire = (fields: object, version?: WireVersion) =>
+  envelope(nonce, fields, version);
+const valid = (fields: object, version: WireVersion = CURRENT_WIRE_VERSION) =>
   validMessage(wire(fields, version), undefined, version);
 
 test("canvas pointer messages enforce signed coordinate and wheel delta bounds", () => {
@@ -76,10 +75,10 @@ test("canvas key and focus wire values reject names and booleans of the wrong ty
     "escape",
     "search",
   ])
-    assert.equal(valid({ type: "canvas-key", key }), true, key);
+    assert.equal(valid({ type: "canvas-key", key }, 8), true, key);
   // A DOM key name is not a wire value.
   for (const key of ["+", "Escape", "other", null, 1])
-    assert.equal(valid({ type: "canvas-key", key }), false, String(key));
+    assert.equal(valid({ type: "canvas-key", key }, 8), false, String(key));
   for (const visible of [true, false])
     assert.equal(valid({ type: "canvas-focus", visible }), true);
   for (const visible of [1, "true", null])
@@ -121,13 +120,13 @@ test("a version 8 frame pointer has exact, bounded fields and a complete point o
     scrollY: -1_000_000,
   };
   const validPointer = (fields: object) =>
-    validFrameMessage(wire(fields), undefined, 8);
+    validFrameMessage(wire(fields, 8), undefined, 8);
   assert.equal(validPointer(pointer), true);
   assert.equal(validPointer({ ...pointer, x: null, y: null }), true);
-  assert.equal(validHostMessage(wire(pointer), undefined, 8), false);
+  assert.equal(validHostMessage(wire(pointer, 8), undefined, 8), false);
   assert.equal(validPointer({ ...pointer, extra: 1 }), false);
   for (const field of ["x", "y", "scrollX", "scrollY"] as const) {
-    const missing: Record<string, unknown> = wire(pointer);
+    const missing: Record<string, unknown> = wire(pointer, 8);
     delete missing[field];
     assert.equal(
       validFrameMessage(missing, undefined, 8),
@@ -190,4 +189,21 @@ test("probe subscribe accepts the full list of names for its version and rejects
     assert.equal(subscribe(["layers"]), version >= 7);
     assert.equal(subscribe(["canvas-pointer"]), version >= 8);
   }
+});
+
+test("a scroll-by request takes one bounded distance, from version 9", () => {
+  const scroll = (deltaY: unknown) =>
+    validHostMessage(wire({ type: "scroll-by", deltaY }));
+  for (const deltaY of [-1_000_000, 0, 1_000_000])
+    assert.equal(scroll(deltaY), true, String(deltaY));
+  for (const deltaY of [-1_000_001, 1_000_001, NaN, Infinity, "1", null])
+    assert.equal(scroll(deltaY), false, String(deltaY));
+  assert.equal(
+    validHostMessage(wire({ type: "scroll-by", deltaY: 1, requestId: 1 })),
+    false,
+  );
+  assert.equal(
+    validHostMessage(wire({ type: "scroll-by", deltaY: 1 }, 8), undefined, 8),
+    false,
+  );
 });

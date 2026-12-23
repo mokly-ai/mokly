@@ -11,6 +11,7 @@ import { validCanvasKeyList } from "../keyboard.js";
 import {
   ADDED_EVENTS,
   array,
+  coordinate,
   EVENTS,
   key,
   object,
@@ -71,6 +72,10 @@ export type MessageBody =
     }
   | {
       type: "dispose";
+    }
+  | {
+      type: "scroll-by";
+      deltaY: number;
     }
   | {
       type: "list" | "measure-content" | "ack";
@@ -145,6 +150,7 @@ export type HostMessage = Message & {
   type:
     | "hello"
     | "dispose"
+    | "scroll-by"
     | "list"
     | "highlight"
     | "scroll-to"
@@ -159,6 +165,8 @@ export type HostMessage = Message & {
 export type WireVersion = 4 | 5 | 6 | 7 | 8 | 9;
 /** The wire version of this probe. */
 export const WIRE_VERSION = 9;
+/** The version of earlier viewers that this probe also answers. */
+export const PREVIOUS_WIRE_VERSION = 8;
 /** The event names that a `subscribe` of wire `version` may hold. */
 export function subscriptionNames(
   version: WireVersion,
@@ -191,12 +199,13 @@ export const validHostMessage = (
 ): value is HostMessage =>
   envelope(value, nonce, version) &&
   validHostFields(value, version, subscriptionNames(version));
-/** The in-frame script reads only its own wire version. */
-export const validCurrentHostMessage = (
+/** The in-frame script reads two wire versions, which share one event list. */
+export const validProbeHostMessage = (
   value: unknown,
-  nonce?: string,
+  nonce: string | undefined,
+  version: WireVersion,
 ): value is HostMessage =>
-  envelope(value, nonce) && validHostFields(value, WIRE_VERSION, EVENTS);
+  envelope(value, nonce, version) && validHostFields(value, version, EVENTS);
 const validHostFields = (
   value: Record<string, unknown>,
   version: WireVersion,
@@ -204,6 +213,8 @@ const validHostFields = (
 ): boolean => {
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
+  if (version >= 9 && type === "scroll-by")
+    return shape(value, 5) && coordinate(value.deltaY, -1000000);
   if (!requestId(value.requestId)) return false;
   if (
     type === "list" ||

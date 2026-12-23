@@ -91,6 +91,7 @@ interface MountedFrame {
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
   canvasKeys?(keys: readonly string[]): Promise<void>;
+  scrollBy?(deltaY: number): Promise<void>;
   inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
@@ -200,9 +201,10 @@ that the viewer can size a component's frame to it. The
 
 ## Canvas Input
 
-Set `canvasInput` to forward the document's input and focus.
-The [canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
-defines the events, the scroll choice and the [key list](./mokly-frame-canvas-input.md#keys).
+Set `canvasInput` to forward canvas input and focus from the frame's document.
+`canvasScroll` and `canvasScroll(forward)` choose whether the document's plain
+wheel scrolls it or reaches the canvas, and `scrollBy` scrolls it. The
+[frame canvas input contract](./mokly-frame-canvas-input.md) defines them. The [key list](./mokly-frame-canvas-input.md#keys) sets which keys the frame forwards.
 
 ## Inspect State
 
@@ -215,14 +217,12 @@ each unmodified primary press and click, and it still reports the click. The
 
 `sameOriginAdapter` mounts documents on the viewer's origin. The
 [same-origin frame documents](./mokly-frame-adapter-same-origin.md) contract
-defines how it authenticates, reuses and replaces them, and which viewer-owned
-documents bypass it.
+defines how it authenticates, reuses and replaces them, and which viewer-owned documents bypass it.
 
 ## Cross-Origin Adapter
 
-`postMessageAdapter` mounts a frame on a separate origin. The
-[cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract
-defines its state channel and links the contracts of its mount and its wire.
+`postMessageAdapter` mounts a frame on a separate origin.
+The [cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract defines its state channel and links the contracts of its mount and its wire.
 
 `postMessageAdapter` mounts only current documents. An embedded viewer that
 follows a Serve on another origin, as

@@ -6,9 +6,11 @@
  * [active frame contract](../../../../docs/protocol/mokly-shell-canvas-active-frame.md#dimmed-frames).
  */
 
-import { createContext } from "react";
+import { createContext, useContext } from "react";
 
 import type { StageFrame } from "./canvas_stage_geometry.js";
+import { useCanvasComparison } from "./comparison_canvas_context.js";
+import type { FrameAway } from "./frame_layout_context.js";
 
 /** Whether the frame that reads it shows on the canvas; true outside one. */
 export const CanvasFrameShownContext = createContext(true);
@@ -23,4 +25,18 @@ export function withFrameShown(frames: readonly StageFrame[]): StageFrame[] {
       </CanvasFrameShownContext>
     ),
   }));
+}
+
+/**
+ * Why the canvas leaves out the frame that reads it, if it does: the Frames
+ * filter or the compact layout's pick hides its view, or a comparison takes
+ * its place.
+ */
+export function useFrameAway(plan: {
+  hidden?: boolean;
+}): FrameAway | undefined {
+  const shown = useContext(CanvasFrameShownContext);
+  const covered = useCanvasComparison()?.covered ?? false;
+  if (plan.hidden) return "other-view";
+  return shown && !covered ? undefined : "comparison";
 }

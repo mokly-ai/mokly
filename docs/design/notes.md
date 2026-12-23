@@ -38,7 +38,7 @@ notes outside the rendered screens.
   as `example/screens/welcome/empty`; `Save failed` remains a design-only
   scenario.
 - A variant's Details rows show the metadata it inherits from its parent, as
-  a variant inherits the parent's address, schemes, tags, and related docs. It
+  a variant inherits the parent's address, tags, and related docs. It
   supplies its own title, description, render, and any reciprocal flow
   membership; omitted `useCasePaths` defaults to an empty list. The removed
   variant has its own recorded details, like every removed screen. Color
@@ -54,13 +54,15 @@ notes outside the rendered screens.
   Details and the Action; onboarding retains only Welcome. Other subjects and
   comparison states show tag controls without links until an equivalent
   destination is authored.
-- The tag control remains visible in every search field. The unfiltered,
+- The tag control remains visible in every open search field. The unfiltered,
   forms, and onboarding picker states show the same catalogue-wide tag list,
   with selection, query, and filtered rows kept consistent. Search typing is
   still a depiction inside these screens; the outer shell provides real search.
-- On a phone, a tag search state with the picker closed shows its query in the
-  field, and an open picker drops as a sheet under the bar. No other sheet
-  opens, so the depicted state stays readable.
+- The catalogue's search toggle links to `app/viewer/search/field` where the
+  artboard shows the example catalogue in All, and the open search's toggle and
+  Close search link to `app/viewer/search/field/closed`. On a phone, each search
+  state opens the catalogue sheet, which holds the field, its query and an open
+  picker, and the closed state keeps the sheet open.
 - One Appearance selector sits in the top bar on both wide and narrow
   artboards.
 - The Changes tab holds the five compare modes: Current, Side by side, Overlay,

@@ -41,7 +41,7 @@ export function useShellKeyAction<Action extends keyof ShellKeyBindings>(
  * Each Escape also hides the shown key tooltip, also one that a canvas frame
  * forwards, which the shell's document does not hear.
  */
-function escapeShell(
+export function escapeShell(
   elements: ShellElements | undefined,
   target: EventTarget | null,
   store?: ShellStore,
@@ -63,7 +63,8 @@ function escapeShell(
       return true;
     }
   }
-  actions?.escapeCanvas?.();
+  if (!(target instanceof Element && target.closest("[data-mokly-search-row]")))
+    actions?.escapeCanvas?.();
   return false;
 }
 

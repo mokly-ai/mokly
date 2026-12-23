@@ -57,6 +57,7 @@ the keys reaches the sheet and its switch.
   at the right of the
   [zoom pill](./mokly-shell-canvas-stage.md#canvas), in the pill's surface,
   so it shows while the zoom pill shows.
+- A fixed document keeps the button at the stage's bottom centre.
 - Below the layout breakpoint, the button ends the
   [dock](./mokly-shell-device-chrome.md#compact-layout) on a device whose
   primary pointer is fine, such as a computer with a narrow window. A device
@@ -91,7 +92,7 @@ too.
   such as `b`, `Shift+N`, `Shift+0` and `Plus` for `+`. While the switch is
   off, it leaves out each single-character key, and a control without a key
   that acts names none.
-- These controls have key hints: the Browse, Inspect and Changes tabs; Zoom
+- These controls have key hints: the catalogue's Search toggle; the Browse, Inspect and Changes tabs; Zoom
   out, the zoom level, Zoom in and Fit of the zoom pill; the Keyboard
   shortcuts button; the Mobile and Desktop toggles and the Highlight
   components switch of the Frames filter; the All and Changes filter of the
@@ -99,7 +100,7 @@ too.
   each host tab that a [host key](./mokly-viewer-api-host-keys.md) names in
   its `tab`.
 - The search field keeps its own
-  [key hint](./mokly-shell-design-top-bar.md#search-keys), and the compare
+  [key hint](./mokly-shell-design-search.md#search-keys), and the compare
   mode tiles show their digits. Both name only their keys that act in
   `aria-keyshortcuts`, so while the switch is off the search field names
   ⌘K and Ctrl+K, and a tile names no key.

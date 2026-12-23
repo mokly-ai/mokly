@@ -100,7 +100,7 @@ export function useCanvasFrameInput(
           event,
           elements,
           frame ?? control?.canvas.current ?? null,
-          control?.handle.current,
+          control?.fixed ? null : control?.handle.current,
           store,
         );
       else if (control) routeFrameInput(control, event, element);

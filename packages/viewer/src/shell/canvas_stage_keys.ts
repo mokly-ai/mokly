@@ -68,29 +68,48 @@ function holdCanvasHand(
 export function useCanvasStageKeys(
   canvas: RefObject<HTMLDivElement | null>,
   handle: RefObject<CanvasKeyHandle | null>,
+  fixed = false,
 ): void {
   const selection = useShellRoot()?.elements.selection;
-  useShellKeyAction("zoom", (command) => {
-    const element = canvas.current;
-    const stage = handle.current;
-    if (!element || !stage || !canvasShown(element)) return false;
-    stage.run(command);
-    return true;
-  });
-  useShellKeyAction("zoomToSelection", () =>
-    zoomToSelection(canvas.current, handle.current, selection?.current ?? null),
+  useShellKeyAction(
+    "zoom",
+    fixed
+      ? undefined
+      : (command) => {
+          const element = canvas.current;
+          const stage = handle.current;
+          if (!element || !stage || !canvasShown(element)) return false;
+          stage.run(command);
+          return true;
+        },
+  );
+  useShellKeyAction(
+    "zoomToSelection",
+    fixed
+      ? undefined
+      : () =>
+          zoomToSelection(
+            canvas.current,
+            handle.current,
+            selection?.current ?? null,
+          ),
   );
   const release = useRef<() => void>(undefined);
-  useLayoutEffect(() => () => release.current?.(), []);
-  useShellKeyAction("holdHand", () => {
-    // A held Space repeats its keydown, which keeps the hand.
-    if (release.current) return true;
-    const element = canvas.current;
-    const stage = handle.current;
-    if (!element || !stage) return false;
-    release.current = holdCanvasHand(element, stage, () => {
-      release.current = undefined;
-    });
-    return release.current !== undefined;
-  });
+  useLayoutEffect(() => () => release.current?.(), [fixed]);
+  useShellKeyAction(
+    "holdHand",
+    fixed
+      ? undefined
+      : () => {
+          // A held Space repeats its keydown, which keeps the hand.
+          if (release.current) return true;
+          const element = canvas.current;
+          const stage = handle.current;
+          if (!element || !stage) return false;
+          release.current = holdCanvasHand(element, stage, () => {
+            release.current = undefined;
+          });
+          return release.current !== undefined;
+        },
+  );
 }

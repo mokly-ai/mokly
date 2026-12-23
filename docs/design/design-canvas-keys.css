@@ -9,7 +9,7 @@
 
 /* The button stands outside the pill's box, so the pill alone takes the
    centre between the panels. */
-.cv-zoom-place > .cv-keys-button-place {
+.cv-zoom-place:not([data-keys-only]) > .cv-keys-button-place {
   left: calc(100% + 8px);
   position: absolute;
   top: 50%;

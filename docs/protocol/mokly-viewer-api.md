@@ -4,10 +4,7 @@ Status: A `panelTab` value that names a built-in tab that the entry does not off
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The sections below define
-[host tabs](#host-tab) and [showing the panel](#show-the-panel). The
-[host keys contract](./mokly-viewer-api-host-keys.md) defines `hostKeys`.
-[Search keys](./mokly-shell-design-top-bar.md#search-keys) defines `onSearchKey`.
-The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
+[host tabs](#host-tab) and [showing the panel](#show-the-panel). The [host keys contract](./mokly-viewer-api-host-keys.md) defines `hostKeys`. The [live source contract](./mokly-viewer-live.md) defines `live` and `serveLiveSource`.
 The [presence contract](./mokly-viewer-presence.md) defines the stage and reader props.
 
 ```ts
@@ -167,6 +164,9 @@ declare function MoklyViewer(
 ): JSX.Element | null;
 declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
+
+`onSearchKey` takes the [search keys](./mokly-shell-design-search.md#search-keys)
+in place of the catalogue's search, so that a host opens its own search.
 
 `startPick()` without a target picks an instance. The
 [element references contract](./mokly-element-references.md#element-reference)

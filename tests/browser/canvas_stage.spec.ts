@@ -1,12 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { openSearch } from "./catalogue_search.js";
 
 /** The room that the zoom pill keeps at the canvas's bottom edge. */
 const PILL_ROOM = 48;
 
 const WELCOME = "/view/example/screens/welcome/";
-const GUIDE = "/view/example/workspace-guide/";
+const PAGE = "/view/example/getting-started/";
 
 function canvas(page: Page): Locator {
   return page.locator("[data-mokly-stage]");
@@ -116,7 +117,7 @@ test("the keys zoom, show 100% and fit, but not in a text field or with Alt", as
   await page.keyboard.press("Shift+Digit1");
   await expect.poll(() => zoomOf(desktop, 1280)).toBeCloseTo(fitted, 2);
   await page.keyboard.press("Alt+Equal");
-  const search = page.getByRole("searchbox", { name: "Search catalogue" });
+  const search = await openSearch(page);
   await search.focus();
   await page.keyboard.press("Minus");
   await expect(search).toHaveValue("-");
@@ -125,7 +126,7 @@ test("the keys zoom, show 100% and fit, but not in a text field or with Alt", as
 });
 
 test("the wheel pans the canvas around the frames", async ({ page }) => {
-  await page.goto(GUIDE);
+  await page.goto(PAGE);
   const reading = page.locator("[data-mokly-stage] iframe");
   await expect(reading).toHaveAttribute("data-mokly-frame-state", "ready");
   const stage = await stageArea(page);

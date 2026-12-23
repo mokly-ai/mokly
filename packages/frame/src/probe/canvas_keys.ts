@@ -1,4 +1,7 @@
-import type { CanvasKeyEvent } from "../frame_adapter.js";
+import type {
+  CanvasKeyEvent,
+  EarlierCanvasKeyEvent,
+} from "../frame_adapter.js";
 import {
   DEFAULT_CANVAS_KEYS,
   inTextField,
@@ -14,8 +17,48 @@ const ZOOM_KEYS: ReadonlySet<string> = new Set([
   "Shift+1",
 ]);
 
+/** The fixed commands that version 8 reports on capture or after bubbling. */
+function earlierKey(
+  event: KeyboardEvent,
+  capture: boolean,
+): EarlierCanvasKeyEvent["key"] | undefined {
+  const target = event.target as (HTMLElement & EventTarget) | null;
+  const name = target?.localName;
+  if (
+    event.altKey ||
+    target?.isContentEditable ||
+    name === "input" ||
+    name === "select" ||
+    name === "textarea"
+  )
+    return;
+  const { key, code, shiftKey, ctrlKey, metaKey } = event;
+  if (ctrlKey || metaKey) {
+    if (
+      !capture &&
+      ctrlKey !== metaKey &&
+      !shiftKey &&
+      (/^[a-z]$/i.test(key) ? /k/i.test(key) : code === "KeyK")
+    )
+      return "search";
+    return;
+  }
+  if (!capture) {
+    if (key === "/") return "search";
+    if (key === "Escape") return "escape";
+    return;
+  }
+  if (shiftKey && code === "Digit0") return "zoom-100";
+  if (shiftKey && code === "Digit1") return "fit";
+  if (key === "+" || key === "=") return "zoom-in";
+  if (key === "-") return "zoom-out";
+}
+
 /** Send zoom keys on capture and give the document first use of other keys. */
-export function canvasKeyInput(send: (event: CanvasKeyEvent) => void) {
+export function canvasKeyInput(
+  send: (event: CanvasKeyEvent | EarlierCanvasKeyEvent) => void,
+  earlier = false,
+) {
   let keys: readonly string[] = DEFAULT_CANVAS_KEYS;
   const captured = new WeakSet<KeyboardEvent>();
   return {
@@ -23,6 +66,14 @@ export function canvasKeyInput(send: (event: CanvasKeyEvent) => void) {
       keys = names;
     },
     __forward(event: KeyboardEvent, capture: boolean) {
+      if (earlier) {
+        const key =
+          (capture || !event.defaultPrevented) && earlierKey(event, capture);
+        if (!key) return;
+        if (key === "search") event.preventDefault();
+        send({ type: "canvas-key", key });
+        return;
+      }
       if (captured.delete(event) && !capture) return;
       if (
         (!capture && event.defaultPrevented) ||

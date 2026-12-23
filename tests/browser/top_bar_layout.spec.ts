@@ -17,7 +17,7 @@ for (const [name, width] of [
   ["desktop", 1440],
   ["mobile", 390],
 ] as const) {
-  test(`${name}: the tag picker escapes the search field and the brand keeps its colours`, async ({
+  test(`${name}: the tag picker escapes the search row and the brand keeps its colours`, async ({
     page,
   }) => {
     await render(page, width);
@@ -38,7 +38,7 @@ for (const [name, width] of [
       await expect(wordmark).toHaveCSS("color", "rgb(13, 20, 16)");
     else await expect(wordmark).toBeHidden();
 
-    const panel = bar.locator(".mbk-tag-picker");
+    const panel = page.locator(".mbk-search .mbk-tag-picker");
     await expect(panel).toHaveCount(1);
     for (const tag of ["forms", "onboarding", "guides"]) {
       const chip = panel.getByRole("button", { name: tag, exact: true });
@@ -64,7 +64,7 @@ test("the search keeps its placeholder on one line at both narrow widths", async
     await expect(field).toHaveAttribute("placeholder", "Search");
     expect(
       (await field.locator("..").boundingBox())!.height,
-    ).toBeLessThanOrEqual(32);
+    ).toBeLessThanOrEqual(38);
   }
 });
 

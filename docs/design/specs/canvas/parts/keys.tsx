@@ -37,21 +37,27 @@ export function ZoomPlace({
   zoom,
 }: {
   hint: CanvasHint | undefined;
-  zoom: number;
+  zoom: number | undefined;
 }) {
   const transitions = useDesignNavigation().canvas ?? {};
+  const zoomInstance = useDesignInstance("zoom");
   return (
-    <div className="cv-zoom-place">
-      <zoomPill.Component
-        moklyInstance={useDesignInstance("zoom")}
-        zoom={zoom}
-        presentation="pill"
-        {...optional("zoomInDestination", transitions.zoomIn)}
-        {...optional("zoomOutDestination", transitions.zoomOut)}
-        {...optional("actualSizeDestination", transitions.actualSize)}
-        {...optional("fitDestination", transitions.fit)}
-        {...optional("hint", isZoomHint(hint) ? hint : undefined)}
-      />
+    <div
+      className="cv-zoom-place"
+      data-keys-only={zoom === undefined ? "" : undefined}
+    >
+      {zoom !== undefined ? (
+        <zoomPill.Component
+          moklyInstance={zoomInstance}
+          zoom={zoom}
+          presentation="pill"
+          {...optional("zoomInDestination", transitions.zoomIn)}
+          {...optional("zoomOutDestination", transitions.zoomOut)}
+          {...optional("actualSizeDestination", transitions.actualSize)}
+          {...optional("fitDestination", transitions.fit)}
+          {...optional("hint", isZoomHint(hint) ? hint : undefined)}
+        />
+      ) : null}
       <keysButton.Component
         moklyInstance={useDesignInstance("keys")}
         presentation="pill"
@@ -65,7 +71,7 @@ export function ZoomPlace({
 /**
  * The key sheet over the artboard: a scrim over the whole shell, and the
  * sheet centred on it, or a bottom sheet in the compact form. A Canvas
- * artboard draws an Apple platform, as its top bar's ⌘K does. Close opens
+ * artboard draws an Apple platform. Close opens
  * the artboard that the sheet's close transition names.
  */
 export function KeySheetLayer({ keys }: { keys: CanvasKeys }) {

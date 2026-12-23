@@ -75,7 +75,8 @@ canvas then leaves Fit, and `onStageViewChange` reports the view with `reader`
 false. By default, a missing frame gives a zoom about the stage's centre.
 With `exactFrame: true`, the viewer applies the view only if the stage shows
 the frame at the time of the move. This preserves Fit when the requested
-frame is hidden. A call while the canvas holds no section does nothing.
+frame is hidden. A call while the canvas holds no section, or a
+[fixed document](./mokly-shell-canvas-stage.md#fixed-document), does nothing.
 While a reader move waits for its report, the viewer ignores host
 view commands and discards any queued host views. This keeps the reader's
 move on the canvas when Follow ends. A view that leaves the zoom and the

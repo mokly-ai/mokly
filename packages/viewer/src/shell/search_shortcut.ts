@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import type { SearchShortcut } from "@mokly/ui/catalogue-navigation";
 import type { KeyPlatform } from "@mokly/ui/key-cap";
-import type { SearchShortcut } from "@mokly/ui/top-bar";
 
 /** A user agent of Apple's platforms, an iPad's desktop agent included. */
 const APPLE_AGENT = /Mac|iPhone|iPad|iPod/u;

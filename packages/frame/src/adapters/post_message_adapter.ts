@@ -244,6 +244,9 @@ export function createPostMessageAdapter(
                 messageInspect(channel, () => disposed),
                 transport.version >= 7 ? elements.methods : {},
               );
+            if (transport.version >= 9)
+              mounted.scrollBy = async (deltaY) =>
+                transport.send({ type: "scroll-by", deltaY });
             void canvasKeys.start().catch(reportFailure);
             if (listeners.size) subscribed();
             resolveReady(mounted);

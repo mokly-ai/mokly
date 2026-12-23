@@ -304,15 +304,7 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
   font-size: 12.5px;
 }
 
-/* The folded sections set the shipped panels that they hold in the panel's
-   type: the usage list's headings and the props form in the panel's width. */
-.mbk-inspect-fold-body [data-usage-section] > h3 {
-  margin: 0 0 4px;
-  color: var(--cv-text);
-  font-size: 12px;
-  font-weight: 560;
-}
-
+/* A folded section sets the shipped props form in the panel's width. */
 .mbk-inspect-fold-body .mbk-control-field {
   grid-template-columns: 112px minmax(0, 1fr);
 }

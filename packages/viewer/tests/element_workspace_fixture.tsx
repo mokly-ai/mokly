@@ -135,7 +135,6 @@ function Workspace({
           reveal: picks.state.reveal,
           selection: views.details,
           shown: mode === "inspect",
-          usage: { body: null },
         }}
       />
       {views.pill}

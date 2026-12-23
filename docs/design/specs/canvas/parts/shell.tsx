@@ -30,16 +30,6 @@ import { RightPanel, type PanelTab } from "./panel.js";
 /** The sheet that a compact artboard shows open. */
 export type CanvasSheet = "catalogue" | "panel";
 
-/** The search field's query and the tag picker of the top bar. */
-export interface CanvasSearch {
-  /** The query in the search field, such as `tag:forms`. */
-  value?: string | undefined;
-  /** The tag that the query enters, whose chip the picker marks. */
-  activeTag?: string | undefined;
-  /** The tag picker open under the search field. */
-  pickerOpen?: boolean | undefined;
-}
-
 /**
  * The selected entry, which the right panel shows, with its selected tab and
  * that tab's body; on home and on a route that matches no entry, none.
@@ -57,7 +47,7 @@ type CanvasSelected =
 type CanvasShellProps = CanvasSelected & {
   design: CanvasDestination;
   viewport: ArtboardViewport;
-  /** The catalogue's filter and its selected row. */
+  /** The catalogue's filter, its search and its selected row. */
   catalogue: CatalogueView;
   /** The sheet that the compact form shows open. */
   sheet?: CanvasSheet | undefined;
@@ -67,13 +57,13 @@ type CanvasShellProps = CanvasSelected & {
   pill?: ReactNode;
   /** The stage's zoom in percent, which the zoom pill shows. */
   zoom?: number | undefined;
+  /** The canvas holds a fixed document and shows only the keys button. */
+  fixed?: boolean | undefined;
   /**
    * The compact form's zoom in percent, which the dock's Fit restores and at
    * which the compact form draws a component's frames.
    */
   compactZoom?: number | undefined;
-  /** The top bar's search query and tag picker; an empty, closed field by default. */
-  search?: CanvasSearch | undefined;
   /** The key sheet, open over the shell. */
   keys?: CanvasKeys | undefined;
   /** The control that the pointer hovers, which shows its key's tooltip. */
@@ -145,14 +135,11 @@ export function CanvasShell(props: CanvasShellProps) {
  * cloud's controls in its host slots, unless the design stands in the npm
  * package's Serve scope.
  */
-function CanvasTopBar({ people, search, viewport }: CanvasShellProps) {
+function CanvasTopBar({ people, viewport }: CanvasShellProps) {
   return (
     <TopBar
-      activeTag={search?.activeTag}
       links={{ brand: CANVAS_PAGES.home }}
       people={people}
-      searchValue={search?.value}
-      tagPickerOpen={search?.pickerOpen}
       viewport={viewport}
     />
   );
@@ -165,6 +152,7 @@ function CanvasWork(props: CanvasShellProps) {
     compactZoom,
     design,
     expanded,
+    fixed,
     hint,
     pill,
     sheet,
@@ -189,7 +177,7 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-canvas">
         <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
       </div>
-      {!compact && zoom !== undefined ? (
+      {!compact && (fixed || zoom !== undefined) ? (
         <ZoomPlace hint={hint} zoom={zoom} />
       ) : null}
       {!compact || sheet === "catalogue" ? (
@@ -217,7 +205,9 @@ function CanvasWork(props: CanvasShellProps) {
       <div className="cv-dock-place">
         <phoneDock.Component
           moklyInstance={dockInstance}
-          catalogueDestination={CANVAS_PAGES.catalogue}
+          catalogueDestination={
+            transitions.catalogueSheet ?? CANVAS_PAGES.catalogue
+          }
           {...optional("tab", props.tab)}
           {...optional("tabDestination", transitions.panelSheet)}
           {...optional(

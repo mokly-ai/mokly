@@ -7,7 +7,7 @@ import type { KeyRow } from "./key_table.js";
  * The hover of a control that has a key, which its caller places inside the
  * control: the mouse pointer on the control, and the tooltip with the
  * command's name and its first chord. A Canvas artboard draws an Apple
- * platform, as its top bar's ⌘K does.
+ * platform.
  */
 export function KeyHint({
   row,

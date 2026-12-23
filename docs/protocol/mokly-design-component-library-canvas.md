@@ -125,8 +125,8 @@ components. Their key list is the one of the
    control draws the tab's glyph and name, or the host tab's icon and label,
    and the glyph of the Browse tab is an open eye. Without a tab the dock
    holds Catalogue alone. Without a zoom it holds no Fit, as while the canvas
-   holds no section. The Keyboard shortcuts button ends the dock of a narrow
-   window on a computer, and a phone's dock has none.
+   holds no section or a fixed document.
+   The Keyboard shortcuts button ends the dock of a narrow window on a computer, and a phone's dock has none.
 9. **Change stepper:** the shown change's position and the total of changes,
    from 1 to 999, and optional Previous change and Next change destinations.
    Controls: position and total. The first change's Previous change and the

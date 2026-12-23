@@ -39,6 +39,24 @@
   pointer-events: none;
 }
 
+/* A fixed canvas has no zoom pill, so its stage takes the pill's room. The
+   stage reaches 8px past the canvas's insets, so Fit's 16px margin stands the
+   section in line with the floating panels, 8px from the canvas's edges. */
+.mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
+.mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
+  top: calc(var(--mbk-canvas-inset-top, 0px) - 8px);
+  bottom: calc(var(--mbk-canvas-inset-bottom, 0px) - 8px);
+}
+
+/* The compact canvas floats no panel, so the stage keeps to its insets. */
+@media (width < 56.25rem) {
+  .mbk-canvas[data-canvas-fixed] > .mbk-canvas-stage,
+  .mbk-canvas[data-canvas-fixed] > .mbk-canvas-overlay {
+    top: var(--mbk-canvas-inset-top, 0px);
+    bottom: var(--mbk-canvas-inset-bottom, 0px);
+  }
+}
+
 /* The section's place: the canvas moves it by a transform and sets its
    zoom as --mbk-canvas-zoom, which each frame reads. */
 .mbk-canvas-world {
@@ -80,7 +98,8 @@
    canvas's bottom edge, over the section, its highlight masks and its
    labels and markers, with the Keyboard shortcuts button 8px to its
    right. */
-.mbk-canvas-pill {
+.mbk-canvas-pill,
+.mbk-canvas-keys {
   position: absolute;
   bottom: 12px;
   left: calc(
@@ -114,7 +133,8 @@
     bottom: var(--mbk-canvas-inset-bottom, 0px);
   }
 
-  .mbk-canvas-pill {
+  .mbk-canvas-pill,
+  .mbk-canvas-keys {
     display: none;
   }
 }

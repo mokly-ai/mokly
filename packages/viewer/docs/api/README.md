@@ -32,12 +32,12 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                               |
 | `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                         |
 | `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                         |
-| `onSearchKey`                        | Takes Search from the viewer and its frames. The search field then hides its key hint                                                                                       |
+| `onSearchKey`                        | Takes ⌘K, Ctrl+K, and `/` in place of the catalogue's search, which then names no key                                                                                       |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                      |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                               |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
-middle of the bar, and `topBarEnd` after the search. `changesStart` adds
+middle of the bar, and `topBarEnd` at the end of the bar. `changesStart` adds
 content to the right panel's Changes tab. `hostTabs` takes a list of
 `{ id, label, icon, content, width, sheetHeight }` and adds each tab to the
 right panel, after Browse, Inspect and Changes, in the list's order: its body

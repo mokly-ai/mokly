@@ -108,12 +108,15 @@ mount's `canvasKeys` lists, under the
 [shell keys](../../docs/protocol/mokly-shell-keys.md). A cross-origin mount
 needs a version 9 probe to apply that list in the frame. Call
 `MountedFrame.canvasKeys(keys)` to replace it. The current runtime forwards
-the typed key, key position, modifiers and repeat flag. An earlier probe
-forwards fixed values for zoom, Escape and search. With
+the typed key, key position, modifiers and repeat flag. A version 9 probe
+also answers a version 8 `hello`. That session keeps fixed values for zoom,
+Escape and search and has no `canvas-keys` or `scroll-by`. With
 `canvasScroll: true`, or after `canvasScroll(true)` on the
 mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
 place of the document's own scroll. A page that an earlier Mokly built with
-wire version 4 keeps its own scroll. The
+wire version 4 keeps its own scroll. `scrollBy(deltaY)` on the mounted frame
+scrolls the document by a distance in CSS pixels, such as for a wheel beside
+the frame. A cross-origin mount has it from a version 9 probe on. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 defines the reports and the keys that qualify. The
 [pointer and focus rules](../../docs/protocol/mokly-frame-canvas-pointer-focus.md)

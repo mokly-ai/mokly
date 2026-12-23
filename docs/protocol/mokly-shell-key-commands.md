@@ -11,7 +11,7 @@ hold runs nothing, and its key keeps its default action.
 ## General
 
 - **Search:** ⌘K, Ctrl+K and `/` focus the search field or call the host under
-  the [search key rules](./mokly-shell-design-top-bar.md#search-keys).
+  the [search key rules](./mokly-shell-design-search.md#search-keys).
 - **Keyboard shortcuts:** `?` and Ctrl+Shift+? open the
   [key sheet](./mokly-shell-key-sheet.md#key-sheet).
 - **Next pane and Previous pane:** F6 moves focus into the next of three
@@ -31,12 +31,30 @@ hold runs nothing, and its key keeps its default action.
 
 ## Canvas
 
+The zoom and pan keys act on a canvas that holds a section that can move.
+
 - **Zoom in, Zoom out, Zoom to 100% and Fit:** `+` or `=`, `-`, Shift+0 and
   Shift+1 act under the [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).
-- **Zoom to selection:** Shift+2 acts under the
-  [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).
-- **Hold and drag to pan:** Space acts under the
-  [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).
+  The zoom level is a button that zooms to 100%, and its name, such as
+  `Zoom to 100%, now 64%`, names the current zoom. Decision by Cal on
+  2026-12-20: the zoom level is the Zoom to 100% control. A separate 100%
+  button was rejected, because it widens the pill. No visible control for
+  100% was rejected too. The [Keyboard shortcuts button](./mokly-shell-key-sheet.md#keyboard-shortcuts-button)
+  stands at the right of the pill.
+- **Zoom to selection:** Shift+2 zooms to the selection: the selected frame, or in Inspect the
+  selected instance or element. It chooses the largest zoom, within the
+  canvas's zoom limits, at which the selection fits the stage, and it centres
+  the selection. Without a selection that the canvas draws, Shift+2 does
+  nothing.
+- **Hold and drag to pan:** while the reader holds Space, a drag on the canvas pans it, also over a
+  frame. Space pans only while the pointer is over the canvas, and while
+  focus is neither in a text field nor in a canvas frame, whose page keeps
+  its Space, such as to scroll its own document. Space then cancels its
+  default action, so the page does not scroll. While Space is held, a click
+  on the canvas selects nothing and clears nothing. The pan ends when the
+  reader releases Space or the window loses focus, also while the pointer's
+  button stays down: a press that began while Space was held then moves
+  nothing more. The pan covers the frames and stays under the zoom pill.
 - **Select parent or deselect:** Escape acts under the
   [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), after
   it ends Highlight components or a host pick.

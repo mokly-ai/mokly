@@ -13,7 +13,8 @@ opens it too, also while you type in a text field and while single-key
 shortcuts are off.
 
 The Keyboard shortcuts button, at the right of the zoom pill, also opens the
-sheet. In a narrow window, the button is the last item of the dock. A device
+sheet. On a fixed Markdown document, the button sits at the bottom centre.
+In a narrow window, the button is the last item of the dock. A device
 whose main pointer is a touch screen, such as a phone, has no button.
 
 Escape or Close closes the sheet, and focus returns to where it was. While the
@@ -36,9 +37,13 @@ its normal action in the browser.
 | `t`               | Step the appearance: Auto, Light, Dark                                | A catalogue that `mokly serve` or a build shows |
 
 In Mokly Cloud, Search opens All in the command palette. In a standalone
-catalogue, Search focuses the catalogue's search field.
+catalogue, Search opens the search row and focuses its field. In the compact
+layout, it also opens the catalogue sheet.
 
 ### Canvas
+
+Zoom and pan shortcuts apply to a canvas that can move. A fixed Markdown
+document keeps its position and scrolls with the wheel.
 
 | Keys            | Command                                                                  | Where                                |
 | --------------- | ------------------------------------------------------------------------ | ------------------------------------ |
@@ -113,9 +118,9 @@ Hold `+`, `=`, `-`, `n` or Shift+N to repeat the command. Other
 shortcuts act once per press in the viewer and in a frame with the
 current probe.
 
-A frame with an earlier probe passes on only search, Escape and the zoom
-keys. An earlier probe cannot tell the viewer if a key is held. In that
-frame, holding Escape can act more than once. See
+A frame in a version 8 or earlier session passes on only Search, Escape and
+the zoom keys. The viewer treats each report as a separate key press, so
+holding Escape can act more than once. See
 [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) for the
 update steps for your host.
 
@@ -134,7 +139,7 @@ example with speech input, turn off Single-key shortcuts in the key sheet.
   are off, the tooltip dims the first key. The viewer exposes only active
   shortcuts to assistive technology.
 - The page of a frame keeps its own single-character keys. In a frame that
-  uses a probe from an earlier release, `/` still runs Search.
+  uses a version 8 or earlier session, `/` still runs Search.
 
 The switch is on by default. A catalogue that `mokly serve` or a static build
 shows remembers your choice in the browser, also after a reload. Mokly Cloud
@@ -150,7 +155,7 @@ to see a tooltip with its name and its key. These controls have one:
 - Zoom out, the zoom level, Zoom in and Fit, and the Keyboard shortcuts
   button,
 - the Mobile and Desktop toggles and Highlight components in Frames,
-- the All and Changes filter of the catalogue,
+- the Search toggle and the All and Changes filter of the catalogue,
 - Scroll together, Refresh, Previous change and Next change in the Changes
   tab,
 - in Mokly Cloud, the Agent tab.
