@@ -146,7 +146,7 @@ impl Searched {
     /// the range of the held text that it shows.
     pub(super) fn found(&self, secret: &SecretMatcher) -> impl Iterator<Item = Range<usize>> {
         secret
-            .occurrences_across(&self.text, &self.jumps, &self.input)
+            .occurrences(&self.text, &self.jumps, &self.input)
             .into_iter()
             .map(|occurrence| self.held_range(&occurrence))
     }

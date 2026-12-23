@@ -77,21 +77,15 @@ impl SecretMatcher {
         })
     }
 
-    /// Return the byte range of every literal or encoded occurrence,
-    /// overlapping occurrences included: for each start on a UTF-8 character
-    /// boundary, the longest match that ends on a character boundary.
-    pub fn occurrences(&self, text: &str) -> Vec<Range<usize>> {
-        self.matches(text, MatchMode::Exact).collect()
-    }
-
-    /// Return the byte range of every occurrence, as
-    /// [`SecretMatcher::occurrences`] does, where a match can also leave out
-    /// the text of each jump between two bytes that it reads, inside a `%HH`
-    /// escape too. A match never starts or ends with text that it leaves out,
-    /// and its range covers the text that it leaves out. Only a match that
-    /// reads a byte of `input` counts, so for each start the range is the
-    /// longest match that does. The ranges of `input` are in order and apart.
-    pub fn occurrences_across(
+    /// Return the byte range of every literal or encoded occurrence that reads
+    /// a byte of `input`, overlapping occurrences included: for each start on
+    /// a UTF-8 character boundary, the longest such match that ends on a
+    /// character boundary. The ranges of `input` are in order and apart.
+    ///
+    /// A match can leave out the text of each jump between two bytes that it
+    /// reads, inside a `%HH` escape too. It never starts or ends with text
+    /// that it leaves out, and its range covers the text that it leaves out.
+    pub fn occurrences(
         &self,
         text: &str,
         jumps: &[Jump],
