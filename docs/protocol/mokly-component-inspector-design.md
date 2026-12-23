@@ -102,6 +102,8 @@ when the entry has it:
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
+5. [Used by](./mokly-component-inspector-sections.md#used-by): what uses the entry, and, for a changed component, the
+   screens and components that its change affects.
 
 The Browse tab's head shows the title, the change status and the Details rows
 that the catalogue index gives at once. The description and the related docs
@@ -116,7 +118,8 @@ the entry has related docs. A description of more than three lines shows its
 first three, which fade out, and a down arrow, Show more, shows the rest. The
 arrow then points up, as Show less, and folds the text again.
 
-A document's Browse tab holds its head alone.
+A document's Browse tab holds its head alone, and a use case's Browse tab has
+no Used by.
 
 On a screen, the list checks the shown variant, and choosing a variant opens
 that variant. A component opens as its variant set. A saved variant's row opens
@@ -135,26 +138,16 @@ in this order:
    of Inspect, in its own scroll region.
 2. Selection: the selected frame, instance, or element, as
    [Selection](#selection) describes it.
-3. Props: the entry's own props, with their field count; on an editable entry
-   they are the [controls](./mokly-component-controls-design.md).
-4. Usage: Used by and, when relevant, Affected screens, with independent
-   screen Changes membership preserved.
 
-Selection, Props, and Usage are the details below the tree. A separator that
-the reader drags splits Inspect's height between the tree and the details, as
-the [Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size) says.
-The details scroll apart from the tree, and a new selection scrolls them
-to the Selection section. Props and Usage are folded sections: native
-disclosures whose head names the section and its count where one is known.
-Never combine the Layers tree, all props, and all usage lists into one
-section. In Inspect, the section head on the canvas and the compact entry bar
+Selection takes all the height below the tree. A separator that the reader
+drags splits Inspect's height between the tree and Selection, as the
+[Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size) says.
+Selection scrolls apart from the tree, and a new selection scrolls it to its
+start. In Inspect, the section head on the canvas and the compact entry bar
 still name the entry.
 
-Props on a variant set edits one saved variant: the variant of the selected
-frame, or of the frame that holds the selected instance. Variants, in the
-Browse tab, chooses that frame. While nothing is selected, Props asks the
-reader to choose a variant. Decision: Props on a variant set edits one frame's
-variant, not the whole set, because each frame renders its own saved props.
+Inspect shows no [Props section](./mokly-component-inspector-sections.md#props-section)
+for now, by decision of Cal on 2026-12-22.
 
 ## Selection
 

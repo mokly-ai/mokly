@@ -56,15 +56,14 @@ test("scheme selection survives progressive navigation", async ({ page }) => {
 test("Appearance stays reachable at both widths", async ({ page }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await page.goto("/view/example/screens/welcome/");
-  // Narrow, the control keeps its glyph and drops only its label, so search
-  // keeps its room; the dock below holds Catalogue.
+  // Narrow, the control keeps its glyph and drops only its label; the dock
+  // below holds Catalogue.
   await expect(page.locator(appearance)).toBeVisible();
   // The control renders every face and reveals the current one, so the word is
   // measured on the face the document is actually in.
   expect(
     await computedStyle(page, `${appearance} ${face("auto")}`, "position"),
   ).toBe("absolute");
-  await expect(page.locator(".mbk-search")).toBeVisible();
   await expect(
     page
       .getByRole("group", { name: "Canvas controls" })

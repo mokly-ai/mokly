@@ -1,5 +1,7 @@
 # Variant Navigation And Changes
 
+Status: Inspect does not show the [Props section](./mokly-component-inspector-sections.md#props-section) for now, so no reader can edit props. The Props section item (`plans/follow-ups/show-props-section-in-inspect.md`) shows it again.
+
 ## Navigation Rows
 
 The catalogue tree lists no variants, in every layout and under every filter.
@@ -83,9 +85,10 @@ removed entry for each.
 
 If the lookup has no eligible parent, keep the
 removed variant as one flat fallback row, because no Variants list can name
-it. Its breadcrumbs still show the
-folder titles of the base commit and the former parent's title; the former-parent crumb is plain
-text because it has no eligible destination. Hierarchy construction removes a
+it. Its Location row still shows the folder titles of the base commit. Its Path
+row still holds the former parent's segment, as plain text, because the parent
+has no eligible destination. No Details row shows the former parent's title.
+Hierarchy construction removes a
 row from flat fallback only after successful attachment, so every removed entry
 appears exactly once.
 

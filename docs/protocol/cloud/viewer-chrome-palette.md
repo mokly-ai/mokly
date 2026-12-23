@@ -23,9 +23,9 @@ Screens and Actions, in this order. Each tab is a `panel` value of the
 
 The viewer takes ⌘K, Ctrl+K and `/` where the package hears them, on its
 embedded root and from a canvas frame, through
-[`onSearchKey`](../mokly-viewer-api.md). The catalogue's own search field
-stays in the rail and filters the catalogue. It shows no key hint, because the
-keys open the palette.
+[`onSearchKey`](../mokly-viewer-api.md). The catalogue's
+[own search](../mokly-shell-design-search.md) stays in the catalogue and
+filters it. It names no key, because the keys open the palette.
 
 Decision: the palette replaces the switcher and History panels, so the pill
 and History open its tabs and their old addresses stay valid. A separate
@@ -87,8 +87,12 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   group matches as its own tab does.
 
 A search that matches nothing says so, for the open tab, and offers to clear
-the search. While a tab's read runs, the tab draws its rows as placeholders.
-A failed read shows the failure and Try again, as every viewer panel does.
+the search. While a tab's first read runs, the tab draws its rows as
+placeholders. A palette that opens again lists the last answer at once, and its
+read updates the rows in place, also after a move to another branch. Each
+project has its own answers, which last until the reader leaves the pages of
+projects or loads the page again. A failed read shows the failure and Try
+again, as every viewer panel does, also in place of an earlier answer.
 
 ## Related Docs
 

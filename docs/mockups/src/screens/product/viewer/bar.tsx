@@ -23,7 +23,7 @@ const projectTriggerWidth = 200;
 
 /**
  * The fallback header: the Canvas composition of the ready bar around the
- * cloud's own mark, with no search, because no catalogue is mounted. The full
+ * cloud's own mark. The full
  * bar holds the mark and the project switcher, the publication pill in the
  * middle of the bar, then History, Share and the account's avatar; the
  * compact bar holds the mark, the pill and More, matching the package-slot

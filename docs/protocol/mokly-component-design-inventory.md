@@ -25,11 +25,13 @@ order.
 | `app/viewer/components/compare/current`               | Component explorer (variant) | Default's Changes tab in Current                                         | Changes | Changes           |
 | `app/viewer/components/compare/side-by-side`          | Component explorer (variant) | Default · Light's two versions side by side, a chip for each frame       | Changes | None              |
 | `app/viewer/components/compare/difference`            | Component explorer (variant) | Difference on every frame of the set                                     | Changes | None              |
-| `app/viewer/components/compare/props`                 | Component explorer (variant) | Inspect while Overlay stays chosen: current frames, editable Props       | Inspect | Inspect           |
-| `app/viewer/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Inspect | Inspect           |
-| `app/viewer/components/usage/loading`                 | Component explorer (variant) | The family file loads: the stage, Props and Usage wait                   | Inspect | Inspect           |
-| `app/viewer/components/usage/failed`                  | Component explorer (variant) | The family file failed: the stage, Props and Usage say so                | Inspect | Inspect           |
-| `app/viewer/components/usage/browse`                  | Component explorer (variant) | Default's frame selected: Variants checks it, with the changed marks     | Browse  | Browse            |
+| `app/viewer/components/compare/props`                 | Component explorer (variant) | Inspect while Overlay stays chosen: the current frames                   | Inspect | Inspect           |
+| `app/viewer/components/usage`                         | Component explorer           | Default in Current: Used by and the affected screens                     | Browse  | Browse            |
+| `app/viewer/components/usage/long`                    | Component explorer (variant) | Ten consumers: the first five, and Show all 10                           | Browse  | Browse            |
+| `app/viewer/components/usage/all`                     | Component explorer (variant) | The ten consumers after Show all 10, and Show fewer                      | Browse  | Browse            |
+| `app/viewer/components/usage/loading`                 | Component explorer (variant) | The family file loads: the stage and Used by wait                        | Browse  | Browse            |
+| `app/viewer/components/usage/failed`                  | Component explorer (variant) | The family file failed: the stage and Used by say so                     | Browse  | Browse            |
+| `app/viewer/components/usage/inspect`                 | Component explorer (variant) | Default's frame selected on Inspect                                      | Inspect | Inspect           |
 | `app/viewer/components/affected`                      | Component explorer           | Unmodified Welcome, which the Action affects, in Side by side            | Changes | None              |
 | `app/viewer/components/affected/details`              | Component explorer (variant) | The same for Details                                                     | Changes | None              |
 | `app/viewer/components/affected/direct`               | Component explorer (variant) | Welcome's own prop change beside the Action, with paired props           | Changes | Changes           |
@@ -61,9 +63,9 @@ order.
 | `app/viewer/props/read-only/disabled-browse`          | Props and controls (variant) | A static build with Disabled chosen in Variants                          | Browse  | Browse            |
 | `app/viewer/props/read-only/no-props`                 | Props and controls (variant) | Details, a screen without props, with Props unfolded                     | Inspect | Inspect           |
 | `app/viewer/props/loading`                            | Props and controls           | `Loading props…` and no fields while the route's details load            | Inspect | Inspect           |
-| `app/viewer/props/loading/failed`                     | Props and controls (variant) | The route's details failed: the stage, Props and Usage say so            | Inspect | Inspect           |
+| `app/viewer/props/loading/failed`                     | Props and controls (variant) | The route's details failed: the stage and Props say so                   | Inspect | Inspect           |
 | `app/viewer/stories/failed`                           | Storybook stories            | The failed Expanded story, with the error document in its frames         | Browse  | Browse            |
-| `app/viewer/stories/failed/inspect`                   | Storybook stories (variant)  | Expanded's Light frame selected: Props edits the story's args            | Inspect | Inspect           |
+| `app/viewer/stories/failed/inspect`                   | Storybook stories (variant)  | Expanded's Light frame selected on Inspect                               | Inspect | Inspect           |
 | `app/viewer/stories/failed/changes`                   | Storybook stories (variant)  | Side by side: Expanded's last render beside the error document           | Changes | None              |
 | `app/viewer/stories/storybook`                        | Storybook stories            | The Menu's own page from All: Story and Storybook rows in Details        | Browse  | Browse            |
 | `app/viewer/stories/storybook/changes-filter`         | Storybook stories (variant)  | The Menu's own page with the Changes filter active                       | Browse  | Browse            |
@@ -96,8 +98,8 @@ order.
   no stepper. A screen that also changes the props that it supplies keeps its
   own Changes row, and its comparison details pair those props in each view.
 - A removed saved variant stays on its parent's set after the current
-  variants. Each of its frames says that it has no current version, and Props
-  keeps its saved props read-only. Its comparison falls back to Side by side.
+  variants. Each of its frames says that it has no current version. Its
+  comparison falls back to Side by side.
 - Compact's affected list keeps Farewell, a removed former consumer. Its row
   reads `Farewell · Removed` and opens
   `app/viewer/components/removed/consumer`, which shows Farewell's
@@ -110,7 +112,8 @@ order.
 ## Props And Controls
 
 The [component controls design](./mokly-component-controls-design.md#owning-catalogue)
-owns the states of Inspect's Props section. Each Props state shows a saved
+owns the states of the [Props section](./mokly-component-inspector-sections.md#props-section),
+which Inspect does not show for now. Each Props state shows a saved
 variant of the Action on its variant set, except
 `app/viewer/props/read-only/no-props`, which shows Details. The folder's
 Browse states, `app/viewer/props/read-only/browse` and
@@ -137,11 +140,10 @@ open only states of the static build.
   opens that page on the Browse tab.
 - The states of a story open from the Changes filter. On the Browse tab, the
   story's Light frame is selected. `app/viewer/stories/failed/inspect`
-  selects the same frame on Inspect, where Props edits the story's args. No
-  artboard shows Disabled on Inspect, so the Inspect tab of
+  selects the same frame on Inspect. No artboard shows Disabled on Inspect, so the Inspect tab of
   `app/viewer/stories/storybook/added` is a picture. The Menu's own page
   opens from All or Changes with no frame selected. It has no Inspect
-  artboard, so no artboard draws its Props asking for a variant.
+  artboard.
 - Expanded's Changes tab, `app/viewer/stories/failed/changes`, is the first
   of the branch's two changes. Its Side by side has a chip for each of
   Expanded's frames. No artboard shows Disabled's Changes tab, the pair of

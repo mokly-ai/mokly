@@ -1,18 +1,61 @@
-/* The consumers of a component: one ruled row for each, with its use and its
-   counts below its link. */
+/* The Used by section of the Browse tab: its lists stand one under the other
+   as sections of the panel, and each consumer is one row, a link with the
+   glyph of its kind, its title, and its instance count at the trailing edge. */
 .mbk-usage-list {
-  list-style: none;
-  padding: 0;
+  display: grid;
+  gap: 2px;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.mbk-usage-list li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--chrome-border);
+.mbk-usage-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--cv-text-secondary);
+  font: 400 13px/1.35 var(--cv-sans);
+  text-decoration: none;
 }
 
-.mbk-usage-list small {
-  display: block;
-  margin-top: 4px;
-  color: var(--chrome-muted);
+a.mbk-usage-row:hover {
+  background: var(--chrome-hover);
+  color: var(--cv-text);
+}
+
+.mbk-usage-row > svg {
+  flex: none;
+  color: var(--cv-text-muted);
+}
+
+.mbk-usage-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mbk-usage-use {
+  flex: none;
+  margin-left: auto;
+  color: var(--cv-text-muted);
+  font: 400 11.5px/1 var(--cv-mono);
+  white-space: nowrap;
+}
+
+/* The count in words, which only a screen reader reaches. */
+.mbk-usage-use-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Show all stands on the rows' text edge: their padding, glyph and gap. */
+.mbk-usage-toggle {
+  padding: 6px 8px 0 31px;
+  font-size: 12px;
 }

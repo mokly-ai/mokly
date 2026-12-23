@@ -1,7 +1,7 @@
 /**
  * The right panel of a screen's or a component's workspace. The Browse tab
- * holds the entry's head, its variants, and the Frames filter, and Inspect
- * the Layers tree, the canvas selection, Props, and Usage; a removed screen's
+ * holds the entry's head, its variants, the Frames filter, and Used by, and
+ * Inspect the Layers tree and the canvas selection; a removed screen's
  * previous version has no Inspect. The entry has Changes while the Changes
  * filter lists it or its workspace offers its compare modes, as a variant set
  * does while a shown row compares, in a catalogue with comparison data; the
@@ -37,7 +37,6 @@ import {
 } from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
 import { EntryRightPanel, useShownPanelTab } from "./right_panel.js";
-import type { ChangedView } from "./view_marks.js";
 import type { EntryStatus } from "./view_status.js";
 import { WorkspaceBrowse } from "./workspace_browse.js";
 import type { WorkspaceComparison } from "./workspace_comparison.js";
@@ -46,14 +45,13 @@ import { WorkspaceEvidence } from "./workspace_evidence.js";
 import { WorkspaceInspect, workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceLayersInput } from "./workspace_layers.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
-import { WorkspaceUsage } from "./workspace_usage.js";
+import { useCaseRows, WorkspaceUsage } from "./workspace_usage.js";
 
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
   catalogue: Catalogue;
   /** What Variants marks its rows by: the change context and the filter. */
   marks: VariantMarks;
-  changedViews: readonly ChangedView[];
   /** Whether the Changes tab offers the entry's comparison. */
   changes: boolean;
   /** The compare on the canvas, whose modes and outcomes Changes shows. */
@@ -118,14 +116,6 @@ function Evidence({
   );
 }
 
-/** The number of rows across the two Usage sections, where they list any. */
-function usageCount(input: WorkspacePanelInput): number | undefined {
-  if (input.delivery.status !== "ready" || input.data.usageComplete === false)
-    return undefined;
-  const count = input.data.usedBy.length + input.data.affected.length;
-  return count || undefined;
-}
-
 export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
   const { data } = input;
   const tab = useShownPanelTab({
@@ -152,7 +142,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             head: (
               <EntryInspectHead
                 catalogue={input.catalogue}
-                changedViews={input.changedViews}
                 entry={input.routed}
                 status={
                   <ChangeStatus
@@ -164,6 +153,15 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             ),
             highlight: input.highlight,
             onFrames: input.onFrames,
+            usage: (
+              <WorkspaceUsage
+                data={data}
+                delivery={input.delivery}
+                // Another entry's list starts with its first rows again.
+                key={input.routed.path}
+                useCases={useCaseRows(input.catalogue, input.routed)}
+              />
+            ),
             variants: input.set
               ? setVariants(
                   input.catalogue,
@@ -217,10 +215,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
               reveal: input.reveal,
               selection: input.selection,
               shown: tab === "inspect",
-              usage: {
-                body: <WorkspaceUsage data={data} delivery={input.delivery} />,
-                count: usageCount(input),
-              },
             }}
           />
         ) : undefined

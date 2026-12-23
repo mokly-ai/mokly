@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { searchCatalogue, searchField } from "./catalogue_search.js";
 import { readDisclosureStorage } from "./disclosure_storage.js";
 
 let server: Awaited<ReturnType<typeof serveCatalogue>>;
@@ -114,10 +115,10 @@ test("the Path row's breadcrumbs open a folder's page or reveal a folder without
     .poll(() => readDisclosureStorage(page))
     .toMatchObject({ "folder:specs:fixture/tools": true });
 
-  await page.fill("[data-mokly-search]", "zzz");
+  await searchCatalogue(page, "zzz");
   await expect(folder(page, "fixture")).toBeHidden();
   await pathRow(page).getByRole("button", { name: "fixture" }).click();
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("");
+  await expect(searchField(page)).toHaveValue("");
   await expect(folder(page, "fixture")).toBeVisible();
   await expect(
     folder(page, "fixture").locator(":scope > summary"),
@@ -152,7 +153,7 @@ test("search through a folder's title shows its rows and keeps the query on navi
   page,
 }) => {
   await page.goto(`${server.url}/view/fixture/guide/intro/`);
-  await page.fill("[data-mokly-search]", "payments");
+  await searchCatalogue(page, "payments");
   for (const id of [
     "fixture/billing/invoice",
     "fixture/billing/invoice/history",
@@ -168,5 +169,5 @@ test("search through a folder's title shows its rows and keeps the query on navi
     .click();
   await expect(page).toHaveURL(/\/view\/fixture\/billing\/invoice\/history\/$/);
   await expect(page.locator("#mb-main h2")).toHaveText("History");
-  await expect(page.locator("[data-mokly-search]")).toHaveValue("payments");
+  await expect(searchField(page)).toHaveValue("payments");
 });

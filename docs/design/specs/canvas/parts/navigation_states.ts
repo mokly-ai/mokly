@@ -51,6 +51,11 @@ export interface CanvasTransitions {
   /** The close control of the sheet that a compact artboard shows open. */
   close?: CanvasDestination;
   /**
+   * The dock's Catalogue, which opens the catalogue sheet. Without it the
+   * dock opens the sheet of the Changes filter.
+   */
+  catalogueSheet?: CanvasDestination;
+  /**
    * The dock's current tab, and the selection pill above the dock, which
    * open the right panel as a sheet.
    */
@@ -131,8 +136,9 @@ const detailsSelection = {
  * nothing selected closes its phone sheet onto the same Inspect with the
  * sheet closed, for Welcome and Details, and each dock opens the sheet
  * again.
- * The overview is Welcome's search with no query: its tag picker button
- * opens the picker, and its Tags row's chips open their filters.
+ * The overview's search is closed: its toggle opens the empty search, and its
+ * Tags row's chips open their filters. Its dock opens the catalogue sheet in
+ * All, whose toggle opens the same search.
  */
 export const CANVAS_NAVIGATION_STATES = {
   ...ELEMENT_NAVIGATION_STATES,
@@ -149,8 +155,9 @@ export const CANVAS_NAVIGATION_STATES = {
   ...PRESENCE_NAVIGATION_STATES,
   [C.overview]: {
     changes: C.catalogue,
+    search: C.searchField,
     tags: { active: null, picker: false, artboards: TAG_FILTERS },
-    canvas: { ...welcome, ...tabs },
+    canvas: { ...welcome, ...tabs, catalogueSheet: C.searchClosed },
   },
   [C.zoomed]: {
     changes: C.catalogue,

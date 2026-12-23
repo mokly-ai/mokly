@@ -14,13 +14,11 @@ import {
   clickToolbar,
   openWelcome,
   selection,
+  selectionValue,
+  toolbar,
 } from "./canvas_selection_actions.js";
 import { passRenderingUpdates } from "./page_settling.js";
-import {
-  canvasFrame,
-  openInspectFold,
-  openPanelTab,
-} from "./workspace_actions.js";
+import { canvasFrame, openPanelTab } from "./workspace_actions.js";
 
 /** The panel's scroller, which scrolls the body of the Browse tab. */
 const panelScroller = (page: Page) =>
@@ -65,16 +63,15 @@ test("a click that reveals Selection scrolls Inspect's details alone, and the sh
 }) => {
   await openWelcome(page);
   // A host page that scrolls, as the cloud app's does, around a shell whose
-  // Inspect details the reader scrolled past Selection, with their folds
-  // open.
+  // Inspect details the reader scrolled to the end of a selection.
   await page.setViewportSize({ width: 1440, height: 560 });
   await page.evaluate(() => {
     const below = document.createElement("div");
     below.style.height = "600px";
     document.body.append(below);
   });
-  for (const fold of ["props", "usage"] as const)
-    await openInspectFold(page, fold);
+  await clickToolbar(page);
+  await expect(toolbar(page)).toBeVisible();
   const scroller = inspectDetails(page);
   await scroller.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
@@ -100,16 +97,17 @@ test("a Variants row pressed in the Browse tab keeps its place, and Inspect then
   await page.setViewportSize({ width: 1440, height: 520 });
   await page.goto("/view/example/components/action/");
   const scroller = panelScroller(page);
-  // First the reader selects a frame in Inspect, opens Props and Usage, and
-  // scrolls the details to their end, away from Selection. Inspect then
-  // opens away from Selection unless a later request scrolls it.
+  // First the reader selects an element in Inspect, and scrolls its details
+  // to their end, away from Selection. Inspect then opens away from Selection
+  // unless a later request scrolls it.
   await openPanelTab(page, "Inspect");
   await page
-    .getByRole("button", { name: "Disabled · Light", exact: true })
+    .frameLocator(
+      `${canvasFrame("desktop")}[data-workspace-variant="example/components/action"]`,
+    )
+    .getByRole("button", { name: "Continue", exact: true })
     .click();
-  await expect(selection(page)).toContainText("Frame");
-  for (const fold of ["props", "usage"] as const)
-    await openInspectFold(page, fold);
+  await expect(selectionValue(page, "data-element-tag")).toBeVisible();
   await inspectDetails(page).evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });

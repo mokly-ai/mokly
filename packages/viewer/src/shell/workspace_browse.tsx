@@ -1,8 +1,8 @@
 /**
  * The Browse tab of a screen's or a component's workspace, in the section
  * order of the inspector design: the head with its Details rows, the
- * comparison evidence of an entry without a Changes tab, Variants, and
- * Frames with the Highlight components switch.
+ * comparison evidence of an entry without a Changes tab, Variants, Frames
+ * with the Highlight components switch, and Used by.
  */
 
 import type { ReactNode } from "react";
@@ -29,6 +29,8 @@ export interface WorkspaceBrowseModel {
   head: ReactNode;
   highlight: FramesHighlightControl;
   onFrames(name: FramesToggleName, checked: boolean): void;
+  /** The Used by section, where the entry has it. */
+  usage?: ReactNode;
   variants: readonly InspectVariant[];
 }
 
@@ -43,6 +45,7 @@ export function WorkspaceBrowse({ model }: { model: WorkspaceBrowseModel }) {
         model={model.frames}
         onToggle={model.onFrames}
       />
+      {model.usage}
     </InspectPanel>
   );
 }
