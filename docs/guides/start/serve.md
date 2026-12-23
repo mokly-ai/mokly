@@ -24,8 +24,9 @@ npx mokly --open
 
 ## Choose a port
 
-If `4173` is taken, Mokly tries each following port until one is free. Ask the
-operating system for any free port with `--port 0`, or name your own:
+If `4173` is taken, or Windows reserves it, Mokly tries each following port
+until one is free. Ask the operating system for any free port with `--port 0`,
+or name your own:
 
 ```shell
 npx mokly serve --port 4300

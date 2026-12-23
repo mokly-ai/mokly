@@ -34,9 +34,9 @@ that URL in your default browser as soon as the server is ready.
 ## The port
 
 Serve starts at port `4173`. If that port, or a port you named, is already
-taken, Mokly tries each following port until one is free. `--port 0` asks the
-operating system for any free port. A watched server keeps the port it first
-resolved, so its URL survives a restart.
+taken, or if Windows reserves it, Mokly tries each following port until one is
+free. `--port 0` asks the operating system for any free port. A watched server
+keeps the port it first resolved, so its URL survives a restart.
 
 ## What it serves
 

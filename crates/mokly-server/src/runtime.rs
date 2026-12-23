@@ -19,7 +19,8 @@ use crate::shutdown::Lifecycle;
 /// Socket reservation boundary.
 #[async_trait]
 pub trait ServerRuntime: Send + Sync {
-    /// Reserve a loopback port, advancing occupied concrete ports.
+    /// Reserve a loopback port, advancing occupied concrete ports. On Windows,
+    /// also advance ports that the system reserves.
     async fn bind(&self, starting_port: u16) -> Result<Box<dyn BoundServer>>;
 }
 
@@ -62,11 +63,7 @@ impl ServerRuntime for TokioServer {
                         address,
                     }));
                 }
-                Err(source)
-                    if source.kind() == io::ErrorKind::AddrInUse
-                        && port != 0
-                        && port < u16::MAX =>
-                {
+                Err(source) if unavailable(&source) && port != 0 && port < u16::MAX => {
                     port += 1;
                 }
                 Err(source) => {
@@ -77,6 +74,17 @@ impl ServerRuntime for TokioServer {
                 }
             }
         }
+    }
+}
+
+/// Whether the next port can still bind. Windows refuses a port that it reserves,
+/// or that a service holds exclusively, with `WSAEACCES`. On other platforms, a
+/// refused permission is final.
+fn unavailable(error: &io::Error) -> bool {
+    match error.kind() {
+        io::ErrorKind::AddrInUse => true,
+        io::ErrorKind::PermissionDenied => cfg!(windows),
+        _ => false,
     }
 }
 
