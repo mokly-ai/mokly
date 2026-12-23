@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { ProjectViewerRoute } from "../../../../src/screens/app/viewer-route";
+import { ProjectViewerRoute } from "../../../src/screens/app/viewer-route";
 
 /**
  * A branch alias whose query names the branch: a name that no path holds, or an
