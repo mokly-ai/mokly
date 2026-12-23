@@ -19,7 +19,6 @@ pub(super) struct Span<'a> {
 
 /// A text that the redactor searches, and the place of each of its bytes in
 /// the held text.
-#[derive(PartialEq, Eq)]
 pub(super) struct Searched {
     text: String,
     pieces: Vec<Piece>,
@@ -34,7 +33,6 @@ pub(super) struct Searched {
 
 /// A run of a searched text that is not empty, and the bytes of the held text
 /// that it shows.
-#[derive(PartialEq, Eq)]
 struct Piece {
     searched: Range<usize>,
     held: Range<usize>,
@@ -44,7 +42,7 @@ struct Piece {
 }
 
 /// How a searched text spells each escaped value.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum Form {
     /// The raw value, as the part holds it.
     Held,

@@ -197,3 +197,13 @@ fn a_secret_that_spans_text_that_does_not_print_becomes_one_marker_where_it_prin
         );
     }
 }
+
+#[test]
+fn a_secret_in_its_printed_form_is_hidden_across_text_that_does_not_print() {
+    let text = MessageText::new()
+        .escaped_input("to ", Escape::Attribute)
+        .left_out(MessagePart::Input(" ".into()))
+        .escaped_input("ken\"x", Escape::Attribute);
+    let redactor = Redactor::default().with_secret(Some("to ken&quot;"));
+    assert_eq!(redactor.redact(&Message::new().text(&text)), "[redacted]x");
+}

@@ -5,7 +5,7 @@ use std::ops::Range;
 
 /// Text that a match can leave out between two bytes that it reads. A match
 /// can also start or end inside the text, and it then reads the text there.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Debug)]
 pub enum Jump {
     /// Text that a match reads whole or leaves out whole.
     Over(Range<usize>),

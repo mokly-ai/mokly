@@ -191,8 +191,12 @@ impl Searched<'_> {
         let Some(byte) = self.byte(position) else {
             return;
         };
+        let equal = self.equal(byte, expected);
+        if !equal && byte != b'%' {
+            return;
+        }
         let counts = counts || self.is_input(position);
-        if self.equal(byte, expected) {
+        if equal {
             next.push(Reached {
                 end: position + 1,
                 counts,

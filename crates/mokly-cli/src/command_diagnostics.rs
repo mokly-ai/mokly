@@ -93,14 +93,8 @@ fn causes(error: &(dyn Error + 'static), redactor: &Redactor) -> SafeText {
         }
         let nested = current.map(|source| source.to_string());
         let text = cause_lines(&cause.to_string(), nested.as_deref());
-        if !text.lines.is_empty() {
-            let lines = text.lines.iter().map(|line| Message::new().text(line));
-            blocks.push(Block::new(lines).with_cut(text.cut, text.nested));
-        } else if !text.nested
-            && let Some(outer) = blocks.last_mut()
-        {
-            outer.end_chain();
-        }
+        let lines = text.lines.iter().map(|line| Message::new().text(line));
+        blocks.push(Block::new(lines).with_cut(text.cut, text.nested));
     }
     let output = Message::from(fixed!("Diagnostic causes:\n")).blocks(blocks);
     redactor.redact(&output)
@@ -114,3 +108,7 @@ fn retained(context: Fixed, path: &Path) -> Message {
 #[cfg(test)]
 #[path = "_tests_/command_diagnostics_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/cause_chain_tests.rs"]
+mod cause_chain_tests;
