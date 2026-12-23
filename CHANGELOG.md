@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.33.0](https://github.com/mokly-ai/mokly/compare/v0.32.0...v0.33.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* Delete relatedDocs from each entry and each screen variant. Mokly writes entry detail version 6, and the viewer reads only that version. Upgrade the CLI and @mokly/viewer together, and publish each catalogue again from a new commit. Import EntryDetailV6 in place of EntryDetailV5, and remove relatedDocs from DetailMetadata, EntryMetadata, EntryRecord, ManifestComponent and ManifestComponentVariant values. The upgrade guide gives the steps.
+* **viewer:** the TopBar of @mokly/ui takes no search. Pass the search record to CatalogueNavigation instead.
+* **viewer:** move Used by to Browse and take Props out of Inspect ([#104](https://github.com/mokly-ai/mokly/issues/104))
+
+### Features
+
+* **agents:** attach files to messages to the agent ([#70](https://github.com/mokly-ai/mokly/issues/70)) ([21e32a0](https://github.com/mokly-ai/mokly/commit/21e32a00c0645f4b60f06bb8ec6c08429a887959))
+* **app:** show Working in the agent chat while the sandbox starts ([#80](https://github.com/mokly-ai/mokly/issues/80)) ([4ba5cbe](https://github.com/mokly-ai/mokly/commit/4ba5cbe814a9e49e04776844518b3c553726b7fe))
+* remove related docs from entries and Details ([#99](https://github.com/mokly-ai/mokly/issues/99)) ([5656fc3](https://github.com/mokly-ai/mokly/commit/5656fc30f84189bed0383966fa420f35c3a33905))
+* **viewer:** drop three repeated rows from the Browse tab ([#100](https://github.com/mokly-ai/mokly/issues/100)) ([e8840ca](https://github.com/mokly-ai/mokly/commit/e8840ca46b127afbb8a0d71d2df01710d42f7c06))
+* **viewer:** hold Markdown documents fixed and scroll them with the wheel ([#98](https://github.com/mokly-ai/mokly/issues/98)) ([99747db](https://github.com/mokly-ai/mokly/commit/99747db9398f425a041d5a67e9cb1825ea991de8))
+* **viewer:** move the search from the top bar into the catalogue ([#101](https://github.com/mokly-ai/mokly/issues/101)) ([3114b1e](https://github.com/mokly-ai/mokly/commit/3114b1e265bef179a7f12847b29cd6021cdeb818))
+* **viewer:** move Used by to Browse and take Props out of Inspect ([#104](https://github.com/mokly-ai/mokly/issues/104)) ([e69d766](https://github.com/mokly-ai/mokly/commit/e69d766dffdabedd8d90bdae9816bca78c78074a))
+* **viewer:** report why a marker is unavailable ([#95](https://github.com/mokly-ai/mokly/issues/95)) ([dbfdf1e](https://github.com/mokly-ai/mokly/commit/dbfdf1eb7c5d72de7f8a01072940562f711d259d))
+
+
+### Bug Fixes
+
+* **ci:** test token readers in the design attribution matrix ([#102](https://github.com/mokly-ai/mokly/issues/102)) ([d1fb84c](https://github.com/mokly-ai/mokly/commit/d1fb84cd2165c14bb747cc26015383701ef0a240))
+* **deps:** review the domutils advisories that block the releases ([#108](https://github.com/mokly-ai/mokly/issues/108)) ([7954191](https://github.com/mokly-ai/mokly/commit/7954191067f182d710fc98be6de8e93e9b047e46))
+* **ui:** keep trackpad swipes on the canvas after it moves a frame under the pointer ([#110](https://github.com/mokly-ai/mokly/issues/110)) ([137cb2c](https://github.com/mokly-ai/mokly/commit/137cb2c06f59594d9c0b865d012cd0d4ff666d56))
+* **viewer:** read stored targets once and keep the markers of current frames ([#90](https://github.com/mokly-ai/mokly/issues/90)) ([b201cf2](https://github.com/mokly-ai/mokly/commit/b201cf24fb6772cdb6a2f0410abc46760332744d))
+
 ## [0.32.0](https://github.com/mokly-ai/mokly/compare/v0.31.0...v0.32.0) (2026-12-22)
 
 

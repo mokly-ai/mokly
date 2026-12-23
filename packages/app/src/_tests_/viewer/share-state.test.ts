@@ -130,3 +130,17 @@ test("live screens link the screen that the address names without a screen list"
     access: "members",
   });
 });
+
+test("while a thread is open, the link names it beside the screen", () => {
+  const result = shareLinkState({
+    ...input,
+    walk: { status: "ready", value: { items: [screen], truncated: false } },
+    thread: "0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b",
+  });
+  assert.equal(
+    result.link?.url,
+    link(
+      "&catalogueScreen=product%2Fstart&thread=0198a3c4-5b6d-7e8f-9a0b-1c2d3e4f5a6b",
+    ),
+  );
+});

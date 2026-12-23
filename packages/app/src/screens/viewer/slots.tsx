@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 
 import { displayName } from "../../api/labels";
 import type { Project, Session, User } from "../../api/types";
-import { AccountMenu } from "../../viewer/account-menu";
+import { AccountMenu, SignInControl } from "../../viewer/account-menu";
 import type { AccountActions, AccountReader } from "../../viewer/account-menu";
 import type { BarPlacement } from "../../viewer/bar";
 import { changesCheck } from "../../viewer/check-card";
 import {
   BarAction,
+  ProjectName,
   ProjectTrigger,
   PullRequestLink,
   Slot,
@@ -59,7 +60,8 @@ export function pillMeta(subject: ChromeSubject): PillStatus {
 
 /** What the viewer screen hands each slot; every value comes from the API. */
 export interface SlotInput {
-  session: Session;
+  /** Absent for a reader who is not signed in. */
+  session?: Session;
   project: Project;
   workspace?: string;
   subject: ChromeSubject;
@@ -73,6 +75,8 @@ export interface SlotInput {
   overlayOpen: boolean;
   /** Whether the Agent tab is the right panel's current tab. */
   agentCurrent: boolean;
+  /** Whether the Comments tab is the right panel's current tab. */
+  commentsCurrent?: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
   /**
@@ -170,17 +174,22 @@ function publicationSlot(input: SlotInput): ReactNode {
  * people who have the project open. Each trigger and each
  * More row opens exactly one overlay under its action's name, and the control
  * that carries that action when the overlay closes is where focus returns.
- * The avatar and More open menus, whose account rows hold Settings. The shown
+ * The avatar and More open menus, whose account rows hold Settings. A reader
+ * who is not signed in gets the project's name in place of its trigger, and
+ * Sign in in place of the avatar. The shown
  * publication's Mokly check, when it has one, goes to the Changes tab.
  */
 export function viewerSlots(input: SlotInput): ViewerSlots {
-  const reader = accountLabel(input.session.user);
+  const { session, workspace, project } = input;
+  const reader = session && accountLabel(session.user);
   return {
     people: input.presence && <PresenceSlot input={input.presence} />,
-    project: (
+    project: !session ? (
+      <ProjectName workspace={workspace} project={project.name} />
+    ) : (
       <ProjectTrigger
-        workspace={input.workspace}
-        project={input.project.name}
+        workspace={workspace}
+        project={project.name}
         open={input.panel === "projects"}
         onOpen={() => input.onPanel("projects")}
         slotRef={input.refs.projects}
@@ -203,7 +212,9 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         label="Share"
         testID="viewer-share"
         tone="secondary"
-        filled={!input.overlayOpen && !input.agentCurrent}
+        filled={
+          !input.overlayOpen && !input.agentCurrent && !input.commentsCurrent
+        }
         open={input.panel === "share"}
         disabled={!input.shareable}
         onPress={() => input.onPanel("share")}
@@ -211,7 +222,12 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         slotRef={input.refs.share}
       />
     ),
-    account: (
+    account: !reader ? (
+      <SignInControl
+        onSignIn={input.account.onSignIn}
+        slotRef={input.refs.account}
+      />
+    ) : (
       <AccountMenu
         reader={reader}
         open={input.accountOpen}

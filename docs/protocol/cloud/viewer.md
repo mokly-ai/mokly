@@ -2,10 +2,11 @@
 
 Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until the blocked-cookie message item (`plans/follow-ups/blocked-cookie-message-has-no-words.md`) gives the card its words.
 
-The viewer is the application: once signed in with a project, the user is
-always inside it, and one viewer serves standalone browsing and pull request
-links. The app hosts the workspace `@mokly/viewer` and fills its slots with
-workspace and project switching, branch and pull request selection,
+The viewer is the application: a user signed in with a project is always
+inside it, and so is a signed-out reader of a public project. One viewer
+serves standalone browsing and pull request links. The app hosts the
+workspace `@mokly/viewer` and fills its slots with workspace and project
+switching, branch and pull request selection,
 publication history, share, the account menu with Theme, Settings, Docs,
 Changelog and Sign out, and the Mokly check in the Changes tab; the package
 owns Browse, Changes, search, screen rendering, comparisons and viewports, and
@@ -20,8 +21,23 @@ defines; the app never links to a publication. Branch and pull-request
 routes, share links and project rows use the current slugs returned by the
 API. UUID permalinks and retired slugs replace the
 address with its current spelling while preserving viewer query state.
-Comments and approvals are deferred; their drafts remain in
-[Comments](./screen-comments.md) and [Approvals](./approvals.md).
+[Screen comments](./screen-comments.md) gives the comments of a publication.
+Approvals stay the draft of a later phase in [Approvals](./approvals.md).
+
+A signed-out reader of a public project reads its publications, its history
+and its share link, opens the [live screens](./view-sandboxes.md#routes) of a
+view sandbox, and the bar offers that reader
+[Sign in](./viewer-chrome-account.md#signed-out-readers). That reader gets no
+presence, no comments, no Agent tab, no New branch + and no build actions. Public
+visibility gives project read access and never member access, as
+[Projects and visibility](./platform-model.md#projects-and-visibility) says.
+The [live channel](./live-channel.md#authentication-and-access),
+[Live presence](./live-presence.md),
+[Screen comments](./screen-comments-viewer.md#who-sees-comments), the
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab),
+[New branch](./viewer-chrome-new-branch.md#the--and-the-dialog) and
+[Viewer builds](./viewer-builds.md) give the rule of each part.
+[Navigation](./product-navigation.md#signed-out-readers) gives the routes.
 
 ## Package Host
 

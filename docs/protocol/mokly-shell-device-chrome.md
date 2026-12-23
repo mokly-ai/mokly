@@ -84,8 +84,8 @@ frame at a time:
   bottom sheet over the canvas, one at a time, with a grabber and a close
   control named `Close catalogue` or `Close panel`. A sheet spans the shell's
   width and opens at its compact height, or at a host tab's `sheetHeight`, and
-  a host can open the panel's sheet with `showPanel`. Its grabber expands it,
-  and a strip of the canvas stays visible above the expanded sheet.
+  a host can open the panel's sheet with `showPanel` and close it with
+  `hidePanel`. Its grabber expands it, and a strip of the canvas stays visible above the expanded sheet.
 - An entry bar over the top of the canvas names the entry: its title tag, its
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:

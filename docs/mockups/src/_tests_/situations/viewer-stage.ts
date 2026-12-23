@@ -22,6 +22,14 @@ export const viewerStageSituations = [
     name: "account",
     states: ["default"],
   },
+  // A public project's viewer for a reader who is not signed in.
+  {
+    path: "app/viewer/branch/signed-out",
+    family: "viewer",
+    screen: "branch",
+    name: "signed-out",
+    states: ["default"],
+  },
   // The account menu open under the avatar, and More open in its place on a
   // narrow bar and on a phone.
   {

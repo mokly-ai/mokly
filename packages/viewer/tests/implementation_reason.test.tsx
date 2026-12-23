@@ -39,7 +39,6 @@ const implementationOnly: ComparedEntry = {
 function cardWorkspace(): WorkspaceData {
   const card = { path: "card", title: "Card", kind: "component", views: [] };
   return {
-    base: "main",
     status: "Changed",
     entry: card,
     component: card,

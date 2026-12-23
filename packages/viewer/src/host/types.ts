@@ -9,6 +9,7 @@ import type { ViewerKeyProps } from "./keys.js";
 import type { ViewerLiveSource } from "./live_source.js";
 import type {
   CatalogueReader,
+  FrameRef,
   RemoteCursor,
   RemoteSelection,
   StagePresenceEvents,
@@ -146,6 +147,26 @@ export interface MoklyViewerHandle {
    * sheet; the full layout shows the panel already.
    */
   showPanel(): void;
+  /**
+   * Close the right panel's sheet of the compact layout, so that the stage
+   * shows, such as for a pick. The full layout keeps its panel.
+   */
+  hidePanel(): void;
+  /**
+   * Show a frame of the shown entry that the reader's choices hide, as the
+   * reader does it: the Frames filter turns on the frame's viewport and
+   * scheme, and the compact layout picks the frame. A frame that the shown
+   * entry does not have changes nothing.
+   */
+  showFrame(frame: FrameRef): void;
+  /**
+   * Move the stage to the part of one of the host's markers, by the marker's
+   * id: the middle of the part stands at the stage's centre, and in the
+   * compact layout in the middle of the canvas above the place of the panel
+   * sheet. The page of the frame scrolls first when the frame shows another
+   * place. The zoom stays. An `unavailable` marker changes nothing.
+   */
+  showMarker(id: string): void;
 }
 export interface ViewerEvents extends StagePresenceEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;

@@ -9,7 +9,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::error::{Error, InternalError};
 use crate::processes::ProcessGroup;
 use crate::unix_process_table::{ChildrenMock, IdentityMock, ProcessIdentity, SignalMock};
-use crate::unix_process_tree::GroupOutcome;
+use crate::unix_process_tree::{GroupOutcome, Survivors};
 
 use super::{GroupSignalMock, UnixGroup};
 
@@ -43,11 +43,14 @@ fn kill_signals_every_process_in_a_deep_chain() {
                 Ok(())
             })),
     ));
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers(&|_, _, _| Ok(GroupOutcome::Delivered)),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let group = UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups));
     let result = ProcessGroup::kill(&group);
     assert!(matches!(result, Ok(())), "deep kill returned {result:?}");
@@ -92,14 +95,17 @@ fn a_reaped_root_with_no_retained_descendants_does_no_table_walk() {
     ));
     let signals = Arc::new(AtomicUsize::new(0));
     let captured = Arc::clone(&signals);
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, _| {
                 captured.fetch_add(1, Ordering::Relaxed);
                 Ok(GroupOutcome::Delivered)
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let group = UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups));
     ProcessGroup::kill(&group).unwrap();
     assert_eq!(reads.load(Ordering::Relaxed), 3);
@@ -132,14 +138,17 @@ fn a_read_failure_still_signals_the_group() {
     ));
     let signals = Arc::new(Mutex::new(Vec::new()));
     let captured = Arc::clone(&signals);
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, signal| {
                 captured.lock().unwrap().push(signal);
                 Ok(GroupOutcome::Refused(vec![CHILD]))
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let group = UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups));
     let kind = match ProcessGroup::kill(&group) {
         Err(Error::Internal(InternalError::Io { source, .. })) => Some(source.kind()),
@@ -174,14 +183,17 @@ fn a_reused_root_pid_never_receives_a_group_signal() {
     ));
     let signals = Arc::new(Mutex::new(Vec::new()));
     let captured = Arc::clone(&signals);
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, signal| {
                 captured.lock().unwrap().push(signal);
                 Ok(GroupOutcome::Delivered)
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let group = UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups));
     ProcessGroup::kill(&group).unwrap();
     reused.store(true, Ordering::Relaxed);
@@ -235,7 +247,7 @@ fn kill_walks_retained_children_after_the_root_dies() {
                 Ok(())
             })),
     ));
-    let groups = Unimock::new(
+    let groups = Unimock::new((
         GroupSignalMock::signal
             .some_call(matching!(1, _))
             .answers_arc(Arc::new(move |_, _, signal| {
@@ -244,7 +256,10 @@ fn kill_walks_retained_children_after_the_root_dies() {
                 }
                 Ok(GroupOutcome::Delivered)
             })),
-    );
+        GroupSignalMock::survivors
+            .some_call(matching!(1, _))
+            .answers(&|_, _, _| Ok(Survivors::default())),
+    ));
     let group = UnixGroup::new(ROOT, Arc::new(table), Arc::new(groups));
     ProcessGroup::terminate(&group).unwrap();
     ProcessGroup::kill(&group).unwrap();

@@ -16,18 +16,22 @@ const PresenceHolderContext = createContext<
  * pages keeps one presence, also onto a page without a viewer. The scope lets
  * the presence go when the reader leaves the project's pages, and when the
  * address names another project, so a page that cannot read that project
- * keeps the reader in no earlier one.
+ * keeps the reader in no earlier one. It lets the presence go also when the
+ * reader signs out, because a public project's viewer stays open then.
  */
 export function ProjectPresenceScope({
   project,
+  reader,
   children,
 }: {
   /** The project that the address names, such as `acme/web`. */
   project: string;
+  /** The signed-in reader's ID, or undefined while nobody is known to be. */
+  reader: string | undefined;
   children: ReactNode;
 }) {
   const [holder] = useState(() => createPresenceHolder(documentPresence));
-  useEffect(() => () => holder.release(), [holder, project]);
+  useEffect(() => () => holder.release(), [holder, project, reader]);
   return (
     <PresenceHolderContext.Provider value={holder}>
       {children}

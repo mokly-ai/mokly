@@ -15,8 +15,8 @@ import {
 import { icons } from "../icons";
 import { Action, Pending, StateMessage } from "../page-parts";
 
+import { ViewerPanelScreen } from "./panel-screen";
 import { RefGroup } from "./rows";
-import { ViewerPanelScreen } from "./screen";
 
 const title = "Branches and pull requests";
 

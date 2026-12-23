@@ -24,7 +24,8 @@ export class AgentDiscovery {
  * What the page's configuration answer says of agent discovery: `pending`
  * while the read runs, `on` with the leave where the deployment runs branch
  * sandboxes, and `off` everywhere else, also after a failed read, as the
- * access rule of the agent controls treats one.
+ * access rule of the agent controls treats one, and for a reader who is not
+ * signed in, because the reads that look for agent branches need an account.
  */
 export type DiscoveryAnswer =
   | { kind: "pending" }
@@ -33,10 +34,11 @@ export type DiscoveryAnswer =
 
 export function discoveryAnswer(
   configuration: Resource<Configuration>,
+  signedIn: boolean,
 ): DiscoveryAnswer {
   if (configuration.status === "loading") return { kind: "pending" };
   const discovery =
-    configuration.status === "ready"
+    signedIn && configuration.status === "ready"
       ? AgentDiscovery.grantedBy(configuration.value)
       : undefined;
   return discovery ? { kind: "on", discovery } : { kind: "off" };

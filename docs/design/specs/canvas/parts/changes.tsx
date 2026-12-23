@@ -83,7 +83,7 @@ export function ChangesCompared({
  * side, one sentence for each reason, each changed file with its outcomes,
  * the stylesheets that were examined and excluded, and the content that the
  * comparison leaves out. The rail above names the base, so the evidence
- * leaves out its branch-point sentence.
+ * does not.
  */
 export function ChangesEvidence({
   excluded,

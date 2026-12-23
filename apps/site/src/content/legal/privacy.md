@@ -53,6 +53,9 @@ We collect and process these categories where relevant:
   end of a turn; each turn's model, effort, login, times and reason for
   stopping; and usage records of turns on Mokly credits, the model use that
   Mokly pays for with its own Anthropic API keys.
+- **Comments:** each comment that a member writes on a screen of a project,
+  with its text, its author, its times and the screen, view and part that it is
+  about; and whether each thread is open or resolved.
 - **Attached files:** each file that a member uploads to attach to a message
   to an agent, with its name, type and size.
 - **Agent logins and tokens:** each agent login that a member saves: a Claude
@@ -88,8 +91,8 @@ personal data from anyone under 16.
 We receive personal data:
 
 - directly from you when you create an account, configure a project, publish
-  content, send a message to an agent, attach a file to such a message, save
-  an agent login, contact us or make a request;
+  content, write a comment, send a message to an agent, attach a file to such a
+  message, save an agent login, contact us or make a request;
 - from other users when they invite you, assign access or include information
   about you in customer content;
 - from the Mokly CLI or a publishing workflow you or your organization run;
@@ -112,6 +115,8 @@ We use personal data:
   interests;
 - to authenticate with GitHub, maintain repository metadata and publish pull
   request checks, relying on contract;
+- to store the comments that members write and to show them to the members of
+  the project, relying on contract;
 - when you upload a file to attach to a message to an agent, to store it and
   to attach it to the message that names it, relying on contract;
 - where Mokly offers agent sessions, to run them, including storing their
@@ -188,6 +193,10 @@ We require providers to protect personal data and use it only for the services
 they provide to us. We may also share data when you direct us to or when a
 project's public visibility makes published content available to anyone.
 
+The people with member access to a project read its comments, each with the
+display name of its author. That name is your account email until you change it.
+A project's public visibility does not make its comments public.
+
 Each turn of an agent session uses the first of these that it can use: the
 personal agent login of the member who started it, the workspace login, or
 Mokly credits. Anthropic serves each turn that runs on a Claude subscription,
@@ -259,6 +268,11 @@ Current service records follow these specific boundaries:
   publication attempts become eligible for removal 30 days after the attempt
   starts. Daily cleanup removes eligible attempt records, closes abandoned
   uploads and removes expired access grants.
+- A comment remains until its author or a project admin deletes it, or until its
+  project or workspace is deleted. A deleted first comment of a thread with
+  replies leaves a record of its place and time, without its text or its author.
+  The thread keeps the name of the person who started it. When an account is
+  deleted, its comments and threads remain without its name.
 - A file that is uploaded to attach to a message to an agent, but that no
   message names 24 hours after the upload, expires, and Mokly then deletes it.
 

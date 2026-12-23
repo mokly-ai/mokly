@@ -30,8 +30,6 @@ The Browse tab lists these parts from the top, each when the entry has it:
   its details: its path and source file, the address that a screen declares,
   the previous path when Changes paired a moved entry, and its tags as chips
   you can search from. Each folder of its path is a breadcrumb.
-- The comparison details of an entry without a Changes tab, as Stylesheet
-  evidence below explains.
 - Variants: the entry and its saved variants. Choose one to open it.
 - Frames: the toggles of the frames that the canvas shows, and the Highlight
   components switch.
@@ -132,18 +130,13 @@ nothing, so it leaves the highlight as it is.
 ## Stylesheet evidence
 
 The comparison details hold the evidence behind a change. They follow the
-compare modes in the Changes tab, and an entry without a Changes tab keeps
-them in the Browse tab, after its head. There they start with the branch point
-that Changes compares with, when the catalogue knows its name. The sentence
-stays while the next entry's details load. A catalogue embedded in another
-product has no name, so its evidence leaves that sentence out and keeps the
-rest.
+compare modes in the Changes tab, so an entry without a Changes tab has none.
 
 When a stylesheet you link has changed, the comparison details name the
 changed styles that apply to this screen outside the components changed by
 those styles, or say the change can apply anywhere on it.
-A stylesheet whose changed styles reach nothing on the screen is listed as
-examined and excluded instead, and never produces a Changes row. Selector text
+A stylesheet whose changed styles reach nothing on a changed screen is listed
+as examined and excluded instead, and never produces a Changes row. Selector text
 stays inside that secondary list, and a screen kept only by a stylesheet edit
 reads "Styles this screen uses changed" in a loaded comparison.
 
@@ -173,9 +166,7 @@ JavaScript. Private source files do not supply comparison evidence.
 
 A document page has no compare mode, but its comparison details carry the same
 evidence once Changes is ready, with “page” in each sentence, for example
-“Changed styles that apply to this page:”. Its status sits beside its title. An
-unchanged document that links an examined stylesheet ends with “No changes to
-this page.”
+“Changed styles that apply to this page:”. Its status sits beside its title.
 
 ## Component props
 

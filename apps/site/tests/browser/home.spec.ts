@@ -6,17 +6,16 @@ import { NARROW_WIDTH, openLargeText, scrollWidth } from "./large-text.js";
 
 /** The approved hero lead, which the page description repeats. */
 const LEAD =
-  "Generate an interactive mockup of your entire app using your existing React, HTML and CSS components.";
+  "Work with your agents to create stunning designs, built from your existing code.";
 
 test(
   "the hero reads as its heading, its lead and its two actions",
   { tag: "@desktop" },
   async ({ page }) => {
     await page.goto(SITE_PATHS.home);
-    // `\\s` also matches the no-break space that keeps "in code." together.
     await expect(page.locator("#hero")).toMatchAriaSnapshot(`
     - /children: equal
-    - heading /^Design in\\scode\\.$/ [level=1]
+    - heading "Design" [level=1]
     - paragraph: ${LEAD}
     - link "Get started"
     - link "Download for Mac"
@@ -146,7 +145,7 @@ test(
   { tag: "@mobile" },
   async ({ page }) => {
     await openLargeText(page, SITE_PATHS.home);
-    // The heading's lines take their final width once the fonts load, a
+    // The heading takes its final width once the fonts load, a
     // state the page reports only to script.
     await page.evaluate(() => document.fonts.ready.then(() => true));
     // A phone sets the lead at 19px and a module's body at 16px.
@@ -155,8 +154,8 @@ test(
       page.getByText("Each branch and pull request publishes a catalogue"),
     ).toHaveCSS("font-size", "32px");
     // A phone sets the heading at 82px; it grows until the window cannot
-    // hold its longer line. Playwright reads no line boxes, so the spec
-    // reads the line boxes of the heading's text.
+    // hold its line. Playwright reads no line boxes, so the spec reads the
+    // line boxes of the heading's text.
     const heading = page.getByRole("heading", { level: 1 });
     await expect
       .poll(() =>

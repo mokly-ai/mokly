@@ -18,6 +18,7 @@ import type { ReactNode, Ref } from "react";
 import type { MoklyViewerHandle } from "@mokly/viewer";
 
 import { MountSignal, useStartOpen } from "../../../viewer/agent/start-open";
+import { usePanelOwner } from "../../../viewer/panel-owner";
 
 /*
  * After a start, the viewer asks to show the Agent tab. The package mounts
@@ -64,6 +65,9 @@ function handleOf(mount: number, did: string[]): MoklyViewerHandle {
     showPanel: () => {
       did.push(`show ${mount}`);
     },
+    hidePanel: () => {},
+    showFrame: () => {},
+    showMarker: () => {},
   };
 }
 
@@ -104,15 +108,22 @@ function Package(props: {
   );
 }
 
-/** The viewer's side: the request, and the package with the Agent tab. */
+/**
+ * The viewer's side: the panel's owner, the request, and the package with
+ * the Agent tab.
+ */
 function Host({ stage, did }: { stage: Stage; did: string[] }) {
-  const onNamed = useCallback(
+  const owner = usePanelOwner();
+  const { choose: ownerChoose } = owner;
+  const choose = useCallback(
     (tab: string) => {
       did.push(`name ${tab}`);
+      ownerChoose(tab);
     },
-    [did],
+    [did, ownerChoose],
   );
-  const opening = useStartOpen({ tab: "agent", branch: stage.branch, onNamed });
+  const panel = { choose, handle: owner.handle, shown: owner.shown };
+  const opening = useStartOpen({ tab: "agent", branch: stage.branch, panel });
   const { request, show } = opening;
   // As the viewer asks once it takes a start's answer.
   useEffect(() => {
@@ -130,7 +141,7 @@ function Host({ stage, did }: { stage: Stage; did: string[] }) {
   if (viewer === undefined) return null;
   return createElement(Package, {
     key: viewer.mount,
-    ref: opening.viewerRef,
+    ref: owner.viewerRef,
     mount: viewer.mount,
     handle: viewer.handle,
     entry: stage.entry,

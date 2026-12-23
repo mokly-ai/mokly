@@ -153,11 +153,26 @@ the viewer follows revisions and keeps the selection if Serve restarts.
 | `cancelPick()`                  | Idempotently cancel active or pending picking                                    |
 | `setStageView(view, options?)`  | Move the canvas to another reader's zoom and centre                              |
 | `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout            |
+| `hidePanel()`                   | Close the right panel's sheet in the compact layout                              |
+| `showFrame(frame)`              | Show a frame of the shown entry that the reader's choices hide                   |
+| `showMarker(id)`                | Move the stage to the part of one of the host's markers                          |
 
 `showPanel()` opens the panel's sheet only in the compact layout while an entry
 shows, in place of an open catalogue sheet, and at the current host tab's
 `sheetHeight`. In the full layout the panel shows already, so
-the call does nothing.
+the call does nothing. `hidePanel()` closes that sheet, so that the stage
+shows, such as before a pick. It leaves the catalogue's sheet and the panel of
+the full layout as they are.
+
+`showFrame(frame)` takes a `FrameRef`. It turns on the frame's viewport and
+scheme in the Frames filter, or picks the frame in the compact layout. It
+changes nothing when the shown entry does not have the frame.
+
+`showMarker(id)` moves the stage to the part of one of your `markers`, at the
+same zoom. It scrolls the frame's page first when the page shows another place.
+In the compact layout the part stands above the place of the panel sheet. An
+`unavailable` marker changes nothing.
+[Show a marker](../../../../docs/protocol/mokly-viewer-markers.md#show-a-marker)
 
 The default when a frame is absent is to take the zoom about the stage's
 centre. With `{ exactFrame: true }`, the viewer applies the view only when

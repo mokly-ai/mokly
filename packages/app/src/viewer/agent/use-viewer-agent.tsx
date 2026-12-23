@@ -1,9 +1,8 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { RefCallback } from "react";
 import type { TextInput } from "react-native";
 
-import type { MoklyViewerHandle, ViewerHostTab } from "@mokly/viewer";
+import type { ViewerHostTab } from "@mokly/viewer";
 
 import type { Project, Publication, Session, Workspace } from "../../api/types";
 import { AgentIcon } from "../../components/agent-icons";
@@ -18,6 +17,7 @@ import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
+import type { PanelOwner } from "../panel-owner";
 import { useDraftStart } from "../panels/use-start-from";
 import { startedQuery } from "../selection";
 
@@ -76,10 +76,8 @@ export interface ViewerAgent {
    * selector, which carries the Agent tab while it is current.
    */
   onFollowAgent: ((branch: string) => void) | undefined;
-  /** The right panel's tab: the tab that the host names, and its choices. */
-  panel: { tab: string | undefined; onChange: (tab: string) => void };
-  /** Receives the package's handle once it shows the address's catalogue. */
-  viewerRef: RefCallback<MoklyViewerHandle>;
+  /** The tab that a start's request names to the package for one render. */
+  named: string | undefined;
 }
 
 /**
@@ -90,7 +88,7 @@ export interface ViewerAgent {
  * Agent tab and opens the right panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   /** The viewer's project read, the one answer of the spent fact. */
   projectRead: ProjectRead;
@@ -100,6 +98,8 @@ export function useViewerAgent(input: {
   /** The publication that the viewer shows, for an address that names it. */
   publication: Publication | undefined;
   onRetryWorkspace: () => void;
+  /** The right panel's owner, whose tab the Agent tab reads and names. */
+  panel: PanelOwner;
   openSettings: (
     pane: SurfaceId,
     opener: "stage-open-billing",
@@ -107,15 +107,15 @@ export function useViewerAgent(input: {
   ) => void;
 }): ViewerAgent {
   const { session, project, projectRead, openSettings } = input;
+  const readerId = session?.user.id;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
-  const [panelTab, setPanelTab] = useState<string>();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [watched, setWatched] = useState<string>();
   const opening = useStartOpen({
     tab: agentTabId,
     branch,
-    onNamed: setPanelTab,
+    panel: input.panel,
   });
   const { request } = opening;
 
@@ -133,7 +133,7 @@ export function useViewerAgent(input: {
     }
   }, [project.id, branch, request]);
 
-  const open = panelTab === agentTabId;
+  const open = input.panel.tab === agentTabId;
   const tabFollow = useMemo(
     () =>
       open
@@ -191,13 +191,13 @@ export function useViewerAgent(input: {
   }, [started, branch, choose]);
 
   const view: AgentView | undefined =
-    tabAccess === undefined || branch === undefined
+    tabAccess === undefined || branch === undefined || readerId === undefined
       ? undefined
       : agentView({
           access: tabAccess,
           follow: watch.state,
           start: start.state,
-          readerId: session.user.id,
+          readerId,
           choice: tab.choice,
           refusal: tab.refusal,
         });
@@ -214,7 +214,7 @@ export function useViewerAgent(input: {
   const skipped = useSkippedLogin({
     workspaceId: project.workspaceId,
     composer: open && foot === "composer",
-    failedTurn: ownFailedTurn(view, watch.state, session.user.id),
+    failedTurn: ownFailedTurn(view, watch.state, readerId),
     agentsPane: agentsPaneOpen(search),
   });
   // The settings that the no-login notice opened give the composer back when
@@ -229,7 +229,7 @@ export function useViewerAgent(input: {
   });
 
   const hostTab: ViewerHostTab | undefined =
-    view && tabAccess && branch !== undefined
+    view && tabAccess && branch !== undefined && readerId !== undefined
       ? {
           id: agentTabId,
           label: agentCopy.tab,
@@ -245,7 +245,7 @@ export function useViewerAgent(input: {
                 // A branch change starts the tab's own writes from rest too.
                 key={branch}
                 project={project}
-                readerId={session.user.id}
+                readerId={readerId}
                 access={tabAccess}
                 view={view}
                 follow={watch.state}
@@ -282,7 +282,6 @@ export function useViewerAgent(input: {
       open && hostTab !== undefined
         ? (chosen) => carryAgentTab(project.id, chosen)
         : undefined,
-    panel: { tab: opening.named, onChange: setPanelTab },
-    viewerRef: opening.viewerRef,
+    named: opening.named,
   };
 }

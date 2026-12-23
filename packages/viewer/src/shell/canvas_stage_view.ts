@@ -4,6 +4,7 @@ import type {
 } from "@mokly/ui/canvas-stage";
 
 import type {
+  FrameRef,
   StageView,
   StageViewEvent,
   StageViewOptions,
@@ -11,7 +12,9 @@ import type {
 
 import {
   readStageView,
+  stageCentre,
   stageMove,
+  type Point,
   type StageFrame,
   type StageFrameGeometry,
   type StageLayout,
@@ -27,6 +30,8 @@ export class CanvasStageView {
     private readonly handle: CanvasStageHandle<StageFrame>,
     private readonly reportsView: () => boolean,
     initial: CanvasViewCommit | undefined,
+    /** How far the middle of the canvas above the sheet stands below the stage's centre. */
+    private readonly sheetOffset: () => number,
   ) {
     this.commit = initial;
     this.reportedReaderRevision = initial?.readerRevision ?? 0;
@@ -62,5 +67,23 @@ export class CanvasStageView {
         stageMove({ view, extent, room, frames }, target, exactFrame),
       this.reportsView() ? this.reportedReaderRevision : undefined,
     );
+  }
+
+  /**
+   * Place a point of a shown frame where the reader sees it: at the stage's
+   * centre, or above the sheet's place in the compact layout. The reader asked
+   * for the point, so the move also follows a reader move without a report.
+   */
+  showPoint(frame: FrameRef, point: Point): void {
+    const offset = this.sheetOffset();
+    this.handle.applyHostView?.((view, extent, room, frames) => {
+      const { x, y } = stageCentre(room);
+      return stageMove(
+        { view, extent, room, frames },
+        { frame, zoom: view.zoom, ...point },
+        true,
+        { x, y: y + offset },
+      );
+    });
   }
 }

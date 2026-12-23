@@ -14,6 +14,7 @@ import { createElement } from "react";
 
 import { api } from "../../../api/client";
 import { ConfigurationProvider } from "../../../data/configuration-provider";
+import { SessionProvider } from "../../../session/context";
 import type { PaletteInput } from "../../../viewer/panels/command-palette";
 import type { PaletteTab } from "../../../viewer/panels/palette-tabs";
 import { apiFailure } from "../../api-responses";
@@ -73,8 +74,12 @@ async function drawn(tab: PaletteTab, actions = actionInput()) {
   return createElement(SharedUiThemeProvider, {
     theme: paletteUiTheme("light"),
     children: createElement(ConfigurationProvider, {
-      children: createElement(ToastProvider, {
-        children: createElement(CommandPalette, { input: input(tab, actions) }),
+      children: createElement(SessionProvider, {
+        children: createElement(ToastProvider, {
+          children: createElement(CommandPalette, {
+            input: input(tab, actions),
+          }),
+        }),
       }),
     }),
   });

@@ -1,15 +1,16 @@
 import { Action } from "../page-parts";
 
-import { AccountTrigger } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { AccountControl } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
+import { PickPrompt } from "./comments-pick";
 import { JoinedPill } from "./new-branch-trigger";
 import type { PillMeta, ReferenceKind } from "./pill";
 import { FollowChip } from "./presence-follow";
 import type { BarPresence } from "./presence-person";
 import { PresenceSlot } from "./presence-stack";
-import { ProjectTrigger } from "./project-trigger";
+import { ProjectName, ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 import { ReferenceTrigger } from "./reference-trigger";
@@ -67,16 +68,19 @@ function SlotButton({
  * bar. The compact bar carries the project in More and draws nothing here, so
  * a phone leaves the slot empty and the package gives the centre column the
  * room after the mark. A desktop drawing still holds the full bar's switcher
- * there, hidden on its compact bar.
+ * there, hidden on its compact bar. A reader who is not signed in reads the
+ * project's name there instead.
  */
 export function PublishedSlotStart({
   viewport,
   workspace,
   project,
+  signedIn = true,
 }: {
   viewport: "mobile" | "desktop";
   workspace: string;
   project: string;
+  signedIn?: boolean;
 }) {
   return slotBars(viewport)
     .filter((bar) => !bar.compact)
@@ -86,7 +90,11 @@ export function PublishedSlotStart({
         className={slotClass("fo-package-slot-start", bar)}
       >
         <span className="fo-top-slot fo-top-project">
-          <ProjectTrigger workspace={workspace} project={project} />
+          {signedIn ? (
+            <ProjectTrigger workspace={workspace} project={project} />
+          ) : (
+            <ProjectName workspace={workspace} project={project} />
+          )}
         </span>
       </div>
     ));
@@ -98,13 +106,16 @@ export function PublishedSlotStart({
  * its end where the reader can start a branch. The published viewer shows a
  * ready publication, or an agent branch's live screens. The full bar draws
  * the publication's GitHub and View latest beside the pill, and then whom the
- * reader follows.
+ * reader follows. While a pick of a part runs on the Comments tab, its
+ * prompt takes the place of all of them, in both compositions, until the
+ * pick ends; `pickCancelTo` is the drawing that its Cancel leads to.
  */
 export function PublishedSlotCenter({
   viewport,
   subject,
   presence,
   newBranch,
+  pickCancelTo,
 }: {
   viewport: "mobile" | "desktop";
   subject: PublishedSubject;
@@ -112,61 +123,70 @@ export function PublishedSlotCenter({
   presence?: BarPresence;
   /** Whether the reader can start a branch, which draws New branch's +. */
   newBranch: boolean;
+  /** Where the running pick's Cancel leads, while a pick runs. */
+  pickCancelTo?: string;
 }) {
   return slotBars(viewport).map((bar) => (
     <div
       key={bar.part ?? "compact"}
       className={slotClass("fo-package-slot-center", bar)}
     >
-      <span className="fo-package-publication">
-        <JoinedPill bar={bar} newBranch={newBranch}>
-          <ReferenceTrigger
-            bar={bar}
-            kind={subject.kind}
-            reference={subject.label}
-            meta={subject.meta}
-          />
-        </JoinedPill>
-        {!bar.compact && subject.github && (
-          <SlotButton instance="viewer-github" label="GitHub" />
-        )}
-        {!bar.compact && subject.latest && (
-          <SlotButton
-            instance="viewer-view-latest"
-            label="View latest"
-            tone="secondary"
-          />
-        )}
-        {!bar.compact && presence?.following !== undefined && (
-          <FollowChip person={presence.following} />
-        )}
-      </span>
+      {pickCancelTo !== undefined ? (
+        <PickPrompt viewport={viewport} bar={bar} cancelTo={pickCancelTo} />
+      ) : (
+        <span className="fo-package-publication">
+          <JoinedPill bar={bar} newBranch={newBranch}>
+            <ReferenceTrigger
+              bar={bar}
+              kind={subject.kind}
+              reference={subject.label}
+              meta={subject.meta}
+            />
+          </JoinedPill>
+          {!bar.compact && subject.github && (
+            <SlotButton instance="viewer-github" label="GitHub" />
+          )}
+          {!bar.compact && subject.latest && (
+            <SlotButton
+              instance="viewer-view-latest"
+              label="View latest"
+              tone="secondary"
+            />
+          )}
+          {!bar.compact && presence?.following !== undefined && (
+            <FollowChip person={presence.following} />
+          )}
+        </span>
+      )}
     </div>
   ));
 }
 
 /**
  * One composition's end. Share takes the signal fill as the screen's one
- * primary action; under a panel, a sheet or the Agent tab it keeps the
- * secondary tone, because the layer or the tab owns the screen's actions.
- * The people who have the project open come first, where a drawing shows them.
+ * primary action; under a panel, a sheet, the Agent tab or the Comments tab
+ * it keeps the secondary tone, because the layer or the tab owns the
+ * screen's actions. The people who have the project open come first, where
+ * a drawing shows them.
  */
 function EndSlot({
   bar,
   account,
   layered,
   presence,
+  picking,
 }: {
   bar: SlotBar;
-  account: AccountLabel;
+  account: DrawnAccount;
   layered: boolean;
   presence: BarPresence | undefined;
+  picking: boolean;
 }) {
   return (
     <div className={slotClass("fo-package-slot-end", bar)}>
       {presence !== undefined && <PresenceSlot bar={bar} presence={presence} />}
       {bar.compact ? (
-        <MoreTrigger />
+        !picking && <MoreTrigger />
       ) : (
         <>
           <span className="fo-top-slot fo-top-fixed fo-bar-label-only">
@@ -179,7 +199,7 @@ function EndSlot({
             <ShareTrigger tone={layered ? "secondary" : "primary"} />
           </span>
           <span className="fo-top-slot fo-top-fixed">
-            <AccountTrigger account={account} />
+            <AccountControl account={account} />
           </span>
         </>
       )}
@@ -188,21 +208,26 @@ function EndSlot({
 }
 
 /**
- * The `topBarEnd` slot: History, Share and the account's avatar on the full
- * bar, with History's label or its glyph alone as the bar's width holds, and
- * one More menu on the compact bar. The people of `presence` come first.
+ * The `topBarEnd` slot: History, Share and the account's avatar, or Sign in
+ * for a reader who is not signed in, on the full bar, with History's label or
+ * its glyph alone as the bar's width holds, and one More menu on the compact
+ * bar, which leaves its room to the prompt while a pick of a part runs. The
+ * people of `presence` come first.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
   layered,
   presence,
+  picking = false,
 }: {
   viewport: "mobile" | "desktop";
-  account: AccountLabel;
+  account: DrawnAccount;
   layered: boolean;
   /** The people who have the project open, where the drawing shows them. */
   presence?: BarPresence;
+  /** Whether a pick of a part runs, whose prompt the centre slot holds. */
+  picking?: boolean;
 }) {
   return slotBars(viewport).map((bar) => (
     <EndSlot
@@ -211,6 +236,7 @@ export function PublishedSlotEnd({
       account={account}
       layered={layered}
       presence={presence}
+      picking={picking}
     />
   ));
 }

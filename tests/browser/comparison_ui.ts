@@ -279,7 +279,7 @@ export function outcomeLines(scope: Page | Locator): Locator {
  * The Path row of the entry's head names the routed entry in the same render
  * that starts the detail load, in either layout and while another tab is
  * selected, and the stage and the Used by section show that load until it
- * settles. The detail can still make an entry comparison-eligible, so every
+ * settles. A rejected detail fails the wait. The detail can still make an entry comparison-eligible, so every
  * check that the comparison band is absent waits for this first.
  */
 export async function awaitRoutedDetail(
@@ -290,6 +290,8 @@ export async function awaitRoutedDetail(
   await expect(
     scope.locator('[data-mokly-stage][aria-busy="true"]'),
   ).toHaveCount(0);
+  // A rejected detail leaves a failure in place of the routed stage.
+  await expect(scope.locator("[data-mokly-stage]")).not.toHaveCount(0);
   await expect(
     scope.locator('[data-inspect-section="usage"] p[role="status"]'),
   ).toHaveCount(0);

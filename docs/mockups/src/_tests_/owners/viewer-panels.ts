@@ -1,5 +1,15 @@
 import type { Owner } from "../app-regions";
 
+/**
+ * The Send feedback dialog, from its bar on: the panel's frame writes Close,
+ * and the dialog writes every other word in one copy file, the way back of a
+ * refused send included.
+ */
+const feedback = {
+  region: "dialog",
+  files: ["viewer/panels/feedback-copy.ts", "viewer/panel.tsx"],
+} as const;
+
 export const viewerPanelOwners = {
   // The command palette draws each tab in its own file. The tabs, the
   // placeholders and the states of a search that matches nothing are
@@ -43,6 +53,12 @@ export const viewerPanelOwners = {
     region: "panel",
     files: ["viewer/panels/palette-tabs.ts"],
   },
+  "app/viewer/menus/send-feedback": feedback,
+  "app/viewer/menus/send-feedback/blank": feedback,
+  "app/viewer/menus/send-feedback/refused": feedback,
+  "app/viewer/menus/send-feedback/sending": feedback,
+  "app/viewer/menus/send-feedback/limit": feedback,
+  "app/viewer/menus/send-feedback/drop": feedback,
   // A project with nothing observed yet draws no rows and offers no retry, so
   // the panel alone answers for it.
   "app/viewer/menus/switcher/no-branches": {
@@ -67,6 +83,16 @@ export const viewerPanelOwners = {
       "viewer/chrome.tsx",
       "screens/viewer/slots.tsx",
       "screens/viewer/more-menu.tsx",
+    ],
+  },
+  // The bar for a reader who is not signed in, with Sign in in the avatar's
+  // place and More open on a narrow bar and on a phone.
+  "app/viewer/branch/signed-out": {
+    region: "bar",
+    files: [
+      "screens/viewer/slots.tsx",
+      "screens/viewer/more-menu.tsx",
+      "viewer/account-menu.tsx",
     ],
   },
   // The account menu and the compact More menu with its account rows, over

@@ -16,10 +16,13 @@ import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
 
 import { useCanvasLayout } from "./canvas_layout.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
+import { framePlan } from "./canvas_stage_geometry.js";
+import { useCaseFrames } from "./canvas_use_case_frames.js";
 import { useUseCasePick } from "./canvas_use_case_pick.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
 import { ShellEntryBar } from "./entry_bar.js";
+import { useFrameChooser } from "./frame_chooser.js";
 import { targetHead } from "./head.js";
 import { homeSummary } from "./home_summary.js";
 import { useShellIdentifier } from "./identifier_context.js";
@@ -78,6 +81,19 @@ function TargetView(props: {
     removed ? undefined : target.entry,
     choice,
   );
+  useFrameChooser((wanted) => {
+    const { colorScheme: scheme, viewport } = wanted;
+    const entry = target.entry;
+    if (removed || entry.kind !== "use-case" || viewport === undefined) return;
+    const { screens } = props.catalogue.publicModel;
+    const frame = framePlan(
+      useCaseFrames(screens, entry, { scheme, viewport }),
+      wanted,
+    );
+    if (!frame) return;
+    choose(scheme, viewport);
+    useCase?.picker.onChange(frame.key);
+  });
   const previous = usePreviousVersionLabel(preview, colorScheme);
   // The entry bar stands for the canvas section's head, which names a use
   // case's status too.

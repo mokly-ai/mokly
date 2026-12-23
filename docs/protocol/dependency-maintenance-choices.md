@@ -80,6 +80,16 @@ needed and how to write it.
   loads it with `require`. Remove the records when both parents accept a
   fixed release or the installs disappear.
 
+- Hoisted `domutils` 3.2.2 serves both `css-select` copies of the entry above.
+  Six advisories of 2026-12-22 affect it: GHSA-42h4-gpjh-8xhf,
+  GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762,
+  GHSA-5pwf-qwq7-cwxj, and GHSA-pvqx-4ghw-x6gp. The first fixed release is
+  4.1.0, which is ESM only, and neither parent accepts it. `react-native-svg`
+  and `svgo` give `css-select` their own adapter, so the affected functions do
+  not run. Private-app exceptions through `packages/app` cover the location. An
+  override to `domutils` 4 was rejected, because `css-select` 5 loads it with
+  `require`. Remove the records with the `css-what` records.
+
 - `release-please` 17.6.0 is an exact development pin. The repository's
   release configuration checks use its real manifest parser, changelog
   writer, workspace plugin, and version updaters. Update the pin with the workflow action and schema in a reviewed

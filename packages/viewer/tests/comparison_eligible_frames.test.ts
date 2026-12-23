@@ -140,7 +140,7 @@ function shown(
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
   assert.ok(entry?.kind === "screen" || entry?.kind === "component");
-  const data = publicWorkspace(catalogue, model, entry, true, undefined, "");
+  const data = publicWorkspace(catalogue, model, entry, true);
   // The Frames filter shows every frame, or the Desktop column alone.
   const filter: CanvasShown =
     viewport === "both"

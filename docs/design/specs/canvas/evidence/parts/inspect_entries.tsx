@@ -7,17 +7,13 @@ import { ActionUsedBy } from "../../parts/inspect_used_by.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 
 import { EVIDENCE_ENTRIES } from "./branches.js";
-import { ACTION_EXCLUDED_STYLES } from "./evidence.js";
-import { InspectEvidence } from "./inspect.js";
 
 /**
  * Browse for the unmodified Action on its stylesheet branch, as its variant
- * set: its head, the evidence of its examined stylesheet in the words of a
- * variant, the Action itself and its saved variants, its eight frames, and
- * its consumers.
- * No artboard of this branch shows a variant chosen, so the variants are
- * pictures. A leaf renders no registered component, so Highlight components
- * is unavailable.
+ * set: its head, the Action itself and its saved variants, its eight frames,
+ * and its consumers. No artboard of this branch shows a variant chosen, so
+ * the variants are pictures. A leaf renders no registered component, so
+ * Highlight components is unavailable.
  */
 export function ActionExcludedBrowse() {
   return (
@@ -26,7 +22,6 @@ export function ActionExcludedBrowse() {
         component={COMPONENT_IDENTITIES.action}
         entry={CANVAS_ENTRIES.action}
       />
-      <InspectEvidence facts={ACTION_EXCLUDED_STYLES} />
       <InspectVariants
         variants={[
           { label: COMPONENT_IDENTITIES.action.title },

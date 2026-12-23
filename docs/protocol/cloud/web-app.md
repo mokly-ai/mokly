@@ -16,7 +16,9 @@ and do not reuse these screens. Nothing here is portable to iOS or Android as
 written.
 
 The viewer is the application, so ordinary signed-in product routes resolve
-into it. Account entry, onboarding and invitation acceptance are the full-page
+into it. The viewer routes of a public project also open for a reader who is
+not signed in, as [Navigation](./product-navigation.md#signed-out-readers)
+says. Account entry, onboarding and invitation acceptance are the full-page
 handoffs outside it. The
 [architecture doc](../../architecture/cloud-public-components.md) places the
 app among the other components and the three origins.
@@ -172,7 +174,9 @@ authorized project or onboarding.
 `/dashboard` reads the reader's workspaces and projects and replaces itself with
 the terminal destination; it never renders a product page of its own. The
 project it reopens is the one the reader last opened, kept on the device and
-always re-checked against the projects the API returns. A project the reader
+always re-checked against the projects the API returns. A visit while signed
+out sets no last-opened project, because `/dashboard` reopens only a project
+that the reader opened while signed in. A project the reader
 cannot open returns them to `/dashboard`, which lands on an accessible project or on
 onboarding, and the recovery never names the project.
 

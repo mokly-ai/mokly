@@ -76,8 +76,11 @@ switcher's [search and keys](./viewer-chrome-switcher.md#search-and-keys).
   Reload after a version failure.
 - **Actions** lists the viewer's actions in three groups. This branch: New
   branch, Share, Copy link, and Show changes only or Show all screens. Project:
-  Switch project and Settings. Account: the theme switch, Docs, Changelog and
-  Sign out. An action shows only where the viewer offers the same control, and
+  Switch project and Settings. Account: the theme switch, Docs, Changelog,
+  [Send feedback](./feedback.md) and Sign out, or Sign in for a [reader who is
+  not signed in](./viewer-chrome-account.md#signed-out-readers), who has no
+  Project actions and no Send feedback. Send feedback has no other control.
+  Every other action shows only where the viewer offers the same control, and
   it does what that control does: Copy link shows where Share shows, and it
   copies the link that Share shows. Each action closes the palette, or opens
   its panel or dialog in the palette's place.
@@ -92,7 +95,7 @@ the search. While a tab's first read runs, the tab draws its rows as
 placeholders. A palette that opens again lists the last answer at once, and its
 read updates the rows in place, also after a move to another branch. Each
 project has its own answers, which last until the reader leaves the pages of
-projects or loads the page again. A failed read shows the failure and Try
+projects, signs out or loads the page again. A failed read shows the failure and Try
 again, as every viewer panel does, also in place of an earlier answer.
 
 ## Related Docs

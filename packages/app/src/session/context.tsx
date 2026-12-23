@@ -7,6 +7,7 @@ import {
   expectData,
   mutationHeaders,
   setCsrfToken,
+  setSignedOut,
 } from "../api/client";
 import { signOutDesktop } from "../api/desktop-auth";
 import type { ApiError } from "../api/errors";
@@ -29,7 +30,7 @@ interface SessionValue {
   state: SessionState;
   reload: () => Promise<void>;
   adopt: (session: Session) => void;
-  signOut: () => Promise<void>;
+  signOut: (ended?: () => void) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | undefined>(undefined);
@@ -60,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // not in a later effect that a page change could cut off.
       publish: (next) => {
         recordSessionState(next);
+        setSignedOut(next.status === "signed-out");
         setState(next);
       },
       setCsrfToken,

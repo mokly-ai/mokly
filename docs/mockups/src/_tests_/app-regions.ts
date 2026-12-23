@@ -17,6 +17,9 @@
  * or of its sheet on a phone, from the start of the tab's content to the end
  * of the page.
  *
+ * `comments` is the Comments tab in the right panel's host slot, from its
+ * start to the end of the page.
+ *
  * `dialog` is a panel whose bar holds its own row in place of its title, the
  * New branch dialog, from the start of that bar to the end of the page: its
  * top row, the Start from list that the row opens and the waits of both name
@@ -31,6 +34,7 @@ export const regions = {
   panelled: "fo-account-content",
   recovery: "fo-recovery-body",
   agent: "mbk-agent-tab",
+  comments: "fo-comments-tab",
 } as const;
 
 /** Where a region stops, for the one region that is not the last on its page. */

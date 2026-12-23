@@ -9,7 +9,7 @@ import { useMockupRenderContext } from "../../../render-context";
 import { AccountMenu, MorePopover, MoreSheetRows } from "./account-menu";
 import { accountMenuPath } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
-import { ViewerPanelScreen } from "./screen";
+import { ViewerPanelScreen } from "./panel-screen";
 import { viewerSettingsPath } from "./settings-screen";
 
 /** The ready viewer that the menus open over, and that Close returns to. */

@@ -1,6 +1,6 @@
 /**
  * Details follow the designs' order (component workspace design contract):
- * the branch point and a moved entry's earlier side, then one sentence per
+ * a moved entry's earlier side, then one sentence per
  * reason, the stylesheets, the paired prop values, and the changed
  * components used here.
  */
@@ -25,14 +25,7 @@ test("Details read reasons before the other evidence", () => {
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(MOVED);
   assert.ok(entry?.kind === "screen");
-  const data = publicWorkspace(
-    catalogue,
-    model,
-    entry,
-    true,
-    undefined,
-    "main",
-  );
+  const data = publicWorkspace(catalogue, model, entry, true);
   const markup = renderToStaticMarkup(
     <WorkspaceEvidence
       data={{
@@ -55,7 +48,6 @@ test("Details read reasons before the other evidence", () => {
     />,
   );
   const order = [
-    '<p class="mbk-reset">Compared with the branch point on main.</p>',
     '<p class="mbk-reset">The previous version is at ',
     '<p class="mbk-reset">Supplied props or slots changed.</p>',
     '<p class="mbk-reset">Rendered content changed.</p>',

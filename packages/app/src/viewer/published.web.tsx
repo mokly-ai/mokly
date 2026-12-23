@@ -14,6 +14,7 @@ import {
 import type {
   MoklyLiveViewerProps,
   MoklyViewerHandle,
+  StageViewEvent,
   ViewerError,
 } from "@mokly/viewer";
 
@@ -130,6 +131,15 @@ export function ViewerHost(props: ViewerHostProps) {
     },
     [onSelectionChange],
   );
+  const presenceView = presence?.stageViewChange;
+  const { onStageView } = props;
+  const stageViewChange = useCallback(
+    (event: StageViewEvent) => {
+      presenceView?.(event);
+      onStageView?.(event);
+    },
+    [presenceView, onStageView],
+  );
   const onLiveError = live?.onError;
   const error = useCallback(
     (reported: ViewerError) => {
@@ -180,7 +190,11 @@ export function ViewerHost(props: ViewerHostProps) {
         remoteSelections={canvas.selections}
         readers={canvas.readers}
         onStagePointer={presence?.stagePointer}
-        onStageViewChange={presence?.stageViewChange}
+        onStageViewChange={stageViewChange}
+        markers={props.markers}
+        onMarkerChange={props.onMarkerChange}
+        onPickStart={props.onPickStart}
+        onPickEnd={props.onPickEnd}
         onStageSelectionChange={presence?.stageSelectionChange}
         hostKeys={hostKeys}
         {...singleKeys}

@@ -19,7 +19,8 @@ because an avatar keeps one width for every reader, so a long name or address
 never takes the publication's room in the bar.
 
 The compact bar has no `account` trigger: **More** ends with the account rows,
-as [More](#more) defines.
+as [More](#more) defines. For a reader who is not signed in, the slot holds
+Sign in, as [Signed-Out Readers](#signed-out-readers) defines.
 
 ## Account Menu
 
@@ -81,6 +82,38 @@ is signed in, Theme, Settings, Docs, Changelog and Sign out. More holds no
 Search, because the package keeps its search in the catalogue.
 The project, History and Share open the same panels as their full-bar
 triggers.
+
+## Signed-Out Readers
+
+A reader who is not signed in opens the viewer of a public project, as
+[Navigation](./product-navigation.md#signed-out-readers) says. That reader has
+no account to name and no projects to switch between, so the bar changes:
+
+- **Sign in**, a secondary Button, takes the avatar's place on the full bar.
+  It opens sign-in with the address of this page as `returnTo`, so the reader
+  comes back to what they were reading.
+- The workspace and project are text in the trigger's place, with the
+  trigger's words, tooltip and truncation, and no control. The
+  `panel=projects` address is corrected away.
+- **More** on the compact bar holds History and Share, a divider, then
+  Theme, **Sign in**, Docs and Changelog. It has no project row, so the
+  compact bar does not name the project.
+- The [command palette](./viewer-chrome-palette.md#tabs) has Sign in in place
+  of Sign out, and no Switch project, no Settings and no Send feedback. The
+  `panel=feedback` address is corrected away. On the full bar the palette is
+  where that reader finds Theme, Docs and Changelog.
+
+While the route reads the project, Sign in is disabled, as the bar's other
+named controls are. Decision: Sign in is a button in the bar rather than a menu
+under a person glyph or Sign in and Sign up side by side, because one press
+then starts the one thing that this reader lacks, and sign-in leads to sign-up
+(Cal, 2026-12-23).
+
+A sign-out in the viewer of a public project, from a menu, the palette or
+Settings over it, keeps the reader there, signed out, with Settings closed. The
+viewer starts again without the account: it keeps no answer that it read for the
+member, and the reader leaves [presence](./live-presence.md). A private project
+sends them to sign-in.
 
 ## Menus
 

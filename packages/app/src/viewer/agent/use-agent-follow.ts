@@ -27,7 +27,7 @@ import type { AgentAccess } from "../agent-access";
  * the follow for the reader report, and a refusal ends the follow.
  */
 export function useAgentFollow(input: {
-  session: Session;
+  session: Session | undefined;
   project: Project;
   workspace: Resource<Workspace>;
   /** The branch that the viewer shows, if any. */

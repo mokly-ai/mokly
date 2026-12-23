@@ -1,7 +1,7 @@
 /* The skip link, the tool bar and the brand. The tool bar is the design
    file's: a sticky white band with a hairline, the brand at the start, the
-   file title centred on the page, and the people in the file, the
-   navigation and Get started at the end. Desktop targets keep the
+   file title centred on the page, and the navigation and Get started at the
+   end. Desktop targets keep the
    prototype's 36px drawing and reach 44px through a transparent band above
    and below each control. */
 
@@ -141,12 +141,6 @@
   font-weight: var(--mk-font-semibold);
 }
 
-.site-header-presence {
-  border-right: 1px solid var(--mk-color-border);
-  margin-right: 10px;
-  padding-right: 14px;
-}
-
 /* The navigation; the current page takes a green rule on the bar's edge */
 
 .site-nav {
@@ -209,12 +203,12 @@
 
 /* The desktop steps: the tool bar sheds chrome as the window narrows, in
    the prototype's order. First the file title leaves the page centre and
-   centres between the brand and the end group, then the people in the file
-   hide, then the file title hides; the navigation and Get started stay in
-   the row down to 700px. The prototype set its steps at 1350, 910 and
-   780px for its Home title. The longest page names here, Complaints and
-   Changelog, are up to 40px wider, so each step sits where every page still
-   keeps the prototype's 12px clear gap between the items. */
+   centres between the brand and the end group, then it hides; the
+   navigation and Get started stay in the row down to 700px. The prototype
+   set its steps at 1350 and 780px for its Home title. The longest page names
+   here, Complaints and Changelog, are up to 40px wider, so each step sits
+   where every page still keeps the prototype's 12px clear gap between the
+   items. */
 
 @media (max-width: 1399px) {
   [data-site-viewport="desktop"] .site-header {
@@ -223,12 +217,6 @@
 
   [data-site-viewport="desktop"] .site-header-title {
     justify-self: center;
-  }
-}
-
-@media (max-width: 959px) {
-  [data-site-viewport="desktop"] .site-header-presence {
-    display: none;
   }
 }
 
@@ -257,8 +245,7 @@
   container-type: inline-size;
 }
 
-[data-site-viewport="mobile"] .site-header-title,
-[data-site-viewport="mobile"] .site-header-presence {
+[data-site-viewport="mobile"] .site-header-title {
   display: none;
 }
 

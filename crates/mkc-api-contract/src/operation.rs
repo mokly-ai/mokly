@@ -275,6 +275,8 @@ pub enum Operation {
     VerifyMagicLink,
     #[serde(rename = "updateAccount")]
     UpdateAccount,
+    #[serde(rename = "sendFeedback")]
+    SendFeedback,
     #[serde(rename = "acceptInvitation")]
     AcceptInvitation,
     #[serde(rename = "getBilling")]

@@ -8,7 +8,7 @@ import { publication } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
 import type { BarPresence } from "./presence-person";
-import type { AgentAccess } from "./published-viewer";
+import type { AgentAccess, CommentsView } from "./published-viewer";
 import { ViewerScreen, isPublishedPath } from "./screen";
 import type { SlotMeta } from "./slots";
 import { BranchSlot } from "./slots";
@@ -47,6 +47,8 @@ export function StandalonePage({
   macApp,
   presence,
   access,
+  comments,
+  commentsTab,
 }: {
   state: ScreenState;
   viewport: Viewport;
@@ -90,6 +92,10 @@ export function StandalonePage({
    * cloud's own bar draws New branch's + for a reader who can start a branch.
    */
   access?: AgentAccess;
+  /** The right panel on the Comments tab, with its pins and its view. */
+  comments?: CommentsView;
+  /** Whether the reader has the Comments tab, a reader with member access. */
+  commentsTab?: boolean;
 }) {
   const current: SlotMeta = publicationMeta ?? meta[state];
   const name = reference ?? subject;
@@ -112,6 +118,8 @@ export function StandalonePage({
         published
         {...(presence === undefined ? {} : { presence })}
         {...(access === undefined ? {} : { access })}
+        {...(comments === undefined ? {} : { comments })}
+        {...(commentsTab === undefined ? {} : { commentsTab })}
         publishedSubject={{
           label: name,
           meta: current,

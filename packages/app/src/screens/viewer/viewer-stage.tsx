@@ -3,8 +3,13 @@ import { useMemo } from "react";
 import { useReaderScheme } from "../../theme/scheme";
 import { liveStageSlots } from "../../viewer/agent/live-stage";
 import type { ViewerAgent } from "../../viewer/agent/use-viewer-agent";
+import type { ViewerComments } from "../../viewer/comments/use-viewer-comments";
 import type { ViewerEntry } from "../../viewer/entry";
-import type { ViewerPresence, ViewerSelection } from "../../viewer/host";
+import type {
+  ViewerHostProps,
+  ViewerPresence,
+  ViewerSelection,
+} from "../../viewer/host";
 import { viewerHostKeys } from "../../viewer/host-keys";
 import { ViewerHost } from "../../viewer/published";
 import type { StageView } from "../../viewer/stage-view";
@@ -16,9 +21,9 @@ import type { ViewerCatalogue } from "./viewer-catalogue";
 /**
  * The stage: the hosted viewer with the cloud's slots, or the card that the
  * stage's view draws in its place. The slots hold the bar's controls, the
- * Agent tab, and what an agent branch's stage adds: the cover over the start
- * branch's dimmed screens. The cloud's keys run the actions of the bar's
- * controls and the Agent tab.
+ * Comments tab, the Agent tab, and what an agent branch's stage adds: the
+ * cover over the start branch's dimmed screens. The cloud's keys run the
+ * actions of the bar's controls and the Agent tab.
  */
 export function ViewerStage({
   entry,
@@ -29,6 +34,8 @@ export function ViewerStage({
   onSelectionChange,
   slots,
   agent,
+  comments,
+  panel,
   presence,
 }: {
   entry: ViewerEntry;
@@ -39,6 +46,9 @@ export function ViewerStage({
   onSelectionChange: (selection: ViewerSelection) => void;
   slots: SlotInput;
   agent: ViewerAgent;
+  comments: ViewerComments;
+  /** The right panel's tab and the package's handle, from the panel's owner. */
+  panel: Required<Pick<ViewerHostProps, "panel" | "viewerRef">>;
   presence?: ViewerPresence;
 }) {
   // The package draws its own chrome around the cloud's slots, so it takes
@@ -63,11 +73,18 @@ export function ViewerStage({
       stageMessage={view.message}
       slots={{
         ...viewerSlots(slots),
+        comments: comments.hostTab,
+        pick: comments.pickPrompt,
         agent: agent.hostTab,
         ...liveStageSlots(entry),
       }}
-      panel={agent.panel}
-      viewerRef={agent.viewerRef}
+      markers={comments.markers}
+      onMarkerChange={comments.onMarkerChange}
+      onPickStart={comments.onPickStart}
+      onPickEnd={comments.onPickEnd}
+      onStageView={comments.onStageView}
+      panel={panel.panel}
+      viewerRef={panel.viewerRef}
       hostKeys={hostKeys}
       presence={presence}
       onSearchKey={() => slots.onPanel("search")}

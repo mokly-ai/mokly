@@ -126,7 +126,7 @@ function useMenuSignOut(onFailure: () => void): () => void {
 export function useAccountActions(
   closeMenus: () => void,
   openSettings: (pane: SurfaceId) => void,
-): AccountActions {
+): Omit<AccountActions, "onSignIn"> {
   const signOut = useMenuSignOut(() => openSettings("account"));
   return {
     onSettings: () => openSettings("sections"),

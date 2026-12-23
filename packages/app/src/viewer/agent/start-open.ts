@@ -1,15 +1,9 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import type { ReactNode, RefCallback } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import type { ReactNode } from "react";
 
-import type { MoklyViewerHandle } from "@mokly/viewer";
+import type { PanelOwner } from "../panel-owner";
 
-/** The request to show the Agent tab after a start, and what it reads. */
+/** The request to show a host tab, such as the Agent tab after a start. */
 export interface StartOpen {
   /**
    * Ask to show the tab on `branch`, the branch that a start made, and on a
@@ -27,44 +21,42 @@ export interface StartOpen {
    * and nothing otherwise, so the reader's choices keep the tab.
    */
   named: string | undefined;
-  /** Receives the package's handle once it shows the address's catalogue. */
-  viewerRef: RefCallback<MoklyViewerHandle>;
   /** Hears whether the tab's content is mounted, through `MountSignal`. */
   onContentMounted: (mounted: boolean) => void;
 }
 
 /**
- * The request to show the Agent tab after a start. The package mounts the
- * tab's content only in the right panel beside an entry, so the request waits
- * until the package gives its handle and the content mounts: a screen that
- * the new catalogue lacks, or the catalogue's home, keeps it until the reader
- * opens an entry. Then the host names the tab and the handle opens the right
- * panel's sheet on a phone, once. The request lives in the app, so it
+ * The request to show a host tab, such as the Agent tab after a start. The
+ * package mounts the tab's content only in the right panel beside an entry,
+ * so the request waits until the panel's owner has the package's handle and
+ * the content mounts: a screen that the new catalogue lacks, or the
+ * catalogue's home, keeps it until the reader opens an entry. Then the host
+ * names the tab and the handle opens the right panel's sheet on a phone,
+ * once. The request lives in the app, so it
  * survives a remount of the viewer, and it belongs to the branch that the
- * start made: once the viewer shows another branch, the request is gone.
- * The tab's `a` key makes the same request, only while an entry shows, so the
- * key never acts later on another entry.
+ * start made, or to another key that the caller gives: once the viewer shows
+ * another, the request is gone. The Agent tab's `a` key makes the same
+ * request, only while an entry shows, so the key never acts later on another
+ * entry.
  */
 export function useStartOpen(input: {
-  /** The ID of the Agent tab. */
+  /** The ID of the tab. */
   tab: string;
-  /** The branch that the viewer shows. */
+  /** The branch that the viewer shows, or the key that a request needs. */
   branch: string | undefined;
-  /** Hears the tab once the request names it, as a reader's choice. */
-  onNamed: (tab: string) => void;
+  /**
+   * The right panel's owner: its handle, and its choices, which hear the tab
+   * once the request names it.
+   */
+  panel: Pick<PanelOwner, "choose" | "handle" | "shown">;
 }): StartOpen {
-  const { tab, branch, onNamed } = input;
+  const { tab, branch, panel } = input;
+  const { choose, handle, shown } = panel;
   const [requested, setRequested] = useState<{
     branch: string;
     sheet: boolean;
   }>();
   const [mounted, setMounted] = useState(false);
-  const handle = useRef<MoklyViewerHandle | null>(null);
-  const [shown, setShown] = useState(false);
-  const viewerRef = useCallback((next: MoklyViewerHandle | null) => {
-    handle.current = next;
-    setShown(next !== null);
-  }, []);
   const request = useCallback(
     (made: string, sheet = true) => setRequested({ branch: made, sheet }),
     [],
@@ -85,12 +77,12 @@ export function useStartOpen(input: {
   const sheet = requested?.sheet === true;
   useEffect(() => {
     if (named === undefined) return;
-    onNamed(named);
+    choose(named);
     setRequested(undefined);
-    if (sheet) handle.current?.showPanel();
-  }, [named, sheet, onNamed]);
+    if (sheet) handle()?.showPanel();
+  }, [named, sheet, choose, handle]);
 
-  return { request, show, named, viewerRef, onContentMounted: setMounted };
+  return { request, show, named, onContentMounted: setMounted };
 }
 
 /**
