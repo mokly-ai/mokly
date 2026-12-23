@@ -58,8 +58,12 @@ added, removed and moved counts, or `None` without a ready comparison.
 `counted_records()` preserves check order: current components, documents,
 pages, screens and use cases, then removed records. Each record keeps its
 path and title. `current_screens()` returns current screens and variants with
-the axes of each view in index order. No consumer needs to validate these
-facts again. The reader has no review types or derived snapshot list.
+the axes of each view in index order. `entries()` projects current entries
+of every kind and removed entries with a known kind. It keeps variant and
+move paths, responsive views, document schemes and use-case step paths.
+It ignores unrelated index fields, including prop schemas. Missing or
+unrecognized entry metadata does not change the receiver's acceptance rules.
+The reader has no review types or derived snapshot list.
 
 `error::Error` maps invalid bundles to 400, limits to 413, unsupported
 envelope, marker or index versions to 426, upload-memory exhaustion to 503
