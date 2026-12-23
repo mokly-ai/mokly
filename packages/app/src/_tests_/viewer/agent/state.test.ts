@@ -142,22 +142,28 @@ test("the body follows the access rule, then the branch read", () => {
   assert.deepEqual(view({ follow: none, access: { kind: "read-only" } }), {
     kind: "no-sessions",
   });
+  // A shown branch other than the default branch is adopted, with no line.
   assert.deepEqual(view({ follow: none }), {
     kind: "branch-draft",
     start: "feature/hero",
-    foot: { kind: "composer", startsFrom: "feature/hero", limit: undefined },
+    adopt: true,
+    foot: { kind: "composer", startsFrom: undefined, limit: undefined },
   });
-  // A shown branch that the start branches route does not list, such as an
-  // agent branch that is not on GitHub, starts from the default branch.
-  const unlisted = { shown: undefined, defaultBranch: "main" };
-  assert.deepEqual(
-    view({ follow: none, start: { status: "ready", value: unlisted } }),
-    {
-      kind: "branch-draft",
-      start: "main",
-      foot: { kind: "composer", startsFrom: "main", limit: undefined },
-    },
-  );
+  // The default branch, and a shown branch that the start branches route
+  // does not list, such as an agent branch that is not on GitHub, start a new
+  // branch from the default branch, with its line.
+  for (const shown of ["main", undefined]) {
+    const value = { shown, defaultBranch: "main" };
+    assert.deepEqual(
+      view({ follow: none, start: { status: "ready", value } }),
+      {
+        kind: "branch-draft",
+        start: "main",
+        adopt: false,
+        foot: { kind: "composer", startsFrom: "main", limit: undefined },
+      },
+    );
+  }
   // The draft waits for the start branch.
   assert.deepEqual(view({ follow: none, start: { status: "loading" } }), {
     kind: "wait",
