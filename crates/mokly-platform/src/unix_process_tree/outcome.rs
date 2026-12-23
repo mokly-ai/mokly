@@ -58,7 +58,7 @@ pub(super) fn send(
 
 /// True when another process now holds the owner's ID. A failed or empty
 /// read keeps the member signals, as the group signal itself does.
-fn reused(table: &dyn ProcessTable, owner: ProcessIdentity) -> bool {
+pub(super) fn reused(table: &dyn ProcessTable, owner: ProcessIdentity) -> bool {
     matches!(table.identity(owner.pid), Ok(Some(current)) if current != owner)
 }
 

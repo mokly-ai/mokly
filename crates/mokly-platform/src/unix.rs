@@ -17,7 +17,8 @@ use crate::huge_pages;
 use crate::processes::ProcessGroup;
 #[cfg(target_os = "macos")]
 use crate::unix_group_members::{self, SystemMembers};
-use crate::unix_process_tree::{self, GroupOutcome, GroupSignal};
+use crate::unix_process_table::ProcessIdentity;
+use crate::unix_process_tree::{self, GroupOutcome, GroupSignal, Survivors};
 
 /// Renames with Linux `renameat2(RENAME_NOREPLACE)` or macOS
 /// `renamex_np(RENAME_EXCL)`, and reads `errno` directly after the call. The
@@ -164,6 +165,20 @@ impl GroupSignal for SystemGroupSignal {
             return Ok(GroupOutcome::Delivered);
         }
         refused(io::Error::last_os_error(), pid)
+    }
+
+    fn survivors(&self, pid: i32, found: &[ProcessIdentity]) -> io::Result<Survivors> {
+        #[cfg(target_os = "macos")]
+        return unix_group_members::survivors(pid, found);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (pid, found);
+            Ok(Survivors::default())
+        }
+    }
+
+    fn pause(&self, duration: Duration) {
+        thread::sleep(duration);
     }
 }
 
