@@ -6,7 +6,6 @@ import { registerHooks } from "node:module";
 import { test } from "node:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-
 import type { ReactElement } from "react";
 
 import type {
@@ -71,6 +70,7 @@ test("each thread on a part has one marker, and the draft adds its own", async (
       thread({ id: "on-screen" }),
       thread({ id: "on-instance", anchor: onInstance }),
     ],
+    filter: "open",
     places: () => "exact",
     selected: undefined,
     onOpen: () => undefined,
@@ -219,6 +219,7 @@ test("the pins of one part stand side by side", async () => {
       thread({ id: "two", anchor: onInstance }),
       thread({ id: "dark", anchor: { ...onInstance, colorScheme: "dark" } }),
     ],
+    filter: "open",
     places: () => "exact",
     selected: undefined,
     onOpen: () => undefined,
@@ -239,4 +240,24 @@ test("Show it asks the viewer for the thread's view", async () => {
   );
   act(() => result.current.showView(thread({ anchor: onInstance })));
   assert.deepEqual(did, ["show frame"]);
+});
+
+test("the pins follow the list's filter, and the open thread keeps its pin", async () => {
+  const { commentMarkers } = await import("../../../viewer/comments/pins");
+  const pinned = (filter: "open" | "resolved" | "all", selected?: string) =>
+    commentMarkers({
+      threads: [
+        thread({ id: "open", anchor: onInstance }),
+        thread({ id: "resolved", anchor: onInstance, state: "resolved" }),
+      ],
+      filter,
+      places: () => "exact",
+      selected,
+      onOpen: () => undefined,
+      draft: undefined,
+    }).map(({ id }) => id);
+  assert.deepEqual(pinned("open"), ["open"]);
+  assert.deepEqual(pinned("resolved"), ["resolved"]);
+  assert.deepEqual(pinned("all"), ["open", "resolved"]);
+  assert.deepEqual(pinned("open", "resolved"), ["open", "resolved"]);
 });

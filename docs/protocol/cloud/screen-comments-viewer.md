@@ -40,14 +40,17 @@ list, or threads in groups by view.
 
 ## Pins
 
-Each thread on a part whose place is exact or a guess has a pin on the view
-where the thread started. A pin is a button over the top end corner of its part,
-in the people colour of the thread author, with their initials. Its accessible
-name gives that person and the part, such as "Maya Chen, Button · hero". A
-thread that names no author gets a pin without initials, and its name gives only
-the part. A guessed place adds a warning mark to the pin and "may have moved" to
-its name. A press on a pin opens its thread. The pin of the open thread shows as
-selected, with an outline around its part. A thread on the screen has no pin. The pins of one part stand side by side, so that each can be pressed.
+Each thread that the [list's filter](#the-list) shows, and the open thread, has
+a pin when it is on a part whose place is exact or a guess. The pin stands on
+the view where the thread started. A pin is a button over the top end corner of
+its part, in the people colour of the thread author, with their initials. Its
+accessible name gives that person and the part, such as "Maya Chen, Button ·
+hero". A thread that names no author gets a pin without initials, and its name
+gives only the part. A guessed place adds a warning mark to the pin and "may
+have moved" to its name. A press on a pin opens its thread. The pin of the open
+thread shows as selected, with an outline around its part. A thread on the
+screen has no pin. The pins of one part stand side by side, so that each can be
+pressed.
 
 While the reader writes a new thread on a picked part, a draft pin with the
 reader's initials shows as selected over that part, with its outline. The

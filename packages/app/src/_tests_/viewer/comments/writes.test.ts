@@ -1,28 +1,15 @@
 import "../../dom";
 
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import { test } from "node:test";
 
-import { SharedUiThemeProvider } from "@firna/ui/theme";
-import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from "@testing-library/react";
-import { createElement, useState } from "react";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 
-import { ApiError } from "../../../api/errors";
-import type { ApiReason } from "../../../api/reasons";
 import type { Thread } from "../../../data/comments";
-import type {
-  CommentCalls,
-  CommentsContentProps,
-} from "../../../viewer/comments/content";
+import type { CommentCalls } from "../../../viewer/comments/content";
 import { comment, thread } from "../../data/comment-fixtures";
+
+import { drawContent, field, held, refusal } from "./writes-harness";
 
 /*
  * The writes of the Comments tab in a DOM: a post and a reply keep the text
@@ -30,118 +17,6 @@ import { comment, thread } from "../../data/comment-fixtures";
  * the same command again with the same Idempotency-Key, and a version
  * conflict reads the thread again.
  */
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "expo-router")
-      return {
-        url: new URL("../../press-doubles.ts", import.meta.url).href,
-        shortCircuit: true,
-      };
-    return next(specifier, context);
-  },
-});
-
-function refusal(reason: ApiReason, status = 503) {
-  return new ApiError({
-    code: "unavailable",
-    reason,
-    message: "Refused",
-    requestId: "request-9",
-    status,
-  });
-}
-
-/** A call that the test answers by hand, and what it was sent. */
-function held<T>() {
-  const sent: unknown[][] = [];
-  let settle: { ok: (value: T) => void; fail: (error: unknown) => void } = {
-    ok: () => undefined,
-    fail: () => undefined,
-  };
-  const call = (...args: unknown[]) =>
-    new Promise<T>((ok, fail) => {
-      sent.push(args);
-      settle = { ok, fail };
-    });
-  return { sent, call, answer: () => settle };
-}
-
-async function drawContent(
-  calls: Partial<CommentCalls>,
-  over: Partial<CommentsContentProps> = {},
-) {
-  const { CommentsContent } = await import("../../../viewer/comments/content");
-  const { useCommands } = await import("../../../viewer/comments/commands");
-  const did: string[] = [];
-  const unused = async () => {
-    throw new Error("not called");
-  };
-  function Host() {
-    const commands = useCommands("scope");
-    const [texts, setTexts] = useState<Record<string, string>>({});
-    const props: CommentsContentProps = {
-      projectId: "project",
-      list: { status: "ready", value: [] },
-      watch: {
-        put: (made: Thread) => did.push("put " + made.id),
-        putComment: async (id) => {
-          did.push("put comment " + id);
-        },
-        refreshThread: async (id) => {
-          did.push("read " + id);
-        },
-      },
-      filter: "open",
-      onFilter: () => undefined,
-      open: undefined,
-      places: () => "exact",
-      row: { href: () => "/", open: () => undefined },
-      retry: () => undefined,
-      now: Date.parse("2026-12-22T11:00:00Z"),
-      drafts: {
-        text: (target) => texts[target] ?? "",
-        set: (target, text) =>
-          setTexts((current) => ({ ...current, [target]: text })),
-        unsent: false,
-        clear: () => setTexts({}),
-      },
-      commands,
-      readOnly: null,
-      canComment: true,
-      newThread: {
-        name: "Comment on Home",
-        anchor: () => ({
-          publicationId: "publication",
-          screenPath: "app/home",
-          viewport: "desktop",
-          colorScheme: "light",
-          part: { kind: "screen" },
-        }),
-      },
-      calls: {
-        createThread: unused,
-        replyToThread: unused,
-        setThreadState: unused,
-        editComment: unused,
-        deleteComment: unused,
-        ...calls,
-      },
-      ...over,
-    };
-    return createElement(CommentsContent, props);
-  }
-  render(
-    createElement(SharedUiThemeProvider, {
-      theme: paletteUiTheme("light"),
-      children: createElement(Host),
-    }),
-  );
-  return did;
-}
-
-const field = (name: string) =>
-  screen.getByRole("textbox", { name }) as HTMLTextAreaElement;
-
 test("a post keeps its text while it runs, and a refusal keeps the draft and sends the same key again", async () => {
   const create = held<Thread>();
   const did = await drawContent({

@@ -200,6 +200,7 @@ export function useViewerComments(input: {
     shown && current && watch.state?.status === "ready"
       ? commentMarkers({
           threads: watch.state.value,
+          filter,
           places: stage.place,
           selected: thread?.id,
           onOpen: address.open,

@@ -90,11 +90,12 @@ export function PartLine({
   place: ThreadPlace;
   heading?: boolean;
 }) {
+  const name = partName(thread.anchor.part);
   const content = (
     <>
       <CommentGlyph name={partGlyph(thread, place)} size={14} />
-      <span className="fo-comment-part-name">
-        {partName(thread.anchor.part)}
+      <span className="fo-comment-part-name" title={name}>
+        {name}
       </span>
       <PartWhere thread={thread} place={place} row={!heading} />
     </>

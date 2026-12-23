@@ -6,6 +6,8 @@ import { Action } from "../../components/action";
 import { CommentGlyph } from "../../components/comment-icons";
 import type { Thread, ThreadAnchor } from "../../data/comments";
 
+import { filtered } from "./list";
+import type { ThreadFilter } from "./list";
 import { commentPerson, pinName } from "./parts";
 import type { CommentPerson, ThreadPlace } from "./parts";
 
@@ -140,12 +142,14 @@ export function anchorTarget(
 }
 
 /**
- * The markers of the shown threads: one pin for each thread on a part, and
- * the draft's pin over a picked part. The viewer shows each pin where it
+ * The markers of the threads that the list's filter shows, and of the open
+ * thread: one pin for each thread on a part, and the draft's pin over a
+ * picked part. The viewer shows each pin where it
  * places its part, and reports each marker's state.
  */
 export function commentMarkers(input: {
   threads: readonly Thread[];
+  filter: ThreadFilter;
   places: (thread: Thread) => ThreadPlace;
   selected: string | undefined;
   onOpen: (threadId: string) => void;
@@ -159,7 +163,11 @@ export function commentMarkers(input: {
     pins.set(part, before + 1);
     return before;
   };
-  const markers = input.threads.flatMap((thread): ViewerMarker[] => {
+  const listed = new Set(filtered(input.threads, input.filter));
+  const pinned = input.threads.filter(
+    (thread) => listed.has(thread) || thread.id === input.selected,
+  );
+  const markers = pinned.flatMap((thread): ViewerMarker[] => {
     const target = anchorTarget(thread.anchor);
     if (target === undefined) return [];
     const content = (

@@ -98,6 +98,10 @@
   align-items: center;
   gap: var(--mk-space-2);
 }
+/* A Badge keeps to the start of its line by itself. */
+[data-color-scheme] .fo-comments-line-end > * {
+  align-self: center;
+}
 [data-color-scheme] .fo-comments-line {
   justify-content: space-between;
   min-height: 2rem;
@@ -188,18 +192,18 @@
   color: var(--mk-color-text-muted);
 }
 [data-color-scheme] .fo-comment-part-name {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: var(--mk-font-medium);
 }
 [data-color-scheme] .fo-comment-view {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 4px;
-  min-width: 0;
   margin-inline-start: 3px;
-  overflow: hidden;
   color: var(--mk-color-text-muted);
-  text-overflow: ellipsis;
 }
 [data-color-scheme] .fo-comment-hidden {
   display: inline-flex;
