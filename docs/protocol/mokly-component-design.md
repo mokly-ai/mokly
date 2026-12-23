@@ -135,12 +135,11 @@ comparison details link Action and end with “Changed components that this
 screen uses affect its preview.” A component in Welcome's position ends with
 “Changed components that this variant uses affect its preview.”
 `app/viewer/evidence/unchanged/action` opens an unchanged Action from All,
-on a branch that changed only `styles/actions.css`. Its excluded stylesheet
-evidence stays in the Browse tab after the head, and it has no Changes tab or
-Changes row. Comparison evidence appears only in the comparison details, or in
-the Browse tab for an entry without Changes. The evidence shows the changes of
-the output and of the variant, the paired prop values, and the related changed
-components. It shows no visual-analysis prose and no separate banner. See the
+on a branch that changed only `styles/actions.css`. It has no Changes tab and
+no Changes row, and its Browse tab names no comparison. Comparison evidence
+appears only in the comparison details of the Changes tab. The evidence shows
+the changes of the output and of the variant, the paired prop values, and the
+related changed components. It shows no visual-analysis prose and no separate banner. See the
 [workspace evidence contract](./mokly-component-workspace-design.md#comparison-details).
 
 ## Screen Inspection

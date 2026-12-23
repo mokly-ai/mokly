@@ -2,18 +2,14 @@
  * Whole-page stylesheet Details on the copied comparison output, under the
  * CSS evidence shell contract. The changed handbook names each of its
  * stylesheets once with the page copy, keeps its last style reachable on a short screen, and keeps the
- * same facts across navigation. The unchanged notes page lists its examined
- * stylesheet and ends with its terminal line. The unchanged catalog page,
- * whose only changed style reaches it through a Card instance, shows that
- * style and links no changed component, because a page has no usage records.
+ * same facts across navigation. The unchanged catalog page, whose only
+ * changed style reaches it through a Card instance, shows no comparison
+ * details, and Card does not list it, because a page has no usage records.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import {
-  configuredStylesheets,
-  pageStylesheets,
-} from "../helpers/comparison_evidence_groups.js";
+import { pageStylesheets } from "../helpers/comparison_evidence_groups.js";
 
 import { expectNoComparison } from "./comparison_absence.js";
 import {
@@ -26,14 +22,12 @@ import {
   type EvidenceFile,
 } from "./comparison_evidence_cards.js";
 import {
-  BASE,
   DESKTOP_INSPECTOR,
   PAGE_FILES_LEAD,
   PAGE_MATCHED_LEAD,
   PAGE_OUTSIDE_LEAD,
-  PAGE_TERMINAL,
   PAGE_UNRESOLVED_LEAD,
-  SHARED,
+  expectNoEvidence,
   openPageEvidence,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
@@ -73,7 +67,7 @@ const HANDBOOK_FILES: EvidenceFile[] = [
  */
 async function openHandbook(page: Page): Promise<Locator> {
   await page.goto(`/view/${HANDBOOK}/`);
-  const evidence = await openPageEvidence(page, "Changes");
+  const evidence = await openPageEvidence(page);
   await openStylesheetCards(evidence, 2);
   await expectEvidenceFiles(evidence, HANDBOOK_FILES);
   return evidence;
@@ -140,24 +134,13 @@ test.describe("desktop whole-page evidence", () => {
     expect(await titleLines(page)).toBe(1);
   });
 
-  test("a page that uses a changed component shows its styles and links no component", async ({
+  test("an unchanged page that uses a changed component shows no comparison details, and the component does not list it", async ({
     page,
   }) => {
     await page.goto(`/view/${CATALOG}/`);
     await expect(inspectStatus(page)).toHaveText("Unmodified");
-    const evidence = await openPageEvidence(page, "Browse");
-    await openStylesheetCards(evidence, 1);
-    await expectEvidenceFiles(evidence, [
-      [configuredStylesheets.theme, [[PAGE_MATCHED_LEAD, [".accent"]]]],
-    ]);
-    await expect(evidence.locator(":scope > p")).toHaveText([
-      BASE,
-      PAGE_FILES_LEAD,
-      PAGE_TERMINAL,
-    ]);
-    expect((await evidenceSpacing(evidence)).afterList).toBe("14px");
-    await expect(evidence).not.toContainText(/Changed component/u);
-    await expect(evidence).not.toContainText(SHARED);
+    await awaitRoutedDetail(page, CATALOG);
+    await expectNoEvidence(page);
     // Card's Used by lists its consumers, and a page is none of them.
     await page.goto(`/view/${comparisonPaths.component}/`);
     const usage = await openUsage(page);
@@ -217,7 +200,7 @@ test.describe("whole-page evidence across navigation", () => {
     await navRow(page, HANDBOOK).click();
     await expect(inspectTitle(page)).toHaveText("Getting started");
     await expect(inspectStatus(page)).toHaveText("Changed");
-    const evidence = await openPageEvidence(page, "Changes");
+    const evidence = await openPageEvidence(page);
     await openStylesheetCards(evidence, 2);
     await expectEvidenceFiles(evidence, HANDBOOK_FILES);
   });

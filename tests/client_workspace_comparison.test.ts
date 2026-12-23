@@ -197,7 +197,6 @@ function compared(
 
 function workspace(): WorkspaceData {
   return {
-    base: "main",
     changedViews: { home: [] },
     viewStates: {},
     status: "Changed",

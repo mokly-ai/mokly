@@ -189,14 +189,14 @@ Variant parents, workspace keys and paired inputs follow the
 when a parent or variant moves or changes letter case.
 
 Comparison evidence, when present, lives in the comparison details of the
-[Changes tab](./mokly-changes-controls.md#changes-tab), and an entry without
-Changes keeps it in the Browse tab, under
+[Changes tab](./mokly-changes-controls.md#changes-tab). An entry without
+Changes shows none, under
 [Changes and evidence](./mokly-component-inspector-design.md#changes-and-evidence).
 Do not add a comparison disclosure below the canvas or a separate explanatory
-banner above it. Ordinary Unmodified mockups omit the comparison section unless
-there is retained or excluded rendered-resource evidence.
-`app/viewer/evidence/unchanged/action` depicts the unmodified Action with
-excluded stylesheet evidence in the Browse tab and no Changes tab.
+banner above it.
+`app/viewer/evidence/unchanged/action` depicts the unmodified Action on a
+branch that changed only an excluded stylesheet: it has no Changes tab, and its
+Browse tab names no comparison.
 `app/viewer/components/usage` depicts the changed Action with Welcome and
 Details under Affected screens. `app/viewer/components/affected` depicts
 the unmodified Welcome, which only the changed Action affects, in Side by
@@ -221,9 +221,8 @@ The comparison details read the routed entry's direct reasons from its
 [entry detail](./mokly-entry-details.md#entries-and-views), so they show them as
 soon as the detail arrives: in Current before any comparison loads, in a loaded
 comparison, and under either filter. Each reason is one sentence, shown once
-whatever supplies it. As the designs show, the reason sentences follow the
-branch-point sentence, where the comparison details show one, and a moved
-entry's previous path, and come before the changed files, the paired prop
+whatever supplies it. As the designs show, the reason sentences follow a moved
+entry's previous path and come before the changed files, the paired prop
 values, and the changed components used here. A
 `dependency` reason reads only through the changed-files list of the
 [CSS evidence contract](./mokly-css-evidence-presentation.md), and a pure move

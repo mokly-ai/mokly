@@ -23,8 +23,8 @@ reviewable metadata identical does not add the screen or comparison evidence,
 with or without registered components. A source move that keeps the entry path fixed adds no output change. A changed
 entry path appears as Moved. A folder title change changes no entry.
 Review-ignore can omit changes inside a marked region. Changed styles that
-reach nothing on a view are examined and excluded. Evidence remains available
-in the right panel even when no Changes row exists.
+reach nothing on a view are examined and excluded. The Changes tab of the
+right panel holds this evidence.
 
 ## How stylesheet changes are listed
 

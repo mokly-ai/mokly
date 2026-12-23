@@ -13,10 +13,10 @@ import { PLAIN_WELCOME_VIEW, plainWelcomeFrames } from "./parts/sketches.js";
 
 /**
  * Welcome, whose only differences lie in its navigation, which the
- * comparison leaves out: it stays out of Changes, names no status, and its
- * right panel has no Changes tab, so Browse keeps the evidence after the
- * head. The frames show the current version. On a phone, the Browse sheet is
- * open at its expanded height.
+ * comparison leaves out: it stays out of Changes and names no status, and its
+ * right panel has no Changes tab. Browse names no comparison. The frames show
+ * the current version. On a phone, the Browse sheet is open at its expanded
+ * height.
  */
 function Ignored({ viewport }: { viewport: ArtboardViewport }) {
   const entry = EVIDENCE_ENTRIES.welcome;
@@ -46,7 +46,7 @@ function Ignored({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasEvidenceIgnoredScreen = defineScreen({
   ...evidenceMetadata,
   description:
-    "Welcome on a branch that changed only the content of its navigation, which the example excludes from comparisons, so Changes lists nothing. Welcome offers no comparison and shows its current version. Browse keeps the evidence after the head: the excluded content, then “No changes to this screen.”",
+    "Welcome on a branch that changed only the content of its navigation, which the example excludes from comparisons, so Changes lists nothing. Welcome offers no comparison and shows its current version. It has no Changes tab, and Browse names no comparison.",
   ...artboards({
     desktop: <Ignored viewport="desktop" />,
     mobile: <Ignored viewport="mobile" />,

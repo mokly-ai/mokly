@@ -72,7 +72,6 @@ export const CHANGED_REASONS: EntryChangeReason[] = [
 export const CHANGED_SECTION =
   '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
   '<h3 class="mbk-reset">Comparison details</h3>' +
-  `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>` +
   '<p class="mbk-reset">Changes to these files may affect this page:</p>' +
   changedFileList(
     evidenceCard("mockups/actions.css", {
@@ -142,8 +141,15 @@ export function published(
   );
 }
 
-/** Render the routed `guide` page through the shell's main region. */
-export function renderPage(catalogue: Catalogue): string {
+/**
+ * Render the routed `guide` page through the shell's main region, in the
+ * store of `index`, whose Changes filter decides whether the page has a
+ * Changes tab. The fixture's index does not list the page.
+ */
+export function renderPage(
+  catalogue: Catalogue,
+  index?: CatalogueReadModel,
+): string {
   const entry = catalogue.byPath.get("guide");
   assert.ok(entry?.kind === "page");
   return storeMarkup(
@@ -152,6 +158,7 @@ export function renderPage(catalogue: Catalogue): string {
       context={{ base: BASE }}
       view={{ kind: "target", target: { entry, kind: "entry" } }}
     />,
+    index ? { index } : {},
   );
 }
 

@@ -45,14 +45,7 @@ function details(edit: {
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(SCREEN);
   assert.ok(entry?.kind === "screen");
-  const data = publicWorkspace(
-    catalogue,
-    model,
-    entry,
-    true,
-    undefined,
-    "main",
-  );
+  const data = publicWorkspace(catalogue, model, entry, true);
   return renderToStaticMarkup(<WorkspaceEvidence data={data} />);
 }
 

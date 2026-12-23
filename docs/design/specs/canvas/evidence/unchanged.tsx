@@ -22,9 +22,9 @@ import { evidenceMetadata, evidenceState } from "./parts/metadata.js";
 /**
  * Details on the branch of Changed styles, opened from All: it links only
  * the stylesheet whose changed styles apply nowhere on it, so it stays out of
- * Changes, names no status, and its right panel has no Changes tab, so
- * Browse keeps the evidence after the head. On a phone, the Browse sheet is
- * open at its expanded height.
+ * Changes and names no status, and its right panel has no Changes tab.
+ * Browse names no comparison. On a phone, the Browse sheet is open at its
+ * expanded height.
  */
 function ExcludedOnly({ viewport }: { viewport: ArtboardViewport }) {
   const entry = EVIDENCE_ENTRIES.details;
@@ -54,8 +54,8 @@ function ExcludedOnly({ viewport }: { viewport: ArtboardViewport }) {
 /**
  * The unmodified Action as its variant set, its own example and its saved
  * variants, on the branch that changed its own stylesheet, opened from All:
- * its Browse keeps the examined stylesheet's evidence after the head. On a
- * phone, the whole set shows under the open Browse sheet.
+ * its Browse names no comparison. On a phone, the whole set shows under the
+ * open Browse sheet.
  */
 function ActionExcluded({ viewport }: { viewport: ArtboardViewport }) {
   return (
@@ -77,7 +77,7 @@ function ActionExcluded({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasEvidenceUnchangedScreen = defineScreen({
   ...evidenceMetadata,
   description:
-    "Details on the branch of Changed styles, which changed generated/excluded.css. Details links only that stylesheet, and none of its changed styles apply to Details, so Details stays out of Changes, offers no comparison, and has no Changes tab. Browse keeps the evidence after the head: the stylesheet, examined and excluded, then “No changes to this screen.”",
+    "Details on the branch of Changed styles, which changed generated/excluded.css. Details links only that stylesheet, and none of its changed styles apply to Details, so Details stays out of Changes, offers no comparison, and has no Changes tab. Browse names no comparison.",
   ...artboardStates(
     {
       state: "details",
@@ -89,11 +89,11 @@ export const canvasEvidenceUnchangedScreen = defineScreen({
       evidenceState(
         "action",
         "Component with excluded styles",
-        "The unmodified Action, opened from All on a branch that changed only styles/actions.css, none of whose changed styles apply to the Action, so Changes lists nothing. Browse keeps that evidence after the head, in the words of a variant, and ends with “No changes to this variant.”",
+        "The unmodified Action, opened from All on a branch that changed only styles/actions.css, none of whose changed styles apply to the Action, so Changes lists nothing. The Action has no Changes tab, and Browse names no comparison.",
         (viewport) => <ActionExcluded viewport={viewport} />,
       ),
     ],
   ),
   slug: "unchanged",
-  title: "Evidence in Browse",
+  title: "Outside Changes",
 });

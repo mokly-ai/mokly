@@ -156,8 +156,8 @@ title; breadcrumbs use the resolved titles of its folders; the path chip, the
 shared [search rule](./mokly-folders.md#titles), the tag picker, Details, and
 the home counts include pages. The inspector shows the authored description
 and related docs. Once Changes is ready, the heading shows the page
-status and the inspector adds the comparison details under the
-[evidence contract](./mokly-css-evidence-presentation.md#status-lines).
+status, and the Changes tab of a page that Changes lists holds the comparison
+details under the [evidence contract](./mokly-css-evidence-presentation.md#status-lines).
 
 The shell shows a page in the same frame as a Markdown document, inside the
 responsive shell and the script-free sandbox. That frame adds no chrome around

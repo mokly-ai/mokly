@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { renderToStaticMarkup } from "react-dom/server";
+
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
 import { holdDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
+import { PageEvidence } from "../src/shell/page_evidence.js";
+import { pageComparisonEvidence } from "../src/shell/page_evidence_data.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
@@ -33,7 +37,10 @@ const CHANGED_PAGE = {
 } as const;
 
 test("a changed document shows its status and each stylesheet once in the right panel", () => {
-  const markup = renderPage(createCatalogue(published(CHANGED_PAGE, CHANGED)));
+  const markup = renderPage(
+    createCatalogue(published(CHANGED_PAGE, CHANGED)),
+    publishedIndex(CHANGED_PAGE),
+  );
   // The entry bar, the section on the canvas and the entry's head in the right
   // panel each name the page.
   assert.deepEqual(status(markup), ["Changed", "Changed", "Changed"]);
@@ -48,14 +55,21 @@ test("a changed document shows its status and each stylesheet once in the right 
   );
 });
 
-test("an unchanged document lists examined stylesheets, then its terminal line", () => {
+test("an unchanged document shows its status and no comparison details", () => {
   const markup = renderPage(createCatalogue(fixture));
   assert.deepEqual(status(markup), ["Unmodified", "Unmodified", "Unmodified"]);
+  assert.equal(section(markup), undefined);
+});
+
+test("the evidence of an unmodified document lists examined stylesheets, then its terminal line", () => {
   assert.equal(
-    section(markup),
+    renderToStaticMarkup(
+      <PageEvidence
+        evidence={pageComparisonEvidence(createCatalogue(fixture), "guide")}
+      />,
+    ),
     '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
       '<h3 class="mbk-reset">Comparison details</h3>' +
-      `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>` +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
       examinedFiles("mockups/page.css") +
       '<p class="mbk-reset">No changes to this page.</p></section>',
@@ -63,18 +77,18 @@ test("an unchanged document lists examined stylesheets, then its terminal line",
 });
 
 test("an added document shows Added without a terminal line", () => {
+  const added = {
+    changes: { status: "ready", kind: "added", included: true },
+  } as const;
   const markup = renderPage(
-    createCatalogue(
-      published({
-        changes: { status: "ready", kind: "added", included: true },
-      }),
-    ),
+    createCatalogue(published(added)),
+    publishedIndex(added),
   );
   assert.deepEqual(status(markup), ["Added", "Added", "Added"]);
   assert.equal(
     section(markup),
     '<section class="mbk-comparison-evidence mbk-reset" data-page-evidence="">' +
-      `<h3 class="mbk-reset">Comparison details</h3><p class="mbk-reset">Compared with the branch point on ${BASE}.</p></section>`,
+      '<h3 class="mbk-reset">Comparison details</h3></section>',
   );
 });
 
@@ -134,15 +148,13 @@ test("a removed document keeps its Removed badge and no comparison details", () 
   assert.equal(section(markup), undefined);
 });
 
-test("the standalone shell renders the page evidence of the held detail in the Changes tab, without the branch-point sentence", () => {
+test("the standalone shell renders the page evidence of the held detail in the Changes tab", () => {
   const html = standaloneMarkup({
     index: publishedIndex(CHANGED_PAGE),
     details: publishedDetails(CHANGED, CHANGED_REASONS),
     path: "/view/guide/",
   });
   assert.deepEqual(status(html), ["Changed", "Changed", "Changed"]);
-  // The Changes filter lists the page, so its Changes tab holds the
-  // evidence, and the Compared rail names the branch point in its place.
-  const sentence = `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>`;
-  assert.equal(html.split(CHANGED_SECTION.replace(sentence, "")).length, 2);
+  // The Changes filter lists the page, so its Changes tab holds the evidence.
+  assert.equal(html.split(CHANGED_SECTION).length, 2);
 });

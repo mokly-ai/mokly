@@ -229,12 +229,11 @@ ellipsis on the chip was rejected, because it hides the component's name.
 
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
 stepper, the host slot, the compared versions, the compare modes and the
-comparison details. An entry without Changes shows its comparison evidence in
-the Browse tab, after the head. Decision: that evidence sits
-in the Browse tab, not in a Changes tab of its own, because the entry has no
-change and no comparison to show there. Evidence availability,
-comparison-mode eligibility, and the tab and the section that a state opens
-are independent authored states.
+comparison details. An entry without Changes shows no comparison evidence.
+Decision: its Browse tab leaves the evidence out, because the evidence says
+only that nothing changed, or names changes that do not affect the entry.
+Evidence availability, comparison-mode eligibility, and the tab and the
+section that a state opens are independent authored states.
 
 ## Design Mockups
 
