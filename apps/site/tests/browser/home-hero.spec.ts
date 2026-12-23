@@ -6,8 +6,8 @@ import { SITE_PATHS } from "../../src/navigation.js";
  * The home hero's selected heading layer and the spread under it, in a real
  * browser: the layer's size tag and type badge show the rendered values of
  * docs/protocol/cloud/site-design-pages.md and follow the layout, the heading
- * takes one line on the desktop and two on a phone, the spread stays out of
- * the accessibility tree and the focus order, and without script no measured
+ * takes one line on the desktop and on a phone, the spread stays out of the
+ * accessibility tree and the focus order, and without script no measured
  * value shows. The load motion moves only decorations, and reduced motion
  * shows the finished hero at once. The measured parts are depictions with no
  * role, so the spec finds them by their classes.
@@ -104,12 +104,12 @@ test(
 );
 
 test(
-  "a phone sets the heading on two lines, 52px above the lead, with no type badge",
+  "a phone sets the heading on one line, 52px above the lead, with no type badge",
   MOBILE,
   async ({ page }) => {
     await openHome(page);
     const { badge } = layer(page);
-    await expect.poll(() => lines(page)).toBe(2);
+    await expect.poll(() => lines(page)).toBe(1);
     expect(await gapToLead(page)).toBe(52);
     await expect(badge).toHaveCount(1);
     await expect(badge).toBeHidden();

@@ -23,8 +23,12 @@ A supplied invalid or expired credential gets the refusal that
 `not-found`.
 
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
-  takes the start branch and the first message, as `startBranch` and
-  `message`. It makes the agent branch, its
+  takes the first message as `message`, and exactly one of `startBranch` and
+  `branch`. With `startBranch`, it makes a new agent branch from that branch.
+  With `branch`, it adopts that existing branch, as
+  [Agent Branches](./agent-sessions.md#agent-branches) says: the agent branch
+  takes the name `branch`, and the default branch of the project's linked
+  repository is its start branch. It makes the agent branch, its
   first session with the agent `claude`, and the message together, or none of
   them, and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
@@ -80,8 +84,14 @@ A supplied invalid or expired credential gets the refusal that
   `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
   character. They cannot start with `.` or end with `.lock`. The whole name
   cannot end with `.`. The start route returns `validation-failed` for a start
-  branch outside this rule. The API does not check that the start branch exists, as
+  branch or a `branch` outside this rule, and for a body with both or neither
+  of them. The API does not check that the start branch or `branch` exists, as
   [Start](./agent-sessions-sandbox.md#start) says.
+- After its other checks, the start route returns `validation-failed` for a
+  `branch` that is the default branch, or that names an agent branch of the
+  project. Decision: `validation-failed`, rather than a reason of its own,
+  because the Agent tab offers such a start only on a branch with no
+  sessions that is not the default branch.
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
   owns the name of a new agent branch, the routes that hide and show a tab,
   and the `hidden` field of each session.
@@ -112,6 +122,8 @@ A supplied invalid or expired credential gets the refusal that
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.
+- The branch read gives `adopted`, which is true when the branch existed
+  before its first session, so Mokly did not make it.
 - The branch read gives `onGitHub`, which says whether the branch is
   [on GitHub](./agent-sessions-pull-request-route.md#open-pull-request).
 - The branch read gives the branch's pull request as `pullRequest`, or null.
