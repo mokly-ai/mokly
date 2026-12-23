@@ -155,9 +155,9 @@ For design work, also use the design skills when they are installed: `mokly-scre
 The installed package holds the guides of its own version at
 `node_modules/@mokly/mokly/docs/guides/{section}/{slug}.md`. In a workspace,
 the package can be in the `node_modules` folder of the repository root. When
-the package folder is missing, read the guides at
-https://github.com/mokly-ai/mokly/tree/main/docs/guides. That branch can
-describe a newer release than the installed one.
+the package folder is missing, use the
+[docs index](https://mokly.ai/docs/llms.txt). It lists a Markdown copy of
+every guide. The site can describe a newer release than the installed one.
 
 | Task or file type                       | Guide                                                                            |
 | --------------------------------------- | -------------------------------------------------------------------------------- |

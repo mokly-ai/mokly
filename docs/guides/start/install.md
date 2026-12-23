@@ -66,6 +66,13 @@ The command adds the Mokly skills to your repository for Claude Code and Codex.
 The skills tell the agent how to write and check your mockups. See
 [skills install](/docs/cli/skills-install/).
 
+For other coding agents, add this line to the agent's rules file, such as
+`AGENTS.md`.
+
+```text
+Read the Mokly guides in node_modules/@mokly/mokly/docs/guides/ before you change a mockup.
+```
+
 ## What you need
 
 - Node.js 22.15 or newer, excluding Node 23 and Node 24.14 through 24.18. If you use Node 24,
