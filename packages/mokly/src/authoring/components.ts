@@ -6,6 +6,7 @@ import { SidecarError, detail } from "../sidecar/errors.js";
 
 import { clonePlainData, copyData } from "./data.js";
 import { withAuthoringErrors } from "./errors.js";
+import { editedValues, instanceEdit } from "./instance-edits.js";
 import { resolveWrapperInstanceId } from "./instance-names.js";
 import { validateDestination } from "./links.js";
 import type { AuthoringRuntime, DefinitionData, Owner } from "./runtime.js";
@@ -65,6 +66,11 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         else props[name] = value;
       }
       const normalized = copyData(props) as Record<string, unknown>;
+      const edit = instanceEdit(session, placement.key, registered.path);
+      if (edit) {
+        for (const name of edit.unset) delete normalized[name];
+        Object.assign(normalized, editedValues(edit));
+      }
       // The core accepted this definition before it installed render bindings.
       const schema = data.input.propSchema as Parameters<
         typeof validatePropValues

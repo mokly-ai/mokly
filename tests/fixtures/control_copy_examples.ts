@@ -1,6 +1,7 @@
 export const FUNCTIONS = [
   "reset",
   "set",
+  "undo",
   "range",
   "numberError",
   "wholeNumberError",
@@ -12,6 +13,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to Default",
       "Set Default",
+      "Undo Default",
       "Default or more",
       "Enter a number of Default or more.",
       "Enter a whole number of Default or more.",
@@ -23,6 +25,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to Welcome",
       "Set Welcome",
+      "Undo Welcome",
       "Welcome or more",
       "Enter a number of Welcome or more.",
       "Enter a whole number of Welcome or more.",
@@ -34,6 +37,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 0",
       "Set 0",
+      "Undo 0",
       "0–24",
       "Enter a number from 0 to 24.",
       "Enter a whole number from 0 to 24.",
@@ -45,6 +49,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 0",
       "Set 0",
+      "Undo 0",
       "0 or more",
       "Enter a number of 0 or more.",
       "Enter a whole number of 0 or more.",
@@ -56,6 +61,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to undefined",
       "Set undefined",
+      "Undo undefined",
       "24 or less",
       "Enter a number of 24 or less.",
       "Enter a whole number of 24 or less.",
@@ -67,6 +73,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to undefined",
       "Set undefined",
+      "Undo undefined",
       "",
       "Enter a number.",
       "Enter a whole number.",
@@ -78,6 +85,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 0",
       "Set 0",
+      "Undo 0",
       "0–24",
       "Enter a number from 0 to 24.",
       "Enter a whole number from 0 to 24.",
@@ -89,6 +97,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 2",
       "Set 2",
+      "Undo 2",
       "2–8 in steps of 2",
       "Enter a number from 2 to 8 in steps of 2.",
       "Enter a whole number from 2 to 8.",
@@ -100,6 +109,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to undefined",
       "Set undefined",
+      "Undo undefined",
       "24 or less in steps of 0.5",
       "Enter a number of 24 or less in steps of 0.5.",
       "Enter a whole number of 24 or less.",
@@ -111,6 +121,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to undefined",
       "Set undefined",
+      "Undo undefined",
       "In steps of 0.1",
       "Enter a number in steps of 0.1.",
       "Enter a whole number.",
@@ -122,6 +133,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to -10",
       "Set -10",
+      "Undo -10",
       "-10 to -1",
       "Enter a number from -10 to -1.",
       "Enter a whole number from -10 to -1.",
@@ -133,6 +145,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to -5",
       "Set -5",
+      "Undo -5",
       "-5 to 5 in steps of 2",
       "Enter a number from -5 to 5 in steps of 2.",
       "Enter a whole number from -5 to 5.",
@@ -144,6 +157,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 1",
       "Set 1",
+      "Undo 1",
       "1–1",
       "Enter a number from 1 to 1.",
       "Enter a whole number from 1 to 1.",
@@ -155,6 +169,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 2",
       "Set 2",
+      "Undo 2",
       "2–2",
       "Enter a number from 2 to 2.",
       "Enter a whole number from 2 to 2.",
@@ -166,6 +181,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 2",
       "Set 2",
+      "Undo 2",
       "2–5",
       "Enter a number from 2 to 5.",
       "Enter a whole number from 2 to 5.",
@@ -177,6 +193,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to 1",
       "Set 1",
+      "Undo 1",
       "1 or more",
       "Enter a number of 1 or more.",
       "Enter a whole number of 1 or more.",
@@ -188,6 +205,7 @@ export const COPY_EXAMPLES = [
     [
       "Reset to undefined",
       "Set undefined",
+      "Undo undefined",
       "1 or less",
       "Enter a number of 1 or less.",
       "Enter a whole number of 1 or less.",

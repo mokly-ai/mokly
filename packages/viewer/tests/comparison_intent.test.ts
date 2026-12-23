@@ -44,8 +44,8 @@ function storeOver(initial: ShellState) {
     interactive: false,
     navigation: {
       navigateFrame() {},
+      navigateLink() {},
       onShellClick() {},
-      onShellKeyDown() {},
       openFrame() {},
       openExternal() {},
     },

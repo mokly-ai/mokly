@@ -24,7 +24,11 @@ test("a canvas that runs no script draws its section at the view that it is give
     /<div class="mbk-canvas-world mbk-reset" style="--mbk-canvas-zoom:0.3187;transform:translate\(42px, 16px\)">/u,
   );
   assert.match(markup, /style="background-position:18px 16px"/u);
-  assert.match(markup, /<span class="mbk-zoom-value mbk-reset">32%<\/span>/u);
+  // The zoom level is the Zoom to 100% button, which names the zoom.
+  assert.match(
+    markup,
+    /<button aria-label="Zoom to 100%, now 32%" class="mbk-zoom-value mbk-reset" type="button">32%<\/button>/u,
+  );
   // Below 60% the canvas hides the fixed-size tags on its frames.
   assert.match(markup, /data-canvas-tags="hidden"/u);
 });

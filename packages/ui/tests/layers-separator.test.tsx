@@ -68,7 +68,7 @@ function renderSplit(
     <InspectSplit
       layers={
         <LayersTree
-          frame="Mobile · Light"
+          count="1 frame"
           head={READY}
           rows={ROWS}
           separator={{
@@ -117,8 +117,8 @@ test("the split holds the tree and then the details, and the tree carries its sh
       "aria-valuetext",
       "tabindex",
     ].map((name) => separator().getAttribute(name)),
-    // The bounds, 141 and 768 of 800px, round inward.
-    ["horizontal", "96", "18", "25", "25 percent", "0"],
+    // The bounds, 141 and 764 of 800px, round inward.
+    ["horizontal", "95", "18", "25", "25 percent", "0"],
   );
 });
 
@@ -135,16 +135,16 @@ test("a split or a head that changes its height measures the range again, which 
     ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((name) =>
       separator().getAttribute(name),
     );
-  assert.deepEqual(range(), ["18", "96", "95"]);
-  // 141 and 318 of 350px, 40.3 and 90.9 percent, round inward, and the
+  assert.deepEqual(range(), ["18", "95", "95"]);
+  // 141 and 314 of 350px, 40.3 and 89.7 percent, round inward, and the
   // kept share is clamped into the range.
   size(split, "clientHeight", 350);
   resize(split);
-  assert.deepEqual(range(), ["41", "90", "90"]);
+  assert.deepEqual(range(), ["41", "89", "89"]);
   // A head of 120px: 120 + 72 + 9 of 350px, 57.4 percent.
   size(head, "offsetHeight", 120);
   resize(head);
-  assert.deepEqual(range(), ["58", "90", "90"]);
+  assert.deepEqual(range(), ["58", "89", "89"]);
   // Home and End stop at the bounds of the range that the separator
   // announces, also before a later size change is reported.
   size(split, "clientHeight", 600);
@@ -153,8 +153,8 @@ test("a split or a head that changes its height measures the range again, which 
   assert.deepEqual(calls, [
     ["share", 201 / 350],
     ["commit", 201 / 350],
-    ["share", 318 / 350],
-    ["commit", 318 / 350],
+    ["share", 314 / 350],
+    ["commit", 314 / 350],
   ]);
 });
 
@@ -165,7 +165,7 @@ test("Up and Down move the separator by 16px from the drawn tree, and Home and E
     assert.equal(fireEvent.keyDown(separator(), { key }), false, key);
   assert.equal(fireEvent.keyDown(separator(), { key: "Tab" }), true);
   // The head and three rows with the region's end: 60 + 72 + 9; the
-  // Selection head: 800 - 32.
+  // Selection strip: 800 - 36.
   assert.deepEqual(calls, [
     ["share", 384 / 800],
     ["commit", 384 / 800],
@@ -173,8 +173,8 @@ test("Up and Down move the separator by 16px from the drawn tree, and Home and E
     ["commit", 416 / 800],
     ["share", 141 / 800],
     ["commit", 141 / 800],
-    ["share", 768 / 800],
-    ["commit", 768 / 800],
+    ["share", 764 / 800],
+    ["commit", 764 / 800],
   ]);
 });
 
@@ -189,8 +189,8 @@ test("a key keeps the separator inside its bounds", () => {
   assert.deepEqual(calls, [
     ["share", 141 / 800],
     ["commit", 141 / 800],
-    ["share", 768 / 800],
-    ["commit", 768 / 800],
+    ["share", 764 / 800],
+    ["commit", 764 / 800],
   ]);
 });
 
@@ -250,13 +250,13 @@ test("a separator without a share callback, or in a static depiction, is a pictu
   const { container } = render(
     <>
       <LayersTree
-        frame="Mobile · Light"
+        count="1 frame"
         head={READY}
         rows={ROWS}
         separator={{ share: 0.5 }}
       />
       <LayersTree
-        frame="Mobile · Light"
+        count="1 frame"
         head={READY}
         interactive={false}
         rows={ROWS}

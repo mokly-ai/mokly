@@ -6,6 +6,7 @@ import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { DesignDestination } from "../../parts/destinations.js";
 import { CanvasGlyph } from "../canvas/glyphs.js";
 import { zoomPill } from "../canvas/zoom-pill.js";
+import { keysButton } from "../keys/keys-button.js";
 
 import type { PhoneDockProps } from "./phone-dock.js";
 
@@ -47,13 +48,17 @@ function DockControl({
  * or a host's tab with the host's icon and label, which names what a tap on
  * the frame does and opens the panel sheet; and the canvas's Fit. The dock
  * names the current tab alone, so a host's other tabs stay in the sheet's
- * strip. With no entry selected, it holds Catalogue alone.
+ * strip. With no entry selected, it holds Catalogue alone. The dock of a
+ * narrow window on a computer ends with the Keyboard shortcuts button, which
+ * a phone's dock leaves out, because a touch reader has no keys.
  */
 export function PhoneDockView({
   catalogueDestination,
   fitDestination,
   hostIcon,
   hostLabel,
+  keys,
+  keysDestination,
   tab,
   tabDestination,
   zoom,
@@ -92,6 +97,14 @@ export function PhoneDockView({
           />
         </>
       )}
+      {keys === true ? (
+        <keysButton.Component
+          presentation="dock"
+          {...(keysDestination === undefined
+            ? {}
+            : { destination: keysDestination })}
+        />
+      ) : null}
     </div>
   );
 }

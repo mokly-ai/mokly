@@ -20,6 +20,8 @@ import {
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
 import { useShellRoot } from "../src/shell/root_context.js";
+import { useShellKeyDown } from "../src/shell/shell_key_bindings.js";
+import { useShellStore } from "../src/shell/store_context.js";
 
 import { canvasPlans } from "./canvas_frame_fixture.js";
 
@@ -44,13 +46,14 @@ export function ActiveCanvas({
   path?: string;
 }) {
   const active = useCanvasActiveFrame(compact, path);
-  const root = useShellRoot();
+  const root = useShellRoot()!;
+  const keydown = useShellKeyDown(root.elements.root, useShellStore());
   activeCanvas.registry = useOptionalShellFrameRegistry();
   activeCanvas.end = active.end;
   activeCanvas.contexts.push(active.context);
   // The shell's root hears the Escape that a frame forwards.
   return (
-    <div ref={root?.ref}>
+    <div onKeyDown={(event) => keydown(event.nativeEvent)} ref={root.ref}>
       <CanvasActiveFrameContext value={active.context}>
         {children}
       </CanvasActiveFrameContext>

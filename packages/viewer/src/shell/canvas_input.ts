@@ -1,23 +1,19 @@
 /**
  * The canvas input that a frame's document forwards, under the
- * [frame canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md):
- * ⌘ or Ctrl with the wheel and a pinch zoom the canvas about their point,
- * and the zoom keys run their commands. A point arrives in CSS pixels of
+ * [frame canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md).
+ * ⌘ or Ctrl with the wheel and a pinch zoom the canvas about their point.
+ * A point arrives in CSS pixels of
  * the frame's visible viewport, before the canvas scales the frame, so it
- * maps to the page through the frame's box on screen. The keys of the shell,
- * Escape and the search keys, leave the frame as a bubbling DOM event, so
- * the shell hears them where it hears its own keys: on the document of a
- * standalone shell, and on the root of an embedded one.
+ * maps to the page through the frame's box on screen.
  */
 
 import type { RefObject } from "react";
 
-import type { FrameEvent } from "@mokly/frame";
+import type { FrameEvent, FrameMount, MountedFrame } from "@mokly/frame";
 import type { CanvasInputEvent } from "@mokly/frame/internal";
 import {
   wheelPixels,
   wheelZoom,
-  type CanvasCommand,
   type CanvasStageHandle,
 } from "@mokly/ui/canvas-stage";
 
@@ -27,26 +23,27 @@ export type CanvasInputListener = (
   frame: HTMLIFrameElement,
 ) => void;
 
-type CanvasKey = Extract<CanvasInputEvent, { type: "canvas-key" }>["key"];
+type FrameCanvasSettings = Required<
+  Pick<FrameMount, "canvasKeys" | "canvasScroll">
+>;
 
-const SHELL_KEYS = ["escape", "search"] as const satisfies readonly CanvasKey[];
+/** Send only the settings that changed since the frame last received them. */
+export function updateCanvasSettings(
+  mounted: MountedFrame,
+  previous: FrameCanvasSettings,
+  current: FrameCanvasSettings,
+): void {
+  if (previous.canvasScroll !== current.canvasScroll)
+    void mounted.canvasScroll?.(current.canvasScroll).catch(() => {});
+  if (previous.canvasKeys !== current.canvasKeys)
+    void mounted.canvasKeys?.(current.canvasKeys).catch(() => {});
+}
 
-/**
- * A key of the shell that a frame's document forwards: Escape, or one of the
- * search keys `/`, ⌘K and Ctrl+K.
- */
-export type ShellKey = (typeof SHELL_KEYS)[number];
-
-/**
- * The input that moves the canvas: a wheel, a pinch, a zoom key, or the
- * plain wheel of a frame that is not active.
- */
-export type CanvasGestureEvent =
-  | Extract<
-      CanvasInputEvent,
-      { type: "canvas-pinch" | "canvas-scroll" | "canvas-wheel" }
-    >
-  | { type: "canvas-key"; key: Exclude<CanvasKey, ShellKey> };
+/** The wheel and pinch input that a frame forwards to its canvas. */
+export type CanvasGestureEvent = Extract<
+  CanvasInputEvent,
+  { type: "canvas-pinch" | "canvas-scroll" | "canvas-wheel" }
+>;
 
 /** What the route reads of the canvas: the canvas and its handle. */
 export interface CanvasInputTarget {
@@ -69,48 +66,6 @@ export function isCanvasInput(event: FrameEvent): event is CanvasInputEvent {
   return CANVAS_INPUT.has(event.type);
 }
 
-/** Whether a value names a key of the shell. */
-export function isShellKey(value: unknown): value is ShellKey {
-  return SHELL_KEYS.some((key) => key === value);
-}
-
-/** The type of the DOM event that carries a key of the shell. */
-const SHELL_KEY_EVENT = "mokly-shell-key";
-
-/**
- * Send a key of the shell from an element, such as the frame whose document
- * forwarded it, as a DOM event that bubbles to the shell.
- */
-export function sendShellKey(from: Element, key: ShellKey): void {
-  from.dispatchEvent(
-    new CustomEvent(SHELL_KEY_EVENT, { bubbles: true, detail: key }),
-  );
-}
-
-/** Hear the keys of the shell that reach `target`, until the cleanup runs. */
-export function listenForShellKeys(
-  target: EventTarget,
-  listener: (key: ShellKey) => void,
-): () => void {
-  const receive = (event: Event) => {
-    const key: unknown = event instanceof CustomEvent ? event.detail : null;
-    if (isShellKey(key)) listener(key);
-  };
-  target.addEventListener(SHELL_KEY_EVENT, receive);
-  return () => target.removeEventListener(SHELL_KEY_EVENT, receive);
-}
-
-/** The canvas command of each zoom key. */
-const KEY_COMMANDS = {
-  fit: "fit",
-  "zoom-100": "actual-size",
-  "zoom-in": "zoom-in",
-  "zoom-out": "zoom-out",
-} as const satisfies Record<
-  Extract<CanvasGestureEvent, { type: "canvas-key" }>["key"],
-  CanvasCommand
->;
-
 /**
  * A point of a frame's visible viewport on the page: the frame's box on
  * screen, past its border, at the scale at which the canvas draws it.
@@ -129,8 +84,8 @@ export function framePagePoint(
 }
 
 /**
- * Move the canvas for one forwarded input of a frame. A zoom key runs its
- * command. The plain wheel of a frame that is not active pans the canvas as
+ * Move the canvas for one forwarded gesture of a frame.
+ * The plain wheel of a frame that is not active pans the canvas as
  * the canvas's own wheel does. A wheel and a pinch zoom by their factor
  * about their point in `frame`, or about the stage's centre without a
  * frame. A wheel counts its lines and pages as the canvas's own wheel does.
@@ -142,10 +97,6 @@ export function routeFrameInput(
 ): void {
   const handle = target.handle.current;
   if (!handle) return;
-  if (event.type === "canvas-key") {
-    handle.run(KEY_COMMANDS[event.key]);
-    return;
-  }
   if (event.type === "canvas-scroll") {
     const page = target.canvas.current?.clientHeight ?? 0;
     handle.panBy(

@@ -7,7 +7,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { PropField, PropFields } from "@mokly/ui/prop-field";
 
-const WORDING = { notSet: "Not set", optional: "Optional", set: "Set" };
+const WORDING = {
+  notSet: "Not set",
+  set: "Set value",
+  setAction: "Set",
+  undo: "Undo value",
+};
 
 document.body.innerHTML = renderToStaticMarkup(
   <PropFields>

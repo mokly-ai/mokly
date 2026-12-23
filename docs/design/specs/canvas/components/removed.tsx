@@ -56,7 +56,13 @@ function RemovedSet({
       entry={REMOVED_COMPACT}
       fit={REMOVED_FIT}
       frames={frames}
-      panel={browse ? <RemovedBrowse /> : <RemovedInspect frame={frame} />}
+      panel={
+        browse ? (
+          <RemovedBrowse />
+        ) : (
+          <RemovedInspect frame={frame} frames={frames} />
+        )
+      }
       selection={{ frame }}
       sheet={browse ? "panel" : undefined}
       tab={tab}

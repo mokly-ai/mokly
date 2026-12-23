@@ -60,27 +60,23 @@ export async function openPanelTab(
 }
 
 /**
- * Show Inspect's Props section on this page, whatever the product's switch
- * says. A spec calls it before the page loads the shell.
+ * Open the Props tab of Inspect's Selection, and return its body. Props shows
+ * the props of the selection, so while nothing is selected this presses the
+ * first frame's row in the Layers tree: a screen's first frame, or the frame
+ * of a component's own example.
  */
-export async function showPropsSection(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    globalThis.moklyPropsSection = true;
-  });
-}
-
-/**
- * Open Inspect's folded Props section, and return its content; a press on an
- * open section's head would fold it. The spec shows the section first, with
- * `showPropsSection`.
- */
-export async function openPropsFold(scope: Page | Locator): Promise<Locator> {
-  const section = scope.locator('[data-inspect-section="props"]');
-  const head = section.locator(":scope > summary");
-  await revealInPanel(scope, head);
-  if ((await section.getAttribute("open")) === null) await head.click();
-  await expect(section).toHaveAttribute("open", "");
-  return section.locator(":scope > .mbk-inspect-fold-body");
+export async function openPropsTab(scope: Page | Locator): Promise<Locator> {
+  await openPanelTab(scope, "Inspect");
+  const tab = scope.getByRole("tab", { name: "Props", exact: true });
+  const frame = scope
+    .getByRole("tree", { name: "Layers" })
+    .getByRole("treeitem", { level: 1 })
+    .first();
+  await expect(tab.or(frame).first()).toBeVisible();
+  if (!(await tab.isVisible())) await frame.click();
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  return scope.getByRole("tabpanel", { name: "Props", exact: true });
 }
 
 /** Show the Used by section at the end of the Browse tab, and return it. */
@@ -132,20 +128,30 @@ export async function revealInPanel(
   if (await control.first().isVisible()) return;
   if ((await tab.isVisible()) || (await closeVisibleCatalogue(scope)))
     await openPanelSheet(scope);
-  const body = await hiddenBody(control);
-  if (body !== undefined)
+  for (
+    let body = await hiddenBody(control);
+    body !== undefined;
+    body = await hiddenBody(control)
+  )
     await scope.locator(`[role="tab"][aria-controls="${body}"]`).click();
 }
 
 /**
- * The id of the hidden tab body that holds the control, while the control
- * lies in the right panel's tab that is not selected.
+ * The id of the outermost hidden tab body that holds the control, while the
+ * control lies in a tab that is not selected: a tab of the right panel, or
+ * Detail or Props of Inspect's Selection inside it.
  */
 async function hiddenBody(control: Locator): Promise<string | undefined> {
   if (!(await control.count())) return undefined;
   const id = await control.first().evaluate((element) => {
-    const body = element.closest('[role="tabpanel"]');
-    return body?.hasAttribute("hidden") ? body.id : null;
+    let hidden: string | null = null;
+    for (
+      let body = element.closest('[role="tabpanel"]');
+      body;
+      body = body.parentElement?.closest('[role="tabpanel"]') ?? null
+    )
+      if (body.hasAttribute("hidden")) hidden = body.id;
+    return hidden;
   });
   return id ?? undefined;
 }

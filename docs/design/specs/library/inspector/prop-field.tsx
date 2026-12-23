@@ -2,7 +2,7 @@ import { defineComponent } from "@mokly/mokly";
 
 import { CONTROLS_COPY } from "../../components/controls/parts/copy.js";
 import { libraryMetadata } from "../metadata.js";
-import { flag, text, type LibraryProps } from "../schemas.js";
+import { destination, flag, text, type LibraryProps } from "../schemas.js";
 
 import { PropFieldView } from "./prop-field.view.js";
 
@@ -17,6 +17,10 @@ const propSchema = {
     error: text,
     optional: flag,
     supplied: flag,
+    /** Whether the prop differs from its saved value. */
+    edited: flag,
+    /** The artboard that Undo opens, if any. */
+    undo: destination,
   },
 } as const;
 const slots = ["control"] as const;
@@ -32,7 +36,7 @@ export const propField = defineComponent({
     "inspector",
     "prop-field",
     "Prop field",
-    "Input framing, descriptions and validation for a component prop.",
+    "One compact row for a prop: its name, its control, its help or error, and the undo of an edit.",
   ),
   propSchema,
   props: sample,
@@ -41,6 +45,7 @@ export const propField = defineComponent({
     label: { kind: "text", label: "Label" },
     description: { kind: "text", label: "Description" },
     error: { kind: "text", label: "Error" },
+    edited: { kind: "boolean", label: "Edited" },
   },
   render: PropFieldView,
   variants: [
@@ -95,6 +100,35 @@ export const propField = defineComponent({
             <option value="strong">Strong</option>
             <option value="quiet">Quiet</option>
           </select>
+        ),
+      },
+    },
+    {
+      slug: "edited",
+      title: "Edited",
+      props: { ...sample, edited: true },
+      slots: {
+        control: (
+          <input id="sample-label" type="text" defaultValue="Get started" />
+        ),
+      },
+    },
+    {
+      slug: "optional-set",
+      title: "Optional set",
+      props: {
+        ...sample,
+        label: "hint",
+        inputId: "sample-hint",
+        optional: true,
+      },
+      slots: {
+        control: (
+          <input
+            id="sample-hint"
+            type="text"
+            defaultValue="When you’re ready."
+          />
         ),
       },
     },

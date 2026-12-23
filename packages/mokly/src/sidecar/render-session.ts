@@ -31,7 +31,12 @@ export async function withRenderSession<T>(
   {
     viewport,
     colorScheme,
-  }: { viewport: string; colorScheme: RenderContext["colorScheme"] },
+    instanceEdits,
+  }: {
+    viewport: string;
+    colorScheme: RenderContext["colorScheme"];
+    instanceEdits?: RenderSession["instanceEdits"];
+  },
   render: (session: RenderSession, scope: RenderScope) => T | Promise<T>,
 ): Promise<T> {
   const location = handleLocation(handle);
@@ -43,6 +48,7 @@ export async function withRenderSession<T>(
       location,
       scope,
     );
+    session.instanceEdits = instanceEdits;
     return await scope.runtime.withSession(session, () =>
       render(session, scope),
     );

@@ -17,11 +17,12 @@ that the static build injects.
 
 ## State Channel
 
-The state channel of a mount holds four kinds of state: the instance
-highlight, the element pick, the subscription, and the
-[Inspect state](./mokly-frame-inspect-state.md). `highlight`, `pickElements`,
-`inspect`, `updateUsage`, `canvasScroll`, and each listener change send their
-state changes through the channel. `sameOriginAdapter` applies each state
+The state channel of a mount holds five kinds of state: the instance
+highlight, the element pick, the subscription, the
+[Inspect state](./mokly-frame-inspect-state.md), and the
+[key list](./mokly-frame-canvas-input.md#keys). `highlight`, `pickElements`,
+`inspect`, `updateUsage`, `canvasScroll`, `canvasKeys`, and each listener
+change send their state changes through the channel. `sameOriginAdapter` applies each state
 change at once, so it has no channel.
 
 The channel sends at most one request of each kind at a time. While a request
@@ -38,7 +39,10 @@ A state request waits for a free slot under the
 [limit of pending requests](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake),
 so a state change never rejects with `limit`. States that wait for a slot go
 out in the order of their calls. While the mount has no listener, a
-`canvasScroll` call sends no request and resolves at once. A subscription
+`canvasScroll` call sends no request and resolves at once. A `canvasKeys` call
+on a session of version 9 or earlier updates the host's key filter and
+resolves at once. The adapter sends the version 10 mount's initial key list
+before it subscribes to events. A subscription
 request carries the newest event set when it goes out. That set follows the
 newest listeners, usage, and `canvasScroll` choice. When the mount is disposed
 or times out, each waiting call rejects with `disposed` or `timeout`, as the

@@ -42,6 +42,7 @@ pub mod fixed;
 pub mod fixture_entry_details;
 pub mod host_origin;
 pub mod inference;
+pub mod instance_edits;
 mod json_integer;
 pub mod limits;
 pub mod material;

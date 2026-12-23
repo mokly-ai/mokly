@@ -2,7 +2,6 @@ import { expect, type Locator } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { untilFrameLoads } from "./frame_load.js";
-import { showProps } from "./live_props.js";
 import { expectDestination } from "./navigation_destination.js";
 import {
   nestedScriptNotice,
@@ -18,7 +17,7 @@ import {
   chooseScheme,
   DOCUMENT_FRAME,
   openPanelTab,
-  showPropsSection,
+  openPropsTab,
 } from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
@@ -119,7 +118,6 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
   allowBrowserError(renderedNestedDocument);
   // A Props edit replaces each shown frame's document with the edit's
   // render; a canvas frame keeps its own scheme through an appearance change.
-  await showPropsSection(page);
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   const element = page.locator(canvasFrame("mobile"));
   const frame = page.frameLocator(canvasFrame("mobile"));
@@ -149,7 +147,7 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
   );
 
   try {
-    const props = await showProps(page);
+    const props = await openPropsTab(page);
     const note = props.getByRole("textbox", { name: "note" });
     await expect(note).toBeEditable();
     await note.fill("Edited");

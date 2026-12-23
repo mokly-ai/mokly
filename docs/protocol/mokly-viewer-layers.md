@@ -4,10 +4,11 @@ Status: A row's outline can stay on the canvas after its row goes, or names a la
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
-Layers tree lists the layers of one frame's page: its component instances, its
-elements, and its slots, nested as they nest on the page. A reader finds a
-layer in the tree, selects it, and moves between the layers with the pointer,
-the keyboard, or touch.
+Layers tree lists the frames that the canvas shows and, under each frame, the
+layers of its page: its component instances, its elements, and its slots,
+nested as they nest on the page. A reader finds a frame or a layer in the tree,
+selects it, and moves between the rows with the pointer, the keyboard, or
+touch.
 
 The tree is the one structure of the page in Inspect. Inspect has no second
 list of the view's components, and the Selection section shows no path of
@@ -26,52 +27,53 @@ sideways scroll of the rows.
 
 ## Head
 
-The tree lists one frame's page: the frame that holds the selection, else the
-first frame that the canvas draws. The
+The head holds the label `Layers` and the count of the frames that the tree
+lists, such as `4 frames`. An empty canvas gives no count. Below them, the head
+shows one line at most. The line speaks of the current frame: the frame that
+holds the selection, else the first frame of the tree. It is the first of these
+lines that applies:
+
+- While the frame's usage is pending: `Waiting for the component preview.`
+- While the frame's usage is unavailable, and while the tree lists no frame:
+  `Component inspection is unavailable for this view.`
+- During the frame's pending state of element details: the loading line,
+  `Loading element details…`.
+- While the frame has no [element details](#frames-without-element-details):
+  the unavailable line, `Element details aren’t available for this frame.`
+
+The waiting line and the loading line are polite statuses. A frame with ready
+usage and element details shows no line, also when its view has no registered
+component. The count of the components on a frame stands in the
+[details](./mokly-component-inspector-design.md#selection) of a selected frame.
+
+The pending state of element details starts when the viewer first lists the
+frame's layers under the
+[layer reads](./mokly-viewer-element-selection.md#layer-reads), or lists them
+again after a failed list. It ends when that list settles, whatever the result.
+When they settle without element details, the unavailable line replaces the
+loading line. The [Selection](./mokly-component-inspector-design.md#selection)
+section says when it shows these lines below its own head.
+
+## Frame Rows
+
+The tree lists one row for each frame that the canvas shows, in the order of
+the canvas. The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter)
+sets the frames of the wide canvas, and the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) says which
-frames a phone's canvas draws. The head holds the label `Layers` and the label
-of that frame, such as `Mobile · Light`. Below them, the head shows its lines
-in this order:
+frames a phone shows. A frame row stands at the top
+level of the tree. It holds the glyph of its viewport, or a frame glyph in a
+variant set, and the frame's label, such as `Mobile · Light` or
+`Disabled · Dark`. The rows of its page stand one level below it. While the
+frame's usage is pending or unavailable, its row holds no rows and has no
+disclosure.
 
-1. The usage line, which is one of these:
-   - While the frame's usage is pending: `Waiting for the component preview.`
-     The tree shows no rows.
-   - While the frame's usage is unavailable:
-     `Component inspection is unavailable for this view.` The tree shows no
-     rows. A frame that holds no page, such as the frame of a removed variant,
-     shows this line too. The tree keeps such a frame while it holds the
-     selection.
-   - While the usage is ready and the view has no registered component:
-     `No registered components are used in this view.`, above the element
-     rows.
-   - Otherwise, the count line of the frame's view, such as
-     `12 instances · 5 components`.
-2. While the usage is ready, the element-details line, which is one of these:
-   - During the frame's pending state of element details: the loading line,
-     `Loading element details…`. It is a polite status, as the waiting line
-     is.
-   - While the frame has no [element details](#frames-without-element-details):
-     the unavailable line, `Element details aren’t available for this frame.`
-
-A frame with element details shows no element-details line. The pending state
-of element details starts when the viewer first lists the frame's layers under
-the [layer reads](./mokly-viewer-element-selection.md#layer-reads), or lists
-them again after a failed list. It ends when that list settles, whatever the
-result. When they settle without
-element details, the unavailable line replaces the loading line. The
-[Selection](./mokly-component-inspector-design.md#selection) section says when
-it shows these lines below its own head.
-
-Decision of the element inspection orchestrator on 2026-12-04: the loading
-line reads `Loading element details…`, as the product's other loading lines
-read, and stands in the place of the unavailable line, which already has a
-place in the head and in Selection. It ends when the list settles, whatever
-the result, not only when it succeeds, so that it shows only while the viewer
-lists the frame's layers.
+Decision by Cal on 2026-12-23: the tree lists the frames, because Inspect lists
+only what the canvas shows. The saved variants of an entry stay in the Browse
+tab's Variants.
 
 ## Rows
 
-The tree reads three sources:
+For the rows of a frame's page, the tree reads three sources:
 
 - The frame's [element layers](./mokly-frame-elements.md#element-layers) give
   each element's tag, parent, owner region, `id`, and `class`.
@@ -81,8 +83,8 @@ The tree reads three sources:
   id, and each region's enclosing region.
 
 The tree reads the layers that the viewer lists under the
-[layer reads](./mokly-viewer-element-selection.md#layer-reads). The tree has
-three kinds of row:
+[layer reads](./mokly-viewer-element-selection.md#layer-reads). A frame's
+page has three kinds of row:
 
 - A component row stands above the top elements of each component region. It
   names the component's title and the instance id, such as `Action · primary`.
@@ -97,7 +99,8 @@ slot region that holds it on the page. So slot content sits under its
 [holding component](./mokly-viewer-element-selection.md#terms), below its slot
 row. An instance that renders in several places has a component region for
 each [copy](./mokly-viewer-instance-copies.md#chosen-copy), so each copy
-has its own component row. No row shows the page's text.
+has its own component row. No row shows the page's text. An amber dot at the
+right edge marks a row whose [props the reader edited](./mokly-component-instance-edits.md#several-edits).
 
 An instance region or a slot region can hold no element, such as an instance
 that renders nothing or only text, or a slot that holds only text. Its row
@@ -110,8 +113,7 @@ elements needs no record, because its row stands above its first element.
 Decision of the element inspection orchestrator on 2026-12-02: no row shows
 text, because the layers hold no text, and no text leaves the frame. Decision of
 the element inspection orchestrator on 2026-12-03: a component instance with
-no element keeps a row, so that every instance that the count line counts has
-a row. No click on the canvas can select an instance that renders nothing.
+no element keeps a row, so that every instance of the frame's usage has a row. No click on the canvas can select an instance that renders nothing.
 Decision: the layer list gives the place of each region that holds no element,
 because the tree then places its row exactly. A row after the element rows of
 its enclosing region was rejected, because it can stand away from its true
@@ -119,26 +121,29 @@ place on the page.
 
 ## Open Rows
 
-The tree opens a frame's page at its default depth. At this depth, each element
-row and each slot row that holds a component stands open, so the paths down
-to the outermost components show. Every other element row and slot row stays
-closed, and every component row stays closed. When the reader opens a
+By default, the row of the current frame stands open, and every other frame
+row stays closed. A frame's page opens at its default depth. At this depth,
+each element row and each slot row that holds a component stands open, so the
+paths down to the outermost components show. Every other element row and slot
+row stays closed, and every component row stays closed. When the reader opens a
 component row, the rows inside it follow the same rule.
 
-A selection opens each row on its path and its own row, whatever its kind. It
-marks its row and scrolls the row into view in the tree's scroll region. On an
-instance with copies, that path and that row are those of the
-[chosen copy](./mokly-viewer-instance-copies.md#chosen-copy). So a
-selected component shows its top elements, and a selected element shows its
-children. Every other row stays as the reader left it.
+A selection opens its frame's row, each row on its path, and its own row,
+whatever its kind. It marks its row and scrolls the row into view in the tree's
+scroll region. On an instance with copies, that path and that row are those of
+the [chosen copy](./mokly-viewer-instance-copies.md#chosen-copy). So a selected
+component shows its top elements, and a selected element shows its children.
+Every other row stays as the reader left it.
 
-When the tree's frame changes, such as after a frame pick in the compact layout
-or a change of the Frames filter, the tree opens at its default depth. When a
-selection clears on the same frame, each row stays as the reader left it.
-Opening or closing a row selects nothing, so it does not focus the
+Each frame keeps the rows that the reader opened or closed on it, also while
+its frame row is closed and while the canvas hides the frame. A press on a row
+closes no frame that stands open, so the pressed row stays under the pointer. A
+selection on the canvas closes a frame that stood open only by default. When a
+selection clears, each row stays as the reader left it. Opening or closing a
+row selects nothing, so it does not focus the
 [highlight](./mokly-component-explorer.md#highlight-components).
 
-While the tree lists the component rows alone, as during the
+While a frame lists the component rows alone, as during the
 [pending state](#head) of element details, the default depth leaves every
 component row closed. When the frame's first list settles with layers, the
 element rows join the tree. Each row that the reader opened stays open, and the element
@@ -147,17 +152,15 @@ rows open at the default depth and on the selection's path.
 Decision of the element inspection orchestrator on 2026-12-03: the default
 depth opens only the rows that hold a component, because it shows the
 outermost components with few open rows. In Welcome it opens 12 rows, against
-23 when every row outside a component opens. Decision of the element
-inspection orchestrator on 2026-12-03: a new frame opens at the default depth,
-because the open rows belong to the frame that the reader opened them in.
-Decision of the element inspection orchestrator on 2026-12-04: when the
-element rows join, each row that the reader opened stays open, because the
-tree still lists the frame that the reader opened the rows in.
+23 when every row outside a component opens. Decision: only the current frame
+stands open by default, because the frames of a screen hold the same layers,
+and four open pages would push the other frames out of view.
 
 ## Pointer And Keys
 
-A press on a component row or an element row selects its component or element
-on the tree's frame. The frame becomes the
+A press on a frame row selects its frame, on a screen and on a variant set. A
+press on a component row or an element row selects its component or element on
+the frame that holds the row. The frame becomes the
 [active frame](./mokly-shell-canvas-active-frame.md), its page scrolls
 to the selection, and the details below the tree show it. On a phone, the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) says how the
@@ -173,8 +176,8 @@ an element. A press on a slot row opens or closes it, as a press on a
 A row under the pointer takes a hover fill. On a component row or an element
 row, the canvas then draws the hover outline and the tag of the row's
 component or element, as a hover on the frame does, so the reader finds the
-layer on the page. A slot row has no component or element, so the pointer on
-it draws no outline on the canvas. The outline shows what a press of the row
+layer on the page. The pointer on a frame row or a slot row draws no outline on
+the canvas. The outline shows what a press of the row
 selects, also while Highlight components is on. As on the frame, the compact
 layout and a host's pick draw no such outline, and a row of what is selected
 already draws none. Decision of the element inspection orchestrator on
@@ -206,8 +209,8 @@ rejected.
 
 A frame without element details shows component rows only. They nest as the
 usage ranges nest on the page, so each component row stands under the
-component that holds it. The [head](#head) shows the element-details line
-below its usage line. The rule covers these frames:
+component that holds it. While it is the current frame, the [head](#head) shows the
+unavailable line. The rule covers these frames:
 
 - A mount whose adapter has no
   [element methods](./mokly-frame-elements.md#public-interface), such as a
@@ -231,9 +234,7 @@ component rows, so these rows work at once.
 ## Mockups
 
 The [inspector mockups](./mokly-component-inspector-mockups.md#artboards) list
-the artboards of the Layers pages. The
-[Canvas design inventory](./mokly-shell-canvas-inventory.md) lists every
-artboard.
+the artboards of the Layers pages.
 
 ## Related Docs
 

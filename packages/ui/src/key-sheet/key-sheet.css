@@ -1,0 +1,292 @@
+/* The key sheet: a raised surface that lists every key of the shell by
+   group. Its head holds the title and Close, and the Single-key shortcuts
+   switch takes its own row under it, between hairlines; its body holds two
+   columns of groups that scroll under them. As a modal dialog it stands in
+   the centre over a scrim, and below the layout breakpoint it is a bottom
+   sheet with one column. While the switch is off, each single-character key
+   dims, with the label of a row whose every key is one. */
+.mbk-keys {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cv-surface);
+  box-shadow:
+    0 0 0 1px var(--cv-border),
+    0 1px 1px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 5%, transparent),
+        color-mix(in srgb, var(--cv-text) 5%, transparent)
+      ),
+    0 10px 20px -6px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 8%, transparent),
+        color-mix(in srgb, var(--cv-background) 55%, transparent)
+      ),
+    0 40px 80px -28px
+      light-dark(
+        color-mix(in srgb, var(--cv-text) 26%, transparent),
+        color-mix(in srgb, var(--cv-background) 70%, transparent)
+      );
+  color: var(--cv-text);
+  /* The shell root's type, so a host that places the static form keeps it. */
+  font-family: var(--cv-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  container: mbk-keys / inline-size;
+}
+
+/* The modal sheet: centred in the window, as wide as the design's sheet. */
+.mbk-keys[data-keys-modal] {
+  width: min(760px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100% - 112px);
+  margin: auto;
+}
+
+.mbk-keys[data-keys-modal]:not([open]) {
+  display: none;
+}
+
+/* The scrim: the ink at about a quarter in Light and the near-black canvas at
+   about a half in Dark. The backdrop inherits the root's roles and its
+   appearance from the dialog. */
+.mbk-keys[data-keys-modal]::backdrop {
+  background: light-dark(
+    color-mix(in srgb, var(--cv-text) 24%, transparent),
+    color-mix(in srgb, var(--cv-background) 56%, transparent)
+  );
+}
+
+.mbk-keys-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 10px 10px 20px;
+  border-bottom: 1px solid var(--cv-border);
+}
+
+.mbk-keys-title {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.mbk-keys-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cv-text-secondary);
+  cursor: pointer;
+}
+
+.mbk-keys-close > svg {
+  display: block;
+}
+
+:is(button, a).mbk-keys-close:hover {
+  background: var(--chrome-hover);
+  color: var(--cv-text);
+}
+
+span.mbk-keys-close {
+  cursor: default;
+}
+
+/* The switch: its name, then a drawn track and knob under a transparent
+   native switch, as the Frames filter draws Highlight components. */
+.mbk-keys-switch {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--cv-border);
+  color: var(--cv-text-secondary);
+  font-size: 12.5px;
+}
+
+.mbk-keys-switch-name {
+  flex: 1;
+}
+
+.mbk-keys-switch > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mbk-keys-track {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--cv-border-strong);
+  border-radius: 999px;
+  background: var(--cv-surface);
+}
+
+.mbk-keys-track::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cv-border-strong);
+  content: "";
+}
+
+.mbk-keys-switch > input:checked + .mbk-keys-track {
+  border-color: var(--cv-signal-deep);
+  background: var(--cv-signal-deep);
+}
+
+.mbk-keys-switch > input:checked + .mbk-keys-track::after {
+  background: var(--cv-surface);
+  transform: translateX(14px);
+}
+
+.mbk-keys-switch > input:focus-visible + .mbk-keys-track {
+  box-shadow: var(--mbk-focus-glow);
+}
+
+.mbk-keys-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  padding: 6px 20px 20px;
+  overflow-y: auto;
+}
+
+.mbk-keys-group {
+  margin-top: 14px;
+}
+
+.mbk-keys-heading {
+  margin: 0 0 4px;
+  color: var(--cv-text-muted);
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+.mbk-keys-list {
+  margin: 0;
+}
+
+.mbk-keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cv-border) 60%, transparent);
+}
+
+.mbk-keys-row:last-child {
+  border-bottom: 0;
+}
+
+.mbk-keys-row > dt {
+  color: var(--cv-text-secondary);
+  font-size: 12.5px;
+}
+
+.mbk-keys-row > dd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.mbk-keys-chord {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mbk-keys-or {
+  color: var(--cv-text-muted);
+  font-size: 11.5px;
+}
+
+/* Single-key shortcuts off: the single-character keys dim, and the label of
+   a row that has no other key dims with them. */
+.mbk-keys:has(.mbk-keys-switch > input:not(:checked))
+  .mbk-keycap[data-key-single] {
+  opacity: 0.4;
+}
+
+.mbk-keys:has(.mbk-keys-switch > input:not(:checked))
+  .mbk-keys-row[data-key-single]
+  > dt {
+  color: var(--cv-text-muted);
+}
+
+@media (forced-colors: active) {
+  .mbk-keys-switch > input:focus-visible + .mbk-keys-track {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* A narrow sheet: one column, a 44px Close, and the sheet's 16px edge. */
+@container mbk-keys (width < 544px) {
+  .mbk-keys-head {
+    padding: 8px 6px 8px 16px;
+  }
+
+  .mbk-keys-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mbk-keys-switch {
+    padding: 0 16px;
+  }
+
+  .mbk-keys-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 16px 24px;
+  }
+}
+
+/* Below the layout breakpoint the sheet is a bottom sheet with one column. */
+@media (width < 56.25rem) {
+  .mbk-keys-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mbk-keys[data-keys-modal] {
+    width: 100%;
+    height: 88%;
+    max-height: 88%;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}

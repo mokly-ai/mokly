@@ -152,6 +152,36 @@ manufacture lifecycle events. Cloud consumes only the documented `onError`
 codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 `markers`.
 
+### Host Keys
+
+The host passes the package three
+[host keys](../mokly-viewer-api-host-keys.md), which the key sheet lists in
+its Project group:
+
+- `a`, labelled `Agent`, makes the
+  [Agent tab](./viewer-chrome-agent.md#the-agent-tab) current while the right
+  panel offers it beside an entry. Its `tab` names the `agent` host tab, so
+  that tab's key hint names `a`. The host passes the key only to a reader
+  who has that tab.
+- Shift+B, labelled `Switch branch`, opens Branches in the
+  [command palette](./viewer-chrome-palette.md#opening), as the publication
+  pill does.
+- Shift+H, labelled `History`, opens History in the palette, as its control
+  in the bar does.
+
+Each key follows the package's key rules, the off switch included, so the
+cloud binds no key listener of its own. The host marks all three with
+`frames`, so they act also from a
+[canvas frame](../mokly-viewer-api-host-keys.md#keys-from-a-canvas-frame).
+Decision: all three, because each only shows a part of the viewer and changes
+no data.
+
+The host keeps the package's
+[single-key switch](../mokly-viewer-api-host-keys.md#single-key-switch) on
+the reader's device, as it keeps the
+[Theme](./viewer-chrome-account.md#theme). The switch is on until the reader
+turns it off, and the choice holds for each viewer on that device.
+
 ### Version Failure
 
 The public readers check the version of the index and every detail.

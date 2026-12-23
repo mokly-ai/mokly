@@ -40,6 +40,7 @@ import { useWorkspaceSelection } from "../src/shell/workspace_selection_view.js"
 
 import {
   canvasPlans,
+  readerEvents,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
@@ -55,6 +56,7 @@ import {
   slot,
   slotOf,
 } from "./layers_fixture.js";
+import { NO_EDITS } from "./layers_input_fixture.js";
 
 export const [TOOLBAR, BADGE, CHILDREN] = ["7", "8", "9"].map((digit) =>
   digit.repeat(64),
@@ -162,8 +164,9 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
   seen.views = useWorkspaceSelection({
     data: WORKSPACE,
     frames: [plan],
-    onPick: () => undefined,
+    chooseFrame: (frame) => picks.selectFrame(frame.key),
     picks,
+    edited: NO_EDITS,
     previewViews: [],
     tab: "inspect",
     wide: true,
@@ -204,8 +207,8 @@ export async function renderCopies(
   const scrolls: string[] = [];
   let mount: FrameMount | undefined;
   const adapter: FrameAdapter = {
-    async mount(_frame, view) {
-      mount = view;
+    async mount(frame, view) {
+      mount = { ...view, onEvent: readerEvents(frame, view) };
       const mounted = elementMount(async () => {
         if (layers) return layers;
         throw new FrameError("unavailable");

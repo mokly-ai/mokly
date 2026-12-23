@@ -12,7 +12,7 @@ import {
   disclosureStorageKey,
   encodeDisclosureMap,
 } from "./disclosure_storage.js";
-import { toggledFilter } from "./frames_filter.js";
+import { toggledFilter, withSchemeToggle } from "./frames_filter.js";
 import { navigationFiltering } from "./nav_model.js";
 import {
   folderRevealPath,
@@ -168,18 +168,22 @@ export function shellStore(input: StoreActionsInput): ShellStore {
       });
     },
     toggleFrame(name, checked) {
-      const { frames, selection } = input.stateRef.current;
-      const next = toggledFilter(frames, selection.viewport, name, checked);
-      if (next.viewport !== selection.viewport) {
-        const axes = { viewport: next.viewport };
-        if (input.embedded) input.propose(axes, undefined, true);
-        else updateSelection(axes);
+      if (name === "light" || name === "dark") {
+        // A scheme step may switch both toggles in the same event.
+        input.setState((current) => withSchemeToggle(current, name, checked));
+        return;
       }
-      if (
-        next.schemes.dark !== frames.dark ||
-        next.schemes.light !== frames.light
-      )
-        input.setState((current) => ({ ...current, frames: next.schemes }));
+      const { frames, selection } = input.stateRef.current;
+      const { viewport } = toggledFilter(
+        frames,
+        selection.viewport,
+        name,
+        checked,
+      );
+      if (viewport === selection.viewport) return;
+      const axes = { viewport };
+      if (input.embedded) input.propose(axes, undefined, true);
+      else updateSelection(axes);
     },
     showPanelTab(panelShown) {
       input.setState((current) =>

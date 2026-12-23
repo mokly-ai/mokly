@@ -32,6 +32,7 @@ export { RootState, type RootStateKind } from "./root-state.js";
 export function FloatingCatalogue({
   children,
   interactive = true,
+  ref,
   sheet,
 }: {
   /** The catalogue's navigation, with the host's rail content of an embedded root. */
@@ -42,12 +43,15 @@ export function FloatingCatalogue({
    * draws each as a picture of itself.
    */
   interactive?: boolean;
+  /** Receives the catalogue panel around the navigation and sheet controls. */
+  ref?: Ref<HTMLElement> | undefined;
   sheet: FloatingPanelSheet;
 }) {
   return (
     <FloatingPanel
       interactive={interactive}
       noun="catalogue"
+      ref={ref}
       sheet={sheet}
       side="left"
     >
@@ -133,6 +137,7 @@ export function MainRegion({
  */
 export function ShellLayout({
   announcement,
+  catalogueRef,
   catalogueSheet,
   colorScheme,
   dock,
@@ -151,6 +156,8 @@ export function ShellLayout({
 }: {
   /** The route status's announcement of the last navigation. */
   announcement: string;
+  /** Receives the floating catalogue's region. */
+  catalogueRef?: Ref<HTMLElement> | undefined;
   /**
    * The catalogue's sheet of the compact layout. With it, the catalogue
    * floats over the canvas, and below the layout breakpoint it opens as
@@ -222,7 +229,11 @@ export function ShellLayout({
         {catalogueSheet === undefined ? (
           navigation
         ) : (
-          <FloatingCatalogue interactive={interactive} sheet={catalogueSheet}>
+          <FloatingCatalogue
+            interactive={interactive}
+            ref={catalogueRef}
+            sheet={catalogueSheet}
+          >
             {navigation}
           </FloatingCatalogue>
         )}

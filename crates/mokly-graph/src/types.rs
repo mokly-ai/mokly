@@ -10,6 +10,7 @@ use mokly_css::dependencies::DirectoryDependency;
 use mokly_css::types::{OpaqueAsset, StylesheetRoot};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::data::Props;
+use mokly_model::instance_edits::InstanceEdits;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::background::BackgroundRead;
@@ -239,8 +240,14 @@ pub trait RenderGeneration: GeneratedResources {
     /// Hash a resource with bounded memory; absent resources return None.
     fn resource_digest(&self, route: &str) -> Result<Option<String>>;
     /// Render complete validated transient props through the same document pipeline.
-    /// The caller applies control overrides. The result never changes catalogue state.
-    fn render_props(&self, route: &str, props: &Props) -> Result<TemporaryDocument>;
+    /// The caller applies control overrides, and `instances` edits component instances
+    /// inside the view. The result never changes catalogue state.
+    fn render_props(
+        &self,
+        route: &str,
+        props: &Props,
+        instances: &InstanceEdits,
+    ) -> Result<TemporaryDocument>;
     /// Obtain the referenced authored files and evidence of one document.
     fn closure(&self, route: &str) -> Result<Closure>;
     /// Render and validate every view across the worker pool.

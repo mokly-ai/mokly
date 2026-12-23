@@ -29,9 +29,8 @@ function numberBounds(control: Extract<PropFieldControl, { kind: "number" }>) {
 }
 
 /**
- * The control: a select, a check box, or a text or number field. An optional
- * check box that the field's label column does not name carries the field's
- * label beside it. The control hides while the prop is not supplied.
+ * The control: a select, a check box, or a text or number field. The control
+ * hides while the prop is not supplied.
  */
 export function PropInput({
   control,
@@ -39,7 +38,6 @@ export function PropInput({
   disabled,
   id,
   invalid,
-  label,
   name,
   onChange,
   supplied,
@@ -51,8 +49,6 @@ export function PropInput({
   disabled: boolean;
   id: string;
   invalid: boolean;
-  /** The visible name of a check box that the field's label does not name. */
-  label?: string | undefined;
   name: string;
   onChange: (value: boolean | string, immediate: boolean) => void;
   supplied: boolean;
@@ -84,8 +80,8 @@ export function PropInput({
         ))}
       </select>
     );
-  if (control.kind === "boolean") {
-    const box = (
+  if (control.kind === "boolean")
+    return (
       <input
         {...accessibility}
         checked={value === true}
@@ -94,15 +90,6 @@ export function PropInput({
         type="checkbox"
       />
     );
-    return label === undefined ? (
-      box
-    ) : (
-      <label className="mbk-control-check mbk-reset" hidden={!supplied}>
-        {box}
-        <span className="mbk-reset">{label}</span>
-      </label>
-    );
-  }
   return (
     <input
       {...accessibility}

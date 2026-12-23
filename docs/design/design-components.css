@@ -2,7 +2,7 @@
 
 /* Prose links take the deep sage. The links that @mokly/ui components draw
    keep the look of their package stylesheets, as the shipped shell draws
-   them: the brand, the catalogue rows, Reset, the text buttons, an empty
+   them: the brand, the catalogue rows, Reset, Undo, the text buttons, an empty
    state's action, and a highlight label. */
 .ce-design
   a:where(
@@ -10,6 +10,7 @@
       .mbk-brand,
       .mbk-nav-row,
       .mbk-controls-reset,
+      .mbk-control-undo,
       .mbk-text-button,
       .mbk-empty-link,
       .mbk-highlight-label
@@ -24,6 +25,7 @@
       .mbk-brand,
       .mbk-nav-row,
       .mbk-controls-reset,
+      .mbk-control-undo,
       .mbk-text-button,
       .mbk-empty-link,
       .mbk-highlight-label

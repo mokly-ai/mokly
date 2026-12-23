@@ -258,6 +258,7 @@ pub(super) fn compose_document(catalogue: &PreparedCatalogue) -> Composed {
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
+        instance_edits: None,
     })
     .unwrap();
     normalization::composed(&mut document, entry, catalogue).unwrap();

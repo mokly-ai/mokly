@@ -21,15 +21,15 @@ import {
   toolbar,
   WELCOME,
 } from "./canvas_selection_actions.js";
+import { expectMarkedLayer } from "./layers_actions.js";
 import {
   canvasFrame,
   closeOpenSheet,
-  openPropsFold,
+  openPropsTab,
   openPanelTab,
   setFrames,
   viewportFrame,
   zoomToTags,
-  showPropsSection,
 } from "./workspace_actions.js";
 
 test("a click in Inspect selects the Toolbar, and Escape or the empty canvas clears it", async ({
@@ -67,7 +67,7 @@ test("a click in Inspect selects the Toolbar, and Escape or the empty canvas cle
   await page.keyboard.press("Escape");
   await expect(anyDrawnSelection(page)).toHaveCount(0);
   await expect(selection(page)).toContainText(
-    "Click an element on a frame to inspect it.",
+    "Click an element on a frame, or select a row in Layers.",
   );
 
   await page.keyboard.press("Shift+Digit1");
@@ -90,7 +90,7 @@ test("Escape pressed inside a frame clears the Toolbar that a click in it select
   await page.keyboard.press("Escape");
   await expect(anyDrawnSelection(page)).toHaveCount(0);
   await expect(selection(page)).toContainText(
-    "Click an element on a frame to inspect it.",
+    "Click an element on a frame, or select a row in Layers.",
   );
 });
 
@@ -156,10 +156,8 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await showPropsSection(page);
   await page.goto("/view/example/components/action/");
-  const props = await openPropsFold(page);
-  await expect(props).toContainText("Choose a variant to edit its props.");
+  await openPanelTab(page, "Inspect");
   await page
     .getByRole("button", { name: "Disabled · Light", exact: true })
     .click();
@@ -168,8 +166,12 @@ test("a variant set's frame label selects its frame, whose row Props edits", asy
   });
   await expect(frame).toBeVisible();
   await expect(frame.locator(".mbk-canvas-selection-handle")).toHaveCount(4);
-  await expect(selection(page)).toContainText("Frame");
-  await expect(props).not.toContainText("Choose a variant to edit its props.");
+  await expect(selection(page)).toContainText("Disabled · Light");
+  await expectMarkedLayer(page, "Disabled · Light");
+  const props = await openPropsTab(page);
+  await expect(
+    props.getByRole("checkbox", { name: "Disabled", exact: true }),
+  ).toBeChecked();
   // The Browse tab's Variants checks the selected frame's row.
   await openPanelTab(page, "Browse");
   const checked = page.locator(
