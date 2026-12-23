@@ -8,7 +8,9 @@ dialog, and the tab row with its × and its session history.
 
 ## Branch Names
 
-- The name of an agent branch is `{login}/{words}-{suffix}`: the member's
+- An adopted branch keeps its own name, and its start asks no model for
+  words. The rules below name a new agent branch.
+- The name of a new agent branch is `{login}/{words}-{suffix}`: the member's
   GitHub login in lower case, the words that name the task of the start's
   first message, and four random characters from `a` to `z` and `0` to `9`,
   such as `calummoore/fix-login-button-7k2q`. The name is unique in the

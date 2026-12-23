@@ -46,7 +46,12 @@ export type SendRefusal =
 export type FootPlace =
   | { kind: "session"; session: AgentSession }
   | { kind: "draft" }
-  | { kind: "branch-draft"; branch: string };
+  | {
+      kind: "branch-draft";
+      branch: string;
+      /** Whether the first message adopts `branch`, rather than starting from it. */
+      adopt?: boolean;
+    };
 
 /**
  * What stands under the log. `runs` is another member's session, with the
@@ -107,7 +112,8 @@ export function agentFoot(input: {
     return { kind: "no-login", data: refusal.data, owner: access.owner };
   return {
     kind: "composer",
-    startsFrom: place.kind === "branch-draft" ? place.branch : undefined,
+    startsFrom:
+      place.kind === "branch-draft" && !place.adopt ? place.branch : undefined,
     limit: refusal?.kind === "limit" ? refusal : undefined,
     ...(input.paused === true || refusal?.kind === "paused"
       ? { paused: { held: input.paused === true } }
@@ -170,8 +176,10 @@ export type AgentView =
   | { kind: "no-sessions" }
   | {
       kind: "branch-draft";
-      /** The branch that the draft starts from, or "" when none is known. */
+      /** The branch that the draft starts from or adopts, or "" when none is known. */
       start: string;
+      /** Whether the first message adopts `start`: a shown branch that is not the default. */
+      adopt: boolean;
       foot: AgentFoot;
     }
   | {
@@ -186,9 +194,10 @@ export type AgentView =
 
 /**
  * The tab's view: the access rule's own states first, then the followed
- * branch. A branch that Mokly did not make is a draft for a reader who can
+ * branch. A branch with no agent branch is a draft for a reader who can
  * start, once the start branch is known, and "No sessions on this branch"
- * for a reviewer.
+ * for a reviewer. The draft adopts a shown branch other than the default
+ * branch, and starts a new branch from the default branch.
  */
 export function agentView(input: {
   access: TabAccess;
@@ -228,11 +237,14 @@ export function agentView(input: {
     if (start.status === "loading") return { kind: "wait" };
     if (start.status === "error")
       return { kind: "error", error: start.error, read: "start" };
-    const from = start.value.shown ?? start.value.defaultBranch ?? "";
+    const { shown, defaultBranch } = start.value;
+    const from = shown ?? defaultBranch ?? "";
+    const adopt = shown !== undefined && shown !== defaultBranch;
     return {
       kind: "branch-draft",
       start: from,
-      foot: foot({ kind: "branch-draft", branch: from }),
+      adopt,
+      foot: foot({ kind: "branch-draft", branch: from, adopt }),
     };
   }
   const sessions = follow.sessions;

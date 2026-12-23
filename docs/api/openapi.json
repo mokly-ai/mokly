@@ -9495,6 +9495,7 @@
           "projectId",
           "name",
           "startBranch",
+          "adopted",
           "creator",
           "createdAt",
           "commits",
@@ -9517,6 +9518,10 @@
           },
           "startBranch": {
             "type": "string"
+          },
+          "adopted": {
+            "type": "boolean",
+            "description": "True when the branch existed before its first session, so Mokly did not make it."
           },
           "creator": {
             "$ref": "#/components/schemas/AgentSessionActor"
@@ -12231,13 +12236,18 @@
       "CreateAgentBranch": {
         "type": "object",
         "required": [
-          "startBranch",
           "message"
         ],
         "properties": {
           "startBranch": {
             "type": "string",
-            "description": "The branch to start from: a valid Git branch name of at most 255 UTF-8 bytes.",
+            "description": "The branch from which Mokly makes a new agent branch: a valid Git branch name of at most\n255 UTF-8 bytes. Give exactly one of `startBranch` and `branch`.",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "branch": {
+            "type": "string",
+            "description": "An existing branch of the linked repository, other than its default branch, that becomes\nthe agent branch: a valid Git branch name of at most 255 UTF-8 bytes. Its start branch is\nthe default branch. Give exactly one of `startBranch` and `branch`.",
             "maxLength": 255,
             "minLength": 1
           },

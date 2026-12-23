@@ -29,6 +29,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     projectId: "project",
     name: "jo/london-1234",
     startBranch: "main",
+    adopted: false,
     creator: actor,
     createdAt,
     commits: 0,

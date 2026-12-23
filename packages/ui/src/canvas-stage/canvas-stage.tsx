@@ -32,6 +32,7 @@ import { bindFixedCanvas } from "./canvas-fixed-input.js";
 import { bindCanvasGestures } from "./canvas-gestures.js";
 import type { CanvasStageProps } from "./canvas-stage-props.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
+import { onShieldedFrame, useWheelShield } from "./canvas-wheel-shield.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
 export {
@@ -142,7 +143,8 @@ export function CanvasStage<
   const { change, extent, handle, reading, readerRevision, stage, view } =
     useCanvasView(stageBox, section, fitKey, keptView, fitFilter, fixed);
   const shown = given ?? view;
-  useImperativeHandle(ref, () => handle, [handle]);
+  const shield = useWheelShield(canvas, handle);
+  useImperativeHandle(ref, () => shield.handle, [shield.handle]);
 
   const viewChange = useRef(onViewChange);
   viewChange.current = onViewChange;
@@ -180,12 +182,13 @@ export function CanvasStage<
     if (fixed)
       return bindFixedCanvas(element, (deltaY) => scroll.current?.(deltaY));
     return bindCanvasGestures(element, () => ({
-      holds: onHeldFrame,
+      holds: (target) => onHeldFrame(target) || onShieldedFrame(target),
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
       pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
+      wheeled: shield.raise,
       zoomBy: (factor, point) =>
         change((current, extent) =>
           zoomAbout(current, extent, current.zoom * factor, point),
