@@ -13,7 +13,9 @@ Postmark template synchronization
   [command palette](./viewer-chrome-palette.md#tabs) opens the dialog. The row
   is its only control in the viewer. The dialog is the `feedback` value of
   `panel` in the
-  [viewer address](./viewer-address-state.md#panels-settings-and-history).
+  [viewer address](./viewer-address-state.md#panels-settings-and-history). A
+  [signed-out reader](./viewer-chrome-account.md#signed-out-readers) has
+  neither.
 - The dialog has the width and the place of the
   [New branch dialog](./viewer-chrome-new-branch.md), and the bottom sheet of
   every viewer panel on a phone. Its bar holds its title and Close.

@@ -217,9 +217,10 @@ plan default so scripts can create projects without a choice.
 defaults and the plan necessary to create a private project or make it private.
 
 Creating a public project, changing a project to public and editing an
-existing private project do not require Team. Public visibility grants
-anonymous project reads and publication reads; it never grants mutations or
-member/key-directory access.
+existing private project do not require Team. Public visibility gives every
+reader project read access: the project and publication reads, and the
+[live screens](./view-sandboxes.md#routes) of a view sandbox. It never gives
+[member access](./cloud-build-api.md#access) or member/key-directory access.
 A private transition takes effect on the next request. Lists under a
 workspace still require membership. Approval policy is persisted as false;
 enabling it returns `operation-unavailable` because there is no review

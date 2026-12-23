@@ -11,6 +11,11 @@ export interface KeptPaletteReads {
   history: Map<string, HistoryRead>;
 }
 
+const noReads = (): KeptPaletteReads => ({
+  refs: new Map(),
+  history: new Map(),
+});
+
 const Context = createContext<KeptPaletteReads | undefined>(undefined);
 
 /**
@@ -19,14 +24,21 @@ const Context = createContext<KeptPaletteReads | undefined>(undefined);
  * scope, and the router keeps that layout across a move to another branch or
  * another project. A palette that opens again lists the last answer at once.
  * Each key names its project. The answers go when the reader leaves the
- * projects' pages, as a sign-out does.
+ * projects' pages, and when `reader` changes: a public project's viewer stays
+ * open after a sign-out, and a member's answers can list more than it shows to
+ * others.
  */
-export function KeptPaletteReadsScope({ children }: { children: ReactNode }) {
-  const [reads] = useState((): KeptPaletteReads => ({
-    refs: new Map(),
-    history: new Map(),
-  }));
-  return <Context.Provider value={reads}>{children}</Context.Provider>;
+export function KeptPaletteReadsScope({
+  reader,
+  children,
+}: {
+  /** The signed-in reader's ID, or undefined while nobody is known to be. */
+  reader: string | undefined;
+  children: ReactNode;
+}) {
+  const [kept, setKept] = useState(() => ({ reader, reads: noReads() }));
+  if (kept.reader !== reader) setKept({ reader, reads: noReads() });
+  return <Context.Provider value={kept.reads}>{children}</Context.Provider>;
 }
 
 /** The kept answers of the projects' pages, or undefined outside them. */

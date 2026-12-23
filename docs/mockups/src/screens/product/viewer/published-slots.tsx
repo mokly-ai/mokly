@@ -1,7 +1,7 @@
 import { Action } from "../page-parts";
 
-import { AccountTrigger } from "./account-trigger";
-import type { AccountLabel } from "./account-trigger";
+import { AccountControl } from "./account-trigger";
+import type { DrawnAccount } from "./account-trigger";
 import { HistoryTrigger, MoreTrigger, ShareTrigger } from "./bar-actions";
 import type { CheckedPullRequest } from "./check-panel";
 import { JoinedPill } from "./new-branch-trigger";
@@ -9,7 +9,7 @@ import type { PillMeta, ReferenceKind } from "./pill";
 import { FollowChip } from "./presence-follow";
 import type { BarPresence } from "./presence-person";
 import { PresenceSlot } from "./presence-stack";
-import { ProjectTrigger } from "./project-trigger";
+import { ProjectName, ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 import { ReferenceTrigger } from "./reference-trigger";
@@ -67,16 +67,19 @@ function SlotButton({
  * bar. The compact bar carries the project in More and draws nothing here, so
  * a phone leaves the slot empty and the package gives the centre column the
  * room after the mark. A desktop drawing still holds the full bar's switcher
- * there, hidden on its compact bar.
+ * there, hidden on its compact bar. A reader who is not signed in reads the
+ * project's name there instead.
  */
 export function PublishedSlotStart({
   viewport,
   workspace,
   project,
+  signedIn = true,
 }: {
   viewport: "mobile" | "desktop";
   workspace: string;
   project: string;
+  signedIn?: boolean;
 }) {
   return slotBars(viewport)
     .filter((bar) => !bar.compact)
@@ -86,7 +89,11 @@ export function PublishedSlotStart({
         className={slotClass("fo-package-slot-start", bar)}
       >
         <span className="fo-top-slot fo-top-project">
-          <ProjectTrigger workspace={workspace} project={project} />
+          {signedIn ? (
+            <ProjectTrigger workspace={workspace} project={project} />
+          ) : (
+            <ProjectName workspace={workspace} project={project} />
+          )}
         </span>
       </div>
     ));
@@ -158,7 +165,7 @@ function EndSlot({
   presence,
 }: {
   bar: SlotBar;
-  account: AccountLabel;
+  account: DrawnAccount;
   layered: boolean;
   presence: BarPresence | undefined;
 }) {
@@ -179,7 +186,7 @@ function EndSlot({
             <ShareTrigger tone={layered ? "secondary" : "primary"} />
           </span>
           <span className="fo-top-slot fo-top-fixed">
-            <AccountTrigger account={account} />
+            <AccountControl account={account} />
           </span>
         </>
       )}
@@ -188,8 +195,8 @@ function EndSlot({
 }
 
 /**
- * The `topBarEnd` slot: History, Share and the account's avatar on the full
- * bar, with History's label or its glyph alone as the bar's width holds, and
+ * The `topBarEnd` slot: History, Share and the account's avatar, or Sign in
+ * for a reader who is not signed in, on the full bar, with History's label or its glyph alone as the bar's width holds, and
  * one More menu on the compact bar. The people of `presence` come first.
  */
 export function PublishedSlotEnd({
@@ -199,7 +206,7 @@ export function PublishedSlotEnd({
   presence,
 }: {
   viewport: "mobile" | "desktop";
-  account: AccountLabel;
+  account: DrawnAccount;
   layered: boolean;
   /** The people who have the project open, where the drawing shows them. */
   presence?: BarPresence;

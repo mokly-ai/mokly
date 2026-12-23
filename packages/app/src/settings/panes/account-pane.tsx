@@ -151,7 +151,7 @@ function GitHubConnect({ connected }: { connected: boolean }) {
 
 /** Name, email, the GitHub connection and the way out of the session. */
 export function AccountPane() {
-  const { session, reload, leaveBy } = useSettings();
+  const { session, reload, leaveBy, onSignedOut } = useSettings();
   const { signOut, reload: reloadSession } = useSession();
   const saved =
     session.user.name === session.user.email ? "" : session.user.name;
@@ -221,7 +221,9 @@ export function AccountPane() {
             icon="signOut"
             write={signingOut}
             operation="Signing you out"
-            onPress={() => leaveBy(() => void signingOut.run(signOut))}
+            onPress={() =>
+              leaveBy(() => void signingOut.run(() => signOut(onSignedOut)))
+            }
             testID="sign-out"
           />
         </div>,

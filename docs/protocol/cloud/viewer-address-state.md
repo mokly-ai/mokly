@@ -190,7 +190,7 @@ included. Neither is a value the host silently resets.
 ## Panels, Settings And History
 
 `panel` is `projects`, `share`, `feedback`, which opens [Send feedback](./feedback.md#the-dialog), or a [command palette](./viewer-chrome-palette.md#opening) tab: `search`, `switcher`, `history`, `screens` or `actions`. Absent means closed.
-`settings` is owned by the settings dialog. Opening a panel or settings pushes
+`settings` is owned by the settings dialog, which sends a [signed-out reader](./product-navigation.md#signed-out-readers) to sign-in. Opening a panel or settings pushes
 one entry. Moving between overlays replaces that entry. Close undoes it, so one
 Back press restores the underlying viewer with its full screen, snapshot, view,
 viewport, scheme, search and tags. Back and Forward re-read the complete
@@ -213,7 +213,7 @@ reference every sixty seconds; a hidden tab does not. Never move a reader silent
 URLs never contain email addresses, sessions, access cookies, API keys or OAuth
 tokens. Sharing changes no visibility and grants no access. Private sharing
 says “Project members can open this link.” Public sharing says “Anyone with the
-link can view.”
+link can view.” That includes a [signed-out reader](./product-navigation.md#signed-out-readers).
 
 Share copies the project or the reference that the address names, with the
 workspace and project slugs current at that moment. The link names a commit

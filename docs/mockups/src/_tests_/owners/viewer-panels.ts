@@ -85,6 +85,16 @@ export const viewerPanelOwners = {
       "screens/viewer/more-menu.tsx",
     ],
   },
+  // The bar for a reader who is not signed in, with Sign in in the avatar's
+  // place and More open on a narrow bar and on a phone.
+  "app/viewer/branch/signed-out": {
+    region: "bar",
+    files: [
+      "screens/viewer/slots.tsx",
+      "screens/viewer/more-menu.tsx",
+      "viewer/account-menu.tsx",
+    ],
+  },
   // The account menu and the compact More menu with its account rows, over
   // the bar that opens them. The Theme choice is the menus' one control that
   // the comparison reads, and `viewer/account-menu.tsx` writes it; the bar's

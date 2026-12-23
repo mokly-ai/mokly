@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ApiError, unexpectedError } from "../../api/errors";
-import type { Project, Session, Workspace } from "../../api/types";
+import { unexpectedError } from "../../api/errors";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import {
-  agentAccess,
   followsAgentBranch,
   needsProbe,
   probeAnswer,
@@ -13,70 +11,16 @@ import {
 import { memberAccess } from "../../viewer/member-access";
 import { configuration } from "../data/agent-fixtures";
 
-type Input = Parameters<typeof agentAccess>[0];
-
-const session: Session = {
-  user: {
-    id: "reader",
-    name: "Jo",
-    email: "jo@example.test",
-    githubConnected: true,
-    githubTokenUsable: true,
-  },
-  workspaceIds: ["workspace"],
-  csrfToken: "csrf",
-};
-const project: Project = {
-  id: "project",
-  workspaceId: "workspace",
-  name: "Project",
-  slug: "project",
-  workspaceSlug: "workspace",
-  repository: "jo/project",
-  configPath: "mokly.json",
-  visibility: "public",
-  requireApproval: false,
-  canAdmin: false,
-  publishingAllowed: true,
-  automaticBuilds: false,
-  repositoryConnected: true,
-  buildsAvailable: false,
-  canRequestBuilds: false,
-  canStartAgents: true,
-  agentMinutesSpent: null,
-  version: 1,
-};
-const workspace: Workspace = {
-  id: "workspace",
-  name: "Workspace",
-  slug: "workspace",
-  role: "member",
-  plan: "free",
-  githubInstallationState: "connected",
-  version: 1,
-};
-
-function access(over: Partial<Input> = {}) {
-  return agentAccess({
-    session,
-    project,
-    workspace: { status: "ready", value: workspace },
-    configuration: { status: "ready", value: configuration() },
-    probe: "none",
-    ...over,
-  });
-}
-
-const notFound = new ApiError({
-  code: "not-found",
-  reason: "not-found",
-  message: "Missing",
-  status: 404,
-  requestId: "ref",
-});
-
-const directSession = { ...session, workspaceIds: [] };
-const directReviewer = { ...project, canStartAgents: false };
+import {
+  access,
+  directReviewer,
+  directSession,
+  notFound,
+  project,
+  session,
+  workspace,
+} from "./agent-access-fixtures";
+import type { Input } from "./agent-access-fixtures";
 
 test("a direct member can start without builds and a direct reviewer can only read", () => {
   const direct: Partial<Input> = {
@@ -100,6 +44,7 @@ test("the agent-start capability proves member access without builds or a worksp
   assert.equal(needsProbe(directSession, project), false);
   assert.equal(memberAccess(directSession, directReviewer), false);
   assert.equal(needsProbe(directSession, directReviewer), true);
+  assert.equal(memberAccess(undefined, project), false);
 });
 
 test("each missing prerequisite independently hides the agent controls", () => {
@@ -131,6 +76,11 @@ test("each missing prerequisite independently hides the agent controls", () => {
   for (const [name, over] of Object.entries(cases)) {
     assert.deepEqual(access(over), { kind: "hidden" }, name);
   }
+  let signedOut: ReturnType<typeof access> | undefined;
+  assert.doesNotThrow(() => {
+    signedOut = access({ session: undefined });
+  });
+  assert.deepEqual(signedOut, { kind: "hidden" });
 });
 
 test("the project read decides start rights and the workspace read decides the private Free limit", () => {
@@ -247,6 +197,12 @@ test("a reader of a public project whose reads prove no member access waits for 
   assert.equal(read({ status: "error", error: notFound }), "none");
   // A failure that says nothing of access keeps the probe asking.
   assert.equal(read({ status: "error", error: unexpectedError() }), "pending");
+
+  let probe: boolean | undefined;
+  assert.doesNotThrow(() => {
+    probe = needsProbe(undefined, directReviewer);
+  });
+  assert.equal(probe, false);
 });
 
 test("every member follows the shown agent branch for the reader report", () => {
@@ -293,4 +249,5 @@ test("every member follows the shown agent branch for the reader report", () => 
     false,
   );
   assert.equal(follows({ configuration: { status: "loading" } }), false);
+  assert.equal(follows({ session: undefined, probe: "member" }), false);
 });

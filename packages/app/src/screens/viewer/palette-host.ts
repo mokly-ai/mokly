@@ -1,3 +1,9 @@
+import { useRouter } from "expo-router";
+
+import type { Session } from "../../api/types";
+import { replaceAddress } from "../../navigation/address";
+import { signInHref } from "../../navigation/destinations";
+import { removeQueryKeys } from "../../navigation/query";
 import { openSettingsOver } from "../../settings/dialog-opening";
 import { useThemeChoice } from "../../theme/scheme";
 import type { AccountActions } from "../../viewer/account-menu";
@@ -73,22 +79,26 @@ export function paletteScreens(
  * The palette's tabs, screens and actions over the viewer screen. Every
  * choice ends the palette: a choice that changes the selection replaces the
  * palette's entry with the new selection, another overlay takes the
- * palette's entry, and an action in place closes the palette first.
+ * palette's entry, and an action in place closes the palette first. A reader
+ * who is not signed in has Sign in in place of the projects, Settings, Send
+ * feedback and Sign out.
  */
 export function usePaletteHost(
   address: ViewerAddressState,
   title: string,
   catalogue: ViewerCatalogue,
-  slots: { newBranch: NewBranchPlace; shareable: boolean },
+  slots: { newBranch: NewBranchPlace; shareable: boolean; session?: Session },
   input: PaletteWrites,
 ): PaletteHost {
   const theme = useThemeChoice();
   const { pathname, search, defaults } = address;
   const selection = address.state.selection;
   const { go, closePanel } = input;
-  // The address beneath the palette: this one, with no panel.
-  const beneath = viewerHref(pathname, { selection }, defaults, search);
+  // The page beneath the palette: this address as it is, with no panel.
+  const query = removeQueryKeys(search, new Set(["panel"]));
+  const beneath = query ? `?${query}` : "";
   const newBranch = slots.newBranch;
+  const router = useRouter();
   return {
     tabHref: (tab) =>
       viewerHref(pathname, { selection, panel: tab }, defaults, search),
@@ -108,24 +118,36 @@ export function usePaletteHost(
       view: selection.view,
       comparable: address.comparable,
       onView: (view) => go({ selection: { ...selection, view } }, false),
-      projects: () => input.openPanel("projects"),
-      settings: () => {
-        // Settings takes the palette's entry, as another panel does.
-        overlayOpening("account");
-        openSettingsOver(
-          "sections",
-          { pathname, search: beneath.slice(pathname.length), title },
-          undefined,
-          true,
-        );
-      },
       scheme: theme.scheme,
       onTheme: (scheme) => {
         closePanel();
         theme.choose(scheme);
       },
-      feedback: () => input.openPanel("feedback"),
-      signOut: input.account.onSignOut,
+      ...(slots.session
+        ? {
+            projects: () => input.openPanel("projects"),
+            feedback: () => input.openPanel("feedback"),
+            settings: () => {
+              // Settings takes the palette's entry, as another panel does.
+              overlayOpening("account");
+              openSettingsOver(
+                "sections",
+                { pathname, search: beneath, title },
+                undefined,
+                true,
+              );
+            },
+            signOut: () => {
+              closePanel();
+              input.account.onSignOut();
+            },
+          }
+        : {
+            // Sign in takes the palette's entry and returns to the page
+            // beneath it.
+            signIn: () =>
+              replaceAddress(router, signInHref(pathname + beneath)),
+          }),
     },
   };
 }

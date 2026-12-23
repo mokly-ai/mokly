@@ -211,8 +211,8 @@ one sentence for everyone else; workspace billing is the `billing` pane,
 where owners upgrade and manage the subscription and admins read it; and the
 seat each invitation or grant adds on Team is named beside the control that
 adds it.
-Public makes publications readable to anyone with a link; it does not grant
-write access. Making private invalidates public access on subsequent requests.
+Public makes publications readable to anyone with a link; it does not give
+member access. Making private invalidates public access on subsequent requests.
 
 API keys are shown as name, prefix, what the key may do, the projects that
 limit a personal key, the end and the last use, as

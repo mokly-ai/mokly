@@ -39,6 +39,11 @@ export interface SelectionDefaults {
    * than opened over nothing.
    */
   publication?: boolean;
+  /**
+   * Whether the reader is signed in. Only that reader has projects to switch
+   * between and can send feedback.
+   */
+  account?: boolean;
 }
 
 const views: readonly ViewerView[] = ["all", "changes"];
@@ -58,6 +63,9 @@ const panels: readonly PanelId[] = [
 /** The panels that can only act on a link the address has. */
 const publicationPanels: readonly PanelId[] = ["share"];
 
+/** The panels that need a signed-in reader. */
+const accountPanels: readonly PanelId[] = ["projects", "feedback"];
+
 /** The grammar of a package snapshot identity: 64 lowercase hex digits. */
 const snapshotIdentity = /^[0-9a-f]{64}$/;
 
@@ -68,8 +76,11 @@ const snapshotIdentity = /^[0-9a-f]{64}$/;
  */
 const retiredKeys = ["variantId"] as const;
 
-function needsPublication(panel: PanelId, defaults: SelectionDefaults) {
-  return publicationPanels.includes(panel) && defaults.publication === false;
+function unavailable(panel: PanelId, defaults: SelectionDefaults) {
+  return (
+    (publicationPanels.includes(panel) && defaults.publication === false) ||
+    (accountPanels.includes(panel) && defaults.account === false)
+  );
 }
 
 /** The one value a key carries, or nothing when it is absent or repeated. */
@@ -150,9 +161,7 @@ export function readViewerState(
   const read = readTags(query.tag);
   const named = member(panels, single(query.panel));
   const panel =
-    named !== undefined && !needsPublication(named, defaults)
-      ? named
-      : undefined;
+    named !== undefined && !unavailable(named, defaults) ? named : undefined;
   const namedScreen = single(query.catalogueScreen);
   const screen =
     namedScreen !== undefined && isScreenPath(namedScreen)
