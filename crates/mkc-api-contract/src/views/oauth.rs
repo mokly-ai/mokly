@@ -22,6 +22,7 @@ pub struct AuthorizationInput {
     #[serde(default, deserialize_with = "optional_string")]
     #[schema(nullable = false)]
     pub redirect_uri: Option<String>,
+    /// Requested scopes. Built-in Mokly clients must supply this field. Outside apps may omit it.
     #[serde(default, deserialize_with = "optional_string")]
     #[schema(nullable = false)]
     pub scope: Option<String>,

@@ -5,7 +5,14 @@
     reason = "The document registers the operations executed by the dispatcher."
 )]
 
-use utoipa::OpenApi;
+use std::borrow::Cow;
+
+use mkc_domain::oauth_clients::OAUTH_CLIENTS_JSON;
+use serde::Deserialize;
+use serde_json::json;
+use utoipa::openapi::extensions::Extensions;
+use utoipa::openapi::{RefOr, Schema};
+use utoipa::{OpenApi, PartialSchema, ToSchema};
 
 use crate::payload::Page;
 use crate::views::oauth::{
@@ -36,6 +43,48 @@ use super::responses::ErrorResponse;
     revoke_login
 ))]
 pub(super) struct Doc;
+
+/// Adds the built-in client requirement without changing the decoded input.
+struct AuthorizationInputSchema;
+
+#[derive(Deserialize)]
+struct BuiltInClient {
+    id: String,
+}
+
+impl PartialSchema for AuthorizationInputSchema {
+    fn schema() -> RefOr<Schema> {
+        let mut schema = AuthorizationInput::schema();
+        let clients: Vec<BuiltInClient> =
+            serde_json::from_str(OAUTH_CLIENTS_JSON).unwrap_or_default();
+        if !clients.is_empty()
+            && let RefOr::T(Schema::Object(object)) = &mut schema
+        {
+            let client_ids: Vec<_> = clients.into_iter().map(|client| client.id).collect();
+            object.extensions = Some(Extensions::from_iter([(
+                "allOf",
+                json!([{
+                    "if": {
+                        "required": ["client_id"],
+                        "properties": {"client_id": {"enum": client_ids}},
+                    },
+                    "then": {"required": ["scope"]},
+                }]),
+            )]));
+        }
+        schema
+    }
+}
+
+impl ToSchema for AuthorizationInputSchema {
+    fn name() -> Cow<'static, str> {
+        AuthorizationInput::name()
+    }
+
+    fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
+        AuthorizationInput::schemas(schemas);
+    }
+}
 
 #[utoipa::path(
     get,
@@ -130,7 +179,7 @@ fn get_client() {}
     tag = "Account",
     summary = "Approve a login and issue its one-use authorization code.",
     params(Csrf, Origin),
-    request_body(content = AuthorizationInput, content_type = "application/json"),
+    request_body(content = AuthorizationInputSchema, content_type = "application/json"),
     responses(
         (status = 201, description = "Authorization code issued.", body = AuthorizationCodeView),
         (status = 429, description = "Persistent peer admission limit reached.", body = Error,

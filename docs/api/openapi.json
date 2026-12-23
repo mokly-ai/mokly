@@ -11449,7 +11449,8 @@
             "type": "string"
           },
           "scope": {
-            "type": "string"
+            "type": "string",
+            "description": "Requested scopes. Built-in Mokly clients must supply this field. Outside apps may omit it."
           },
           "resource": {
             "type": "string"
@@ -11466,7 +11467,29 @@
           "device_label": {
             "type": "string"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "client_id"
+              ],
+              "properties": {
+                "client_id": {
+                  "enum": [
+                    "mokly-cli",
+                    "mokly-desktop"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "scope"
+              ]
+            }
+          }
+        ]
       },
       "BearerSession": {
         "type": "object",

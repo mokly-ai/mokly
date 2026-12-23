@@ -1,11 +1,36 @@
-//! HTTP contract for registering and approving an outside OAuth app.
+//! HTTP contract for OAuth app registration and approval.
 
 #![allow(clippy::unwrap_used)]
 
-use serde_json::json;
+use mkc_domain::oauth_clients::OAUTH_CLIENTS_JSON;
+use serde_json::{Value, json};
 
 use crate::test_support::response_validation::{document, validator_at};
 use crate::views::oauth::{AuthorizationInput, OAuthDiscovery};
+
+#[test]
+fn built_in_clients_require_scope_on_approval() {
+    let validator = validator_at("/components/schemas/AuthorizationInput");
+    let clients: Vec<Value> = serde_json::from_str(OAUTH_CLIENTS_JSON).unwrap();
+    for client in clients {
+        let client_id = client["id"].as_str().unwrap();
+        let mut body = json!({
+            "client_id": client_id,
+            "response_type": "code",
+            "code_challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "code_challenge_method": "S256"
+        });
+        assert!(
+            !validator.is_valid(&body),
+            "{client_id} accepted an approval without scope"
+        );
+        body["scope"] = json!("projects:read");
+        assert!(
+            validator.is_valid(&body),
+            "{client_id} rejected an approval with scope"
+        );
+    }
+}
 
 #[test]
 fn outside_client_can_omit_scope_and_name_a_resource_on_approval() {

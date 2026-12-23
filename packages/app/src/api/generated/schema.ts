@@ -2333,13 +2333,14 @@ export interface components {
             client_id: string;
             response_type: string;
             redirect_uri?: string;
+            /** @description Requested scopes. Built-in Mokly clients must supply this field. Outside apps may omit it. */
             scope?: string;
             resource?: string;
             state?: string;
             code_challenge: string;
             code_challenge_method: string;
             device_label?: string;
-        };
+        } & unknown;
         BearerSession: {
             user: components["schemas"]["User"];
             workspaceIds: string[];
