@@ -62,7 +62,7 @@ fn projections_children_and_reads_share_an_index_and_one_blob_batch() {
             .unwrap()
             .unwrap()
             .kind,
-        FileKind::Other
+        FileKind::Submodule
     );
     assert!(tree.project(Path::new("/repo/missing")).unwrap().is_none());
     tree.prefetch(&[

@@ -34,6 +34,7 @@ interface RequireResult {
 }
 
 interface RequireLookup {
+  packageResolvers?: NodeJS.Require[];
   options?: Parameters<NodeJS.RequireResolve>[1];
   reportTarget?: boolean;
 }
@@ -156,15 +157,18 @@ function requireSource(
   return retryRequire(paths, pkg, name, error, reportTarget);
 }
 
-/** Keep Node's native build when it exists in the selected workspace package. */
+/** Keep Node's native build in a workspace package. Only a bare name tries package roots. */
 export function resolveRequire(
   paths: ModulePaths,
   name: string,
   directory: string,
-  resolvers: NodeJS.Require[],
+  native: NodeJS.Require,
   lookup: RequireLookup = {},
 ): RequireResult {
-  const { options, reportTarget } = lookup;
+  const { options, packageResolvers = [], reportTarget } = lookup;
+  const resolvers = bareSpecifier(name)
+    ? [native, ...packageResolvers]
+    : [native];
   let missing: unknown;
   for (const resolver of resolvers) {
     let selected: string;
@@ -273,7 +277,7 @@ export function sideRequire(paths: ModulePaths, file: string): NodeJS.Require {
     }
     const directory = importerDirectory(paths, name, local);
     const resolver = createRequire(path.join(directory, path.basename(file)));
-    return resolveRequire(paths, name, directory, [resolver], { options }).file;
+    return resolveRequire(paths, name, directory, resolver, { options }).file;
   };
   const require = Object.assign(
     (name: string) => native(resolve(name)),
